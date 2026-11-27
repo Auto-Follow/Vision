@@ -1,0 +1,54 @@
+// The pipeline (open blocks, kararlar K12; spec requirement 6): eight boxes in a fixed order, Kamera → İnsanı bul →
+// Hedefi seç → Pikselden yön → Gecikme / gürültü → PX4'e gönder → Takip modu → Dron. The first six are the Vision
+// chain's slots (m12 requirement 11), read from its status version 2; the last two are PX4's side, read from QGC's
+// forwarding until the PX4 bridge exists. This class only turns those numbers into the boxes' lines (Turkish, with a
+// decimal comma), so that the rules are tested without a window; the panel draws them.
+//
+// A box: {order, slot, name, codeName, option, optionText, owner ("us" | "ortatepe" | "kurt" | "px4"), level (0 good,
+// 1 off / no information, 2 warning, 3 stopped), live, metrics, groundTruth (bool), reason}.
+// An arrow between box i and i + 1: {text, flowing}.
+#pragma once
+
+#include <QObject>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
+
+struct PipelineInputs {
+	bool sim{true};
+	bool chainRunning{false};   // vision_zinciri found by the process finder
+	bool statusLive{false};     // a status datagram in the last 1.5 s
+	QVariantMap packet;         // the newest status datagram (version 1 or 2)
+	QVariantMap cards;          // the block catalogue: slot -> card (may be empty)
+	bool px4Connected{false};
+	QString flightMode;
+	double tiltDeg{0};          // [deg] from level
+	double altitude{0};         // [m]
+};
+
+class Pipeline : public QObject
+{
+	Q_OBJECT
+
+public:
+	using QObject::QObject;
+
+	static const QStringList &slotIds();       // the eight slots in order (the last two are PX4's)
+	static QString slotName(const QString &slot);     // Turkish name ("İnsanı bul")
+	static QString slotCodeName(const QString &slot); // the code's word ("algılayıcı")
+	static QString optionText(const QString &slot, const QString &option, const QString &name);
+
+	static QVariantList boxes(const PipelineInputs &in);
+	static QVariantList arrows(const PipelineInputs &in);
+
+	// QML: the same with the window's values
+	Q_INVOKABLE QVariantList boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
+				       const QVariantMap &cards, bool px4Connected, const QString &flightMode, double tiltDeg,
+				       double altitude) const;
+	Q_INVOKABLE QVariantList arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
+					bool px4Connected, const QString &flightMode) const;
+	Q_INVOKABLE QString slotNameOf(const QString &slot) const { return slotName(slot); }
+};
+
+// Turkish number with a decimal comma ("17,8")
+QString trNumber(double value, int digits);

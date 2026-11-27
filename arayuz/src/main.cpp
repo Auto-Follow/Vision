@@ -6,6 +6,7 @@
 // af_arayuz                 opens the window
 // af_arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
 #include "app_settings.h"
+#include "block_catalog.h"
 #include "camera_item.h"
 #include "camera_source.h"
 #include "launcher.h"
@@ -14,10 +15,12 @@
 #include "metrics.h"
 #include "portal_file_chooser.h"
 #include "process_finder.h"
+#include "pipeline.h"
 #include "px4_command.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
 #include "sim_control.h"
+#include "settings_channel.h"
 #include "sim_status.h"
 #include "status_summary.h"
 #include "view_geometry.h"
@@ -84,6 +87,8 @@ int main(int argc, char **argv)
 		{"boyut", "Pencere boyu (verilmezse ekranı kaplar).", "GxY"},
 		{"ornek-kare", "Kamera yokken gösterilecek örnek kare (yalnız ekran dışında; etiketli).", "dosya"},
 		{"proc-kok", "Süreç bulucunun okuyacağı /proc yerine sahte bir ağaç (yalnız sınama).", "klasör", "/proc"},
+		{"vision-klasoru", "Vision klasörü: blok kataloğu ve preset'ler (ayarı ezer).", "klasör"},
+		{"katalog", "Blok kataloğunun klasörü (Vision ve Autopilot'unkiler yerine; yalnız sınama).", "klasör"},
 		{"terminal", "\"Simi aç\"ın açacağı terminal programı (ayarı ezer; sınamada sahte).", "program"},
 		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto_follow_kayitlar/arayuz/gunluk).", "klasör"},
 	});
@@ -98,7 +103,7 @@ int main(int argc, char **argv)
 	QVariantMap overrides;
 	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
 		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"},
-		{"terminal", "terminal"}};
+		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}};
 
 	for (const auto &o : optionToSetting) {
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
@@ -130,6 +135,11 @@ int main(int argc, char **argv)
 	StatusSummary statusSummary;
 	ViewGeometry geometry;
 	SimControl simControl;
+	Pipeline pipeline;
+	SettingsChannel channel(settings.visionCommandAddress());
+	BlockCatalog catalog;
+	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
+		     : QStringList{settings.visionDir() + "/config/bloklar", autopilot + "/tez/sim/bloklar"});
 
 	// the sim clock only while the world publishes (CameraSource header, m06 Adım 33)
 	QObject::connect(&simStatus, &SimStatus::changed, &camera, [&] { camera.setClockListening(simStatus.running()); });
@@ -171,6 +181,9 @@ int main(int argc, char **argv)
 	context->setContextProperty("statusSummary", &statusSummary);
 	context->setContextProperty("geometry", &geometry);
 	context->setContextProperty("simControl", &simControl);
+	context->setContextProperty("pipeline", &pipeline);
+	context->setContextProperty("channel", &channel);
+	context->setContextProperty("catalog", &catalog);
 	context->setContextProperty("appInfo", appInfo);
 	engine.load(QUrl("qrc:/qml/main.qml"));
 

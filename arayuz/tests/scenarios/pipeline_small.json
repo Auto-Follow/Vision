@@ -1,0 +1,13 @@
+{"steps": [
+  {"print": "GG5 · 1366 × 768: pipeline iki sıra (4 + 4), blok ayrıntısı açıkken taşma yok, kamera ≥ 480 px"},
+  {"wait": 600},
+  {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"},
+  {"wait_until": "vision.live", "at_most": 2000, "must": true},
+  {"click_item": "box_algilayici"}, {"wait": 500},
+  {"expect": "pipelinePanel.twoRows", "why": "dar ekranda iki sıra"},
+  {"no_overflow": true},
+  {"expect": "strip.fits && cameraPanel.width >= 480", "why": "üst şerit sığıyor, kamera en az 480 px"},
+  {"click_item": "mode_real"}, {"wait": 400},
+  {"no_overflow": true},
+  {"quit": 0}
+]}

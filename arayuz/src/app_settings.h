@@ -24,6 +24,7 @@ class AppSettings : public QObject
 	Q_PROPERTY(QString world READ world NOTIFY changed)                  // Gazebo world of the sim
 	Q_PROPERTY(QString droneModel READ droneModel NOTIFY changed)        // the drone's model name in Gazebo
 	Q_PROPERTY(QString terminal READ terminal NOTIFY changed)            // the terminal "Simi aç" opens (gnome-terminal)
+	Q_PROPERTY(QString visionDir READ visionDir NOTIFY changed)          // the Vision folder: its block catalogue, presets
 
 public:
 	// file: the ini file (empty = the default one); overrides: values from the command line, never saved
@@ -39,6 +40,7 @@ public:
 	QString world() const { return value("world").toString(); }
 	QString droneModel() const { return value("droneModel").toString(); }
 	QString terminal() const { return value("terminal").toString(); }
+	QString visionDir() const { return value("visionDir").toString(); }
 
 	Q_INVOKABLE QVariant value(const QString &name) const;
 	Q_INVOKABLE QVariant defaultValue(const QString &name) const;

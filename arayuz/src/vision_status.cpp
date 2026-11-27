@@ -105,3 +105,23 @@ QString VisionStatus::error() const
 {
 	return _object.value("hata").toString();
 }
+
+int VisionStatus::version() const
+{
+	return _object.value("surum").toInt(1);
+}
+
+QVariantList VisionStatus::slotList() const
+{
+	return _object.value("slots").toArray().toVariantList();
+}
+
+QVariantMap VisionStatus::slotById(const QString &id) const
+{
+	for (const QJsonValue &v : _object.value("slots").toArray()) {
+		if (v.toObject().value("slot").toString() == id) { return v.toObject().toVariantMap(); }
+	}
+
+	return QVariantMap();
+}
+

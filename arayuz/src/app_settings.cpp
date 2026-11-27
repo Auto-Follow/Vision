@@ -33,6 +33,8 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "terminal") { return QStringLiteral("gnome-terminal"); } // Ubuntu's terminal
 
+	if (name == "visionDir") { return QDir::homePath() + "/Desktop/Projects/Auto-Follow/Vision"; }
+
 	return QVariant();
 }
 

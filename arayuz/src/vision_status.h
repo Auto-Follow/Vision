@@ -1,8 +1,9 @@
 // One status datagram of the Vision chain, read generally: the whole JSON object is kept, so a field the interface
 // does not know yet is not lost, and a field that is missing is shown as "bilinmiyor", never guessed. Fields the
 // interface uses today (m12 spec G8; assumption H15, update when m05 is written): kutular [[u0, v0, u1, v1, guven],
-// ...] in full-size pixels, secilen, yon [x, y, z] (body FRD), hedef_var, yas_ms, sureler, hata. What each block of
-// the chain tells about itself waits for the "open blocks" design and is not read here.
+// ...] in full-size pixels, secilen, yon [x, y, z] (body FRD), hedef_var, yas_ms, sureler, hata. Version 2 (open blocks,
+// kararlar K12; m12 spec requirement 12) adds "slots" (the six slots of the pipeline: slot, option, name, status,
+// reason, hz, ms, input, output, settings, metrics, ground_truth) and "ground_truth" ({box, direction}).
 #pragma once
 
 #include <QByteArray>
@@ -29,6 +30,9 @@ public:
 	bool targetSeen() const;
 	double ageMs() const;                      // [ms], -1 = not known
 	QString error() const;                     // empty when none
+	int version() const;                       // "surum": 1, 2 ...; 1 when not told
+	QVariantList slotList() const;             // version 2's "slots" (empty in version 1)
+	QVariantMap slotById(const QString &id) const; // one slot, empty when the chain does not tell it
 
 private:
 	QJsonValue value(const QString &path) const;

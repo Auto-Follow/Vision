@@ -4,7 +4,7 @@
     <file>qml/AfComboBox.qml</file>
     <file>qml/AfSlider.qml</file>
     <file>qml/AfTextField.qml</file>
-    <file>qml/BlocksPlaceholder.qml</file>
+    <file>qml/BlockDetail.qml</file>
     <file>qml/BottomDock.qml</file>
     <file>qml/CameraPanel.qml</file>
     <file>qml/ConfirmDialog.qml</file>
@@ -15,6 +15,7 @@
     <file>qml/NumbersPanel.qml</file>
     <file>qml/Panel.qml</file>
     <file>qml/PanelsMenu.qml</file>
+    <file>qml/PipelinePanel.qml</file>
     <file>qml/RouteContent.qml</file>
     <file>qml/SettingsDialog.qml</file>
     <file>qml/SimOpenDialog.qml</file>
@@ -32,6 +33,7 @@
     <file>resources/icons/keyboard.svg</file>
     <file>resources/icons/metrics.svg</file>
     <file>resources/icons/numbers.svg</file>
+    <file>resources/icons/pipeline.svg</file>
     <file>resources/icons/records.svg</file>
     <file>resources/icons/route.svg</file>
     <file>resources/icons/topView.svg</file>

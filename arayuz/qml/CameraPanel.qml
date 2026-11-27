@@ -101,11 +101,16 @@ Panel {
         }
     }
 
+    // a block's details are open: only that block's output is drawn (open blocks, design §4.3)
+    readonly property bool blockView: root.isShown("blocks")
+    readonly property string blockSlot: root.selectedBlock
+    readonly property bool boxesOfBlock: blockView && (blockSlot === "algilayici" || blockSlot === "hedef_secici")
+
     // "Modelin gördüğü": the boxes of the newest status, from full-size pixels to the picture's place (ViewGeometry)
     Item {
         id: boxes
         objectName: "camera_boxes_layer"
-        visible: p.showBoxes
+        visible: p.showBoxes || p.boxesOfBlock
         anchors.fill: parent
         Repeater {
             model: vision.live ? vision.boxes : []
@@ -115,7 +120,8 @@ Panel {
                 x: r.x; y: r.y; width: r.width; height: r.height
                 color: "transparent"
                 border.width: 2
-                border.color: index === vision.selected ? Theme.good : "#ffd34d"
+                // İnsanı bul's view: every box alike (what the detector found); otherwise the chosen one green
+                border.color: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === vision.selected ? Theme.good : "#ffd34d"
                 Text {
                     y: -18
                     text: (index === vision.selected ? "seçilen · " : "") + "%" + Math.round(modelData[4] * 100)
@@ -130,6 +136,58 @@ Panel {
             text: "Modelin gördüğü: Vision zincirinden durum gelmiyor (port " + vision.port + ")"
             color: "white"; font.pixelSize: 12
             style: Text.Outline; styleColor: "black"
+        }
+    }
+
+    // the ground truth box (sim_kutu_paylas), purple and dashed, under İnsanı bul's and Hedefi seç's output
+    Canvas {
+        id: truthBox
+        objectName: "camera_truth_box"
+        visible: p.boxesOfBlock && p.root.sim && scene.boxLive && scene.box.length >= 4
+        anchors.fill: parent
+        renderStrategy: Canvas.Cooperative
+        readonly property rect r: visible ? geometry.boxInView(scene.box, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
+        onRChanged: requestPaint()
+        onVisibleChanged: requestPaint()
+        onPaint: {
+            var c = getContext("2d")
+            c.reset()
+            if (!visible) return
+            c.strokeStyle = "#c58cff"; c.lineWidth = 2; c.setLineDash([6, 4])
+            c.strokeRect(r.x, r.y, r.width, r.height)
+            c.fillStyle = "#c58cff"; c.font = "bold 11px Ubuntu"
+            c.fillText("◆ ground truth", r.x, r.y + r.height + 14)
+        }
+    }
+    // Pikselden yön's input: the point it turned into a direction
+    Text {
+        objectName: "camera_uv_cross"
+        readonly property var uv: p.blockView && p.blockSlot === "pikselden_yon" && p.root.blockInfo.input ? p.root.blockInfo.input.uv : undefined
+        visible: uv !== undefined && uv !== null
+        text: "+"
+        color: Theme.good
+        font.pixelSize: 34
+        font.bold: true
+        style: Text.Outline; styleColor: "black"
+        x: visible ? p.area.x + uv[0] / p.root.frameW * p.area.width - width / 2 : 0
+        y: visible ? p.area.y + uv[1] / p.root.frameH * p.area.height - height / 2 : 0
+    }
+    // what the camera shows now
+    Rectangle {
+        visible: p.blockView
+        anchors { left: parent.left; bottom: parent.bottom; margins: 10; bottomMargin: 44 }
+        width: blockText.implicitWidth + 16
+        height: 22
+        radius: 2
+        color: "#d0141414"
+        border.color: Theme.accent
+        Text {
+            id: blockText
+            anchors.centerIn: parent
+            text: "Kamerada: " + pipeline.slotNameOf(p.blockSlot) + " bloğunun çıktısı"
+                  + (p.boxesOfBlock && p.root.sim ? " · ◆ mor kesik: ground truth" : "")
+            color: Theme.textPrimary
+            font.pixelSize: 12
         }
     }
 

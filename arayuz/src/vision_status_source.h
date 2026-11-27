@@ -30,6 +30,7 @@ class VisionStatusSource : public QObject
 	Q_PROPERTY(QVariantList direction READ direction NOTIFY frameChanged)    // [x, y, z] or empty
 	Q_PROPERTY(QString error READ error NOTIFY frameChanged)
 	Q_PROPERTY(QVariantMap packet READ packet NOTIFY frameChanged)       // the whole newest datagram
+	Q_PROPERTY(int version READ version NOTIFY frameChanged)             // "surum" of the newest datagram
 
 public:
 	explicit VisionStatusSource(int port, QObject *parent = nullptr);
@@ -47,6 +48,8 @@ public:
 	QVariantList direction() const { return _status.direction(); }
 	QString error() const { return _status.error(); }
 	QVariantMap packet() const { return _status.object().toVariantMap(); }
+	int version() const { return _status.version(); }
+	Q_INVOKABLE QVariantMap slotInfo(const QString &id) const { return _status.slotById(id); }
 
 	Q_INVOKABLE QString fieldText(const QString &path) const { return _status.text(path); }
 

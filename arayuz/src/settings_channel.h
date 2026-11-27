@@ -1,0 +1,59 @@
+// The Vision chain's settings channel (m12 spec requirement 8; UDP 5611, 127.0.0.1 in the sim): a request is one JSON
+// datagram {"komut": "<name>", ..., "no": <n>}, the answer comes back to the sender as {"tamam": bool, "mesaj":
+// "<Turkish>", "ayarlar": {...}, "no": <n>}. A slider sends at most 5 requests a second while it is dragged and the last
+// value surely when it is let go; the value shown is the one in the chain's answer. 15 s without an answer: "zincir
+// cevap vermiyor". Assumption H15 (update when m05 is written).
+#pragma once
+
+#include <QHostAddress>
+#include <QMap>
+#include <QObject>
+#include <QTimer>
+#include <QVariantMap>
+
+class QUdpSocket;
+
+class SettingsChannel : public QObject
+{
+	Q_OBJECT
+	Q_PROPERTY(QVariantMap settings READ settings NOTIFY answered)   // the chain's settings in its last answer
+	Q_PROPERTY(QString message READ message NOTIFY answered)         // its last answer, Turkish
+	Q_PROPERTY(bool waiting READ waiting NOTIFY waitingChanged)       // a request without an answer yet
+	Q_PROPERTY(int sent READ sent NOTIFY waitingChanged)
+
+public:
+	static constexpr int MIN_GAP_MS = 200;      // 5 requests a second while a slider is dragged
+
+	// address "<ip>:<port>"; timeoutMs: when an unanswered request is given up
+	explicit SettingsChannel(const QString &address, int timeoutMs = 15000, QObject *parent = nullptr);
+
+	QVariantMap settings() const { return _settings; }
+	QString message() const { return _message; }
+	bool waiting() const { return !_pending.isEmpty(); }
+	int sent() const { return _sent; }
+
+	Q_INVOKABLE int request(const QVariantMap &fields);              // the request's number
+	Q_INVOKABLE void setLive(const QString &name, double value);     // a slider moves
+	Q_INVOKABLE void commit(const QString &name, double value);      // a slider is let go
+
+signals:
+	void answered(int number, bool ok, const QString &message);
+	void waitingChanged();
+
+private:
+	void read();
+	void sendSetting(const QString &name, double value);
+
+	QUdpSocket *_socket;
+	QHostAddress _host;
+	quint16 _port{0};
+	int _timeoutMs;
+	int _next{1}, _sent{0};
+	QMap<int, QTimer *> _pending;
+	QVariantMap _settings;
+	QString _message;
+	qint64 _lastSendMs{0};
+	QTimer _later;          // a slider value that came too soon after the last request
+	QString _laterName;
+	double _laterValue{0};
+};

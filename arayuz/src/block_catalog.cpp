@@ -1,0 +1,103 @@
+#include "block_catalog.h"
+
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+namespace
+{
+// prints {"<file>": <content> | {"__error__": "<why>"}} for the files given; -I: nothing of the current folder is loaded
+const char *CONVERTER = R"(import json, sys
+import yaml
+out = {}
+for path in sys.argv[1:]:
+    try:
+        with open(path, encoding="utf-8") as f:
+            out[path] = yaml.safe_load(f)
+    except Exception as e:
+        out[path] = {"__error__": str(e)}
+print(json.dumps(out, ensure_ascii=False))
+)";
+
+// the top-level keys of a card (m12 spec "Varsayımlar", block catalogue)
+const QStringList CARD_KEYS = {"slot", "order", "name", "code_name", "what", "input", "output", "swap", "options",
+			       "settings", "metrics"
+			      };
+}
+
+BlockCatalog::BlockCatalog(QObject *parent) : QObject(parent)
+{
+	connect(&_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, [this](int code, QProcess::ExitStatus) {
+		QStringList problems;
+		_cards = code == 0 ? cardsFromJson(_process.readAllStandardOutput(), &problems) : QVariantMap();
+
+		if (code != 0) {
+			problems << QStringLiteral("katalog okunamadı (python3 / PyYAML): %1")
+				 .arg(QString::fromUtf8(_process.readAllStandardError()).trimmed().section('\n', -1));
+		}
+
+		_problems = problems;
+		_ready = true;
+		emit loaded();
+	});
+	connect(&_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+		if (e != QProcess::FailedToStart) { return; }
+
+		_problems = QStringList{QStringLiteral("katalog okunamadı: python3 çalıştırılamadı")};
+		_ready = true;
+		emit loaded();
+	});
+}
+
+void BlockCatalog::load(const QStringList &folders)
+{
+	_folders = folders;
+	QStringList files;
+
+	for (const QString &folder : folders) {
+		for (const QString &name : QDir(folder).entryList({"*.yaml"}, QDir::Files, QDir::Name)) { files << QDir(folder).filePath(name); }
+	}
+
+	if (files.isEmpty()) {
+		_cards.clear();
+		_problems = QStringList{QStringLiteral("katalog dosyası yok (%1): kartlarda yalnız canlı değerler").arg(folders.join(", "))};
+		_ready = true;
+		emit loaded();
+		return;
+	}
+
+	if (_process.state() != QProcess::NotRunning) { return; }
+
+	_process.start("python3", QStringList{"-I", "-c", CONVERTER} + files);
+}
+
+QVariantMap BlockCatalog::cardsFromJson(const QByteArray &json, QStringList *problems)
+{
+	QVariantMap cards;
+	const QJsonObject all = QJsonDocument::fromJson(json).object();
+
+	for (auto it = all.begin(); it != all.end(); ++it) {
+		const QString file = it.key().section('/', -1);
+		const QVariantMap card = it.value().toObject().toVariantMap();
+
+		if (card.contains("__error__")) {
+			*problems << QStringLiteral("%1: okunamadı (%2)").arg(file, card.value("__error__").toString());
+			continue;
+		}
+
+		const QString slot = card.value("slot").toString();
+
+		if (slot.isEmpty()) {
+			*problems << QStringLiteral("%1: 'slot' yok, kart atlandı").arg(file);
+			continue;
+		}
+
+		for (const QString &key : card.keys()) {
+			if (!CARD_KEYS.contains(key)) { *problems << QStringLiteral("%1: bilinmeyen anahtar '%2'").arg(file, key); }
+		}
+
+		cards[slot] = card;
+	}
+
+	return cards;
+}

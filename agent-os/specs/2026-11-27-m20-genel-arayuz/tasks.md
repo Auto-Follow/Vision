@@ -254,7 +254,7 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
 `e1dc8a6`; kod gelene dek sahte durum paketleri ve sahte katalog dosyalarıyla, `tests/samples/`)
 
 - [ ] 5.0 Bütün süreci pipeline'da göster, kutunun içini aç, preset'le değiştir (tasarım §7.2'nin 1–3. adımları, A5)
-  - [ ] 5.1 2–8 odaklı test yaz
+  - [x] 5.1 2–8 odaklı test yaz (kare eşleme ve kilit testleri 5.4b / GG7 ile)
     - Durum sürüm 2 çözücü: 6 slotun `status` / `hz` / `ms` / `input` / `output` / `settings` / `metrics`; slotu eksik
       paket → o kutu "zincir bildirmiyor"; sürüm 1 paketi → kutular genel alanlarla; 8 KB üstü atılır (GG2'nin kuralı)
     - Katalog okuyucu: Vision `config/bloklar/<slot>.yaml` + Autopilot `tez/sim/bloklar/`; bilinmeyen anahtar → Türkçe
@@ -268,14 +268,14 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
     - Confidence kaydırıcısı: sürüklerken ≤ 5 istek/sn, bırakınca son değer; görünen değer cevaptaki ayar (sahte UDP
       sunucusuyla); 15 sn cevapsız → "zincir cevap vermiyor"
     - Kilit: gerçek kipte arm'lı ya da arm bilinmezken istek düğmeleri kapalı
-  - [ ] 5.2 Durum sürüm 2 çözücü (`VisionStatus` genişler; sürüm 1 alanları aynen) ve katalog okuyucu (yeni ayar: Vision
+  - [x] 5.2 Durum sürüm 2 çözücü (`VisionStatus` genişler; sürüm 1 alanları aynen) ve katalog okuyucu (yeni ayar: Vision
     klasörü; Autopilot klasörü zaten ayarda)
-  - [ ] 5.3 Pipeline paneli: üstte, varsayılan açık (eski "Bloklar" yer tutucusunun yerine); 8 kutu, oklar, SİM satırı,
+  - [x] 5.3 Pipeline paneli: üstte, varsayılan açık (eski "Bloklar" yer tutucusunun yerine); 8 kutu, oklar, SİM satırı,
     konum hattı, döngü çizgisi; zincir yokken gri ve "Preset seç → Başlat"
-  - [ ] 5.4 Blok ayrıntısı + kamera katmanı: önce İnsanı bul (A5): ne yapar, giren / çıkan (canlı), seçenekler, ayarlar
+  - [x] 5.4 (kare eşleme, "modelin gördüğü kare", "En yeni kare" BEKLİYOR: 5.4b) Blok ayrıntısı + kamera katmanı: önce İnsanı bul (A5): ne yapar, giren / çıkan (canlı), seçenekler, ayarlar
     (confidence eşiği canlı, `ayar` isteği), durum, kodun yeri ve sahibi, metrikler (◆, "nasıl hesaplandı ▸"); "modelin
     gördüğü kare"; kare eşleme ve "En yeni kare"
-  - [ ] 5.5 Öbür kartlar: Kamera, Hedefi seç, Pikselden yön (tek başına ↔ takım içinde), Gecikme / gürültü, PX4'e gönder
+  - [ ] 5.5 (genel kart hepsinde var; shadow / active düğmesi yok) Öbür kartlar: Kamera, Hedefi seç, Pikselden yön (tek başına ↔ takım içinde), Gecikme / gürültü, PX4'e gönder
     (shadow / active, onaylı; 14540'ta tek gönderici); Takip modu ve Dron köprü yokken QGC yönlendirmesinin standart
     mesajlarıyla (mod, eğim, hız isteği, STATUSTEXT), iç durum "PX4 köprüsü gelince"
   - [ ] 5.6 Preset'ler: liste, "ne değişir", Başlat / Durdur (`vision_zinciri <preset>`, `setsid`), Kaydet / Farklı kaydet /
@@ -561,4 +561,23 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
   GG8 8.1'in "sahte zincirle uçtan uca" senaryosu sürüm 2 paketleriyle yazılır.
 - Terimler (K13): spec ve ekran yazılarında pipeline, slot, preset, confidence, shadow / active mode, ground truth,
   metrikler, RTF, FPS; kod, dosya ve komut adları değişmedi.
+
+### Görev Grubu 5 (1/2): pipeline ve İnsanı bul'un ayrıntısı (28.11)
+- Testler: `test_pipeline` (sürüm 2 paketinden 8 kutunun satırları, sürüm 1 / zincirsiz / gerçek kip, oklar, katalog,
+  ayar kanalının hız sınırı ve zaman aşımı), senaryolar `pipeline` ve `pipeline_small` (1366 × 768'de iki sıra, taşma yok,
+  kamera ≥ 480 px). Sınama verisi: `tests/samples/vision/durum_v2.json` (m12 spec'inin örneğinden, 6 slot),
+  `tests/samples/catalog/vision/` (şemaya uygun örnek kart + bilinmeyen anahtarlı bir kart).
+- Pipeline üstte, varsayılan açık (eski Bloklar yer tutucusu kaldırıldı); kutuların satırları C++'ta (`Pipeline`),
+  saniyede 5 kez yenilenir (durum akışı paneli yeniden kurmaz). Takip modu ve Dron kutuları köprü gelene dek QGC
+  yönlendirmesinden (uçuş modu, eğim, yükseklik).
+- Blok ayrıntısı her kutu için aynı kart (katalog varsa metinleri, yoksa yerleşik kısa metin + canlı değerler); İnsanı
+  bul'da canlı confidence eşiği (ayar kanalı, ≤ 5 istek/sn, bırakınca son değer, görünen değer zincirin cevabı). Kamerada
+  yalnız seçili bloğun çıktısı: İnsanı bul / Hedefi seç kutular + ground truth kutusu mor kesik (`/model/insan/kutu`),
+  Pikselden yön girdi noktası.
+- **Sapma:** katalog YAML'ı C++'ta okunamıyor (yaml-cpp kurulu değil, paket kurulmaz): sistemin `python3` + PyYAML'ı
+  (`python3-yaml` 6.0.1, Autopilot `VERSIONS.md`'de kayıt için zaten sabit) ayrı süreçte JSON'a çeviriyor. m12'nin
+  katalog dosyaları henüz yazılmadı (m12 GG8): kartlar şimdilik yerleşik metinle.
+- Bekleyen (5.4b–5.6): kare eşleme (`t_kare`, son ~1 sn'nin çeyrek boy kareleri), "modelin gördüğü kare", "En yeni kare";
+  shadow / active düğmesi; preset listesi ve Başlat / Durdur; Model yükle…; kilit senaryosu.
+- Kasmama (pipeline açık, ekran dışı, makine yükü 5,4): en kötü pencere gecikmesi 13,9 ms (kenar sürüklerken), < 20 ms.
 

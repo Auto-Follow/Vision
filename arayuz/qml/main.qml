@@ -1,8 +1,8 @@
 // Main window of the general interface (sim and real flight): v11a's layout, the plain top strip of kararlar K6,
 // panels that open and close, a layout remembered for every mode on its own and "Varsayılan düzene dön".
 //
-// Layout (docks, as in game engine editors and VS Code): the side bar at the left; next to it the Bloklar panel
-// (chain + settings) when it is open; in the middle the camera and under it a bottom dock whose open panels are tabs
+// Layout (docks, as in game engine editors and VS Code): the side bar at the left; on top the pipeline (open blocks,
+// kararlar K12: eight boxes); next to the side bar a block's details when a box was clicked; in the middle the camera and under it a bottom dock whose open panels are tabs
 // (Rota, Kayıtlar, Olaylar, Klavye); at the right the top view and the numbers. Every border can be dragged.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
@@ -40,7 +40,8 @@ ApplicationWindow {
         { name: "numbers",  label: "Sayılar",                shortName: "Sayılar",  simOnly: false, below: false },
         { name: "topView",  label: "Üstten görünüm",         shortName: "Üstten",   simOnly: false, below: false },
         { name: "route",    label: "Rota",                   shortName: "Rota",     simOnly: true,  below: true },
-        { name: "blocks",   label: "Bloklar",                shortName: "Bloklar",  simOnly: false, below: false },
+        { name: "pipeline", label: "Pipeline (8 blok)",      shortName: "Pipeline", simOnly: false, below: false },
+        { name: "blocks",   label: "Blok ayrıntısı",         shortName: "Blok",     simOnly: false, below: false },
         { name: "records",  label: "Kayıtlar",               shortName: "Kayıtlar", simOnly: false, below: true },
         { name: "events",   label: "Olaylar",                shortName: "Olaylar",  simOnly: false, below: true },
         { name: "keyboard", label: "İnsanı klavyeyle yönet", shortName: "Klavye",   simOnly: true,  below: true },
@@ -48,7 +49,7 @@ ApplicationWindow {
     ]
     // spec 3: open by default camera, numbers, top view, route (sim only); closed the rest; the same in both modes
     // (sim-only panels are not shown in real flight whatever their state)
-    readonly property var defaultOpen: ({ camera: true, numbers: true, topView: true, route: true, blocks: false,
+    readonly property var defaultOpen: ({ pipeline: true, camera: true, numbers: true, topView: true, route: true, blocks: false,
                                           records: false, events: false, keyboard: false, metrics: false })
     readonly property var bottomOrder: ["route", "records", "events", "keyboard"]
     QtObject {
@@ -57,6 +58,7 @@ ApplicationWindow {
         property bool numbers: true
         property bool topView: true
         property bool route: true
+        property bool pipeline: true
         property bool blocks: false
         property bool records: false
         property bool events: false
@@ -96,7 +98,7 @@ ApplicationWindow {
     // default sizes of the docks [px]; dragging a border changes them, "Varsayılan düzene dön" puts them back.
     // Small screens (1366 × 768) get narrower docks so that the camera keeps its room.
     readonly property bool small: width < 1600
-    readonly property int defBlocks: small ? 450 : 600
+    readonly property int defBlocks: small ? 380 : 470
     readonly property int defRight: small ? 330 : 430
     readonly property int defBottom: small ? 130 : 140
     readonly property int defNumbers: small ? 210 : 230
@@ -300,6 +302,31 @@ ApplicationWindow {
         onAccepted: { if (actionId === "closeSim") root.closeSim(); else if (actionId === "closeGazebo") root.closeGazebo() }
     }
 
+    // --- the pipeline and a block's details (open blocks, K12) -------------------------------------------------------
+    property string selectedBlock: "algilayici"
+    readonly property real tiltDeg: mavlink.attitudeSeen ? Math.acos(Math.cos(mavlink.roll) * Math.cos(mavlink.pitch)) * 180 / Math.PI : 0
+    property var pipelineBoxes: []
+    property var pipelineArrows: []
+    property var blockInfo: ({})
+    function refreshPipeline() {
+        var chain = processes.isRunning("vision_zinciri")
+        pipelineBoxes = pipeline.boxes(sim, chain, vision.live, vision.packet, catalog.cards, mavlink.connected, mavlink.flightMode,
+                                       tiltDeg, mavlink.altitude)
+        pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode)
+        blockInfo = vision.live ? vision.slotInfo(selectedBlock) : ({})
+    }
+    // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
+    Timer { interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
+    function boxOf(slot) {
+        for (var i = 0; i < pipelineBoxes.length; i++) { if (pipelineBoxes[i].slot === slot) return pipelineBoxes[i] }
+        return null
+    }
+    function openBlock(slot) {
+        selectedBlock = slot
+        blockInfo = vision.live ? vision.slotInfo(slot) : ({})
+        setPanelOpen("blocks", true)
+    }
+
     // --- sim control (spec 5; sim only) -----------------------------------------------------------------------------
     SimOpenDialog { id: simOpenDialog; root: root }
     function openSimDialog() { simOpenDialog.open() }
@@ -435,10 +462,21 @@ ApplicationWindow {
         anchors { left: parent.left; top: strip.bottom; bottom: parent.bottom }
     }
 
+    PipelinePanel {
+        id: pipelinePanel
+        objectName: "panel_pipeline"
+        root: root
+        visible: root.isShown("pipeline")
+        anchors { left: sideBar.right; right: parent.right; top: strip.bottom; margins: 8; bottomMargin: 0 }
+        height: implicitHeight
+        onCloseRequested: root.setPanelOpen("pipeline", false)
+    }
+
     SplitView {
         id: mainSplit
         objectName: "mainSplit"
-        anchors { left: sideBar.right; right: parent.right; top: strip.bottom; bottom: parent.bottom; margins: 8; leftMargin: 8 }
+        anchors { left: sideBar.right; right: parent.right; top: pipelinePanel.visible ? pipelinePanel.bottom : strip.bottom
+                  bottom: parent.bottom; margins: 8; leftMargin: 8 }
         orientation: Qt.Horizontal
         handle: Rectangle {
             implicitWidth: 8
@@ -451,8 +489,8 @@ ApplicationWindow {
             objectName: "blocksDock"
             visible: root.isShown("blocks")
             SplitView.preferredWidth: root.defBlocks
-            SplitView.minimumWidth: 440
-            BlocksPlaceholder {
+            SplitView.minimumWidth: 340
+            BlockDetail {
                 objectName: "panel_blocks"
                 anchors.fill: parent
                 root: root
@@ -530,7 +568,7 @@ ApplicationWindow {
 
     // nothing open at all: say where the panels are
     Text {
-        visible: !root.middleOpen && !root.rightDockOpen && !root.isShown("blocks")
+        visible: !root.middleOpen && !root.rightDockOpen && !root.isShown("blocks") && !root.isShown("pipeline")
         anchors.centerIn: mainSplit
         text: "Bütün paneller kapalı. Soldaki çubuktan ya da ☰ Paneller menüsünden açabilirsiniz."
         color: Theme.textMuted

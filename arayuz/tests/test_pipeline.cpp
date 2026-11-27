@@ -1,0 +1,197 @@
+// Task group 5 (open blocks, K12): the pipeline's eight boxes from a status version 2 packet (and from version 1, no
+// chain, real flight), the arrows, the block catalogue read through python3 + PyYAML, and the settings channel (a slider
+// sends at most 5 requests a second, the last value surely; the answer's settings are shown; no answer: "zincir cevap
+// vermiyor").
+#include "block_catalog.h"
+#include "pipeline.h"
+#include "settings_channel.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QUdpSocket>
+#include <QtTest/QtTest>
+
+namespace
+{
+QVariantMap samplePacket(const QString &name)
+{
+	QFile f(QStringLiteral(AF_TEST_DATA "/vision/") + name);
+	return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().toVariantMap() : QVariantMap();
+}
+
+QVariantMap box(const QVariantList &boxes, const QString &slot)
+{
+	for (const QVariant &b : boxes) {
+		if (b.toMap().value("slot").toString() == slot) { return b.toMap(); }
+	}
+
+	return QVariantMap();
+}
+}
+
+class TestPipeline : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void boxesFromVersion2();
+	void boxesWithoutAChain();
+	void arrowsShowWhatFlows();
+	void catalogueThroughPython();
+	void sliderRequestsAreLimited();
+	void unansweredRequest();
+};
+
+void TestPipeline::boxesFromVersion2()
+{
+	PipelineInputs in;
+	in.chainRunning = in.statusLive = true;
+	in.packet = samplePacket("durum_v2.json");
+	in.px4Connected = true;
+	in.flightMode = "AUTO FOLLOW";
+	in.tiltDeg = 12;
+	in.altitude = 9.2;
+	const QVariantList boxes = Pipeline::boxes(in);
+	QCOMPARE(boxes.size(), 8);
+	QCOMPARE(boxes[0].toMap().value("name").toString(), QString("Kamera"));
+	QCOMPARE(boxes[7].toMap().value("name").toString(), QString("Dron"));
+
+	const QVariantMap detector = box(boxes, "algilayici");
+	QCOMPARE(detector.value("order").toInt(), 2);
+	QCOMPARE(detector.value("optionText").toString(), QString("yolov8s_384x640.onnx"));
+	QCOMPARE(detector.value("live").toString(), QString("2 kutu · 69 ms · 13,5 FPS"));
+	QCOMPARE(detector.value("metrics").toString(), QString("◆ bulma %98,6 · IoU 0,80"));
+	QCOMPARE(detector.value("level").toInt(), 0);
+	QVERIFY(detector.value("groundTruth").toBool());
+
+	QCOMPARE(box(boxes, "kare_kaynagi").value("live").toString(), QString("13,5 FPS · 2304 × 1296"));
+	QCOMPARE(box(boxes, "hedef_secici").value("live").toString(), QString("seçilen: 1. kutu · confidence 0,91"));
+	const QVariantMap direction = box(boxes, "pikselden_yon");
+	QCOMPARE(direction.value("owner").toString(), QString("ortatepe"));
+	QCOMPARE(direction.value("live").toString(), QString("0,5° sol · 33,0° aşağı"));
+	QCOMPARE(direction.value("metrics").toString(), QString("◆ hata 0,21° · tek başına 0,002°"));
+	const QVariantMap noise = box(boxes, "bozucu");
+	QCOMPARE(noise.value("level").toInt(), 1);                 // off: grey
+	QCOMPARE(noise.value("live").toString(), QString("kapalı: yön olduğu gibi geçer"));
+	QVERIFY(box(boxes, "gonderici").value("live").toString().startsWith("shadow mode: PX4'e gitmez"));
+	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("kurt"));
+	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("eğim 12° · 9,2 m"));
+
+	in.sim = false;                                            // real flight: no ground truth
+	QVERIFY(box(Pipeline::boxes(in), "algilayici").value("metrics").toString().startsWith("ground truth yok · "));
+}
+
+void TestPipeline::boxesWithoutAChain()
+{
+	PipelineInputs in;
+	QVariantList boxes = Pipeline::boxes(in);
+	QCOMPARE(box(boxes, "algilayici").value("live").toString(), QString("zincir çalışmıyor"));
+	QCOMPARE(box(boxes, "algilayici").value("level").toInt(), 1);
+	QCOMPARE(box(boxes, "takip_modu").value("live").toString(), QString("PX4 bilgisi yok"));
+
+	in.chainRunning = in.statusLive = true;
+	in.packet = samplePacket("durum_ornek.json");              // version 1: no slots
+	boxes = Pipeline::boxes(in);
+	QCOMPARE(box(boxes, "kare_kaynagi").value("live").toString(), QString("zincir slot bildirmiyor (durum sürüm 1)"));
+
+	in.statusLive = false;
+	QCOMPARE(box(Pipeline::boxes(in), "gonderici").value("level").toInt(), 2); // runs but sends no status
+}
+
+void TestPipeline::arrowsShowWhatFlows()
+{
+	PipelineInputs in;
+	in.chainRunning = in.statusLive = true;
+	in.packet = samplePacket("durum_v2.json");
+	QVariantList arrows = Pipeline::arrows(in);
+	QCOMPARE(arrows.size(), 7);
+	QCOMPARE(arrows[0].toMap().value("text").toString(), QString("kare 14 FPS"));
+	QVERIFY(arrows[0].toMap().value("flowing").toBool());
+	QCOMPARE(arrows[1].toMap().value("text").toString(), QString("2 kutu"));
+	QCOMPARE(arrows[5].toMap().value("text").toString(), QString("shadow: gitmez")); // nothing goes to PX4
+	QVERIFY(!arrows[5].toMap().value("flowing").toBool());
+	QVERIFY(!arrows[6].toMap().value("flowing").toBool());     // PX4 not connected
+
+	in.statusLive = false;
+	QVERIFY(!Pipeline::arrows(in)[0].toMap().value("flowing").toBool());
+}
+
+void TestPipeline::catalogueThroughPython()
+{
+	BlockCatalog catalog;
+	QSignalSpy loaded(&catalog, &BlockCatalog::loaded);
+	catalog.load({QStringLiteral(AF_TEST_DATA "/catalog/vision"), QStringLiteral(AF_TEST_DATA "/catalog/yok")});
+	QVERIFY(loaded.count() == 1 || loaded.wait(10000));
+	const QVariantMap card = catalog.cards().value("algilayici").toMap();
+	QCOMPARE(card.value("name").toString(), QString("İnsanı bul"));
+	QCOMPARE(card.value("settings").toMap().value("guven").toMap().value("max").toDouble(), 0.95);
+	QCOMPARE(card.value("options").toList().size(), 4);
+	QVERIFY(catalog.cards().contains("hedef_secici"));         // shown although it has an unknown key
+	QVERIFY(catalog.problems().join("\n").contains("bozuk.yaml: bilinmeyen anahtar 'renk'"));
+
+	PipelineInputs in;
+	in.chainRunning = in.statusLive = true;
+	in.packet = samplePacket("durum_v2.json");
+	in.cards = catalog.cards();
+	QCOMPARE(box(Pipeline::boxes(in), "algilayici").value("owner").toString(), QString("us")); // the card's owner: Claude
+
+	BlockCatalog none;
+	QSignalSpy noneLoaded(&none, &BlockCatalog::loaded);
+	none.load({QStringLiteral(AF_TEST_DATA "/catalog/yok")});
+	QVERIFY(none.ready());
+	QVERIFY(none.problems().value(0).startsWith("katalog dosyası yok"));
+}
+
+void TestPipeline::sliderRequestsAreLimited()
+{
+	QUdpSocket chain; // a made-up chain: answers every request with the value it got
+	QVERIFY(chain.bind(QHostAddress(QHostAddress::LocalHost), 0));
+	QList<double> received;
+	connect(&chain, &QUdpSocket::readyRead, this, [&] {
+		while (chain.hasPendingDatagrams()) {
+			QByteArray buf;
+			buf.resize(int(chain.pendingDatagramSize()));
+			QHostAddress from;
+			quint16 port = 0;
+			chain.readDatagram(buf.data(), buf.size(), &from, &port);
+			const QJsonObject r = QJsonDocument::fromJson(buf).object();
+			received << r.value("deger").toDouble();
+			const QJsonObject answer{{"tamam", true}, {"mesaj", "confidence eşiği değişti"}, {"no", r.value("no")},
+				{"ayarlar", QJsonObject{{"guven", r.value("deger")}}}};
+			chain.writeDatagram(QJsonDocument(answer).toJson(QJsonDocument::Compact), from, port);
+		}
+	});
+
+	SettingsChannel channel(QStringLiteral("127.0.0.1:%1").arg(chain.localPort()));
+
+	for (int i = 1; i <= 20; i++) {                             // dragged for ~1 s
+		channel.setLive("guven", 0.25 + i * 0.01);
+		QTest::qWait(50);
+	}
+
+	channel.commit("guven", 0.45);                              // let go
+	QTRY_VERIFY_WITH_TIMEOUT(!received.isEmpty() && received.last() == 0.45, 2000);
+	QVERIFY2(received.size() <= 8, qPrintable(QStringLiteral("%1 istek gitti").arg(received.size()))); // ~5/s + the last
+	QVERIFY(received.size() >= 4);
+	QTRY_COMPARE_WITH_TIMEOUT(channel.settings().value("guven").toDouble(), 0.45, 2000); // what the chain answered
+	QTRY_VERIFY_WITH_TIMEOUT(!channel.waiting(), 2000);
+}
+
+void TestPipeline::unansweredRequest()
+{
+	QUdpSocket silent;
+	QVERIFY(silent.bind(QHostAddress(QHostAddress::LocalHost), 0));
+	SettingsChannel channel(QStringLiteral("127.0.0.1:%1").arg(silent.localPort()), 300);
+	QSignalSpy answered(&channel, &SettingsChannel::answered);
+	channel.request({{"komut", "durum"}});
+	QVERIFY(channel.waiting());
+	QVERIFY(answered.wait(2000));
+	QCOMPARE(answered[0][1].toBool(), false);
+	QCOMPARE(channel.message(), QString("zincir cevap vermiyor"));
+	QVERIFY(!channel.waiting());
+}
+
+QTEST_GUILESS_MAIN(TestPipeline)
+#include "test_pipeline.moc"

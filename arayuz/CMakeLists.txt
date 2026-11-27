@@ -24,6 +24,7 @@ set(AF_WARNINGS -Wall -Wextra -Werror)
 # Everything but main(): the window program and the unit tests link the same code.
 add_library(af_core STATIC
 	src/app_settings.cpp
+	src/block_catalog.cpp
 	src/camera_item.cpp
 	src/camera_source.cpp
 	src/launcher.cpp
@@ -31,11 +32,13 @@ add_library(af_core STATIC
 	src/mavlink_decoder.cpp
 	src/mavlink_source.cpp
 	src/metrics.cpp
+	src/pipeline.cpp
 	src/portal_file_chooser.cpp
 	src/process_finder.cpp
 	src/px4_command.cpp
 	src/scenario_driver.cpp
 	src/scene_source.cpp
+	src/settings_channel.cpp
 	src/sim_control.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp

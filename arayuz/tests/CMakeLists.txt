@@ -22,6 +22,8 @@ af_unit_test(test_gz_topics)
 af_unit_test(test_view)
 # task group 4: sim controls
 af_unit_test(test_sim_control)
+# task group 5: pipeline, catalogue, settings channel
+af_unit_test(test_pipeline)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -97,4 +99,15 @@ af_clean(clean_sim_orphan sim_orphan.ini)
 af_scenario(scenario_sim_orphan sim_orphan.json sim_orphan.ini 12 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_gz_alone)
 set_tests_properties(scenario_sim_orphan PROPERTIES FIXTURES_REQUIRED clean_sim_orphan)
+
+# task group 5: the pipeline from a status version 2 packet, a block's details, the narrow window
+af_clean(clean_pipeline pipeline.ini)
+af_scenario(scenario_pipeline pipeline.json pipeline.ini 13 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_pipeline PROPERTIES FIXTURES_REQUIRED clean_pipeline)
+
+af_clean(clean_pipeline_small pipeline_small.ini)
+af_scenario(scenario_pipeline_small pipeline_small.json pipeline_small.ini 14 --kip sim --boyut 1366x768
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+set_tests_properties(scenario_pipeline_small PROPERTIES FIXTURES_REQUIRED clean_pipeline_small)
 

@@ -15,7 +15,7 @@ Rectangle {
         spacing: 4
         Repeater {
             // the first four are open by default, then a gap, then the ones that are closed by default
-            model: ["camera", "numbers", "topView", "route", "", "blocks", "records", "events", "keyboard"]
+            model: ["pipeline", "camera", "numbers", "topView", "route", "", "blocks", "records", "events", "keyboard"]
             Item {
                 readonly property var def: {
                     for (var i = 0; i < c.root.panelList.length; i++)
