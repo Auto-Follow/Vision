@@ -28,7 +28,7 @@ import numpy as np
 
 from vision.algilama import ModelError
 from vision.zincir.blok_dosyasi import islev_al
-from vision.zincir.sozlesmeler import Kare, blok_adi
+from vision.zincir.sozlesmeler import Kare, blok_adi, sha256_dosya
 
 EN_BUYUK_KARE = 3840 * 2160 * 3  # [bytes] the shared frame slot
 KARE_SURESI_S = 5.0  # [s, wall] an answer of the child for one frame at most this late
@@ -161,6 +161,8 @@ class SurecAlgilayici:
         self.guven: float | None = (
             float(ayar.get("guven") or VARSAYILAN_GUVEN) if self.tur in MODEL_TURLERI else None
         )
+        # the full sha256 of a model file, once (the status and the events carry it)
+        self.sha256 = sha256_dosya(self.dosya) if self.tur in MODEL_TURLERI else None
 
     def algila(self, kare: Kare) -> list:
         """The boxes of the frame from the child (checked by the loop). Raises AlgilayiciError when

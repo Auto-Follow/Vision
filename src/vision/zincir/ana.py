@@ -18,7 +18,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from vision.zincir.algilayici_sureci import AlgilayiciError, SurecAlgilayici
+from vision.algilama import ModelError
+from vision.algilama.model_denetimi import on_denetim
+from vision.zincir.algilayici_sureci import MODEL_TURLERI, AlgilayiciError, SurecAlgilayici
 from vision.zincir.blok_dosyasi import dene
 from vision.zincir.bloklar import (
     DosyaSecici,
@@ -63,8 +65,19 @@ def _surec_algilayici(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> 
     (loaded and tried on a grey frame) when this returns."""
     kamera = kamera_sozlugu(ayar["kamera_profili"])
     boyut = (int(kamera["yukseklik"]), int(kamera["genislik"]))
+    alg = ayar["algilayici"]
+    if alg["tur"] in MODEL_TURLERI:  # the check of "Model yükle" also for the recipe's model
+        try:
+            tur = on_denetim(alg["model"], ayar["profil"], ayar.get("izinli_algilayicilar"))
+        except ModelError as hata:
+            raise TarifError(f"algılayıcının modeli kullanılamıyor: {hata}") from hata
+        if tur != alg["tur"]:
+            raise TarifError(
+                f"tarifte algılayıcı '{alg['tur']}', model dosyası '{tur}' ister "
+                f"({Path(alg['model']).name})"
+            )
     try:
-        algilayici = SurecAlgilayici(ayar["algilayici"], boyut)
+        algilayici = SurecAlgilayici(alg, boyut)
     except AlgilayiciError as hata:
         raise TarifError(str(hata)) from hata
     print(f"Algılayıcı hazır: {algilayici.ad} (ilk çağrı {algilayici.ilk_ms:.0f} ms)", flush=True)

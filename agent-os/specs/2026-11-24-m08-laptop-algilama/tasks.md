@@ -120,8 +120,8 @@ Ctrl+C ile çık.
 #### Görev Grubu 3: "Model yükle" denetimi, model takası ve canlı güven eşiği
 **Bağımlılıklar:** Görev Grubu 1 (2 isteğe bağlı)
 
-- [ ] 3.0 Çalışan zincirde model ve eşik değişsin
-  - [ ] 3.1 2–8 odaklı test yaz (öneri `tests/test_model_yukle.py`)
+- [x] 3.0 Çalışan zincirde model ve eşik değişsin
+  - [x] 3.1 2–8 odaklı test yaz (öneri `tests/test_model_yukle.py`)
     - Uzantı kuralı: `.txt` → ret; `sim`'de `.hef` → ret; `pi`'de `.pt` → ret (Türkçe nedenler spec'teki gibi)
     - Bozuk `.onnx` (rastgele baytlar) → HATA, eski model ve alt süreci sürer, durumda eski adı
     - Geçerli takas (iki küçük test ağı ya da sahte algılayıcı türü): yeni ad ve sha256 kare sınırında durumda;
@@ -129,14 +129,14 @@ Ctrl+C ile çık.
     - `guven 0.5` kabul, sonraki karede geçerli, alt süreç kimliği aynı; `guven 0.99` ve `guven -1` ret
     - Açılışta tarifteki model geçmezse zincir 2 ile çıkar
     - Ö5 (K11): sınıf belirsiz modelde `sinif` yoksa ret ve cevapta `siniflar`; `sinif` verilince kabul
-  - [ ] 3.2 Model denetimini yaz (öneri `src/vision/algilama/model_denetimi.py`): spec gereksinim 4'teki sıra, profil
+  - [x] 3.2 Model denetimini yaz (öneri `src/vision/algilama/model_denetimi.py`): spec gereksinim 4'teki sıra, profil
     kuralları, zip imzası, görev ve sınıf, süre sınırı
-  - [ ] 3.3 Ayar kanalına `model` ve `ayar guven` isteklerini ekle; m12'nin blok değiştirme yolunu kullanarak kare
+  - [x] 3.3 Ayar kanalına `model` ve `ayar guven` isteklerini ekle; m12'nin blok değiştirme yolunu kullanarak kare
     sınırında süreç takası; kaybedilen kare ve süre olayı
-  - [ ] 3.4 `vision_ayar`'a `model <dosya>` ve `guven <değer>` kısa adlarını ekle
-  - [ ] 3.5 Yalnız 3.1'deki testleri çalıştır
-  - [ ] 3.6 Grup sonu doğrulaması
-  - [ ] 3.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 3 — Model yükle ve canlı güven eşiği`
+  - [x] 3.4 `vision_ayar`'a `model <dosya>` ve `guven <değer>` kısa adlarını ekle
+  - [x] 3.5 Yalnız 3.1'deki testleri çalıştır
+  - [x] 3.6 Grup sonu doğrulaması
+  - [x] 3.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 3 — Model yükle ve canlı güven eşiği`
 
 **Kabul Kriterleri:**
 - 3.1'deki testler geçer; yanlış dosyada zincir hiç durmaz, eski model sürer.

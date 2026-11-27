@@ -30,7 +30,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from vision.zincir.algilayici_sureci import SurecAlgilayici
+from vision.algilama import ModelError
+from vision.algilama.model_denetimi import on_denetim
+from vision.algilama.yolo_cikti import guven_denetle
+from vision.zincir.algilayici_sureci import (
+    MODEL_TURLERI,
+    VARSAYILAN_GUVEN,
+    AlgilayiciError,
+    SurecAlgilayici,
+)
 from vision.zincir.blok_dosyasi import dene
 from vision.zincir.bloklar import DosyaSecici, DosyaYon, kamera_sozlugu, sure_ms
 from vision.zincir.bozucu import Bozucu
@@ -58,7 +66,8 @@ BLOK_OZNITELIKLERI = {
     "pikselden_yon": "yon_blogu",
     "algilayici": "algilayici",
 }
-Cevap = Callable[[bool, str], object]  # the answer of a request: (accepted, Turkish message)
+# the answer of a request: (accepted, Turkish message[, extra fields of the answer])
+Cevap = Callable[..., object]
 
 
 @dataclass
@@ -134,6 +143,7 @@ class Zincir:
         }
         self.blok_deneme_s = 10.0  # [s] the time limit of the check of a block file
         self._blok_isi: dict[str, Any] | None = None
+        self.son_takas: dict[str, Any] | None = None  # the last model swap (m08): time, frames
         self._son_durum = time.monotonic()  # idle status packets from 1 s on
         # the chain always starts in the shadow; baslat() asks for the active kip
         self.kip = "golge"
@@ -301,6 +311,8 @@ class Zincir:
             "her": self.bozucu.her,
             "gorunen_esigi": getattr(self.algilayici, "gorunen_esigi", None),
             "guven": getattr(self.algilayici, "guven", None),
+            "model": self._model_bilgisi(),
+            "son_takas": self.son_takas,
             "en_eski_s": self.golge_gonderici.en_eski_s,
             "bloklar": {
                 "algilayici": self.algilayici.ad,
@@ -309,6 +321,13 @@ class Zincir:
             },
             "kayit": None if self.kayit is None else str(self.kayit.klasor),
         }
+
+    def _model_bilgisi(self) -> dict[str, Any] | None:
+        """The model file in use (m08): its name, file and full sha256; None for other kinds."""
+        a = self.algilayici
+        if getattr(a, "tur", None) not in MODEL_TURLERI:
+            return None
+        return {"ad": a.ad, "dosya": str(a.dosya), "sha256": getattr(a, "sha256", None)}
 
     def _durum_gonder(self) -> None:
         if self.durum_yayini is not None:
@@ -322,9 +341,13 @@ class Zincir:
         for istek, neden, gonderen in kanal.oku():
 
             def cevap(
-                tamam: bool, mesaj: str, istek: Any = istek, gonderen: Any = gonderen
+                tamam: bool,
+                mesaj: str,
+                ek: dict[str, Any] | None = None,
+                istek: Any = istek,
+                gonderen: Any = gonderen,
             ) -> None:
-                yanit = {"tamam": tamam, "mesaj": mesaj, "ayarlar": self.ayarlar()}
+                yanit = {"tamam": tamam, "mesaj": mesaj, "ayarlar": self.ayarlar(), **(ek or {})}
                 if isinstance(istek, dict) and "no" in istek:
                     yanit["no"] = istek["no"]
                 kanal.cevapla(gonderen, yanit)
@@ -345,10 +368,13 @@ class Zincir:
         """One request of the setting channel, at the frame boundary; the answer to cevap."""
         komut = istek["komut"]
 
-        def cevapla(tamam: bool, mesaj: str) -> None:
+        def cevapla(tamam: bool, mesaj: str, ek: dict[str, Any] | None = None) -> None:
             if komut != "durum":
                 self.olay(f"{komut} {'kabul' if tamam else 'ret'}", mesaj)
-            cevap(tamam, mesaj)
+            if ek:
+                cevap(tamam, mesaj, ek)
+            else:
+                cevap(tamam, mesaj)
 
         if komut == "durum":
             cevapla(True, "zincir çalışıyor")
@@ -368,8 +394,10 @@ class Zincir:
             self._blok_iste(istek.get("blok"), istek.get("yol"), cevapla)
         elif komut == "kayit":
             self._kayit_degistir(istek.get("klasor"), cevapla)
+        elif komut == "model":
+            self._model_iste(istek.get("yol"), istek.get("sinif"), cevapla)
         else:
-            cevapla(False, f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit)")
+            cevapla(False, f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model)")
 
     def _ayar_iste(self, ad: Any, deger: Any, cevapla: Cevap) -> None:
         """A live setting: from the next frame on."""
@@ -388,8 +416,17 @@ class Zincir:
                     raise ValueError("görünen eşiği 0,05 ile 1 arasında olmalı")
                 self.algilayici.gorunen_esigi = float(deger)
                 metin = f"görünen {sayi(deger, 2)}"
+            elif ad == "guven":
+                eski = getattr(self.algilayici, "guven", None)
+                if eski is None:
+                    raise ValueError(
+                        "güven eşiği yalnız model algılayıcısında var (opencv_onnx, ultralytics_pt)"
+                    )
+                yeni = guven_denetle(deger)
+                self.algilayici.guven = yeni  # the next frame's boxes (the process is not touched)
+                metin = f"güven eşiği {sayi(yeni, 2)} (önceki {sayi(eski, 2)})"
             else:
-                raise ValueError(f"bilinmeyen ayar: {ad!r} (gecikme_ms, her, gorunen_esigi)")
+                raise ValueError(f"bilinmeyen ayar: {ad!r} (gecikme_ms, her, gorunen_esigi, guven)")
         except (TypeError, ValueError) as hata:
             cevapla(False, str(hata))
             return
@@ -444,12 +481,121 @@ class Zincir:
         boyut = (int(self.kamera["yukseklik"]), int(self.kamera["genislik"]))
         return SurecAlgilayici({"tur": "dosya", "yol": yol}, boyut)
 
+    def _model_iste(self, yol: Any, sinif: Any, cevapla: Cevap) -> None:
+        """m08 "Model yükle": a model file checked (model_denetimi), loaded and tried in a new
+        detector process in a thread while the frames go on with the old model, then taken at a
+        frame boundary (the old process closes). A refusal leaves the old model running."""
+        if self._blok_isi is not None:
+            cevapla(False, "bir blok değişimi zaten sürüyor")
+            return
+        if not isinstance(yol, str) or not yol:
+            cevapla(False, "yol bir model dosyası olmalı (.onnx ya da .pt)")
+            return
+        if sinif is not None and (isinstance(sinif, bool) or not isinstance(sinif, int)):
+            cevapla(False, f"sinif bir tam sayı olmalı, verilen: {sinif!r}")
+            return
+        try:
+            tur = on_denetim(yol, self.ayar["profil"], self.ayar.get("izinli_algilayicilar"))
+        except ModelError as hata:
+            cevapla(False, str(hata))
+            return
+        ayar = self._model_ayari(tur, yol, sinif)
+        boyut = (int(self.kamera["yukseklik"]), int(self.kamera["genislik"]))
+        is_bilgisi: dict[str, Any] = {
+            "blok": "algilayici",
+            "cevapla": cevapla,
+            "sonuc": None,
+            "model": True,
+            "t0": time.monotonic(),
+            "sayaclar": self._takas_sayaclari(),
+        }
+
+        def calis() -> None:
+            try:
+                yeni = SurecAlgilayici(ayar, boyut)
+            except AlgilayiciError as hata:
+                ek = None if hata.siniflar is None else {"siniflar": hata.siniflar}
+                is_bilgisi["sonuc"] = (False, str(hata), None, ek)
+                return
+            sure = time.monotonic() - is_bilgisi["t0"]
+            mesaj = f"model {yeni.ad} ({sayi(sure)} s'de yüklendi ve sınandı)"
+            is_bilgisi["sonuc"] = (True, mesaj, yeni, None)
+
+        self._blok_isi = is_bilgisi
+        threading.Thread(target=calis, name="model_denemesi", daemon=True).start()
+
+    def _model_ayari(self, tur: str, yol: str, sinif: int | None) -> dict[str, Any]:
+        """The detector settings of a new model: the kind's defaults, the recipe's (or the model
+        in use's) threads and time limit, the live threshold of the moment."""
+        from vision.zincir.tarif import TUR_VARSAYILAN
+
+        onceki = getattr(self.algilayici, "ayar", None) or {}
+        tarifteki = self.ayar["algilayici"]
+        ayar = dict(TUR_VARSAYILAN["algilayici"][tur])
+        for kaynak in (tarifteki, onceki):
+            if kaynak.get("tur") in MODEL_TURLERI:
+                for alan in ("is_parcacigi", "baslama_s"):
+                    if alan in kaynak:
+                        ayar[alan] = kaynak[alan]
+        guven = getattr(self.algilayici, "guven", None)
+        ayar.update(
+            tur=tur,
+            model=yol,
+            sinif=sinif,
+            guven=VARSAYILAN_GUVEN if guven is None else guven,
+        )
+        return ayar
+
+    def _takas_sayaclari(self) -> dict[str, int]:
+        return {
+            "islenen": self.sayaclar["islenen"],
+            "hata": self.sayaclar["hata"],
+            "atlanan": int(self.kaynak.sayaclar().get("atlanan", 0)),
+        }
+
+    def _model_tak(self, yeni: Any, isi: dict[str, Any]) -> None:
+        """Puts a new model in at this frame boundary; the old model process closes (also the
+        recipe's own: "yerlesik" is then the new model). The swap's time and frames: an event and
+        the status (son_takas)."""
+        eski = self.algilayici
+        self.algilayici = yeni
+        self.durdu, self.hata_baslangic = False, None
+        if getattr(eski, "tur", None) in MODEL_TURLERI or isinstance(eski, SurecAlgilayici):
+            if eski is self.yerlesik["algilayici"]:
+                self.yerlesik["algilayici"] = yeni
+            eski.kapat()
+        once, simdi = isi["sayaclar"], self._takas_sayaclari()
+        self.son_takas = {
+            "model": yeni.ad,
+            "sure_s": round(time.monotonic() - isi["t0"], 3),
+            "islenen": simdi["islenen"] - once["islenen"],
+            "atlanan": simdi["atlanan"] - once["atlanan"],
+            "hatali": simdi["hata"] - once["hata"],
+            "ilk_ms": round(float(getattr(yeni, "ilk_ms", 0.0)), 1),
+        }
+        t = self.son_takas
+        self.olay(
+            "model takası",
+            f"{yeni.ad} sha256 {getattr(yeni, 'sha256', '?')}; {sayi(t['sure_s'], 2)} s; bu sürede "
+            f"{t['islenen']} kare eski modelle işlendi, {t['atlanan']} kare atlandı, "
+            f"{t['hatali']} hatalı kare",
+        )
+
     def _blok_bakimi(self) -> None:
         """Takes a block whose check has ended, at this frame boundary, and answers."""
         isi = self._blok_isi
         if isi is None or isi["sonuc"] is None:
             return
         self._blok_isi = None
+        if isi.get("model"):
+            tamam, mesaj, yeni, ek = isi["sonuc"]
+            if tamam:
+                self._model_tak(yeni, isi)
+            if ek:
+                isi["cevapla"](tamam, mesaj, ek)
+            else:
+                isi["cevapla"](tamam, mesaj)
+            return
         tamam, mesaj, yeni = isi["sonuc"]
         if tamam:
             self._blok_tak(isi["blok"], yeni)

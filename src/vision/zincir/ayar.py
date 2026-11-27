@@ -4,6 +4,8 @@
     vision_ayar gecikme 80            the disturber's delay [ms]      (sim only)
     vision_ayar her 2                 one of every N messages          (sim only)
     vision_ayar gorunen 0.7           the perfect box's visible share  (0.05 ... 1)
+    vision_ayar guven 0.5             a model's confidence threshold   (0.05 ... 0.95; m08)
+    vision_ayar model <dosya> [sinif] a model file (.onnx, .pt): "Model yükle" (m08)
     vision_ayar kip etkin | golge     the kip
     vision_ayar secici <dosya>        a target selector file (yerlesik: back to the built-in one)
     vision_ayar yon <dosya>           a pixel to direction file (yerlesik: m10)
@@ -30,14 +32,16 @@ SAYISAL = {
     "gecikme": ("gecikme_ms", float),
     "her": ("her", int),
     "gorunen": ("gorunen_esigi", float),
+    "guven": ("guven", float),
 }
 BLOKLAR = {"secici": "hedef_secici", "yon": "pikselden_yon", "algilayici": "algilayici"}
 
 
 def _kullanim() -> str:
     return (
-        f"Kullanım: {KOMUT} [gecikme <ms> | her <N> | gorunen <0..1> | kip etkin|golge | "
-        "secici|yon|algilayici <dosya>|yerlesik | kayit <klasör>|varsayilan]"
+        f"Kullanım: {KOMUT} [gecikme <ms> | her <N> | gorunen <0..1> | guven <0,05..0,95> | "
+        "kip etkin|golge | secici|yon|algilayici <dosya>|yerlesik | model <dosya> [sinif] | "
+        "kayit <klasör>|varsayilan]"
     )
 
 
@@ -45,6 +49,17 @@ def istek_kur(argumanlar: list[str]) -> dict[str, Any]:
     """The request of the command line; ValueError (Turkish) when it is not one."""
     if not argumanlar:
         return {"komut": "durum"}
+    if argumanlar[0] == "model" and len(argumanlar) in (2, 3):
+        istek: dict[str, Any] = {
+            "komut": "model",
+            "yol": str(Path(os.path.expanduser(argumanlar[1])).resolve()),
+        }
+        if len(argumanlar) == 3:
+            try:
+                istek["sinif"] = int(argumanlar[2])
+            except ValueError:
+                raise ValueError(f"sinif bir tam sayı olmalı: {argumanlar[2]!r}") from None
+        return istek
     if len(argumanlar) != 2:
         raise ValueError(_kullanim())
     ad, deger = argumanlar
@@ -76,6 +91,8 @@ def ayarlar_metni(ayarlar: dict[str, Any]) -> str:
     parcalar.append(f"her {ayarlar.get('her', 1)}")
     if ayarlar.get("gorunen_esigi") is not None:
         parcalar.append(f"görünen {sayi(ayarlar['gorunen_esigi'])}")
+    if ayarlar.get("guven") is not None:
+        parcalar.append(f"güven {sayi(ayarlar['guven'], 2)}")
     satirlar = ["Ayarlar: " + ", ".join(parcalar)]
     for ad, blok in ayarlar.get("bloklar", {}).items():
         satirlar.append(f"  {ad}: {blok}")
@@ -110,6 +127,11 @@ def main(
         print(f"Tamam: {cevap.get('mesaj', '')}", flush=True)
         return 0
     print(f"HATA: {cevap.get('mesaj', '')}", flush=True)
+    siniflar = cevap.get("siniflar")
+    if isinstance(siniflar, list):  # Ö5: the classes to choose from (vision_ayar model <d> <no>)
+        print("Sınıflar: " + ", ".join(f"{i} {ad}" for i, ad in enumerate(siniflar)), flush=True)
+    elif isinstance(siniflar, int):
+        print(f"Sınıflar: 0–{siniflar - 1} (adları dosyada yok)", flush=True)
     return 1
 
 
