@@ -1,0 +1,211 @@
+"""The built-in blocks of m12 and the wrappers of the team's own block files:
+
+    detector        KusursuzKutu: the perfect box of the simulation (sim-kutu of m06), no pixels
+    target selector EnGuvenli: the most confident box, no lock (sim-yon's behaviour; m11 brings the
+                    locked one) | DosyaSecici: a user's sec(kutular, onceki)
+    pixel->direction OrtatepeM10Yon: Yusuf Ortatepe's m10 functions, called as they are |
+                    DosyaYon: a user's piksel_to_yon(u, v, kamera)
+
+The perfect box topic (assumption, set by m06; to be updated when m03/m05 are written):
+/model/insan/kutu, gz.msgs.Float_V, header.stamp = the stamp of the camera frame, data =
+[u_min, v_min, u_max, v_max, gorunen] [px, not cut to the picture; share 0..1] or [] when (a part
+of) the person is behind the camera.
+"""
+
+import collections
+import logging
+import math
+import threading
+import time
+from collections.abc import Callable
+from typing import Any
+
+from vision.zincir.blok_dosyasi import islev_al
+from vision.zincir.sozlesmeler import Kare, Kutu, Yon, blok_adi, yon_denetle
+
+_log = logging.getLogger(__name__)
+
+ESLESME_S = (
+    0.001  # [s] a box belongs to a frame when their stamps differ by at most this (frames: 33 ms)
+)
+
+
+class KutuDinleyici:
+    """The perfect boxes of the simulation, kept by the stamp of their frame (the last 4 s)."""
+
+    def __init__(self, en_cok: int = 120) -> None:
+        self._kosul = threading.Condition()
+        self._kutular: collections.deque[tuple[float, list[float]]] = collections.deque(
+            maxlen=en_cok
+        )
+        self.gelen = 0
+        self.konu: str | None = None
+
+    def ekle(self, t: float, veri: list[float]) -> None:
+        """A box message: stamp [s] and data (5 numbers or empty)."""
+        with self._kosul:
+            if self._kutular and t < self._kutular[-1][0] - 1.0:
+                self._kutular.clear()  # the simulation was started again
+            self._kutular.append((t, list(veri)))
+            self.gelen += 1
+            self._kosul.notify_all()
+
+    def _mesaj_geldi(self, mesaj: Any) -> None:
+        self.ekle(mesaj.header.stamp.sec + mesaj.header.stamp.nsec * 1e-9, list(mesaj.data))
+
+    def abone_ol(self, konu: str) -> None:
+        """Listens to the box topic of the simulation (gz-transport)."""
+        from gz.msgs10.float_v_pb2 import Float_V
+
+        from vision.zincir.kaynaklar import gz_dugumu
+
+        gz_dugumu().subscribe(Float_V, konu, self._mesaj_geldi)
+        self.konu = konu
+
+    def kapat(self) -> None:
+        if self.konu is not None:
+            from vision.zincir.kaynaklar import gz_dugumu
+
+            gz_dugumu().unsubscribe(self.konu)
+            self.konu = None
+
+    def _bul(self, t: float) -> list[float] | None:
+        for t_kutu, veri in reversed(self._kutular):
+            if abs(t_kutu - t) <= ESLESME_S:
+                return veri
+        return None
+
+    def bekle(self, t: float, sure_s: float) -> list[float] | None:
+        """The box of the frame taken at t, waiting for it at most sure_s (wall clock); None if it
+        has not come."""
+        with self._kosul:
+            sonuc: list[list[float] | None] = [None]
+
+            def var() -> bool:
+                sonuc[0] = self._bul(t)
+                return sonuc[0] is not None
+
+            self._kosul.wait_for(var, timeout=sure_s)
+            return sonuc[0]
+
+
+def kutu_kirp(veri: list[float], genislik: int, yukseklik: int) -> Kutu | None:
+    """The perfect box cut to the picture, confidence 1; None when less than 1 px is left."""
+    u0, v0 = max(0.0, veri[0]), max(0.0, veri[1])
+    u1, v1 = min(float(genislik), veri[2]), min(float(yukseklik), veri[3])
+    if not all(math.isfinite(x) for x in (u0, v0, u1, v1)) or u1 - u0 < 1.0 or v1 - v0 < 1.0:
+        return None
+    return Kutu(u0, v0, u1, v1, 1.0)
+
+
+class KusursuzKutu:
+    """The perfect box detector (simulation only): the true box of the person in this frame, cut to
+    the picture, if at least gorunen_esigi of the person is in the picture (sim-yon's rule)."""
+
+    ad = "kusursuz_kutu"
+    kare_gerekli = False
+
+    def __init__(self, dinleyici: KutuDinleyici, gorunen_esigi: float, bekleme_s: float) -> None:
+        self.dinleyici = dinleyici
+        self.gorunen_esigi = gorunen_esigi  # live setting (vision_ayar gorunen)
+        self.bekleme_s = bekleme_s
+        self.kutu_gelmedi = 0  # frames whose box did not come within bekleme_s
+
+    def algila(self, kare: Kare) -> list[Kutu]:
+        """[the box] or []: no person, too little of them visible, or the box did not come."""
+        veri = self.dinleyici.bekle(kare.t_cekim, self.bekleme_s)
+        if veri is None:
+            self.kutu_gelmedi += 1
+            return []
+        if len(veri) != 5 or veri[4] < self.gorunen_esigi:
+            return []
+        kutu = kutu_kirp(veri, kare.genislik, kare.yukseklik)
+        return [] if kutu is None else [kutu]
+
+
+class EnGuvenli:
+    """The most confident box, no lock, no tolerance ("no target" in a frame without boxes)."""
+
+    ad = "en_guvenli"
+
+    def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
+        return max(kutular, key=lambda k: k.guven, default=None)
+
+
+class DosyaSecici:
+    """A user's target selector file: sec(kutular, onceki) with boxes as 5-tuples; it must give back
+    one of them or None."""
+
+    def __init__(self, yol: str) -> None:
+        self._sec: Callable[..., Any] = islev_al(yol, "hedef_secici")  # type: ignore[assignment]
+        self.ad = blok_adi(yol)
+
+    def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
+        demetler = [k.demet() for k in kutular]
+        secilen = self._sec(list(demetler), None if onceki is None else onceki.demet())
+        if secilen is None:
+            return None
+        try:
+            return kutular[demetler.index(tuple(float(x) for x in secilen))]
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"sec() verilen kutulardan birini ya da None döndürmeli, verilen: {secilen!r}"
+            ) from None
+
+
+def kamera_sozlugu(kamera_profili: str) -> dict[str, float]:
+    """The camera values a user's direction block gets (spec requirement 6), from m10's profile:
+    fx, fy, cx, cy, genislik, yukseklik [px], egim_deg [deg, down positive]."""
+    from vision.kamera_modeli import kamera_modeli_yukle
+
+    model = kamera_modeli_yukle(kamera_profili)
+    ic = model.ic
+    return {
+        "fx": ic.fx,
+        "fy": ic.fy,
+        "cx": ic.cx,
+        "cy": ic.cy,
+        "genislik": ic.genislik,
+        "yukseklik": ic.yukseklik,
+        "egim_deg": -math.degrees(model.montaj.pitch),  # m10: pitch < 0 looks down
+    }
+
+
+class OrtatepeM10Yon:
+    """Yusuf Ortatepe's m10 (Vision, src/vision/gorus_dogrultusu.py): bbox_merkezi and
+    pikselden_govde_dogrultusu with the camera profile, called as they are (not copied, not
+    changed). The attitude of the drone is not used (m10's choice (a))."""
+
+    def __init__(self, kamera_profili: str) -> None:
+        from vision.gorus_dogrultusu import bbox_merkezi, pikselden_govde_dogrultusu
+        from vision.kamera_modeli import kamera_modeli_yukle
+
+        self._merkez, self._yon = bbox_merkezi, pikselden_govde_dogrultusu
+        self.model = kamera_modeli_yukle(kamera_profili)
+        self.kamera = kamera_sozlugu(kamera_profili)
+        self.ad = f"ortatepe_m10+{blok_adi(kamera_profili)}"
+
+    def yon(self, kutu: Kutu) -> Yon | None:
+        """Body FRD unit direction to the middle of the box; None when m10 finds no solution."""
+        u, v = self._merkez([kutu.u0, kutu.v0, kutu.u1, kutu.v1])
+        d = self._yon(self.model, u, v)
+        return None if d is None else yon_denetle(d)
+
+
+class DosyaYon:
+    """A user's pixel to direction file: piksel_to_yon(u, v, kamera) at the middle of the box."""
+
+    def __init__(self, yol: str, kamera: dict[str, float]) -> None:
+        self._f: Callable[..., Any] = islev_al(yol, "pikselden_yon")  # type: ignore[assignment]
+        self.kamera = dict(kamera)
+        self.ad = blok_adi(yol)
+
+    def yon(self, kutu: Kutu) -> Yon | None:
+        u, v = kutu.orta
+        d = self._f(u, v, dict(self.kamera))
+        return None if d is None else yon_denetle(d)
+
+
+def sure_ms(baslangic: float) -> float:
+    """Milliseconds since a time.perf_counter() value."""
+    return (time.perf_counter() - baslangic) * 1000.0

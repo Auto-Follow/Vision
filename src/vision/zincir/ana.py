@@ -10,12 +10,106 @@ used. Without an installed entry point: ``python -m vision.zincir <tarif>`` from
 """
 
 import argparse
+import logging
+import os
+import signal
 import sys
 from typing import Any
 
+from vision.zincir.bloklar import (
+    DosyaSecici,
+    DosyaYon,
+    EnGuvenli,
+    KusursuzKutu,
+    KutuDinleyici,
+    OrtatepeM10Yon,
+    kamera_sozlugu,
+)
+from vision.zincir.dongu import Zincir
+from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
 from vision.zincir.tarif import KomutSatiri, TarifError, ayar_kur, tarif_bul, tarif_listesi
 
 KOMUT = "vision_zinciri"
+_log = logging.getLogger(__name__)
+
+
+# --- building the chain: name -> class tables (no simulation branch in the code) -------------
+
+
+def _kusursuz_kutu(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> KusursuzKutu:
+    if dinleyici is None:
+        raise TarifError("kusursuz kutu yalnız simde var (profilde konu yok)")
+    return KusursuzKutu(
+        dinleyici, ayar["algilayici"]["gorunen_esigi"], ayar["kusursuz_kutu"]["bekleme_ms"] / 1000
+    )
+
+
+def _dosya_algilayici(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Any:
+    raise TarifError("dosya algılayıcısı (kendi .py dosyan) henüz yok: 5. görev grubunda gelir")
+
+
+ALGILAYICILAR = {"kusursuz_kutu": _kusursuz_kutu, "dosya": _dosya_algilayici}
+SECICILER = {
+    "en_guvenli": lambda ayar: EnGuvenli(),
+    "dosya": lambda ayar: DosyaSecici(ayar["hedef_secici"]["yol"]),
+}
+YONLER = {
+    "ortatepe_m10": lambda ayar: OrtatepeM10Yon(ayar["kamera_profili"]),
+    "dosya": lambda ayar: DosyaYon(
+        ayar["pikselden_yon"]["yol"], kamera_sozlugu(ayar["kamera_profili"])
+    ),
+}
+
+
+def zincir_kur(ayar: dict[str, Any]) -> Zincir:
+    """The blocks of the settings, not yet started (the sources open in calistir)."""
+    dinleyici = None if ayar["kusursuz_kutu"] is None else KutuDinleyici()
+    kaynak = kaynak_kur(ayar["kare_kaynagi"])
+    try:
+        algilayici = ALGILAYICILAR[ayar["algilayici"]["tur"]](ayar, dinleyici)
+        secici = SECICILER[ayar["hedef_secici"]["tur"]](ayar)
+        yon_blogu = YONLER[ayar["pikselden_yon"]["tur"]](ayar)
+    except TarifError:
+        raise
+    except (ImportError, OSError, ValueError) as hata:
+        raise TarifError(f"blok kurulamadı: {hata}") from hata
+    zincir = Zincir(ayar, kaynak, algilayici, secici, yon_blogu)
+    zincir.kutu_dinleyici = dinleyici
+    return zincir
+
+
+def calistir(ayar: dict[str, Any]) -> int:
+    """Runs the chain until Ctrl+C / kill -TERM (or the end of a video); returns the exit code."""
+    zincir = zincir_kur(ayar)
+    # Ctrl+C stops the chain also when a shell script started it in the background (which makes
+    # Python ignore SIGINT); kill -TERM stops it the same way.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        if zincir.kutu_dinleyici is not None:
+            zincir.kutu_dinleyici.abone_ol(ayar["kusursuz_kutu"]["konu"])
+        zincir.kaynak.ac()
+        print(
+            f"Bloklar: algılayıcı {zincir.algilayici.ad}; hedef seçici {zincir.secici.ad}; "
+            f"pikselden yön {zincir.yon_blogu.ad}",
+            flush=True,
+        )
+        if zincir.kip == "golge":
+            print("Gölge kipi: PX4'e hiçbir şey gönderilmez; yalnız durum ve kayıt.", flush=True)
+        print("Durdurmak için Ctrl+C.", flush=True)
+        zincir.calistir()
+    except KeyboardInterrupt:
+        pass
+    except KaynakError as hata:
+        print(f"HATA: {hata}", file=sys.stderr, flush=True)
+        return 1
+    finally:
+        # a second Ctrl+C or kill must not break the closing of the records
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        zincir.kapat()
+        print(f"\n{zincir.ozet()}", flush=True)
+    return 0
 
 
 def _ayristirici() -> argparse.ArgumentParser:
@@ -67,11 +161,18 @@ def main(argv: list[str] | None = None) -> int:
             tarif_bul(argumanlar.tarif),
             KomutSatiri(etkin=argumanlar.etkin, profil=argumanlar.profil, kayit=argumanlar.kayit),
         )
+        print(_ozet(ayar), flush=True)
+        kod = calistir(ayar)
     except TarifError as hata:
         print(f"HATA: {hata}", file=sys.stderr, flush=True)
         return 2
-    print(_ozet(ayar), flush=True)
-    return 0
+    if gz_kullanildi():
+        # gz-transport's threads may still call back while Python shuts down ("terminate called
+        # without an active exception"): end the process here, everything is closed and written
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(kod)
+    return kod
 
 
 if __name__ == "__main__":

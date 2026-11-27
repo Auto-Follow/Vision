@@ -118,7 +118,7 @@ Görürsün: en altta `... passed` (kırmızı satır yok).
 **Bağımlılıklar:** Görev Grubu 1; m10 main'de (H14); m06 `sim-kutu` (A1)
 
 - [ ] 2.0 Zinciri gölge kipinde uçtan uca çalıştır (gönderici hariç; bloklar `planning/visuals/01-uc-katman-bloklar.png`'deki sırayla)
-  - [ ] 2.1 2–8 odaklı test yaz (öneri `tests/test_zincir_kaynaklar.py`, `tests/test_zincir_bloklar.py`)
+  - [x] 2.1 2–8 odaklı test yaz (öneri `tests/test_zincir_kaynaklar.py`, `tests/test_zincir_bloklar.py`)
     - `video` kaynağı: testte üretilen 10 karelik MJPG `.avi` → RGB kareler, artan `t_cekim`; yanında
       `kamera_kareler.csv` varsa zaman oradan; `her_kare: true` ile 10 karenin 10'u işlenir
     - `picamera2` kaynağı sahte modülle: renk sırası profile göre RGB'ye çevrilir, `SensorTimestamp` [ns] → [s]
@@ -127,17 +127,22 @@ Görürsün: en altta `... passed` (kırmızı satır yok).
     - `en_guvenli` seçici: en güvenli kutu; boş listede None
     - Ana döngü sahte kaynak + sahte algılayıcıyla gölgede: kutu → `karar: gonder` (sanal sıra artar), kutu yok →
       `karar: yok`; `camera_info` farklıysa "FARKLI"
-  - [ ] 2.2 Kare kaynaklarını yaz (öneri `kaynaklar.py`, `saat.py`): `gz` (ham abonelik, en yeni kare, gerekirse çözme,
+  - [x] 2.2 Kare kaynaklarını yaz (öneri `kaynaklar.py`, `saat.py`): `gz` (ham abonelik, en yeni kare, gerekirse çözme,
     `RGB_INT8` denetimi, `camera_info` denetimi), sim saati (yalnız dünya yayınlarken abonelik, 0,5 s'de bakış),
     `monotonic` saat, `picamera2`, `video`; p1 `KareKaynagi` ve `SimSaati`'ni taşı
-  - [ ] 2.3 Kusursuz kutu algılayıcısını yaz (öneri `kusursuz_kutu.py`): profildeki konu, damga tamponu, eşleşme,
+  - [x] 2.3 Kusursuz kutu algılayıcısını yaz (öneri `kusursuz_kutu.py`): profildeki konu, damga tamponu, eşleşme,
     kırpma, eşik, `kare_gerekli = False`; yalnız `sim` profilinde izinli
-  - [ ] 2.4 Yön ve seçici bloklarını yaz (öneri `yon.py`, `secici.py`): `ortatepe_m10` (m10 işlevleri olduğu gibi),
+  - [x] 2.4 Yön ve seçici bloklarını yaz (öneri `yon.py`, `secici.py`): `ortatepe_m10` (m10 işlevleri olduğu gibi),
     dosya yönü (`piksel_to_yon`), `en_guvenli`, dosya seçici (`sec`)
-  - [ ] 2.5 Ana döngüyü gölge kipinde yaz: kaynak → algılayıcı → seçici → yön → karar; saniyede bir Türkçe satır;
+  - [x] 2.5 Ana döngüyü gölge kipinde yaz: kaynak → algılayıcı → seçici → yön → karar; saniyede bir Türkçe satır;
     Ctrl+C / TERM ile düzgün kapanış (gönderici ve kayıt 3. grupta)
-  - [ ] 2.6 Yalnız 2.1'deki testleri çalıştır
-  - [ ] 2.7 Grup sonu doğrulaması
+    - Uygulandı (vz): `kaynaklar.py` (üç kaynak ve saatleri; ayrı `saat.py` yok: saat kaynağın parçası),
+      `bloklar.py` (`KutuDinleyici`, `KusursuzKutu`, `EnGuvenli`, `DosyaSecici`, `OrtatepeM10Yon`, `DosyaYon`; önerilen
+      `kusursuz_kutu.py`, `yon.py`, `secici.py` tek dosyada), `blok_dosyasi.py` (`yukle`, `islev_al`; 5. grupta sınama
+      eklenir), `dongu.py` (`Zincir`). Kare ile kutu damgayla, en çok 1 ms farkla eşleşir (kareler 33 ms arayla).
+      Video kaynağında `kamera_kareler.csv`'nin `kopya = 1` kareleri atlanır (aynı resim, aynı zaman).
+  - [x] 2.6 Yalnız 2.1'deki testleri çalıştır
+  - [x] 2.7 Grup sonu doğrulaması
   - [ ] 2.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 2 — kare kaynakları, kusursuz kutu, m10 yönü`
 
 **Kabul Kriterleri:**
@@ -160,19 +165,20 @@ commander takeoff
 ```
 Görürsün: dron 9 m'ye çıkar, insan 13 m önünde durur.
 
-4. İkinci terminal:
+4. İkinci terminal (kt'nin `sim-kutu`'su asıl dala girene dek onun klasöründen):
 ```
-sim-kutu
+python3 ~/Desktop/Projects/Autopilot-insan-boyu/tez/sim/kutu_paylas.py
 ```
-Görürsün: kutu yayınlandığını söyleyen satır.
+Görürsün: her saniye `t = ... s   kutu u ... v ... px   insanın %...'i görüntüde`.
 
-5. Üçüncü terminal:
+5. Üçüncü terminal (yerel kopya; Vision'a alındıktan sonra `cd ~/Desktop/Projects/Auto-Follow/Vision` ve
+`.venv/bin/vision_zinciri kusursuz`):
 ```
-cd ~/Desktop/Projects/Auto-Follow/Vision
-.venv/bin/vision_zinciri kusursuz
+cd ~/Desktop/Projects/Vision-m12-deneme/src
+~/Desktop/Projects/Auto-Follow/Vision/.venv/bin/python -m vision.zincir kusursuz
 ```
-Görürsün: `Kamera değerleri: AYNI`, `Gölge kipi: PX4'e hiçbir şey gönderilmez`, sonra her saniye bir satır:
-`hedef var   yön 0,0° sağda, 3x,x° aşağıda   yaş .. ms   gölge`.
+Görürsün: `Kamera değerleri (kaynak ↔ kamera profili): AYNI`, `Gölge kipi: PX4'e hiçbir şey gönderilmez`, sonra her
+saniye bir satır: `hedef var   yön 0,0° sağda, 3x,x° aşağıda   yaş .. ms   ...   gölge ...`.
 
 6. Dördüncü terminal:
 ```
