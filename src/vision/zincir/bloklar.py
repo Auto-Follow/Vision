@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from vision.zincir.blok_dosyasi import islev_al
+from vision.zincir.blok_dosyasi import ayarli_cagri, baslik_oku, islev_al, varsayilan_ayarlar
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, blok_adi, yon_denetle
 
 _log = logging.getLogger(__name__)
@@ -159,10 +159,16 @@ class DosyaSecici:
         self.ad = blok_adi(yol)
         self.tur = "dosya"
         self.dosya = yol
+        self.baslik = baslik_oku(yol)  # YAZAN, NE_YAPAR, AYARLAR (spec §14)
+        self.ayarlar = varsayilan_ayarlar(self.baslik)  # the values now (live: the setting channel)
 
     def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
         demetler = [k.demet() for k in kutular]
-        secilen = self._sec(list(demetler), None if onceki is None else onceki.demet())
+        secilen = self._sec(
+            list(demetler),
+            None if onceki is None else onceki.demet(),
+            **ayarli_cagri(self.baslik, self.ayarlar),
+        )
         if secilen is None:
             return None
         try:
@@ -223,10 +229,12 @@ class DosyaYon:
         self.ad = blok_adi(yol)
         self.tur = "dosya"
         self.dosya = yol
+        self.baslik = baslik_oku(yol)  # YAZAN, NE_YAPAR, AYARLAR (spec §14)
+        self.ayarlar = varsayilan_ayarlar(self.baslik)
 
     def yon(self, kutu: Kutu) -> Yon | None:
         u, v = kutu.orta
-        d = self._f(u, v, dict(self.kamera))
+        d = self._f(u, v, dict(self.kamera), **ayarli_cagri(self.baslik, self.ayarlar))
         return None if d is None else yon_denetle(d)
 
 

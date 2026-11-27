@@ -427,7 +427,7 @@ class Zincir:
             cevapla(False, KILIT_MESAJI)
             return
         if komut == "ayar":
-            self._ayar_iste(istek.get("ad"), istek.get("deger"), cevapla)
+            self._ayar_iste(istek.get("ad"), istek.get("deger"), cevapla, istek.get("yuva"))
         elif komut == "kip":
             kip = istek.get("kip")
             if kip not in ("golge", "etkin"):
@@ -443,8 +443,16 @@ class Zincir:
         else:
             cevapla(False, f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model)")
 
-    def _ayar_iste(self, ad: Any, deger: Any, cevapla: Cevap) -> None:
-        """A live setting: from the next frame on."""
+    def _ayar_iste(self, ad: Any, deger: Any, cevapla: Cevap, yuva: Any = None) -> None:
+        """A live setting: from the next frame on. With yuva (a slot) and a name that is not one
+        of the slot's built-in settings: a setting of the AYARLAR of the block file in that slot."""
+        if yuva is not None:
+            if yuva not in SLOTLAR:
+                cevapla(False, f"bilinmeyen slot: {yuva!r} ({', '.join(SLOTLAR)})")
+                return
+            if ad not in AYAR_SINIRLARI.get(yuva, {}):
+                self._dosya_ayari_iste(yuva, ad, deger, cevapla)
+                return
         try:
             if ad in ("gecikme_ms", "her"):
                 if not self.ayar["bozucu_izni"]:
@@ -477,6 +485,29 @@ class Zincir:
             cevapla(False, str(hata))
             return
         cevapla(True, f"{metin} (sonraki kareden)")
+
+    def _dosya_ayari_iste(self, yuva: str, ad: Any, deger: Any, cevapla: Cevap) -> None:
+        """A setting of the AYARLAR of the block file in a slot (spec §14), within its limits."""
+        blok = getattr(self, BLOK_OZNITELIKLERI[yuva]) if yuva in BLOK_OZNITELIKLERI else None
+        baslik = getattr(blok, "baslik", None) or {}
+        tanimlar = baslik.get("ayarlar") or {}
+        adi = BLOK_ADLARI.get(yuva, yuva)
+        if ad not in tanimlar:
+            liste = f" (ayarlar: {', '.join(tanimlar)})" if tanimlar else ""
+            cevapla(False, f"{adi} bloğunda {ad!r} ayarı yok{liste}")
+            return
+        tanim = tanimlar[ad]
+        sayi_mi = isinstance(deger, (int, float)) and not isinstance(deger, bool)
+        if not sayi_mi or not math.isfinite(deger):
+            cevapla(False, f"{ad} bir sayı olmalı")
+            return
+        if not tanim["en_az"] <= deger <= tanim["en_cok"]:
+            sinir = f"{tanim['en_az']:g} ile {tanim['en_cok']:g}".replace(".", ",")
+            cevapla(False, f"{ad} {sinir} arasında olmalı")
+            return
+        blok.ayarlar[ad] = deger
+        metin = f"{deger:g}".replace(".", ",")
+        cevapla(True, f"{adi} {ad} {metin} (sonraki kareden)")
 
     def _blok_iste(self, blok: Any, yol: Any, cevapla: Cevap) -> None:
         """A block from a .py file (tried first in a process of its own, in a thread: the frames go

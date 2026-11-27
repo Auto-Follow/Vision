@@ -8,6 +8,12 @@ Try it on a running chain: vision_ayar yon ornek_bloklar/yon_pinhole.py
 
 import math
 
+YAZAN = "Claude (m12 örneği)"
+NE_YAPAR = (
+    "Bozulmasız iğne deliği kamera: pikseli kameranın eğimiyle gövde yönüne çevirir (m10'un "
+    "bozulmasız hâliyle aynı)."
+)
+
 
 def piksel_to_yon(u: float, v: float, kamera: dict) -> tuple[float, float, float]:
     """Body FRD unit direction of the pixel of a camera tilted down."""

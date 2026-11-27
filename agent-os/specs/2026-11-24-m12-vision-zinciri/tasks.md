@@ -495,17 +495,26 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
 #### Görev Grubu 9: Blok dosyasının başlık satırları
 **Bağımlılıklar:** Görev Grubu 7
 
-- [ ] 9.0 `YAZAN`, `NE_YAPAR`, `AYARLAR` (spec §14)
-  - [ ] 9.1 2–8 odaklı test yaz (öneri `tests/test_zincir_baslik.py`)
+- [x] 9.0 `YAZAN`, `NE_YAPAR`, `AYARLAR` (spec §14)
+  - [x] 9.1 2–8 odaklı test yaz (öneri `tests/test_zincir_baslik.py`)
     - Üç satır dosya çalıştırılmadan okunur (okunurken yan etkisi olan dosya çalışmaz); satırsız dosya boş başlık
     - Bozuk `AYARLAR` (sözlük değil, sayı değil, varsayılan sınırın dışında) Türkçe nedenle ret
     - `AYARLAR`'lı seçici ve yön dosyası `ayarlar=` ile çağrılır; ayrı süreçteki sınama da; canlı `ayar` isteği
       (`yuva`, `ad`, `deger`) kabul ve sınır dışı ret; durumda `file` ve `settings`
     - Algılayıcı dosyası alt süreçte `ayarlar=` alır ve canlı değişim sonraki kareye geçer
-  - [ ] 9.2 Okuyucu (öneri `blok_dosyasi.baslik_oku`), dosya bloklarına `ayarlar=`, `ayar` isteğine `yuva`
-  - [ ] 9.3 `ornek_bloklar/` dosyalarına başlık satırları; `secici_en_buyuk.py`'ye örnek `AYARLAR`
-  - [ ] 9.4 Yalnız 9.1'in testleri, grup sonu doğrulaması
+  - [x] 9.2 Okuyucu (öneri `blok_dosyasi.baslik_oku`), dosya bloklarına `ayarlar=`, `ayar` isteğine `yuva`
+  - [x] 9.3 `ornek_bloklar/` dosyalarına başlık satırları; `secici_en_buyuk.py`'ye örnek `AYARLAR`
+  - [x] 9.4 Yalnız 9.1'in testleri, grup sonu doğrulaması
   - [ ] 9.5 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 9 — block file header lines`
+
+  - Uygulandı (vb, 28.11): `blok_dosyasi.baslik_oku` (`ast.parse` + `ast.literal_eval`; dosya çalışmaz; Python'un
+    açamadığı dosyada boş başlık, nedeni yükleme söyler), `varsayilan_ayarlar`, `ayarli_cagri`; `adim` yoksa
+    (en_cok − en_az) / 100. Sınama (`dene`) önce başlığı okur, `AYARLAR` varsa `ayarlar=` ile çağırır. `DosyaSecici`,
+    `DosyaYon` ve alt süreçteki `_DosyaAlgilayici` `baslik` ve `ayarlar` taşır; algılayıcı dosyasının ayarları her
+    karenin mesajıyla sürece gider. Ayar isteğine `yuva` (slotun kendi ayarı değilse dosyanın `AYARLAR`'ı); cevap
+    "hedef seçici en_az_guven 0,1 (sonraki kareden)". `vision_ayar`'a kısa ad eklenmedi (arayüz isteği yollar).
+    Örnek bloklar: dördüne `YAZAN` + `NE_YAPAR`, `secici_en_buyuk.py`'ye `AYARLAR` (`en_az_guven`, varsayılan 0:
+    davranış eskisi gibi). 10 test öğesi; takım 214 geçti.
 
 **Kabul Kriterleri:** 9.1'in testleri geçer; başlıksız eski dosyalar bugünkü gibi çalışır.
 

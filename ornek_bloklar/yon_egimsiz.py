@@ -6,6 +6,12 @@ Try it on a running chain in the shadow: vision_ayar yon ornek_bloklar/yon_egims
 
 import math
 
+YAZAN = "Claude (m12 örneği; p1'den)"
+NE_YAPAR = (
+    "Kameranın 35° eğimini unutur: sınamayı geçer ama yönü 35° yanlış verir. Shadow mode'da "
+    "denenmesi gereken bloğun örneği (K1 uyarısı 1°'nin üstünde)."
+)
+
 
 def piksel_to_yon(u: float, v: float, kamera: dict) -> tuple[float, float, float]:
     """Body FRD unit direction of the pixel, as if the camera looked straight forward."""

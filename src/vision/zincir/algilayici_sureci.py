@@ -27,7 +27,7 @@ from typing import Any
 import numpy as np
 
 from vision.algilama import ModelError
-from vision.zincir.blok_dosyasi import islev_al
+from vision.zincir.blok_dosyasi import ayarli_cagri, baslik_oku, islev_al, varsayilan_ayarlar
 from vision.zincir.sozlesmeler import Kare, blok_adi, sha256_dosya
 
 EN_BUYUK_KARE = 3840 * 2160 * 3  # [bytes] the shared frame slot
@@ -53,9 +53,12 @@ class _DosyaAlgilayici:
     def __init__(self, ayar: dict[str, Any]) -> None:
         self._algila: Any = islev_al(ayar["yol"], "algilayici")
         self.ad = blok_adi(ayar["yol"])
+        self.baslik = baslik_oku(ayar["yol"])
+        self.ayarlar = varsayilan_ayarlar(self.baslik)
 
     def algila(self, resim: np.ndarray) -> list:
-        return [tuple(float(x) for x in k) for k in self._algila(resim)]
+        kutular = self._algila(resim, **ayarli_cagri(self.baslik, self.ayarlar))
+        return [tuple(float(x) for x in k) for k in kutular]
 
 
 def _onnx(ayar: dict[str, Any]) -> Any:
@@ -104,7 +107,9 @@ def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: 
             istek = baglanti.recv()
             if istek is None:
                 break
-            _, no, y, g = istek
+            _, no, y, g, *ek = istek
+            if ek and ek[0] is not None and hasattr(algilayici, "ayarlar"):
+                algilayici.ayarlar = ek[0]  # a block file's AYARLAR, live (spec §14)
             kare = np.ndarray((y, g, 3), np.uint8, buffer=bellek.buf)
             kare.flags.writeable = False
             t0 = time.perf_counter()
@@ -160,6 +165,9 @@ class SurecAlgilayici:
         self.ayar = dict(ayar)
         self.tur = ayar.get("tur")
         self.dosya = ayar.get("yol") or ayar.get("model")
+        # a user's file: its header lines (read without running it) and its settings now
+        self.baslik = baslik_oku(self.dosya) if self.tur == "dosya" else None
+        self.ayarlar = varsayilan_ayarlar(self.baslik)
         # the live threshold of a model kind (a user's file gives its own boxes: no threshold)
         self.guven: float | None = (
             float(ayar.get("guven") or VARSAYILAN_GUVEN) if self.tur in MODEL_TURLERI else None
@@ -179,7 +187,8 @@ class SurecAlgilayici:
             if y * g * 3 > EN_BUYUK_KARE:
                 raise AlgilayiciError(f"kare paylaşılan bellekten büyük: {g}×{y}")
             np.ndarray((y, g, 3), np.uint8, buffer=self._bellek.buf)[:] = kare.resim
-            self._uc.send(("kare", kare.kare_no, y, g))
+            ayarlar = dict(self.ayarlar) if self.ayarlar else None
+            self._uc.send(("kare", kare.kare_no, y, g, ayarlar))
             self._bekleyen = kare.kare_no
         try:
             if not self._uc.poll(KARE_SURESI_S):
