@@ -1,0 +1,64 @@
+# Blok kartı: 5 · Gecikme / gürültü (bozucu). Açık bloklar tasarımı (K12; adı K13), m12 spec §13. Yalnız simde.
+slot: bozucu
+order: 5
+name: Gecikme / gürültü
+code_name: bozucu
+what: >-
+  Yönü PX4'e bilerek geç ya da seyrek verir (sim_yon_paylas'ın --gecikme ve --her'i); Takip modunun gerçek uçuştaki
+  gecikmeye dayanıklılığını denemek için. Kapalıyken (gecikme 0, her 1) yön olduğu gibi geçer.
+input: {kind: direction, text: "yön ve hedef var / yok, karenin çekildiği an t"}
+output: {kind: direction, text: "aynı yön, t + gecikme anında; her N karenin biri"}
+swap: live
+options:
+  - option: gecikme_her
+    name: Gecikme ve her N kare
+    owner: Ahmet + Claude
+    item: m12
+    code: Vision src/vision/zincir/bozucu.py · Bozucu
+    only: sim
+    settings: [gecikme_ms, her]
+settings:
+  gecikme_ms:
+    name: Gecikme
+    default: 0
+    min: 0
+    max: 1000
+    step: 10
+    unit: ms
+    swap: live
+    what: her yön bu kadar geç gönderilir (kaynağın saatiyle); AF_LOS'un gecikmesi (data[3]) bunu da içerir
+  her:
+    name: Her N karede bir
+    default: 1
+    min: 1
+    max: 30
+    step: 1
+    unit: kare
+    swap: live
+    what: gönderilecek her N yönün yalnız biri gönderilir
+metrics:
+  delay_ms:
+    name: İstenen gecikme
+    how: ayarın o anki değeri
+    unit: ms
+    ground_truth: false
+  her:
+    name: İstenen her N
+    how: ayarın o anki değeri
+    unit: kare
+    ground_truth: false
+  age_median_ms:
+    name: Ölçülen gecikme (ortanca)
+    how: gönderilen yönlerin gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE), ortanca
+    unit: ms
+    ground_truth: false
+  age_p95_ms:
+    name: Ölçülen gecikme (%95)
+    how: aynı gecikme, %95'lik değer
+    unit: ms
+    ground_truth: false
+  skipped_share:
+    name: Atlanan pay
+    how: gönderilecek yönlerden her N yüzünden atılanların payı
+    unit: "-"
+    ground_truth: false

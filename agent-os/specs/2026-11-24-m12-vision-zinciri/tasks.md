@@ -473,17 +473,22 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
 #### Görev Grubu 8: Blok kataloğu
 **Bağımlılıklar:** Görev Grubu 7
 
-- [ ] 8.0 `config/bloklar/` altında 6 kart ve okuyucusu (spec §13)
-  - [ ] 8.1 2–8 odaklı test yaz (öneri `tests/test_zincir_katalog.py`)
+- [x] 8.0 `config/bloklar/` altında 6 kart ve okuyucusu (spec §13)
+  - [x] 8.1 2–8 odaklı test yaz (öneri `tests/test_zincir_katalog.py`)
     - Zincirin her slotunun kartı var, `slot` ve `order` spec §11'deki gibi
     - Karttaki seçenek adları kodun seçenek tablolarıyla, ayar adları ve sınırları kodun ayar tablosuyla, metrik adları
       metrik kodunun ürettikleriyle aynı (10. gruptan sonra metrikler de)
     - Bilinmeyen anahtar ve eksik alan Türkçe hata; Ortatepe'nin seçeneğinin `owner`'ı Ortatepe, `code`'u onun dosyası
-  - [ ] 8.2 Katalog okuyucusu (öneri `vision/zincir/katalog.py`): şema, Türkçe hata, `katalog_oku()`
-  - [ ] 8.3 Altı kart: `kare_kaynagi.yaml`, `algilayici.yaml`, `hedef_secici.yaml`, `pikselden_yon.yaml` (Ortatepe'nin
+  - [x] 8.2 Katalog okuyucusu (öneri `vision/zincir/katalog.py`): şema, Türkçe hata, `katalog_oku()`
+  - [x] 8.3 Altı kart: `kare_kaynagi.yaml`, `algilayici.yaml`, `hedef_secici.yaml`, `pikselden_yon.yaml` (Ortatepe'nin
     m10'unun kartı dahil), `bozucu.yaml`, `gonderici.yaml`
-  - [ ] 8.4 Yalnız 8.1'in testleri, grup sonu doğrulaması
+  - [x] 8.4 Yalnız 8.1'in testleri, grup sonu doğrulaması
   - [ ] 8.5 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 8 — block catalogue`
+
+  - Uygulandı (vb, 28.11): `katalog.py` (`katalog_oku`, `kart_oku`, `KatalogError`); 6 kart. Test kartı kodun
+    tablolarıyla (`KAYNAKLAR`, `ana.ALGILAYICILAR` / `SECICILER` / `YONLER`, `slotlar.TEK_SECENEK`,
+    `AYAR_SINIRLARI`, tarifin varsayılanları) ve profillerin izinleriyle (`only: sim | pi`) karşılaştırır. Metrik adları
+    10. grupta bağlanır. `picamera2` `only: pi` (sim profili izin vermiyor). 9 test öğesi.
 
 **Kabul Kriterleri:** 8.1'in testleri geçer; bir ayarın sınırı kodda değişirse test kırmızı olur.
 

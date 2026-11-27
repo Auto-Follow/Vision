@@ -1,0 +1,93 @@
+# Blok kartı: 2 · İnsanı bul (algilayici). Açık bloklar tasarımı (K12), m12 spec §13, m08 spec gereksinim 9.
+slot: algilayici
+order: 2
+name: İnsanı bul
+code_name: algılayıcı
+what: >-
+  Kameranın her karesinde insanı arar; bulduğu her insanın çevresine bir kutu çizer ve kutuya 0–1 arası bir confidence
+  verir. Model dosyaları (COCO yolov8s, Ortatepe'nin v0.1 / v0.2 / v0.3) "Model yükle" ile seçilir.
+input: {kind: frame, text: "kamera karesi, renkli (RGB)"}
+output: {kind: boxes, text: "(u0, v0, u1, v1, confidence) listesi [px], confidence'ı en yüksekten başlayarak"}
+swap: restart
+options:
+  - option: kusursuz_kutu
+    name: Simin gerçek kutusu
+    owner: Ahmet + Claude
+    item: m12
+    code: Vision src/vision/zincir/bloklar.py · KusursuzKutu (kutuyu m06'nın sim_kutu_paylas'ı yayınlar)
+    only: sim
+    settings: [gorunen_esigi]
+  - option: opencv_onnx
+    name: Model dosyası (.onnx, OpenCV DNN)
+    owner: Ahmet + Claude
+    item: m08
+    code: Vision src/vision/algilama/onnx_opencv.py · OnnxAlgilayici (ayrı süreçte)
+    settings: [guven]
+  - option: ultralytics_pt
+    name: Model dosyası (.pt, Ultralytics)
+    owner: Ahmet + Claude
+    item: m08
+    code: Vision src/vision/algilama/ultralytics_pt.py · UltralyticsAlgilayici (ayrı süreçte; paket H8)
+    only: sim
+    settings: [guven]
+  - option: dosya
+    name: Kendi .py dosyam
+    owner: dosyayı yazan (dosyanın YAZAN satırı)
+    item: m12
+    code: kullanıcının dosyası, ayrı süreçte (src/vision/zincir/algilayici_sureci.py)
+    function: "algila(resim) → [(u0, v0, u1, v1, confidence), ...]; AYARLAR varsa algila(resim, ayarlar=...)"
+settings:
+  gorunen_esigi:
+    name: Görünen eşiği
+    default: 0.5
+    min: 0.05
+    max: 1.0
+    step: 0.05
+    unit: "-"
+    swap: live
+    what: insanın en az bu kadarı resimdeyse simin gerçek kutusu verilir (0,5 = en az yarısı; sim_yon_paylas kuralı)
+  guven:
+    name: Confidence eşiği
+    default: 0.25
+    min: 0.05
+    max: 0.95
+    step: 0.05
+    unit: "-"
+    swap: live
+    what: confidence'ı bundan düşük kutular atılır; sonraki kareden geçerli, model yeniden yüklenmez
+metrics:
+  visible_frames:
+    name: Görünür kare
+    how: son 30 sn'de insanın en az yarısı resimde olan kareler (ground truth'un görünen payı ≥ 0,5)
+    unit: kare
+    ground_truth: true
+  recall:
+    name: Bulma oranı (recall)
+    how: görünür karelerde resme kırpılmış gerçek kutuyla IoU ≥ 0,3 olan bir kutusu bulunan karelerin payı (m8'in ölçütü)
+    unit: "-"
+    ground_truth: true
+  false_alarm:
+    name: Yanlış alarm
+    how: gerçek kutuyla IoU < 0,1 olan (insan resimde hiç yokken her) bir kutusu bulunan karelerin payı
+    unit: "-"
+    ground_truth: true
+  iou_median:
+    name: IoU (ortanca)
+    how: bulunan karelerde en iyi kutunun gerçek kutuyla IoU'su (iki kutunun örtüşmesi, 0–1), ortanca
+    unit: "-"
+    ground_truth: true
+  ms_median:
+    name: Süre (ortanca)
+    how: bir karede algılayıcının süresi, ortanca
+    unit: ms
+    ground_truth: false
+  ms_p95:
+    name: Süre (%95)
+    how: bir karede algılayıcının süresi, %95'lik değer
+    unit: ms
+    ground_truth: false
+  confidence_median:
+    name: Confidence (ortanca)
+    how: seçilen kutunun confidence'ı, ortanca
+    unit: "-"
+    ground_truth: false

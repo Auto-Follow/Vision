@@ -1,0 +1,65 @@
+# Blok kartı: 6 · PX4'e gönder (gonderici). Açık bloklar tasarımı (K12), m12 spec §13. Mesajın biçimi m05'e kadar
+# varsayım (H12).
+slot: gonderici
+order: 6
+name: PX4'e gönder
+code_name: gönderici
+what: >-
+  Yönü Kurt'un Takip modunun beklediği AF_LOS mesajıyla PX4'e verir. Shadow mode'da hiçbir şey göndermez (yalnız
+  sayar ve kaydeder); active mode'da gönderir. Gönderimden önce denetler: sonlu, birim uzunluk, yeni kare, eski değil.
+input: {kind: direction, text: "yön ve hedef var / yok"}
+output: {kind: message, text: "AF_LOS: data[0..2] yön, data[3] gecikme [ms], data[4] sıra no, data[5] hedef 1 / 0"}
+swap: restart
+options:
+  - option: af_los
+    name: AF_LOS (MAVLink DEBUG_FLOAT_ARRAY)
+    owner: Ahmet + Claude
+    item: m12
+    code: Vision src/vision/zincir/gonderici.py · GolgeGonderici, MavlinkGonderici (simde UDP 14540, Pi'de seri hat)
+    settings: [en_eski_s]
+settings:
+  en_eski_s:
+    name: En eski yön
+    default: 0.5
+    min: 0.01
+    max: 5.0
+    step: 0.05
+    unit: s
+    swap: recipe
+    what: gecikmesi bundan büyük yön gönderilmez (Kurt'un modu da 0,5 sn'den eskisini reddeder); tarifte değişir
+metrics:
+  msg_hz:
+    name: Mesaj hızı
+    how: son 30 sn'de gönderilen (shadow mode'da sayılan) mesaj / s
+    unit: 1/s
+    ground_truth: false
+  sent:
+    name: Gönderilen
+    how: son 30 sn'de PX4'e gerçekten giden mesajlar (active mode)
+    unit: mesaj
+    ground_truth: false
+  shadow:
+    name: Shadow mode'da sayılan
+    how: son 30 sn'de shadow mode'da gönderilmiş gibi sayılan mesajlar
+    unit: mesaj
+    ground_truth: false
+  refused:
+    name: Denetimde kalan
+    how: son 30 sn'de gönderim öncesi denetimi geçemeyen yönler (sonlu değil, birim değil, eski kare)
+    unit: mesaj
+    ground_truth: false
+  old:
+    name: Eski
+    how: son 30 sn'de gecikmesi en eski yön sınırını aşan yönler
+    unit: mesaj
+    ground_truth: false
+  age_median_ms:
+    name: Gecikme (ortanca)
+    how: gönderilen mesajların gecikmesi (data[3]), ortanca
+    unit: ms
+    ground_truth: false
+  age_p95_ms:
+    name: Gecikme (%95)
+    how: aynı gecikme, %95'lik değer
+    unit: ms
+    ground_truth: false

@@ -1,0 +1,52 @@
+# Blok kartı: 1 · Kamera (kare_kaynagi). Açık bloklar tasarımı (K12), m12 spec §13. Anahtarlar İngilizce, metinler
+# Türkçe. Arayüz (m20) bu dosyayı okur; kod değişince kart da değişir (tests/test_zincir_katalog.py denetler).
+slot: kare_kaynagi
+order: 1
+name: Kamera
+code_name: kare kaynağı
+what: >-
+  Kameranın karelerini zincire verir. Zincir geride kalmamak için yalnız en yeni kareyi işler; arada gelenler atlanır
+  ve sayılır (kayıtlı videoda her kare seçeneği hiçbirini atlamaz).
+input: {kind: "-", text: "dışarıdan: Gazebo'nun kamera konusu, Pi kamerası ya da video dosyası"}
+output: {kind: frame, text: "kare: renkli resim (RGB), çekildiği an (kaynağın saati), kare numarası"}
+swap: restart
+options:
+  - option: gz
+    name: Gazebo kamerası
+    owner: Ahmet + Claude
+    item: m12
+    code: Vision src/vision/zincir/kaynaklar.py · GzKaynagi (simin saati /world/<dünya>/clock)
+    only: sim
+  - option: video
+    name: Kayıttan (video dosyası)
+    owner: Ahmet + Claude
+    item: m12
+    code: Vision src/vision/zincir/kaynaklar.py · VideoKaynagi (yanında kamera_kareler.csv varsa kare zamanları ondan)
+  - option: picamera2
+    name: Pi kamerası (Camera Module 3)
+    owner: Ahmet + Claude
+    item: m12
+    code: "Vision src/vision/zincir/kaynaklar.py · Picamera2Kaynagi (Pi'de denenmedi: m23)"
+    only: pi
+settings: {}
+metrics:
+  fps:
+    name: FPS
+    how: son 30 sn'de işlenen kare sayısı / geçen süre (kaynağın saati)
+    unit: 1/s
+    ground_truth: false
+  dropped:
+    name: Atlanan kare
+    how: son 30 sn'de, zincir bir kareyi işlerken gelip işlenmeden geçen kareler
+    unit: kare
+    ground_truth: false
+  latency_ms:
+    name: Kameranın gecikmesi
+    how: karenin zincire geldiği andaki sim saati − karenin çekildiği an (ortanca)
+    unit: ms
+    ground_truth: false
+  camera_same:
+    name: Kamera değerleri doğru mu
+    how: kaynağın camera_info'su (çözünürlük, fx, fy, cx, cy) ↔ kamera profili, 0,5 px içinde AYNI
+    unit: "-"
+    ground_truth: true
