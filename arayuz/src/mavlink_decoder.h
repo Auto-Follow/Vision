@@ -35,6 +35,7 @@ public:
 	bool armed() const { return _armed; }
 	int sysId() const { return _sysId; }
 	double altitude() const { return _altitude; }     // [m] above home (relative_alt)
+	double groundSpeed() const { return _groundSpeed; } // [m/s] from GLOBAL_POSITION_INT vx, vy
 	double roll() const { return _roll; }             // [rad] FRD body vs. NED
 	double pitch() const { return _pitch; }           // [rad]
 	double yaw() const { return _yaw; }               // [rad]
@@ -57,7 +58,7 @@ private:
 	quint32 _customMode{0};
 	bool _armed{false}, _attitudeSeen{false};
 	int _sysId{0}, _battery{-1}, _radio{-1}, _radioErrors{0};
-	double _altitude{0}, _roll{0}, _pitch{0}, _yaw{0};
+	double _altitude{0}, _groundSpeed{0}, _roll{0}, _pitch{0}, _yaw{0};
 	quint64 _frames{0}, _badCrc{0};
 	QHash<quint32, Mode> _modes;       // by custom_mode
 	QHash<quint32, int> _modeIndex;    // custom_mode -> mode_index

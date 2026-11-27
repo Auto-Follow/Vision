@@ -1,0 +1,40 @@
+// The small sums of the camera panel, the numbers and the top view, kept out of QML so they can be tested:
+//  - badge: KADRAJDA / KISMEN / KAYIP from the share of the person inside the picture (sim_kutu_paylas, spec 4) and
+//    the edge it left by;
+//  - boxInView: a box in full-size camera pixels (2304 x 1296) placed on the picture's area in the panel;
+//  - estimate (real flight, "tahmin"): the Vision chain's direction (body FRD unit vector, the camera's tilt inside it)
+//    turned level with PX4's roll and pitch, down to flat ground at the target point's height.
+// Assumption (update when m03/m05 are written): flat ground, the target point 0.86 m above it (like AF_TGT_HGT).
+#pragma once
+
+#include <QObject>
+#include <QRectF>
+#include <QVariantList>
+#include <QVariantMap>
+
+class ViewGeometry : public QObject
+{
+	Q_OBJECT
+
+public:
+	using QObject::QObject;
+
+	static constexpr double FULL_SEEN = 0.99;   // KADRAJDA at or above this share
+	static constexpr double PARTLY_SEEN = 0.5;  // KISMEN at or above: sim_yon_paylas's "target there" rule
+	static constexpr double TARGET_HEIGHT = 0.86; // [m] the target point above the ground
+
+	// box: [u_min, v_min, u_max, v_max, visible] (sim_kutu_paylas, not cut to the picture) or [] (behind the camera).
+	// Returns {state: "KADRAJDA" | "KISMEN" | "KAYIP", edge: "sol" | "sağ" | "üst" | "alt" | "arka" | "", visible}.
+	Q_INVOKABLE static QVariantMap badge(const QVariantList &box, double width, double height);
+
+	// [u0, v0, u1, v1, ...] in a picture of srcWidth x srcHeight -> the rectangle on area (the picture's place)
+	Q_INVOKABLE static QRectF boxInView(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area);
+
+	// direction [x, y, z] body FRD, roll and pitch [rad], altitude [m] above the ground ->
+	// {valid, ahead, right [m], ground [m], camera [m] straight line, bearing [deg, + right], down [deg below level]}
+	Q_INVOKABLE static QVariantMap estimate(const QVariantList &direction, double roll, double pitch, double altitude,
+						double targetHeight = TARGET_HEIGHT);
+
+	// the box's nearest distance to an edge of the picture [px], negative when it reaches beyond
+	Q_INVOKABLE static double edgeMargin(const QVariantList &box, double width, double height);
+};

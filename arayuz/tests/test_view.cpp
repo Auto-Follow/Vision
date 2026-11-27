@@ -1,0 +1,105 @@
+// Task group 3: the camera panel's sums. Badge from the visible share (1.0 / 0.7 / 0.3 -> KADRAJDA / KISMEN / KAYIP and
+// the edge), boxes from full-size pixels to the panel, the real flight estimate (9 m, 35° down, level, target point
+// 0.86 m -> 11.62 m on the ground), and the camera's newest-frame slot (of three fast frames only the last is drawn).
+#include "newest_slot.h"
+#include "view_geometry.h"
+
+#include <QtTest/QtTest>
+
+#include <cmath>
+
+class TestView : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void badgeFromVisibleShare();
+	void boxesScaleToThePanel();
+	void estimateOnFlatGround();
+	void newestFrameOnly();
+};
+
+void TestView::badgeFromVisibleShare()
+{
+	const double w = 2304, h = 1296;
+	QVariantMap b = ViewGeometry::badge({1000, 400, 1100, 700, 1.0}, w, h);
+	QCOMPARE(b.value("state").toString(), QString("KADRAJDA"));
+	QCOMPARE(b.value("edge").toString(), QString());
+
+	b = ViewGeometry::badge({2200, 400, 2340, 700, 0.7}, w, h); // reaches beyond the right edge
+	QCOMPARE(b.value("state").toString(), QString("KISMEN"));
+	QCOMPARE(b.value("edge").toString(), QString("sağ"));
+
+	b = ViewGeometry::badge({-90, 300, 40, 650, 0.3}, w, h);    // mostly beyond the left edge
+	QCOMPARE(b.value("state").toString(), QString("KAYIP"));
+	QCOMPARE(b.value("edge").toString(), QString("sol"));
+
+	b = ViewGeometry::badge({1000, 1200, 1080, 1700, 0.2}, w, h);
+	QCOMPARE(b.value("edge").toString(), QString("alt"));
+
+	b = ViewGeometry::badge({}, w, h);                          // behind the camera: no box
+	QCOMPARE(b.value("state").toString(), QString("KAYIP"));
+	QCOMPARE(b.value("edge").toString(), QString("arka"));
+
+	QCOMPARE(ViewGeometry::badge({0, 0, 1, 1, 0.5}, w, h).value("state").toString(), QString("KISMEN")); // the limit
+}
+
+void TestView::boxesScaleToThePanel()
+{
+	// the picture shown at 1152 x 648 from x = 20, y = 30 (black bars around it): half size
+	const QRectF area(20, 30, 1152, 648);
+	const QRectF r = ViewGeometry::boxInView({1092.0, 495.0, 1176.0, 675.0, 0.87}, 2304, 1296, area);
+	QCOMPARE(r, QRectF(20 + 546, 30 + 247.5, 42, 90));
+	const QRectF whole = ViewGeometry::boxInView({0, 0, 2304, 1296}, 2304, 1296, area);
+	QCOMPARE(whole, area);
+	QVERIFY(ViewGeometry::boxInView({1, 2}, 2304, 1296, area).isNull()); // malformed
+	QCOMPARE(ViewGeometry::edgeMargin({100, 300, 2200, 1000}, 2304, 1296), 100.0);
+	QCOMPARE(ViewGeometry::edgeMargin({-20, 300, 200, 1000}, 2304, 1296), -20.0);
+}
+
+void TestView::estimateOnFlatGround()
+{
+	const double down = 35 * M_PI / 180;
+	const QVariantList ahead35{std::cos(down), 0.0, std::sin(down)}; // FRD: forward and 35° down, in the middle
+	QVariantMap e = ViewGeometry::estimate(ahead35, 0, 0, 9.0);
+	QVERIFY(e.value("valid").toBool());
+	QVERIFY(qAbs(e.value("ground").toDouble() - 11.62) <= 0.01);
+	QVERIFY(qAbs(e.value("bearing").toDouble()) < 1e-9);
+	QVERIFY(qAbs(e.value("down").toDouble() - 35) < 1e-6);
+
+	// nose 10° up (pitch +10°): the same direction in the body looks only 25° down
+	e = ViewGeometry::estimate(ahead35, 0, 10 * M_PI / 180, 9.0);
+	QVERIFY(qAbs(e.value("ground").toDouble() - 8.14 / std::tan(25 * M_PI / 180)) <= 0.01);
+
+	// 20° to the right in the picture
+	const QVariantList right{std::cos(down) * std::cos(0.349), std::cos(down) * std::sin(0.349), std::sin(down)};
+	e = ViewGeometry::estimate(right, 0, 0, 9.0);
+	QVERIFY(e.value("bearing").toDouble() > 19.9 && e.value("bearing").toDouble() < 20.1);
+	QVERIFY(e.value("right").toDouble() > 0);
+
+	QVERIFY(!ViewGeometry::estimate({1.0, 0.0, 0.0}, 0, 0, 9.0).value("valid").toBool());   // level: never reaches the ground
+	QVERIFY(!ViewGeometry::estimate(ahead35, 0, 0, 0.5).value("valid").toBool());           // on the ground
+	QVERIFY(!ViewGeometry::estimate({1.0, 0.0}, 0, 0, 9.0).value("valid").toBool());        // malformed
+}
+
+void TestView::newestFrameOnly()
+{
+	NewestSlot<int> slot;
+	int skipped = 0;
+
+	for (int frame = 1; frame <= 3; frame++) {
+		if (slot.put(frame)) { skipped++; } // three frames faster than the worker takes them
+	}
+
+	int drawn = 0;
+	QVERIFY(slot.tryTake(drawn));
+	QCOMPARE(drawn, 3);                    // only the newest one
+	QCOMPARE(skipped, 2);                  // the two older ones counted as skipped
+	QVERIFY(!slot.tryTake(drawn));
+	QVERIFY(!slot.put(4));                 // taken: nothing dropped
+	slot.stop();
+	QVERIFY(!slot.take(drawn));            // a stopped slot lets the worker end
+}
+
+QTEST_GUILESS_MAIN(TestView)
+#include "test_view.moc"

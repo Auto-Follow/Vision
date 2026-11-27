@@ -1,0 +1,56 @@
+#include "view_geometry.h"
+
+#include <algorithm>
+#include <cmath>
+
+QVariantMap ViewGeometry::badge(const QVariantList &box, double width, double height)
+{
+	if (box.size() < 5) { return {{"state", "KAYIP"}, {"edge", "arka"}, {"visible", 0.0}}; } // behind the camera
+
+	const double u0 = box[0].toDouble(), v0 = box[1].toDouble(), u1 = box[2].toDouble(), v1 = box[3].toDouble();
+	const double visible = std::clamp(box[4].toDouble(), 0.0, 1.0);
+	QString state = visible >= FULL_SEEN ? "KADRAJDA" : visible >= PARTLY_SEEN ? "KISMEN" : "KAYIP";
+
+	// the edge the box reaches beyond the most (the way the person went out)
+	const double out[4] = {std::max(0.0, -u0), std::max(0.0, u1 - width), std::max(0.0, -v0), std::max(0.0, v1 - height)};
+	static const char *names[4] = {"sol", "sağ", "üst", "alt"};
+	const int most = int(std::max_element(out, out + 4) - out);
+	const QString edge = state == "KADRAJDA" || out[most] <= 0 ? QString() : QString::fromUtf8(names[most]);
+	return {{"state", state}, {"edge", edge}, {"visible", visible}};
+}
+
+QRectF ViewGeometry::boxInView(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area)
+{
+	if (box.size() < 4 || srcWidth <= 0 || srcHeight <= 0) { return QRectF(); }
+
+	const double sx = area.width() / srcWidth, sy = area.height() / srcHeight;
+	const double u0 = box[0].toDouble(), v0 = box[1].toDouble(), u1 = box[2].toDouble(), v1 = box[3].toDouble();
+	return QRectF(area.x() + u0 * sx, area.y() + v0 * sy, (u1 - u0) * sx, (v1 - v0) * sy);
+}
+
+QVariantMap ViewGeometry::estimate(const QVariantList &direction, double roll, double pitch, double altitude,
+				   double targetHeight)
+{
+	if (direction.size() != 3) { return {{"valid", false}}; }
+
+	const double x = direction[0].toDouble(), y = direction[1].toDouble(), z = direction[2].toDouble();
+	// body -> level (heading kept): R = Ry(pitch) * Rx(roll), NED / FRD, z down
+	const double cr = std::cos(roll), sr = std::sin(roll), cp = std::cos(pitch), sp = std::sin(pitch);
+	const double y1 = cr * y - sr * z, z1 = sr * y + cr * z;
+	const double lx = cp * x + sp * z1, ly = y1, lz = -sp * x + cp * z1;
+	const double drop = altitude - targetHeight;
+
+	if (!(lz > 1e-3) || !(drop > 0) || !std::isfinite(lx + ly + lz)) { return {{"valid", false}}; } // at or above level
+
+	const double t = drop / lz;
+	const double ahead = lx * t, right = ly * t, ground = std::hypot(ahead, right);
+	return {{"valid", true}, {"ahead", ahead}, {"right", right}, {"ground", ground}, {"camera", std::hypot(ground, drop)},
+		{"bearing", std::atan2(right, ahead) * 180 / M_PI}, {"down", std::atan2(drop, ground) * 180 / M_PI}};
+}
+
+double ViewGeometry::edgeMargin(const QVariantList &box, double width, double height)
+{
+	if (box.size() < 4) { return -1; }
+
+	return std::min({box[0].toDouble(), box[1].toDouble(), width - box[2].toDouble(), height - box[3].toDouble()});
+}

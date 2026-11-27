@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 #include <QTextStream>
 
+#include <algorithm>
 #include <cmath>
 
 #include <gz/msgs/twist.pb.h>
@@ -24,6 +25,7 @@ SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const
 		_node = std::make_unique<gz::transport::Node>();
 		_node->Subscribe(("/world/" + world + "/pose/info").toStdString(), &SceneSource::posesArrived, this);
 		_node->Subscribe(("/model/" + personName + "/bolum").toStdString(), &SceneSource::sectionArrived, this);
+		_node->Subscribe(("/model/" + personName + "/kutu").toStdString(), &SceneSource::boxArrived, this);
 		_routePub = _node->Advertise<gz::msgs::StringMsg>(("/model/" + personName + "/rota").toStdString());
 		_velocityPub = _node->Advertise<gz::msgs::Twist>(("/model/" + personName + "/cmd_vel").toStdString());
 	}
@@ -92,6 +94,33 @@ void SceneSource::posesArrived(const gz::msgs::Pose_V &msg)
 	const auto &q = drone->orientation();
 	const double yaw = std::atan2(2 * (q.w() * q.z() + q.x() * q.y()), 1 - 2 * (q.y() * q.y() + q.z() * q.z()));
 	_o.altitude = drone->position().z();
+	// tilt: the angle between the drone's up axis and the world's up axis
+	_o.tilt = std::acos(std::clamp(1 - 2 * (q.x() * q.x() + q.y() * q.y()), -1.0, 1.0)) * 180 / M_PI;
+
+	// speeds from the change of place over the poses' own sim time (smoothed a little: poses come ~50/s)
+	const double stamp = msg.header().stamp().sec() + msg.header().stamp().nsec() * 1e-9;
+	const double dt = stamp - _prevStamp;
+
+	if (_prevStamp >= 0 && dt >= 0.05 && dt < 1.0) {
+		const double vd = std::hypot(drone->position().x() - _prevDrone[0], drone->position().y() - _prevDrone[1]) / dt;
+		_o.droneSpeed += 0.5 * (vd - _o.droneSpeed);
+
+		if (person) {
+			const double vp = std::hypot(person->position().x() - _prevPerson[0], person->position().y() - _prevPerson[1]) / dt;
+			_o.personSpeed += 0.5 * (vp - _o.personSpeed);
+		}
+	}
+
+	if (_prevStamp < 0 || dt >= 0.05 || dt < 0) { // keep a step of at least 50 ms; a sim that started again starts anew
+		_prevStamp = stamp;
+		_prevDrone[0] = drone->position().x();
+		_prevDrone[1] = drone->position().y();
+
+		if (person) {
+			_prevPerson[0] = person->position().x();
+			_prevPerson[1] = person->position().y();
+		}
+	}
 
 	if (!person) { return; }
 
@@ -123,6 +152,18 @@ void SceneSource::sectionArrived(const gz::msgs::StringMsg &msg)
 	_o.percent = s[2].startsWith('%') ? s[2].mid(1).toInt() : 0;
 }
 
+// gz-transport thread: sim_kutu_paylas's box of the newest frame
+void SceneSource::boxArrived(const gz::msgs::Float_V &msg)
+{
+	QVariantList box;
+
+	for (const float v : msg.data()) { box << double(v); }
+
+	QMutexLocker lock(&_lock);
+	_o.lastBoxMs = nowMs();
+	_o.box = box.size() >= 5 ? box : QVariantList();
+}
+
 void SceneSource::refresh()
 {
 	{
@@ -130,6 +171,7 @@ void SceneSource::refresh()
 		_g = _o;
 	}
 	_g.live = _g.lastPoseMs > 0 && nowMs() - _g.lastPoseMs < 2000;
+	_g.boxLive = _g.lastBoxMs > 0 && nowMs() - _g.lastBoxMs < 1000;
 
 	if (!_g.live) {
 		_g.droneSeen = false;

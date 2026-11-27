@@ -17,7 +17,9 @@ af_unit_test(test_layout)
 af_unit_test(test_mavlink)
 af_unit_test(test_status)
 af_unit_test(test_processes)
-af_unit_test(test_gz_clock)
+af_unit_test(test_gz_topics)
+# task group 3: camera, numbers, top view
+af_unit_test(test_view)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -75,4 +77,11 @@ set_tests_properties(scenario_status_connected PROPERTIES FIXTURES_REQUIRED clea
 af_clean(clean_status_no_qgc status_no_qgc.ini)
 af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_status_no_qgc)
+
+# task group 3: no picture says where it should come from; "✎ Düzenle"'s choice is kept with the layout
+af_clean(clean_numbers numbers.ini)
+af_scenario(scenario_numbers_1 numbers_1.json numbers.ini 9 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_numbers_1 PROPERTIES FIXTURES_REQUIRED clean_numbers FIXTURES_SETUP numbers)
+af_scenario(scenario_numbers_2 numbers_2.json numbers.ini 10 --boyut 1366x768)
+set_tests_properties(scenario_numbers_2 PROPERTIES FIXTURES_REQUIRED numbers)
 

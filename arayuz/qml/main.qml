@@ -113,6 +113,7 @@ ApplicationWindow {
         applyDefaultSizes()
         bottomTab = "route"
         fixBottomTab()
+        numbersPanel.load()
         logEvent("Varsayılan düzene dönüldü (" + (sim ? "simülasyon" : "gerçek uçuş") + ")", 1)
     }
     function saveLayout() {
@@ -129,17 +130,23 @@ ApplicationWindow {
         if (layoutStore.has(key("right"))) rightDock.restoreState(layoutStore.read(key("right")))
         bottomTab = layoutStore.read(key("bottomTab"), "route")
         fixBottomTab()
+        numbersPanel.load()
     }
     function isYes(v, defaultValue) { return v === undefined || v === null ? defaultValue : (v === true || v === "true") }
 
     Component.onCompleted: {
         var m = appInfo.startMode !== "" ? appInfo.startMode : layoutStore.read("mode", "sim")
         setMode(m === "real" ? "real" : "sim")
+        camera.setImageListening(cameraWanted)
         logEvent("Arayüz açıldı", 1)
         if (portal.portalAvailable()) logEvent(portal.status, 1)
         else logEvent(portal.status, 2)
     }
     onClosing: saveLayout()
+
+    // the camera's topic only while its panel is shown in the sim (spec 4); real flight never listens to Gazebo
+    readonly property bool cameraWanted: sim && isShown("camera")
+    onCameraWantedChanged: camera.setImageListening(cameraWanted)
 
     // --- events (Olaylar panel): newest first, the last 500 -------------------------------------------------------------
     ListModel { id: eventList }
@@ -188,14 +195,23 @@ ApplicationWindow {
     }
 
     // --- status lamps: one list, used by the Durum group and its pop-up -------------------------------------------------
-    property double lastLossMs: 0       // when the person was last lost (real: detection; sim: rough frame check)
+    property double lastLossMs: 0       // when the person was last lost (sim: sim_kutu_paylas's share; real: detection)
     property int lossCount: 0
+    // sim: rough check from the poses (hip point only), used while sim_kutu_paylas does not run
     readonly property bool inFrameSim: {
         if (!scene.droneSeen || !scene.personSeen) return false
         var vertAngle = Math.atan2(scene.droneHeight - 1.0, scene.groundDistance) * 180 / Math.PI
         return Math.abs(scene.bearing) < Theme.hfov / 2 && Math.abs(vertAngle - Theme.cameraTilt) < Theme.vfov / 2
     }
-    readonly property bool targetVisible: sim ? inFrameSim : vision.targetSeen
+    // the picture's size the boxes are in: the camera's own while it streams, else the sim camera's / Pi camera's
+    readonly property real frameW: camera.live && camera.frameWidth > 0 ? camera.frameWidth : 2304
+    readonly property real frameH: camera.live && camera.frameHeight > 0 ? camera.frameHeight : 1296
+    // sim: KADRAJDA / KISMEN / KAYIP from sim_kutu_paylas (spec 4); null while it does not run
+    readonly property var simBadge: sim && scene.boxLive ? geometry.badge(scene.box, frameW, frameH) : null
+    // real flight "(tahmin)": the chain's direction + PX4's attitude and height, flat ground (ViewGeometry)
+    readonly property var estimate: !sim && vision.live && vision.targetSeen && mavlink.connected
+                                    ? geometry.estimate(vision.direction, mavlink.roll, mavlink.pitch, mavlink.altitude) : { valid: false }
+    readonly property bool targetVisible: sim ? (simBadge !== null ? simBadge.visible >= 0.5 : inFrameSim) : vision.targetSeen
     onTargetVisibleChanged: if (!targetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
 
     // spec 2: one item per thing that can go wrong; level 0 good, 1 no information, 2 warning, 3 fault. An item may

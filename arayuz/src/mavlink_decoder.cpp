@@ -1,6 +1,7 @@
 #include "mavlink_decoder.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace
@@ -138,7 +139,10 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		break;
 
 	case GLOBAL_POSITION_INT:
-		if (fromAutopilot) { _altitude = readLe<qint32>(full, 16) / 1000.0; } // relative_alt [mm]
+		if (fromAutopilot) {
+			_altitude = readLe<qint32>(full, 16) / 1000.0; // relative_alt [mm]
+			_groundSpeed = std::hypot(readLe<qint16>(full, 20), readLe<qint16>(full, 22)) / 100.0; // vx, vy [cm/s]
+		}
 
 		break;
 

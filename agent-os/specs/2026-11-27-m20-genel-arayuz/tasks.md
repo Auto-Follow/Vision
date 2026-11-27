@@ -158,23 +158,23 @@ Görürsün: Durum yeşil; üstüne gelince "Sim çalışıyor · hız 1,00", "P
 #### Görev Grubu 3: Kamera, Sayılar, Üstten görünüm
 **Bağımlılıklar:** Görev Grubu 2
 
-- [ ] 3.0 Görüntü ve sayıları gerçek kaynaklardan göster
-  - [ ] 3.1 2–8 odaklı test yaz
+- [x] 3.0 Görüntü ve sayıları gerçek kaynaklardan göster
+  - [x] 3.1 2–8 odaklı test yaz
     - Sahte kamerayla (reuse: u1 `sahte_kamera.cpp`): hızlı gelen 3 kareden yalnız sonuncusu çizilir, atlanan sayılır;
       panel kapalıyken abonelik bırakılır
     - "Modelin gördüğü" kutuları tam çözünürlükten (2304 × 1296) panel boyuna doğru ölçeklenir
     - Rozet: görünen pay 1,0 / 0,7 / 0,3 → KADRAJDA / KISMEN / KAYIP (+ çıktığı kenar)
     - "Tahmin": 9 m, yön 35° aşağı, tutum 0, hedef noktası 0,86 m → yerdeki uzaklık 11,62 m (± 0,01)
     - Sayılar'ın "Düzenle" seçimi düzenle birlikte kaydedilir
-  - [ ] 3.2 Kamera kaynağı (reuse: u1 `KameraKaynagi`, `KameraOgesi`): simde gz (yarım boy, ayrı işçi), seçenek H.264;
+  - [x] 3.2 (gerçek kipin H.264 kaynağı GG7 7.2'de) Kamera kaynağı (reuse: u1 `KameraKaynagi`, `KameraOgesi`): simde gz (yarım boy, ayrı işçi), seçenek H.264;
     gerçekte ayardaki kaynak; kaynak yokken "Görüntü gelmiyor: <kaynak>"
-  - [ ] 3.3 Katmanlar: "Modelin gördüğü", "Yardımcı çizgiler" (kapalı başlar), rozet (simde `/model/insan/kutu`'nun
+  - [x] 3.3 Katmanlar: "Modelin gördüğü", "Yardımcı çizgiler" (kapalı başlar), rozet (simde `/model/insan/kutu`'nun
     görünen payı, gerçekte algılama), sağ altta gecikme ve kare/sn
-  - [ ] 3.4 Sayılar (reuse: u1 `SayilarPaneli`): 4 gösterge + "✎ Düzenle" ile `panel.md`'nin 12 göstergesi; simde
+  - [x] 3.4 Sayılar (reuse: u1 `SayilarPaneli`): 4 gösterge + "✎ Düzenle" ile `panel.md`'nin 12 göstergesi; simde
     konumlardan ve `sim_kutu_paylas`'dan, gerçekte "(tahmin)"
-  - [ ] 3.5 Üstten görünüm (reuse: u1 `UsttenPaneli`, Canvas en çok 30/sn); gerçekte insan "tahmin"
-  - [ ] 3.6 `sim_kutu_paylas` çalışmıyorsa Sayılar'da ve rozette "sim_kutu_paylas çalışmıyor" ipucu (GG5'te Bloklar'dan başlatılır)
-  - [ ] 3.7 Yalnız 3.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
+  - [x] 3.5 Üstten görünüm (reuse: u1 `UsttenPaneli`, Canvas en çok 30/sn); gerçekte insan "tahmin"
+  - [x] 3.6 `sim_kutu_paylas` çalışmıyorsa Sayılar'da ve rozette "sim_kutu_paylas çalışmıyor" ipucu (GG5'te Bloklar'dan başlatılır)
+  - [x] 3.7 Yalnız 3.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 3 — camera, numbers and top view`
 
 **Kabul Kriterleri:**
@@ -468,4 +468,23 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
   ekran dışı çalıştırmada hiçbir program açılmaz. "Simi aç/kapat", "Gazebo'yu kapat" GG4'te; Disk kalemi GG6'da.
 - Yalıtılmış simle kabul denemesi (Sim, PX4, Uçuş modu, Motorlar, Kamera gerçek değerler) GG3/GG4 ile birlikte tek sim
   oturumunda yapılır (rapor.md).
+
+### Görev Grubu 3
+- Testler: `test_view` (rozet 1,0 / 0,7 / 0,3 ve çıkış kenarı, kutuların panele ölçeklenmesi, "tahmin" 9 m / 35° / 0,86 m
+  → 11,62 m ve burun 10° yukarıyken 25°, en yeni kare yuvası: 3 kareden yalnız sonuncusu, 2 atlanan),
+  `test_gz_topics` (eski `test_gz_clock`; kamera konusu panel kapalıyken listeden çıkar), senaryolar `numbers_1/2`
+  (görüntü yokken "Görüntü gelmiyor: <kaynak>", Düzenle seçimi ve sırası kip başına kaydedilir, Varsayılan düzene dön).
+- Kamera: u1'de görüntü yokken de "ÖRNEK KARE" etiketi çıkıyordu (örnek kare verilmemişken bile): artık etiket yalnız
+  örnek kare varken (ekran dışı sınama), yoksa karanlık alan ve "Görüntü gelmiyor: <kaynak>". Gerçek kipte Gazebo kamerası
+  hiç dinlenmez; Pi'nin H.264 kaynağı GG7'de (o zamana dek "Görüntü gelmiyor: Pi'den H.264, UDP <port> (aktarım m24'te)").
+- Kamera konusuna yalnız simde kamera paneli açıkken abone olunur (tam boy kare Gazebo'ya zaman yedirir).
+- "Yardımcı çizgiler": u1'in üçte bir çizgileri yerine spec'teki gibi yerde 10/20/30 m uzaklık yayları (kameranın 35°
+  eğimi ve açılarıyla izdüşüm) ve orta işareti.
+- Rozet simde `sim_kutu_paylas`'ın `/model/insan/kutu`'sundan (Float_V `[u_min, v_min, u_max, v_max, görünen]`, kt'nin
+  dalı); çalışmıyorsa rozet yok, yerine "sim_kutu_paylas çalışmıyor" (kayıp sayımı o sürede pozlardan kaba denetimle).
+- Sayılar: `panel.md`'nin 12 göstergesi + seçmeli "Sim hızı"; "Hedef konumu hatası" yok (PX4'ün hedef tahmini arayüze
+  gelmiyor; açık soru). Simde konumlardan ve kutudan; gerçekte "(tahmin)" (zincirin yönü + PX4'ün yatış/yunuslaması ve
+  yüksekliği, düz zemin; `ViewGeometry::estimate`). Gerçekte insanın hızı bilinmiyor ("—"); dronun hızı
+  `GLOBAL_POSITION_INT` vx/vy'den.
+- Gerçek kipteki "tahmin" artık dronun tutumunu da hesaba katıyor (u1'de yalnız yükseklik ve yön vardı).
 

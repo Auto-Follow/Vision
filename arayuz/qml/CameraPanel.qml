@@ -1,7 +1,9 @@
-// "Dronun kamerası": the newest camera frame (KameraOgesi, one texture), with two switches that start off:
-// "Yardımcı çizgiler" (picture centre, thirds) and "Modelin gördüğü" (the boxes the Vision chain found). No box is
-// drawn around the person by default (Ahmet's earlier request). The badge says whether the person is in the frame:
-// in the sim from Gazebo's poses (rough: hip point only), in real flight from the detection.
+// "Dronun kamerası": the newest camera frame (CameraItem, one texture), with two switches that start off:
+// "Yardımcı çizgiler" (distance arcs on the ground, the picture's centre) and "Modelin gördüğü" (the boxes of the
+// Vision chain's status, read generally: the chosen one green, the others yellow, with their confidence). No box is
+// drawn around the person by default (Ahmet's earlier request). The badge says how much of the person is in the
+// picture: in the sim from sim_kutu_paylas (KADRAJDA / KISMEN / KAYIP and the edge it left by), in real flight from
+// the detection (ALGILANDI · %güven / YOK). With no picture the panel says so and never shows an old frame as live.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import AutoFollow 1.0
@@ -13,17 +15,21 @@ Panel {
     property bool showGuides: false
     property bool showBoxes: false
 
+    // where the picture should come from, said when it does not come
+    readonly property string sourceText: root.sim ? "Gazebo kamerası (" + settings.droneModel + ")"
+                                                  : "Pi'den H.264, UDP " + settings.realVideoPort + " (aktarım m24'te)"
     heading: "Dronun kamerası"
-    subtitle: root.sim ? (camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × " + camera.frameHeight + " · "
-                                         + Theme.num(camera.frameRate, 0) + " kare/sn"
-                                       : "örnek kare: kamera akmıyor (" + (appInfo.gz ? "sim kapalı ya da dron yok" : "Gazebo dinlenmiyor") + ")")
-                       : "Pi kamerası · görüntü aktarımı m24'te (karar bekliyor) · örnek kare"
+    subtitle: camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
+                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " kare/sn"
+                          : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
+                          : "görüntü gelmiyor: " + sourceText
     bodyMargin: 8
 
     buttons: [
-        AfButton { text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 12; implicitHeight: 24; onClicked: p.showGuides = !p.showGuides },
-        AfButton { text: "Modelin gördüğü"; chosen: p.showBoxes; fontSize: 12; implicitHeight: 24
-                tip: "Vision zincirinin bulduğu kutular (durum paketlerinden)"; onClicked: p.showBoxes = !p.showBoxes }
+        AfButton { objectName: "camera_guides"; text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 12; implicitHeight: 24
+                   tip: "Yerdeki uzaklık yayları ve görüntünün ortası"; onClicked: p.showGuides = !p.showGuides },
+        AfButton { objectName: "camera_boxes"; text: "Modelin gördüğü"; chosen: p.showBoxes; fontSize: 12; implicitHeight: 24
+                   tip: "Vision zincirinin bulduğu kutular (durum paketlerinden)"; onClicked: p.showBoxes = !p.showBoxes }
     ]
 
     CameraItem {
@@ -33,49 +39,86 @@ Panel {
 
     // the picture's place inside the item (black bars around it)
     readonly property rect area: video.imageArea
-    // boxes are in full-size pixels of the camera; real flight: Pi Camera Module 3 at the same 2304 x 1296
-    readonly property real srcW: camera.live && camera.frameWidth > 0 ? camera.frameWidth : 2304
-    readonly property real srcH: camera.live && camera.frameHeight > 0 ? camera.frameHeight : 1296
 
-    Item {
+    // no picture and no labelled sample: a dark area and where the picture should come from
+    Text {
+        objectName: "camera_no_picture"
+        visible: !camera.live && !camera.hasSample
+        anchors.centerIn: parent
+        width: parent.width - 40
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        text: "Görüntü gelmiyor: " + p.sourceText
+        color: Theme.textSecondary
+        font.pixelSize: 15
+    }
+
+    // "Yardımcı çizgiler": rings on flat ground at 10, 20, 30 m around the drone, seen through the camera (35° down,
+    // the camera's angles; Theme), and the picture's centre
+    readonly property real guideHeight: root.sim ? (scene.droneSeen ? scene.droneHeight : 0) : (mavlink.connected ? mavlink.altitude : 0)
+    Canvas {
         id: guides
+        objectName: "camera_guides_layer"
         visible: p.showGuides
         x: p.area.x; y: p.area.y; width: p.area.width; height: p.area.height
-        Repeater {
-            model: [1 / 3, 2 / 3]
-            Rectangle { x: guides.width * modelData; width: 1; height: guides.height; color: "#60ffffff" }
-        }
-        Repeater {
-            model: [1 / 3, 2 / 3]
-            Rectangle { y: guides.height * modelData; height: 1; width: guides.width; color: "#60ffffff" }
-        }
-        Rectangle { anchors.centerIn: parent; width: 24; height: 2; color: "#c0ffffff" }
-        Rectangle { anchors.centerIn: parent; width: 2; height: 24; color: "#c0ffffff" }
-        Text {
-            x: guides.width / 2 + 8; y: guides.height / 2 + 6
-            text: "görüntünün ortası"; color: "#d0ffffff"; font.pixelSize: 11
-            style: Text.Outline; styleColor: "#80000000"
+        renderStrategy: Canvas.Cooperative
+        readonly property string signature: [Math.round(p.guideHeight * 10), width, height, visible].join(",")
+        onSignatureChanged: if (visible) requestPaint()
+        onPaint: {
+            var c = getContext("2d")
+            c.reset()
+            var w = width, h = height
+            var f = (w / 2) / Math.tan(Theme.hfov / 2 * Math.PI / 180)   // [px] focal length of the shown picture
+            var tilt = Theme.cameraTilt * Math.PI / 180
+            var hy = p.guideHeight
+            c.lineWidth = 1.5
+            c.font = "12px Ubuntu"
+            if (hy > 1.0) {
+                for (var r = 10; r <= 30; r += 10) {
+                    c.strokeStyle = "rgba(255,255,255,0.55)"
+                    c.beginPath()
+                    var started = false, label = null
+                    for (var deg = -60; deg <= 60; deg += 2) {
+                        var a = deg * Math.PI / 180
+                        var ahead = r * Math.cos(a), right = r * Math.sin(a)
+                        var zc = ahead * Math.cos(tilt) + hy * Math.sin(tilt)      // forward of the camera
+                        var yc = -ahead * Math.sin(tilt) + hy * Math.cos(tilt)     // down in the picture
+                        if (zc < 0.5) { started = false; continue }
+                        var u = w / 2 + f * right / zc, v = h / 2 + f * yc / zc
+                        if (started) c.lineTo(u, v); else { c.moveTo(u, v); started = true }
+                        if (deg === 0 && v > 10 && v < h - 4) label = [u + 6, v - 4]
+                    }
+                    c.stroke()
+                    if (label) { c.fillStyle = "rgba(255,255,255,0.85)"; c.fillText(r + " m", label[0], label[1]) }
+                }
+            } else {
+                c.fillStyle = "rgba(255,255,255,0.8)"
+                c.fillText("uzaklık yayları: dronun yüksekliği bilinince (havada) çizilir", 10, 20)
+            }
+            c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 2
+            c.beginPath(); c.moveTo(w / 2 - 12, h / 2); c.lineTo(w / 2 + 12, h / 2); c.stroke()
+            c.beginPath(); c.moveTo(w / 2, h / 2 - 12); c.lineTo(w / 2, h / 2 + 12); c.stroke()
         }
     }
 
+    // "Modelin gördüğü": the boxes of the newest status, from full-size pixels to the picture's place (ViewGeometry)
     Item {
         id: boxes
+        objectName: "camera_boxes_layer"
         visible: p.showBoxes
-        x: p.area.x; y: p.area.y; width: p.area.width; height: p.area.height
+        anchors.fill: parent
         Repeater {
             model: vision.live ? vision.boxes : []
             Rectangle {
-                readonly property var k: modelData
-                x: k[0] / p.srcW * boxes.width
-                y: k[1] / p.srcH * boxes.height
-                width: (k[2] - k[0]) / p.srcW * boxes.width
-                height: (k[3] - k[1]) / p.srcH * boxes.height
+                readonly property rect r: geometry.boxInView(modelData, p.root.frameW, p.root.frameH, p.area)
+                objectName: "camera_box_" + index
+                x: r.x; y: r.y; width: r.width; height: r.height
                 color: "transparent"
                 border.width: 2
                 border.color: index === vision.selected ? Theme.good : "#ffd34d"
                 Text {
                     y: -18
-                    text: (index === vision.selected ? "seçilen · " : "") + "%" + Math.round(k[4] * 100)
+                    text: (index === vision.selected ? "seçilen · " : "") + "%" + Math.round(modelData[4] * 100)
                     color: "white"; font.pixelSize: 11; font.bold: true
                     style: Text.Outline; styleColor: "black"
                 }
@@ -83,16 +126,17 @@ Panel {
         }
         Text {
             visible: !vision.live
-            anchors { left: parent.left; top: parent.top; margins: 10 }
-            text: "Modelin gördüğü: Vision zincirinden durum gelmiyor (kapı " + vision.port + ")"
+            x: p.area.x + 10; y: p.area.y + 10
+            text: "Modelin gördüğü: Vision zincirinden durum gelmiyor (port " + vision.port + ")"
             color: "white"; font.pixelSize: 12
             style: Text.Outline; styleColor: "black"
         }
     }
 
-    // never let a fixed picture pass for a live one
+    // never let a fixed picture pass for a live one (off-screen tests only)
     Rectangle {
-        visible: !camera.live
+        objectName: "camera_sample_label"
+        visible: !camera.live && camera.hasSample
         x: p.area.x + 10
         y: p.area.y + p.area.height - height - 10
         width: sampleText.implicitWidth + 16
@@ -103,28 +147,60 @@ Panel {
         Text { id: sampleText; anchors.centerIn: parent; text: "ÖRNEK KARE · canlı değil"; color: "#ffcf8a"; font.pixelSize: 12; font.bold: true }
     }
 
-    // badge: in the frame or not
+    // the badge
+    readonly property string badgeState: root.sim ? (root.simBadge ? root.simBadge.state : "")
+                                                  : (vision.live ? (vision.targetSeen ? "ALGILANDI" : "YOK") : "")
+    readonly property string badgeEdge: root.sim && root.simBadge ? root.simBadge.edge : ""
+    readonly property var edgeWords: ({ "sol": "← solda çıktı", "sağ": "sağda çıktı →", "üst": "↑ üstte çıktı",
+                                        "alt": "↓ altta çıktı", "arka": "kameranın arkasında" })
     Rectangle {
         id: badge
-        readonly property bool hasInfo: p.root.sim ? (scene.droneSeen && scene.personSeen) : vision.live
-        readonly property bool good: p.root.targetVisible
-        visible: hasInfo
+        objectName: "camera_badge"
+        visible: p.badgeState !== ""
+        readonly property color tone: p.badgeState === "KADRAJDA" || p.badgeState === "ALGILANDI" ? Theme.good
+                                      : p.badgeState === "KISMEN" ? Theme.warn : Theme.bad
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Math.max(10, p.area.y + 10) }
         width: badgeText.implicitWidth + 28
         height: 30
         radius: 3
         color: "#d0141414"
         border.width: 2
-        border.color: good ? Theme.good : Theme.bad
+        border.color: tone
         Text {
             id: badgeText
             anchors.centerIn: parent
-            text: p.root.sim ? (badge.good ? "✓  KADRAJDA" : "✕  KADRAJ DIŞINDA")
-                            : (badge.good ? "✓  ALGILANDI · %" + Math.round(vision.bestConfidence * 100) : "✕  ALGILANAMADI")
+            text: p.badgeState === "ALGILANDI" ? "✓  ALGILANDI · %" + Math.round(vision.bestConfidence * 100)
+                  : p.badgeState === "KADRAJDA" ? "✓  KADRAJDA"
+                  : p.badgeState === "KISMEN" ? "◐  KISMEN · %" + Math.round(p.root.simBadge.visible * 100)
+                  : p.badgeState === "KAYIP" ? "✕  KAYIP" + (p.badgeEdge !== "" ? " · " + p.edgeWords[p.badgeEdge] : "")
+                  : "✕  YOK"
             color: "white"
             font.pixelSize: 14
             font.bold: true
         }
+    }
+    // the arrow at the edge the person left by
+    Text {
+        objectName: "camera_exit_arrow"
+        visible: p.badgeState === "KAYIP" && ["sol", "sağ", "üst", "alt"].indexOf(p.badgeEdge) >= 0
+        text: p.badgeEdge === "sol" ? "◀" : p.badgeEdge === "sağ" ? "▶" : p.badgeEdge === "üst" ? "▲" : "▼"
+        color: Theme.bad
+        font.pixelSize: 34
+        style: Text.Outline; styleColor: "black"
+        x: p.badgeEdge === "sol" ? p.area.x + 8 : p.badgeEdge === "sağ" ? p.area.x + p.area.width - width - 8 : p.area.x + (p.area.width - width) / 2
+        y: p.badgeEdge === "üst" ? p.area.y + 46 : p.badgeEdge === "alt" ? p.area.y + p.area.height - height - 8 : p.area.y + (p.area.height - height) / 2
+    }
+    // sim_kutu_paylas does not run: no badge, and say how it would come (spec 3.6)
+    Rectangle {
+        objectName: "camera_box_hint"
+        visible: p.root.sim && !scene.boxLive && scene.live
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Math.max(10, p.area.y + 10) }
+        width: hintText.implicitWidth + 20
+        height: 26
+        radius: 3
+        color: "#d0141414"
+        border.color: Theme.line
+        Text { id: hintText; anchors.centerIn: parent; text: "sim_kutu_paylas çalışmıyor: kadraj rozeti yok"; color: Theme.textSecondary; font.pixelSize: 12 }
     }
 
     // bottom right: how old the picture is and how fast the window draws

@@ -11,6 +11,8 @@
 // sample picture, which the panel labels "ÖRNEK KARE · canlı değil".
 #pragma once
 
+#include "newest_slot.h"
+
 #include <QImage>
 #include <QMutex>
 #include <QObject>
@@ -45,6 +47,11 @@ class CameraSource : public QObject
 	Q_PROPERTY(bool hasSample READ hasSample CONSTANT)                     // a labelled sample frame (tests only)                // "gz" or "H.264 UDP <port> (<decoder>)"
 
 public:
+	struct RawFrame {          // a frame as gz-transport gave it, before the worker shrinks it
+		std::string data;
+		int width{0}, height{0}, stride{0};
+		double arrivalMs{0};
+	};
 	struct Frame {
 		QImage image;          // ready for the graphics card (RGBX8888)
 		double arrivalMs{0};      // [ms, steady clock] when the message arrived
@@ -67,6 +74,9 @@ public:
 
 	Frame newest();                       // thread safe, called from the render thread
 	void setClockListening(bool on);      // window thread: on while the world publishes, off when it stops
+	Q_INVOKABLE void setImageListening(bool on); // window thread: the camera panel is shown (spec 4: closed = no topic)
+	bool imageListening() const { return _imageListening; }
+	Q_INVOKABLE bool imageWanted() const { return _imageWanted; } // what the window asked last (also without Gazebo)
 	bool clockListening() const { return _clockListening; }
 	void addItem(QQuickItem *item);       // items that are asked to redraw when a new frame is ready
 
@@ -86,17 +96,11 @@ private:
 	bool _decoderFound{false};
 	QString _path{"gz"};
 	QString _topic, _clockTopic;
-	bool _clockListening{false};
+	bool _clockListening{false}, _imageListening{false}, _imageWanted{true};
 	std::unique_ptr<gz::transport::Node> _node;
 
-	// newest raw frame waiting for the worker (only one: an older one is overwritten)
-	std::mutex _pendingLock;
-	std::condition_variable _pendingCv;
-	std::string _pendingData;
-	int _pendingW{0}, _pendingH{0}, _pendingStride{0};
-	double _pendingArrival{0};
-	bool _hasPending{false};
-	bool _stop{false};
+	// newest raw frame waiting for the worker (only one: an older one is dropped and counted)
+	NewestSlot<RawFrame> _pending;
 	std::thread _worker;
 
 	QMutex _frameLock;

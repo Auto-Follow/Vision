@@ -1,7 +1,8 @@
 // The simulation's scene, as Gazebo tells it (sim only): where the drone and the person are (/world/<w>/pose/info),
 // where in the route the person is (/model/insan/bolum), and the routes that can be walked (route files of tez/sim,
 // read only). From the poses it gives the person in the drone's frame, which the "Sayılar" and "Üstten görünüm"
-// panels draw. Starting and stopping a route are the only things it sends, and only to the person, never to the drone.
+// panels draw, and from sim_kutu_paylas (/model/insan/kutu: [u_min, v_min, u_max, v_max, visible] of the frame, or []
+// when the person is behind the camera) the share of the person inside the picture. Starting and stopping a route are the only things it sends, and only to the person, never to the drone.
 #pragma once
 
 #include <QMutex>
@@ -12,6 +13,7 @@
 
 #include <memory>
 
+#include <gz/msgs/float_v.pb.h>
 #include <gz/msgs/pose_v.pb.h>
 #include <gz/msgs/stringmsg.pb.h>
 #include <gz/transport/Node.hh>
@@ -27,6 +29,11 @@ class SceneSource : public QObject
 	Q_PROPERTY(double groundDistance READ groundDistance NOTIFY changed) // [m] on the ground
 	Q_PROPERTY(double bearing READ bearing NOTIFY changed)       // [deg] + = right of the heading
 	Q_PROPERTY(double droneHeight READ droneHeight NOTIFY changed) // [m] above the ground (z)
+	Q_PROPERTY(double droneTilt READ droneTilt NOTIFY changed)     // [deg] from level (roll and pitch together)
+	Q_PROPERTY(double droneSpeed READ droneSpeed NOTIFY changed)   // [m/s] over the ground, from the poses' sim time
+	Q_PROPERTY(double personSpeed READ personSpeed NOTIFY changed) // [m/s]
+	Q_PROPERTY(bool boxLive READ boxLive NOTIFY changed)           // sim_kutu_paylas sent a box in the last 1 s
+	Q_PROPERTY(QVariantList box READ box NOTIFY changed)           // the newest box (empty: behind the camera)
 	Q_PROPERTY(QString routeText READ routeText NOTIFY changed)  // the plugin's words: "<route> <section> %<n>"
 	Q_PROPERTY(QString route READ route NOTIFY changed)
 	Q_PROPERTY(QString section READ section NOTIFY changed)
@@ -46,6 +53,11 @@ public:
 	double groundDistance() const { return _g.distance; }
 	double bearing() const { return _g.angle; }
 	double droneHeight() const { return _g.altitude; }
+	double droneTilt() const { return _g.tilt; }
+	double droneSpeed() const { return _g.droneSpeed; }
+	double personSpeed() const { return _g.personSpeed; }
+	bool boxLive() const { return _g.boxLive; }
+	QVariantList box() const { return _g.box; }
 	QString routeText() const { return _g.routeText; }
 	QString route() const { return _g.route; }
 	QString section() const { return _g.section; }
@@ -62,8 +74,10 @@ signals:
 
 private:
 	struct State {
-		bool live{false}, droneSeen{false}, personSeen{false};
-		double ahead{0}, rightM{0}, distance{0}, angle{0}, altitude{0};
+		bool live{false}, droneSeen{false}, personSeen{false}, boxLive{false};
+		double ahead{0}, rightM{0}, distance{0}, angle{0}, altitude{0}, tilt{0}, droneSpeed{0}, personSpeed{0};
+		QVariantList box;
+		double lastBoxMs{0};
 		QString routeText, route, section;
 		int percent{-1};
 		double lastPoseMs{0};
@@ -71,6 +85,7 @@ private:
 
 	void posesArrived(const gz::msgs::Pose_V &msg);
 	void sectionArrived(const gz::msgs::StringMsg &msg);
+	void boxArrived(const gz::msgs::Float_V &msg);
 	void refresh();
 
 	QString _world, _dronePrefix, _personModel, _personName, _routeFolder;
@@ -79,5 +94,7 @@ private:
 	gz::transport::Node::Publisher _routePub, _velocityPub;
 	QMutex _lock;
 	State _o, _g;
+	double _prevStamp{-1};                 // [s] sim time of the previous poses (for the speeds)
+	double _prevDrone[2]{}, _prevPerson[2]{};
 	QTimer _timer;
 };

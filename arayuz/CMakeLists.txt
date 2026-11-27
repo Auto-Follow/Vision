@@ -38,6 +38,7 @@ add_library(af_core STATIC
 	src/scene_source.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp
+	src/view_geometry.cpp
 	src/vision_status.cpp
 	src/vision_status_source.cpp
 )

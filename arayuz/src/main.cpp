@@ -19,6 +19,7 @@
 #include "scene_source.h"
 #include "sim_status.h"
 #include "status_summary.h"
+#include "view_geometry.h"
 #include "vision_status_source.h"
 
 #include <QCommandLineParser>
@@ -124,6 +125,7 @@ int main(int argc, char **argv)
 	ProcessFinder processes(parser.value("proc-kok"), QString::fromLocal8Bit(qgetenv("GZ_PARTITION")));
 	Launcher launcher(parser.value("gunluk-klasoru"));
 	StatusSummary statusSummary;
+	ViewGeometry geometry;
 
 	// the sim clock only while the world publishes (CameraSource header, m06 Adım 33)
 	QObject::connect(&simStatus, &SimStatus::changed, &camera, [&] { camera.setClockListening(simStatus.running()); });
@@ -162,6 +164,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("processes", &processes);
 	context->setContextProperty("launcher", &launcher);
 	context->setContextProperty("statusSummary", &statusSummary);
+	context->setContextProperty("geometry", &geometry);
 	context->setContextProperty("appInfo", appInfo);
 	engine.load(QUrl("qrc:/qml/main.qml"));
 

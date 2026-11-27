@@ -40,7 +40,7 @@ CameraSource::CameraSource(const QString &topic, const QString &clockTopic, cons
 		startH264(h264Port);
 	} else if (listen) {
 		_node = std::make_unique<gz::transport::Node>();
-		_node->Subscribe(topic.toStdString(), &CameraSource::imageArrived, this);
+		setImageListening(true); // until the window says whether the camera panel is shown
 		// the clock only once the world publishes (setClockListening): see the header
 	}
 
@@ -57,12 +57,22 @@ CameraSource::~CameraSource()
 	}
 
 	_node.reset(); // no more callbacks after this
-	{
-		std::lock_guard<std::mutex> lock(_pendingLock);
-		_stop = true;
-	}
-	_pendingCv.notify_all();
+	_pending.stop();
 	_worker.join();
+}
+
+void CameraSource::setImageListening(bool on)
+{
+	_imageWanted = on;
+
+	if (!_node || on == _imageListening) { return; }
+
+	if (on) {
+		_imageListening = _node->Subscribe(_topic.toStdString(), &CameraSource::imageArrived, this);
+	} else {
+		_node->Unsubscribe(_topic.toStdString()); // the full-size frames cost Gazebo time even when nobody draws them
+		_imageListening = false;
+	}
 }
 
 void CameraSource::setClockListening(bool on)
@@ -103,42 +113,25 @@ void CameraSource::imageArrived(const gz::msgs::Image &msg)
 
 	if (msg.pixel_format_type() != gz::msgs::PixelFormatType::RGB_INT8) { return; } // the sim camera sends RGB
 
-	{
-		std::lock_guard<std::mutex> lock(_pendingLock);
+	RawFrame raw;
+	raw.data = msg.data();
+	raw.width = int(msg.width());
+	raw.height = int(msg.height());
+	raw.stride = msg.step() > 0 ? int(msg.step()) : 3 * raw.width;
+	raw.arrivalMs = arrival;
 
-		if (_hasPending) { _skipped++; } // the worker has not taken the previous one: drop it
-
-		_pendingData = msg.data();
-		_pendingW = int(msg.width());
-		_pendingH = int(msg.height());
-		_pendingStride = msg.step() > 0 ? int(msg.step()) : 3 * _pendingW;
-		_pendingArrival = arrival;
-		_hasPending = true;
-	}
-	_pendingCv.notify_one();
+	if (_pending.put(std::move(raw))) { _skipped++; } // the worker had not taken the previous one: dropped
 }
 
 // Worker thread: shrink only the newest frame to half size (2 x 2 average) and publish it.
 void CameraSource::work()
 {
-	std::string buf;
+	RawFrame raw;
 
-	for (;;) {
-		int w, h, step;
-		double arrival;
-		{
-			std::unique_lock<std::mutex> lock(_pendingLock);
-			_pendingCv.wait(lock, [this] { return _hasPending || _stop; });
-
-			if (_stop) { return; }
-
-			buf.swap(_pendingData);
-			w = _pendingW;
-			h = _pendingH;
-			step = _pendingStride;
-			arrival = _pendingArrival;
-			_hasPending = false;
-		}
+	while (_pending.take(raw)) {
+		const std::string &buf = raw.data;
+		const int w = raw.width, h = raw.height, step = raw.stride;
+		const double arrival = raw.arrivalMs;
 
 		if (int(buf.size()) < step * h || w < 2 || h < 2) { continue; }
 

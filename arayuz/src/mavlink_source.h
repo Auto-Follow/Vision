@@ -25,6 +25,7 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(QString flightMode READ flightMode NOTIFY changed)  // PX4's flight mode, as QGC names it
 	Q_PROPERTY(bool armed READ armed NOTIFY changed)
 	Q_PROPERTY(double altitude READ altitude NOTIFY changed)       // [m] above home (relative_alt)
+	Q_PROPERTY(double groundSpeed READ groundSpeed NOTIFY changed) // [m/s]
 	Q_PROPERTY(double roll READ roll NOTIFY changed)               // [rad]
 	Q_PROPERTY(double pitch READ pitch NOTIFY changed)             // [rad]
 	Q_PROPERTY(bool attitudeSeen READ attitudeSeen NOTIFY changed)
@@ -46,6 +47,7 @@ public:
 	QString flightMode() const { return _summary.flightMode(); }
 	bool armed() const { return _summary.armed(); }
 	double altitude() const { return _summary.altitude(); }
+	double groundSpeed() const { return _summary.groundSpeed(); }
 	double roll() const { return _summary.roll(); }
 	double pitch() const { return _summary.pitch(); }
 	bool attitudeSeen() const { return _summary.attitudeSeen(); }

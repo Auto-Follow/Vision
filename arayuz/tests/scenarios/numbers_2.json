@@ -1,0 +1,16 @@
+{"steps": [
+  {"print": "GG3 · Sayılar 2/2: seçim yeniden açılışta düzenle birlikte gelir; Varsayılan düzene dön 4 göstergeyi geri getirir"},
+  {"wait": 800},
+  {"expect": "root.mode === 'real'", "why": "son kullanılan mod"},
+  {"click_item": "mode_sim"}, {"wait": 300},
+  {"expect": "numbersPanel.selected.join(',') === 'ground,visible,height,lastLoss,droneSpeed'", "why": "simin seçimi hatırlandı"},
+  {"expect": "camera.imageWanted()", "why": "simde kamera paneli açıkken kamera dinlenir"},
+  {"click_item": "close_panel_camera"}, {"wait": 200},
+  {"expect": "!camera.imageWanted()", "why": "kamera paneli kapanınca abonelik bırakıldı"},
+  {"click_item": "side_camera"}, {"wait": 200},
+  {"expect": "camera.imageWanted()", "why": "açılınca yeniden abone"},
+  {"no_overflow": true},
+  {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_default"}, {"wait": 300},
+  {"expect": "numbersPanel.shown.join(',') === 'ground,bearing,visible,lastLoss'", "why": "Varsayılan düzene dön: 4 gösterge"},
+  {"quit": 0}
+]}

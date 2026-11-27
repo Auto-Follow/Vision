@@ -1,7 +1,7 @@
 // "Üstten görünüm": the drone at the bottom, its nose up; the ground the camera sees (from the height, the 35° tilt
 // and the camera's angles), 10 m / 20 m rings, the wanted distance, and the person (sim: Gazebo's pose; real flight:
-// the estimate). Drawn with Canvas (QtQuick.Shapes is not installed), only when a number changed, at most 10 times
-// a second.
+// the estimate, "tahmin"). Outside the view the person is marked at the edge. Drawn with Canvas (QtQuick.Shapes is not
+// installed), only when a number changed, at most 30 times a second (spec 10).
 import QtQuick 2.15
 import "."
 
@@ -10,21 +10,17 @@ Panel {
     property var root
     property real zoom: 1.0      // + / − zoom
     heading: "Üstten görünüm"
-    subtitle: "dron altta, burnu yukarı"
+    subtitle: root.sim ? "dron altta, burnu yukarı" : "dron altta, burnu yukarı · insan: tahmin"
     buttons: [
         AfButton { text: "+"; implicitWidth: 26; implicitHeight: 24; onClicked: p.zoom = Math.min(3, p.zoom * 1.25) },
         AfButton { text: "−"; implicitWidth: 26; implicitHeight: 24; onClicked: p.zoom = Math.max(0.4, p.zoom / 1.25) }
     ]
 
     readonly property real altitude: root.sim ? (scene.droneSeen ? scene.droneHeight : 9) : (mavlink.connected ? mavlink.altitude : 9)
-    readonly property bool personSeen: root.sim ? scene.personSeen && scene.droneSeen : (vision.live && vision.targetSeen && distanceEstimate > 0)
-    readonly property real distanceEstimate: {
-        if (!vision.live || vision.direction.length !== 3 || !mavlink.connected) return -1
-        var down = Math.atan2(vision.direction[2], Math.sqrt(vision.direction[0] * vision.direction[0] + vision.direction[1] * vision.direction[1]))
-        return down > 0.02 ? (mavlink.altitude - 0.86) / Math.tan(down) : -1
-    }
-    readonly property real personAhead: root.sim ? scene.ahead : distanceEstimate * Math.cos(Math.atan2(vision.direction[1] || 0, vision.direction[0] || 1))
-    readonly property real personRight: root.sim ? scene.rightM : distanceEstimate * Math.sin(Math.atan2(vision.direction[1] || 0, vision.direction[0] || 1))
+    // real flight: the estimate (the chain's direction turned level with PX4's attitude, flat ground; root.estimate)
+    readonly property bool personSeen: root.sim ? scene.personSeen && scene.droneSeen : root.estimate.valid
+    readonly property real personAhead: root.sim ? scene.ahead : (root.estimate.valid ? root.estimate.ahead : 0)
+    readonly property real personRight: root.sim ? scene.rightM : (root.estimate.valid ? root.estimate.right : 0)
     readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
                                     personSeen, root.sim, zoom, width, height].join(",")
     // at most 30 repaints a second: dragging a border changes the size on every mouse move, and a Canvas paints on the
