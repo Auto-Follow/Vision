@@ -56,7 +56,7 @@ const QList<QPair<QString, QString>> SIM_SCRIPTS = {
 
 QString FoundProcess::label() const
 {
-	if (kind == "px4") { return QStringLiteral("PX4 (örnek %1)").arg(instance); }
+	if (kind == "px4") { return QStringLiteral("PX4 (instance %1)").arg(instance); }
 
 	if (kind == "gz_server") { return "Gazebo sunucusu"; }
 

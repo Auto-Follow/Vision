@@ -16,16 +16,16 @@ Panel {
     readonly property var catalog: [
         { id: "ground", name: "Yerdeki uzaklık" }, { id: "camera", name: "Kameraya uzaklık" },
         { id: "bearing", name: "Sağ-sol açısı" }, { id: "down", name: "Aşağı bakış açısı" },
-        { id: "visible", name: root.sim ? "Görünen kısım" : "Algılama güveni" }, { id: "margin", name: "Kenar boşluğu" },
+        { id: "visible", name: root.sim ? "Görünen kısım" : "Confidence" }, { id: "margin", name: "Kenar boşluğu" },
         { id: "personSpeed", name: "İnsanın hızı" }, { id: "droneSpeed", name: "Dronun hızı" },
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun yüksekliği" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
-        { id: "simSpeed", name: "Sim hızı", simOnly: true }
+        { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true }
     ]
     readonly property var shown: selected.filter(function (id) { return id !== "simSpeed" || root.sim })
 
     heading: "Sayılar"
-    subtitle: shown.length + " gösterge · " + (root.sim ? "simin gerçek değerleri" : "algılamadan tahmin")
+    subtitle: shown.length + " gösterge · " + (root.sim ? "ground truth (simin bildiği)" : "algılamadan tahmin")
     buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 12; implicitHeight: 24; chosen: editor.opened
                           tip: "Göstergeleri seç ve sırala (düzenle birlikte hatırlanır)"; onClicked: editor.opened ? editor.close() : editor.open() } ]
 
@@ -88,8 +88,8 @@ Panel {
                      below: "kamera " + Theme.num(Theme.cameraTilt, 0) + "° aşağı bakıyor", bar: d >= 0 ? d / 90 : -1 }
         case "visible":
             if (!sim)
-                return { name: "Algılama güveni", value: vision.live ? "%" + Math.round(vision.bestConfidence * 100) : "—", unit: "",
-                         below: vision.live ? "modelin bu karedeki puanı" : "Vision durumu gelmiyor",
+                return { name: "Confidence", value: vision.live ? "%" + Math.round(vision.bestConfidence * 100) : "—", unit: "",
+                         below: vision.live ? "modelin bu karedeki confidence'ı" : "Vision durumu gelmiyor",
                          bar: vision.live ? vision.bestConfidence : -1, filled: true, barColor: vision.targetSeen ? Theme.good : Theme.bad }
             var b = root.simBadge
             return { name: "Görünen kısım", value: b ? "%" + Math.round(b.visible * 100) : "—", unit: "",
@@ -128,7 +128,7 @@ Panel {
             return { name: "Kayıp sayısı", value: String(root.lossCount), unit: "kez", below: "arayüz açıldığından beri" }
         case "simSpeed":
             var s = simStatus.speedAverage
-            return { name: "Sim hızı", value: s >= 0 ? Theme.num(s, 2) : "—", unit: "", below: "son 10 sn, gerçek zamana oranı",
+            return { name: "RTF (sim hızı)", value: s >= 0 ? Theme.num(s, 2) : "—", unit: "", below: "son 10 sn; 1 = gerçek zaman hızı",
                      bar: s >= 0 ? s : -1, filled: true, barColor: s >= 0.95 ? Theme.good : Theme.warn }
         }
         return { name: id, value: "—", unit: "", below: "" }

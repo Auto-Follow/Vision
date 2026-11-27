@@ -81,7 +81,7 @@ Popup {
                 text: "Her şey iyiyse tek yeşil \"Durum\" yanar; değilse en kötü kalemin adı ve \"+n\" (kaç sorun daha) görünür. "
                       + "Üstüne gelince ayrıntı açılır: Sim (çalışıyor / duraklatıldı / hız: gerçek zamana oranı, 0,95'in altı sarı), "
                       + "PX4 (son 3 sn'de kalp atışı), Uçuş modu, Hedef bilgisi (yönü kim gönderiyor), Motorlar (yükseklikle), "
-                      + "Kamera (kare/sn); gerçek uçuşta ayrıca Batarya ve Telsiz."
+                      + "Kamera (FPS); gerçek uçuşta ayrıca Batarya ve Telsiz."
             }
 
             Heading { text: "Kısayollar" }

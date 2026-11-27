@@ -28,7 +28,7 @@ Popup {
         { name: "mavlinkPort", label: "QGC'nin MAVLink yönlendirmesi (port)", path: false,
           note: "QGC'de: Uygulama Ayarları → MAVLink → MAVLink yönlendirme, localhost:<bu port>." },
         { name: "visionStatusPort", label: "Vision zincirinin durumu (port)", path: false, note: "Zincirin durum paketleri (UDP JSON)." },
-        { name: "visionCommandAddress", label: "Vision zincirinin ayar kanalı", path: false, note: "<ip>:<port>; güven eşiği, model ve blok istekleri." },
+        { name: "visionCommandAddress", label: "Vision zincirinin ayar kanalı", path: false, note: "<ip>:<port>; confidence eşiği, model ve blok istekleri." },
         { name: "realVideoPort", label: "Gerçek uçuş görüntüsü (H.264 UDP portu)", path: false,
           note: "Varsayım: Pi'den H.264/RTP gelir (m24 yazılınca güncellenecek)." },
         { name: "world", label: "Gazebo dünyası", path: false, note: "Simdeki dünyanın adı (topic'lerin başı)." },

@@ -20,7 +20,7 @@ Panel {
                                                   : "Pi'den H.264, UDP " + settings.realVideoPort + " (aktarım m24'te)"
     heading: "Dronun kamerası"
     subtitle: camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
-                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " kare/sn"
+                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS"
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
     bodyMargin: 8
@@ -214,7 +214,7 @@ Panel {
             id: latency
             anchors.centerIn: parent
             text: (camera.live && camera.simDelayMs >= 0 ? "gecikme " + Math.round(camera.simDelayMs) + " ms · " : "")
-                  + (metrics.frameRate < 1 ? "arayüz boşta (çizecek değişiklik yok)" : "arayüz " + Math.round(metrics.frameRate) + " kare/sn")
+                  + (metrics.frameRate < 1 ? "arayüz boşta (çizecek değişiklik yok)" : "arayüz " + Math.round(metrics.frameRate) + " FPS")
             color: Theme.textSecondary
             font.pixelSize: 12
         }
@@ -236,12 +236,12 @@ Panel {
             Text { text: "Hız ölçümü (Ctrl+D) · son 0,5 sn"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 12 }
             Repeater {
                 model: [
-                    ["Ekran yenileme", Math.round(metrics.frameRate) + " kare/sn"],
+                    ["Ekran yenileme", Math.round(metrics.frameRate) + " FPS"],
                     ["Kare aralığı ortanca / en kötü", Theme.num(metrics.frameGapMedian, 1) + " / " + Theme.num(metrics.frameGapWorst, 1) + " ms"],
                     ["Bir karenin işi (ortanca)", Theme.num(metrics.frameWorkMedian, 2) + " ms"],
                     ["Pencere gecikmesi (en kötü)", Theme.num(metrics.windowLatencyWorst, 1) + " ms"],
                     ["Kamera karesi ekrana (ortanca)", camera.live ? Theme.num(metrics.cameraWaitMedian, 1) + " ms" : "—"],
-                    ["Kamera kare hızı · atlanan", Theme.num(camera.frameRate, 1) + " kare/sn · " + camera.skipped],
+                    ["Kamera FPS · atlanan kare", Theme.num(camera.frameRate, 1) + " FPS · " + camera.skipped],
                     ["İşlemci (bu program)", "%" + Math.round(metrics.cpuPercent)]
                 ]
                 Row {

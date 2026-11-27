@@ -8,7 +8,7 @@
   {"expect": "root.findEvent('QGC açılmadı: ekran dışı çalıştırma')", "why": "ekran dışı sınamada QGC hiç açılmaz"},
   {"send_udp": "../samples/vision/durum_ornek.json", "port_expr": "vision.port"},
   {"wait_until": "vision.live", "at_most": 2000, "must": true},
-  {"expect": "root.statusItem('Hedef bilgisi').level === 0 && root.statusItem('Hedef bilgisi').message.indexOf('Vision durumu') >= 0 && root.statusItem('Hedef bilgisi').message.indexOf('yaş 98 ms') >= 0", "why": "Vision durumu geliyor: paket/sn ve yaş"},
+  {"expect": "root.statusItem('Hedef bilgisi').level === 0 && root.statusItem('Hedef bilgisi').message.indexOf('Vision durumu') >= 0 && root.statusItem('Hedef bilgisi').message.indexOf('gecikme 98 ms') >= 0", "why": "Vision durumu geliyor: paket/sn ve gecikme"},
   {"expect": "vision.boxes.length === 2 && vision.fieldText('sureler.algila_ms') === '62,40' && vision.fieldText('px4.armed') === 'bilinmiyor'", "why": "durum genel okunuyor; eksik alan 'bilinmiyor'"},
   {"quit": 0}
 ]}

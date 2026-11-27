@@ -15,8 +15,8 @@ Panel {
         width: parent.width - 40
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        text: "Bloklar paneli, blokların yeni tasarımı yazılınca gelir: her aşama (kare alma, kutu bulma, seçme, yön, "
-              + "bozma, gönderme) girdisi, çıktısı, ayarları ve alternatifleriyle ayrı bir blok olacak."
+        text: "Bloklar paneli (pipeline) açık bloklar tasarımına göre geliyor: Kamera → İnsanı bul → Hedefi seç → "
+              + "Pikselden yön → Gecikme / gürültü → PX4'e gönder → Takip modu → Dron; her slot'ta seçenekler."
         color: Theme.textMuted
         font.pixelSize: 13
     }
