@@ -199,16 +199,20 @@ bölüm bölüm algılama oranı çubukları ve aynı iki karede kutular (görse
 #### Görev Grubu 5: Model kartı (durum mesajı sürüm 2'nin İnsanı bul slotu)
 **Bağımlılıklar:** Görev Grupları 1–4; m12 Görev Grubu 7 (slotlar). Dal `deney/m12-acik-bloklar` (m12 ile aynı yerel dal).
 
-- [ ] 5.0 Model kartını algılayıcı sürecinden durum mesajına taşı (spec gereksinim 9)
-  - [ ] 5.1 2–8 odaklı test yaz (öneri `tests/test_model_karti.py`; sahte ONNX ile)
+- [x] 5.0 Model kartını algılayıcı sürecinden durum mesajına taşı (spec gereksinim 9)
+  - [x] 5.1 2–8 odaklı test yaz (öneri `tests/test_model_karti.py`; sahte ONNX ile)
     - `opencv_onnx`: sürecin hazır mesajında sınıflar, insan sınıfı ve giriş; karenin boyundan ölçek ve kenar (2304 × 1296 →
       384 × 640: 0,2778 ve [0, 12])
     - Uzun sınıf listesi kırpılır (100 ad, 32 harf); model olmayan algılayıcıda `model: null`
     - Model takasından sonra kart yeni modelinki
-  - [ ] 5.2 `OnnxAlgilayici.kart()`, `UltralyticsAlgilayici.kart()`; süreç hazır mesajına kartı ekler; ana sürecin
+  - [x] 5.2 `OnnxAlgilayici.kart()`, `UltralyticsAlgilayici.kart()`; süreç hazır mesajına kartı ekler; ana sürecin
     `SurecAlgilayici.kart`'ı
-  - [ ] 5.3 Yalnız 5.1'in testleri, grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
+  - [x] 5.3 Yalnız 5.1'in testleri, grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
   - [ ] 5.4 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 5 — model card in the status (K12)`
+
+Uygulandı (vb, 28.11): `OnnxAlgilayici.kart()` (`nc` ilk karede), `UltralyticsAlgilayici.kart()` (`input` `null`,
+`imgsz`; v0.2 `.pt` ile `.venv-tez`'de denendi: `['Person']`, sınıf 0), sürecin hazır mesajı 4 öğe, `SurecAlgilayici.kart`;
+ölçek ve kenarı m12'nin `Zincir.model_karti()`'sı karenin boyundan hesaplar, sınıfları 100 ad / 32 harfe kırpar. 3 test.
 
 Algılama metrikleri m12'nin 10. grubunda yazılır (aynı pencere, bütün slotlar); bu spec'in tanımlarıyla.
 

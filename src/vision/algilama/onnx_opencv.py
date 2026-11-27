@@ -53,6 +53,7 @@ class OnnxAlgilayici:
         self.adlar = sinif_adlari(bilgi)
         self._istenen_sinif = ayar.get("sinif")
         self.sinif: int | None = None  # set on the first frame (the number of classes is known)
+        self.nc: int | None = None  # the number of classes, known on the first frame
         cv2.setNumThreads(int(ayar.get("is_parcacigi") or VARSAYILAN_IS_PARCACIGI))
         try:
             self.net = cv2.dnn.readNetFromONNX(yol)
@@ -66,6 +67,17 @@ class OnnxAlgilayici:
             )
         self.ad = blok_adi(yol)
         self._cv2 = cv2
+
+    def kart(self) -> dict[str, Any]:
+        """The model card for the status (m08 requirement 9): class names (None without them in
+        the file), their number, the person class and the network input [H, W]; known after the
+        first frame (the warm-up)."""
+        return {
+            "classes": None if self.adlar is None else list(self.adlar),
+            "classes_n": self.nc if self.adlar is None else len(self.adlar),
+            "class": self.sinif,
+            "input": [int(self.giris[0]), int(self.giris[1])],
+        }
 
     def ham(self, resim: np.ndarray) -> tuple[np.ndarray, Any]:
         """The network output of a frame and how the frame sits in the input."""
@@ -84,4 +96,5 @@ class OnnxAlgilayici:
             if nc < 1:
                 coz(cikti, 0, olcek)  # raises the Turkish reason for the shape
             self.sinif = sinif_sec(nc, self._istenen_sinif, self.adlar)
+            self.nc = nc
         return coz(cikti, self.sinif, olcek, GUVEN_ALT)

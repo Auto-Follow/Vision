@@ -82,8 +82,23 @@ class UltralyticsAlgilayici:
         if gorev != "detect":
             raise ModelError(f"model bir algılama modeli değil (görevi '{gorev}'): YOLOv8 detect")
         self.sinif = pt_sinif_sec(self.model.names, ayar.get("sinif"))
+        adlar = self.model.names
+        if isinstance(adlar, dict):
+            adlar = [adlar[k] for k in sorted(adlar)]
+        self.adlar = [str(a) for a in adlar or []]
         self.imgsz = int(ayar.get("imgsz") or VARSAYILAN_IMGSZ)
         self.ad = blok_adi(Path(yol))
+
+    def kart(self) -> dict[str, Any]:
+        """The model card (m08 requirement 9). Ultralytics chooses the network input and the scale
+        itself (a rectangle of imgsz): input, scale and offset are not known here (None)."""
+        return {
+            "classes": list(self.adlar),
+            "classes_n": len(self.adlar),
+            "class": self.sinif,
+            "input": None,
+            "imgsz": self.imgsz,
+        }
 
     def algila(self, resim: np.ndarray) -> list[Kutu5]:
         # Ultralytics takes a NumPy frame as OpenCV does: BGR

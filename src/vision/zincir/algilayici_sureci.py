@@ -97,7 +97,8 @@ def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: 
         baglanti.send(("hata_baslangic", f"{type(hata).__name__}: {hata}"))
         return
     bellek = SharedMemory(name=bellek_adi)
-    baglanti.send(("hazir", algilayici.ad, ilk_ms))
+    kart = algilayici.kart() if hasattr(algilayici, "kart") else None  # m08: the model card
+    baglanti.send(("hazir", algilayici.ad, ilk_ms, kart))
     try:
         while True:
             istek = baglanti.recv()
@@ -154,6 +155,8 @@ class SurecAlgilayici:
             siniflar = cevap[2] if len(cevap) > 2 else None
             raise AlgilayiciError(f"algılayıcı başlamadı: {cevap[1]}", siniflar)
         self.ad, self.ilk_ms = cevap[1], cevap[2]
+        # the model card of a model kind (classes, person class, input; m08 requirement 9)
+        self.kart: dict[str, Any] | None = cevap[3] if len(cevap) > 3 else None
         self.ayar = dict(ayar)
         self.tur = ayar.get("tur")
         self.dosya = ayar.get("yol") or ayar.get("model")
