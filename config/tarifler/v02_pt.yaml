@@ -1,0 +1,16 @@
+# Tarif: v02_pt — Ortatepe'nin v0.2 modeli, .pt dosyası Ultralytics + PyTorch ile (isteğe bağlı yol, m08).
+# Ultralytics ve torch Vision'ın requirements/'ında yok (H8): kurulu değilse zincir Türkçe nedenle reddeder;
+# aynı modelin .onnx'i için v02_onnx. .pt bir pickle'dır: güvenli yükleme açık, sha256 kayda girer.
+# Model dosyası depoda değil (kural 9): ~/auto-follow-modeller/ (H9 önerisi). Gölgede başlar.
+ad: v02_pt
+profil: sim
+kip: golge
+
+algilayici:
+  tur: ultralytics_pt
+  model: ~/auto-follow-modeller/person_detection_model_v0.2.pt
+  imgsz: 640                       # 16:9 karede Ultralytics 384 × 640 dikdörtgen girişle çalışır
+  guven: 0.25
+  is_parcacigi: 4
+hedef_secici: en_guvenli           # tek insan (K11)
+pikselden_yon: ortatepe_m10

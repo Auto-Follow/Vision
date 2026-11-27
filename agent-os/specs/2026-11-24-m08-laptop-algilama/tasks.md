@@ -84,24 +84,24 @@ Görürsün: insan uzaklaştıkça (`yaklas` bölümünün başı) ya da kenarda
 **Bağımlılıklar:** Görev Grubu 1; H8 (paketin yeri) ve Ahmet'in kurulum onayı yalnız `.pt`'nin Vision `.venv`'de
 çalışması için
 
-- [ ] 2.0 `.pt` yolunu kur
-  - [ ] 2.1 2–8 odaklı test yaz (öneri `tests/test_algilama_pt.py`)
+- [x] 2.0 `.pt` yolunu kur
+  - [x] 2.1 2–8 odaklı test yaz (öneri `tests/test_algilama_pt.py`)
     - Paket yokken (içe aktarma hatası taklit edilir): Türkçe ret, eski algılayıcı sürer
     - Ortam değişkenleri içe aktarmadan önce kurulur (`ULTRALYTICS_SAFE_LOAD`, `YOLO_OFFLINE`, `YOLO_AUTOINSTALL`,
       `YOLO_CONFIG_DIR` ev klasörü değil)
     - Sınıf kuralı: tek sınıf "Persona" → 0; çok sınıfta "person"; "person" yoksa ret (sahte `names` ile)
     - (Paket ve dosya varsa) v0.2 `.pt` gri karede çalışır; aynı karede `.onnx` ile kutu farkı < 1 px
-  - [ ] 2.2 `ultralytics_pt` türünü yaz (öneri `src/vision/algilama/ultralytics_pt.py`; p1 `UltralyticsAlgilayici`):
+  - [x] 2.2 `ultralytics_pt` türünü yaz (öneri `src/vision/algilama/ultralytics_pt.py`; p1 `UltralyticsAlgilayici`):
     yalnız seçilince içe aktarma, iş parçacığı sınırı (her çağrıdan sonra), RGB → BGR, `classes`, `iou`, `conf`
-  - [ ] 2.3 H8 kararına göre sabit sürümleri yaz (öneri `requirements/laptop-pt.txt`: `ultralytics==8.4.174`,
+  - [ ] 2.3 (AÇIK: H8 gelmedi; `implementation/karar-ve-olcum.md`) H8 kararına göre sabit sürümleri yaz (öneri `requirements/laptop-pt.txt`: `ultralytics==8.4.174`,
     `torch==2.14.1+cpu`, `torchvision==0.29.2+cpu`, PyTorch CPU dizini); kural 4 gereği aynı değişiklik Autopilot
     `VERSIONS.md` ile çatıdaki `docs/02-...` ve `tech-stack.md`'ye de girer (repo başına bir PR, PR'lar birbirine
     bağlanır; çatıyı repo sorumlusu günceller). H8 gelmediyse bu alt görev açık kalır ve
     `implementation/karar-ve-olcum.md`'de yazılır
-  - [ ] 2.4 `config/tarifler/v02_pt.yaml`; `sim` profilinde `ultralytics_pt` izinli
-  - [ ] 2.5 Yalnız 2.1'deki testleri çalıştır
-  - [ ] 2.6 Grup sonu doğrulaması
-  - [ ] 2.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 2 — Ultralytics + .pt algılayıcısı`
+  - [x] 2.4 `config/tarifler/v02_pt.yaml`; `sim` profilinde `ultralytics_pt` izinli
+  - [x] 2.5 Yalnız 2.1'deki testleri çalıştır
+  - [x] 2.6 Grup sonu doğrulaması
+  - [x] 2.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 2 — Ultralytics + .pt algılayıcısı`
 
 **Kabul Kriterleri:**
 - 2.1'deki testler geçer (paket gerektirenler paket yoksa atlanır); paket yokken `.pt` Türkçe nedenle reddedilir.
