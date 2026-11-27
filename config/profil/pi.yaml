@@ -1,0 +1,44 @@
+# Profil: pi — Raspberry Pi 5 + Camera Module 3, gerçek uçuş.
+# PI'DE DENENMEDİ: değerler m04 (haberleşme), m09 (kalibrasyon) ve m23'te (bench) doğrulanacak.
+# Tarif bu değerleri ezebilir (öncelik: komut satırı > tarif > profil). Göreli yollar Vision deposunun köküne göredir.
+#
+# Varsayım (m03/m05 yazılınca güncellenecek): AF_LOS seri hatla TELEM2'ye (/dev/ttyAMA0, 921600 baud, MAVLink 2);
+# yaş time.monotonic ile (picamera2'nin SensorTimestamp'inin aynı saat olduğu m23'te doğrulanır).
+profil: pi
+
+kare_kaynagi:
+  tur: picamera2
+  genislik: 2304                   # m23'te doğrulanacak
+  yukseklik: 1296
+  kare_hizi: 30
+  renk_sirasi: RGB                 # picamera2'nin "RGB888"inin bellekteki sırası Pi'de doğrulanacak (m23)
+izinli_kaynaklar: [picamera2, video]
+
+kamera_profili: config/kamera/pi.yaml   # m10'un yer tutucu profili (m09 kalibrasyonuna dek)
+
+kusursuz_kutu: null                # gerçek uçuşta kusursuz kutu yok
+izinli_algilayicilar: [dosya]      # m08/m07/m23 kendi türlerini ekler
+
+bozucu_izni: false                 # gerçek uçuşta bozucu yok
+
+mavlink:
+  baglanti: /dev/ttyAMA0           # m04'te kesinleşecek
+  baud: 921600
+  golgede_dinle: true              # gölgede de bağlantı açılır, yalnız arm durumu dinlenir (takas kilidi için)
+  kalp_atisi_bekle_s: 5
+  susma_s: 0.6
+
+takas_kilidi: arm                  # PX4 arm'lıyken ya da durum bilinmezken blok takası yok (tasarım 3.5)
+
+durum:
+  adresler: ["127.0.0.1:5610"]     # yer istasyonuna aktarım m24'te
+komut:
+  adres: 127.0.0.1:5611
+
+kayit:
+  kok: ~/auto_follow_kayitlar/vision
+
+golge:
+  uyari_deg: 1.0
+  pencere_s: 10
+  en_az: 10

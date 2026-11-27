@@ -1,0 +1,49 @@
+# Profil: sim — laptop, Gazebo Harmonic + PX4 SITL (m06'nın simi).
+# Tarif bu değerleri ezebilir (öncelik: komut satırı > tarif > profil). Göreli yollar Vision deposunun köküne göredir.
+#
+# Simin adları ve kamera değerleri burada YALNIZ DEĞER olarak durur; Vision kodu Autopilot'un dosyalarını okumaz
+# (kural 7). Kaynak: Autopilot ozellik/m06-sim-v2 (ee12a312f3) tez/sim/sim_ortak.py (dünya, dron, konular),
+# kusursuz kutu deney/m06-sim-kutu (a2c5a481f9) tez/sim/kutu_paylas.py. m06'da değişirse burası elle güncellenir.
+#
+# Varsayım (m03/m05 yazılınca güncellenecek): AF_LOS simde udpin:127.0.0.1:14540 (PX4 SITL'in onboard bağlantısı;
+# sim-yon de burayı kullanır); durum UDP 5610, ayar kanalı UDP 5611 (H15); saat Gazebo'nun sim saati.
+profil: sim
+
+kare_kaynagi:
+  tur: gz                          # Gazebo kamerası; yalnız en yeni kare işlenir
+  dunya: duz_alan
+  dron: x500_kamera_35_0           # PX4 instance N'in dronu x500_kamera_35_N
+  goruntu_konusu: /world/{dunya}/model/{dron}/link/camera_link/sensor/imager/image
+  bilgi_konusu: /world/{dunya}/model/{dron}/link/camera_link/sensor/imager/camera_info
+  saat_konusu: /world/{dunya}/clock   # yalnız dünya yayınlarken dinlenir (Adım 33)
+izinli_kaynaklar: [gz, video]
+
+kamera_profili: config/kamera/sitl.yaml   # m10'un (Ortatepe) profili: iç değerler Gazebo'yla aynı
+
+kusursuz_kutu:                     # simin insanın gerçek kutusu (m06 sim-kutu); yalnız simde var
+  konu: /model/insan/kutu          # gz.msgs.Float_V: [u_min, v_min, u_max, v_max, gorunen] ya da []
+  bekleme_ms: 50                   # karenin kutusu bu kadar (duvar saati) içinde gelmezse kare boş sayılır
+izinli_algilayicilar: [kusursuz_kutu, dosya]
+
+bozucu_izni: true                  # gecikme_ms ve her N yalnız denemede (simde)
+
+mavlink:
+  baglanti: udpin:127.0.0.1:14540
+  golgede_dinle: false             # gölgede MAVLink hiç açılmaz: 14540'ı sim-yon kullanıyor
+  kalp_atisi_bekle_s: 5            # etkine geçerken PX4'ün kalp atışı en çok bu kadar beklenir
+  susma_s: 0.6                     # etkinin ilk mesajından önce (Kurt'un modu eski sırayı 0,5 s'de unutur)
+
+takas_kilidi: yok                  # simde blok takası serbest
+
+durum:
+  adresler: ["127.0.0.1:5610"]     # durum JSON'u (arayüz m20 dinler)
+komut:
+  adres: 127.0.0.1:5611            # canlı ayar kanalı (vision_ayar)
+
+kayit:
+  kok: ~/auto_follow_kayitlar/vision   # her koşu <tarih>_<saat>_<tarif>/ (repo dışı, kural 9)
+
+golge:                             # gölge karşılaştırması (Ö2) ve K1 uyarısı
+  uyari_deg: 1.0                   # son pencere_s'nin ortancası bunu aşarsa UYARI
+  pencere_s: 10
+  en_az: 10                        # ortanca için en az bu kadar değer

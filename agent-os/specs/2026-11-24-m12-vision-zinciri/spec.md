@@ -25,8 +25,8 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 
 **1. Program ve kısa komutlar**
 - Tek program, iki giriş noktası (`pyproject.toml` `[project.scripts]`; `pip install -e . --no-deps` ile `.venv/bin/`):
-  `vision-zinciri` (çalıştırır) ve `vision-ayar` (çalışan zincirin ayarını canlı değiştirir, gereksinim 8).
-- `vision-zinciri <tarif>`: `<tarif>` git'teki bir tarifin adı (`config/tarifler/<ad>.yaml`) ya da bir YAML yolu.
+  `vision_zinciri` (çalıştırır) ve `vision_ayar` (çalışan zincirin ayarını canlı değiştirir, gereksinim 8).
+- `vision_zinciri <tarif>`: `<tarif>` git'teki bir tarifin adı (`config/tarifler/<ad>.yaml`) ya da bir YAML yolu.
   Argümansız: tariflerin listesini ve tek satırlık kullanımı Türkçe yazar, 0 ile çıkar. Bilinmeyen ad: Türkçe hata, 2.
 - Komut satırı tarifi yalnız üç yerde ezer: `--etkin` (kip), `--profil sim|pi`, `--kayit <klasör>`. Başka bayrak yok;
   her şey tarifte. Öncelik: komut satırı > tarif > profil.
@@ -43,7 +43,7 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
   `bozucu` (`gecikme_ms`, `her`), `gonderici` (`en_eski_s`); `durum`, `komut`, `kayit` profilden gelir, tarif ezebilir.
 - Tasarımın deneme tarifiyle uyum: dosyanın kökünde `vision_zinciri:` varsa zincir yalnız o bölümü okur ve kökteki
   `golge_kipi`'ni kipe çevirir (tasarım 3.2; deneme tarifinin geri kalanı 4. adımın ve m20'nin).
-- Git'teki tarifler hep `kip: golge` ile gelir; etkin kip bilinçli bir adımdır (`--etkin` ya da `vision-ayar kip etkin`).
+- Git'teki tarifler hep `kip: golge` ile gelir; etkin kip bilinçli bir adımdır (`--etkin` ya da `vision_ayar kip etkin`).
   Bu spec'te tek tarif: `kusursuz` (sim, kusursuz kutu, basit seçici, m10 yönü).
 - Profiller `config/profil/sim.yaml` ve `config/profil/pi.yaml`: kare kaynağı türü ve değerleri (simde dünya `duz_alan`,
   dron `x500_kamera_35_0`, görüntü / `camera_info` / saat / kusursuz kutu konularının adları), kamera profili (m10'un
@@ -151,9 +151,9 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
   olaylara yazılır.
 - Canlı ayar bir sonraki karede geçerli olur; blok değişimi önce sınanır (gereksinim 9), geçerse kare sınırında takılır,
   cevap sonuç belli olunca gider. Her kabul ve ret sim saatiyle `olaylar.txt`'ye yazılır.
-- `vision-ayar` terminal yüzüdür: `vision-ayar` (şu anki ayarlar), `vision-ayar gecikme 80`, `vision-ayar her 2`,
-  `vision-ayar gorunen 0.7`, `vision-ayar kip etkin`, `vision-ayar secici <dosya>`, `vision-ayar yon <dosya>`,
-  `vision-ayar algilayici <dosya>` (`yerlesik` eskisine döner), `vision-ayar kayit <klasör>` (`varsayilan`: profilin
+- `vision_ayar` terminal yüzüdür: `vision_ayar` (şu anki ayarlar), `vision_ayar gecikme 80`, `vision_ayar her 2`,
+  `vision_ayar gorunen 0.7`, `vision_ayar kip etkin`, `vision_ayar secici <dosya>`, `vision_ayar yon <dosya>`,
+  `vision_ayar algilayici <dosya>` (`yerlesik` eskisine döner), `vision_ayar kayit <klasör>` (`varsayilan`: profilin
   kökünde yeni klasör). Cevabı Türkçe yazar; 0 başarı, 1 ret, 2 zincir yok (15 s cevap yok).
 - Profilde `takas_kilidi: arm` iken (Pi) PX4 arm'lıyken ya da arm durumu bilinmezken `durum` ve `kip golge` dışındaki
   her istek reddedilir: "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz" (tasarım 3.5).
@@ -196,7 +196,7 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 
 **`planning/visuals/02-blok-takma-akisi.png`**
 - Dosya seç → ayrı süreçte sına → geçti: kare sınırında takılır, ad + sha256 kayda; geçmedi: "HATA: neden", eski blok
-  sürer. Gereksinim 9 ve `vision-ayar` bu akışı uygular.
+  sürer. Gereksinim 9 ve `vision_ayar` bu akışı uygular.
 
 **`planning/visuals/03-golge-kipi.png`**
 - Gölgede zincir göndermez, yalnız kaydeder; `sim-yon` uçurur; ikisi aynı sim saatinde. Gereksinim 7 ve 10.
@@ -319,6 +319,6 @@ uyar):
   gz_x500_kamera_35_duz_alan`, `pxh>`'te `commander takeoff` / `commander land`, `sim-yon`, `sim-rota <ad>`; standart
   varken kısayol icat edilmez.
 - Yalnız uzun komutla yapılabilen iş Ahmet'e verilmez: uygulayıcı çalıştırıp sonucu gösterir ya da işe kısa bir giriş
-  noktası tasarlanır (`vision-zinciri <tarif>`, `vision-ayar <ad> <değer>`).
+  noktası tasarlanır (`vision_zinciri <tarif>`, `vision_ayar <ad> <değer>`).
 - Kalkışla biten adımlarda: "QGC'yi Claude açar" yazar; kur.sh gibi hazırlıkları da Claude önceden yapar.
 - Her adımın yanında ne görüleceği yazar; sim adımları standart sim (`make px4_sitl gz_x500_kamera_35_duz_alan`) ile.
