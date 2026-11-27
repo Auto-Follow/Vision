@@ -428,12 +428,18 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   - Boyut: tek paket ≤ 8 KB (6 slot + 20 kutu + 80 sınıflı model en kötü durumda; test). Saniyede ~30 paket, yalnız
     127.0.0.1.
 - **Blok kataloğu** (gereksinim 13; H23 ile aynı yere taşınır). `config/bloklar/<slot>.yaml`, anahtarlar İngilizce:
-  `slot`, `order` (1–6), `name` (Türkçe ad), `code_name` (Türkçe kod sözcüğü, ör. "algılayıcı"), `what` (ne yapar),
-  `input` / `output` (`{kind, text}`), `swap` (seçenek değişince: `live` | `restart`), `options` (liste: `option`,
-  `name`, `owner`, `item` (yol haritası maddesi), `code` (depo + dosya + işlev), isteğe bağlı `only: sim`, `settings`
-  (bu seçeneğin ayar adları), `function` (dosya seçeneğinde işlevin imzası)), `settings` (ad → `name`, `default`, `min`,
-  `max`, `step`, `unit`, `swap` (`live` | `recipe`), `what`), `metrics` (ad → `name`, `how`, `unit`, `ground_truth`
-  (bool)). Bilinmeyen anahtar Türkçe hata.
+  `slot`, `order` (Vision 1–6; m06'nın kartları 7–13), isteğe bağlı `row` (ana görünümdeki sıra: `pipeline` | `sim` |
+  `konum`; Vision'ın 6 kartı `pipeline`), `name` (Türkçe ad), `code_name` (Türkçe kod sözcüğü, ör. "algılayıcı"),
+  `what` (ne yapar), `input` / `output` (`{kind, text}`), `swap` (seçenek değişince: `live` | `restart` | `build` (PX4
+  yeniden derlenir) | `sim_restart` (sim kapanıp açılır)), `options` (liste: `option`, `name`, `owner`, `item` (yol
+  haritası maddesi), `code` (depo + dosya + işlev), isteğe bağlı `only: sim | pi`, `settings` (bu seçeneğin ayar
+  adları), `function` (dosya seçeneğinde işlevin imzası), `params` (PX4 parametresinin adı → bir satır Türkçe açıklama;
+  açıklaması, birimi, sınırları ve varsayılanı kataloğa kopyalanmaz: derlemenin `parameters.json`'undan, değeri
+  PX4'ten)), `settings` (ad → `name`, `default`, `min`, `max`, `step`, `unit`, `swap` (`live` | `recipe` | `restart` |
+  `sim_restart`), `what`), `metrics` (ad → `name`, `how`, `unit`, `ground_truth` (bool); boş olabilir). Bilinmeyen
+  anahtar Türkçe hata. Tek şema iki katalog için: `row`, `params`, `build` ve `sim_restart` m06'nın PX4 ve sim
+  kartlarından (sy, 28.11, Autopilot `deney/m06-acik-bloklar` `bb5e1304af` `tez/sim/bloklar/`, 7 dosya; Vision'ın
+  okuyucusu yedisini de hatasız okur).
 - **Simin gerçek yönü (m06 ↔ m12 sözleşmesi, gereksinim 16; m06 uygular).** Konu ve mesaj bugünkü kusursuz kutu konusu:
   `/model/insan/kutu`, `gz.msgs.Float_V`, `header.stamp` = karenin damgası (değişmez). `data`:
   `[u_min, v_min, u_max, v_max, gorunen, los_x, los_y, los_z]` (insan kameranın önündeyken) ya da `[]` (insanın bir
@@ -460,7 +466,7 @@ Standartlarla çözülmemiş gerilimler (m05 karar verir):
 | m10 işlevleri main'de | Vision, Ortatepe'nin PR'ı | PR yok; **H14** |
 | Kusursuz kutu yayıncısı (`sim-kutu`) | Autopilot `tez/sim/`, m06 (Ahmet) | **A1** EVET (K9); kt'nin yerel dalında var (`deney/m06-sim-kutu`, `a2c5a481f9`), asıl dala alınmadı |
 | Kurt'un AUTO FOLLOW'u simde | yerel `deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme` | var (Adım 42); m06'nın `sim-kutu` commit'i bu dala da alınmalı (yerel, push yok) |
-| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; m06 henüz yayınlamıyor (seçenek "veri yok" der) |
+| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | m06 8 değeri yayınlıyor: yerel dal `deney/m06-acik-bloklar` (`43c06db656` yayın, `bb5e1304af` deneme; simde AF_LOS'la fark 0, 1394 / 1394 kare); asıl dala alınmadı. Sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; yayın yokken seçenek "veri yok" der |
 | PX4'ün kabul / ret sayaçları (PX4'e gönder metrikleri) | PX4 köprüsü, m06 (tasarım §5.6) | yok; metrikte "ground truth yok" |
 | Vision `.venv` | `~/Desktop/Projects/Auto-Follow/Vision/.venv` (`--system-site-packages`) | var (NumPy 2.4.6, OpenCV 5.0.0.93, PyYAML 6.0.3) |
 
