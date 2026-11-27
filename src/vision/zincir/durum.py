@@ -3,8 +3,10 @@ one packet for every frame worked, one a second while no frame comes, to every a
 profile's list (default 127.0.0.1:5610).
 
 The fields (assumption, H15: settled in m20's spec, then m05; to be updated when m03/m05 are
-written): see durum_paketi. Directions are body FRD unit vectors, boxes [px], times [s] on the
-source's clock, durations [ms]. surum is raised when a field changes its meaning.
+written): see durum_paketi. Version 2 (the open blocks, K12; H23): every field of version 1 with
+the same meaning, and slots (the six slots of the pipeline, slotlar.py) and ground_truth.
+Directions are body FRD unit vectors, boxes [px], times [s] on the source's clock, durations [ms].
+surum is raised when a field changes its meaning or fields are added.
 """
 
 import json
@@ -13,11 +15,12 @@ import math
 import socket
 from typing import Any
 
+from vision.zincir.slotlar import gercek_durumu, slotlar
 from vision.zincir.tarif import adres_coz
 
 _log = logging.getLogger(__name__)
 
-SURUM = 1
+SURUM = 2  # 2: slots and ground_truth (spec §12)
 EN_COK_KUTU = 20
 EN_BUYUK_PAKET = 8192  # [bytes]
 
@@ -75,6 +78,30 @@ def durum_paketi(zincir: Any) -> dict[str, Any]:
         paket["golge_fark_deg"] = _yuvarla(golge.son_fark, 4)
         paket["golge_ortanca_deg"] = _yuvarla(golge.ortanca, 4)
         paket["golge_uyari"] = golge.uyari
+    paket["ground_truth"] = gercek_durumu(zincir)
+    paket["slots"] = slotlar(zincir)
+    return paket
+
+
+def kirp(paket: dict[str, Any], adim: int) -> dict[str, Any]:
+    """The packet made smaller by the first adim steps of the spec's order (§12): 1 the boxes to
+    5, 2 the error to 200 characters, 3 the model's class list empty, 4 the slots' input and
+    output empty."""
+    paket = dict(paket)
+    if adim >= 1:
+        paket["kutular"] = paket.get("kutular", [])[:5]
+    if adim >= 2:
+        paket["hata"] = (paket.get("hata") or "")[:200] or None
+    if adim >= 3:
+        yeni = []
+        for slot in paket.get("slots", []):
+            slot = dict(slot)
+            if isinstance(slot.get("model"), dict):
+                slot["model"] = {**slot["model"], "classes": []}
+            if adim >= 4:
+                slot["input"] = slot["output"] = None
+            yeni.append(slot)
+        paket["slots"] = yeni
     return paket
 
 
@@ -89,9 +116,11 @@ class DurumYayini:
 
     def gonder(self, paket: dict[str, Any]) -> None:
         veri = json.dumps(paket, ensure_ascii=False, separators=(",", ":")).encode()
-        if len(veri) > EN_BUYUK_PAKET:  # never above 8 KB: the boxes and the error text go first
-            paket = {**paket, "kutular": paket["kutular"][:5], "hata": (paket["hata"] or "")[:200]}
-            veri = json.dumps(paket, ensure_ascii=False, separators=(",", ":")).encode()
+        adim = 0
+        while len(veri) > EN_BUYUK_PAKET and adim < 4:  # never above 8 KB (spec §12)
+            adim += 1
+            veri = json.dumps(kirp(paket, adim), ensure_ascii=False, separators=(",", ":"))
+            veri = veri.encode()
         for adres in self.adresler:
             try:
                 self._soket.sendto(veri, adres)

@@ -50,7 +50,7 @@ class GolgeKarsilastirma:
         if yon is None:
             return None
         veri = self.dinleyici.bekle(kare.t_cekim, self.bekleme_s)
-        if veri is None or len(veri) != 5:
+        if veri is None or len(veri) < 5:  # 5 or 8 numbers (spec §16)
             return None
         u0, v0, u1, v1 = veri[:4]
         if not (0.0 <= u0 and 0.0 <= v0 and u1 <= kare.genislik and v1 <= kare.yukseklik):

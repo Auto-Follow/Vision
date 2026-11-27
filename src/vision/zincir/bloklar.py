@@ -9,7 +9,9 @@
 The perfect box topic (assumption, set by m06; to be updated when m03/m05 are written):
 /model/insan/kutu, gz.msgs.Float_V, header.stamp = the stamp of the camera frame, data =
 [u_min, v_min, u_max, v_max, gorunen] [px, not cut to the picture; share 0..1] or [] when (a part
-of) the person is behind the camera.
+of) the person is behind the camera. With the true direction of the sim (the m06 contract of the
+open blocks, spec §16) the data has 8 numbers: [..., gorunen, los_x, los_y, los_z]; the first five
+are the same, so every reader here reads at least five.
 """
 
 import collections
@@ -25,6 +27,7 @@ from vision.zincir.sozlesmeler import Kare, Kutu, Yon, blok_adi, yon_denetle
 
 _log = logging.getLogger(__name__)
 
+TAZE_S = 2.0  # [s, wall] a box message within this: the ground truth comes (status v2)
 ESLESME_S = (
     0.001  # [s] a box belongs to a frame when their stamps differ by at most this (frames: 33 ms)
 )
@@ -40,6 +43,8 @@ class KutuDinleyici:
         )
         self.gelen = 0
         self.konu: str | None = None
+        self.son_gelis: float | None = None  # [s, wall] the last message
+        self.son_yonlu: float | None = None  # [s, wall] the last message with the true direction
 
     def ekle(self, t: float, veri: list[float]) -> None:
         """A box message: stamp [s] and data (5 numbers or empty)."""
@@ -48,7 +53,18 @@ class KutuDinleyici:
                 self._kutular.clear()  # the simulation was started again
             self._kutular.append((t, list(veri)))
             self.gelen += 1
+            self.son_gelis = time.monotonic()
+            if len(veri) >= 8:
+                self.son_yonlu = self.son_gelis
             self._kosul.notify_all()
+
+    def taze_mi(self) -> bool:
+        """Whether box messages come (one within TAZE_S)."""
+        return self.son_gelis is not None and time.monotonic() - self.son_gelis <= TAZE_S
+
+    def yonlu_mu(self) -> bool:
+        """Whether they carry the true direction (one with 8 numbers within TAZE_S)."""
+        return self.son_yonlu is not None and time.monotonic() - self.son_yonlu <= TAZE_S
 
     def _mesaj_geldi(self, mesaj: Any) -> None:
         self.ekle(mesaj.header.stamp.sec + mesaj.header.stamp.nsec * 1e-9, list(mesaj.data))
@@ -103,6 +119,7 @@ class KusursuzKutu:
     the picture, if at least gorunen_esigi of the person is in the picture (sim-yon's rule)."""
 
     ad = "kusursuz_kutu"
+    tur = "kusursuz_kutu"
     kare_gerekli = False
 
     def __init__(self, dinleyici: KutuDinleyici, gorunen_esigi: float, bekleme_s: float) -> None:
@@ -117,7 +134,7 @@ class KusursuzKutu:
         if veri is None:
             self.kutu_gelmedi += 1
             return []
-        if len(veri) != 5 or veri[4] < self.gorunen_esigi:
+        if len(veri) < 5 or veri[4] < self.gorunen_esigi:  # 5 or 8 numbers (spec §16)
             return []
         kutu = kutu_kirp(veri, kare.genislik, kare.yukseklik)
         return [] if kutu is None else [kutu]
@@ -127,6 +144,7 @@ class EnGuvenli:
     """The most confident box, no lock, no tolerance ("no target" in a frame without boxes)."""
 
     ad = "en_guvenli"
+    tur = "en_guvenli"
 
     def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
         return max(kutular, key=lambda k: k.guven, default=None)
@@ -139,6 +157,7 @@ class DosyaSecici:
     def __init__(self, yol: str) -> None:
         self._sec: Callable[..., Any] = islev_al(yol, "hedef_secici")  # type: ignore[assignment]
         self.ad = blok_adi(yol)
+        self.tur = "dosya"
         self.dosya = yol
 
     def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
@@ -185,6 +204,7 @@ class OrtatepeM10Yon:
         self.model = kamera_modeli_yukle(kamera_profili)
         self.kamera = kamera_sozlugu(kamera_profili)
         self.ad = f"ortatepe_m10+{blok_adi(kamera_profili)}"
+        self.tur = "ortatepe_m10"
         self.dosya = kamera_profili  # m10's code itself is in the Vision commit
 
     def yon(self, kutu: Kutu) -> Yon | None:
@@ -201,6 +221,7 @@ class DosyaYon:
         self._f: Callable[..., Any] = islev_al(yol, "pikselden_yon")  # type: ignore[assignment]
         self.kamera = dict(kamera)
         self.ad = blok_adi(yol)
+        self.tur = "dosya"
         self.dosya = yol
 
     def yon(self, kutu: Kutu) -> Yon | None:

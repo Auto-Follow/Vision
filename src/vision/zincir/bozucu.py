@@ -34,6 +34,11 @@ class Bozucu:
         self._kuyruk: collections.deque[tuple[float, Any]] = collections.deque()
         self._sayac = 0
 
+    @property
+    def bekleyen(self) -> int:
+        """Messages waiting for their time."""
+        return len(self._kuyruk)
+
     def ayarla(self, gecikme_ms: float | None = None, her: int | None = None) -> None:
         """A live change: from the next decision on. ValueError (Turkish) out of range."""
         bozucu_denetle(gecikme_ms, her)

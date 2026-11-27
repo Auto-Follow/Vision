@@ -153,7 +153,9 @@ def test_durum_paketi_alanlari_ve_adresler(tmp_path):
         "kamera", "hata", "son_olay", "kayit",
     ):  # fmt: skip
         assert alan in d, alan
-    assert d["surum"] == 1 and d["kip"] == "golge" and d["karar"] == "gonder"
+    assert (
+        d["surum"] == 2 and d["kip"] == "golge" and d["karar"] == "gonder"
+    )  # 2: open blocks (K12)
     assert len(d["kutular"]) == 20  # at most 20 boxes
     assert d["bloklar"]["pikselden_yon"].startswith("ortatepe_m10+sitl.yaml@")
     assert d["px4"] == {"bagli": False, "armed": None}

@@ -444,8 +444,8 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
 #### Görev Grubu 7: Durum mesajı sürüm 2 (slotlar)
 **Bağımlılıklar:** Görev Grupları 1–5
 
-- [ ] 7.0 Durum mesajına slot başına bilgi ekle (spec §12, şema "Varsayımlar")
-  - [ ] 7.1 2–8 odaklı test yaz (öneri `tests/test_zincir_slotlar.py`)
+- [x] 7.0 Durum mesajına slot başına bilgi ekle (spec §12, şema "Varsayımlar")
+  - [x] 7.1 2–8 odaklı test yaz (öneri `tests/test_zincir_slotlar.py`)
     - Sürüm 1'in bütün alanları aynı adla var, `surum` 2; `slots` 6 öğe, sırası spec §11'deki gibi, her öğede şemanın
       bütün anahtarları
     - Seçenek, ad, ayarlar ve `input` / `output` özetleri bir karede doğru (kusursuz kutu + en güvenli + m10; dosya bloğu)
@@ -453,14 +453,20 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
       `warning`; gönderici gölgede `mode: shadow`
     - En kötü durumda (20 kutu, 80 sınıflı model kartı, uzun hata) paket ≤ 8 KB; sınır aşılınca kırpma sırası
     - Pi profilinde `ground_truth` `{"box": false, "direction": false}`
-  - [ ] 7.2 Slot özetini yaz (öneri `vision/zincir/slotlar.py`): sıra, seçenek tabloları, slot başına `status` / `reason`,
+  - [x] 7.2 Slot özetini yaz (öneri `vision/zincir/slotlar.py`): sıra, seçenek tabloları, slot başına `status` / `reason`,
     hız (son 2 s), `input` / `output`, `settings`; canlı ayarların sınırları tek tabloda (döngünün `ayar` isteği ve
     katalog testi aynı tabloyu kullanır)
-  - [ ] 7.3 `durum.py`: `SURUM = 2`, `slots`, `ground_truth`, 8 KB kırpma sırası; `metrics` bu grupta yalnız
+  - [x] 7.3 `durum.py`: `SURUM = 2`, `slots`, `ground_truth`, 8 KB kırpma sırası; `metrics` bu grupta yalnız
     `{"window_s", "frames"}` (10. grup doldurur)
-  - [ ] 7.4 Kusursuz kutu ve gölge karşılaştırması mesajın ilk 5 değerini okusun ("en az 5", spec §16)
-  - [ ] 7.5 Yalnız 7.1'in testleri, sonra grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
+  - [x] 7.4 Kusursuz kutu ve gölge karşılaştırması mesajın ilk 5 değerini okusun ("en az 5", spec §16)
+  - [x] 7.5 Yalnız 7.1'in testleri, sonra grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
   - [ ] 7.6 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 7 — status version 2 (slots)`
+
+  - Uygulandı (vb, 28.11): `slotlar.py` (`SLOTLAR`, `SLOT_ANAHTARLARI`, `AYAR_SINIRLARI`, `Hiz`, `slotlar()`,
+    `gercek_durumu()`); `durum.py` `SURUM = 2` ve `kirp()` (spec'in sırası); döngüde `KareSonucu.yon_bu`,
+    `hata_yuva`, slot hızları, `model_karti()` (m08 GG5'in kartını ölçek ve kenarla tamamlar); blok sınıflarına
+    `tur`; kusursuz kutu dinleyicisi `taze_mi()` / `yonlu_mu()`. Görünen eşiğinin sınırı `AYAR_SINIRLARI`'ndan.
+    Eski testlerden yalnız `surum` beklentisi 2 oldu. 6 test (`tests/test_zincir_slotlar.py`); takım 192 geçti.
 
 **Kabul Kriterleri:** 7.1'in testleri ve bütün eski testler geçer (yalnız `surum` beklentisi 2 olur); paket ≤ 8 KB.
 

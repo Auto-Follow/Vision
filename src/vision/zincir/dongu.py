@@ -46,6 +46,7 @@ from vision.zincir.durum import DurumYayini, durum_paketi
 from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
 from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
 from vision.zincir.komut import KomutError, KomutKanali
+from vision.zincir.slotlar import AYAR_SINIRLARI, HATA_ONEKLERI, SLOTLAR, Hiz
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
 from vision.zincir.tarif import TUR_VARSAYILAN
 
@@ -87,6 +88,8 @@ class KareSonucu:
     yas_ms: float = math.nan
     seq: int | None = None
     sureler: dict[str, float] = field(default_factory=dict)
+    yon_bu: Yon | None = None  # this frame's own direction (None: none in this frame)
+    hata_yuva: str | None = None  # the slot whose block failed in this frame (spec §12)
 
 
 def sayi(x: float, basamak: int = 1) -> str:
@@ -180,6 +183,8 @@ class Zincir:
         self._ekran = time.monotonic()
         self._ekran_islenen = 0
         self.kutu_dinleyici: Any = None  # the perfect box listener of the profile (sim), if any
+        self.hizlar = {slot: Hiz() for slot in SLOTLAR}  # the rate of every slot (status v2)
+        self.metrikler: Any = None  # the live metrics of the last 30 s (spec §15)
 
     # --- one frame ------------------------------------------------------------------------------
 
@@ -229,6 +234,8 @@ class Zincir:
         """One frame through the blocks and the decision."""
         kutular, secilen, yon, hata, sureler = self._bloklar(kare)
         self.sayaclar["islenen"] += 1
+        hata_yuva = HATA_ONEKLERI.get(hata.split(":", 1)[0]) if hata else None
+        self._hizlar_ekle(hata_yuva, yon)
         if hata:
             self.sayaclar["hata"] += 1
             if self.sayaclar["hata"] == 1 or self.sayaclar["hata"] % 100 == 0:
@@ -279,12 +286,15 @@ class Zincir:
             t_duvar_bitti=time.monotonic(),
             yas_ms=math.nan if simdi is None else 1000.0 * (simdi - kare.t_cekim),
             sureler=sureler,
+            yon_bu=yon,
+            hata_yuva=hata_yuva,
         )
         self.son = sonuc
         if self.kayit is not None:
             self.kayit.satir("algilama", algilama_satiri(sonuc))
         if karar in ("gonder", "yok"):
             if self.bozucu.ekle(kare.t_cekim, sonuc):
+                self.hizlar["bozucu"].ekle()
                 self._gonderimler()
                 self._durum_gonder()
                 return sonuc
@@ -293,6 +303,37 @@ class Zincir:
         self._af_los_yaz(sonuc, False, None)
         self._durum_gonder()
         return sonuc
+
+    def _hizlar_ekle(self, hata_yuva: str | None, yon: Yon | None) -> None:
+        """The slots that gave something in this frame (their rates, status v2)."""
+        self.hizlar["kare_kaynagi"].ekle()
+        if hata_yuva != "algilayici":
+            self.hizlar["algilayici"].ekle()
+            if hata_yuva != "hedef_secici":
+                self.hizlar["hedef_secici"].ekle()
+        if yon is not None:
+            self.hizlar["pikselden_yon"].ekle()
+
+    def model_karti(self) -> dict[str, Any] | None:
+        """The model card of the detector in use (m08 requirement 9): its classes, person class and
+        network input, with the scale and the grey border of the last frame in that input; None for
+        a detector that is not a model."""
+        from vision.algilama.yolo_cikti import letterbox_olcegi
+
+        kart = getattr(self.algilayici, "kart", None)
+        if not isinstance(kart, dict):
+            return None
+        kart = dict(kart)
+        siniflar = kart.get("classes")
+        if isinstance(siniflar, list):
+            kart["classes"] = [str(ad)[:32] for ad in siniflar[:100]]
+        giris = kart.get("input")
+        kart.setdefault("scale", None)
+        kart.setdefault("offset", None)
+        if giris and self.son is not None:
+            olcek = letterbox_olcegi(self.son.kare.genislik, self.son.kare.yukseklik, tuple(giris))
+            kart["scale"], kart["offset"] = round(olcek.r, 4), [olcek.sol, olcek.ust]
+        return kart
 
     # --- the face of the interface: status and requests ------------------------------------------
 
@@ -415,8 +456,9 @@ class Zincir:
                     raise ValueError("görünen eşiği yalnız kusursuz kutu algılayıcısında var")
                 if isinstance(deger, bool) or not isinstance(deger, (int, float)):
                     raise ValueError("görünen eşiği bir sayı olmalı")
-                if not 0.05 <= deger <= 1.0:
-                    raise ValueError("görünen eşiği 0,05 ile 1 arasında olmalı")
+                alt, ust = AYAR_SINIRLARI["algilayici"]["gorunen_esigi"]
+                if not alt <= deger <= ust:
+                    raise ValueError(f"görünen eşiği {sayi(alt, 2)} ile {ust:g} arasında olmalı")
                 self.algilayici.gorunen_esigi = float(deger)
                 metin = f"görünen {sayi(deger, 2)}"
             elif ad == "guven":
@@ -661,6 +703,7 @@ class Zincir:
                 continue
             if gonderici.gercek:
                 self.sayaclar["gonderilen"] += 1
+            self.hizlar["gonderici"].ekle()
             self.son_gonderim = sonuc
             self._af_los_yaz(sonuc, gonderici.gercek, simdi)
 
