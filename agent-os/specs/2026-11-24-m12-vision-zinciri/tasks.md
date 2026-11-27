@@ -557,8 +557,10 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
   - [x] 11.3 Sözleşmeyi Follow'a yaz (`Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`; m06 ajanı uygular)
     - Uygulandı (vb, 28.11): `bloklar.SimGercekYon` (`kare_ister`: döngü kareyi de verir, `dongu.yon_cagir`),
       tarif şemasında `sim_gercek_yon`, profil kuralı (konu yoksa Türkçe hata), `ana.YONLER` dinleyiciyi alır; kartı
-      `pikselden_yon.yaml`'da. Sözleşmeyi m06 tarafı (sy ajanı) `Autopilot-birlesim` `deney/m06-birlesim`
-      `43c06db656`'da birebir uyguladı. 3 test; takım 223 geçti.
+      `pikselden_yon.yaml`'da. Sözleşmeyi m06 tarafı (sy ajanı) `Autopilot-birlesim` `deney/m06-acik-bloklar`
+      `43c06db656`'da birebir uyguladı (simde AF_LOS'la fark 0, 1394 / 1394 kare: `bb5e1304af`). Katalog şemasına
+      m06'nın kartlarının üç eki (isteğe bağlı `row`, seçenekte `params`, `swap`'ta `build` / `sim_restart`) eklendi;
+      Vision'ın 6 kartı `row: pipeline`; okuyucu m06'nın 7 kartını da hatasız okur. 1 test. 3 test; takım 223 geçti.
   - [ ] 11.4 Kısa sim denemesi (yalıtılmış, penceresiz; `GZ_PARTITION=claude_vb`, PX4 instance 9, ortak kilit; m8'in
     düzeni): `model_testi`, zincir gölgede, durum sürüm 2 kaydı; paket boyu, slot sayısı, metriklerin m8'in çevrimdışı
     sayılarıyla tutarlılığı, RTF (iç içe A/B, `uptime`). Sonuç `implementation/acik-bloklar-sim-2811.md`

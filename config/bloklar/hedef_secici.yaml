@@ -1,6 +1,7 @@
 # Blok kartı: 3 · Hedefi seç (hedef_secici). Açık bloklar tasarımı (K12), m12 spec §13.
 slot: hedef_secici
 order: 3
+row: pipeline
 name: Hedefi seç
 code_name: hedef seçici
 what: >-

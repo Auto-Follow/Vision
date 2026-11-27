@@ -1,6 +1,7 @@
 # Blok kartı: 5 · Gecikme / gürültü (bozucu). Açık bloklar tasarımı (K12; adı K13), m12 spec §13. Yalnız simde.
 slot: bozucu
 order: 5
+row: pipeline
 name: Gecikme / gürültü
 code_name: bozucu
 what: >-

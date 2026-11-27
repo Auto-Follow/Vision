@@ -1,6 +1,7 @@
 # Blok kartı: 2 · İnsanı bul (algilayici). Açık bloklar tasarımı (K12), m12 spec §13, m08 spec gereksinim 9.
 slot: algilayici
 order: 2
+row: pipeline
 name: İnsanı bul
 code_name: algılayıcı
 what: >-

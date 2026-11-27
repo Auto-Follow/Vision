@@ -2,6 +2,7 @@
 # Yusuf Ortatepe'nin m10'unun kartı burada (onun dosyalarına satır eklenmez; kart metni ona okutulur, H26).
 slot: pikselden_yon
 order: 4
+row: pipeline
 name: Pikselden yön
 code_name: pikselden yön
 what: >-

@@ -88,3 +88,29 @@ def test_bozuk_kart_turkce_hata(tmp_path, bozma, neden):
     yol.write_text(yaml.safe_dump(kart, allow_unicode=True), encoding="utf-8")
     with pytest.raises(KatalogError, match=neden):
         kart_oku(yol)
+
+
+def test_m06_kartlarinin_ekleri_taninir(tmp_path):
+    """One schema for the two catalogues (m06's PX4 and sim cards, sy, 28.11): row, the options'
+    params (PX4 parameter -> a Turkish line) and the swaps build and sim_restart."""
+    kart = yaml.safe_load((katalog_klasoru() / "algilayici.yaml").read_text(encoding="utf-8"))
+    kart.update(slot="takip_modu", order=7, row="pipeline", swap="build")
+    kart["options"][0]["params"] = {"AF_VEL_MAX": "yatay hız isteğinin üst sınırı"}
+    kart["settings"]["guven"]["swap"] = "sim_restart"
+    yol = tmp_path / "takip_modu.yaml"
+    yol.write_text(yaml.safe_dump(kart, allow_unicode=True), encoding="utf-8")
+    okunan = kart_oku(yol)
+    iyi = yol.read_text(encoding="utf-8")
+    assert okunan["row"] == "pipeline" and okunan["options"][0]["params"]["AF_VEL_MAX"]
+    assert all(k["row"] == "pipeline" for k in katalog_oku().values())  # the six Vision slots
+    for bozma, neden in (
+        (lambda k: k.update(row="yan"), "row şunlardan biri"),
+        (lambda k: k["options"][0].update(params=["AF_VEL_MAX"]), "params türü yanlış"),
+        (lambda k: k["options"][0].update(params={"AF_VEL_MAX": 5}), "params"),
+        (lambda k: k.update(swap="yeniden"), "swap şunlardan biri"),
+    ):
+        bozuk = yaml.safe_load(iyi)
+        bozma(bozuk)
+        yol.write_text(yaml.safe_dump(bozuk, allow_unicode=True), encoding="utf-8")
+        with pytest.raises(KatalogError, match=neden):
+            kart_oku(yol)

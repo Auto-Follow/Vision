@@ -2,6 +2,7 @@
 # Türkçe. Arayüz (m20) bu dosyayı okur; kod değişince kart da değişir (tests/test_zincir_katalog.py denetler).
 slot: kare_kaynagi
 order: 1
+row: pipeline
 name: Kamera
 code_name: kare kaynağı
 what: >-

@@ -2,6 +2,7 @@
 # varsayım (H12).
 slot: gonderici
 order: 6
+row: pipeline
 name: PX4'e gönder
 code_name: gönderici
 what: >-

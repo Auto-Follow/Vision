@@ -10,6 +10,12 @@ m20's spec or in m03): the spec's "Varsayımlar".
 
 The cards of other people's blocks (Yusuf Ortatepe's m10) are in these files: nothing is added to
 their files (tasarım §5.3, H26).
+
+One schema for the two catalogues: m06's cards of the PX4 and sim side (Autopilot
+tez/sim/bloklar/, sy, 28.11) use three optional additions, known here too: row (the row of the
+main view: pipeline, sim, konum), an option's params (PX4 parameter name -> one Turkish line;
+their limits come from the build's parameters.json, not from the card) and the swaps build (PX4
+is built again) and sim_restart (the simulation is opened again).
 """
 
 from pathlib import Path
@@ -19,13 +25,16 @@ import yaml
 
 from vision.zincir.tarif import depo_koku
 
-TAKASLAR = ("live", "restart")  # how a change of option takes effect
-AYAR_TAKASLARI = ("live", "recipe")  # a setting: from the next frame, or in the recipe only
+TAKASLAR = ("live", "restart", "build", "sim_restart")  # how a change of option takes effect
+# a setting: from the next frame, in the recipe only, the block restarts, the sim is opened again
+AYAR_TAKASLARI = ("live", "recipe", "restart", "sim_restart")
+SIRALAR = ("pipeline", "sim", "konum")  # the rows of the main view (tasarım §4.2)
 
 # key -> (types, required)
 KART_ALANLARI: dict[str, tuple[tuple[type, ...], bool]] = {
     "slot": ((str,), True),
     "order": ((int,), True),
+    "row": ((str,), False),
     "name": ((str,), True),
     "code_name": ((str,), True),
     "what": ((str,), True),
@@ -46,6 +55,7 @@ SECENEK_ALANLARI = {
     "only": ((str,), False),
     "settings": ((list,), False),
     "function": ((str,), False),
+    "params": ((dict,), False),
 }
 AYAR_ALANLARI = {
     "name": ((str,), True),
@@ -102,10 +112,18 @@ def kart_oku(yol: Path) -> dict[str, Any]:
     _denetle(dosya, "", veri, KART_ALANLARI)
     for uc in ("input", "output"):
         _denetle(dosya, f"{uc}.", veri[uc], UC_ALANLARI)
+    if "row" in veri and veri["row"] not in SIRALAR:
+        raise KatalogError(f"{dosya}: row şunlardan biri olmalı: {', '.join(SIRALAR)}")
     if veri["swap"] not in TAKASLAR:
         raise KatalogError(f"{dosya}: swap şunlardan biri olmalı: {', '.join(TAKASLAR)}")
     for i, secenek in enumerate(veri["options"]):
         _denetle(dosya, f"options[{i}].", secenek, SECENEK_ALANLARI)
+        for ad, satir in secenek.get("params", {}).items():
+            if not isinstance(ad, str) or not isinstance(satir, str):
+                raise KatalogError(
+                    f"{dosya}: options[{i}].params: 'PX4 parametresi: Türkçe satır' olmalı, "
+                    f"verilen: {ad!r}: {satir!r}"
+                )
         for ad in secenek.get("settings", []):
             if ad not in veri["settings"]:
                 raise KatalogError(f"{dosya}: options[{i}].settings: '{ad}' settings'te yok")
