@@ -101,6 +101,21 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
 - Eşik denemesi: v0.3 için 0,25 ve 0,5; canlı model takasının süresi ve kaybedilen kare sayısı.
 - Sonuçlar, commit'ler, sürümler ve ölçüm betiklerinin yeri `implementation/karar-ve-olcum.md`'ye.
 
+**9. Açık bloklar (K12, 28.11): model kartı ve algılama metrikleri** (terimler K13; şema m12 spec'inin "Varsayımlar"ında)
+- İnsanı bul slotunun (`algilayici`) durumu m12'nin durum mesajı sürüm 2'sindedir (m12 spec §12). m08'in payı **model
+  kartı**: algılayıcı süreci hazır olunca modelin `classes` (sınıf adları, en çok 100, her biri en çok 32 harf),
+  `classes_n`, `class` (insan sayılan sınıfın sırası, sınıf kuralı gereksinim 2) ve ağ girişini (`input` [Y, G]) ana
+  sürece bildirir; ana süreç karenin boyundan `scale` ve `offset`'i (Ultralytics'in letterbox'ı, `yolo_cikti.letterbox_olcegi`)
+  hesaplar. `ultralytics_pt`'de giriş ve ölçeği Ultralytics seçer: `input`, `scale`, `offset` `null`, `imgsz` yazılır.
+  Kart model takasında yenilenir; model türü olmayan algılayıcıda `model: null`.
+- Arayüz "modelin gördüğü kare"yi (tasarım §5.2) bu üç değerle çizer; model dosyası arayüzde yeniden açılmaz.
+- **Algılama metrikleri** (canlı, son 30 s; m12 spec §15): `recall` (bulma oranı), `false_alarm`, `iou_median`,
+  `ms_median`, `ms_p95`, `confidence_median`; tanımlar bu spec'in 8. gereksinimindeki ölçümün (p1 `degerlendir.py`)
+  aynısı: görünür kare = görünen pay ≥ 0,5, bulundu = resme kırpılmış gerçek kutuyla IoU ≥ 0,3. Resmî sayılar yine
+  kayıttan (`cevrimdisi.sh`) çıkar; canlı metrik izleme içindir.
+- Confidence eşiğinin sınırları (0,05–0,95, `yolo_cikti.GUVEN_ARALIGI`) kataloğun `algilayici.yaml`'ındaki sınırla aynı
+  (m12'nin katalog testi).
+
 ## Visual Design
 
 **`planning/visuals/01-dort-model-ornek-kutular.png`**

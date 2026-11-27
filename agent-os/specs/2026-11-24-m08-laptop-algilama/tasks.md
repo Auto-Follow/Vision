@@ -194,9 +194,28 @@ Claude karşılaştırma resmini ve tabloyu `implementation/karar-ve-olcum.md`'y
 bölüm bölüm algılama oranı çubukları ve aynı iki karede kutular (görseldeki renklerle). Ahmet'in kendisi denemek isterse
 1. gruptaki adımlar `v02_onnx` yerine `coco_onnx` ve `v03_onnx` ile tekrarlanır.
 
+### Açık bloklar (K12, 28.11)
+
+#### Görev Grubu 5: Model kartı (durum mesajı sürüm 2'nin İnsanı bul slotu)
+**Bağımlılıklar:** Görev Grupları 1–4; m12 Görev Grubu 7 (slotlar). Dal `deney/m12-acik-bloklar` (m12 ile aynı yerel dal).
+
+- [ ] 5.0 Model kartını algılayıcı sürecinden durum mesajına taşı (spec gereksinim 9)
+  - [ ] 5.1 2–8 odaklı test yaz (öneri `tests/test_model_karti.py`; sahte ONNX ile)
+    - `opencv_onnx`: sürecin hazır mesajında sınıflar, insan sınıfı ve giriş; karenin boyundan ölçek ve kenar (2304 × 1296 →
+      384 × 640: 0,2778 ve [0, 12])
+    - Uzun sınıf listesi kırpılır (100 ad, 32 harf); model olmayan algılayıcıda `model: null`
+    - Model takasından sonra kart yeni modelinki
+  - [ ] 5.2 `OnnxAlgilayici.kart()`, `UltralyticsAlgilayici.kart()`; süreç hazır mesajına kartı ekler; ana sürecin
+    `SurecAlgilayici.kart`'ı
+  - [ ] 5.3 Yalnız 5.1'in testleri, grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
+  - [ ] 5.4 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 5 — model card in the status (K12)`
+
+Algılama metrikleri m12'nin 10. grubunda yazılır (aynı pencere, bütün slotlar); bu spec'in tanımlarıyla.
+
 ## Uygulama Sırası
 
 1. Görev Grubu 1
 2. Görev Grubu 2 (H8 beklenirken paket yok yolu)
 3. Görev Grubu 3
 4. Görev Grubu 4
+5. Görev Grubu 5 (açık bloklar; m12 GG7'den sonra)
