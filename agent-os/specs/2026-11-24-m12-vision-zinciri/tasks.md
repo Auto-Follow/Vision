@@ -120,7 +120,7 @@ Görürsün: en altta `... passed` (kırmızı satır yok).
 #### Görev Grubu 2: Kare kaynakları, kusursuz kutu, m10 yön bloğu, basit seçici; gölgede çalışan döngü
 **Bağımlılıklar:** Görev Grubu 1; m10 main'de (H14); m06 `sim-kutu` (A1)
 
-- [ ] 2.0 Zinciri gölge kipinde uçtan uca çalıştır (gönderici hariç; bloklar `planning/visuals/01-uc-katman-bloklar.png`'deki sırayla)
+- [x] 2.0 Zinciri gölge kipinde uçtan uca çalıştır (gönderici hariç; bloklar `planning/visuals/01-uc-katman-bloklar.png`'deki sırayla)
   - [x] 2.1 2–8 odaklı test yaz (öneri `tests/test_zincir_kaynaklar.py`, `tests/test_zincir_bloklar.py`)
     - `video` kaynağı: testte üretilen 10 karelik MJPG `.avi` → RGB kareler, artan `t_cekim`; yanında
       `kamera_kareler.csv` varsa zaman oradan; `her_kare: true` ile 10 karenin 10'u işlenir
@@ -151,6 +151,8 @@ Görürsün: en altta `... passed` (kırmızı satır yok).
 **Kabul Kriterleri:**
 - 2.1'deki testler geçer; simde zincir gölgede çalışır ve `camera_info` ↔ `sitl.yaml` "AYNI" der.
 - İnsan kadrajdan çıkınca "hedef YOK", girince "hedef var".
+- Sonuç (vz, 27.11, `implementation/kisa-sim-denemesi-2711.md`): gölgede 30 kare/s, AYNI (0,000 px). "Hedef YOK" simde
+  denenmedi (insan kadrajdan çıkmadı), birim testinde var; GG6'da `model_testi sinirlar` ile.
 
 **Kendin dene** (sim açık, dron 9 m'de; zincir gönderMEZ)
 
@@ -194,7 +196,7 @@ Görürsün: insan yürüdükçe zincir satırındaki açılar değişir; `sinir
 #### Görev Grubu 3: AF_LOS gönderici, bozucu, gölge/etkin kip, kayıt
 **Bağımlılıklar:** Görev Grubu 2
 
-- [ ] 3.0 Zinciri PX4'e bağla ve kaydettir
+- [x] 3.0 Zinciri PX4'e bağla ve kaydettir
   - [x] 3.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gonderici.py`, `tests/test_zincir_kayit.py`)
     - Gidiş-dönüş (yerel UDP, boş port): ad `AF_LOS`, `data[0..5]` düzeni, sıra 1, 2, 3, `time_usec` = çekim anı
     - Gönderim öncesi denetim: NaN yön, uzunluk 0,9, aynı `t_cekim`, yaş 0,6 s → gönderilmez, sayılır
@@ -232,6 +234,8 @@ Görürsün: insan yürüdükçe zincir satırındaki açılar değişir; `sinir
 **Kabul Kriterleri:**
 - 3.1'deki testler geçer; PX4 `listener debug_array`'de `AF_LOS` görünür, sıra hep +1.
 - Kurt'un modu zincirin AF_LOS'uyla insanı izler.
+- Sonuç (vz, 27.11, `implementation/kisa-sim-denemesi-2711.md`): PX4'te `AF_LOS` görüldü; 854 mesaj, sıra hep +1,
+  30,3 mesaj/s, yaş ortancası 16 ms. Kurt'un modu bu koşuda yoktu: izleme GG6'da.
 
 **Kendin dene** (Kurt'un modu olan deneme klasöründe; asıl klasördeki sim kapalı olmalı; `sim-yon` çalışMAMALI)
 
@@ -323,6 +327,9 @@ Kayıt klasörü (`~/auto_follow_kayitlar/vision/...`) kapanış satırında yaz
 **Kabul Kriterleri:**
 - 4.1'deki testler geçer; çalışan zincirin ayarı terminalden değişir, yanlış değer Türkçe nedenle reddedilir.
 - Kayıt klasörü zincir durmadan değişir (Ö1); simde durumda `golge_fark_deg` var, kusursuz kutu + m10 ile ~0° (Ö2).
+- Sonuç (vz, 27.11, `implementation/kisa-sim-denemesi-2711.md`): simde `gecikme 80` kabul (yaş 80–84 ms), kapı doluyken
+  `kip etkin` ret, sim-yon durunca etkine geçiş ~1,3 s; etkindeyken `kayit` ile klasör değişti, sıra kesilmedi;
+  `golge_fark_deg` m10 ile en çok 0,0000°, `yon_egimsiz.py` ile ortanca 32,9° ve 5,0 s sonra UYARI.
 
 **Kendin dene** (sim açık, kalkış gerekmez)
 
