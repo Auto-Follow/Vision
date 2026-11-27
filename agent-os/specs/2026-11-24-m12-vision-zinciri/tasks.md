@@ -4,7 +4,7 @@
 
 - Spec: `spec.md` · Gereksinimler: `planning/requirements.md` · Görseller: `planning/visuals/` (3 şema).
 - Repo: `Vision`, dal `ozellik/m12-vision-zinciri`. Kod yalnız bu repoya yazılır.
-- Toplam: 6 görev grubu, 48 alt görev (27.11: 4. gruba Ö1 ve Ö2 eklendi). Tahmini süre ~3,5 iş günü (GG1 0,5 · GG2 0,75 · GG3 0,75 · GG4 0,5 ·
+- Toplam: 11 görev grubu (28.11: açık bloklar için 7–11 eklendi, K12), 48 + 32 alt görev (27.11: 4. gruba Ö1 ve Ö2 eklendi). Tahmini süre ~3,5 iş günü (GG1 0,5 · GG2 0,75 · GG3 0,75 · GG4 0,5 ·
   GG5 0,5 · GG6 0,5).
 - Sıra: m12 → m08 → m11 (`planning/karar.md`). m08 ve m11 bu spec'in sözleşmelerini ve alt süreç düzenini kullanır.
 
@@ -435,6 +435,114 @@ Görürsün: `Tamam: pikselden yön ortatepe_m10+sitl.yaml@... (yerleşik)`.
 Görürsün: `Tamam` (bütün denetimlerden geçer), ama zincirin satırında `fark 35,..°` ve ~10 s sonra sarı `UYARI: gölgede
 yön farkı ortancası ...` (Ö2, K1). Sonra yine `.venv/bin/vision_ayar yon yerlesik`.
 
+### Açık bloklar (K12, 28.11; spec §11–§16; yapım sırası 1–2)
+
+Kopyada yeni yerel dal `deney/m12-acik-bloklar` (`75b80b6`'dan: m12 GG1–5 + m08). Numaralar 7'den başlar: 6. grup (simde
+doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapılabilir; GG6 yapılırken açık blokların alanları da
+ölçülür. Terimler `kararlar.md` K13 (slot, pipeline, metrikler, ground truth, shadow / active mode, confidence).
+
+#### Görev Grubu 7: Durum mesajı sürüm 2 (slotlar)
+**Bağımlılıklar:** Görev Grupları 1–5
+
+- [ ] 7.0 Durum mesajına slot başına bilgi ekle (spec §12, şema "Varsayımlar")
+  - [ ] 7.1 2–8 odaklı test yaz (öneri `tests/test_zincir_slotlar.py`)
+    - Sürüm 1'in bütün alanları aynı adla var, `surum` 2; `slots` 6 öğe, sırası spec §11'deki gibi, her öğede şemanın
+      bütün anahtarları
+    - Seçenek, ad, ayarlar ve `input` / `output` özetleri bir karede doğru (kusursuz kutu + en güvenli + m10; dosya bloğu)
+    - Durum: bozucu kapalıyken `off`, gecikmeliyken `running`; 1 s hata kuralında hatalı slot `stopped`; hatalı karede
+      `warning`; gönderici gölgede `mode: shadow`
+    - En kötü durumda (20 kutu, 80 sınıflı model kartı, uzun hata) paket ≤ 8 KB; sınır aşılınca kırpma sırası
+    - Pi profilinde `ground_truth` `{"box": false, "direction": false}`
+  - [ ] 7.2 Slot özetini yaz (öneri `vision/zincir/slotlar.py`): sıra, seçenek tabloları, slot başına `status` / `reason`,
+    hız (son 2 s), `input` / `output`, `settings`; canlı ayarların sınırları tek tabloda (döngünün `ayar` isteği ve
+    katalog testi aynı tabloyu kullanır)
+  - [ ] 7.3 `durum.py`: `SURUM = 2`, `slots`, `ground_truth`, 8 KB kırpma sırası; `metrics` bu grupta yalnız
+    `{"window_s", "frames"}` (10. grup doldurur)
+  - [ ] 7.4 Kusursuz kutu ve gölge karşılaştırması mesajın ilk 5 değerini okusun ("en az 5", spec §16)
+  - [ ] 7.5 Yalnız 7.1'in testleri, sonra grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
+  - [ ] 7.6 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 7 — status version 2 (slots)`
+
+**Kabul Kriterleri:** 7.1'in testleri ve bütün eski testler geçer (yalnız `surum` beklentisi 2 olur); paket ≤ 8 KB.
+
+#### Görev Grubu 8: Blok kataloğu
+**Bağımlılıklar:** Görev Grubu 7
+
+- [ ] 8.0 `config/bloklar/` altında 6 kart ve okuyucusu (spec §13)
+  - [ ] 8.1 2–8 odaklı test yaz (öneri `tests/test_zincir_katalog.py`)
+    - Zincirin her slotunun kartı var, `slot` ve `order` spec §11'deki gibi
+    - Karttaki seçenek adları kodun seçenek tablolarıyla, ayar adları ve sınırları kodun ayar tablosuyla, metrik adları
+      metrik kodunun ürettikleriyle aynı (10. gruptan sonra metrikler de)
+    - Bilinmeyen anahtar ve eksik alan Türkçe hata; Ortatepe'nin seçeneğinin `owner`'ı Ortatepe, `code`'u onun dosyası
+  - [ ] 8.2 Katalog okuyucusu (öneri `vision/zincir/katalog.py`): şema, Türkçe hata, `katalog_oku()`
+  - [ ] 8.3 Altı kart: `kare_kaynagi.yaml`, `algilayici.yaml`, `hedef_secici.yaml`, `pikselden_yon.yaml` (Ortatepe'nin
+    m10'unun kartı dahil), `bozucu.yaml`, `gonderici.yaml`
+  - [ ] 8.4 Yalnız 8.1'in testleri, grup sonu doğrulaması
+  - [ ] 8.5 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 8 — block catalogue`
+
+**Kabul Kriterleri:** 8.1'in testleri geçer; bir ayarın sınırı kodda değişirse test kırmızı olur.
+
+#### Görev Grubu 9: Blok dosyasının başlık satırları
+**Bağımlılıklar:** Görev Grubu 7
+
+- [ ] 9.0 `YAZAN`, `NE_YAPAR`, `AYARLAR` (spec §14)
+  - [ ] 9.1 2–8 odaklı test yaz (öneri `tests/test_zincir_baslik.py`)
+    - Üç satır dosya çalıştırılmadan okunur (okunurken yan etkisi olan dosya çalışmaz); satırsız dosya boş başlık
+    - Bozuk `AYARLAR` (sözlük değil, sayı değil, varsayılan sınırın dışında) Türkçe nedenle ret
+    - `AYARLAR`'lı seçici ve yön dosyası `ayarlar=` ile çağrılır; ayrı süreçteki sınama da; canlı `ayar` isteği
+      (`yuva`, `ad`, `deger`) kabul ve sınır dışı ret; durumda `file` ve `settings`
+    - Algılayıcı dosyası alt süreçte `ayarlar=` alır ve canlı değişim sonraki kareye geçer
+  - [ ] 9.2 Okuyucu (öneri `blok_dosyasi.baslik_oku`), dosya bloklarına `ayarlar=`, `ayar` isteğine `yuva`
+  - [ ] 9.3 `ornek_bloklar/` dosyalarına başlık satırları; `secici_en_buyuk.py`'ye örnek `AYARLAR`
+  - [ ] 9.4 Yalnız 9.1'in testleri, grup sonu doğrulaması
+  - [ ] 9.5 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 9 — block file header lines`
+
+**Kabul Kriterleri:** 9.1'in testleri geçer; başlıksız eski dosyalar bugünkü gibi çalışır.
+
+#### Görev Grubu 10: Canlı metrikler (son 30 s)
+**Bağımlılıklar:** Görev Grupları 7, 8
+
+- [ ] 10.0 Altı slotun metrikleri (spec §15)
+  - [ ] 10.1 2–8 odaklı test yaz (öneri `tests/test_zincir_metrikler.py`)
+    - Bilinen kutular ve ground truth'la recall, false_alarm, iou_median, right_person, target_true elle hesaplanan
+      değerlere eşit (p1'in `degerlendir.py`'si ile aynı tanım)
+    - Yön hatası takım içinde ve tek başına (m10 ile gerçek yön; eğimini unutan blokla ~35°)
+    - Pencere 30 s: eski kareler düşer; gecikme / gürültü ve gönderici sayıları
+    - Ground truth yokken (Pi, konu yok, gerçek yön yok) ilgili sayılar `null`, `ground_truth: false`, ölçüler kalır
+    - Katalogdaki metrik adları üretilenlerle aynı (8.1'in testine bağlanır)
+  - [ ] 10.2 Metrik penceresi (öneri `vision/zincir/metrikler.py`): kare kaydı, en çok 0,5 s'de bir hesap
+  - [ ] 10.3 Döngüye bağla: karenin ground truth'u (kusursuz kutu dinleyicisi), seçili yön bloğunun "tek başına" çağrısı,
+    gönderim kayıtları
+  - [ ] 10.4 Yalnız 10.1'in testleri, grup sonu doğrulaması
+  - [ ] 10.5 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 10 — live metrics`
+
+**Kabul Kriterleri:** 10.1'in testleri geçer; kare başına ek iş ölçülür (sim denemesinde döngü süresi).
+
+#### Görev Grubu 11: "Simin gerçek yönü" seçeneği, sözleşme ve kısa sim denemesi
+**Bağımlılıklar:** Görev Grupları 7–10; m06 sözleşmeyi uygulayana dek sahte yayıncı
+
+- [ ] 11.0 `pikselden_yon: sim_gercek_yon` (spec §16)
+  - [ ] 11.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gercek_yon.py`)
+    - Sahte yayıncı (8 değerli mesaj): seçenek karenin gerçek yönünü verir; yön metriği "tek başına" 0
+    - 5 değerli mesaj: kare `bekle`, slot `no_data` ve Türkçe neden; kusursuz kutu yine çalışır
+    - Pi profilinde seçenek Türkçe hatayla reddedilir
+  - [ ] 11.2 Seçeneği yaz (öneri `bloklar.SimGercekYon`), tarif şemasına ve profilin izinlerine ekle; kart (8. grup)
+  - [ ] 11.3 Sözleşmeyi Follow'a yaz (`Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`; m06 ajanı uygular)
+  - [ ] 11.4 Kısa sim denemesi (yalıtılmış, penceresiz; `GZ_PARTITION=claude_vb`, PX4 instance 9, ortak kilit; m8'in
+    düzeni): `model_testi`, zincir gölgede, durum sürüm 2 kaydı; paket boyu, slot sayısı, metriklerin m8'in çevrimdışı
+    sayılarıyla tutarlılığı, RTF (iç içe A/B, `uptime`). Sonuç `implementation/acik-bloklar-sim-2811.md`
+  - [ ] 11.5 Bütün takım: ruff format (yalnız kendi dosyalar), ruff check, pytest; m10 dosyaları `91cf65a` ile aynı
+  - [ ] 11.6 Commit'ler: `... Görev grubu 11 — ground truth direction option` ve `... short sim trial of the open blocks`
+
+**Kabul Kriterleri:** 11.1'in testleri geçer; simde 6 slotlu sürüm 2 paketleri ≤ 8 KB; algılama metrikleri m8'in sayılarıyla
+tutarlı; sözleşme dosyası Follow'da.
+
+**Kendin dene** (sim gerekmez)
+```
+cd ~/Desktop/Projects/Vision-m12-deneme
+~/Desktop/Projects/Auto-Follow/Vision/.venv/bin/pytest -q
+```
+Görürsün: en altta `... passed` (kırmızı satır yok). Sim denemesinin paketleri ve sayıları: Claude raporda gösterir.
+
 ### Doğrulama
 
 #### Görev Grubu 6: Test gözden geçirme ve simde doğrulama
@@ -508,4 +616,5 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 3. Görev Grubu 3
 4. Görev Grubu 4
 5. Görev Grubu 5
-6. Görev Grubu 6
+6. Görev Grupları 7, 8, 9, 10, 11 (açık bloklar; 28.11, K12)
+7. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)

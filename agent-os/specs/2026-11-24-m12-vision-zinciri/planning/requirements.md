@@ -177,3 +177,48 @@ spec "Varsayımlar"). Zincir aynı kuralı korur; kutu en az 1 px en ve boyda ol
   aynı anda tek gönderici.
 - p1'in ön ölçümü (24.11, `olcumler.md` henüz yok): modelli zincir simi 0,88–0,90'a yavaşlatıyor, zincirsiz 0,986;
   kusursuz kutuda model olmadığı için etkisi küçük beklenir, ölçülür.
+
+## Ek: Açık bloklar (K12, 28.11.2026)
+
+### Ahmet'in istekleri (aynen ya da özetle; kaynakları)
+
+- 27.11 eleştirisi (tasarım belgesi §1): "sim-yon tek başına; nasıl çalıştığını, mimarisini, değiştirmek istediğim
+  şeyin ne olduğunu, nerede olduğunu göremem; içini göremediğim, geliştiremediğim kapalı bir kutu." "Bu dediğim
+  projedeki diğer şeyler için de geçerli."
+- Hüseyin, 23.11: "mimarideki, döngüdeki her kısmı bir blok olarak düşün, istersen arayüzde bile."
+- 28.11 ~02:05 (`kararlar.md` K12): `~/Desktop/Follow/m06_Acik_Bloklar_Tasarimi.pdf` ONAYLANDI; A1–A6 "önerilenlerle
+  onay". Yapım önce deney dallarında, asıl dallara yalnız onaydan sonra (bugünkü düzen).
+- 28.11 ~02:05 (`kararlar.md` K13, terimler tablosu `terimler_2811.md`): alanda yerleşmiş İngilizce terim Türkçesinden
+  açıksa İngilizce: ground truth (doğru cevap), shadow / active mode (gölge / etkin kip), confidence (güven), pipeline
+  (akış şeridi), metrikler (karne), preset (hazır ayar), slot (yuva), RTF, IoU, FPS; "Bozucu" → "Gecikme / gürültü".
+  Var olan kod, dosya ve komut adları değişmez; durum mesajı sürüm 2'nin yeni alanları İngilizce.
+
+### Tasarımın bu spec'e düşen kısmı (yapım sırası 1–2, tasarım §7.1–7.2)
+
+- **Sabit sıralı pipeline:** 8 slot (Kamera → İnsanı bul → Hedefi seç → Pikselden yön → Gecikme / gürültü → PX4'e gönder
+  → Takip modu → Dron); ilk 6'sı Vision zincirinin içi (bu spec). Serbest düğüm editörü yok (tasarım §4.1).
+- **Durum mesajı sürüm 2** (UDP 5610): sürüm 1'in alanları aynen; üstüne slot başına seçenek, durum, hız, giren ve çıkan
+  özeti, ayarlar, metrikler. Zincir resim yollamaz: arayüz kendi karesine çizer, eşleme `t_kare` + `kare_no` ile
+  (tasarım §5.1, §5.2). Paket ≤ 8 KB.
+- **Blok kataloğu:** slot başına küçük bir YAML (`config/bloklar/`): ad, ne yapar, giren / çıkan türü, seçenekler, ayarların
+  sınırları, metriklerin formülü, kodun yeri, sahibi. Ortatepe'nin bloğunun kartı bizim dosyamızda; onun dosyasına satır
+  eklenmez (tasarım §5.3, H26). Bir test kartların kodla aynı kaldığını denetler.
+- **Blok dosyasının başlık satırları:** `YAZAN`, `NE_YAPAR`, `AYARLAR` (isteğe bağlı), dosya çalıştırılmadan okunur;
+  `AYARLAR` işleve `ayarlar=` olarak verilir (tasarım §4.8).
+- **Canlı metrikler (son 30 s):** Kamera, İnsanı bul, Hedefi seç, Pikselden yön, Gecikme / gürültü, PX4'e gönder
+  (tasarım §2.1 tablosu); ground truth simde `sim_kutu_paylas`'ın konusundan; ground truth yokken (gerçek uçuş)
+  "ground truth yok", yalnız ölçüler.
+- **"Simin gerçek yönü" seçeneği** (Pikselden yön slotu): m06'nın yayınlayacağı gerçek yönü okur; m06 henüz yayınlamıyor:
+  sözleşme bu spec'te ("Varsayımlar") ve Follow'da `sozlesme_gercek_yon.md`; değer gelmiyorsa seçenek "veri yok" der.
+- **Preset = tarif:** tasarımın "hazır ayar"ı (preset) m12'nin `config/tarifler/` tarifidir; ground truth preset'i ve
+  öbür preset'ler yapım sırasının 3. adımı (bu ekin dışında).
+
+### Claude'un kararları (Ahmet'in "kendin karar ver"i; gerekçeleri `spec.md` §11–§16'da)
+
+- Slot kimlikleri tarifin bölüm adları: `kare_kaynagi`, `algilayici`, `hedef_secici`, `pikselden_yon`, `bozucu`,
+  `gonderici` (tasarımın öneri adları `kamera`, `insani_bul` ... yerine): tarifte, durumda, katalogda ve `blok` isteğinde
+  tek ad; arayüzün gösterdiği Türkçe ad kataloğun `name`'i.
+- Durum mesajı ve katalogun yeni anahtarları İngilizce (K13); Türkçe olan yalnız insanın okuduğu metinler.
+- Gerçek yönün sözleşmesi: `sim_kutu_paylas`'ın `Float_V`'sine 3 değer eklenir (ayrı konu yok); gerekçe `spec.md` §16.
+- Yeni görev grupları 7'den başlar: 6. grup (m12'nin simde doğrulaması) başka belgelerde "GG6" diye anılıyor, adı
+  değişmesin; uygulama sırasında 7–11 GG6'dan önce yapılabilir.

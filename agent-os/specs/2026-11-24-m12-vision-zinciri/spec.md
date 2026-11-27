@@ -186,6 +186,105 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 - Simde doğrulama (gölge ve etkin) "Ölçütler" tablosundaki değerleri ölçer; sonuçlar, kullanılan commit'ler (Vision,
   Autopilot) ve sürümler `implementation/sim-dogrulama.md`'ye yazılır. Göz kararı test sayılmaz.
 
+## Açık bloklar (K12, 28.11.2026; tasarım `m06_Acik_Bloklar_Tasarimi.pdf`, yapım sırası 1–2)
+
+Ahmet'in 28.11'de onayladığı "açık bloklar" tasarımının Vision zincirine düşen kısmı. Terimler `kararlar.md` K13'teki
+gibi: **slot** (pipeline'daki sabit yer; tasarımda "yuva"), **pipeline** (8 slotun sırası; "akış şeridi"), **metrikler**
+("karne"), **ground truth** (simin bildiği gerçek kutu ve yön; "doğru cevap"), **shadow / active mode** (gölge / etkin
+kip), **preset** ("hazır ayar"), **confidence** ("güven"). Kod, dosya, komut adları ve sürüm 1'in alanları değişmez
+(`golge`, `etkin`, `bozucu.py`, `guven` ...). Yeni JSON / YAML anahtarları İngilizce; insanın okuduğu metinler Türkçe.
+
+**11. Pipeline'ın zincirdeki 6 slotu** (sıra sabit; serbest kablolama yok, tasarım §4.1)
+
+| sıra | slot (kimlik) | Türkçe ad | seçenekler (bugün) | canlı değişen ayarlar |
+|---|---|---|---|---|
+| 1 | `kare_kaynagi` | Kamera | `gz`, `video`, `picamera2` | — |
+| 2 | `algilayici` | İnsanı bul | `kusursuz_kutu` (simin gerçek kutusu), `opencv_onnx`, `ultralytics_pt`, `dosya` | `gorunen_esigi`, `guven` |
+| 3 | `hedef_secici` | Hedefi seç | `en_guvenli`, `dosya` | dosyanın `AYARLAR`'ı |
+| 4 | `pikselden_yon` | Pikselden yön | `ortatepe_m10`, `sim_gercek_yon` (yeni, gereksinim 16), `dosya` | dosyanın `AYARLAR`'ı |
+| 5 | `bozucu` | Gecikme / gürültü | `gecikme_her` (tek seçenek; `gecikme_ms` 0 ve `her` 1 iken kapalı: girdi olduğu gibi geçer) | `gecikme_ms`, `her` |
+| 6 | `gonderici` | PX4'e gönder | `af_los` (UDP 14540 simde, seri hat Pi'de) | kip (shadow / active) |
+
+- Slot kimliği tarifin bölüm adıdır (`config/tarifler/*.yaml`), `blok` isteğinin `blok` alanı da aynı adları kullanır;
+  tasarımın öneri adları (`kamera`, `insani_bul` ...) yerine bu seçildi: tarifte, durumda, katalogda ve isteklerde tek ad,
+  eşleme tablosu yok. Türkçe ad yalnız katalogda (`name`).
+- 7 Takip modu ve 8 Dron slotları PX4 tarafıdır (Kurt'un modu, PX4): kartları Autopilot'un kataloğunda (m06,
+  `tez/sim/bloklar/`, öneri), canlı değerleri PX4 köprüsünden (tasarım §5.6). Bu spec onları yalnız sıra numarasıyla anar.
+
+**12. Durum mesajı sürüm 2** (UDP 5610; şema "Varsayımlar"da, **H23**)
+- Sürüm 1'in bütün alanları aynı ad, aynı anlam ve aynı değerlerle kalır (`surum` 2 olur). Üstüne `slots` (6 slot, sırayla)
+  ve `ground_truth` (zincirin şu an aldığı ground truth). Zincir resim yollamaz: arayüz kendi aldığı kareye çizer; eşleme
+  sürüm 1'in `t_kare` (karenin sim zamanı) ve `kare_no` alanlarıyla (tasarım §5.2).
+- Her işlenen karede ve kare yokken saniyede bir (sürüm 1'deki gibi). Bir paket ≤ 8 KB: en kötü durum (20 kutu, 80 sınıflı
+  model, uzun hata metni, 6 slotun hepsi dolu) testle; aşarsa sırayla kutular 5'e, hata 200 harfe, modelin sınıf listesi
+  boşa, slotların `input` / `output`'u boşa iner.
+- Slotun durumu (`status`): `running` (çalışıyor), `warning` (çalışıyor ama dikkat: son karede hata, kare 1 s'dir gelmiyor,
+  kamera değerleri FARKLI), `no_data` (seçenek beklediği veriyi alamıyor: ör. simin gerçek yönü yayınlanmıyor),
+  `stopped` (1 s hata kuralıyla gönderim durdu, gereksinim 9), `off` (kapalı: girdi olduğu gibi geçer); `reason` Türkçe.
+- Hız (`hz`): slotun son 2 s'deki çıktı sayısı / s (duvar saati). Süre (`ms`): slotun son karedeki süresi.
+
+**13. Blok kataloğu** (`config/bloklar/<slot>.yaml`, 6 dosya; şema "Varsayımlar"da)
+- Kartın sabit metinleri koddan ayrı: Türkçe ad, ne yapar (iki cümle, sade Türkçe), giren ve çıkan türü, seçenekler
+  (görünen adı, sahibi, yol haritası maddesi, kod yeri, yalnız simde mi), ayarlar ve sınırları (varsayılan, en az, en çok,
+  adım, değişince ne olur), metriklerin adı ve hesabı, değişince takasın türü (canlı / yeniden başlar).
+- Ortatepe'nin bloğu (`ortatepe_m10`) kartı `pikselden_yon.yaml`'da; onun dosyalarına satır eklenmez. Kart metni ona
+  okutulur (H26). Kurt'un modu PX4 tarafında (m06'nın kataloğu).
+- Kataloğu okuyan modül (öneri `vision/zincir/katalog.py`) bilinmeyen anahtarı reddeder (tarif üslubu). Bir test: zincirin
+  her slotunun kartı var; karttaki seçenek, ayar ve metrik adları kodla aynı; ayarların sınırları kodun sınırlarıyla aynı
+  (kart koddan geri kalmasın, tasarım §5.3).
+- Arayüz (m20) katalog dosyalarını kendisi okur; durum mesajı katalogdaki metinleri taşımaz (boyut).
+
+**14. Blok dosyasının başlık satırları** (tasarım §4.8)
+- Kendi `.py` blok dosyasında isteğe bağlı üç modül düzeyi satır: `YAZAN = "..."` (kim yazdı), `NE_YAPAR = "..."`
+  (bir iki cümle), `AYARLAR = {"<ad>": {"varsayilan": x, "en_az": a, "en_cok": b, "adim": s}, ...}` (yalnız sayılar).
+  Dosya **çalıştırılmadan** okunur (`ast`: yalnız düz değerler, `ast.literal_eval`); bozuk satır Türkçe nedenle
+  reddedilir, dosya takılmaz. Satırı olmayan dosya bugünkü gibi çalışır.
+- `AYARLAR` varsa işlev `ayarlar=` adlı bir sözlükle çağrılır (o anki değerler); ayrı süreçteki sınama da öyle çağırır.
+  Canlı değişim: `{"komut": "ayar", "yuva": "<slot>", "ad": "<ad>", "deger": x}` (sınırların dışı Türkçe ret); aynı
+  slotta takılı dosya bloğu değişince ayarlar o dosyanın varsayılanlarına döner.
+- Durumda dosya bloğunun slotu `file` (`path`, `author`, `what`) ve `settings` (o anki `AYARLAR` değerleri) taşır.
+- `ornek_bloklar/` dosyalarına başlık satırları eklenir; birine örnek `AYARLAR`. Ortatepe'nin m10 dosyaları blok dosyası
+  değildir, dokunulmaz.
+
+**15. Canlı metrikler** (son 30 s, kaynağın saatiyle; tasarım §2.1)
+- Zincir her karenin sonucunu ve ground truth'unu bir pencerede tutar, metrikleri en çok 0,5 s'de bir yeniden hesaplar
+  (her paket son hesabı taşır). Formüller m8'in / p1'in çevrimdışı ölçütüyle aynı (`p1_prototip/olcum/degerlendir.py`,
+  `m08 implementation/karar-ve-olcum.md`), ki canlı ve kayıttan sayılar karşılaştırılabilsin:
+  - **görünür kare:** ground truth'un görünen payı ≥ 0,5; **gerçek kutu:** `sim_kutu_paylas`'ın kutusu resme kırpılmış.
+  - Kamera: `fps` (işlenen kare / s), `dropped` (atlanan kare), `latency_ms` (kare zincire geldiğinde sim saati − karenin
+    damgası, ortanca), `camera_same` (`camera_info` ↔ kamera profili, gereksinim 4). Ground truth: `camera_info` ve saat.
+  - İnsanı bul: `recall` (bulma oranı: görünür karelerde gerçek kutuyla IoU ≥ 0,3 kutusu olanların payı), `false_alarm`
+    (gerçek kutuyla IoU < 0,1 olan — insan görünmezken her — kutusu olan karelerin payı), `iou_median` (bulunan karelerde en
+    iyi IoU'nun ortancası), `ms_median`, `ms_p95`, `confidence_median` (seçilen kutunun confidence'ı).
+  - Hedefi seç: `right_person` (seçilen kutu gerçek kutuyla IoU ≥ 0,3), `target_true` ("hedef var" denen karelerde insan
+    gerçekten görünür).
+  - Pikselden yön: `err_median_deg`, `err_p95_deg`, `err_max_deg` (takım içinde: hedef var denen karelerde zincirin yönü ile
+    gerçek yön arasındaki açı) ve `alone_median_deg`, `alone_p95_deg` (tek başına: aynı slotun bloğu gerçek kutunun
+    ortasıyla çağrılır, çıktısı gerçek yönle karşılaştırılır). Gerçek yön gereksinim 16'nın sözleşmesiyle gelir; gelmiyorsa
+    bu satırlar `null`, slot `ground_truth: false` ve `reason` "simin gerçek yönü gelmiyor". (Sürüm 1'in `golge_fark_deg`'i
+    — m10'un gerçek kutudan bulduğu yöne göre fark — olduğu gibi kalır.)
+  - Gecikme / gürültü: `delay_ms`, `her` (istenen), `age_median_ms`, `age_p95_ms` (ölçülen
+    gecikme: AF_LOS `data[3]`, Kurt'un kodunda `INPUT_AGE`), `skipped_share`
+    (her N'in attığı pay). Ground truth yok ("—").
+  - PX4'e gönder: `msg_hz`, `sent` (gerçekten gönderilen), `shadow` (gölgede sayılan), `refused` (denetimde kalan),
+    `old` (eski), `age_median_ms`, `age_p95_ms`. PX4'ün kabul / ret sayaçları zincirde yok (PX4 köprüsü, m06): ground
+    truth yok.
+- Her slotun metriklerinde `window_s` (30) ve `frames` (pencerede o metriğe giren kare). Ground truth yokken (Pi, ya da
+  `sim_kutu_paylas` kapalı) slotun `ground_truth`'u `false`, ground truth isteyen sayılar `null`; ölçüler (süre, hız,
+  confidence, gecikme) kalır.
+- Canlı metrik bir izleme aracıdır; resmî sayılar uçuştan sonra `ozet`'ten (k2) ve m8'in çevrimdışı karşılaştırmasından
+  çıkar (tasarım §2.1). Aynı formül iki yerde: sim denemesinde ikisi yan yana konur.
+
+**16. "Simin gerçek yönü" seçeneği** (`pikselden_yon: sim_gercek_yon`, yalnız sim; sözleşme "Varsayımlar"da)
+- Kutuyu kullanmaz: seçilen kutunun karesinin gerçek yönünü (m06'nın yayınladığı `los_x, los_y, los_z`) verir. Ground
+  truth preset'inin (tasarım §1.1 c) ve "tek başına" sınavının yön kaynağı; `sim_yon_paylas`'ın yönüyle aynı hesap.
+- Kare, karenin damgasıyla eşlenir (kusursuz kutuyla aynı dinleyici, aynı 50 ms bekleme). Mesajda gerçek yön yoksa (m06
+  bugünkü gibi 5 değer yayınlıyorsa) ya da o karenin mesajı gelmediyse kare bir şey söylemez (`karar: bekle`), slotun
+  `status`'u `no_data`, `reason` "simin gerçek yönü gelmiyor (sim_kutu_paylas 8 değer yayınlamalı)".
+- Profilin izinli yön seçeneklerinde yalnız `sim`'de (konu yoksa Türkçe hata, gereksinim 5'in kuralı).
+- Kusursuz kutu ve gölge karşılaştırması mesajın **ilk 5 değerini** okur; 8 değerli mesajda da aynı çalışır (bugün
+  "tam 5 değer" isteniyordu: bu spec'le "en az 5").
+
 ## Visual Design
 
 **`planning/visuals/01-uc-katman-bloklar.png`**
@@ -238,6 +337,10 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 - `.pt` → `.onnx` çevirme (Ultralytics'in kendi `export` komutu, m08 notu).
 - Pi'de gerçek koşu ve Pi kamerasının renk sırası doğrulaması (m23).
 - Yer istasyonuna görüntü ya da durum aktarımı ağ üzerinden (m24).
+- Açık bloklarda (K12) bu spec'in dışında: arayüzün pipeline'ı, blok ayrıntısı ve kamera çizimi (m20); preset'ler ve
+  ground truth preset'inin `sim_yon_paylas` ile sınaması (yapım sırası 3); PX4 köprüsü, Takip modu ve Dron kartları,
+  Autopilot'un kataloğu ve gerçek yönün yayını (m06); kayıttan oynatma ve Karşılaştır (yapım sırası 5); ayar kanalının
+  `oynat`, `dur`, `git`, `golge2` istekleri (tasarım §5.1; sonraki adımlar).
 
 ## Varsayımlar
 
@@ -269,6 +372,78 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
 - **Kamera profili.** Simde m10'un `config/kamera/sitl.yaml`'ı (iç değerler Gazebo'yla aynı; montaj ötelemesi eski
   simden, yöne etkisi yok, Ortatepe düzeltecek); Pi'de `pi.yaml` (yer tutucu, m09 kalibrasyonu).
 - **Durum ve ayar JSON'u** (H15): alan adları gereksinim 8'deki gibi; m20 yazılınca orada kesinleşir.
+- **Durum mesajı sürüm 2** (K12, gereksinim 12; **H23**: şema m20 spec'inin eki mi, çatıda m03 mü, karar bekliyor; o
+  gün oraya taşınır, alan adları aynı kalır). Sürüm 1'in alanları gereksinim 8'deki gibi, `surum: 2`. Yeni alanlar:
+  - `ground_truth`: `{"box": bool, "direction": bool}`: zincirin son 2 s'de `sim_kutu_paylas`'tan gerçek kutu / gerçek yön
+    aldığı (Pi'de ikisi de `false`).
+  - `slots`: 6 öğe, pipeline sırasıyla (gereksinim 11). Her öğe hep aynı anahtarlarla:
+    `slot` (kimlik), `option` (seçili seçenek), `name` (bloğun kayıttaki adı `dosya@sha12` ya da `null`), `status`
+    (`running` | `warning` | `no_data` | `stopped` | `off`), `reason` (Türkçe ya da `null`), `hz` [1/s] ya da `null`,
+    `ms` [ms] ya da `null`, `input` ve `output` (küçük özet ya da `null`), `settings` (canlı ayarların o anki değeri;
+    ayarsız slotta `{}`), `metrics` (gereksinim 15; en az `window_s`, `frames`), `ground_truth` (bool: bu slotun metrikleri
+    ground truth'a göre mi). Ek anahtarlar: `algilayici`'da `model` (model kartı ya da `null`, m08), dosya bloğu takılı
+    slotta `file` (`path`, `author`, `what`), `gonderici`'de `mode` (`shadow` | `active`).
+  - `input` / `output` özetleri: kare kaynağı `output {frame, t, size [G, Y], dropped}`; algılayıcı `input {frame}`,
+    `output {boxes}` (kutuların kendisi sürüm 1'in `kutular`'ında); hedef seçici `input {boxes}`, `output {selected}`
+    (sürüm 1'in `kutular` dizisinde sıra ya da `null`); pikselden yön `input {uv [u, v]}`, `output {dir [x, y, z],
+    right_deg, down_deg}` (bu karenin; yoksa `null`); gecikme / gürültü `input {t}`, `output {queued}`; gönderici
+    `input {target}`, `output {seq, age_ms, target}` (son gönderilen ya da gölgede sayılan mesaj).
+  - Model kartı (`model`, m08): `classes` (en çok 100 ad, her biri en çok 32 harf), `classes_n`, `class` (insan sayılan
+    sınıfın sırası), `input` [Y, G] (ağın girişi), `scale` (karenin ağa küçültme oranı), `offset` [sol, üst] (ağ girişindeki
+    gri kenar, px). `ultralytics_pt`'de giriş ve ölçeği Ultralytics seçer: `input`, `scale`, `offset` `null`, `imgsz` var.
+    Arayüzün "modelin gördüğü kare"si bunlarla çizilir (tasarım §5.2).
+  - Örnek paket (kısaltılmış; sayılar m8'in 27.11 ölçümüne yakın örnek):
+    ```json
+    {"surum": 2, "t_kare": 261.433, "kare_no": 4812, "profil": "sim", "tarif": "coco_onnx", "kip": "golge",
+     "kutular": [[1104.0, 498.0, 1168.0, 676.0, 0.91]], "secilen": 0, "yon": [0.837, -0.008, 0.546],
+     "hedef_var": true, "karar": "gonder", "seq": 3115, "yas_ms": 104.2, "golge_fark_deg": 0.21, "...": "sürüm 1",
+     "ground_truth": {"box": true, "direction": true},
+     "slots": [
+      {"slot": "kare_kaynagi", "option": "gz", "name": null, "status": "running", "reason": null, "hz": 13.5,
+       "ms": null, "input": null, "output": {"frame": 4812, "t": 261.433, "size": [2304, 1296], "dropped": 1},
+       "settings": {}, "ground_truth": true,
+       "metrics": {"window_s": 30, "frames": 405, "fps": 13.5, "dropped": 489, "latency_ms": 38.0,
+                   "camera_same": true}},
+      {"slot": "algilayici", "option": "opencv_onnx", "name": "yolov8s_384x640.onnx@3f2a9c1b04de",
+       "status": "running", "reason": null, "hz": 13.5, "ms": 69.1, "input": {"frame": 4812},
+       "output": {"boxes": 1}, "settings": {"guven": 0.25}, "ground_truth": true,
+       "model": {"classes": ["person", "bicycle", "..."], "classes_n": 80, "class": 0, "input": [384, 640],
+                 "scale": 0.2778, "offset": [0, 12]},
+       "metrics": {"window_s": 30, "frames": 405, "visible_frames": 380, "recall": 0.986, "false_alarm": 0.004,
+                   "iou_median": 0.8, "ms_median": 69.0, "ms_p95": 80.2, "confidence_median": 0.91}},
+      {"slot": "hedef_secici", "option": "en_guvenli", "name": "en_guvenli", "status": "running", "...": "..."},
+      {"slot": "pikselden_yon", "option": "ortatepe_m10", "name": "ortatepe_m10+sitl.yaml@1c0d9a0e2b11",
+       "status": "running", "reason": null, "hz": 13.5, "ms": 0.1, "input": {"uv": [1136.0, 587.0]},
+       "output": {"dir": [0.837, -0.008, 0.546], "right_deg": -0.5, "down_deg": 33.0}, "settings": {},
+       "ground_truth": true,
+       "metrics": {"window_s": 30, "frames": 380, "err_median_deg": 0.21, "err_p95_deg": 0.7,
+                   "err_max_deg": 1.4, "alone_median_deg": 0.002, "alone_p95_deg": 0.004, "ms_median": 0.1}},
+      {"slot": "bozucu", "option": "gecikme_her", "name": null, "status": "off",
+       "reason": "kapalı: yön olduğu gibi geçer", "settings": {"gecikme_ms": 0, "her": 1}, "...": "..."},
+      {"slot": "gonderici", "option": "af_los", "name": null, "mode": "shadow", "status": "running",
+       "output": {"seq": 3115, "age_ms": 104.2, "target": 1}, "settings": {"en_eski_s": 0.5},
+       "ground_truth": false, "reason": null, "...": "..."}
+     ]}
+    ```
+  - Boyut: tek paket ≤ 8 KB (6 slot + 20 kutu + 80 sınıflı model en kötü durumda; test). Saniyede ~30 paket, yalnız
+    127.0.0.1.
+- **Blok kataloğu** (gereksinim 13; H23 ile aynı yere taşınır). `config/bloklar/<slot>.yaml`, anahtarlar İngilizce:
+  `slot`, `order` (1–6), `name` (Türkçe ad), `code_name` (Türkçe kod sözcüğü, ör. "algılayıcı"), `what` (ne yapar),
+  `input` / `output` (`{kind, text}`), `swap` (seçenek değişince: `live` | `restart`), `options` (liste: `option`,
+  `name`, `owner`, `item` (yol haritası maddesi), `code` (depo + dosya + işlev), isteğe bağlı `only: sim`, `settings`
+  (bu seçeneğin ayar adları), `function` (dosya seçeneğinde işlevin imzası)), `settings` (ad → `name`, `default`, `min`,
+  `max`, `step`, `unit`, `swap` (`live` | `recipe`), `what`), `metrics` (ad → `name`, `how`, `unit`, `ground_truth`
+  (bool)). Bilinmeyen anahtar Türkçe hata.
+- **Simin gerçek yönü (m06 ↔ m12 sözleşmesi, gereksinim 16; m06 uygular).** Konu ve mesaj bugünkü kusursuz kutu konusu:
+  `/model/insan/kutu`, `gz.msgs.Float_V`, `header.stamp` = karenin damgası (değişmez). `data`:
+  `[u_min, v_min, u_max, v_max, gorunen, los_x, los_y, los_z]` (insan kameranın önündeyken) ya da `[]` (insanın bir
+  kısmı kameranın arkasında: kutu da yön de yok, bugünkü gibi). `los` = `sim_ortak.seen_by_camera(...)["los"]`:
+  kameradan insanın ortasına (ayakları + boyunun yarısı; 1,72 m'lik insanda yerden 0,86 m = `AF_TGT_HGT`) birim vektör,
+  PX4 gövde ekseninde (ileri, sağ, aşağı), kutuyla aynı karenin aynı konumlarından (`places_of_frame`); `sim_yon_paylas`'ın
+  AF_LOS'a koyduğu ve `gercek_degerler.csv`'nin `los_x/y/z` sütunlarındaki değerin aynısı. `float32` (yön hatası
+  < 1e-5°). İlk 5 değer bugünküyle aynı: onları okuyanlar "en az 5 değer" kuralıyla bozulmaz (Vision zinciri bu spec'le
+  öyle okur; tam 5 değer isteyen başka okuyucular m06'da güncellenir). Ayrıntı ve gerekçe:
+  `~/Desktop/Follow/3_m06_Simulasyon/Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`.
 - **Kayıt sütunları**: p1 ve k1'den; 4. adım (m17) deneme klasörünü kurarken kesinleşir.
 
 Standartlarla çözülmemiş gerilimler (m05 karar verir):
@@ -285,6 +460,8 @@ Standartlarla çözülmemiş gerilimler (m05 karar verir):
 | m10 işlevleri main'de | Vision, Ortatepe'nin PR'ı | PR yok; **H14** |
 | Kusursuz kutu yayıncısı (`sim-kutu`) | Autopilot `tez/sim/`, m06 (Ahmet) | **A1** EVET (K9); kt'nin yerel dalında var (`deney/m06-sim-kutu`, `a2c5a481f9`), asıl dala alınmadı |
 | Kurt'un AUTO FOLLOW'u simde | yerel `deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme` | var (Adım 42); m06'nın `sim-kutu` commit'i bu dala da alınmalı (yerel, push yok) |
+| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; m06 henüz yayınlamıyor (seçenek "veri yok" der) |
+| PX4'ün kabul / ret sayaçları (PX4'e gönder metrikleri) | PX4 köprüsü, m06 (tasarım §5.6) | yok; metrikte "ground truth yok" |
 | Vision `.venv` | `~/Desktop/Projects/Auto-Follow/Vision/.venv` (`--system-site-packages`) | var (NumPy 2.4.6, OpenCV 5.0.0.93, PyYAML 6.0.3) |
 
 ## Ölçütler
@@ -308,7 +485,8 @@ hangi betiğin hangi sürümüyle ölçüldüğü sonuç belgesine yazılır.
 
 Ayrıntı ve öneriler `planning/karar.md` §6'da: H3 (Vision'a yazma), H11 (sözleşmeler ortak spec mi), H12 (AF_LOS kalıcı mı),
 H14 (m10'un PR'ı), H15 (durum ve ayar kanalı nerede kesinleşir), H16 (m10'un SITL doğrulaması bu ölçümle), A1
-(`sim-kutu`).
+(`sim-kutu`). Açık bloklar (K12): H23 (durum sürüm 2 ve kataloğun şeması nerede: m20 eki mi, m03 mü), H26
+(Ortatepe'nin kartının metni ona okutulsun mu), H28 (kayıttan oynatmada kare zamanı ±10 ms).
 
 ## Kendin dene kuralları
 
