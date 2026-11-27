@@ -167,21 +167,21 @@ Görürsün: `HATA: model dosyası .onnx ya da .pt olmalı`; zincir v0.3 ile sü
 #### Görev Grubu 4: Test gözden geçirme, simde ölçüm ve karar belgesi
 **Bağımlılıklar:** Görev Grupları 1–3
 
-- [ ] 4.0 m08'in doğrulamasını yap ve kararı belgele
-  - [ ] 4.1 1–3. grupların testlerini gözden geçir (~15–20 test); kritik boşluklar için en çok 10 ek test
-  - [ ] 4.2 Gölge ölçümü (Claude, yalıtılmış penceresiz deneme simi, `model_testi`): `v01_onnx`, `v02_onnx`, `v03_onnx`,
+- [x] 4.0 m08'in doğrulamasını yap ve kararı belgele
+  - [x] 4.1 1–3. grupların testlerini gözden geçir (~15–20 test); kritik boşluklar için en çok 10 ek test
+  - [x] 4.2 (v0.3 simde canlı koşulmadı: yalnız kayıttan ve takas koşusunda; `implementation/karar-ve-olcum.md` §12) Gölge ölçümü (Claude, yalıtılmış penceresiz deneme simi, `model_testi`): `v01_onnx`, `v02_onnx`, `v03_onnx`,
     `coco_onnx`, `v02_pt`; algılama oranı, yanlış alarm, IoU, yön hatası, model süresi, kare hızı, yaş, RTF, işlemci;
     kırılım (bölüm, uzaklık, görünürlük, bakış); örnek kare resmi `planning/visuals/01-dort-model-ornek-kutular.png`'nin
     renkleriyle yeniden çizilir
-  - [ ] 4.3 İki yolun eşitliği: aynı kayıtlı videonun her karesinde (`her_kare: true`) v0.2 `.onnx` ↔ `.pt`; p1'deki
+  - [x] 4.3 İki yolun eşitliği: aynı kayıtlı videonun her karesinde (`her_kare: true`) v0.2 `.onnx` ↔ `.pt`; p1'deki
     %60,7 / %68,6 farkının nedeni yazılır
-  - [ ] 4.4 Eşik ve takas: v0.3 için 0,25 ve 0,5; koşu sırasında canlı model takası (süre, kaybedilen kare); RTF için
+  - [x] 4.4 Eşik ve takas: v0.3 için 0,25 ve 0,5; koşu sırasında canlı model takası (süre, kaybedilen kare); RTF için
     iş parçacığı 2 ve 4
-  - [ ] 4.5 `implementation/karar-ve-olcum.md`: laptop yönteminin kararı ve gerekçesi, ölçüm tabloları ("Ölçütler"
+  - [x] 4.5 `implementation/karar-ve-olcum.md`: laptop yönteminin kararı ve gerekçesi, ölçüm tabloları ("Ölçütler"
     satırları), Pi + Hailo karşılaştırmasının nerede ve nasıl yapılacağı (m07 / m23; aynı tarif ve aynı kayıtlı videoyla),
     sınırlar (sim → uçuş), `tech-stack.md` için Hüseyin'e öneri metni, Ortatepe'ye notlar
-  - [ ] 4.6 Bütün takım: ruff format, ruff check, pytest; `git status` temiz
-  - [ ] 4.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 4 — ölçüm ve karar belgesi`
+  - [x] 4.6 Bütün takım: ruff format, ruff check, pytest; `git status` temiz
+  - [x] 4.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 4 — ölçüm ve karar belgesi`
 
 **Kabul Kriterleri:**
 - Bu spec'in testleri geçer; en çok 10 ek test.
