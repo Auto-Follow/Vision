@@ -83,8 +83,8 @@ def istek_kur(argumanlar: list[str]) -> dict[str, Any]:
 
 def ayarlar_metni(ayarlar: dict[str, Any]) -> str:
     """The settings of the answer to "durum", in Turkish."""
-    kip = {"golge": "gölge", "etkin": "etkin"}.get(ayarlar.get("kip"), ayarlar.get("kip"))
-    parcalar = [f"kip {kip}"]
+    kip = {"golge": "shadow", "etkin": "active"}.get(ayarlar.get("kip"), ayarlar.get("kip"))
+    parcalar = [f"{kip} mode"]
     if ayarlar.get("gecis"):
         parcalar.append(f"geçiş: {ayarlar['gecis']}")
     parcalar.append(f"gecikme {ayarlar.get('gecikme_ms', 0):g} ms")
@@ -92,7 +92,7 @@ def ayarlar_metni(ayarlar: dict[str, Any]) -> str:
     if ayarlar.get("gorunen_esigi") is not None:
         parcalar.append(f"görünen {sayi(ayarlar['gorunen_esigi'])}")
     if ayarlar.get("guven") is not None:
-        parcalar.append(f"güven {sayi(ayarlar['guven'], 2)}")
+        parcalar.append(f"confidence {sayi(ayarlar['guven'], 2)}")
     satirlar = ["Ayarlar: " + ", ".join(parcalar)]
     for ad, blok in ayarlar.get("bloklar", {}).items():
         satirlar.append(f"  {ad}: {blok}")

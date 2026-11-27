@@ -206,7 +206,7 @@ def calistir(ayar: dict[str, Any]) -> int:
         print(f"Kayıt: {zincir.kayit.klasor}", flush=True)
         zincir.olay("zincir başladı", f"tarif {ayar['ad']}, profil {ayar['profil']}")
         if zincir.istenen_kip == "golge":
-            print("Gölge kipi: PX4'e hiçbir şey gönderilmez; yalnız durum ve kayıt.", flush=True)
+            print("Shadow mode: PX4'e hiçbir şey gönderilmez; yalnız durum ve kayıt.", flush=True)
         zincir.baslat()
         print("Durdurmak için Ctrl+C.", flush=True)
         zincir.calistir()
@@ -235,7 +235,7 @@ def _ayristirici() -> argparse.ArgumentParser:
         "tarif", nargs="?", help="tarifin adı (config/tarifler/) ya da YAML yolu"
     )
     ayristirici.add_argument(
-        "--etkin", action="store_true", help="etkin kipte başla: AF_LOS gönderilir"
+        "--etkin", action="store_true", help="active mode'da başla: AF_LOS gönderilir"
     )
     ayristirici.add_argument("--profil", help="tarifteki profilin yerine (sim | pi)")
     ayristirici.add_argument("--kayit", help="kayıt klasörü (4. adımın deneme klasörü)")
@@ -246,7 +246,7 @@ def kullanim() -> str:
     """The recipes and one line of usage, in Turkish."""
     return (
         f"Tarifler: {', '.join(tarif_listesi()) or '(yok)'}\n"
-        f"Kullanım: {KOMUT} <tarif>   (etkin kip için sonuna --etkin)"
+        f"Kullanım: {KOMUT} <tarif>   (active mode için sonuna --etkin)"
     )
 
 
@@ -257,11 +257,11 @@ def _ozet(ayar: dict[str, Any]) -> str:
         for bolum in ("kare_kaynagi", "algilayici", "hedef_secici", "pikselden_yon")
     )
     kip = (
-        "etkin (AF_LOS gönderilir)"
+        "active mode (AF_LOS gönderilir)"
         if ayar["kip"] == "etkin"
-        else "gölge (PX4'e bir şey gönderilmez)"
+        else "shadow mode (PX4'e bir şey gönderilmez)"
     )
-    return f"Tarif {ayar['ad']} ({ayar['profil']} profili): {bloklar}\nKip: {kip}"
+    return f"Tarif {ayar['ad']} ({ayar['profil']} profili): {bloklar}\n{kip[0].upper()}{kip[1:]}"
 
 
 def main(argv: list[str] | None = None) -> int:

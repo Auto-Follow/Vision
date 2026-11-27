@@ -46,7 +46,7 @@ def _dosya(tmp_path, ad, metin):
         ),
         ("hedef_secici", "def sec(kutular, onceki):\n    while True:\n        pass\n", "takıldı"),
         ("hedef_secici", "import os\ndef sec(kutular, onceki):\n    os._exit(3)\n", "süreç çöktü"),
-        ("algilayici", "def algila(resim):\n    return [(0, 0, 10, 10, 2.0)]\n", "güveni 0 ile 1"),
+        ("algilayici", "def algila(resim):\n    return [(0, 0, 10, 10, 2.0)]\n", "confidence'ı 0"),
     ],
 )
 def test_ayri_surecte_sinama_hatalari(tmp_path, tur, metin, neden):

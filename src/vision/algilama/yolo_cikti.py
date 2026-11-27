@@ -184,8 +184,10 @@ def esikle(kutular: list[Kutu5], guven: float) -> list[Kutu5]:
 def guven_denetle(deger: object) -> float:
     """A confidence threshold from a recipe or a request; ValueError (Turkish) outside 0.05–0.95."""
     if isinstance(deger, bool) or not isinstance(deger, (int, float)) or not math.isfinite(deger):
-        raise ValueError(f"güven eşiği bir sayı olmalı, verilen: {deger!r}")
+        raise ValueError(f"confidence eşiği bir sayı olmalı, verilen: {deger!r}")
     alt, ust = GUVEN_ARALIGI
     if not alt <= deger <= ust:
-        raise ValueError(f"güven eşiği {alt:g} ile {ust:g} arasında olmalı, verilen: {deger:g}")
+        raise ValueError(
+            f"confidence eşiği {alt:g} ile {ust:g} arasında olmalı, verilen: {deger:g}"
+        )
     return float(deger)

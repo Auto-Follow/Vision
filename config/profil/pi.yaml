@@ -3,7 +3,7 @@
 # Tarif bu değerleri ezebilir (öncelik: komut satırı > tarif > profil). Göreli yollar Vision deposunun köküne göredir.
 #
 # Varsayım (m03/m05 yazılınca güncellenecek): AF_LOS seri hatla TELEM2'ye (/dev/ttyAMA0, 921600 baud, MAVLink 2);
-# yaş time.monotonic ile (picamera2'nin SensorTimestamp'inin aynı saat olduğu m23'te doğrulanır).
+# gecikme (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) time.monotonic ile (picamera2'nin SensorTimestamp'inin aynı saat olduğu m23'te doğrulanır).
 profil: pi
 
 kare_kaynagi:
@@ -24,7 +24,7 @@ bozucu_izni: false                 # gerçek uçuşta bozucu yok
 mavlink:
   baglanti: /dev/ttyAMA0           # m04'te kesinleşecek
   baud: 921600
-  golgede_dinle: true              # gölgede de bağlantı açılır, yalnız arm durumu dinlenir (takas kilidi için)
+  golgede_dinle: true              # shadow mode'da da bağlantı açılır, yalnız arm durumu dinlenir (takas kilidi için)
   kalp_atisi_bekle_s: 5
   susma_s: 0.6
 

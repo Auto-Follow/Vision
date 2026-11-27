@@ -1,18 +1,18 @@
-# Tarif: kusursuz — simin kusursuz kutusu + en güvenli kutu + Ortatepe'nin m10 yönü.
-# sim-yon'un sonucunu tekrar eder (m12'nin ilk hedefi). Gölgede başlar: PX4'e bir şey göndermez.
-# Etkin kip bilinçli adımdır: vision_zinciri kusursuz --etkin ya da vision_ayar kip etkin.
+# Tarif: kusursuz — simin kusursuz kutusu + confidence'ı en yüksek kutu + Ortatepe'nin m10 yönü.
+# sim-yon'un sonucunu tekrar eder (m12'nin ilk hedefi). Shadow mode'da başlar: PX4'e bir şey göndermez.
+# Active mode bilinçli adımdır: vision_zinciri kusursuz --etkin ya da vision_ayar kip etkin.
 ad: kusursuz
 profil: sim
 kip: golge
 
 algilayici:
   tur: kusursuz_kutu               # simin yayınladığı gerçek kutu (sim-kutu açık olmalı)
-  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim-yon kuralı)
-hedef_secici: en_guvenli           # en güvenli kutu, kilitsiz (m11 gelene kadar)
+  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim_yon_paylas kuralı)
+hedef_secici: en_guvenli           # confidence'ı en yüksek kutu, kilitsiz (m11 gelene kadar)
 pikselden_yon: ortatepe_m10        # m10: pikselden_govde_dogrultusu + profilin kamerası
 
 bozucu:
   gecikme_ms: 0                    # sim-yon --gecikme gibi [ms]
   her: 1                           # sim-yon --her gibi: 1 = her kare
 gonderici:
-  en_eski_s: 0.5                   # yaşı bundan büyük yön gönderilmez [s]
+  en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]

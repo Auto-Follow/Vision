@@ -170,7 +170,7 @@ def test_canli_guven_esigi_surec_ayni(tmp_path):
             sonuc = zincir.adim()
         assert len(sonuc.kutular) == 2  # 0.7 and 0.3 at the default 0.25
         tamam, mesaj, _ = _iste(zincir, {"komut": "ayar", "ad": "guven", "deger": 0.5})
-        assert tamam is True and mesaj == "güven eşiği 0,50 (önceki 0,25) (sonraki kareden)"
+        assert tamam is True and mesaj == "confidence eşiği 0,50 (önceki 0,25) (sonraki kareden)"
         sonuc = None
         while sonuc is None:
             sonuc = zincir.adim()
@@ -178,12 +178,12 @@ def test_canli_guven_esigi_surec_ayni(tmp_path):
         assert zincir.algilayici.surec.pid == pid and zincir.ayarlar()["guven"] == 0.5
         for deger in (0.99, -1, "x"):
             tamam, mesaj, _ = _iste(zincir, {"komut": "ayar", "ad": "guven", "deger": deger})
-            assert tamam is False and "güven eşiği" in mesaj
+            assert tamam is False and "confidence eşiği" in mesaj
         assert zincir.algilayici.guven == 0.5
     finally:
         zincir.kapat()
     olaylar = (tmp_path / "kayit" / "olaylar.txt").read_text()
-    assert "güven eşiği 0,50 (önceki 0,25)" in olaylar
+    assert "confidence eşiği 0,50 (önceki 0,25)" in olaylar
 
 
 def test_o5_sinif_belirsiz_ret_ve_sinifla_kabul(tmp_path):

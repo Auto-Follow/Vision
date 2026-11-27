@@ -177,8 +177,8 @@ def test_golge_etkin_gecisi_kapi_kalp_atisi_susma(tmp_path):
     cevaplar = []
     zincir.kip_iste("etkin", cevap=lambda t, m: cevaplar.append((t, m)))
     tutan.close()
-    assert cevaplar == [(False, f"{kapi} kullanımda: sim-yon ya da başka bir gönderici çalışıyor; "
-                         "önce onu kapat; gölgede kalındı")]  # fmt: skip
+    assert cevaplar == [(False, f"{kapi} kullanımda: sim_yon_paylas ya da başka bir gönderici "
+                         "çalışıyor; önce onu kapat; shadow mode'da kalındı")]  # fmt: skip
     assert zincir.kip == "golge"
 
     # no heartbeat within 0.3 s: refused, the port is let go

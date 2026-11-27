@@ -66,13 +66,13 @@ def gonderim_denetle(
     """The checks before sending (in the order of Kurt's check_input): finite, unit length, a newer
     frame than the last one sent, not older than en_eski_s. Raises GonderimError."""
     if not all(math.isfinite(c) for c in (*yon, yas_ms, t_cekim)):
-        raise GonderimError("denetim", f"sonlu olmayan değer: yön {yon}, yaş {yas_ms}")
+        raise GonderimError("denetim", f"sonlu olmayan değer: yön {yon}, gecikme {yas_ms}")
     if abs(math.sqrt(sum(c * c for c in yon)) - 1.0) >= YON_TOLERANSI:
         raise GonderimError("denetim", f"yönün uzunluğu 1 değil: {yon}")
     if son_t is not None and t_cekim <= son_t:
         raise GonderimError("denetim", f"aynı ya da daha eski kare (t = {t_cekim:.3f} s)")
     if yas_ms > 1000.0 * en_eski_s:
-        raise GonderimError("eski", f"yaş {yas_ms:.0f} ms > {1000 * en_eski_s:.0f} ms")
+        raise GonderimError("eski", f"gecikme {yas_ms:.0f} ms > {1000 * en_eski_s:.0f} ms")
 
 
 class GolgeGonderici:
@@ -147,7 +147,8 @@ class MavlinkGonderici(GolgeGonderici):
         if not udp_kapisi_bos_mu(self.baglanti):
             kapi = self.baglanti.rsplit(":", 1)[-1]
             raise BaglantiError(
-                f"{kapi} kullanımda: sim-yon ya da başka bir gönderici çalışıyor; önce onu kapat"
+                f"{kapi} kullanımda: sim_yon_paylas ya da başka bir gönderici çalışıyor; "
+                "önce onu kapat"
             )
         try:
             self._ac()

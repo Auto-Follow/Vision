@@ -250,7 +250,7 @@ def test_vision_ayar_komutu(tmp_path, capsys):
     with Calistirici(zincir):
         assert vision_ayar.main([], adres=adres, sure_s=2) == 0
         cikti = capsys.readouterr().out
-        assert "kip gölge" in cikti and "gecikme 0 ms" in cikti and "görünen 0,5" in cikti
+        assert "shadow mode" in cikti and "gecikme 0 ms" in cikti and "görünen 0,5" in cikti
         assert vision_ayar.main(["gecikme", "80"], adres=adres, sure_s=2) == 0
         assert "Tamam: gecikme 80 ms (sonraki kareden)" in capsys.readouterr().out
         assert vision_ayar.main(["her", "0"], adres=adres, sure_s=2) == 1

@@ -29,7 +29,7 @@ bozucu_izni: true                  # gecikme_ms ve her N yalnız denemede (simde
 
 mavlink:
   baglanti: udpin:127.0.0.1:14540
-  golgede_dinle: false             # gölgede MAVLink hiç açılmaz: 14540'ı sim-yon kullanıyor
+  golgede_dinle: false             # shadow mode'da MAVLink hiç açılmaz: 14540'ı sim_yon_paylas kullanıyor
   kalp_atisi_bekle_s: 5            # etkine geçerken PX4'ün kalp atışı en çok bu kadar beklenir
   susma_s: 0.6                     # etkinin ilk mesajından önce (Kurt'un modu eski sırayı 0,5 s'de unutur)
 
@@ -43,7 +43,7 @@ komut:
 kayit:
   kok: ~/auto_follow_kayitlar/vision   # her koşu <tarih>_<saat>_<tarif>/ (repo dışı, kural 9)
 
-golge:                             # gölge karşılaştırması (Ö2) ve K1 uyarısı
+golge:                             # shadow mode karşılaştırması (Ö2) ve K1 uyarısı
   uyari_deg: 1.0                   # son pencere_s'nin ortancası bunu aşarsa UYARI
   pencere_s: 10
   en_az: 10                        # ortanca için en az bu kadar değer

@@ -264,7 +264,9 @@ class Zincir:
             olay = self.golge.ekle(kare.t_cekim, self.golge.fark(kare, yon))
             if olay is not None:
                 self.yaz(olay)
-                self.olay("gölge uyarısı" if self.golge.uyari else "gölge uyarısı bitti", olay)
+                self.olay(
+                    "shadow mode uyarısı" if self.golge.uyari else "shadow mode uyarısı bitti", olay
+                )
         sonuc = KareSonucu(
             kare=kare,
             kutular=kutular,
@@ -388,7 +390,7 @@ class Zincir:
         elif komut == "kip":
             kip = istek.get("kip")
             if kip not in ("golge", "etkin"):
-                cevapla(False, "kip 'golge' ya da 'etkin' olmalı")
+                cevapla(False, "kip 'golge' (shadow mode) ya da 'etkin' (active mode) olmalı")
             else:
                 self.kip_iste(kip, cevap=cevap)  # kip_iste writes its own event
         elif komut == "blok":
@@ -421,11 +423,12 @@ class Zincir:
                 eski = getattr(self.algilayici, "guven", None)
                 if eski is None:
                     raise ValueError(
-                        "güven eşiği yalnız model algılayıcısında var (opencv_onnx, ultralytics_pt)"
+                        "confidence eşiği yalnız model algılayıcısında var "
+                        "(opencv_onnx, ultralytics_pt)"
                     )
                 yeni = guven_denetle(deger)
                 self.algilayici.guven = yeni  # the next frame's boxes (the process is not touched)
-                metin = f"güven eşiği {sayi(yeni, 2)} (önceki {sayi(eski, 2)})"
+                metin = f"confidence eşiği {sayi(yeni, 2)} (önceki {sayi(eski, 2)})"
             else:
                 raise ValueError(f"bilinmeyen ayar: {ad!r} (gecikme_ms, her, gorunen_esigi, guven)")
         except (TypeError, ValueError) as hata:
@@ -712,22 +715,23 @@ class Zincir:
             if self.kip == "etkin":
                 self.kip, self.gonderici = "golge", self.golge_gonderici
             self._baglanti_kapat()
-            cevapla(True, "Gölge kipi: PX4'e hiçbir şey gönderilmez")
+            cevapla(True, "Shadow mode: PX4'e hiçbir şey gönderilmez")
             return
         if self.kip == "etkin":
-            cevapla(True, "Zaten etkin kipte: AF_LOS gönderiliyor")
+            cevapla(True, "Zaten active mode'da: AF_LOS gönderiliyor")
             return
         if self.gecis is not None:
-            cevapla(False, "etkin kipe geçiş zaten sürüyor")
+            cevapla(False, "active mode'a geçiş zaten sürüyor")
             return
         if self.kamera_ayni is False:
             cevapla(
-                False, "kamera değerleri FARKLI: yanlış profil yanlış yön verir; gölgede kalındı"
+                False,
+                "kamera değerleri FARKLI: yanlış profil yanlış yön verir; shadow mode'da kalındı",
             )
             return
         neden = self._baglanti_ac()
         if neden is not None:
-            cevapla(False, f"{neden}; gölgede kalındı")
+            cevapla(False, f"{neden}; shadow mode'da kalındı")
             return
         mav = self.ayar["mavlink"]
         self.gecis = {
@@ -755,8 +759,8 @@ class Zincir:
                 self._baglanti_kapat()
                 g["cevapla"](
                     False,
-                    f"PX4'ün kalp atışı {mav['kalp_atisi_bekle_s']:g} s içinde gelmedi; gölgede "
-                    "kalındı",
+                    f"PX4'ün kalp atışı {mav['kalp_atisi_bekle_s']:g} s içinde gelmedi; shadow "
+                    "mode'da kalındı",
                 )
             elif time.monotonic() - g["satir"] >= BEKLEME_SATIRI_S:
                 g["satir"] = time.monotonic()
@@ -768,9 +772,9 @@ class Zincir:
         self.gecis = None
         self.mavlink.seq, self.mavlink.son_t = 0, None  # the counter starts at 1
         self.kip, self.gonderici = "etkin", self.mavlink
-        mesaj = "PX4 bulundu: AF_LOS gönderiliyor (etkin kip)"
+        mesaj = "PX4 bulundu: AF_LOS gönderiliyor (active mode)"
         if self.golge is not None and self.golge.uyari:  # K1: the warning goes with the answer
-            mesaj += f"; UYARI: gölgede yön farkı ortancası {sayi(self.golge.ortanca, 2)}°"
+            mesaj += f"; UYARI: shadow mode'da yön farkı ortancası {sayi(self.golge.ortanca, 2)}°"
         g["cevapla"](True, mesaj)
 
     def olay(self, olay: str, not_: str = "") -> None:
@@ -835,7 +839,7 @@ class Zincir:
         self.yaz(
             f"t = {sayi(s.kare.t_cekim):>7} s   {hiz:2.0f} kare/s   "
             f"algılama {s.sureler.get('algila_ms', 0):3.0f} ms   kutu {len(s.kutular)}   {hedef}   "
-            f"yön {yon_metni(s.yon)}   yaş {yas} ms   "
+            f"yön {yon_metni(s.yon)}   gecikme {yas} ms   "
             f"atlanan {self.kaynak.sayaclar().get('atlanan', 0)}{fark}"
             f"   {self._kip_metni()}"
         )
@@ -845,7 +849,7 @@ class Zincir:
             return "PX4 bekleniyor"
         if self.kip == "etkin":
             return f"gönderilen {self.sayaclar['gonderilen']}"
-        return f"gölge {self.golge_gonderici.seq}"
+        return f"shadow {self.golge_gonderici.seq}"
 
     # --- the run --------------------------------------------------------------------------------
 

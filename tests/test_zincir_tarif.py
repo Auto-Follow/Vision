@@ -111,7 +111,7 @@ def test_git_tarifleri_golgede_ve_pi_kurallari(tmp_path):
     assert "kusursuz" in adlar
     for ad in adlar:
         ayar = ayar_kur(tarif_bul(ad))
-        assert ayar["kip"] == "golge", f"{ad}: git'teki tarifler gölgede başlar"
+        assert ayar["kip"] == "golge", f"{ad}: git'teki tarifler shadow mode'da başlar"
     # the pi profile: no perfect box, no disturber, the swap lock
     yol = _tarif(tmp_path, "ad: p\nprofil: pi\nalgilayici: {tur: dosya, yol: /yok.py}\n")
     ayar = ayar_kur(yol)

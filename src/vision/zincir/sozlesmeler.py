@@ -128,9 +128,9 @@ def kutu_denetle(deger: Any, genislik: int, yukseklik: int) -> Kutu:
     if isinstance(deger, Kutu):
         deger = deger.demet()
     if not isinstance(deger, (Sequence, np.ndarray)) or isinstance(deger, (str, bytes)):
-        raise ValueError(f"kutu (u0, v0, u1, v1, güven) olmalı, verilen: {deger!r}")
+        raise ValueError(f"kutu (u0, v0, u1, v1, confidence) olmalı, verilen: {deger!r}")
     if len(deger) != 5:
-        raise ValueError(f"kutu 5 sayı olmalı (u0, v0, u1, v1, güven), verilen: {deger!r}")
+        raise ValueError(f"kutu 5 sayı olmalı (u0, v0, u1, v1, confidence), verilen: {deger!r}")
     u0, v0, u1, v1, guven = (_sayi(x, "kutunun her değeri") for x in deger)
     if not all(math.isfinite(x) for x in (u0, v0, u1, v1, guven)):
         raise ValueError(f"kutuda sonlu olmayan sayı var: {deger!r}")
@@ -143,7 +143,7 @@ def kutu_denetle(deger: Any, genislik: int, yukseklik: int) -> Kutu:
             f"kutu dikeyde resmin dışında ya da 1 px'ten kısa (Y = {yukseklik}): {deger!r}"
         )
     if not 0.0 <= guven <= 1.0:
-        raise ValueError(f"kutunun güveni 0 ile 1 arasında olmalı: {deger!r}")
+        raise ValueError(f"kutunun confidence'ı 0 ile 1 arasında olmalı: {deger!r}")
     return Kutu(u0, v0, u1, v1, guven)
 
 
