@@ -9,8 +9,11 @@ the boxes. The main loop never runs a model or a user's detector file itself.
                   drops the older ones), a time limit per frame; a dead child is a failed frame
                   (the 1 s rule of the loop then stops the sending)
 
-The kinds of detector are built in kur(): "dosya" (a user's algila(resim) file) in m12; m08 adds
-its model kinds here.
+The kinds of detector are built in kur(): "dosya" (a user's algila(resim) file, m12) and the
+model kinds of m08: "opencv_onnx" (OpenCV DNN + ONNX, the default) and "ultralytics_pt" (Ultralytics
++ .pt, optional: imported only when chosen). A model kind decodes at the lowest threshold and the
+main side keeps the boxes at or above its live threshold (guven; yolo_cikti explains why that is
+the same as decoding at it): the threshold changes without touching the process.
 """
 
 import multiprocessing as mp
@@ -23,6 +26,7 @@ from typing import Any
 
 import numpy as np
 
+from vision.algilama import ModelError
 from vision.zincir.blok_dosyasi import islev_al
 from vision.zincir.sozlesmeler import Kare, blok_adi
 
@@ -30,8 +34,17 @@ EN_BUYUK_KARE = 3840 * 2160 * 3  # [bytes] the shared frame slot
 KARE_SURESI_S = 5.0  # [s, wall] an answer of the child for one frame at most this late
 
 
+MODEL_TURLERI = ("opencv_onnx", "ultralytics_pt")
+VARSAYILAN_GUVEN = 0.25  # Ultralytics' and the old sim's default
+
+
 class AlgilayiciError(RuntimeError):
-    """The detector process cannot start or has ended; Turkish message."""
+    """The detector process cannot start or has ended; Turkish message. siniflar: s2's Ö5 (the
+    classes to choose from when the class of a model is not clear), else None."""
+
+    def __init__(self, mesaj: str, siniflar: list[str] | int | None = None) -> None:
+        super().__init__(mesaj)
+        self.siniflar = siniflar
 
 
 class _DosyaAlgilayici:
@@ -45,7 +58,19 @@ class _DosyaAlgilayici:
         return [tuple(float(x) for x in k) for k in self._algila(resim)]
 
 
-TURLER = {"dosya": _DosyaAlgilayici}
+def _onnx(ayar: dict[str, Any]) -> Any:
+    from vision.algilama.onnx_opencv import OnnxAlgilayici
+
+    return OnnxAlgilayici(ayar)
+
+
+def _pt(ayar: dict[str, Any]) -> Any:
+    from vision.algilama.ultralytics_pt import UltralyticsAlgilayici  # torch only when chosen
+
+    return UltralyticsAlgilayici(ayar)
+
+
+TURLER = {"dosya": _DosyaAlgilayici, "opencv_onnx": _onnx, "ultralytics_pt": _pt}
 
 
 def kur(ayar: dict[str, Any]) -> Any:
@@ -65,6 +90,9 @@ def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: 
         t0 = time.perf_counter()
         algilayici.algila(gri)  # the first call is slow (a2 2.3): not on a real frame
         ilk_ms = (time.perf_counter() - t0) * 1000
+    except ModelError as hata:  # a model that cannot be used: its Turkish reason as it is
+        baglanti.send(("hata_baslangic", str(hata), hata.siniflar))
+        return
     except BaseException as hata:  # the reason goes back to the main process
         baglanti.send(("hata_baslangic", f"{type(hata).__name__}: {hata}"))
         return
@@ -123,9 +151,16 @@ class SurecAlgilayici:
             raise
         if cevap[0] != "hazir":
             self.kapat()
-            raise AlgilayiciError(f"algılayıcı başlamadı: {cevap[1]}")
+            siniflar = cevap[2] if len(cevap) > 2 else None
+            raise AlgilayiciError(f"algılayıcı başlamadı: {cevap[1]}", siniflar)
         self.ad, self.ilk_ms = cevap[1], cevap[2]
-        self.dosya = ayar.get("yol")
+        self.ayar = dict(ayar)
+        self.tur = ayar.get("tur")
+        self.dosya = ayar.get("yol") or ayar.get("model")
+        # the live threshold of a model kind (a user's file gives its own boxes: no threshold)
+        self.guven: float | None = (
+            float(ayar.get("guven") or VARSAYILAN_GUVEN) if self.tur in MODEL_TURLERI else None
+        )
 
     def algila(self, kare: Kare) -> list:
         """The boxes of the frame from the child (checked by the loop). Raises AlgilayiciError when
@@ -153,7 +188,9 @@ class SurecAlgilayici:
         self.son_ms = cevap[3]
         if cevap[0] == "hata":
             raise RuntimeError(cevap[2])
-        return cevap[2]
+        if self.guven is None:
+            return cevap[2]
+        return [k for k in cevap[2] if k[4] >= self.guven]
 
     def kapat(self) -> None:
         """Stops the child (5 s, then killed) and lets the shared memory go (once)."""

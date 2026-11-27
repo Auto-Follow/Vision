@@ -78,6 +78,17 @@ def _metinler(deger: Any) -> str | None:
     return None if all(isinstance(x, str) for x in deger) else "metin listesi olmalı"
 
 
+def _giris(deger: Any) -> str | None:
+    """The network input [height, width] of a model: two positive multiples of 32 (YOLOv8)."""
+    if (
+        len(deger) == 2
+        and all(isinstance(x, int) and not isinstance(x, bool) for x in deger)
+        and all(32 <= x <= 4096 and x % 32 == 0 for x in deger)
+    ):
+        return None
+    return "[yükseklik, genişlik] olmalı: 32'nin katı iki tam sayı (ör. [384, 640])"
+
+
 METIN, SAYI, TAM, BOOL, LISTE = (str,), (int, float), (int,), (bool,), (list,)
 
 KAYNAK_ALANLARI: dict[str, dict[str, tuple]] = {
@@ -100,6 +111,14 @@ KAYNAK_ALANLARI: dict[str, dict[str, tuple]] = {
         "kare_hizi": ((*SAYI, type(None)), None),  # None: the file's own frame rate
     },
 }
+# m08: the fields of the two model kinds (spec requirements 2, 3 and 6)
+_MODEL_ALANLARI: dict[str, tuple] = {
+    "model": (METIN, None),  # the model file (outside the repository: rule 9)
+    "guven": (SAYI, _aralik(0.05, 0.95)),  # the confidence threshold; changes live (vision_ayar)
+    "sinif": ((*TAM, type(None)), _aralik(0, 100000)),  # null: the class rule of yolo_cikti
+    "is_parcacigi": (TAM, _aralik(1, 64)),  # threads of OpenCV / torch
+    "baslama_s": (SAYI, _aralik(0.1, 300)),  # load + trial inference at most this long
+}
 ALGILAYICI_ALANLARI: dict[str, dict[str, tuple]] = {
     "kusursuz_kutu": {"gorunen_esigi": (SAYI, _aralik(0.05, 1.0))},
     "dosya": {
@@ -107,6 +126,9 @@ ALGILAYICI_ALANLARI: dict[str, dict[str, tuple]] = {
         "deneme_s": (SAYI, _aralik(0.1, 120)),
         "baslama_s": (SAYI, _aralik(0.1, 300)),
     },
+    # null giris: the size written in the ONNX file, else 384 x 640
+    "opencv_onnx": {**_MODEL_ALANLARI, "giris": ((list, type(None)), _giris)},
+    "ultralytics_pt": {**_MODEL_ALANLARI, "imgsz": (TAM, _aralik(32, 4096))},
 }
 SECICI_ALANLARI: dict[str, dict[str, tuple]] = {"en_guvenli": {}, "dosya": {"yol": (METIN, None)}}
 YON_ALANLARI: dict[str, dict[str, tuple]] = {"ortatepe_m10": {}, "dosya": {"yol": (METIN, None)}}
@@ -185,6 +207,20 @@ TUR_VARSAYILAN: dict[str, dict[str, dict[str, Any]]] = {
     "algilayici": {
         "kusursuz_kutu": {"gorunen_esigi": 0.5},  # sim-yon's rule: at least half of the person
         "dosya": {"deneme_s": 10.0, "baslama_s": 20.0},
+        "opencv_onnx": {
+            "guven": 0.25,
+            "sinif": None,
+            "is_parcacigi": 4,
+            "baslama_s": 20.0,
+            "giris": None,
+        },
+        "ultralytics_pt": {
+            "guven": 0.25,
+            "sinif": None,
+            "is_parcacigi": 4,
+            "baslama_s": 30.0,
+            "imgsz": 640,
+        },
     },
 }
 ZORUNLU = ("ad", "profil", "kare_kaynagi", "algilayici", "kamera_profili", "mavlink.baglanti")
@@ -192,7 +228,7 @@ ZORUNLU = ("ad", "profil", "kare_kaynagi", "algilayici", "kamera_profili", "mavl
 YOLLAR = ("kamera_profili", "kayit.kok", "kayit.klasor")
 TURLU_YOLLAR = {
     "kare_kaynagi": ("dosya",),
-    "algilayici": ("yol",),
+    "algilayici": ("yol", "model"),
     "hedef_secici": ("yol",),
     "pikselden_yon": ("yol",),
 }

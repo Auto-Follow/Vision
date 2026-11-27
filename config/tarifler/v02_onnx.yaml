@@ -1,0 +1,15 @@
+# Tarif: v02_onnx — Ortatepe'nin v0.2 modeli (ONNX)
+# Model dosyası depoda değil (kural 9): ~/auto-follow-modeller/ (H9 önerisi). .onnx'ler Ultralytics'in kendi
+# dışa aktarımıyla üretildi (384 × 640, opset 17; m08 implementation/karar-ve-olcum.md). Gölgede başlar.
+ad: v02_onnx
+profil: sim
+kip: golge
+
+algilayici:
+  tur: opencv_onnx                 # OpenCV DNN + ONNX (m08 varsayılanı; PyTorch yok)
+  model: ~/auto-follow-modeller/v0.2_384x640.onnx
+  giris: [384, 640]                # [yükseklik, genişlik]; dosyanın kendi girişiyle aynı olmalı
+  guven: 0.25                      # güven eşiği; canlı: vision_ayar guven 0.5
+  is_parcacigi: 4
+hedef_secici: en_guvenli           # tek insan (K11): eşiği geçen en güvenli kutu
+pikselden_yon: ortatepe_m10        # m10: pikselden_govde_dogrultusu + profilin kamerası

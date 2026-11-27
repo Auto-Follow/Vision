@@ -23,7 +23,7 @@ kamera_profili: config/kamera/sitl.yaml   # m10'un (Ortatepe) profili: iç değe
 kusursuz_kutu:                     # simin insanın gerçek kutusu (m06 sim-kutu); yalnız simde var
   konu: /model/insan/kutu          # gz.msgs.Float_V: [u_min, v_min, u_max, v_max, gorunen] ya da []
   bekleme_ms: 50                   # karenin kutusu bu kadar (duvar saati) içinde gelmezse kare boş sayılır
-izinli_algilayicilar: [kusursuz_kutu, dosya]
+izinli_algilayicilar: [kusursuz_kutu, dosya, opencv_onnx, ultralytics_pt]   # m08: .onnx ve .pt modelleri
 
 bozucu_izni: true                  # gecikme_ms ve her N yalnız denemede (simde)
 

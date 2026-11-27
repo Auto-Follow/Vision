@@ -35,8 +35,8 @@ kuralları ve görsel çıktı). Ek olarak:
 #### Görev Grubu 1: `opencv_onnx` algılayıcısı, resmî ONNX dosyaları, model tarifleri
 **Bağımlılıklar:** m12
 
-- [ ] 1.0 Varsayılan algılayıcıyı kur
-  - [ ] 1.1 2–8 odaklı test yaz (öneri `tests/test_algilama_onnx.py`)
+- [x] 1.0 Varsayılan algılayıcıyı kur
+  - [x] 1.1 2–8 odaklı test yaz (öneri `tests/test_algilama_onnx.py`)
     - Saf decode, tek sınıf: sentetik ağ çıktısı → letterbox geri alınmış tam çözünürlük kutuları (bilinen değerler)
     - COCO (80 sınıf): yalnız en iyi sınıfı insan olan adaylar kalır
     - NMS: aynı kişiye iki aday (IoU > 0,7) → tek kutu; ayrı iki kişi → iki kutu
@@ -44,18 +44,18 @@ kuralları ve görsel çıktı). Ek olarak:
     - Başka nc (ör. 3) ve `sinif` yok → Türkçe ret; çıkış biçimi (1, 4 + nc, N) değil → ret
     - Kırpma ve en az 1 px kuralı; çıktı güvene göre azalan
     - (Dosya varsa) `~/auto-follow-modeller/v0.2_384x640.onnx` gri karede çalışır, 0 kutu
-  - [ ] 1.2 Decode'u saf işlev olarak yaz (öneri `src/vision/algilama/yolo_cikti.py`): letterbox, eşik, sınıf, NMS,
+  - [x] 1.2 Decode'u saf işlev olarak yaz (öneri `src/vision/algilama/yolo_cikti.py`): letterbox, eşik, sınıf, NMS,
     geri alma, kırpma; p1 `OnnxAlgilayici`'den
-  - [ ] 1.3 `opencv_onnx` türünü m12'nin algılayıcı alt sürecine ekle (öneri `src/vision/algilama/onnx_opencv.py`): ağı
+  - [x] 1.3 `opencv_onnx` türünü m12'nin algılayıcı alt sürecine ekle (öneri `src/vision/algilama/onnx_opencv.py`): ağı
     yükleme, `setNumThreads`, giriş boyu tariften, ısınma, `guven` ayarını alma
-  - [ ] 1.4 ONNX'leri resmî yolla üret (Claude, `.venv-tez`; spec gereksinim 7): v0.1, v0.2, v0.3, yolov8s; 384 × 640,
+  - [x] 1.4 ONNX'leri resmî yolla üret (Claude, `.venv-tez`; spec gereksinim 7): v0.1, v0.2, v0.3, yolov8s; 384 × 640,
     opset 17, `simplify=False`; `onnx.checker`, `.pt` ile aynı karede kutu farkı; sha256 ve komut
     `implementation/karar-ve-olcum.md`'ye
-  - [ ] 1.5 Tarifleri yaz: `config/tarifler/v01_onnx.yaml`, `v02_onnx.yaml`, `v03_onnx.yaml`, `coco_onnx.yaml`,
+  - [x] 1.5 Tarifleri yaz: `config/tarifler/v01_onnx.yaml`, `v02_onnx.yaml`, `v03_onnx.yaml`, `coco_onnx.yaml`,
     `pi_v02_onnx.yaml`; m12 profillerinde izinli algılayıcılara `opencv_onnx`'i ekle
-  - [ ] 1.6 Yalnız 1.1'deki testleri çalıştır
-  - [ ] 1.7 Grup sonu doğrulaması
-  - [ ] 1.8 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 1 — OpenCV DNN + ONNX algılayıcısı ve tarifler`
+  - [x] 1.6 Yalnız 1.1'deki testleri çalıştır
+  - [x] 1.7 Grup sonu doğrulaması
+  - [x] 1.8 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 1 — OpenCV DNN + ONNX algılayıcısı ve tarifler`
 
 **Kabul Kriterleri:**
 - 1.1'deki testler geçer; `vision_zinciri v02_onnx` simde insanı bulur.

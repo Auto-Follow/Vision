@@ -300,6 +300,7 @@ class Zincir:
             "gecikme_ms": self.bozucu.gecikme_ms,
             "her": self.bozucu.her,
             "gorunen_esigi": getattr(self.algilayici, "gorunen_esigi", None),
+            "guven": getattr(self.algilayici, "guven", None),
             "en_eski_s": self.golge_gonderici.en_eski_s,
             "bloklar": {
                 "algilayici": self.algilayici.ad,

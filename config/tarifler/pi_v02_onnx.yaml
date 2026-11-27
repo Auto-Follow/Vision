@@ -1,0 +1,14 @@
+# Tarif: pi_v02_onnx — Raspberry Pi 5'te Ortatepe'nin v0.2 modeli (ONNX), Hailo'suz: işlemci yedeği.
+# PI'DE DENENMEDİ (m23). Hailo bloğu (.hef) m07/m23'te gelir. Model dosyası depoda değil (kural 9).
+ad: pi_v02_onnx
+profil: pi
+kip: golge
+
+algilayici:
+  tur: opencv_onnx
+  model: ~/auto-follow-modeller/v0.2_384x640.onnx
+  giris: [384, 640]
+  guven: 0.25
+  is_parcacigi: 4
+hedef_secici: en_guvenli           # tek insan (K11)
+pikselden_yon: ortatepe_m10

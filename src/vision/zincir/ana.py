@@ -58,13 +58,17 @@ def _kusursuz_kutu(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Kus
     )
 
 
-def _dosya_algilayici(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Any:
+def _surec_algilayici(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Any:
+    """A detector in a process of its own: a user's file (m12) or a model file (m08). It is ready
+    (loaded and tried on a grey frame) when this returns."""
     kamera = kamera_sozlugu(ayar["kamera_profili"])
     boyut = (int(kamera["yukseklik"]), int(kamera["genislik"]))
     try:
-        return SurecAlgilayici(ayar["algilayici"], boyut)
+        algilayici = SurecAlgilayici(ayar["algilayici"], boyut)
     except AlgilayiciError as hata:
         raise TarifError(str(hata)) from hata
+    print(f"Algılayıcı hazır: {algilayici.ad} (ilk çağrı {algilayici.ilk_ms:.0f} ms)", flush=True)
+    return algilayici
 
 
 def bloklari_dene(ayar: dict[str, Any]) -> None:
@@ -82,7 +86,12 @@ def bloklari_dene(ayar: dict[str, Any]) -> None:
             raise TarifError(f"{bolum} bloğu kullanılamıyor: {neden}")
 
 
-ALGILAYICILAR = {"kusursuz_kutu": _kusursuz_kutu, "dosya": _dosya_algilayici}
+ALGILAYICILAR = {
+    "kusursuz_kutu": _kusursuz_kutu,
+    "dosya": _surec_algilayici,
+    "opencv_onnx": _surec_algilayici,
+    "ultralytics_pt": _surec_algilayici,
+}
 SECICILER = {
     "en_guvenli": lambda ayar: EnGuvenli(),
     "dosya": lambda ayar: DosyaSecici(ayar["hedef_secici"]["yol"]),

@@ -131,8 +131,8 @@ def test_git_tarifleri_golgede_ve_pi_kurallari(tmp_path):
 def test_vision_zinciri_argumansiz_ve_bilinmeyen(capsys):
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
-    assert "Tarifler: kusursuz" in cikti
+    assert "Tarifler: coco_onnx, kusursuz, " in cikti  # m08 added the model recipes
     assert "Kullanım: vision_zinciri <tarif>" in cikti
     assert ana.main(["yok_boyle"]) == 2
     hata = capsys.readouterr().err
-    assert "HATA: 'yok_boyle' adında tarif yok. Tarifler: kusursuz" in hata
+    assert "HATA: 'yok_boyle' adında tarif yok. Tarifler: coco_onnx, kusursuz" in hata

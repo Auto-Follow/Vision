@@ -17,7 +17,7 @@ izinli_kaynaklar: [picamera2, video]
 kamera_profili: config/kamera/pi.yaml   # m10'un yer tutucu profili (m09 kalibrasyonuna dek)
 
 kusursuz_kutu: null                # gerçek uçuşta kusursuz kutu yok
-izinli_algilayicilar: [dosya]      # m08/m07/m23 kendi türlerini ekler
+izinli_algilayicilar: [dosya, opencv_onnx]   # m08: .onnx işlemci yedeği; Hailo (.hef) m07/m23'te eklenir
 
 bozucu_izni: false                 # gerçek uçuşta bozucu yok
 
