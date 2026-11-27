@@ -39,7 +39,7 @@ dön" tek tık. Kapalı panelin adı çubukta ve menüde her zaman görünür. (
 **Answer:** Yalnız: kip, Durum lamba grubu, ▶ ❚❚ ▸|, (simde) Kalkış · İniş · Mod, Kayıt, Paneller, Yardım. Sim, PX4,
 uçuş modu, hedef bilgisi, motorlar, kamera tek "Durum" lambasında: hepsi iyiyse tek yeşil, biri bozuksa o öne çıkar;
 ayrıntı üstüne gelince. (Kaynak: tasarım 8.2; K6; u1 `02-durum-ayrinti`. Kalkış/İniş/Mod'un şeritte olması Claude'un
-kararı: `../karar.md` §10 madde 1.)
+kararı: `karar.md` §10 madde 1.)
 
 **Q4:** Görünüş hangi taslağa dayansın?
 **Answer:** v11a (sade, kenar çubuklu); Bloklar açılınca v11b'nin "zincir + seçili bloğun ayarları" ikilisi; renkler v2
@@ -56,15 +56,15 @@ kullanılanlar". Yanlış dosyada alan kırmızı, neden Türkçe yazılı, **es
 etiketi. Arkada zincirin ayar kanalı (`ayar guven`, m08). (Kaynak: tasarım 4.3; K2; m08 spec G5.)
 
 **Q7:** Bloklar nasıl takılıp çıkarılır?
-**Answer:** Bloklar panelinde üç katman (K1): süreç yuvaları (yön kaynağı: sim-yon | Vision zinciri | Kurt'un test
-göndericisi; konum kaynağı: sim-konum), Vision zincirinin blokları (kare kaynağı, algılayıcı, hedef seçici, pikselden
+**Answer:** Bloklar panelinde üç katman (K1): süreç yuvaları (yön kaynağı: sim_yon_paylas | Vision zinciri | Kurt'un test
+göndericisi; konum kaynağı: sim_konum_paylas), Vision zincirinin blokları (kare kaynağı, algılayıcı, hedef seçici, pikselden
 yön, bozucu, gönderici), PX4'teki takipçi (mod). Takas türü her ayarın yanında yazılı (canlı / blok yeniden başlar /
 PX4 yeniden derlenir). Bloğu zincirin kendisi önce ayrı süreçte sınar; arayüz yalnız isteği gönderir. Yeni blok önce
 gölge kipinde. (Kaynak: tasarım 3.1–3.5; K1; m12 spec G8–G9.)
 
 **Q8:** Arayüz zincirle nasıl konuşur?
 **Answer:** Durum: UDP 5610 JSON (zincir yayınlar, arayüz dinler). İstek: UDP 5611 JSON (`durum`, `ayar`, `kip`, `blok`,
-`model`), cevap `{tamam, mesaj, ayarlar}`. Zinciri başlatmak: `vision-zinciri <tarif>`. Uzun komut gösterilmez; seçimler
+`model`), cevap `{tamam, mesaj, ayarlar}`. Zinciri başlatmak: `vision_zinciri <tarif>`. Uzun komut gösterilmez; seçimler
 "Tarifi kaydet" ile bir YAML'e yazılır. (Kaynak: m12 spec G1, G8; m08 G4–G5; K6 24.11 ~02:30. Sözleşmenin yeri:
 **Karar bekliyor (H15)**; öneri: bu spec'te kesinleşir.)
 
@@ -79,7 +79,7 @@ ext1`), Hold (`mode auto:loiter`) PX4'ün kendi `px4-commander`'ıyla (pxh>'te `
 bunu yazar). Follow Target'ı PX4 v1.17'nin commander'ı seçemiyor: arayüzün simdeki ayrı MAVLink bağlantısından
 `DO_SET_MODE 1 4 8` (m06'ya `.post` kancası; **Karar bekliyor A4**), o yokken "QGC'den seçin". Gerçek uçuşta hiçbir
 uçuş komutu yok (QGC ve RC). (Kaynak: Hüseyin "her şeyi arayüzden" + "commander takeoff varken neden sim-kalk"; tasarım
-8.6; K6; `../karar.md` §5a. Gerçek uçuş: **Karar bekliyor (H6)**, öneri "yok".)
+8.6; K6; `karar.md` §5a. Gerçek uçuş: **Karar bekliyor (H6)**, öneri "yok".)
 
 **Q11:** Simi arayüzden açmak nasıl olsun ("neden sim-ac diyorum anlamadım")?
 **Answer:** ▶ sim kapalıyken "Simi aç" penceresini açar (İnsanın boyu, Autopilot klasörü). Arayüz standart komutu
@@ -87,7 +87,7 @@ uçuş komutu yok (QGC ve RC). (Kaynak: Hüseyin "her şeyi arayüzden" + "comma
 pxh> orada her zamanki gibi durur, Ctrl+C her zamanki gibi kapatır. Yeni kısa komut icat edilmez. Terminal kapanınca
 arkada kalan Gazebo'yu arayüz kapatır (kendi açtığı simde; ötekinde uyarır). (Kaynak: Hüseyin; 24.11 kararı "sim-ac
 kalkar, standart make"; tasarım 8.7 "simi açıp kapatma ve Gazebo koruması arayüze taşınır"; Adım 40. Terminal penceresi
-Claude'un kararı: `../karar.md` §10 madde 2–3.)
+Claude'un kararı: `karar.md` §10 madde 2–3.)
 
 **Q12:** İnsanın boyu arayüzden nasıl değişir?
 **Answer:** "Simi aç" penceresinde 1,50–2,00 m (adım 0,01, varsayılan 1,72); arayüz komutun önüne `INSAN_BOYU=<m>`
@@ -95,7 +95,7 @@ koyar. Sim açıkken boy bilgi olarak görünür (`/model/insan/boy`); değişti
 (Kaynak: Hüseyin; tasarım 9.1, 9.3; K7; b1 `insan_boyu/rapor.md`.)
 
 **Q13:** Kayıt ve karşılaştırma arayüzden nasıl yapılır?
-**Answer:** Üst şeritteki Kayıt düğmesi `sim-kayit <ad>`'ı başlatır, ikinci basış Ctrl+C gibi durdurur (özeti `sim-kayit`
+**Answer:** Üst şeritteki Kayıt düğmesi `sim_kayit <ad>`'ı başlatır, ikinci basış Ctrl+C gibi durdurur (özeti `sim_kayit`
 kendisi yazar). Kayıtlar paneli `~/auto_follow_kayitlar/denemeler/`'i listeler: Özeti aç, Klasörü aç, seçili 2 (en çok
 3) denemeyi Karşılaştır (`karsilastir`), Raporu aç, Yan yana videoyu aç, PlotJuggler'da aç. Denemeler 20 GB'ı geçince
 uyarı; hiçbir şey kendiliğinden silinmez. (Kaynak: Hüseyin "kolay incelenebilir, karşılaştırılabilir"; tasarım 7; K5;
@@ -114,7 +114,7 @@ her işin terminalde kısa bir karşılığı vardır. Kabul denemesi `kill -9`.
 
 **Q16:** Kod nerede, hangi teknolojiyle?
 **Answer:** Qt Quick 5.15.13, C++ + QML (kurulu, yeni paket yok; u1'in ölçümü). Yer **Karar bekliyor (H5)**: öneri Vision
-`arayuz/`; Autopilot cevabında değişenler `../karar.md` §3'te. (Kaynak: tasarım 8.7, 10.1; K6; u1; `../karar.md` §4.)
+`arayuz/`; Autopilot cevabında değişenler `karar.md` §3'te. (Kaynak: tasarım 8.7, 10.1; K6; u1; `karar.md` §4.)
 
 ### Existing Code to Reference
 
@@ -122,10 +122,10 @@ her işin terminalde kısa bir karşılığı vardır. Kabul denemesi `kill -9`.
 - Feature: u1 arayüz iskeleti - Path: `Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/u1_arayuz_iskelet/` (`src/`: 13 C++
   sınıfı; `qml/`: 20 dosya; `betikler/`: derleme, ekran dışı senaryo, ölçüm; `araclar/sahte_kamera.cpp`)
 - Feature: a4 taslakları - Path: `Bloklar_Arastirmasi/a4_arayuz/v11a/panel.html`, `v11b/panel.html` (görünüş)
-- Feature: Vision zincirinin durum ve ayar yüzü - Path: `Deneme/vision_zinciri_spec/2026-11-24-m12-vision-zinciri/spec.md`
+- Feature: Vision zincirinin durum ve ayar yüzü - Path: `Deneme/vision_zinciri_spec/2026-11-24-m12-vision_zinciri/spec.md`
   G8; p1 `zincir.py` (durum JSON'unu gerçekte üreten prototip; u1 onun paketlerini okudu)
 - Feature: kayıt komutları - Path: Autopilot `deney/m06-kayit` (`tez/sim/kayit.py`, `ozet.py`, `karsilastir.py`,
-  `komutlar/sim-kayit`, `ozet`, `karsilastir`)
+  `komutlar/sim_kayit`, `ozet`, `karsilastir`)
 - Feature: sim üreticileri - Path: Autopilot `tez/sim/plugins/insan_hareket/` (`/model/insan/rota`, `bolum`, `cmd_yon`;
   b1'in dalında `boy`), `deney/m06-sim-kutu` (`kutu_paylas.py`, `/model/insan/kutu`)
 - Components to potentially reuse: u1'in `KameraKaynagi`, `MavlinkKaynagi`, `DurumKaynagi`, `PortalDosyaSecici`, `Duzen`,
@@ -195,7 +195,7 @@ uyarısı verir.
 - Bloklar: süreç yuvaları, zincir blokları ve durumları, ayar kanalı istekleri, Model yükle (portal, sürükle-bırak, son
   kullanılanlar), güven kaydırıcısı, `.py` blok seçimi, gölge ↔ etkin, gölge farkı uyarısı, hazır zincirler, Tarifi
   kaydet, zinciri başlat/durdur; gerçekte arm'lıyken kilit.
-- Kayıt düğmesi (`sim-kayit`), Kayıtlar paneli (liste, özet, klasör, karşılaştır, rapor, yan yana video, PlotJuggler),
+- Kayıt düğmesi (`sim_kayit`), Kayıtlar paneli (liste, özet, klasör, karşılaştır, rapor, yan yana video, PlotJuggler),
   20 GB uyarısı.
 - Gerçek uçuş kipi: görüntü kaynağı ve durum adresi ayarı, batarya ve telsiz, tahmin etiketleri, kilit, uçuş komutu yok.
 - Ölçüm: kasmama (pencere < 20 ms, tuş < 100 ms, sim hızı A/B, Gazebo işlemcisi), `kill -9` dayanıklılığı.
@@ -205,7 +205,7 @@ uyarısı verir.
 - u1 iskeletinin C++ sınıfları ve QML'i (kod içi adlar İngilizceye çevrilerek), senaryo sürücüsü, ekran dışı sınama,
   sahte kaynaklar, ölçüm betikleri.
 - Zincirin durum/ayar yüzü (m12/m08): arayüz yeni mantık kurmaz, istek gönderir.
-- k2'nin `sim-kayit`/`ozet`/`karsilastir`'ı, kt'nin `sim-kutu`'su, b1'in `INSAN_BOYU`'su, eklentinin konuları: arayüz
+- k2'nin `sim_kayit`/`ozet`/`karsilastir`'ı, kt'nin `sim_kutu_paylas`'su, b1'in `INSAN_BOYU`'su, eklentinin konuları: arayüz
   çağırır ve okur.
 - `pilot.py`'nin `DO_SET_MODE` gönderimi (Follow Target), `panel.md`'nin klavye kuralları.
 
@@ -217,7 +217,7 @@ uyarısı verir.
 **Out of Scope:**
 - Görüntü aktarımının donanımı ve yöntemi, Pi'deki gönderici (m24); gerçek kipin bench ve uçuş doğrulaması (m24, m25).
 - Algılama, seçim, yön ve gönderme mantığı (m08, m11, m12); deneme klasörü, özet ve karşılaştırma hesapları (m17/k2).
-- Sim üreticileri: eklenti, rotalar, kalıplar, hız çarpanı, `sim-kutu`, boy (m06); PX4 kodu (m15, m16).
+- Sim üreticileri: eklenti, rotalar, kalıplar, hız çarpanı, `sim_kutu_paylas`, boy (m06); PX4 kodu (m15, m16).
 - Gerçek uçuşta uçuş komutu (H6), yer istasyonu kaydı (m24/m26), modelin Pi'ye aktarımı (H13).
 - Tıklayarak hedef seçme ve kilidi elle bırakma (m11'de dış seçim isteği gerekir; sonraki sürüm).
 - Yüzen pencereler, adlı düzenler, Sade/Tam anahtarı, simsiz kayıt oynatma, işaret bırakma.
@@ -225,7 +225,7 @@ uyarısı verir.
 ### Technical Considerations
 - Qt Quick 5.15.13 (C++17 + QML), QtDBus (portal), QtNetwork (UDP), QtTest; gz-transport13 / gz-msgs10; GStreamer 1.24.2;
   CMake 3.28.3 + Ninja 1.11.1, GCC 13.3.0. Yeni pip paketi yok; `VERSIONS.md`'ye eklenecek sistem paketleri
-  `../karar.md` §7'de.
+  `karar.md` §7'de.
 - Kural 7: arayüz Autopilot'a (ya da Vision'a, yer Autopilot olursa) dosya yoluyla başvurmaz; yalnız süreç adı
   (`PATH`), kullanıcının seçtiği klasör ve mesaj. Kural 9: kayıt, video, model repoya girmez.
 - Kod içi adlar İngilizce, ekrandaki her yazı Türkçe (Ahmet'in genel kuralı; `tez/sim` geleneği). C++ biçimi PX4'ün

@@ -1,7 +1,7 @@
 # Başlangıç fikri: m20 — Genel arayüz (simde ve gerçek uçuşta)
 
 Yol haritası maddesi: **m20** ("Yer istasyonunda takip bilgisinin izlenmesi"). Dal `ozellik/m20-genel-arayuz`, PR
-başlığı `[M20] Genel arayüz (sim ve gerçek uçuş)`. Kapsam, yer (H5) ve yığın kararı: `../karar.md` (taslak klasörünün
+başlığı `[M20] Genel arayüz (sim ve gerçek uçuş)`. Kapsam, yer (H5) ve yığın kararı: `karar.md` (taslak klasörünün
 kökünde; repoya taşınırken bu spec'in `planning/` klasörüne kopyalanır).
 
 ## Fikrin kaynağı (aynen)
@@ -46,4 +46,4 @@ sim, dron, zincir ve kayıt sürer; her işin terminalde kısa bir karşılığ�
 - Prototip: `Bloklar_Arastirmasi/u1_arayuz_iskelet/` (Qt Quick 5.15.13 iskeleti, `rapor.md`, `ekran/`, kasmama ölçümü).
 - Eski panel tasarımı: Autopilot `ozellik/m06-sim-v2` `agent-os/specs/2026-11-16-m06-sim-v2/panel.md` (v10).
 - Komşu taslaklar: `Deneme/vision_zinciri_spec/` (m12, m08, m11), `Deneme/kayit/spec_md_notu.md` (k2),
-  `Deneme/insan_boyu/rapor.md` (b1), kt'nin `sim-kutu`'su (`deney/m06-sim-kutu`).
+  `Deneme/insan_boyu/rapor.md` (b1), kt'nin `sim_kutu_paylas`'su (`deney/m06-sim-kutu`).

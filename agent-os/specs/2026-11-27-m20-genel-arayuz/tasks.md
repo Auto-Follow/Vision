@@ -3,9 +3,9 @@
 ## Genel Bakış
 
 - Spec: `spec.md` · Gereksinimler: `planning/requirements.md` · Görseller: `planning/visuals/` (9 ekran, u1'den) ·
-  Kararlar: `../karar.md`.
+  Kararlar: `planning/karar.md`.
 - Repo: H5'e bağlı. Bu dosya önerilen cevaba göre yazıldı: **Vision**, kod `arayuz/`, dal `ozellik/m20-genel-arayuz`.
-  Autopilot cevabında yollar ve komutlar `../karar.md` §3'e göre değişir (`arayuz/` → `tez/arayuz/`, `derle.sh` →
+  Autopilot cevabında yollar ve komutlar `planning/karar.md` §3'e göre değişir (`arayuz/` → `tez/arayuz/`, `derle.sh` →
   `kur.sh`, numara m06).
 - Toplam: 8 görev grubu, 58 alt görev. Tahmini süre ~8,5 iş günü (GG1 1 · GG2 1 · GG3 1 · GG4 1,5 · GG5 1,5 · GG6 0,75
   · GG7 0,75 · GG8 1).
@@ -15,9 +15,9 @@
 ### Başlamadan önce (bağımlılıklar)
 
 - **H5 cevaplanmış** ve tasarım belgesi onaylanmış olmalı. Vision'a yazmak Ahmet'in onayıyla (tasarım 10.4).
-- **GG1'den önce sürümler:** `VERSIONS.md`'ye eklenecekler `../karar.md` §7'de (kural 4: kullanılmadan önce).
-- **Sim denemeleri için Autopilot'ta:** `sim-kutu` (kt, `deney/m06-sim-kutu`), `INSAN_BOYU` ve `/model/insan/boy` (b1,
-  `deney/m06-insan-boyu`), `sim-kayit` / `ozet` / `karsilastir` (k2, `deney/m06-kayit`) asıl dala alınmış ve `kur.sh`
+- **GG1'den önce sürümler:** `VERSIONS.md`'ye eklenecekler `planning/karar.md` §7'de (kural 4: kullanılmadan önce).
+- **Sim denemeleri için Autopilot'ta:** `sim_kutu_paylas` (kt, `deney/m06-sim-kutu`), `INSAN_BOYU` ve `/model/insan/boy` (b1,
+  `deney/m06-insan-boyu`), `sim_kayit` / `ozet` / `karsilastir` (k2, `deney/m06-kayit`) asıl dala alınmış ve `kur.sh`
   çalışmış olmalı (Claude yapar). Alınmamış olanın adımı "Kendin dene"de atlanır, nedeni yazılır.
 - **Vision zinciri** (m12 → m08 → m11): GG5 sahte sunucuyla yazılır; zincirli deneme zincir Vision'a girince.
 - **A2 (rota kataloğu) ve A4 (sim bağlantısı, `.post`)** m06'nın işi, Ahmet'in kararı; yokken yedek yollar çalışır.
@@ -32,7 +32,7 @@
   hiçbir dış veri beklenmez (spec gereksinim 10).
 - Kural 7: `arayuz/` Autopilot'a dosya yoluyla başvurmaz; Autopilot komutları adıyla (`PATH`), simi açmak için
   ayarlardaki klasör. Kural 9: kayıt, video, model, ekran görüntüsü repoya girmez (yalnız küçük sınama baytları).
-- Adlar (`af-arayuz`, `arayuz/`, sınıf ve dosya adları, port 14620/14630) önerilir; değişirse bu dosyaya yazılır.
+- Adlar (`af_arayuz`, `arayuz/`, sınıf ve dosya adları, port 14620/14630) önerilir; değişirse bu dosyaya yazılır.
 - "Varsayımlar"daki her şey kodda "assumption (update when m05/m24 is written)" yorumuyla işaretlenir.
 - Testler: her grupta 2–8 odaklı test, önce yazılır (QtTest birimleri ve ekran dışı senaryolar, `ctest`'e kayıtlı);
   donanımsız, simsiz, ağ yalnız `127.0.0.1`. Grup sonunda önce yalnız o testler, sonra bütün takım.
@@ -62,12 +62,12 @@
     - Senaryo: × ile kapatılan panel yeniden açılışta kapalı gelir, adı kenar çubuğunda görünür
     - Senaryo: 1366 × 768'de bütün paneller açıkken hiçbir öğe pencereden taşmaz
   - [ ] 1.2 Sürümler (kural 4): Autopilot'ta yalnız `tez/env/VERSIONS.md`'yi değiştiren dal
-    `ozellik/m20-genel-arayuz` (`../karar.md` §7'deki satırlar; Qt satırının adı "genel arayüz"); ayrı commit ve PR
+    `ozellik/m20-genel-arayuz` (`planning/karar.md` §7'deki satırlar; Qt satırının adı "genel arayüz"); ayrı commit ve PR
     (`[M20] Genel arayüz: sabit sürümler`), Vision PR'ına bağlı. Çatı `docs/02-...` için not (Hüseyin / ana oturum)
   - [ ] 1.3 u1'in `src/`, `qml/`, `kaynak/`, `araclar/`, `CMakeLists.txt`, `kaynaklar.qrc`'sini `arayuz/`'a taşı; sınıf,
     dosya, özellik ve QML kimlik adlarını İngilizceye çevir (ekran yazıları Türkçe kalır); "binding loop" uyarısını gider
     (reuse: u1 iskeleti)
-  - [ ] 1.4 `arayuz/derle.sh`: CMake + Ninja ile `arayuz/build/`'e derler, `~/.local/bin/af-arayuz` bağını kurar, sonunda
+  - [ ] 1.4 `arayuz/derle.sh`: CMake + Ninja ile `arayuz/build/`'e derler, `~/.local/bin/af_arayuz` bağını kurar, sonunda
     "Hazır: …" yazar; `.gitignore`'a `arayuz/build/`. A3 kabul edildiyse `.desktop` simgesi (yoksa yazılmaz)
   - [ ] 1.5 Panel çatısı (reuse: u1 `Panel`, `KenarCubugu`, `PanellerMenusu`, `AltYuva`, `Duzen`): üst şerit iskeleti
     (ad, kip, Durum yeri, Paneller, Yardım), kenar çubuğu, menü, ×, alt yuva sekmeleri, Hız ölçümü katmanı (Ctrl+D),
@@ -80,7 +80,7 @@
     `2026-11-27-m20-genel-arayuz: Görev grubu 1 — move the u1 skeleton, panels and layout`
 
 **Kabul Kriterleri:**
-- 1.1'deki testler geçer; derleme uyarısız; `af-arayuz` pencereyi açar, `--senaryo` ekran dışı çalışır.
+- 1.1'deki testler geçer; derleme uyarısız; `af_arayuz` pencereyi açar, `--senaryo` ekran dışı çalışır.
 - `VERSIONS.md` PR'ı kodla aynı anda hazır (kullanılmadan önce).
 - Görünüş `planning/visuals/01-sim-varsayilan.jpg` ve `08-paneller-menusu.jpg` ile aynı (Mod ▾ ve Ayarlar… ek).
 
@@ -89,12 +89,12 @@
 cd ~/Desktop/Projects/Auto-Follow/Vision
 arayuz/derle.sh
 ```
-Görürsün: en sonda `Hazır: …/arayuz/build/af-arayuz`.
+Görürsün: en sonda `Hazır: …/arayuz/build/af_arayuz`.
 ```
-af-arayuz
+af_arayuz
 ```
 Görürsün: pencere; kamera, Sayılar, Üstten görünüm, Rota açık; kenar çubuğunda Bloklar, Kayıtlar, Olaylar, Klavye soluk.
-Sayılar'ı × ile kapat, pencereyi kapat, `af-arayuz` ile yeniden aç: Sayılar kapalı gelir. "☰ Paneller" → "Varsayılan
+Sayılar'ı × ile kapat, pencereyi kapat, `af_arayuz` ile yeniden aç: Sayılar kapalı gelir. "☰ Paneller" → "Varsayılan
 düzene dön": ilk hâli. Üst şeritte "Gerçek uçuş"a tıkla: Rota ve Klavye kaybolur. F1: Türkçe yardım.
 ```
 ctest --test-dir arayuz/build
@@ -113,8 +113,8 @@ Görürsün: `100% tests passed`.
     - Kalp atışı 3 sn gelmezse PX4 "yok"; mod adı `AVAILABLE_MODES`'tan, numara koda gömülü değil
     - Durum JSON çözücü: m12 G8 alanları; eksik alan "bilinmiyor"; 8 KB'tan büyük paket atılır
     - Durum toplayıcı: hepsi iyi → tek yeşil; biri kötü → onun adı + "+n"; sim hızı son 10 sn ortalaması < 0,95 sarı
-    - Süreç bulucu (sahte `/proc` ağacıyla): PX4'ün örnek numarası ve klasörü, `GZ_PARTITION` süzgeci, `sim-*`,
-      `vision-zinciri` (+ tarif), Kurt'un göndericisi, QGC
+    - Süreç bulucu (sahte `/proc` ağacıyla): PX4'ün örnek numarası ve klasörü, `GZ_PARTITION` süzgeci, `sim_*`,
+      `vision_zinciri` (+ tarif), Kurt'un göndericisi, QGC
   - [ ] 2.2 MAVLink kaynağı: QGC yönlendirmesini (`localhost:14445`) kendi iş parçacığında dinler; pencereye 5/sn özet;
     `STATUSTEXT` Olaylar'a
   - [ ] 2.3 gz kaynakları (reuse: u1 `SimDurumu`, `SahneKaynagi`): stats, clock, pose/info, `/model/insan/bolum`,
@@ -142,11 +142,11 @@ make px4_sitl gz_x500_kamera_35_duz_alan
 ```
 İkinci terminalde:
 ```
-af-arayuz
+af_arayuz
 ```
 Görürsün: Durum yeşil; üstüne gelince "Sim çalışıyor · hız 1,00", "PX4 bağlı", uçuş modu QGC'dekiyle aynı ad.
-Üçüncü terminalde `sim-yon` yaz: "Hedef bilgisi: sim-yon çalışıyor". Ctrl+C ile durdur: "yok" olur, Olaylar'da
-"sim-yon durdu". QGC'yi kapat: PX4 kalemi sarı, "QGC kapalı ya da yönlendirme kapalı", yanında "QGC'yi aç".
+Üçüncü terminalde `sim_yon_paylas` yaz: "Hedef bilgisi: sim_yon_paylas çalışıyor". Ctrl+C ile durdur: "yok" olur, Olaylar'da
+"sim_yon_paylas durdu". QGC'yi kapat: PX4 kalemi sarı, "QGC kapalı ya da yönlendirme kapalı", yanında "QGC'yi aç".
 
 #### Görev Grubu 3: Kamera, Sayılar, Üstten görünüm
 **Bağımlılıklar:** Görev Grubu 2
@@ -164,9 +164,9 @@ Görürsün: Durum yeşil; üstüne gelince "Sim çalışıyor · hız 1,00", "P
   - [ ] 3.3 Katmanlar: "Modelin gördüğü", "Yardımcı çizgiler" (kapalı başlar), rozet (simde `/model/insan/kutu`'nun
     görünen payı, gerçekte algılama), sağ altta gecikme ve kare/sn
   - [ ] 3.4 Sayılar (reuse: u1 `SayilarPaneli`): 4 gösterge + "✎ Düzenle" ile `panel.md`'nin 12 göstergesi; simde
-    konumlardan ve `sim-kutu`'dan, gerçekte "(tahmin)"
+    konumlardan ve `sim_kutu_paylas`'dan, gerçekte "(tahmin)"
   - [ ] 3.5 Üstten görünüm (reuse: u1 `UsttenPaneli`, Canvas en çok 30/sn); gerçekte insan "tahmin"
-  - [ ] 3.6 `sim-kutu` çalışmıyorsa Sayılar'da ve rozette "sim-kutu çalışmıyor" ipucu (GG5'te Bloklar'dan başlatılır)
+  - [ ] 3.6 `sim_kutu_paylas` çalışmıyorsa Sayılar'da ve rozette "sim_kutu_paylas çalışmıyor" ipucu (GG5'te Bloklar'dan başlatılır)
   - [ ] 3.7 Yalnız 3.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 3 — camera, numbers and top view`
 
@@ -175,17 +175,17 @@ Görürsün: Durum yeşil; üstüne gelince "Sim çalışıyor · hız 1,00", "P
   "Kadrajda mı" yerine "Görünen kısım".
 - Yalıtılmış simde (Claude) kamera canlı, gecikme ~1 kare, rozet insanın yürüdüğü bölümlerde doğru.
 
-**Kendin dene** (sim açık, `sim-kutu` asıl dala alınmışsa)
+**Kendin dene** (sim açık, `sim_kutu_paylas` asıl dala alınmışsa)
 ```
-af-arayuz
+af_arayuz
 ```
 Başka terminalde:
 ```
-sim-kutu
+sim_kutu_paylas
 ```
 Bir terminalde daha:
 ```
-sim-rota takip_testi
+sim_rota takip_testi
 ```
 Görürsün: kamera canlı; insan yürürken rozet KADRAJDA → KISMEN → KAYIP (kenarda ok); Sayılar'da "Görünen kısım"
 değişir; Üstten görünümde insan noktası yürür. "✎ Düzenle" ile "Dronun yüksekliği"ni ekle: yeniden açılışta durur.
@@ -224,11 +224,11 @@ değişir; Üstten görünümde insan noktası yürür. "✎ Düzenle" ile "Dron
 **Kabul Kriterleri:**
 - 4.1'deki testler geçer. Onay pencereleri `planning/visuals/09-kalkis-onayi.jpg` gibi pxh> karşılığını söyler.
 - Yalıtılmış simde (Claude): kalkış, iniş, Hold, AUTO FOLLOW (Kurt'un deney dalında), Follow Target (A4 varsa) kabul
-  edilir; terminal kapanınca Gazebo 5 sn içinde kapanır; `sim-yon` ve zincir Follow Target komutundan etkilenmez.
+  edilir; terminal kapanınca Gazebo 5 sn içinde kapanır; `sim_yon_paylas` ve zincir Follow Target komutundan etkilenmez.
 
 **Kendin dene** (QGC'yi ana oturum açar; Ahmet'in simi kapalıyken başlar)
 ```
-af-arayuz
+af_arayuz
 ```
 ▶'e bas: "Simi aç" penceresi. İnsanın boyunu 1,85 yap, "Aç": "PX4 SITL" başlıklı bir terminal açılır, içinde
 `make px4_sitl gz_x500_kamera_35_duz_alan` çalışır, Gazebo penceresi gelir, Durum yeşile döner. Kalkış → onay: dron 9 m'ye
@@ -255,15 +255,15 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
       etkin` gitmez; yuvada aynı anda iki gönderici başlatılamaz
     - Kilit: gerçek kipte arm'lı ya da arm durumu bilinmiyorken istek düğmeleri kapalı
     - Gölge farkı: `golge_fark_deg` son 10 sn ortancası > 1° → sarı uyarı; alan yok → "gölge karşılaştırması yok"
-  - [ ] 5.2 Süreç yuvaları: yön kaynağı (`sim-yon` | Vision zinciri | Kurt'un `af_los_gonder.py`'si, Autopilot klasöründe
-    varsa | yok), konum kaynağı (`sim-konum`), kusursuz kutu (`sim-kutu`); `setsid` + günlük, durdurmak SIGINT
+  - [ ] 5.2 Süreç yuvaları: yön kaynağı (`sim_yon_paylas` | Vision zinciri | Kurt'un `af_los_gonder.py`'si, Autopilot klasöründe
+    varsa | yok), konum kaynağı (`sim_konum_paylas`), kusursuz kutu (`sim_kutu_paylas`); `setsid` + günlük, durdurmak SIGINT
   - [ ] 5.3 Zincir bölümü (reuse: u1 `BloklarPaneli`): numaralı bloklar + takipçi, `ad@sha12`, canlı durum, takas türü
     etiketleri; ayar kanalı istemcisi (`ayar`, `kip`, `blok`, `model`)
   - [ ] 5.4 Model yükle (reuse: u1 `PortalDosyaSecici`, `ModelDenetci`): portal `OpenFile` üst pencere kimliğiyle,
     süzgeçler, sürükle-bırak, Son kullanılanlar (8); ön denetim; `model` isteği; "sınıf belirsiz"de sınıf seçimi (Ö5)
   - [ ] 5.5 Güven kaydırıcısı; bozucu (gecikme, her N) ve görünen eşiği; `.py` için "Dosya seç…" → `blok` isteği
   - [ ] 5.6 Gölge ↔ etkin akışı ve onayı (spec gereksinim 6); gölge farkı uyarısı
-  - [ ] 5.7 Zinciri başlat / durdur (`vision-zinciri <tarif>`, kayıt sürüyorsa `--kayit`), hazır zincirler, "Tarifi
+  - [ ] 5.7 Zinciri başlat / durdur (`vision_zinciri <tarif>`, kayıt sürüyorsa `--kayit`), hazır zincirler, "Tarifi
     kaydet" (reuse: u1 `TarifYazici`; tasarım 3.2'nin alanları + sha256), onaylı "Yeniden başlat"; gerçek kip kilidi
   - [ ] 5.8 Yalnız 5.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 5 — blocks panel, model loading, confidence, shadow and active`
@@ -276,9 +276,9 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
 
 **Kendin dene** (sim açık, QGC'yi ana oturum açar; zincir Vision'a girdiyse)
 ```
-af-arayuz
+af_arayuz
 ```
-Bloklar'a tıkla. Yön kaynağı: "Kusursuz (sim-yon)" → Başlat. Hazır zincirler: `coco_onnx` → Başlat (gölge). Kamera
+Bloklar'a tıkla. Yön kaynağı: "Kusursuz (sim_yon_paylas)" → Başlat. Hazır zincirler: `coco_onnx` → Başlat (gölge). Kamera
 panelinde "Modelin gördüğü": insanın üstünde yeşil kutu. Algılayıcı → "Model yükle…": Ubuntu'nun dosya penceresi
 açılır; `~/auto-follow-modeller/` içinden v0.2'nin `.onnx`'ini seç: adı ve kısa sha görünür. Güven eşiğini %40'a çek:
 "canlı" yazar, model yeniden yüklenmez. Bir `.txt` seç: alan kırmızı, "önceki model sürüyor". Kalkış, Mod → AUTO FOLLOW
@@ -297,7 +297,7 @@ Mod → AUTO FOLLOW ile sürer).
     - Karşılaştır yalnız 2–3 seçiliyken etkin; komut `karsilastir <d1> <d2>`; çıktı klasörü `<ad1>__<ad2>`
     - Disk uyarısı: sahte boyutlarla 20 GB eşiği (`denemeler/` + `~/.gz/sim/log`)
     - Kayıt düğmesinin durumu `denemeler/aktif` bağından
-  - [ ] 6.2 Kayıt düğmesi: ad penceresi (varsayılan tarifin adı), `sim-kayit <ad>` (`setsid`), süre sim saatiyle, ikinci
+  - [ ] 6.2 Kayıt düğmesi: ad penceresi (varsayılan tarifin adı), `sim_kayit <ad>` (`setsid`), süre sim saatiyle, ikinci
     basış SIGINT; zincir çalışıyorsa `kayit` isteği (Ö1) ya da "zinciri yeniden başlat" uyarısı; gerçek kipte gizli
   - [ ] 6.3 Kayıtlar paneli: liste ayrı iş parçacığında okunur, klasör değişince yenilenir; sütunlar spec gereksinim 8
   - [ ] 6.4 Düğmeler: Özeti aç, Klasörü aç (portal `OpenURI`), Karşılaştır (ilerleme), Raporu aç, Yan yana videoyu aç,
@@ -312,7 +312,7 @@ Mod → AUTO FOLLOW ile sürer).
 
 **Kendin dene** (sim açık, QGC'yi ana oturum açar)
 ```
-af-arayuz
+af_arayuz
 ```
 Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra Kayıt'a yeniden bas. Kayıtlar panelinde
 `deneme_a` görünür → "Özeti aç". Güven eşiğini değiştirip `deneme_b`'yi aynı biçimde kaydet. İkisini seç →
@@ -351,7 +351,7 @@ arayuz/sinama/gercek_oynat.sh
 ```
 İkinci terminalde:
 ```
-af-arayuz
+af_arayuz
 ```
 "Gerçek uçuş"a tıkla. Görürsün: kayıttaki video akıyor; Durum'da Batarya ve Telsiz; Rota, Klavye, ▶ ❚❚ ▸|, Kalkış yok;
 sayılar "(tahmin)"; Bloklar turuncu kenarla kilitli ("Motorlar çalışıyor"). Betiği Ctrl+C ile durdur: "Görüntü gelmiyor".
@@ -387,15 +387,15 @@ sayılar "(tahmin)"; Bloklar turuncu kenarla kilitli ("Motorlar çalışıyor").
 
 **Kendin dene** (sim açık, QGC'yi ana oturum açar)
 ```
-af-arayuz
+af_arayuz
 ```
 Ctrl+D'ye bas: kameranın sol üstünde "Hız ölçümü". Sağ yuvanın kenarını birkaç saniye sürükle: "Pencere gecikmesi (en
 kötü)" 20 ms'nin altında kalır (senin ekranındaki gerçek sayı). Sonra kalkış, Mod → AUTO FOLLOW, rota başlat ve
 arayüzü zorla kapat:
 ```
-pkill -9 af-arayuz
+pkill -9 af_arayuz
 ```
-Görürsün: Gazebo'da dron insanı izlemeyi sürdürür. Arayüzü yeniden aç (`af-arayuz`): Durum, mod ve rota bölümü aynı.
+Görürsün: Gazebo'da dron insanı izlemeyi sürdürür. Arayüzü yeniden aç (`af_arayuz`): Durum, mod ve rota bölümü aynı.
 
 ## Uygulama sırası
 

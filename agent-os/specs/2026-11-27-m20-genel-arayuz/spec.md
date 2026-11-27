@@ -1,10 +1,10 @@
 # Specification: m20 — Genel arayüz (simde ve gerçek uçuşta)
 
 Yol haritası maddesi: **m20**. Dal `ozellik/m20-genel-arayuz`, PR `[M20] Genel arayüz (sim ve gerçek uçuş)`.
-Kaynaklar: `planning/requirements.md` (bu spec onunla çelişirse o geçerlidir), `../karar.md` (kapsam, yer H5, yığın,
+Kaynaklar: `planning/requirements.md` (bu spec onunla çelişirse o geçerlidir), `planning/karar.md` (kapsam, yer H5, yığın,
 Follow Target yolu §5a, komşu taslaklara öneriler Ö1–Ö5). Dosya, sınıf, komut ve port adları **öneridir**; işi yapan
 değiştirirse `tasks.md`'ye yazar. Yollar H5'in önerilen cevabına göredir (Vision `arayuz/`); öbür cevapta değişenler
-`../karar.md` §3'te.
+`planning/karar.md` §3'te.
 
 ## Goal
 
@@ -24,16 +24,16 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 ## Specific Requirements
 
 **1. Tek uygulama, iki kip, yalnız önyüz**
-- Komut `af-arayuz` (yerel pencere; tarayıcı değil). Üst şeritte **Simülasyon | Gerçek uçuş**; kip hatırlanır. Gerçek
+- Komut `af_arayuz` (yerel pencere; tarayıcı değil). Üst şeritte **Simülasyon | Gerçek uçuş**; kip hatırlanır. Gerçek
   kipte sime özgü her şey **gizlenir** (soluklaşmaz).
 - Arayüz hiçbir sürecin sahibi değildir: başlattığı her programı yeni oturumda (`setsid`) başlatır, çıktısını
   `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz kapanınca ya da çökünce hiçbiri durmaz.
 - Yeniden açılınca durumu kendi belleğinden değil, simin konularından, UDP yayınlarından ve `/proc`'tan bulur: çalışan
-  PX4 (örnek numarası, klasörü), Gazebo sunucusu, `sim-yon`, `sim-konum`, `sim-kutu`, `sim-kayit`, `vision-zinciri`,
+  PX4 (örnek numarası, klasörü), Gazebo sunucusu, `sim_yon_paylas`, `sim_konum_paylas`, `sim_kutu_paylas`, `sim_kayit`, `vision_zinciri`,
   Kurt'un göndericisi, QGC. Yalnız arayüzün kendi `GZ_PARTITION`'ındaki süreçler sayılır.
 - Uzun komut hiçbir yerde görünmez. Yardım (F1): lambaların anlamı, kısayollar ve her işin kısa terminal eşdeğeri
-  (`make px4_sitl gz_x500_kamera_35_duz_alan`, pxh>'te `commander takeoff`, `vision-zinciri <tarif>`, `vision-ayar …`,
-  `sim-rota <ad>`, `sim-kayit`, `ozet`, `karsilastir`).
+  (`make px4_sitl gz_x500_kamera_35_duz_alan`, pxh>'te `commander takeoff`, `vision_zinciri <tarif>`, `vision_ayar …`,
+  `sim_rota <ad>`, `sim_kayit`, `ozet`, `karsilastir`).
 - Ayarlar (Paneller menüsünün altında): Autopilot klasörü, QGC ve PlotJuggler dosyaları (önce `~/Applications`,
   `~/Desktop`'ta aranır, yoksa dosya penceresiyle bir kez seçilir), portlar ve adresler, gerçek kipin görüntü kaynağı;
   `~/.config/Auto-Follow/arayuz.ini`.
@@ -71,8 +71,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Gerçek: görüntü kaynağı ayarı (Varsayımlar: m24); kaynak yokken karanlık alan ve "Görüntü gelmiyor: <kaynak>"; örnek
   kare yalnız ekran dışı sınamada ve "ÖRNEK KARE · canlı değil" etiketiyle.
 - Katmanlar (düğmeleri kapalı başlar): "Modelin gördüğü" (durum JSON'unun kutuları; seçilen yeşil, ötekiler sarı +
-  güven), "Yardımcı çizgiler" (uzaklık yayları, orta işareti). Rozet: simde `sim-kutu`'nun görünen payıyla KADRAJDA
-  (≥ 0,99) / KISMEN (≥ 0,5, `sim-yon`'un "hedef var" kuralı) / KAYIP (çıktığı kenarda ok); gerçekte ALGILANDI ·
+  güven), "Yardımcı çizgiler" (uzaklık yayları, orta işareti). Rozet: simde `sim_kutu_paylas`'nun görünen payıyla KADRAJDA
+  (≥ 0,99) / KISMEN (≥ 0,5, `sim_yon_paylas`'un "hedef var" kuralı) / KAYIP (çıktığı kenarda ok); gerçekte ALGILANDI ·
   %güven / YOK.
 - Sağ altta gecikme (simde kare damgası ile sim saati farkı) ve arayüzün kare/sn'si.
 - Sayılar: 4 gösterge (yerdeki uzaklık, sağ-sol açısı, görünen kısım — gerçekte algılama güveni —, son kayıp); "✎ Düzenle"
@@ -95,7 +95,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Mod ▾ (onaylı; etkin mod işaretli): AUTO FOLLOW = `px4-commander … mode ext1` (yalnız PX4'ün mod listesinde varsa),
   Hold = `mode auto:loiter`, Follow Target = arayüzün sim bağlantısından `MAV_CMD_DO_SET_MODE` (1, 4, 8) ve
   `COMMAND_ACK`'in sonucu (onay "QGC'nin mod listesinden Follow Target seçmekle aynıdır" der); bağlantı yoksa "QGC'den
-  seçin" (`../karar.md` §5a). Bu bağlantıdan kalp atışı gönderilmez.
+  seçin" (`planning/karar.md` §5a). Bu bağlantıdan kalp atışı gönderilmez.
 - Gazebo penceresini aç (Paneller menüsü): aynı partition'da `gz sim -g`; kapatmak simi durdurmaz.
 - Rota: katalog simin konusundan (Ö3; yoksa Autopilot klasöründeki `rotalar/`), rota seçimi, bölüme tıkla
   (`/model/insan/rota` ← "<rota> <bölüm>"), Baştan başlat, Durdur, ilerleme (`/model/insan/bolum`); insanın boyu bilgi
@@ -105,8 +105,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   3,0 m/s.
 
 **6. Bloklar paneli: süreç yuvaları ve zincir**
-- Üstte süreç yuvaları: **Yön kaynağı** (Kusursuz `sim-yon` | Vision zinciri | Kurt'un test göndericisi | yok),
-  **Konum kaynağı** (`sim-konum` | yok), **Kusursuz kutu** (`sim-kutu`); her birinde durum (çalışıyor / yok / düştü) ve
+- Üstte süreç yuvaları: **Yön kaynağı** (Kusursuz `sim_yon_paylas` | Vision zinciri | Kurt'un test göndericisi | yok),
+  **Konum kaynağı** (`sim_konum_paylas` | yok), **Kusursuz kutu** (`sim_kutu_paylas`); her birinde durum (çalışıyor / yok / düştü) ve
   Başlat / Durdur. 14540'a aynı anda tek gönderici: arayüz ikincisini başlatmaz.
 - Zincir: numaralı bloklar (kare kaynağı, algılayıcı, hedef seçici, pikselden yön, bozucu, gönderici) ve PX4'teki
   takipçi; her blokta `ad@sha12` ve canlı durum (durum JSON'undan süre, kare/sn, hata). Bloğa tıkla → sağda ayarları;
@@ -119,7 +119,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `golge_fark_deg`'in (Ö2) son 10 sn ortancası 1°'yi aşarsa sarı uyarı (K1); alan yoksa "gölge karşılaştırması yok".
 - Zinciri başlat / durdur: hazır zincirler (Vision `config/tarifler/` + `~/auto_follow_kayitlar/tarifler/`; simde
   önerilen ilk seçim `coco_onnx`, K2);
-  `vision-zinciri <tarif>` (git'teki tarifler gölgede başlar; kayıt sürüyorsa `--kayit` ile aktif deneme klasörü);
+  `vision_zinciri <tarif>` (git'teki tarifler gölgede başlar; kayıt sürüyorsa `--kayit` ile aktif deneme klasörü);
   durdurmak SIGINT. Yeniden başlatma isteyen değişiklik (kare kaynağı, profil) onaylı "Yeniden başlat".
 - "Tarifi kaydet": tasarım 3.2'nin deneme tarifi (yön kaynağı, gölge kipi, zincir bölümü, rota, insan boyu, takip modu
   notu) + model sha256 → `~/auto_follow_kayitlar/tarifler/tarif_<tarih>.yaml`; "kayıtlı / kaydedildikten sonra değişti".
@@ -140,8 +140,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   bırakınca son değer kesin gönderilir; görünen değer zincirin cevabındaki `ayarlar.guven`'dir.
 
 **8. Kayıt ve Kayıtlar**
-- Kayıt (sim): ad penceresi (varsayılan tarifin adı) → `sim-kayit <ad>` ayrı oturumda; şeritte süre (sim saatiyle);
-  ikinci basış SIGINT (Ctrl+C ile aynı; özeti `sim-kayit` yazar). Zincir çalışıyorsa `kayit` isteği (Ö1); yoksa "zincirin
+- Kayıt (sim): ad penceresi (varsayılan tarifin adı) → `sim_kayit <ad>` ayrı oturumda; şeritte süre (sim saatiyle);
+  ikinci basış SIGINT (Ctrl+C ile aynı; özeti `sim_kayit` yazar). Zincir çalışıyorsa `kayit` isteği (Ö1); yoksa "zincirin
   kaydı bu denemeye girmez: zinciri yeniden başlat" uyarısı.
 - Kayıtlar paneli (iki kipte): `~/auto_follow_kayitlar/denemeler/` (yeni üstte): ad, tarih, süre, yön kaynağı ve model
   (`deneme.yaml`), üç ölçüt (`ozet.json`: insanın en az yarısı görüntüde %, ortanca uzaklık, takipten düşüş); olmayan
@@ -167,7 +167,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   özet), konumlar 10/sn, durum JSON'u yalnız en yeni paket, Üstten görünüm en çok 30/sn çizer.
 - Ölçütler ("Ölçütler" tablosu) ekran dışı ölçümle ve ekranda Hız ölçümü katmanıyla (Ctrl+D) gösterilir.
 - Kabul denemesi: arayüz `kill -9` ile öldürülür; sim, dron, zincir ve kayıt sürer; yeniden açılınca aynı durum görünür.
-- Sürümler (`../karar.md` §7) `VERSIONS.md`'ye kullanılmadan önce yazılır; yeni pip paketi yok.
+- Sürümler (`planning/karar.md` §7) `VERSIONS.md`'ye kullanılmadan önce yazılır; yeni pip paketi yok.
 - Sınamalar: C++ birimleri QtTest ile, davranış ekran dışı senaryolarla (u1'in sürücüsü), ikisi `ctest`'te; donanımsız,
   simsiz, ağ yalnız `127.0.0.1`. Sim gereken denemeler yalıtılmış deneme simiyle (kendi `GZ_PARTITION`'ı, `GZ_IP=127.0.0.1`,
   kendi PX4 örneği, pencere yok).
@@ -177,7 +177,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 **`planning/visuals/01-sim-varsayilan.jpg`**
 - Varsayılan açılış: dört panel açık, kenar çubuğunda kapalı panellerin adları soluk ama görünür.
 - Üst şeritte kip, Durum, ▶ ❚❚ ▸\|, Kalkış, İniş, Kayıt, Paneller, Yardım; Mod ▾ henüz çizilmedi (eklenecek).
-- Rozet ve Sayılar'daki "Kadrajda mı" yerine "Görünen kısım" gelecek (`sim-kutu`).
+- Rozet ve Sayılar'daki "Kadrajda mı" yerine "Görünen kısım" gelecek (`sim_kutu_paylas`).
 
 **`planning/visuals/02-durum-ayrinti.jpg`**
 - Durum ayrıntısı: kalem adı, renkli nokta, değer; altta "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur" notu.
@@ -233,13 +233,13 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Görüntü aktarımının donanımı ve yöntemi, Pi'deki görüntü göndericisi, gerçek kipin bench ve uçuş doğrulaması (m24, m25).
 - Algılama, hedef seçimi, pikselden yön ve gönderme mantığı (m08, m11, m12); arayüz yalnız istek gönderir.
 - Deneme klasörü, özet ve karşılaştırma hesapları (m17, k2'nin komutları).
-- Sim üreticilerinin kendisi: eklenti, rotalar, kalıplar, hız çarpanı, rotanın tek bölümü, `sim-kutu`, boy (m06).
+- Sim üreticilerinin kendisi: eklenti, rotalar, kalıplar, hız çarpanı, rotanın tek bölümü, `sim_kutu_paylas`, boy (m06).
 - PX4 kodu ve parametreleri, Kurt'un modu (m15, m16).
 - Gerçek uçuşta uçuş komutu (H6), yer istasyonu kaydı (m24, m26), modelin Pi'ye aktarımı (H13).
 - Tıklayarak hedef seçme ve kilidi elle bırakma (m11'de dış seçim isteği gerekir; sonraki sürüm).
 - Yüzen pencereler, adlı düzenler, Sade/Tam anahtarı, serbest kenar yerleşimi ("Yerleşim" kipi), işaret bırakma.
 - Kaydı simsiz oynatma, ULog görüntüleme (PlotJuggler ve Flight Review var).
-- Tarayıcı sayfası, Gazebo GUI eklentisi, QGC eklentisi (`../karar.md` §4).
+- Tarayıcı sayfası, Gazebo GUI eklentisi, QGC eklentisi (`planning/karar.md` §4).
 
 ## Varsayımlar
 
@@ -281,10 +281,10 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 
 | Ne | Nerede | Durum |
 |---|---|---|
-| Yerin kararı | Hüseyin, H5 | bekliyor; spec iki cevaba hazır (`../karar.md` §3) |
-| Vision zinciri (`vision-zinciri`, `vision-ayar`, 5610/5611) | Vision m12 → m08 → m11 (s1'in taslakları) | taslak; Bloklar paneli (5. görev grubu) zincirsiz sahte sunucuyla yazılır, zincirle denenir |
-| `sim-kayit`, `ozet`, `karsilastir` | Autopilot `deney/m06-kayit` (k2) | yerel dal; 6. görev grubunun denemesi için asıl dala alınmış olmalı |
-| `sim-kutu`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
+| Yerin kararı | Hüseyin, H5 | bekliyor; spec iki cevaba hazır (`planning/karar.md` §3) |
+| Vision zinciri (`vision_zinciri`, `vision_ayar`, 5610/5611) | Vision m12 → m08 → m11 (s1'in taslakları) | taslak; Bloklar paneli (5. görev grubu) zincirsiz sahte sunucuyla yazılır, zincirle denenir |
+| `sim_kayit`, `ozet`, `karsilastir` | Autopilot `deney/m06-kayit` (k2) | yerel dal; 6. görev grubunun denemesi için asıl dala alınmış olmalı |
+| `sim_kutu_paylas`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
 | Rota kataloğu (Ö3), sim bağlantısı (Ö4) | m06, A2 ve A4 | önerildi; yokken yedek yollar (5. gereksinim) |
 | Kurt'un AUTO FOLLOW'u | yerel `deney/m06-m15-birlesik` | var; uçtan uca doğrulamada |
 | QGC yönlendirmesi | QGC ayarı, H17 | bir kez açılır (kılavuz) |
@@ -305,7 +305,7 @@ Eşikler `panel.md`'nin ve K6'nın kabul ölçütleridir (arayüzün kendi işi)
 
 ## Açık kararlar
 
-Ayrıntı ve öneriler `../karar.md` §8'de: H5 (yer), H6 (gerçek uçuşta uçuş komutu), H13 (gerçek uçuşta görüntü ve
+Ayrıntı ve öneriler `planning/karar.md` §8'de: H5 (yer), H6 (gerçek uçuşta uçuş komutu), H13 (gerçek uçuşta görüntü ve
 model aktarımı), H15 (5610/5611 sözleşmesinin yeri), H17 (QGC yönlendirmesi), H18 (CI işi), H19 (gerçek uçuşta zincire
 ayar), H20 (m20'nin kapsamı ve doğrulaması), A2 (rota kataloğu), A3 (uygulama menüsü simgesi), A4 (sim bağlantısı).
 

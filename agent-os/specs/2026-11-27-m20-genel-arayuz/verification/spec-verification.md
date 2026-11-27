@@ -39,11 +39,11 @@ Kaynak: `devir.md` bölüm 000, sözler aynen. "G" spec'in Specific Requirements
 
 | # | İstek (aynen, kısaltılmış) | Nereye bağlı | Not |
 |---|---|---|---|
-| 1 | "Ulog, video kaydı vb. aklıma gelmeyen birçok kayıt dosyaları" | G8 Kayıt düğmesi → `sim-kayit` (k2) | Dosyaların kendisi m17/k2'nin; arayüz başlatır |
+| 1 | "Ulog, video kaydı vb. aklıma gelmeyen birçok kayıt dosyaları" | G8 Kayıt düğmesi → `sim_kayit` (k2) | Dosyaların kendisi m17/k2'nin; arayüz başlatır |
 | 2 | "kolay incelenebilir ve başka kayıtlarla karşılaştırılabilir" | G8 Kayıtlar: Özet, Karşılaştır, Rapor, Yan yana video, PlotJuggler | |
 | 3 | "bazı panelleri kapatıp açabilmek" | G3 | kenar çubuğu, menü, ×, hatırlama |
 | 4 | "boşta olan kısımları kodla (Ortatepe: model, pikselden yön)" | kapsam dışı: m08/m11/m12 (s1) | arayüz yalnız önyüz (K1); doğru yer orası |
-| 5 | "Kurt'un kontrol kodunu sim-konum yerine kullanılabilir yap" | G5 Mod (AUTO FOLLOW), G6 yön kaynağı yuvası | modun simde çalışması 2. adımda bitti |
+| 5 | "Kurt'un kontrol kodunu sim_konum_paylas yerine kullanılabilir yap" | G5 Mod (AUTO FOLLOW), G6 yön kaynağı yuvası | modun simde çalışması 2. adımda bitti |
 | 6 | "her kısım bir blok … arayüzde bile bu şekilde kullanabilirsin" | G6 (üç katman: yuvalar, zincir, takipçi) | |
 | 7 | "blokları alternatifleriyle değiştirebilmek" | G6, G7 | takas türü her ayarın yanında |
 | 8 | "sim-yön bloğunu çıkarıp Ortatepe'nin kod dosyasını atıp simülasyonu kullanmaya devam" | G6 (yön kaynağı, `.py` blok, gölge → etkin) | |
@@ -128,11 +128,11 @@ Her görev bir gereksinime dayanıyor; gereksinimi olmayan görev yok.
 | Qt Quick 5.15.13, portal, GStreamer; PX4 bilgisi QGC yönlendirmesi | G1, G4, G7, Varsayımlar | aynı (H17 açık soru olarak) |
 | Uçuş komutları simde `px4-commander` ile, "port gerekmez"; gerçekte yok | G5: Kalkış, İniş, AUTO FOLLOW, Hold `px4-commander`; **Follow Target ayrı sim bağlantısı** | **genişleme**: PX4 v1.17'nin commander'ı Follow Target'ı seçemiyor (`Commander.cpp:370-419`); `karar.md` §5a; K6'nın cümlesi ana oturumca güncellenmeli |
 | Simi aç/kapat + Gazebo koruması arayüzde | G5 | ayrıntılandı (terminal penceresi, 5 sn kuralı) |
-| Uzun komut yok; tarif; `vision-zinciri <tarif>` | G1, G6 | aynı |
+| Uzun komut yok; tarif; `vision_zinciri <tarif>` | G1, G6 | aynı |
 | u1 ekleri: video gz varsayılan, H.264 seçenek; Bloklar kenar çubuğu yanında; alt yuva sekme; kalkış onayı pxh>; sim hızı ölçütü Gazebo işlemcisiyle; eksikler listesi | G3, G4, G5, G10, Ölçütler | hepsi var; GstCameraSystem notu Varsayımlar'da |
 
 K1 (takas onayı, arm'lıyken takas yok, gölge > 1° uyarısı, sim hızını göstermek), K2 (uzantı kuralları, simde COCO),
-K5 (20 GB uyarısı, kayıt başlarken logger yeniden başlatma `sim-kayit`'te), K7 (arayüz simi açarken `INSAN_BOYU`'yu
+K5 (20 GB uyarısı, kayıt başlarken logger yeniden başlatma `sim_kayit`'te), K7 (arayüz simi açarken `INSAN_BOYU`'yu
 verir, boy bilgi olarak) da karşılandı. **Çelişki yok.**
 
 ## 5. Komşu taslaklarla arayüz uyumu (s2 görevi, denetim 3)
@@ -145,17 +145,17 @@ verir, boy bilgi olarak) da karşılandı. **Çelişki yok.**
 | m08 (s1) | `model` isteği, güven aralığı ve varsayılanı, profil uzantı kuralları | uyumlu |
 | m08 | "Sınıf listesinden seçtirme penceresi (m20)" ama istekte `sinif` alanı yok | **eksik** → Ö5 |
 | m11 (s1) | Kapsam dışında "Arayüzden tıklayarak hedef seçme ve kilidi elle bırakma (m20)" | **uyumsuz beklenti**: bu spec onu sonraki sürüme bırakıyor (zincirde dış seçim isteği gerekir). m11'in satırı "m20'nin sonraki sürümü; m11'de dış seçim isteği gerekir" diye düzeltilmeli (ana oturum) |
-| k2 (kayıt) | `sim-kayit [ad]` (SIGINT ile durur, özeti kendisi yazar), `ozet`, `karsilastir` (2–3 deneme), klasör ve `aktif` bağı, karşılaştırma çıktı adları, 20 GB | uyumlu (komut adları `deney/m06-kayit` dalındaki `tez/sim/komutlar/`'dan doğrulandı: `ozet` ve `karsilastir`'ın başında `sim-` yok; görev metnindeki `sim-ozet`/`sim-karsilastir` adları yanlıştı) |
+| k2 (kayıt) | `sim_kayit [ad]` (SIGINT ile durur, özeti kendisi yazar), `ozet`, `karsilastir` (2–3 deneme), klasör ve `aktif` bağı, karşılaştırma çıktı adları, 20 GB | uyumlu (komut adları `deney/m06-kayit` dalındaki `tez/sim/komutlar/`'dan doğrulandı: `ozet` ve `karsilastir`'ın başında `sim-` yok; görev metnindeki `sim-ozet`/`sim-karsilastir` adları yanlıştı) |
 | b1 (insan boyu) | `INSAN_BOYU` biçimi (nokta, 1,50–2,00), `/model/insan/boy` (`Double`, saniyede bir) | uyumlu |
-| kt (`sim-kutu`) | `/model/insan/kutu` (`Float_V`, `[u_min, v_min, u_max, v_max, gorunen]`, boş = kutu yok, damga = kare) | uyumlu |
+| kt (`sim_kutu_paylas`) | `/model/insan/kutu` (`Float_V`, `[u_min, v_min, u_max, v_max, gorunen]`, boş = kutu yok, damga = kare) | uyumlu |
 | m06 asıl dal | eklenti konuları, `/world/duz_alan/*`, kamera konusu, `kur.sh` bağları | uyumlu; rota kataloğu yok → Ö3 |
 
 ## 6. Komut kuralı (s2 görevi, denetim 4)
 
 - `tasks.md`'deki 18 komut satırı (kod bloklarının içi) tek tek ölçüldü: hepsi tek iş, `&&` `;` `|` yok, kabuk değişkeni
   yok, `/home/ahmet` yok (`~`), en uzunu 43 karakter; klasör gerektiğinde ayrı `cd` satırı.
-- Standart komutlar kullanıldı (`make px4_sitl gz_x500_kamera_35_duz_alan`, `sim-rota takip_testi`, `commander …` onay
-  metinlerinde); yeni kısayol yalnız arayüzün kendisi (`af-arayuz`) ve tek bir sınama betiği (`gercek_oynat.sh`).
+- Standart komutlar kullanıldı (`make px4_sitl gz_x500_kamera_35_duz_alan`, `sim_rota takip_testi`, `commander …` onay
+  metinlerinde); yeni kısayol yalnız arayüzün kendisi (`af_arayuz`) ve tek bir sınama betiği (`gercek_oynat.sh`).
 - Kalkışlı her "Kendin dene"nin başında "QGC'yi ana oturum açar"; derleme ve `kur.sh` Claude'un.
 - `karar.md`'deki `mavlink start …` satırı Ahmet'in yazacağı bir komut değil, `.post` dosyasının içeriği.
 
@@ -176,7 +176,7 @@ Arayüz Pi ↔ Pixhawk arasına girmez (AF_LOS'u okumaz, göndermez); o yüzden 
 | 3 | `tasks.md` Genel Bakış'ta 63 alt görev yazıyordu | Sayıldı: 58 |
 | 4 | Simde varsayılan modelin (K2: COCO ONNX) karşılığı yoktu | G6'ya "simde önerilen ilk seçim `coco_onnx`" |
 | 5 | Follow Target onayında pxh> karşılığı yok (öbür onaylar pxh>'i anıyor) | Onay "QGC'nin mod listesinden Follow Target seçmekle aynıdır" der |
-| 6 | Rozetin "tamamı" eşiği uygulanamaz (kayan nokta) | ≥ 0,99; KISMEN ≥ 0,5 `sim-yon` kuralıyla aynı |
+| 6 | Rozetin "tamamı" eşiği uygulanamaz (kayan nokta) | ≥ 0,99; KISMEN ≥ 0,5 `sim_yon_paylas` kuralıyla aynı |
 | 7 | K6'nın GstCameraSystem (4:4:4) notu taslakta yoktu | Varsayımlar'a eklendi; bu spec'te yapılmaz |
 | 8 | m08'in sınıf seçimi için istekte alan yok | Ö5 (`karar.md` §6) ve G7 |
 | 9 | Gerçek kipte örnek kare (u1) yanıltıcı olabilirdi | Kaynak yokken "Görüntü gelmiyor"; örnek kare yalnız ekran dışı sınamada; 7.1'de testi var |
