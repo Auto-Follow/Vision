@@ -29,6 +29,7 @@ from vision.zincir.bloklar import (
     KusursuzKutu,
     KutuDinleyici,
     OrtatepeM10Yon,
+    SimGercekYon,
     kamera_sozlugu,
 )
 from vision.zincir.dongu import Zincir
@@ -109,9 +110,18 @@ SECICILER = {
     "en_guvenli": lambda ayar: EnGuvenli(),
     "dosya": lambda ayar: DosyaSecici(ayar["hedef_secici"]["yol"]),
 }
+
+
+def _sim_gercek_yon(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> SimGercekYon:
+    if dinleyici is None:
+        raise TarifError("simin gerçek yönü yalnız simde var (profilde konu yok)")
+    return SimGercekYon(dinleyici, ayar["kusursuz_kutu"]["bekleme_ms"] / 1000)
+
+
 YONLER = {
-    "ortatepe_m10": lambda ayar: OrtatepeM10Yon(ayar["kamera_profili"]),
-    "dosya": lambda ayar: DosyaYon(
+    "ortatepe_m10": lambda ayar, dinleyici: OrtatepeM10Yon(ayar["kamera_profili"]),
+    "sim_gercek_yon": _sim_gercek_yon,
+    "dosya": lambda ayar, dinleyici: DosyaYon(
         ayar["pikselden_yon"]["yol"], kamera_sozlugu(ayar["kamera_profili"])
     ),
 }
@@ -125,7 +135,7 @@ def zincir_kur(ayar: dict[str, Any]) -> Zincir:
     try:
         algilayici = ALGILAYICILAR[ayar["algilayici"]["tur"]](ayar, dinleyici)
         secici = SECICILER[ayar["hedef_secici"]["tur"]](ayar)
-        yon_blogu = YONLER[ayar["pikselden_yon"]["tur"]](ayar)
+        yon_blogu = YONLER[ayar["pikselden_yon"]["tur"]](ayar, dinleyici)
     except TarifError:
         raise
     except (ImportError, OSError, ValueError) as hata:

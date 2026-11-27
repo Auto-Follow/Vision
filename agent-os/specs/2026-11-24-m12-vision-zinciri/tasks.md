@@ -549,12 +549,16 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
 **Bağımlılıklar:** Görev Grupları 7–10; m06 sözleşmeyi uygulayana dek sahte yayıncı
 
 - [ ] 11.0 `pikselden_yon: sim_gercek_yon` (spec §16)
-  - [ ] 11.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gercek_yon.py`)
+  - [x] 11.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gercek_yon.py`)
     - Sahte yayıncı (8 değerli mesaj): seçenek karenin gerçek yönünü verir; yön metriği "tek başına" 0
     - 5 değerli mesaj: kare `bekle`, slot `no_data` ve Türkçe neden; kusursuz kutu yine çalışır
     - Pi profilinde seçenek Türkçe hatayla reddedilir
-  - [ ] 11.2 Seçeneği yaz (öneri `bloklar.SimGercekYon`), tarif şemasına ve profilin izinlerine ekle; kart (8. grup)
-  - [ ] 11.3 Sözleşmeyi Follow'a yaz (`Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`; m06 ajanı uygular)
+  - [x] 11.2 Seçeneği yaz (öneri `bloklar.SimGercekYon`), tarif şemasına ve profilin izinlerine ekle; kart (8. grup)
+  - [x] 11.3 Sözleşmeyi Follow'a yaz (`Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`; m06 ajanı uygular)
+    - Uygulandı (vb, 28.11): `bloklar.SimGercekYon` (`kare_ister`: döngü kareyi de verir, `dongu.yon_cagir`),
+      tarif şemasında `sim_gercek_yon`, profil kuralı (konu yoksa Türkçe hata), `ana.YONLER` dinleyiciyi alır; kartı
+      `pikselden_yon.yaml`'da. Sözleşmeyi m06 tarafı (sy ajanı) `Autopilot-birlesim` `deney/m06-birlesim`
+      `43c06db656`'da birebir uyguladı. 3 test; takım 223 geçti.
   - [ ] 11.4 Kısa sim denemesi (yalıtılmış, penceresiz; `GZ_PARTITION=claude_vb`, PX4 instance 9, ortak kilit; m8'in
     düzeni): `model_testi`, zincir gölgede, durum sürüm 2 kaydı; paket boyu, slot sayısı, metriklerin m8'in çevrimdışı
     sayılarıyla tutarlılığı, RTF (iç içe A/B, `uptime`). Sonuç `implementation/acik-bloklar-sim-2811.md`

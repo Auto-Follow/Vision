@@ -131,7 +131,11 @@ ALGILAYICI_ALANLARI: dict[str, dict[str, tuple]] = {
     "ultralytics_pt": {**_MODEL_ALANLARI, "imgsz": (TAM, _aralik(32, 4096))},
 }
 SECICI_ALANLARI: dict[str, dict[str, tuple]] = {"en_guvenli": {}, "dosya": {"yol": (METIN, None)}}
-YON_ALANLARI: dict[str, dict[str, tuple]] = {"ortatepe_m10": {}, "dosya": {"yol": (METIN, None)}}
+YON_ALANLARI: dict[str, dict[str, tuple]] = {
+    "ortatepe_m10": {},
+    "sim_gercek_yon": {},  # the true direction of the sim (open blocks, spec §16)
+    "dosya": {"yol": (METIN, None)},
+}
 TURLER: dict[str, dict[str, dict[str, tuple]]] = {
     "kare_kaynagi": KAYNAK_ALANLARI,
     "algilayici": ALGILAYICI_ALANLARI,
@@ -523,6 +527,10 @@ def _profil_kurallari(ayar: dict[str, Any], tarif_yolu: Path) -> None:
     if algilayici == "kusursuz_kutu" and ayar["kusursuz_kutu"] is None:
         raise TarifError(
             f"{tarif_yolu}: kusursuz kutu yalnız simde var ('{profil}' profilinde konu yok)"
+        )
+    if ayar["pikselden_yon"]["tur"] == "sim_gercek_yon" and ayar["kusursuz_kutu"] is None:
+        raise TarifError(
+            f"{tarif_yolu}: simin gerçek yönü yalnız simde var ('{profil}' profilinde konu yok)"
         )
     bozucu = ayar["bozucu"]
     if not ayar["bozucu_izni"] and (bozucu["gecikme_ms"] != 0 or bozucu["her"] != 1):

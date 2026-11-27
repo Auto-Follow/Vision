@@ -18,6 +18,12 @@ options:
     code: >-
       Vision src/vision/gorus_dogrultusu.py · bbox_merkezi + pikselden_govde_dogrultusu, config/kamera/sitl.yaml
       (onun kodu; olduğu gibi çağrılır, dokunulmaz)
+  - option: sim_gercek_yon
+    name: Simin gerçek yönü
+    owner: Ahmet + Claude
+    item: m12
+    code: "Vision src/vision/zincir/bloklar.py · SimGercekYon (yönü m06'nın sim_kutu_paylas'ı yayınlar: los_x, los_y, los_z; sözleşme m12 spec Varsayımlar)"
+    only: sim
   - option: dosya
     name: Kendi .py dosyam
     owner: dosyayı yazan (dosyanın YAZAN satırı)

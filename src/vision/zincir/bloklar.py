@@ -238,6 +238,39 @@ class DosyaYon:
         return None if d is None else yon_denetle(d)
 
 
+class SimGercekYon:
+    """The true direction of the simulation (simulation only; the open blocks, spec §16): not
+    worked out from the box but the direction m06 publishes with the perfect box of the frame
+    (numbers 6-8 of the message: los_x, los_y, los_z, camera -> middle of the person, body FRD;
+    the contract in the spec's "Varsayımlar"). The direction source of the ground truth preset
+    and the "alone" test. Without the direction in the message (m06 publishes 5 numbers) or
+    without the frame's message, the frame says nothing and veri_yok tells why."""
+
+    ad = "sim_gercek_yon"
+    tur = "sim_gercek_yon"
+    kare_ister = True  # the loop gives the frame: the message is found by its stamp
+
+    def __init__(self, dinleyici: KutuDinleyici, bekleme_s: float) -> None:
+        self.dinleyici = dinleyici
+        self.bekleme_s = bekleme_s
+        self.veri_yok: str | None = None  # the Turkish reason of the last frame without data
+        self.yonsuz = 0  # frames without the true direction
+
+    def yon(self, kutu: Kutu, kare: Kare) -> Yon | None:
+        """The true direction of the frame (normalized: the message is float32), or None."""
+        veri = self.dinleyici.bekle(kare.t_cekim, self.bekleme_s)
+        if veri is None or len(veri) < 8:
+            self.yonsuz += 1
+            self.veri_yok = (
+                "bu karenin ground truth mesajı gelmedi (sim_kutu_paylas açık mı?)"
+                if veri is None
+                else "simin gerçek yönü gelmiyor (sim_kutu_paylas 8 değer yayınlamalı)"
+            )
+            return None
+        self.veri_yok = None
+        return yon_denetle(veri[5:8])
+
+
 def sure_ms(baslangic: float) -> float:
     """Milliseconds since a time.perf_counter() value."""
     return (time.perf_counter() - baslangic) * 1000.0
