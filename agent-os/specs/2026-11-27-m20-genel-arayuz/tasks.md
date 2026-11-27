@@ -7,7 +7,7 @@
 - Repo: H5'e bağlı. Bu dosya önerilen cevaba göre yazıldı: **Vision**, kod `arayuz/`, dal `ozellik/m20-genel-arayuz`.
   Autopilot cevabında yollar ve komutlar `planning/karar.md` §3'e göre değişir (`arayuz/` → `tez/arayuz/`, `derle.sh` →
   `kur.sh`, numara m06).
-- Toplam: 8 görev grubu, 58 alt görev. Tahmini süre ~8,5 iş günü (GG1 1 · GG2 1 · GG3 1 · GG4 1,5 · GG5 1,5 · GG6 0,75
+- Toplam: 8 görev grubu, 58 alt görev (28.11: GG5 açık bloklara göre yeniden yazıldı, GG5B eklendi). Tahmini süre ~8,5 iş günü (GG1 1 · GG2 1 · GG3 1 · GG4 1,5 · GG5 1,5 · GG6 0,75
   · GG7 0,75 · GG8 1).
 - Sıra yapım sırasının 5. adımıdır (K9): 3. adım (Vision zinciri) ve 4. adım (kayıt) asıl dallara girdikten sonra.
   Onay beklenirken GG1–GG4 ayrı bir yerel deney dalında hazırlanabilir (K9: "hazırlık paralel, asıl dala sırayla").
@@ -100,7 +100,8 @@ Görürsün: en sonda `Hazır: …/arayuz/build/af_arayuz`.
 ```
 af_arayuz
 ```
-Görürsün: pencere; kamera, Sayılar, Üstten görünüm, Rota açık; kenar çubuğunda Bloklar, Kayıtlar, Olaylar, Klavye soluk.
+Görürsün: pencere; kamera, Sayılar, Üstten görünüm, Rota açık; kenar çubuğunda Kayıtlar, Olaylar, Klavye soluk (Bloklar
+yerinde 28.11'den beri pipeline, GG5).
 Sayılar'ı × ile kapat, pencereyi kapat, `af_arayuz` ile yeniden aç: Sayılar kapalı gelir. "☰ Paneller" → "Varsayılan
 düzene dön": ilk hâli. Üst şeritte "Gerçek uçuş"a tıkla: Rota ve Klavye kaybolur. F1: Türkçe yardım.
 ```
@@ -246,51 +247,68 @@ penceresini × ile kapat: 5 sn içinde Gazebo da kapanır, Olaylar'da "Gazebo ar
 AUTO FOLLOW için aynı adımlar, "Simi aç"ta Autopilot klasörü olarak `~/Desktop/Projects/Autopilot-m15-deneme` seçilerek;
 Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı" der).
 
-### Bloklar
+### Bloklar (açık bloklar, K12; 28.11'de yeniden yazıldı)
 
-#### Görev Grubu 5: Bloklar paneli: süreç yuvaları, zincir, Model yükle, güven eşiği, gölge ↔ etkin
-**Bağımlılıklar:** Görev Grubu 2 (Vision zinciri yoksa sahte ayar sunucusuyla)
+#### Görev Grubu 5: Pipeline, blok ayrıntısı, preset'ler
+**Bağımlılıklar:** Görev Grubu 2, 3; Vision m12'nin durum sürüm 2'si ve kataloğu (`deney/m12-acik-bloklar`, şema
+`e1dc8a6`; kod gelene dek sahte durum paketleri ve sahte katalog dosyalarıyla, `tests/samples/`)
 
-- [ ] 5.0 Blokları arayüzden değiştir
+- [ ] 5.0 Bütün süreci pipeline'da göster, kutunun içini aç, preset'le değiştir (tasarım §7.2'nin 1–3. adımları, A5)
   - [ ] 5.1 2–8 odaklı test yaz
-    - Ayar kanalı istemcisi (sahte UDP sunucusuyla): istek JSON'u m12 G8 biçiminde; ret → eski değer görünür; 15 sn
-      cevapsız → "zincir cevap vermiyor"
-    - Güven kaydırıcısı: sürüklerken en çok 5 istek/sn, bırakınca son değer kesin gider; görünen değer cevaptaki
-      `ayarlar.guven`
-    - Ön denetim: `.onnx` / `.pt` ilk baytları; `.hef` simde ret, `.txt` ret; geçmeyen dosyada istek gitmez
-    - Gölge → etkin sırası (sahte süreç yöneticisiyle): yön yuvasındaki gönderici durdurulur, 14540 boşalmadan `kip
-      etkin` gitmez; yuvada aynı anda iki gönderici başlatılamaz
-    - Kilit: gerçek kipte arm'lı ya da arm durumu bilinmiyorken istek düğmeleri kapalı
-    - Gölge farkı: `golge_fark_deg` son 10 sn ortancası > 1° → sarı uyarı; alan yok → "gölge karşılaştırması yok"
-  - [ ] 5.2 Süreç yuvaları: yön kaynağı (`sim_yon_paylas` | Vision zinciri | Kurt'un `af_los_gonder.py`'si, Autopilot klasöründe
-    varsa | yok), konum kaynağı (`sim_konum_paylas`), kusursuz kutu (`sim_kutu_paylas`); `setsid` + günlük, durdurmak SIGINT
-  - [ ] 5.3 Zincir bölümü (reuse: u1 `BloklarPaneli`): numaralı bloklar + takipçi, `ad@sha12`, canlı durum, takas türü
-    etiketleri; ayar kanalı istemcisi (`ayar`, `kip`, `blok`, `model`)
-  - [ ] 5.4 Model yükle (reuse: u1 `PortalDosyaSecici`, `ModelDenetci`): portal `OpenFile` üst pencere kimliğiyle,
-    süzgeçler, sürükle-bırak, Son kullanılanlar (8); ön denetim; `model` isteği; "sınıf belirsiz"de sınıf seçimi (Ö5)
-  - [ ] 5.5 Güven kaydırıcısı; bozucu (gecikme, her N) ve görünen eşiği; `.py` için "Dosya seç…" → `blok` isteği
-  - [ ] 5.6 Gölge ↔ etkin akışı ve onayı (spec gereksinim 6); gölge farkı uyarısı
-  - [ ] 5.7 Zinciri başlat / durdur (`vision_zinciri <tarif>`, kayıt sürüyorsa `--kayit`), hazır zincirler, "Tarifi
-    kaydet" (reuse: u1 `TarifYazici`; tasarım 3.2'nin alanları + sha256), onaylı "Yeniden başlat"; gerçek kip kilidi
-  - [ ] 5.8 Yalnız 5.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
-    `2026-11-27-m20-genel-arayuz: Görev grubu 5 — blocks panel, model loading, confidence, shadow and active`
+    - Durum sürüm 2 çözücü: 6 slotun `status` / `hz` / `ms` / `input` / `output` / `settings` / `metrics`; slotu eksik
+      paket → o kutu "zincir bildirmiyor"; sürüm 1 paketi → kutular genel alanlarla; 8 KB üstü atılır (GG2'nin kuralı)
+    - Katalog okuyucu: Vision `config/bloklar/<slot>.yaml` + Autopilot `tez/sim/bloklar/`; bilinmeyen anahtar → Türkçe
+      uyarı (kart yine gösterilir); kartı olmayan slot → "kart yok"
+    - Pipeline modeli: 8 kutunun satırları (ad, seçenek, canlı özet, durum noktası, sahip rengi, metrikler satırı),
+      oklar (akmıyorsa kesik), gerçek kipte SİM satırı ve Gecikme / gürültü gizli, metrikler "ground truth yok"
+    - Senaryo: 1366 × 768'de pipeline + blok ayrıntısı açıkken taşma yok, kamera ≥ 480 px; sığmazsa 4 + 4
+    - Senaryo: kutuya tıkla → blok ayrıntısı; kamera katmanında yalnız o bloğun çıktısı (İnsanı bul: kutular +
+      confidence, ground truth kutusu mor kesik)
+    - Kare eşleme: `t_kare`'si eşleşen kare seçilir (son ~1 sn, çeyrek boy); eşleşen yoksa en yakını ve "eşleşmedi" sayacı
+    - Confidence kaydırıcısı: sürüklerken ≤ 5 istek/sn, bırakınca son değer; görünen değer cevaptaki ayar (sahte UDP
+      sunucusuyla); 15 sn cevapsız → "zincir cevap vermiyor"
+    - Kilit: gerçek kipte arm'lı ya da arm bilinmezken istek düğmeleri kapalı
+  - [ ] 5.2 Durum sürüm 2 çözücü (`VisionStatus` genişler; sürüm 1 alanları aynen) ve katalog okuyucu (yeni ayar: Vision
+    klasörü; Autopilot klasörü zaten ayarda)
+  - [ ] 5.3 Pipeline paneli: üstte, varsayılan açık (eski "Bloklar" yer tutucusunun yerine); 8 kutu, oklar, SİM satırı,
+    konum hattı, döngü çizgisi; zincir yokken gri ve "Preset seç → Başlat"
+  - [ ] 5.4 Blok ayrıntısı + kamera katmanı: önce İnsanı bul (A5): ne yapar, giren / çıkan (canlı), seçenekler, ayarlar
+    (confidence eşiği canlı, `ayar` isteği), durum, kodun yeri ve sahibi, metrikler (◆, "nasıl hesaplandı ▸"); "modelin
+    gördüğü kare"; kare eşleme ve "En yeni kare"
+  - [ ] 5.5 Öbür kartlar: Kamera, Hedefi seç, Pikselden yön (tek başına ↔ takım içinde), Gecikme / gürültü, PX4'e gönder
+    (shadow / active, onaylı; 14540'ta tek gönderici); Takip modu ve Dron köprü yokken QGC yönlendirmesinin standart
+    mesajlarıyla (mod, eğim, hız isteği, STATUSTEXT), iç durum "PX4 köprüsü gelince"
+  - [ ] 5.6 Preset'ler: liste, "ne değişir", Başlat / Durdur (`vision_zinciri <preset>`, `setsid`), Kaydet / Farklı kaydet /
+    Geri al; Model yükle… / Kendi .py dosyam… (reuse: u1 `PortalFileChooser`, `ModelChecker`; `model` / `blok` istekleri)
+  - [ ] 5.7 Yalnız 5.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
+    `2026-11-27-m20-genel-arayuz: Görev grubu 5 — pipeline, block details and presets`
 
 **Kabul Kriterleri:**
-- 5.1'deki testler geçer. Görünüş `planning/visuals/03-bloklar-algilayici.jpg`, `04-bloklar-yanlis-dosya.jpg`,
-  `06-gercek-bloklar-kilitli.jpg` gibi; üstte süreç yuvaları, "Uygula" yerine Başlat / Durdur.
-- Zincirle (Vision'a girince, yalıtılmış simde, Claude): model takası, canlı güven eşiği, `.py` takası, yanlış dosyada
-  eski bloğun sürmesi, gölge → etkin geçişi ölçülür (AF_LOS'suz süre; m12 Ölçütler "Takas").
+- 5.1'deki testler geçer. Görünüş `planning/visuals/10-pipeline.jpg`, `11-insani-bul.jpg`, `14-preset.jpg` gibi.
+- Zincirle (m12'nin sürüm 2'si gelince, yalıtılmış simde, Claude): canlı kutular, İnsanı bul kartı, confidence eşiği canlı,
+  preset değişimi; pipeline açıkken pencere gecikmesi < 20 ms.
 
-**Kendin dene** (sim açık, QGC'yi ana oturum açar; zincir Vision'a girdiyse)
+**Kendin dene** (sim açık; zincir sürüm 2'yle çalışınca)
 ```
 af_arayuz
 ```
-Bloklar'a tıkla. Yön kaynağı: "Kusursuz (sim_yon_paylas)" → Başlat. Hazır zincirler: `coco_onnx` → Başlat (gölge). Kamera
-panelinde "Modelin gördüğü": insanın üstünde yeşil kutu. Algılayıcı → "Model yükle…": Ubuntu'nun dosya penceresi
-açılır; `~/auto-follow-modeller/` içinden v0.2'nin `.onnx`'ini seç: adı ve kısa sha görünür. Güven eşiğini %40'a çek:
-"canlı" yazar, model yeniden yüklenmez. Bir `.txt` seç: alan kırmızı, "önceki model sürüyor". Kalkış, Mod → AUTO FOLLOW
-(Kurt'un deney klasöründeki simde), sonra "Etkin yap": onay penceresi → zincir uçurur (dron kısa süre Hold'a geçebilir;
-Mod → AUTO FOLLOW ile sürer).
+Görürsün: üstte 8 kutu. "Preset" → `coco_m10` → Başlat: altı Vision kutusu yeşil, oklarda "kare 30 FPS", "1 kutu". İnsanı
+bul'a tıkla: solda kart, kamerada yeşil kutu ve mor kesik ground truth kutusu. Confidence eşiğini %40'a çek: "canlı" yazar.
+
+#### Görev Grubu 5B: Takip modu kartı, kayıttan oynat, karşılaştır, yeni blok
+**Bağımlılıklar:** Görev Grubu 5; m06'nın PX4 köprüsü (Takip modu kartı, Follow Target), k2'nin kayıt klasörü (GG6),
+m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
+
+- [ ] 5B.0 Tasarım §7.2'nin 4–7. adımları
+  - [ ] 5B.1 2–8 odaklı test yaz (köprünün JSON'u, oynatma zaman çizgisi, karşılaştırma sonucunun okunması, şablonun
+    kopyalanması; ayrıntı bu grup başlarken)
+  - [ ] 5B.2 Takip modu kartı (köprünün JSON'undan: dört adım, durum makinesi, son 10 sn grafik; ayarlar
+    `parameters.json`'dan); Mod ▾'deki Follow Target köprü üstünden (H27)
+  - [ ] 5B.3 Kayıttan oynat (Kayıtlar'dan deneme seç, ▶ ❚❚, kare kare, zaman çizgisi)
+  - [ ] 5B.4 Karşılaştır (kayıttan, açık döngü; canlı yalnız ucuz kutularda)
+  - [ ] 5B.5 Yeni blok (şablon `~/auto_follow_bloklar/`, dosyanın kartı, sınama, shadow mode)
+  - [ ] 5B.6 Testler, grup sonu doğrulaması; commit
+    `2026-11-27-m20-genel-arayuz: Görev grubu 5B — follow mode card, replay, compare, new block`
 
 ### Kayıt
 
@@ -410,7 +428,8 @@ Görürsün: Gazebo'da dron insanı izlemeyi sürdürür. Arayüzü yeniden aç 
 2. Görev Grubu 2 (veri, Durum)
 3. Görev Grubu 3 (kamera, sayılar)
 4. Görev Grubu 4 (sim denetimi)
-5. Görev Grubu 5 (Bloklar; zincir Vision'a girmediyse sahte sunucuyla, zincirli deneme sonra)
+5. Görev Grubu 5 (pipeline, blok ayrıntısı, preset'ler; zincirin sürüm 2'si gelmediyse sahte paketlerle), sonra 5B
+   (PX4 köprüsü ve kayıt klasörü gelince)
 6. Görev Grubu 6 (kayıt)
 7. Görev Grubu 7 (gerçek kip)
 8. Görev Grubu 8 (ölçüm ve doğrulama)
@@ -419,7 +438,7 @@ Görürsün: Gazebo'da dron insanı izlemeyi sürdürür. Arayüzü yeniden aç 
 
 Hazırlık dalı `deney/m20-genel-arayuz` (Vision'ın yerel kopyası, worktree; push yok). Sapmalar ve kararlar burada.
 
-### Bekleyen: "açık bloklar" tasarımı (27.11 19:39, koordinatör)
+### Bekleyen: "açık bloklar" tasarımı (27.11 19:39, koordinatör) — 28.11'de ONAYLANDI (K12), aşağıya bakın
 Blokların tasarımı yeniden yazılıyor (Ahmet'in onayladığı "açık bloklar": her aşama arayüzde görünür, tıklanıp
 değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar paneli yerinde yalnız yer tutucu durur:
 - GG5'in tamamı (süreç yuvaları, zincir, Model yükle, güven eşiği, gölge ↔ etkin, Tarifi kaydet).
@@ -531,4 +550,15 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
   sayılan simde Gazebo 6,9 sn sonra kendiliğinden kapatıldı. AUTO FOLLOW (Kurt'un deney dalı) ve "Simi aç"ın gerçek
   terminali denenmedi: ilki Kurt'un klasöründe ayrı derleme ister, ikincisi ekranda pencere açar ve asıl klasörde
   `make` çalıştırır (Ahmet'in "Kendin dene"si).
+
+### Açık bloklar onaylandı (28.11, K12 ve K13)
+- Spec'in gereksinim 6 ve 7'si (eski Bloklar paneli, Model yükle ve güven eşiği) tasarıma göre yeniden yazıldı: sabit
+  sıralı 8 kutulu pipeline (varsayılan açık), blok ayrıntısı ve kamerada yalnız o bloğun çıktısı, preset'ler, karşılaştır
+  (varsayılanı kayıttan), kayıttan oynat, yeni blok, Takip modu kartı; arayüz MAVLink açmaz, Follow Target PX4 köprüsünden
+  (H27). Durum sürüm 2 ve kataloğun şeması m12 spec'inde (`deney/m12-acik-bloklar`, `e1dc8a6`). GG5 buna göre yeniden
+  yazıldı, GG5B eklendi; tasarımın taslak resimleri `planning/visuals/10–16`.
+- Bekletilenlerden artık yapılabilir olanlar GG5 / GG5B'ye girdi; GG7 7.1'in "Bloklar kilitli"si pipeline'ın kilidi olur,
+  GG8 8.1'in "sahte zincirle uçtan uca" senaryosu sürüm 2 paketleriyle yazılır.
+- Terimler (K13): spec ve ekran yazılarında pipeline, slot, preset, confidence, shadow / active mode, ground truth,
+  metrikler, RTF, FPS; kod, dosya ve komut adları değişmedi.
 
