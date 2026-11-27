@@ -548,7 +548,7 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
 #### Görev Grubu 11: "Simin gerçek yönü" seçeneği, sözleşme ve kısa sim denemesi
 **Bağımlılıklar:** Görev Grupları 7–10; m06 sözleşmeyi uygulayana dek sahte yayıncı
 
-- [ ] 11.0 `pikselden_yon: sim_gercek_yon` (spec §16)
+- [x] 11.0 `pikselden_yon: sim_gercek_yon` (spec §16)
   - [x] 11.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gercek_yon.py`)
     - Sahte yayıncı (8 değerli mesaj): seçenek karenin gerçek yönünü verir; yön metriği "tek başına" 0
     - 5 değerli mesaj: kare `bekle`, slot `no_data` ve Türkçe neden; kusursuz kutu yine çalışır
@@ -561,11 +561,15 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
       `43c06db656`'da birebir uyguladı (simde AF_LOS'la fark 0, 1394 / 1394 kare: `bb5e1304af`). Katalog şemasına
       m06'nın kartlarının üç eki (isteğe bağlı `row`, seçenekte `params`, `swap`'ta `build` / `sim_restart`) eklendi;
       Vision'ın 6 kartı `row: pipeline`; okuyucu m06'nın 7 kartını da hatasız okur. 1 test. 3 test; takım 223 geçti.
-  - [ ] 11.4 Kısa sim denemesi (yalıtılmış, penceresiz; `GZ_PARTITION=claude_vb`, PX4 instance 9, ortak kilit; m8'in
+  - [x] 11.4 Kısa sim denemesi (yalıtılmış, penceresiz; `GZ_PARTITION=claude_vb`, PX4 instance 9, ortak kilit; m8'in
     düzeni): `model_testi`, zincir gölgede, durum sürüm 2 kaydı; paket boyu, slot sayısı, metriklerin m8'in çevrimdışı
     sayılarıyla tutarlılığı, RTF (iç içe A/B, `uptime`). Sonuç `implementation/acik-bloklar-sim-2811.md`
-  - [ ] 11.5 Bütün takım: ruff format (yalnız kendi dosyalar), ruff check, pytest; m10 dosyaları `91cf65a` ile aynı
-  - [ ] 11.6 Commit'ler: `... Görev grubu 11 — ground truth direction option` ve `... short sim trial of the open blocks`
+  - [x] 11.5 Bütün takım: ruff format (yalnız kendi dosyalar), ruff check, pytest; m10 dosyaları `91cf65a` ile aynı
+  - [x] 11.6 Commit'ler: `... Görev grubu 11 — ground truth direction option` ve `... short sim trial of the open blocks`
+
+  - Sonuç (vb, 28.11): `implementation/acik-bloklar-sim-2811.md` ve `implementation/04-acik-bloklar-canli-metrikler.png`:
+    6 slotlu sürüm 2 paketleri en çok 4 817 B; recall canlı ↔ kayıttan 15 / 15 noktada aynı; COCO %98,5 (m8 %98,6);
+    simin gerçek yönü 0,000°; RTF zincirli 0,999–1,000 (bir koşuda test takımının yüküyle 0,992).
 
 **Kabul Kriterleri:** 11.1'in testleri geçer; simde 6 slotlu sürüm 2 paketleri ≤ 8 KB; algılama metrikleri m8'in sayılarıyla
 tutarlı; sözleşme dosyası Follow'da.
