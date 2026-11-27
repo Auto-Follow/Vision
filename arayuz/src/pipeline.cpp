@@ -307,3 +307,97 @@ QVariantList Pipeline::arrows(bool sim, bool chainRunning, bool statusLive, cons
 	in.flightMode = flightMode;
 	return arrows(in);
 }
+
+QString Pipeline::metricLabel(const QString &key)
+{
+	// the metrics of m12 requirement 15
+	static const QVariantMap labels = {
+		{"fps", "FPS"}, {"dropped", "Atlanan kare"}, {"latency_ms", "Gecikme (ortanca)"},
+		{"camera_same", "Kamera değerleri aynı mı"}, {"recall", "Bulma oranı (recall)"}, {"false_alarm", "Yanlış alarm"},
+		{"iou_median", "IoU (ortanca)"}, {"ms_median", "Süre (ortanca)"}, {"ms_p95", "Süre (p95)"},
+		{"confidence_median", "Confidence (ortanca)"}, {"visible_frames", "Görünen kare"},
+		{"right_person", "Doğru kişi"}, {"target_true", "\"Hedef var\" kararının doğruluğu"},
+		{"err_median_deg", "Açı hatası (ortanca)"}, {"err_p95_deg", "Açı hatası (p95)"}, {"err_max_deg", "Açı hatası (en çok)"},
+		{"alone_median_deg", "Tek başına açı hatası (ortanca)"}, {"alone_p95_deg", "Tek başına açı hatası (p95)"},
+		{"delay_ms", "İstenen gecikme"}, {"her", "Her N karede bir"}, {"age_median_ms", "Ölçülen gecikme (ortanca)"},
+		{"age_p95_ms", "Ölçülen gecikme (p95)"}, {"skipped_share", "Atlanan pay"}, {"msg_hz", "Mesaj / sn"},
+		{"sent", "Gönderilen"}, {"shadow", "Shadow mode'da sayılan"}, {"refused", "Reddedilen"}, {"old", "Eski (atılan)"},
+		{"window_s", "Pencere (sn)"}, {"frames", "Pencerede kare"}
+	};
+
+	if (labels.contains(key)) { return labels.value(key).toString(); }
+
+	QString readable = QString(key).replace('_', ' ');
+
+	if (!readable.isEmpty()) { readable[0] = readable[0].toUpper(); }
+
+	return readable;
+}
+
+QString Pipeline::metricUnit(const QString &key)
+{
+	static const QStringList shares = {"recall", "false_alarm", "right_person", "target_true", "skipped_share"};
+
+	if (shares.contains(key)) { return "%"; }
+
+	if (key.endsWith("_deg")) { return "°"; }
+
+	if (key.endsWith("_ms") || key.startsWith("ms_")) { return "ms"; } // latency_ms, ms_median, ms_p95
+
+	return QString();
+}
+
+QString Pipeline::settingLabel(const QString &key)
+{
+	static const QVariantMap labels = {{"guven", "Confidence eşiği"}, {"gorunen_esigi", "Görünen eşiği"},
+		{"gecikme_ms", "Gecikme (ms)"}, {"her", "Her N karede bir"}, {"en_eski_s", "En eski mesaj (sn)"}
+	};
+	return labels.contains(key) ? labels.value(key).toString() : metricLabel(key);
+}
+
+QString Pipeline::flowText(const QString &slot, const QVariantMap &packet)
+{
+	const QVariantMap s = slotOf(packet, slot);
+	const QVariantMap in = s.value("input").toMap(), out = s.value("output").toMap();
+	const QVariantList size = slotOf(packet, "kare_kaynagi").value("output").toMap().value("size").toList();
+	const QString sizeText = size.size() == 2 ? QStringLiteral("%1×%2").arg(size[0].toInt()).arg(size[1].toInt()) : QStringLiteral("boyu bilinmiyor");
+	QString input = "—", output = "—";
+
+	if (s.isEmpty()) { return QStringLiteral("Giren: —\nÇıkan: — (zincir bu slotu bildirmiyor)"); }
+
+	if (slot == "kare_kaynagi") {
+		input = QStringLiteral("kamera (%1)").arg(optionText(slot, s.value("option").toString(), QString()));
+		output = QStringLiteral("kare %1 (renkli, %2), sim %3 sn · atlanan %4").arg(out.value("frame").toInt()).arg(sizeText)
+			 .arg(trNumber(out.value("t").toDouble(), 1)).arg(out.value("dropped").toInt());
+	} else if (slot == "algilayici") {
+		input = QStringLiteral("kamera karesi %1 (renkli, %2)").arg(in.value("frame").toInt()).arg(sizeText);
+		output = QStringLiteral("%1 kutu (u0, v0, u1, v1, confidence)").arg(out.value("boxes").toInt());
+	} else if (slot == "hedef_secici") {
+		input = QStringLiteral("%1 kutu").arg(in.value("boxes").toInt());
+		const QVariant chosen = out.value("selected");
+		output = !out.contains("selected") || chosen.isNull() ? QStringLiteral("hedef yok")
+			 : QStringLiteral("seçilen %1. kutu (confidence %2)").arg(chosen.toInt() + 1)
+			 .arg(trNumber(packet.value("kutular").toList().value(chosen.toInt()).toList().value(4).toDouble(), 2));
+	} else if (slot == "pikselden_yon") {
+		const QVariantList uv = in.value("uv").toList(), dir = out.value("dir").toList();
+		input = uv.size() == 2 ? QStringLiteral("kutunun ortası (u, v) = (%1, %2) px").arg(uv[0].toDouble(), 0, 'f', 0).arg(uv[1].toDouble(), 0, 'f', 0)
+			: QStringLiteral("kutu yok");
+		const double right = out.value("right_deg").toDouble();
+		output = dir.size() == 3 ? QStringLiteral("yön %1° %2, %3° aşağı · (ileri, sağ, aşağı) = (%4; %5; %6)")
+			 .arg(trNumber(std::abs(right), 1), right < 0 ? "sol" : "sağ", trNumber(out.value("down_deg").toDouble(), 1),
+			      trNumber(dir[0].toDouble(), 3), trNumber(dir[1].toDouble(), 3), trNumber(dir[2].toDouble(), 3))
+			 : QStringLiteral("yön yok");
+	} else if (slot == "bozucu") {
+		input = QStringLiteral("yön, kare zamanı %1 sn").arg(trNumber(in.value("t").toDouble(), 1));
+		output = s.value("status").toString() == "off" ? QStringLiteral("aynı yön (kapalı: olduğu gibi geçer)")
+			 : QStringLiteral("aynı yön, gecikmeli · kuyrukta %1 yön").arg(out.value("queued").toInt());
+	} else if (slot == "gonderici") {
+		input = in.value("target").toInt() ? QStringLiteral("yön, hedef var") : QStringLiteral("yön, hedef yok");
+		output = QStringLiteral("AF_LOS sıra %1, gecikme %2 ms, hedef %3%4").arg(out.value("seq").toInt())
+			 .arg(trNumber(out.value("age_ms").toDouble(), 0)).arg(out.value("target").toInt())
+			 .arg(s.value("mode").toString() == "active" ? QString() : QStringLiteral(" (shadow mode: PX4'e gitmez)"));
+	}
+
+	return QStringLiteral("Giren: %1\nÇıkan: %2").arg(input, output);
+}
+

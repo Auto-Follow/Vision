@@ -42,6 +42,7 @@ private slots:
 	void catalogueThroughPython();
 	void sliderRequestsAreLimited();
 	void unansweredRequest();
+	void readableLabelsAndFlow();
 };
 
 void TestPipeline::boxesFromVersion2()
@@ -191,6 +192,28 @@ void TestPipeline::unansweredRequest()
 	QCOMPARE(answered[0][1].toBool(), false);
 	QCOMPARE(channel.message(), QString("zincir cevap vermiyor"));
 	QVERIFY(!channel.waiting());
+}
+
+void TestPipeline::readableLabelsAndFlow()
+{
+	// every metric a person reads by its name, never by its key (K13 terms); an unknown key still readable
+	QCOMPARE(Pipeline::metricLabel("confidence_median"), QString("Confidence (ortanca)"));
+	QCOMPARE(Pipeline::metricLabel("ms_p95"), QString("Süre (p95)"));
+	QCOMPARE(Pipeline::metricLabel("visible_frames"), QString("Görünen kare"));
+	QCOMPARE(Pipeline::metricLabel("yeni_olcu_deg"), QString("Yeni olcu deg"));
+	QCOMPARE(Pipeline::metricUnit("recall"), QString("%"));
+	QCOMPARE(Pipeline::metricUnit("err_p95_deg"), QString("°"));
+	QCOMPARE(Pipeline::metricUnit("ms_p95"), QString("ms"));
+	QCOMPARE(Pipeline::settingLabel("guven"), QString("Confidence eşiği"));
+
+	const QVariantMap packet = samplePacket("durum_v2.json");
+	QCOMPARE(Pipeline::flowText("algilayici", packet),
+		 QString("Giren: kamera karesi 4812 (renkli, 2304×1296)\nÇıkan: 2 kutu (u0, v0, u1, v1, confidence)"));
+	QCOMPARE(Pipeline::flowText("pikselden_yon", packet),
+		 QString("Giren: kutunun ortası (u, v) = (1136, 587) px\nÇıkan: yön 0,5° sol, 33,0° aşağı · (ileri, sağ, aşağı) = (0,837; -0,008; 0,546)"));
+	QCOMPARE(Pipeline::flowText("hedef_secici", packet), QString("Giren: 2 kutu\nÇıkan: seçilen 1. kutu (confidence 0,91)"));
+	QVERIFY(Pipeline::flowText("gonderici", packet).endsWith("(shadow mode: PX4'e gitmez)"));
+	QVERIFY(Pipeline::flowText("algilayici", QVariantMap()).contains("zincir bu slotu bildirmiyor"));
 }
 
 QTEST_GUILESS_MAIN(TestPipeline)

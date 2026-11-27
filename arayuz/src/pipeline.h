@@ -38,6 +38,13 @@ public:
 	static QString slotCodeName(const QString &slot); // the code's word ("algılayıcı")
 	static QString optionText(const QString &slot, const QString &option, const QString &name);
 
+	// a metric's / a setting's label as a person reads it (K13 terms), its unit; an unknown key: "_" -> " "
+	static QString metricLabel(const QString &key);
+	static QString metricUnit(const QString &key);    // "%" (a share 0–1), "ms", "°" or ""
+	static QString settingLabel(const QString &key);
+	// what goes into a slot and what comes out, as two Turkish lines ("Giren: …", "Çıkan: …")
+	static QString flowText(const QString &slot, const QVariantMap &packet);
+
 	static QVariantList boxes(const PipelineInputs &in);
 	static QVariantList arrows(const PipelineInputs &in);
 
@@ -48,6 +55,10 @@ public:
 	Q_INVOKABLE QVariantList arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
 					bool px4Connected, const QString &flightMode) const;
 	Q_INVOKABLE QString slotNameOf(const QString &slot) const { return slotName(slot); }
+	Q_INVOKABLE QString metricLabelOf(const QString &key) const { return metricLabel(key); }
+	Q_INVOKABLE QString metricUnitOf(const QString &key) const { return metricUnit(key); }
+	Q_INVOKABLE QString settingLabelOf(const QString &key) const { return settingLabel(key); }
+	Q_INVOKABLE QString flowTextOf(const QString &slot, const QVariantMap &packet) const { return flowText(slot, packet); }
 };
 
 // Turkish number with a decimal comma ("17,8")

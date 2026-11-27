@@ -45,6 +45,7 @@ Panel {
     function metricValue(key, v, unit) {
         if (v === null || v === undefined) return "—"
         if (unit === "%") return "%" + Theme.num(v * 100, 1)
+        if (unit === "°") return show(v) + "°"
         return show(v) + (unit ? " " + unit : "")
     }
 
@@ -85,11 +86,9 @@ Panel {
 
             Heading { text: "GİREN → ÇIKAN (canlı)" }
             Line {
-                text: (p.hasCard && p.card.input ? p.card.input.text : "giren") + ": " + p.show(p.info.input)
-                      + "\n" + (p.hasCard && p.card.output ? p.card.output.text : "çıkan") + ": " + p.show(p.info.output)
+                objectName: "block_flow"
+                text: vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
                 visible: !p.px4Side
-                font.family: Theme.monoFont
-                font.pixelSize: 11
             }
             Line {
                 visible: p.px4Side
@@ -157,7 +156,7 @@ Panel {
                 model: p.info.settings ? Object.keys(p.info.settings).filter(function (k) { return p.slot !== "algilayici" || k !== "guven" }) : []
                 Line {
                     readonly property var def: p.hasCard && p.card.settings ? p.card.settings[modelData] : undefined
-                    text: (def ? def.name : modelData) + ": " + p.show(p.info.settings[modelData])
+                    text: (def ? def.name : pipeline.settingLabelOf(modelData)) + ": " + p.show(p.info.settings[modelData])
                           + (def ? " (" + p.show(def.min) + "–" + p.show(def.max) + (def.swap === "live" ? ", canlı" : "") + ")" : "")
                 }
             }
@@ -193,12 +192,12 @@ Panel {
                         Text {
                             width: column.width * 0.55
                             elide: Text.ElideRight
-                            text: (parent.parent.def && parent.parent.def.ground_truth ? "◆ " : "") + (parent.parent.def ? parent.parent.def.name : modelData)
+                            text: (parent.parent.def && parent.parent.def.ground_truth ? "◆ " : "") + (parent.parent.def ? parent.parent.def.name : pipeline.metricLabelOf(modelData))
                             color: parent.parent.def && parent.parent.def.ground_truth ? "#c58cff" : Theme.textSecondary
                             font.pixelSize: 12
                         }
                         Text {
-                            text: p.metricValue(modelData, p.info.metrics[modelData], parent.parent.def ? parent.parent.def.unit : "")
+                            text: p.metricValue(modelData, p.info.metrics[modelData], parent.parent.def ? parent.parent.def.unit : pipeline.metricUnitOf(modelData))
                             color: Theme.textPrimary; font.pixelSize: 12; font.family: Theme.monoFont
                         }
                         Text {

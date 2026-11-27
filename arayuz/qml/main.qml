@@ -308,12 +308,14 @@ ApplicationWindow {
     property var pipelineBoxes: []
     property var pipelineArrows: []
     property var blockInfo: ({})
+    property string blockFlow: ""          // "Giren: …\nÇıkan: …" of the selected block
     function refreshPipeline() {
         var chain = processes.isRunning("vision_zinciri")
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, vision.packet, catalog.cards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude)
         pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode)
         blockInfo = vision.live ? vision.slotInfo(selectedBlock) : ({})
+        blockFlow = vision.live ? pipeline.flowTextOf(selectedBlock, vision.packet) : ""
     }
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
     Timer { interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
@@ -324,6 +326,7 @@ ApplicationWindow {
     function openBlock(slot) {
         selectedBlock = slot
         blockInfo = vision.live ? vision.slotInfo(slot) : ({})
+        blockFlow = vision.live ? pipeline.flowTextOf(slot, vision.packet) : ""
         setPanelOpen("blocks", true)
     }
 

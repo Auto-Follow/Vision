@@ -580,4 +580,7 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - Bekleyen (5.4b–5.6): kare eşleme (`t_kare`, son ~1 sn'nin çeyrek boy kareleri), "modelin gördüğü kare", "En yeni kare";
   shadow / active düğmesi; preset listesi ve Başlat / Durdur; Model yükle…; kilit senaryosu.
 - Kasmama (pipeline açık, ekran dışı, makine yükü 5,4): en kötü pencere gecikmesi 13,9 ms (kenar sürüklerken), < 20 ms.
+- Blok ayrıntısında her metrik ve ayar okunur adıyla (katalogda varsa oradan, yoksa arayüzdeki eşleme; bilinmeyen
+  anahtar alt çizgisiz yazılır) ve "Giren → Çıkan" cümle olarak ("Giren: kamera karesi 4812 (renkli, 2304×1296) →
+  Çıkan: 2 kutu (u0, v0, u1, v1, confidence)"). Küçük kare önizlemeleri (tasarım r2) 5.4b'de.
 
