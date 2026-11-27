@@ -280,8 +280,8 @@ Kayıt klasörü (`~/auto_follow_kayitlar/vision/...`) kapanış satırında yaz
 #### Görev Grubu 4: Durum JSON (UDP 5610) ve canlı ayar kanalı (`vision_ayar`)
 **Bağımlılıklar:** Görev Grubu 3
 
-- [ ] 4.0 Zinciri dışarıdan izlenir ve canlı ayarlanır yap
-  - [ ] 4.1 2–8 odaklı test yaz (öneri `tests/test_zincir_durum_ayar.py`)
+- [x] 4.0 Zinciri dışarıdan izlenir ve canlı ayarlanır yap
+  - [x] 4.1 2–8 odaklı test yaz (öneri `tests/test_zincir_durum_ayar.py`)
     - Durum paketi: spec'teki alanlar, 20 kutu sınırı, < 8 KB, adres listesindeki her adrese gider
     - `durum` isteği: şu anki ayarlar döner
     - `ayar gecikme 80` kabul ve bir sonraki karede geçerli; `her 0`, `gecikme 5000` Türkçe nedenle reddedilir
@@ -292,17 +292,29 @@ Kayıt klasörü (`~/auto_follow_kayitlar/vision/...`) kapanış satırında yaz
       olan klasör reddedilir, eski klasör sürer; `null` → profilin kökünde yeni klasör
     - Gölge karşılaştırması (Ö2): m10 yönüyle 0°, eğimini unutan yön bloğuyla ~35°; kenara taşan gerçek kutuda ve kutu
       gelmeyen karede `null`; 10 s ortancası 1°'yi aşınca `golge_uyari` ve tek olay; `pi` profilinde alanlar yok
-  - [ ] 4.2 Durum yayınını yaz (öneri `durum.py`): şema sürümü 1, kare başına ve boşta saniyede bir
-  - [ ] 4.3 Ayar kanalını yaz (öneri `komut.py`): engellemeyen UDP okuma, kare sınırında uygulama, cevabı gönderene,
+  - [x] 4.2 Durum yayınını yaz (öneri `durum.py`): şema sürümü 1, kare başına ve boşta saniyede bir
+  - [x] 4.3 Ayar kanalını yaz (öneri `komut.py`): engellemeyen UDP okuma, kare sınırında uygulama, cevabı gönderene,
     olay kaydı, takas kilidi
-  - [ ] 4.4 Gölge karşılaştırmasını yaz (Ö2; öneri `golge.py`): kusursuz kutu konusunu algılayıcıdan bağımsız dinleme,
+  - [x] 4.4 Gölge karşılaştırmasını yaz (Ö2; öneri `golge.py`): kusursuz kutu konusunu algılayıcıdan bağımsız dinleme,
     m10 ile gerçek kutu ortasının yönü, açı, 10 s ortancası, 1° uyarısı (terminal, durum, olay)
-  - [ ] 4.5 `kayit` isteğini yaz (Ö1): kare sınırında kayıt klasörünü değiştirme, ezmeme kuralı, olaylar
-  - [ ] 4.6 `vision_ayar` girişini yaz (öneri `ayar.py`, `[project.scripts]`): kısa adlar (`gecikme`, `her`, `gorunen`,
+  - [x] 4.5 `kayit` isteğini yaz (Ö1): kare sınırında kayıt klasörünü değiştirme, ezmeme kuralı, olaylar
+  - [x] 4.6 `vision_ayar` girişini yaz (öneri `ayar.py`, `[project.scripts]`): kısa adlar (`gecikme`, `her`, `gorunen`,
     `kip`, `secici`, `yon`, `algilayici`, `kayit`), dosya yolunu mutlak yola çevirme, Türkçe çıktı, çıkış kodları
     0 / 1 / 2
-  - [ ] 4.7 Yalnız 4.1'deki testleri çalıştır
-  - [ ] 4.8 Grup sonu doğrulaması
+    - Uygulandı (vz): `durum.py` (`durum_paketi`, `DurumYayini`), `komut.py` (`KomutKanali`, `istek_gonder`),
+      `golge.py` (`GolgeKarsilastirma`), `ayar.py` (`vision_ayar`); istekleri döngü kare sınırında işler
+      (`Zincir.istek_isle`). Durumda spec'in alanlarına ek: `gecis` (etkine geçiş sürüyorsa `baglaniyor` / `susuyor`),
+      `kayit` (o anki klasör); `bloklar`'da `kare_kaynagi` da var. İstek `{"komut": ..., "no": ...}`; `no` cevapta
+      döner (arayüz cevapları eşlesin diye).
+    - Ö2: gölge karşılaştırması zincirin kendi kusursuz kutu dinleyicisini kullanır; karşılaştırma için yön hep
+      m10'dan (`ortatepe_m10`), takılı yön bloğu ne olursa olsun. Ortanca için en az 10 değer (`golge.en_az`); daha
+      azken uyarı olduğu gibi kalır. Uyarı göndermeyi durdurmaz; etkine geçişin "Tamam" cevabına eklenir.
+    - Ö1: `kayit` isteğinde klasör zincirin üç dosyasından birini içeriyorsa ret, eski klasör sürer; `null` profilin
+      kökünde yeni klasör. Bozucunun kuyruğundaki mesajların satırları yeni klasöre düşer.
+    - Takas kilidi (`pi`): `durum` ve `kip golge` dışındaki her istek PX4 bağlı ve disarm'lı değilse reddedilir.
+    - `blok` isteği 5. grupta (sınamayla birlikte); 4. grupta "5. görev grubunda gelir" ile reddediliyor.
+  - [x] 4.7 Yalnız 4.1'deki testleri çalıştır
+  - [x] 4.8 Grup sonu doğrulaması
   - [ ] 4.9 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 4 — durum yayını ve vision_ayar`
 
 **Kabul Kriterleri:**
@@ -316,12 +328,16 @@ Kayıt klasörü (`~/auto_follow_kayitlar/vision/...`) kapanış satırında yaz
 cd ~/Desktop/Projects/Auto-Follow/Autopilot
 make px4_sitl gz_x500_kamera_35_duz_alan
 ```
-2. İkinci terminal: `sim-kutu`
+2. İkinci terminal (kt'nin dalı asıl dala girene dek):
+```
+python3 ~/Desktop/Projects/Autopilot-insan-boyu/tez/sim/kutu_paylas.py
+```
 3. Üçüncü terminal:
 ```
 cd ~/Desktop/Projects/Auto-Follow/Vision
 .venv/bin/vision_zinciri kusursuz
 ```
+Görürsün: her saniyelik satırda `fark 0,00°` (Ö2: zincirin yönü m10'un gerçek kutudan bulduğuyla aynı).
 4. Dördüncü terminal:
 ```
 cd ~/Desktop/Projects/Auto-Follow/Vision
@@ -341,7 +357,19 @@ Görürsün: `HATA: her 1 ile 30 arasında olmalı`; zincir aynen sürer.
 ```
 .venv/bin/vision_ayar kip etkin
 ```
-Görürsün: `HATA: 14540 kullanımda: sim-yon ya da başka bir gönderici çalışıyor; önce onu kapat`.
+Görürsün: `HATA: 14540 kullanımda: sim-yon ya da başka bir gönderici çalışıyor; önce onu kapat; gölgede kalındı`.
+
+6. Kayıt klasörünü değiştir (Ö1), dördüncü terminalde:
+```
+.venv/bin/vision_ayar kayit ~/auto_follow_kayitlar/deneme_1
+```
+Görürsün: `Tamam: kayıt artık /home/ahmet/auto_follow_kayitlar/deneme_1`; üçüncü terminalde `Kayıt artık: ...`;
+zincir durmadan sürer.
+
+Yerel kopyada (`~/Desktop/Projects/Vision-m12-deneme`, kurulu giriş noktası yok) üçüncü ve dördüncü terminal
+`cd ~/Desktop/Projects/Vision-m12-deneme/src` ile açılır; `.venv/bin/vision_zinciri` yerine
+`../../Auto-Follow/Vision/.venv/bin/python -m vision.zincir`, `.venv/bin/vision_ayar` yerine
+`../../Auto-Follow/Vision/.venv/bin/python -m vision.zincir.ayar` yazılır (asıl Vision'ın Python'u).
 
 #### Görev Grubu 5: Kendi blok dosyaları ve güvenlik kuralları
 **Bağımlılıklar:** Görev Grubu 4

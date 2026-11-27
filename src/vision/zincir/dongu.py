@@ -30,8 +30,10 @@ from typing import Any
 
 from vision.zincir.bloklar import kamera_sozlugu, sure_ms
 from vision.zincir.bozucu import Bozucu
+from vision.zincir.durum import DurumYayini, durum_paketi
 from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
-from vision.zincir.kayit import af_los_satiri, algilama_satiri
+from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
+from vision.zincir.komut import KomutError, KomutKanali
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
 
 _log = logging.getLogger(__name__)
@@ -40,6 +42,8 @@ HATA_SURESI_S = 1.0  # [s, the source's clock] failed frames without a break -> 
 KAMERA_FARKI_PX = 0.5  # [px] camera_info and the camera profile are the same within this
 EKRAN_ARALIGI_S = 1.0  # [s, wall] one line on the terminal
 BEKLEME_SATIRI_S = 5.0  # [s, wall] "PX4 bekleniyor" while the start waits for PX4
+DURUM_ARALIGI_S = 1.0  # [s, wall] the status while no frame comes
+KILIT_MESAJI = "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz"
 Cevap = Callable[[bool, str], object]  # the answer of a request: (accepted, Turkish message)
 
 
@@ -96,15 +100,21 @@ class Zincir:
         yaz: Callable[[str], object] = print,
         kayit: Any = None,
         gonderici_kur: Callable[[], MavlinkGonderici] | None = None,
+        kayit_kur: Callable[[str | None], Any] | None = None,
     ) -> None:
         self.ayar = ayar
         self.kaynak, self.algilayici = kaynak, algilayici
         self.secici, self.yon_blogu = secici, yon_blogu
         self.yaz = yaz
         self.kayit = kayit
-        self.kip = (
-            "golge"  # the chain always starts in the shadow; baslat() asks for the active kip
-        )
+        self.kayit_kur = kayit_kur  # a new record in a folder (None: a new default one), Ö1
+        self.golge: Any = None  # the shadow comparison (Ö2): with a perfect box topic only (sim)
+        self.durum_yayini: DurumYayini | None = None
+        self.komut_kanali: KomutKanali | None = None
+        self.son_olay: str | None = None
+        self._son_durum = time.monotonic()  # idle status packets from 1 s on
+        # the chain always starts in the shadow; baslat() asks for the active kip
+        self.kip = "golge"
         self.istenen_kip = ayar["kip"]
         mav = ayar["mavlink"]
         en_eski = ayar["gonderici"]["en_eski_s"]
@@ -217,6 +227,11 @@ class Zincir:
             self.sayaclar["yonsuz"] += 1
         else:
             karar = "yok"
+        if self.golge is not None:
+            olay = self.golge.ekle(kare.t_cekim, self.golge.fark(kare, yon))
+            if olay is not None:
+                self.yaz(olay)
+                self.olay("gölge uyarısı" if self.golge.uyari else "gölge uyarısı bitti", olay)
         sonuc = KareSonucu(
             kare=kare,
             kutular=kutular,
@@ -236,11 +251,152 @@ class Zincir:
         if karar in ("gonder", "yok"):
             if self.bozucu.ekle(kare.t_cekim, sonuc):
                 self._gonderimler()
+                self._durum_gonder()
                 return sonuc
             sonuc.karar = "atla"
             self.sayaclar["atla"] += 1
         self._af_los_yaz(sonuc, False, None)
+        self._durum_gonder()
         return sonuc
+
+    # --- the face of the interface: status and requests ------------------------------------------
+
+    def yuz_ac(self) -> None:
+        """Opens the status (UDP 5610) and the setting channel (UDP 5611) of the profile."""
+        self.durum_yayini = DurumYayini(self.ayar["durum"]["adresler"])
+        try:
+            self.komut_kanali = KomutKanali(self.ayar["komut"]["adres"])
+        except KomutError as hata:
+            self.yaz(f"HATA: {hata}; zincir ayar kanalı olmadan çalışıyor")
+            self.olay("ayar kanalı açılamadı", str(hata))
+
+    def ayarlar(self) -> dict[str, Any]:
+        """The settings now (the answers of the channel, the status)."""
+        return {
+            "kip": self.kip,
+            "gecis": None if self.gecis is None else self.gecis["durum"],
+            "gecikme_ms": self.bozucu.gecikme_ms,
+            "her": self.bozucu.her,
+            "gorunen_esigi": getattr(self.algilayici, "gorunen_esigi", None),
+            "en_eski_s": self.golge_gonderici.en_eski_s,
+            "bloklar": {
+                "algilayici": self.algilayici.ad,
+                "hedef_secici": self.secici.ad,
+                "pikselden_yon": self.yon_blogu.ad,
+            },
+            "kayit": None if self.kayit is None else str(self.kayit.klasor),
+        }
+
+    def _durum_gonder(self) -> None:
+        if self.durum_yayini is not None:
+            self.durum_yayini.gonder(durum_paketi(self))
+            self._son_durum = time.monotonic()
+
+    def _istekler(self) -> None:
+        if self.komut_kanali is None:
+            return
+        kanal = self.komut_kanali
+        for istek, neden, gonderen in kanal.oku():
+
+            def cevap(
+                tamam: bool, mesaj: str, istek: Any = istek, gonderen: Any = gonderen
+            ) -> None:
+                yanit = {"tamam": tamam, "mesaj": mesaj, "ayarlar": self.ayarlar()}
+                if isinstance(istek, dict) and "no" in istek:
+                    yanit["no"] = istek["no"]
+                kanal.cevapla(gonderen, yanit)
+
+            if istek is None:
+                cevap(False, neden)
+            else:
+                self.istek_isle(istek, cevap)
+
+    def _kilitli(self) -> bool:
+        """The swap lock of the profile (pi): PX4 armed, or its state not known."""
+        if self.ayar["takas_kilidi"] != "arm":
+            return False
+        mav = self.mavlink
+        return mav is None or not mav.px4_bagli or mav.armed is not False
+
+    def istek_isle(self, istek: dict[str, Any], cevap: Cevap) -> None:
+        """One request of the setting channel, at the frame boundary; the answer to cevap."""
+        komut = istek["komut"]
+
+        def cevapla(tamam: bool, mesaj: str) -> None:
+            if komut != "durum":
+                self.olay(f"{komut} {'kabul' if tamam else 'ret'}", mesaj)
+            cevap(tamam, mesaj)
+
+        if komut == "durum":
+            cevapla(True, "zincir çalışıyor")
+            return
+        if self._kilitli() and not (komut == "kip" and istek.get("kip") == "golge"):
+            cevapla(False, KILIT_MESAJI)
+            return
+        if komut == "ayar":
+            self._ayar_iste(istek.get("ad"), istek.get("deger"), cevapla)
+        elif komut == "kip":
+            kip = istek.get("kip")
+            if kip not in ("golge", "etkin"):
+                cevapla(False, "kip 'golge' ya da 'etkin' olmalı")
+            else:
+                self.kip_iste(kip, cevap=cevap)  # kip_iste writes its own event
+        elif komut == "blok":
+            self._blok_iste(istek.get("blok"), istek.get("yol"), cevapla)
+        elif komut == "kayit":
+            self._kayit_degistir(istek.get("klasor"), cevapla)
+        else:
+            cevapla(False, f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit)")
+
+    def _ayar_iste(self, ad: Any, deger: Any, cevapla: Cevap) -> None:
+        """A live setting: from the next frame on."""
+        try:
+            if ad in ("gecikme_ms", "her"):
+                if not self.ayar["bozucu_izni"]:
+                    raise ValueError(f"bozucu '{self.ayar['profil']}' profilinde kapalı")
+                self.bozucu.ayarla(**{ad: deger})
+                metin = f"gecikme {deger:g} ms" if ad == "gecikme_ms" else f"her {deger}"
+            elif ad == "gorunen_esigi":
+                if not hasattr(self.algilayici, "gorunen_esigi"):
+                    raise ValueError("görünen eşiği yalnız kusursuz kutu algılayıcısında var")
+                if isinstance(deger, bool) or not isinstance(deger, (int, float)):
+                    raise ValueError("görünen eşiği bir sayı olmalı")
+                if not 0.05 <= deger <= 1.0:
+                    raise ValueError("görünen eşiği 0,05 ile 1 arasında olmalı")
+                self.algilayici.gorunen_esigi = float(deger)
+                metin = f"görünen {sayi(deger, 2)}"
+            else:
+                raise ValueError(f"bilinmeyen ayar: {ad!r} (gecikme_ms, her, gorunen_esigi)")
+        except (TypeError, ValueError) as hata:
+            cevapla(False, str(hata))
+            return
+        cevapla(True, f"{metin} (sonraki kareden)")
+
+    def _blok_iste(self, blok: Any, yol: Any, cevapla: Cevap) -> None:
+        cevapla(False, "blok değiştirme 5. görev grubunda gelir")
+
+    def _kayit_degistir(self, klasor: Any, cevapla: Cevap) -> None:
+        """Ö1: the record goes on in another folder (the trial folder of step 4), without a
+        restart; None: a new default folder."""
+        if self.kayit_kur is None:
+            cevapla(False, "bu zincirde kayıt klasörü değiştirilemez")
+            return
+        if klasor is not None and not isinstance(klasor, str):
+            cevapla(False, "klasor bir yol ya da null olmalı")
+            return
+        try:
+            yeni = self.kayit_kur(klasor)
+        except (KayitError, OSError) as hata:
+            cevapla(False, f"{hata}; kayıt eski klasörde sürüyor")
+            return
+        eski, t = self.kayit, self.kaynak.simdi()
+        if eski is not None:
+            eski.olay(t, "kayıt klasörü değişti", f"yeni: {yeni.klasor}")
+            eski.kapat()
+        self.kayit = yeni
+        yeni.olay(t, "zincirin kaydı bu klasörde", f"önceki: {eski.klasor if eski else '-'}")
+        self.yaz(f"Kayıt artık: {yeni.klasor}")
+        cevapla(True, f"kayıt artık {yeni.klasor}")
 
     # --- sending --------------------------------------------------------------------------------
 
@@ -373,10 +529,14 @@ class Zincir:
         self.gecis = None
         self.mavlink.seq, self.mavlink.son_t = 0, None  # the counter starts at 1
         self.kip, self.gonderici = "etkin", self.mavlink
-        g["cevapla"](True, "PX4 bulundu: AF_LOS gönderiliyor (etkin kip)")
+        mesaj = "PX4 bulundu: AF_LOS gönderiliyor (etkin kip)"
+        if self.golge is not None and self.golge.uyari:  # K1: the warning goes with the answer
+            mesaj += f"; UYARI: gölgede yön farkı ortancası {sayi(self.golge.ortanca, 2)}°"
+        g["cevapla"](True, mesaj)
 
     def olay(self, olay: str, not_: str = "") -> None:
-        """An event in olaylar.txt on the source's clock."""
+        """An event in olaylar.txt on the source's clock (and the status's son_olay)."""
+        self.son_olay = f"{olay}: {not_}" if not_ else olay
         if self.kayit is not None:
             self.kayit.olay(self.kaynak.simdi(), olay, not_)
 
@@ -389,7 +549,10 @@ class Zincir:
         if self.mavlink is not None:
             self.mavlink.oku()
         self._gecis_bakimi()
+        self._istekler()
         self._gonderimler()
+        if time.monotonic() - self._son_durum >= DURUM_ARALIGI_S:
+            self._durum_gonder()
         if self.kamera_ayni is None and self.kaynak.kamera_bilgisi is not None:
             self._kamera_denetle(self.kaynak.kamera_bilgisi)
         if time.monotonic() - self._ekran >= EKRAN_ARALIGI_S:
@@ -426,11 +589,14 @@ class Zincir:
         if s.karar == "durdu":
             hedef = "DURDU"
         yas = "—" if math.isnan(s.yas_ms) else f"{s.yas_ms:.0f}"
+        fark = ""
+        if self.golge is not None and self.golge.son_fark is not None:
+            fark = f"   fark {sayi(self.golge.son_fark, 2)}°"
         self.yaz(
             f"t = {sayi(s.kare.t_cekim):>7} s   {hiz:2.0f} kare/s   "
             f"algılama {s.sureler.get('algila_ms', 0):3.0f} ms   kutu {len(s.kutular)}   {hedef}   "
             f"yön {yon_metni(s.yon)}   yaş {yas} ms   "
-            f"atlanan {self.kaynak.sayaclar().get('atlanan', 0)}"
+            f"atlanan {self.kaynak.sayaclar().get('atlanan', 0)}{fark}"
             f"   {self._kip_metni()}"
         )
 
@@ -458,6 +624,8 @@ class Zincir:
             getattr(self.kutu_dinleyici, "kapat", None),
             getattr(self.mavlink, "kapat", None),
             getattr(self.kayit, "kapat", None),
+            getattr(self.durum_yayini, "kapat", None),
+            getattr(self.komut_kanali, "kapat", None),
         )
         for kapat in adimlar:
             if kapat is None:

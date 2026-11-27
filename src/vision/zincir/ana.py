@@ -28,6 +28,7 @@ from vision.zincir.bloklar import (
     kamera_sozlugu,
 )
 from vision.zincir.dongu import Zincir
+from vision.zincir.golge import GolgeKarsilastirma
 from vision.zincir.kayit import Kayit, KayitError, varsayilan_klasor, vision_commiti
 from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
 from vision.zincir.sozlesmeler import sha256_dosya
@@ -86,6 +87,22 @@ def zincir_kur(ayar: dict[str, Any]) -> Zincir:
         raise TarifError(f"blok kurulamadı: {hata}") from hata
     zincir = Zincir(ayar, kaynak, algilayici, secici, yon_blogu)
     zincir.kutu_dinleyici = dinleyici
+    if dinleyici is not None:  # a perfect box topic in the profile: the shadow comparison (Ö2)
+        golge = ayar["golge"]
+        zincir.golge = GolgeKarsilastirma(
+            dinleyici,
+            OrtatepeM10Yon(ayar["kamera_profili"]),
+            golge["uyari_deg"],
+            golge["pencere_s"],
+            golge["en_az"],
+            ayar["kusursuz_kutu"]["bekleme_ms"] / 1000,
+        )
+
+    def kayit_kur(klasor: str | None) -> Kayit:
+        yol = Path(klasor) if klasor else varsayilan_klasor(ayar["kayit"]["kok"], ayar["ad"])
+        return Kayit(yol, tarif_kaydi(ayar, zincir))
+
+    zincir.kayit_kur = kayit_kur
     return zincir
 
 
@@ -135,6 +152,7 @@ def calistir(ayar: dict[str, Any]) -> int:
             zincir.kutu_dinleyici.abone_ol(ayar["kusursuz_kutu"]["konu"])
         zincir.kaynak.ac()
         zincir.kayit = kayit_ac(ayar, zincir)
+        zincir.yuz_ac()
         print(
             f"Bloklar: algılayıcı {zincir.algilayici.ad}; hedef seçici {zincir.secici.ad}; "
             f"pikselden yön {zincir.yon_blogu.ad}",
