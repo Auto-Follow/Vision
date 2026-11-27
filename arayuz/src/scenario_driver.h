@@ -4,6 +4,7 @@
 // mouse and keyboard. The program exits with 0 when every step passed, 1 when an "expect" failed or an item was missing.
 //   {"steps": [{"wait": 1500}, {"qml": "root.mode = 'real'"}, {"mouse": [800, 30]}, {"click": [40, 300]},
 //              {"hover_item": "status"}, {"click_item": "side_blocks"}, {"key": "Ctrl+D"}, {"type": "text"},
+//              {"key_press": "W"}, {"key_release": "W"},
 //              {"expect": "root.isOpen.camera", "why": "the camera is open by default"},
 //              {"no_overflow": true}, {"wait_until": "mavlink.connected", "at_most": 20000},
 //              {"drag_item": "rightDock", "dx": 260, "duration": 1000}, {"shot": "ekran/01.png"},

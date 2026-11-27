@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "GG4 · yetim Gazebo: PX4 yok, Gazebo var (başka yerden açılmış sim): 10 sn sonra yalnız uyarı, onaylı 'Gazebo'yu kapat'"},
+  {"wait_until": "processes.gzServer", "at_most": 3000, "must": true},
+  {"expect": "root.statusItem('Sim').shortName === 'Gazebo arkada kaldı' && root.statusItem('Sim').action.id === 'closeGazebo'", "why": "Sim satırında 'Gazebo'yu kapat'"},
+  {"wait": 9000},
+  {"expect": "!root.findEvent('Gazebo arkada kaldı: PX4 yok')", "why": "10 sn dolmadan uyarı yok"},
+  {"wait_until": "root.findEvent('Gazebo arkada kaldı: PX4 yok')", "at_most": 6000, "must": true},
+  {"expect": "!root.findEvent('Ctrl+C gönderildi')", "why": "başkasının simi kendiliğinden kapatılmaz"},
+  {"click_item": "status"}, {"wait": 300},
+  {"click_item": "status_action_closeGazebo"}, {"wait": 300},
+  {"click_item": "confirm_dialog_yes"}, {"wait": 200},
+  {"expect": "root.findEvent('Kapatılacak Gazebo bulunamadı')", "why": "sahte süreç ağacındaki numaralara sinyal gitmez"},
+  {"quit": 0}
+]}

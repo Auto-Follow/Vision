@@ -23,6 +23,7 @@ class AppSettings : public QObject
 	Q_PROPERTY(int realVideoPort READ realVideoPort NOTIFY changed)      // real flight: H.264/RTP from the Pi
 	Q_PROPERTY(QString world READ world NOTIFY changed)                  // Gazebo world of the sim
 	Q_PROPERTY(QString droneModel READ droneModel NOTIFY changed)        // the drone's model name in Gazebo
+	Q_PROPERTY(QString terminal READ terminal NOTIFY changed)            // the terminal "Simi aç" opens (gnome-terminal)
 
 public:
 	// file: the ini file (empty = the default one); overrides: values from the command line, never saved
@@ -37,6 +38,7 @@ public:
 	int realVideoPort() const { return value("realVideoPort").toInt(); }
 	QString world() const { return value("world").toString(); }
 	QString droneModel() const { return value("droneModel").toString(); }
+	QString terminal() const { return value("terminal").toString(); }
 
 	Q_INVOKABLE QVariant value(const QString &name) const;
 	Q_INVOKABLE QVariant defaultValue(const QString &name) const;

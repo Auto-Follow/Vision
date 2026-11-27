@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <gz/msgs/cmd_vel2d.pb.h>
 #include <gz/msgs/twist.pb.h>
 
 SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const QString &personModel,
@@ -26,6 +27,8 @@ SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const
 		_node->Subscribe(("/world/" + world + "/pose/info").toStdString(), &SceneSource::posesArrived, this);
 		_node->Subscribe(("/model/" + personName + "/bolum").toStdString(), &SceneSource::sectionArrived, this);
 		_node->Subscribe(("/model/" + personName + "/kutu").toStdString(), &SceneSource::boxArrived, this);
+		_node->Subscribe(("/model/" + personName + "/boy").toStdString(), &SceneSource::heightArrived, this);
+		_directionPub = _node->Advertise<gz::msgs::CmdVel2D>(("/model/" + personName + "/cmd_yon").toStdString());
 		_routePub = _node->Advertise<gz::msgs::StringMsg>(("/model/" + personName + "/rota").toStdString());
 		_velocityPub = _node->Advertise<gz::msgs::Twist>(("/model/" + personName + "/cmd_vel").toStdString());
 	}
@@ -59,8 +62,33 @@ bool SceneSource::startRoute(const QString &route, const QString &section)
 	if (!_routePub) { return false; }
 
 	gz::msgs::StringMsg msg;
-	msg.set_data((section.isEmpty() ? route : route + " " + section).toStdString());
+	msg.set_data(routeRequest(route, section).toStdString());
 	return _routePub.Publish(msg);
+}
+
+QString SceneSource::routeRequest(const QString &route, const QString &section)
+{
+	return section.isEmpty() ? route : route + " " + section;
+}
+
+bool SceneSource::sendDirection(double speed, double theta)
+{
+	_directionCommands++;
+	emit changed();
+
+	if (!_directionPub) { return false; }
+
+	gz::msgs::CmdVel2D msg;
+	msg.set_velocity(speed);
+	msg.set_theta(theta);
+	return _directionPub.Publish(msg);
+}
+
+// gz-transport thread: the person's height (InsanHareket, INSAN_BOYU)
+void SceneSource::heightArrived(const gz::msgs::Double &msg)
+{
+	QMutexLocker lock(&_lock);
+	_o.personHeight = msg.data();
 }
 
 bool SceneSource::stopPerson()
@@ -94,6 +122,7 @@ void SceneSource::posesArrived(const gz::msgs::Pose_V &msg)
 	const auto &q = drone->orientation();
 	const double yaw = std::atan2(2 * (q.w() * q.z() + q.x() * q.y()), 1 - 2 * (q.y() * q.y() + q.z() * q.z()));
 	_o.altitude = drone->position().z();
+	_o.yaw = yaw;
 	// tilt: the angle between the drone's up axis and the world's up axis
 	_o.tilt = std::acos(std::clamp(1 - 2 * (q.x() * q.x() + q.y() * q.y()), -1.0, 1.0)) * 180 / M_PI;
 

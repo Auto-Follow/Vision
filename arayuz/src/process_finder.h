@@ -60,6 +60,10 @@ public:
 	Q_INVOKABLE QString detailOf(const QString &kind) const;
 	Q_INVOKABLE int pidOf(const QString &kind) const;   // -1 = none
 	Q_INVOKABLE void scanNow();                         // window thread; used by the tests
+	// SIGINT (Ctrl+C) / SIGTERM to the found processes of a kind (only this partition's, only what was found);
+	// how many were signalled
+	Q_INVOKABLE int interrupt(const QString &kind) { return signalKind(kind, 2); }
+	Q_INVOKABLE int terminate(const QString &kind) { return signalKind(kind, 15); }
 
 signals:
 	void changed();
@@ -67,6 +71,7 @@ signals:
 
 private:
 	void apply(const QList<FoundProcess> &found);       // window thread
+	int signalKind(const QString &kind, int signal);
 
 	QString _procRoot, _partition;
 	QThread _thread;

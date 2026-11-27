@@ -13,6 +13,7 @@
 
 #include <memory>
 
+#include <gz/msgs/double.pb.h>
 #include <gz/msgs/float_v.pb.h>
 #include <gz/msgs/pose_v.pb.h>
 #include <gz/msgs/stringmsg.pb.h>
@@ -32,6 +33,9 @@ class SceneSource : public QObject
 	Q_PROPERTY(double droneTilt READ droneTilt NOTIFY changed)     // [deg] from level (roll and pitch together)
 	Q_PROPERTY(double droneSpeed READ droneSpeed NOTIFY changed)   // [m/s] over the ground, from the poses' sim time
 	Q_PROPERTY(double personSpeed READ personSpeed NOTIFY changed) // [m/s]
+	Q_PROPERTY(double droneYaw READ droneYaw NOTIFY changed)       // [rad] Gazebo ENU, from x to the left
+	Q_PROPERTY(double personHeight READ personHeight NOTIFY changed) // [m] /model/insan/boy, -1 = not told
+	Q_PROPERTY(int directionCommands READ directionCommands NOTIFY changed) // cmd_yon messages sent (tests, Ctrl+D)
 	Q_PROPERTY(bool boxLive READ boxLive NOTIFY changed)           // sim_kutu_paylas sent a box in the last 1 s
 	Q_PROPERTY(QVariantList box READ box NOTIFY changed)           // the newest box (empty: behind the camera)
 	Q_PROPERTY(QString routeText READ routeText NOTIFY changed)  // the plugin's words: "<route> <section> %<n>"
@@ -57,6 +61,9 @@ public:
 	double droneSpeed() const { return _g.droneSpeed; }
 	double personSpeed() const { return _g.personSpeed; }
 	bool boxLive() const { return _g.boxLive; }
+	double droneYaw() const { return _g.yaw; }
+	double personHeight() const { return _g.personHeight; }
+	int directionCommands() const { return _directionCommands; }
 	QVariantList box() const { return _g.box; }
 	QString routeText() const { return _g.routeText; }
 	QString route() const { return _g.route; }
@@ -68,6 +75,10 @@ public:
 	Q_INVOKABLE QStringList sections(const QString &route) const; // sections of a route file, in order
 	Q_INVOKABLE bool startRoute(const QString &route, const QString &section = QString());
 	Q_INVOKABLE bool stopPerson();
+	// the keyboard: speed [m/s] and world heading [rad] to /model/<person>/cmd_yon (gz.msgs.CmdVel2D)
+	Q_INVOKABLE bool sendDirection(double speed, double theta);
+	// what /model/<person>/rota is sent: "<route>" or "<route> <section>"
+	static QString routeRequest(const QString &route, const QString &section);
 
 signals:
 	void changed();
@@ -75,7 +86,8 @@ signals:
 private:
 	struct State {
 		bool live{false}, droneSeen{false}, personSeen{false}, boxLive{false};
-		double ahead{0}, rightM{0}, distance{0}, angle{0}, altitude{0}, tilt{0}, droneSpeed{0}, personSpeed{0};
+		double ahead{0}, rightM{0}, distance{0}, angle{0}, altitude{0}, tilt{0}, droneSpeed{0}, personSpeed{0}, yaw{0};
+		double personHeight{-1};
 		QVariantList box;
 		double lastBoxMs{0};
 		QString routeText, route, section;
@@ -86,12 +98,14 @@ private:
 	void posesArrived(const gz::msgs::Pose_V &msg);
 	void sectionArrived(const gz::msgs::StringMsg &msg);
 	void boxArrived(const gz::msgs::Float_V &msg);
+	void heightArrived(const gz::msgs::Double &msg);
 	void refresh();
 
 	QString _world, _dronePrefix, _personModel, _personName, _routeFolder;
 	QStringList _routes;
 	std::unique_ptr<gz::transport::Node> _node;
-	gz::transport::Node::Publisher _routePub, _velocityPub;
+	gz::transport::Node::Publisher _routePub, _velocityPub, _directionPub;
+	int _directionCommands{0};
 	QMutex _lock;
 	State _o, _g;
 	double _prevStamp{-1};                 // [s] sim time of the previous poses (for the speeds)

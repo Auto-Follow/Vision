@@ -1,0 +1,135 @@
+// Task group 4: the sim controls' rules. "Simi aç"'s command (1.72 m: no prefix; 1.85 m: INSAN_BOYU=1.85 with a dot
+// also in a Turkish locale; out of range and a wrong folder refused), the orphan Gazebo watch (ours: SIGINT after 5 s,
+// SIGTERM 5 s later; someone else's: a warning after 10 s; another partition's Gazebo is never seen), the keyboard
+// (W + D diagonal, W + S nothing, Shift runs), the mode words and the route request.
+#include "process_finder.h"
+#include "scene_source.h"
+#include "sim_control.h"
+
+#include <QDir>
+#include <QFile>
+#include <QLocale>
+#include <QTemporaryDir>
+#include <QtTest/QtTest>
+
+#include <cmath>
+
+class TestSimControl : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void openCommand();
+	void orphanOfOurSim();
+	void orphanOfSomeoneElsesSim();
+	void keyboardDirections();
+	void modesAndRoutes();
+};
+
+void TestSimControl::openCommand()
+{
+	QTemporaryDir dir;
+	QDir(dir.path()).mkpath("tez/sim");
+	QFile make(dir.filePath("Makefile"));
+	QVERIFY(make.open(QIODevice::WriteOnly));
+	make.close();
+
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72), QString("make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QLocale::setDefault(QLocale(QLocale::Turkish, QLocale::Turkey));          // a Turkish desktop: still a dot
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.85), QString("INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), SimOpen::parseHeight("1,6")), QString("INSAN_BOYU=1.60 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QLocale::setDefault(QLocale::c());
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.5), QString("INSAN_BOYU=1.50 make px4_sitl gz_x500_kamera_35_duz_alan"));
+
+	QString why;
+	QVERIFY(SimOpen::commandLine(dir.path(), 1.49, &why).isEmpty());
+	QVERIFY(why.contains("1,50 ile 2,00"));
+	QVERIFY(SimOpen::commandLine(dir.path(), 2.01, &why).isEmpty());
+	QVERIFY(SimOpen::commandLine(dir.path(), SimOpen::parseHeight("uzun"), &why).isEmpty());
+	QVERIFY(SimOpen::commandLine(dir.filePath("tez"), 1.72, &why).isEmpty()); // no Makefile there
+	QVERIFY(why.contains("Makefile"));
+
+	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "make px4_sitl gz_x500_kamera_35_duz_alan");
+	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-c",
+				    "make px4_sitl gz_x500_kamera_35_duz_alan"}));
+}
+
+void TestSimControl::orphanOfOurSim()
+{
+	OrphanWatch w;
+	w.openedByUs();
+	QCOMPARE(w.update(-3000, false, false), OrphanWatch::None);  // the terminal is opening: nothing runs yet
+	QVERIFY(w.own());                                            // still ours
+	QCOMPARE(w.update(0, true, true), OrphanWatch::None);        // PX4 and Gazebo run
+	QCOMPARE(w.update(1000, false, true), OrphanWatch::None);    // PX4 ended (the terminal was closed)
+	QCOMPARE(w.update(5999, false, true), OrphanWatch::None);
+	QCOMPARE(w.update(6000, false, true), OrphanWatch::Interrupt); // 5 s alone: Ctrl+C to Gazebo
+	QCOMPARE(w.update(7000, false, true), OrphanWatch::None);
+	QCOMPARE(w.update(11000, false, true), OrphanWatch::Terminate); // still there 5 s later: SIGTERM
+	QCOMPARE(w.update(12000, false, true), OrphanWatch::None);   // once
+	QCOMPARE(w.update(13000, false, false), OrphanWatch::None);  // gone: the next sim is not ours unless opened
+	QVERIFY(!w.own());
+}
+
+void TestSimControl::orphanOfSomeoneElsesSim()
+{
+	OrphanWatch w;
+	QCOMPARE(w.update(0, false, true), OrphanWatch::None);
+	QCOMPARE(w.update(9999, false, true), OrphanWatch::None);
+	QCOMPARE(w.update(10000, false, true), OrphanWatch::Warn);   // only a warning, never closed
+	QCOMPARE(w.update(30000, false, true), OrphanWatch::None);   // once
+	QCOMPARE(w.update(31000, true, true), OrphanWatch::None);    // PX4 came back
+
+	// a Gazebo of another partition is not even seen: the process finder leaves it out
+	QTemporaryDir root;
+	QDir(root.path()).mkpath("300");
+	QFile cmd(root.filePath("300/cmdline"));
+	QVERIFY(cmd.open(QIODevice::WriteOnly));
+	cmd.write(QByteArray("gz sim -s -r /x/duz_alan.sdf"));        // retitled, as /proc shows Gazebo
+	cmd.close();
+	QFile env(root.filePath("300/environ"));
+	QVERIFY(env.open(QIODevice::WriteOnly));
+	env.write(QByteArray("GZ_PARTITION=claude_g1\0", 23));
+	env.close();
+	ProcessFinder ours(root.path(), "claude_ar", 0);
+	ours.scanNow();
+	QVERIFY(!ours.gzServer());
+	OrphanWatch mine;
+	mine.openedByUs();
+	QCOMPARE(mine.update(0, ours.px4Running(), ours.gzServer()), OrphanWatch::None);
+	QCOMPARE(mine.update(20000, ours.px4Running(), ours.gzServer()), OrphanWatch::None);
+	QCOMPARE(ours.interrupt("gz_server"), 0);                     // and a fake tree's numbers are never signalled
+}
+
+void TestSimControl::keyboardDirections()
+{
+	const double yaw = 0.3; // [rad] the drone's heading in the world
+	auto theta = [](const QVariantMap & m) { return m.value("theta").toDouble(); };
+	auto speed = [](const QVariantMap & m) { return m.value("speed").toDouble(); };
+
+	QVariantMap c = KeyDrive::command(true, false, false, false, false, yaw);  // W: away from the drone
+	QCOMPARE(speed(c), 1.6);
+	QVERIFY(qAbs(theta(c) - yaw) < 1e-9);
+	c = KeyDrive::command(true, false, false, true, false, yaw);                // W + D: forward right, 45°
+	QVERIFY(qAbs(theta(c) - (yaw - M_PI / 4)) < 1e-9);
+	c = KeyDrive::command(false, true, false, false, true, yaw);                // A + Shift: running to the left
+	QCOMPARE(speed(c), 3.0);
+	QVERIFY(qAbs(theta(c) - (yaw + M_PI / 2)) < 1e-9);
+	c = KeyDrive::command(false, false, true, false, false, yaw);               // S: towards the drone
+	QVERIFY(qAbs(std::remainder(theta(c) - (yaw + M_PI), 2 * M_PI)) < 1e-9);
+	QCOMPARE(speed(KeyDrive::command(true, false, true, false, false, yaw)), 0.0); // W + S: nothing
+	QCOMPARE(speed(KeyDrive::command(false, true, false, true, true, yaw)), 0.0);  // A + D: nothing
+	QCOMPARE(speed(KeyDrive::command(false, false, false, false, false, yaw)), 0.0); // let go
+}
+
+void TestSimControl::modesAndRoutes()
+{
+	QCOMPARE(FlightModes::commanderWords("AUTO FOLLOW"), QString("mode ext1"));
+	QCOMPARE(FlightModes::commanderWords("Hold"), QString("mode auto:loiter"));
+	QCOMPARE(FlightModes::commanderWords("Follow Target"), QString()); // not px4-commander (PX4 bridge, H27)
+	QCOMPARE(SceneSource::routeRequest("takip_testi", "duz"), QString("takip_testi duz"));
+	QCOMPARE(SceneSource::routeRequest("takip_testi", ""), QString("takip_testi"));
+}
+
+QTEST_GUILESS_MAIN(TestSimControl)
+#include "test_sim_control.moc"

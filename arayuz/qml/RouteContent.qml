@@ -1,6 +1,6 @@
 // "Rota" (sim only): which route the person walks. The sections come from the route file (tez/sim's rotalar, read
 // only); the one the person is in comes from the plugin (/model/insan/bolum). A click on a section starts there, as
-// "sim-rota <route> <section>" does.
+// "sim_rota <route> <section>" does. The person's height is shown (it is set when the sim opens).
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import "."
@@ -20,6 +20,13 @@ Item {
             Layout.fillWidth: true
             spacing: 8
             Text { text: "insan ne yapsın · bir bölüme tıklayınca oradan başlar"; color: Theme.textMuted; font.pixelSize: 12 }
+            Text {
+                objectName: "route_height"
+                text: scene.personHeight > 0 ? "· insanın boyu " + Theme.num(scene.personHeight, 2) + " m (değiştirmek: simi yeniden aç)"
+                      : r.root.simHeightText !== "" ? "· insanın boyu " + r.root.simHeightText + " m (simi açarken)" : ""
+                color: Theme.textMuted
+                font.pixelSize: 12
+            }
             Item { Layout.fillWidth: true }
             Text {
                 text: scene.routeText === "" ? (appInfo.gz ? "rota bilgisi gelmiyor" : "Gazebo dinlenmiyor")
@@ -39,7 +46,7 @@ Item {
                 implicitHeight: 26
                 fontSize: 12
                 enabled: simStatus.running && r.chosen !== ""
-                tip: "sim-rota " + r.chosen
+                tip: "sim_rota " + r.chosen
                 onClicked: { scene.startRoute(r.chosen); r.root.logEvent("Rota başlatıldı: " + r.chosen, 1) }
             }
             AfButton {
@@ -48,7 +55,7 @@ Item {
                 fontSize: 12
                 danger: true
                 enabled: simStatus.running
-                tip: "sim-dur: insan durur"
+                tip: "sim_dur: insan durur"
                 onClicked: { scene.stopPerson(); r.root.logEvent("İnsan durduruldu", 1) }
             }
         }

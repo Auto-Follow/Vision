@@ -7,6 +7,8 @@
 #include <QTimer>
 #include <QVariantMap>
 
+#include <signal.h>
+
 namespace
 {
 QByteArray readSmall(const QString &file)
@@ -223,6 +225,19 @@ QStringList ProcessFinder::changes(const QList<FoundProcess> &before, const QLis
 	}
 
 	return events;
+}
+
+int ProcessFinder::signalKind(const QString &kind, int signal)
+{
+	if (_procRoot != "/proc") { return 0; } // a fake tree (tests): its numbers are not real processes
+
+	int n = 0;
+
+	for (const auto &p : _found) {
+		if (p.kind == kind && ::kill(p.pid, signal) == 0) { n++; }
+	}
+
+	return n;
 }
 
 void ProcessFinder::scanNow()

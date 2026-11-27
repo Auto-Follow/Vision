@@ -31,6 +31,8 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "droneModel") { return QStringLiteral("x500_kamera_35_0"); }
 
+	if (name == "terminal") { return QStringLiteral("gnome-terminal"); } // Ubuntu's terminal
+
 	return QVariant();
 }
 

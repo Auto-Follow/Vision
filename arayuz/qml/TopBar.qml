@@ -10,6 +10,8 @@ Rectangle {
     property var root
     // the two halves of the strip do not overlap (checked by the 1366 × 768 test)
     readonly property bool fits: leftRow.x + leftRow.width + 8 <= rightRow.x
+    // a plain flag, so that the mode menu's list is not rebuilt on every MAVLink summary (5 a second)
+    readonly property bool autoFollowAvailable: mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") // modes: the dependency
     height: 52
     color: Theme.strip
 
@@ -69,13 +71,15 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
             AfButton {
+                // the sim closed: ▶ opens "Simi aç"; running: it resumes a paused sim (spec 5)
+                readonly property bool opening: !simStatus.running && (processes.px4Running || processes.gzServer)
                 objectName: "sim_play"
                 text: "▶"
                 implicitWidth: 38
                 chosen: simStatus.running && !simStatus.paused
-                enabled: simStatus.running
-                tip: "Simi sürdür (P)"
-                onClicked: simStatus.resume()
+                enabled: !opening
+                tip: simStatus.running ? "Simi sürdür (P)" : opening ? "Sim açılıyor…" : "Simi aç…"
+                onClicked: simStatus.running ? simStatus.resume() : s.root.openSimDialog()
             }
             AfButton {
                 objectName: "sim_pause"
@@ -136,10 +140,14 @@ Rectangle {
                         Repeater {
                             // the commands are PX4's own (px4-commander); Follow Target has no commander word in PX4
                             // v1.17 and comes from the interface's sim link in task group 4 (karar.md §5a)
+                            // PX4's own mode list (AVAILABLE_MODES) decides whether AUTO FOLLOW is offered; Follow Target has
+                            // no commander word in PX4 v1.17 and the interface opens no MAVLink link (kararlar K12): it
+                            // waits for the PX4 bridge (H27), until then QGC's mode list
                             model: [
-                                { name: "AUTO FOLLOW", command: "mode ext1", note: "Kurt'un takip modu", ready: true },
-                                { name: "Hold", command: "mode auto:loiter", note: "olduğu yerde bekler", ready: true },
-                                { name: "Follow Target", command: "", note: "şimdilik QGC'nin mod listesinden seçin", ready: false }
+                                { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
+                                  note: s.autoFollowAvailable ? "Kurt'un takip modu" : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
+                                { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
+                                { name: "Follow Target", command: "", ready: false, note: "PX4 köprüsü gelince (H27); şimdilik QGC'nin mod listesinden" }
                             ]
                             Rectangle {
                                 objectName: "mode_item_" + index
@@ -242,6 +250,14 @@ Rectangle {
                 text: "Simdeki PX4'e gider; pxh> satırında commander " + confirm.command + " yazmakla aynıdır."
                 color: Theme.textSecondary
             }
+            Text {
+                objectName: "confirm_no_qgc"
+                visible: confirm.command === "takeoff" && !processes.qgcRunning
+                width: 410
+                wrapMode: Text.WordWrap
+                text: "PX4 yer istasyonu olmadan kalkmaz: QGC açık değil."
+                color: Theme.warn
+            }
             Row {
                 spacing: 8
                 AfButton {
@@ -255,6 +271,11 @@ Rectangle {
                     }
                 }
                 AfButton { objectName: "confirm_no"; text: "Vazgeç"; onClicked: confirm.close() }
+                AfButton {
+                    visible: confirm.command === "takeoff" && !processes.qgcRunning
+                    text: "QGC'yi aç"
+                    onClicked: { confirm.close(); s.root.openQgc() }
+                }
             }
         }
     }

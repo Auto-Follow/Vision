@@ -92,6 +92,7 @@ Popup {
                         "Ctrl+,", "Ayarlar",
                         "P", "Simi duraklat / sürdür (yalnız simde)",
                         "N", "Simi tek adım ilerlet (yalnız simde)",
+                        "W A S D", "İnsanı yürüt (Klavye paneli açıkken; Shift koşu, bırakınca durur)",
                         "Esc", "Açık pencereyi kapat"]
             }
 

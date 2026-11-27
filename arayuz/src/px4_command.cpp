@@ -22,6 +22,18 @@ Px4Command::Px4Command(const QString &clientDir, int sample, QObject *parent) : 
 	_process.setProcessChannelMode(QProcess::MergedChannels);
 }
 
+void Px4Command::setTarget(const QString &autopilotDir, int instance)
+{
+	const QString path = autopilotDir + "/build/px4_sitl_default/bin/px4-commander";
+	const QString client = QFileInfo(path).isExecutable() ? path : QString();
+
+	if (client == _client && instance == _instance) { return; }
+
+	_client = client;
+	_instance = instance;
+	emit targetChanged();
+}
+
 QString Px4Command::commandLine(const QString &what) const
 {
 	return QStringLiteral("px4-commander --instance %1 %2").arg(_instance).arg(what);

@@ -115,13 +115,7 @@ Rectangle {
             }
         }
 
-        // Klavye (sim): the person walked with W A S D (panel.md); not in this skeleton
-        Text {
-            wrapMode: Text.WordWrap
-            text: "İnsanı klavyeyle yönet: W A S D yön, Shift koşu, tuş bırakılınca durur (panel.md). "
-                  + "Bu iskelette yok; m20'de /model/insan/cmd_yon ile gelir."
-            color: Theme.textMuted
-            font.pixelSize: 13
-        }
+        // Klavye (sim): the person walked with W A S D (panel.md)
+        KeyboardContent { root: dock.root }
     }
 }

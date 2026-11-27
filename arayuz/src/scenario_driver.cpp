@@ -258,6 +258,19 @@ void ScenarioDriver::step()
 			const int k = seq[0];
 			QTest::keyClick(_window, Qt::Key(k & ~Qt::KeyboardModifierMask), Qt::KeyboardModifiers(k & Qt::KeyboardModifierMask));
 		}
+	} else if (a.contains("key_press") || a.contains("key_release")) {
+		// a key held down (the keyboard panel): press now, release in a later step
+		const bool press = a.contains("key_press");
+		const QKeySequence seq(a.value(press ? "key_press" : "key_release").toString());
+
+		if (!seq.isEmpty()) {
+			const int k = seq[0];
+			const auto key = Qt::Key(k & ~Qt::KeyboardModifierMask);
+			const auto mods = Qt::KeyboardModifiers(k & Qt::KeyboardModifierMask);
+
+			if (press) { QTest::keyPress(_window, key, mods); }
+			else { QTest::keyRelease(_window, key, mods); }
+		}
 	} else if (a.contains("type")) {
 		for (const QChar c : a.value("type").toString()) { QTest::keyClick(_window, c.toLatin1()); } // ASCII only
 	} else if (a.contains("shot")) {

@@ -17,6 +17,7 @@
 #include "px4_command.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
+#include "sim_control.h"
 #include "sim_status.h"
 #include "status_summary.h"
 #include "view_geometry.h"
@@ -83,6 +84,7 @@ int main(int argc, char **argv)
 		{"boyut", "Pencere boyu (verilmezse ekranı kaplar).", "GxY"},
 		{"ornek-kare", "Kamera yokken gösterilecek örnek kare (yalnız ekran dışında; etiketli).", "dosya"},
 		{"proc-kok", "Süreç bulucunun okuyacağı /proc yerine sahte bir ağaç (yalnız sınama).", "klasör", "/proc"},
+		{"terminal", "\"Simi aç\"ın açacağı terminal programı (ayarı ezer; sınamada sahte).", "program"},
 		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto_follow_kayitlar/arayuz/gunluk).", "klasör"},
 	});
 	parser.process(app);
@@ -95,7 +97,8 @@ int main(int argc, char **argv)
 	// command line values win over the saved settings and are not saved (tests use their own ports)
 	QVariantMap overrides;
 	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
-		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"}};
+		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"},
+		{"terminal", "terminal"}};
 
 	for (const auto &o : optionToSetting) {
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
@@ -126,6 +129,7 @@ int main(int argc, char **argv)
 	Launcher launcher(parser.value("gunluk-klasoru"));
 	StatusSummary statusSummary;
 	ViewGeometry geometry;
+	SimControl simControl;
 
 	// the sim clock only while the world publishes (CameraSource header, m06 Adım 33)
 	QObject::connect(&simStatus, &SimStatus::changed, &camera, [&] { camera.setClockListening(simStatus.running()); });
@@ -146,6 +150,7 @@ int main(int argc, char **argv)
 	appInfo["scenario"] = parser.isSet("senaryo");
 	appInfo["layoutFile"] = layoutStore.file();
 	appInfo["home"] = QDir::homePath();
+	appInfo["px4Instance"] = parser.value("px4-ornek").toInt(); // the instance px4-commander uses when none runs
 
 	if (parser.isSet("senaryo")) { ScenarioDriver::watchQmlWarnings(); }
 
@@ -165,6 +170,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("launcher", &launcher);
 	context->setContextProperty("statusSummary", &statusSummary);
 	context->setContextProperty("geometry", &geometry);
+	context->setContextProperty("simControl", &simControl);
 	context->setContextProperty("appInfo", appInfo);
 	engine.load(QUrl("qrc:/qml/main.qml"));
 

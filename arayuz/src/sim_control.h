@@ -1,0 +1,94 @@
+// The rules of the sim controls (spec 5), kept out of QML and threads so they can be tested:
+//  - SimOpen: the standard command "Simi aç" types into Ubuntu's terminal ("PX4 SITL"): make px4_sitl
+//    gz_x500_kamera_35_duz_alan, with INSAN_BOYU=<m> in front when the person is not 1.72 m tall (a dot, whatever the
+//    language of the computer); the folder must be an Autopilot folder.
+//  - OrphanWatch: Gazebo left behind without PX4. In a sim the interface opened: 5 s later SIGINT, 5 s after that
+//    SIGTERM. In a sim opened elsewhere: after 10 s only a warning (and the "Gazebo'yu kapat" button).
+//  - KeyDrive: W A S D (+ Shift) to the person's walking command (/model/insan/cmd_yon: speed and a world heading),
+//    from the drone's heading at that moment (panel.md "Klavyeyle yönetme").
+//  - FlightModes: what each mode of the Mod menu is: a px4-commander word. Follow Target has none in PX4 v1.17 and the
+//    interface opens no MAVLink link (kararlar K12): it waits for the PX4 bridge (H27); until then "QGC'den seçin".
+#pragma once
+
+#include <QObject>
+#include <QStringList>
+#include <QVariantMap>
+
+class SimOpen
+{
+public:
+	static constexpr double DEFAULT_HEIGHT = 1.72, MIN_HEIGHT = 1.50, MAX_HEIGHT = 2.00; // [m]
+	static constexpr const char *TARGET = "gz_x500_kamera_35_duz_alan";
+
+	// The line typed in the terminal, e.g. "INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"; empty and a
+	// Turkish reason in *why when the height or the folder is wrong.
+	static QString commandLine(const QString &folder, double height, QString *why = nullptr);
+	// The terminal program's arguments: a window titled "PX4 SITL" running the line in the folder (gnome-terminal)
+	static QStringList terminalArguments(const QString &folder, const QString &line);
+	// "1,85" or "1.85" -> 1.85; NaN when it is not a number
+	static double parseHeight(const QString &text);
+};
+
+class OrphanWatch
+{
+public:
+	enum Action { None = 0, Warn = 1, Interrupt = 2, Terminate = 3 };
+	static constexpr double OWN_WAIT_MS = 5000, TERM_WAIT_MS = 5000, OTHER_WAIT_MS = 10000;
+
+	void openedByUs()
+	{
+		_own = true;
+		_seenSinceOpened = false; // it takes PX4 some seconds to appear: until then the sim is still ours
+	}
+	bool own() const { return _own; }
+	// once a second: is PX4 there, is a Gazebo (server or window) of this partition there
+	Action update(double nowMs, bool px4Running, bool gazeboRunning);
+
+private:
+	bool _own{false}, _seenSinceOpened{false}, _warned{false}, _termSent{false};
+	double _px4GoneMs{-1}, _interruptMs{-1};
+};
+
+class KeyDrive
+{
+public:
+	static constexpr double WALK = 1.6, RUN = 3.0; // [m/s] panel.md
+
+	// pressed keys -> {speed [m/s], theta [rad, world heading, Gazebo ENU from x to the left]}; speed 0: let go
+	static QVariantMap command(bool w, bool a, bool s, bool d, bool shift, double droneYaw, double walk = WALK,
+				   double run = RUN);
+};
+
+class FlightModes
+{
+public:
+	// "AUTO FOLLOW" -> "mode ext1", "Hold" -> "mode auto:loiter"; Follow Target and others: "" (not px4-commander)
+	static QString commanderWords(const QString &mode);
+};
+
+// The window's handle on these rules (QML)
+class SimControl : public QObject
+{
+	Q_OBJECT
+
+public:
+	using QObject::QObject;
+
+	Q_INVOKABLE QString commandLine(const QString &folder, const QString &heightText) const;
+	Q_INVOKABLE QString commandError(const QString &folder, const QString &heightText) const;
+	Q_INVOKABLE QStringList terminalArguments(const QString &folder, const QString &line) const
+	{
+		return SimOpen::terminalArguments(folder, line);
+	}
+	Q_INVOKABLE void openedByUs() { _watch.openedByUs(); }
+	Q_INVOKABLE bool ownSim() const { return _watch.own(); }
+	Q_INVOKABLE int watchOrphan(bool px4Running, bool gazeboRunning); // OrphanWatch::Action, at the steady clock
+	Q_INVOKABLE QVariantMap keyCommand(bool w, bool a, bool s, bool d, bool shift, double droneYaw) const
+	{
+		return KeyDrive::command(w, a, s, d, shift, droneYaw);
+	}
+	Q_INVOKABLE QString commanderWords(const QString &mode) const { return FlightModes::commanderWords(mode); }
+
+private:
+	OrphanWatch _watch;
+};

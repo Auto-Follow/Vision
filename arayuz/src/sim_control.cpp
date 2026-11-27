@@ -1,0 +1,121 @@
+#include "sim_control.h"
+
+#include "app_settings.h"
+#include "camera_source.h" // nowMs
+
+#include <cmath>
+
+QString SimOpen::commandLine(const QString &folder, double height, QString *why)
+{
+	auto refuse = [why](const QString & reason) {
+		if (why) { *why = reason; }
+
+		return QString();
+	};
+
+	if (!std::isfinite(height) || height < MIN_HEIGHT - 1e-9 || height > MAX_HEIGHT + 1e-9) {
+		return refuse(QStringLiteral("İnsanın boyu 1,50 ile 2,00 m arasında olmalı."));
+	}
+
+	if (!AppSettings::isAutopilotDir(folder)) {
+		return refuse(QStringLiteral("Bu klasörde PX4'ün Makefile'ı ya da tez/sim yok: %1").arg(AppSettings::shortPath(folder)));
+	}
+
+	const double rounded = std::round(height * 100) / 100; // a step of 1 cm
+	const QString make = QStringLiteral("make px4_sitl %1").arg(TARGET);
+
+	if (std::abs(rounded - DEFAULT_HEIGHT) < 1e-9) { return make; }
+
+	return QStringLiteral("INSAN_BOYU=%1 %2").arg(QString::number(rounded, 'f', 2), make); // QString::number: always a dot
+}
+
+QStringList SimOpen::terminalArguments(const QString &folder, const QString &line)
+{
+	// the window's title is "PX4 SITL"; pxh> stays in it; closing it ends PX4 (and the orphan watch ends Gazebo)
+	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-c", line};
+}
+
+double SimOpen::parseHeight(const QString &text)
+{
+	bool ok = false;
+	const double v = QString(text).trimmed().replace(',', '.').toDouble(&ok);
+	return ok ? v : std::nan("");
+}
+
+OrphanWatch::Action OrphanWatch::update(double nowMs, bool px4Running, bool gazeboRunning)
+{
+	if (px4Running || gazeboRunning) { _seenSinceOpened = true; }
+
+	if (px4Running || !gazeboRunning) {
+		// the sim we opened came and is gone: the next one is not ours unless opened here again
+		if (!gazeboRunning && !px4Running && _seenSinceOpened) { _own = false; }
+
+		_px4GoneMs = -1;
+		_interruptMs = -1;
+		_warned = false;
+		_termSent = false;
+		return None;
+	}
+
+	if (_px4GoneMs < 0) { _px4GoneMs = nowMs; }
+
+	const double alone = nowMs - _px4GoneMs;
+
+	if (_own) {
+		if (_interruptMs < 0 && alone >= OWN_WAIT_MS) {
+			_interruptMs = nowMs;
+			return Interrupt;
+		}
+
+		if (_interruptMs >= 0 && !_termSent && nowMs - _interruptMs >= TERM_WAIT_MS) {
+			_termSent = true;
+			return Terminate;
+		}
+
+		return None;
+	}
+
+	if (!_warned && alone >= OTHER_WAIT_MS) {
+		_warned = true;
+		return Warn;
+	}
+
+	return None;
+}
+
+QVariantMap KeyDrive::command(bool w, bool a, bool s, bool d, bool shift, double droneYaw, double walk, double run)
+{
+	// W away from the drone (its heading), S towards it, A to its left, D to its right; opposite keys cancel
+	const int forward = int(w) - int(s), left = int(a) - int(d);
+
+	if (forward == 0 && left == 0) { return {{"speed", 0.0}, {"theta", droneYaw}}; }
+
+	const double theta = std::remainder(droneYaw + std::atan2(double(left), double(forward)), 2 * M_PI);
+	return {{"speed", shift ? run : walk}, {"theta", theta}};
+}
+
+QString FlightModes::commanderWords(const QString &mode)
+{
+	if (mode == "AUTO FOLLOW") { return "mode ext1"; } // assumption: Kurt's mode is the first external mode
+
+	if (mode == "Hold") { return "mode auto:loiter"; }
+
+	return QString();
+}
+
+QString SimControl::commandLine(const QString &folder, const QString &heightText) const
+{
+	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText));
+}
+
+QString SimControl::commandError(const QString &folder, const QString &heightText) const
+{
+	QString why;
+	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), &why);
+	return why;
+}
+
+int SimControl::watchOrphan(bool px4Running, bool gazeboRunning)
+{
+	return _watch.update(nowMs(), px4Running, gazeboRunning);
+}

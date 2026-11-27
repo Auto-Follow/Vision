@@ -138,6 +138,7 @@ ApplicationWindow {
         var m = appInfo.startMode !== "" ? appInfo.startMode : layoutStore.read("mode", "sim")
         setMode(m === "real" ? "real" : "sim")
         camera.setImageListening(cameraWanted)
+        px4.setTarget(px4TargetFolder, px4TargetInstance)
         logEvent("Arayüz açıldı", 1)
         if (portal.portalAvailable()) logEvent(portal.status, 1)
         else logEvent(portal.status, 2)
@@ -224,11 +225,16 @@ ApplicationWindow {
         var qgcAction = processes.qgcRunning ? undefined : { id: "qgc", text: "QGC'yi aç" }
         if (sim) {
             var avg = simStatus.speedAverage
-            k.push(!simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
-                                          message: processes.gzServer ? "Gazebo çalışıyor ama dünya yayın yapmıyor (açılıyor olabilir)"
-                                                                      : "kapalı (bu bölümde Gazebo yok" + (processes.partition !== "" ? ": " + processes.partition : "") + ")" }
-                  : simStatus.paused ? { name: "Sim", shortName: "Sim duraklatıldı", message: "duraklatıldı (▶ ya da P ile sürer)", level: 2 }
-                  : { name: "Sim", shortName: "Sim yavaş", level: avg >= 0 && avg < 0.95 ? 2 : 0,
+            var gazeboAlone = (processes.gzServer || processes.isRunning("gz_gui")) && !processes.px4Running
+            k.push(gazeboAlone ? { name: "Sim", shortName: "Gazebo arkada kaldı", level: 2, action: { id: "closeGazebo", text: "Gazebo'yu kapat" },
+                                   message: "Gazebo çalışıyor ama PX4 yok (arkada kalmış olabilir)" }
+                  : !simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
+                                           action: processes.px4Running ? undefined : { id: "openSim", text: "Simi aç" },
+                                           message: processes.px4Running ? "PX4 çalışıyor, Gazebo'nun dünyası henüz yayın yapmıyor (açılıyor olabilir)"
+                                                                         : "kapalı (bu bölümde Gazebo yok" + (processes.partition !== "" ? ": " + processes.partition : "") + ")" }
+                  : simStatus.paused ? { name: "Sim", shortName: "Sim duraklatıldı", message: "duraklatıldı (▶ ya da P ile sürer)", level: 2,
+                                         action: { id: "closeSim", text: "Simi kapat" } }
+                  : { name: "Sim", shortName: "Sim yavaş", level: avg >= 0 && avg < 0.95 ? 2 : 0, action: { id: "closeSim", text: "Simi kapat" },
                       message: "çalışıyor · hız " + Theme.num(simStatus.speed, 2)
                                + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
         }
@@ -285,6 +291,121 @@ ApplicationWindow {
     function shortPath(path) { return path.indexOf(appInfo.home) === 0 ? "~" + path.substring(appInfo.home.length) : path }
     function statusAction(id) {
         if (id === "qgc") openQgc()
+        else if (id === "openSim") openSimDialog()
+        else if (id === "closeSim") confirmDialog.ask("Sim kapatılsın mı?", "PX4'e Ctrl+C (SIGINT) gider: \"PX4 SITL\" penceresinde pxh>'te Ctrl+C'ye basmakla aynıdır. Gazebo da kapanır.", "Simi kapat", "closeSim")
+        else if (id === "closeGazebo") confirmDialog.ask("Gazebo kapatılsın mı?", "PX4 olmadan çalışan Gazebo'ya (bu bölümdeki sunucu ve pencere) Ctrl+C (SIGINT) gider; 5 sn'de kapanmazsa SIGTERM.", "Gazebo'yu kapat", "closeGazebo")
+    }
+    ConfirmDialog {
+        id: confirmDialog
+        onAccepted: { if (actionId === "closeSim") root.closeSim(); else if (actionId === "closeGazebo") root.closeGazebo() }
+    }
+
+    // --- sim control (spec 5; sim only) -----------------------------------------------------------------------------
+    SimOpenDialog { id: simOpenDialog; root: root }
+    function openSimDialog() { simOpenDialog.open() }
+    property string simHeightText: ""   // the height the interface opened the sim with ("" = not opened here)
+    // Ubuntu's terminal ("PX4 SITL") with the standard command, in a session of its own; an off-screen run never opens
+    // a real terminal (a test gives a fake one with --terminal)
+    function openSim(folder, line, heightText) {
+        var dir = settings.expandPath(folder)
+        if (!appInfo.windowed && settings.terminal === "gnome-terminal") {
+            logEvent("Sim açılmadı: ekran dışı çalıştırma (terminalde: " + line + ")", 1); return
+        }
+        var pid = launcher.start("sim", settings.terminal, simControl.terminalArguments(dir, line), dir)
+        if (pid > 0) {
+            simControl.openedByUs()
+            simHeightText = heightText
+            logEvent("Sim açılıyor: \"PX4 SITL\" penceresinde " + line, 1)
+        } else {
+            logEvent("Terminal açılamadı: " + settings.terminal, 3)
+        }
+    }
+    function closeSim() {
+        var n = processes.interrupt("px4")
+        logEvent(n > 0 ? "Simi kapat: PX4'e Ctrl+C (SIGINT) gönderildi" : "Simi kapat: bu bölümde çalışan PX4 bulunamadı", n > 0 ? 1 : 2)
+        if (n > 0) closeCheck.restart()
+    }
+    Timer { id: closeCheck; interval: 10000; onTriggered: if (processes.px4Running) root.logEvent("PX4 10 sn içinde kapanmadı: \"PX4 SITL\" penceresindeki pxh>'e bakın", 2) }
+    function closeGazebo() {
+        var n = processes.interrupt("gz_server") + processes.interrupt("gz_gui")
+        logEvent(n > 0 ? "Gazebo'ya Ctrl+C (SIGINT) gönderildi" : "Kapatılacak Gazebo bulunamadı", n > 0 ? 1 : 2)
+        if (n > 0) gazeboTerm.restart()
+    }
+    Timer {
+        id: gazeboTerm
+        interval: 5000
+        onTriggered: if (processes.terminate("gz_server") + processes.terminate("gz_gui") > 0) root.logEvent("Gazebo 5 sn'de kapanmadı: SIGTERM gönderildi", 2)
+    }
+    // Gazebo left behind without PX4 (spec 5): ours is closed after 5 s, someone else's only warned about after 10 s
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: {
+            var action = simControl.watchOrphan(processes.px4Running, processes.gzServer || processes.isRunning("gz_gui"))
+            if (action === 1) root.logEvent("Gazebo arkada kaldı: PX4 yok (başka yerden açılmış sim; Durum → Gazebo'yu kapat)", 2)
+            else if (action === 2) { processes.interrupt("gz_server"); processes.interrupt("gz_gui"); root.logEvent("Gazebo arkada kalmıştı (PX4 kapandı): Ctrl+C gönderildi", 2) }
+            else if (action === 3) { processes.terminate("gz_server"); processes.terminate("gz_gui"); root.logEvent("Gazebo arkada kalmıştı: kapatıldı (SIGTERM)", 2) }
+        }
+    }
+    // px4-commander goes to the PX4 that runs (its folder and instance), else to the settings' folder
+    readonly property string px4TargetFolder: processes.px4Running && processes.px4Folder !== "" ? processes.px4Folder : settings.autopilotDir
+    readonly property int px4TargetInstance: processes.px4Running ? processes.px4Instance : appInfo.px4Instance
+    onPx4TargetFolderChanged: px4.setTarget(px4TargetFolder, px4TargetInstance)
+    onPx4TargetInstanceChanged: px4.setTarget(px4TargetFolder, px4TargetInstance)
+
+    // --- the person by keyboard (panel.md "Klavyeyle yönetme"; sim only) ---------------------------------------------
+    property bool keyboardOn: false
+    property var keysDown: ({ w: false, a: false, s: false, d: false, shift: false })
+    property var keyCommand: ({ speed: 0, theta: 0 })
+    readonly property bool anyKeyDown: keysDown.w || keysDown.a || keysDown.s || keysDown.d
+    function setKey(name, down) {
+        if (keysDown[name] === down) return
+        var k = Object.assign({}, keysDown)
+        k[name] = down
+        keysDown = k
+        // the direction is fixed in the world when the keys change (the drone turning does not bend the walk)
+        keyCommand = simControl.keyCommand(k.w, k.a, k.s, k.d, k.shift, scene.droneYaw)
+        scene.sendDirection(keyCommand.speed, keyCommand.theta)
+    }
+    function releaseAllKeys() {
+        if (!anyKeyDown && !keysDown.shift) return
+        keysDown = { w: false, a: false, s: false, d: false, shift: false }
+        keyCommand = { speed: 0, theta: scene.droneYaw }
+        scene.sendDirection(0, scene.droneYaw)
+    }
+    function setKeyboardOn(on) {
+        keyboardOn = on
+        if (on) keyCatcher.forceActiveFocus(); else releaseAllKeys()
+        logEvent(on ? "Klavye açık: W A S D insanı yürütür (Shift koşu)" : "Klavye kapalı", 1)
+    }
+    // the plugin stops the person after 0.5 s without a command: repeat it 10 times a second while a key is down
+    Timer { interval: 100; repeat: true; running: root.anyKeyDown && root.keyboardOn; onTriggered: scene.sendDirection(root.keyCommand.speed, root.keyCommand.theta) }
+    onActiveChanged: if (!active) releaseAllKeys()
+    onSimChanged: if (!sim && keyboardOn) setKeyboardOn(false)
+    Item {
+        id: keyCatcher
+        objectName: "keyCatcher"
+        focus: root.keyboardOn
+        // keys by their place on the keyboard (X11 key codes), whatever the layout (Turkish Q or F)
+        function keyName(event) {
+            var places = { 25: "w", 38: "a", 39: "s", 40: "d", 50: "shift", 62: "shift" }
+            if (event.nativeScanCode > 0 && places[event.nativeScanCode] !== undefined) return places[event.nativeScanCode]
+            var keys = {}
+            keys[Qt.Key_W] = "w"; keys[Qt.Key_A] = "a"; keys[Qt.Key_S] = "s"; keys[Qt.Key_D] = "d"; keys[Qt.Key_Shift] = "shift"
+            return event.nativeScanCode > 0 ? "" : (keys[event.key] || "")
+        }
+        Keys.onPressed: function (event) {
+            if (!root.keyboardOn || event.isAutoRepeat) return
+            var n = keyName(event)
+            if (n !== "") { root.setKey(n, true); event.accepted = true }
+        }
+        Keys.onReleased: function (event) {
+            if (!root.keyboardOn || event.isAutoRepeat) return
+            var n = keyName(event)
+            if (n !== "") { root.setKey(n, false); event.accepted = true }
+        }
+        onActiveFocusChanged: if (!activeFocus) root.releaseAllKeys()
     }
     // QGroundControl, the file in the settings, in a session of its own (it stays when the interface closes)
     function openQgc() {

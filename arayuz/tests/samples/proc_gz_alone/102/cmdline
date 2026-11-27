@@ -1,0 +1,1 @@
+gz sim -s -r --headless-rendering -v 3 /home/u/Autopilot/Tools/simulation/gz/worlds/duz_alan.sdf

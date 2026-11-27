@@ -20,10 +20,12 @@ af_unit_test(test_processes)
 af_unit_test(test_gz_topics)
 # task group 3: camera, numbers, top view
 af_unit_test(test_view)
+# task group 4: sim controls
+af_unit_test(test_sim_control)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
-# started programs in the work folder.
+# started programs in the work folder; a stand-in Autopilot folder and "true" as the terminal "Simi aç" opens.
 # af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
 set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
@@ -32,7 +34,8 @@ function(af_scenario name file ini offset)
 	add_test(NAME ${name}
 		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
-			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty ${ARGN})
+			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
+			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true ${ARGN})
 	set_tests_properties(${name} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
@@ -84,4 +87,14 @@ af_scenario(scenario_numbers_1 numbers_1.json numbers.ini 9 --kip sim --boyut 19
 set_tests_properties(scenario_numbers_1 PROPERTIES FIXTURES_REQUIRED clean_numbers FIXTURES_SETUP numbers)
 af_scenario(scenario_numbers_2 numbers_2.json numbers.ini 10 --boyut 1366x768)
 set_tests_properties(scenario_numbers_2 PROPERTIES FIXTURES_REQUIRED numbers)
+
+# task group 4: "Simi aç", the mode menu, the keyboard; the orphan Gazebo warning
+af_clean(clean_sim_controls sim_controls.ini)
+af_scenario(scenario_sim_controls sim_controls.json sim_controls.ini 11 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_sim_controls PROPERTIES FIXTURES_REQUIRED clean_sim_controls)
+
+af_clean(clean_sim_orphan sim_orphan.ini)
+af_scenario(scenario_sim_orphan sim_orphan.json sim_orphan.ini 12 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_gz_alone)
+set_tests_properties(scenario_sim_orphan PROPERTIES FIXTURES_REQUIRED clean_sim_orphan)
 

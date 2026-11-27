@@ -202,8 +202,8 @@ değişir; Üstten görünümde insan noktası yürür. "✎ Düzenle" ile "Dron
 #### Görev Grubu 4: Simi aç / kapat, yetim Gazebo, ▶ ❚❚ ▸|, Kalkış / İniş / Mod, Rota, Klavye
 **Bağımlılıklar:** Görev Grubu 2, 3 (A4 için m06'da `.post` dosyası)
 
-- [ ] 4.0 Simi ve uçuşu arayüzden yönet (yalnız sim kipi)
-  - [ ] 4.1 2–8 odaklı test yaz
+- [x] 4.0 Simi ve uçuşu arayüzden yönet (yalnız sim kipi)
+  - [x] 4.1 2–8 odaklı test yaz
     - Simi aç komutu: boy 1,72 → önek yok; 1,85 → `INSAN_BOYU=1.85` (Türkçe yerelde de nokta); aralık dışı reddedilir;
       seçilen klasörde `Makefile` ve `tez/sim` yoksa Türkçe ret
     - Yetim Gazebo kararı (sahte süreç tablosuyla): arayüzün açtığı simde PX4 yok + Gazebo 5 sn sonra var → kapat;
@@ -212,20 +212,20 @@ değişir; Üstten görünümde insan noktası yürür. "✎ Düzenle" ile "Dron
       (komut 176, param 1 / 4 / 8, hedef sistem, CRC doğru); bu bağlantıdan hiç `HEARTBEAT` gitmez
     - Klavye: fiziksel tuş → yön (W + D çapraz, W + S sıfır), basılıyken ≥ 10 Hz, bırakınca hız 0, odak kaybında 0
     - Rota isteği metni `"<rota> <bölüm>"`
-  - [ ] 4.2 "Simi aç" penceresi ve terminal: Ubuntu'nun terminali (`gnome-terminal`, "PX4 SITL" başlığı; sınamada
+  - [x] 4.2 "Simi aç" penceresi ve terminal: Ubuntu'nun terminali (`gnome-terminal`, "PX4 SITL" başlığı; sınamada
     ayarlardaki sahte terminal komutu), içinde standart `make`; açılan PX4 ve Gazebo süreç bulucuyla izlenir;
     ▶ ❚❚ ▸\| `/world/<dünya>/control` (reuse: u1 `SimDurumu`)
-  - [ ] 4.3 "Simi kapat" (PX4'e SIGINT), yetim Gazebo koruması (spec gereksinim 5), "Gazebo penceresini aç"
-  - [ ] 4.4 Kalkış / İniş / Mod ▾ onay pencereleriyle (reuse: u1 `Px4Komutu`): `px4-commander` çalışan PX4'ün
+  - [x] 4.3 "Simi kapat" (PX4'e SIGINT), yetim Gazebo koruması (spec gereksinim 5), "Gazebo penceresini aç"
+  - [x] 4.4 Kalkış / İniş / Mod ▾ onay pencereleriyle (reuse: u1 `Px4Komutu`): `px4-commander` çalışan PX4'ün
     klasöründen, `--instance <n>`; mod listesi `AVAILABLE_MODES`'tan; QGC kapalıyken uyarı; "QGC'yi aç"
-  - [ ] 4.5 Sim bağlantısı (Follow Target): `14630+n`'e bağlan, `DO_SET_MODE 1 4 8` gönder, `COMMAND_ACK`'i 3 sn bekle
+  - [ ] 4.5 (BEKLİYOR: K12 "arayüz MAVLink açmaz", Follow Target PX4 köprüsünden, H27) Sim bağlantısı (Follow Target): `14630+n`'e bağlan, `DO_SET_MODE 1 4 8` gönder, `COMMAND_ACK`'i 3 sn bekle
     (sonuç Olaylar'a ve onay alanına); bağlantı cevap vermezse "QGC'den seçin" (reuse: k2 `pilot.py`'nin komut biçimi).
     A4 kabul edildiyse m06'nın `.post` dosyası Autopilot'ta ayrı adım olarak (m06'nın `tasks.md`'si; bu dalda değil);
     ilk koşuda `mavlink status` ile kanalın ve portun açıldığı, `make` hedef listesindeki `.post` artığı denetlenir
-  - [ ] 4.6 Rota paneli (reuse: u1 `RotaIcerigi`): katalog `/model/insan/rotalar`'dan (Ö3) ya da ayarlardaki klasörden;
+  - [x] 4.6 Rota paneli (reuse: u1 `RotaIcerigi`): katalog `/model/insan/rotalar`'dan (Ö3) ya da ayarlardaki klasörden;
     bölüme tıkla, Baştan başlat, Durdur, ilerleme; insanın boyu bilgi olarak
-  - [ ] 4.7 Klavye paneli: `panel.md` "Klavyeyle yönetme" kuralları, `/model/insan/cmd_yon`, yürüme / koşu hızı ayarı
-  - [ ] 4.8 Yalnız 4.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
+  - [x] 4.7 Klavye paneli: `panel.md` "Klavyeyle yönetme" kuralları, `/model/insan/cmd_yon`, yürüme / koşu hızı ayarı
+  - [x] 4.8 Yalnız 4.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 4 — open and close the sim, flight buttons, route, keyboard`
 
 **Kabul Kriterleri:**
@@ -502,4 +502,33 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
   dizgi; süreç bulucu onu tanımıyordu (simde "Gazebo sunucusu" bulunamadı). Böyle tek parçalı satır boşluktan bölünüyor;
   test eklendi. Üstten görünümde "kameranın yerde gördüğü alan" yazısı uzaktaki insanın yazısıyla çakışıyordu: yakın
   kenara alındı.
+
+### Görev Grubu 4
+- Testler: `test_sim_control` ("Simi aç" komutu: 1,72 → önek yok, 1,85 → `INSAN_BOYU=1.85` Türkçe yerelde de nokta, aralık
+  dışı ve yanlış klasör Türkçe ret; yetim Gazebo: bizim simde 5 sn sonra SIGINT, 5 sn sonra SIGTERM, başkasınınkinde 10
+  sn sonra yalnız uyarı, başka bölümdeki Gazebo hiç görünmez, sahte ağacın numaralarına sinyal gitmez; klavye: W, W + D
+  çapraz, W + S sıfır, Shift koşu; mod sözcükleri; rota isteği metni), senaryolar `sim_controls` (▶ → "Simi aç", sahte
+  terminal `true`, Mod menüsü PX4'ün listesinden, klavye basılı tutma ≥ 10 komut/sn, bırakma, odak kaybı) ve
+  `sim_orphan`. Senaryo sürücüsüne `key_press` / `key_release`.
+- **Sapma (K12, 28.11):** Ahmet'in onayladığı açık bloklar tasarımında "arayüz MAVLink açmaz; Follow Target isteği PX4
+  köprüsünden" (H27 Hüseyin'e soruluyor). Bu yüzden 4.5'in sim bağlantısı (14630+n'e `COMMAND_LONG`) ve 4.1'in
+  `COMMAND_LONG` bayt testi YAPILMADI; Mod menüsünde Follow Target "PX4 köprüsü gelince (H27); şimdilik QGC'nin mod
+  listesinden" diye seçilemez durur.
+- "Simi aç": `gnome-terminal --title "PX4 SITL" --working-directory <klasör> -- bash -c "<komut>"`, `setsid` ve günlükle.
+  Terminal programı ayarda (`terminal`, komut satırında `--terminal`); ekran dışı çalıştırmada gerçek terminal hiç
+  açılmaz. Arayüzün açtığı sim "bizim" sayılır (PX4 görünene dek de); sim tamamen kapanınca bu işaret düşer.
+- Kalkış / İniş / Mod: `px4-commander` çalışan PX4'ün klasöründen ve örneğinden (süreç bulucu), yoksa ayardaki klasör ve
+  `--px4-ornek`. AUTO FOLLOW yalnız PX4'ün mod listesinde seçilebilirse sunulur. QGC kapalıyken kalkış onayında uyarı ve
+  "QGC'yi aç".
+- Durum'un Sim satırında duruma göre tek düğme: "Simi aç", "Simi kapat" (onaylı, PX4'e SIGINT; 10 sn'de kapanmazsa not),
+  "Gazebo'yu kapat" (onaylı; SIGINT, 5 sn sonra SIGTERM).
+- Rota paneli: insanın boyu (`/model/insan/boy`, yoksa simi açarken seçilen); rota kataloğu konusu (Ö3) m06'da olmadığı
+  için Autopilot klasöründeki `rotalar/` okunuyor.
+- Klavye: tuşlar X11 tuş kodlarıyla (Türkçe Q / F'de aynı yer); `gz.msgs.CmdVel2D` (hız, dünyadaki yön), yön tuşlar
+  değişince dronun o anki yönünden; basılıyken 10/sn, bırakınca ya da pencere / odak gidince hız 0; gerçek kipte kapanır.
+- Yalıtılmış sim kabulü (28.11): kalkış, Mod → Hold ("Tamam"), AUTO FOLLOW bu derlemede yok (menüde seçilemez, doğru),
+  W ile insan 1,6 m/sn yürüdü (3 sn'de 30 komut), bırakınca durdu, iniş, "Simi kapat" → PX4 kapandı, arayüzün açtığı
+  sayılan simde Gazebo 6,9 sn sonra kendiliğinden kapatıldı. AUTO FOLLOW (Kurt'un deney dalı) ve "Simi aç"ın gerçek
+  terminali denenmedi: ilki Kurt'un klasöründe ayrı derleme ister, ikincisi ekranda pencere açar ve asıl klasörde
+  `make` çalıştırır (Ahmet'in "Kendin dene"si).
 

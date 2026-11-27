@@ -36,6 +36,7 @@ add_library(af_core STATIC
 	src/px4_command.cpp
 	src/scenario_driver.cpp
 	src/scene_source.cpp
+	src/sim_control.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp
 	src/view_geometry.cpp
