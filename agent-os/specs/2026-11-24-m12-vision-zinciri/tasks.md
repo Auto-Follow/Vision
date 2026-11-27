@@ -1,0 +1,404 @@
+# Görev Listesi: m12 — Vision zinciri ve AF_LOS gönderici
+
+## Genel Bakış
+
+- Spec: `spec.md` · Gereksinimler: `planning/requirements.md` · Görseller: `planning/visuals/` (3 şema).
+- Repo: `Vision`, dal `ozellik/m12-vision-zinciri`. Kod yalnız bu repoya yazılır.
+- Toplam: 6 görev grubu, 46 alt görev. Tahmini süre ~3,5 iş günü (GG1 0,5 · GG2 0,75 · GG3 0,75 · GG4 0,5 ·
+  GG5 0,5 · GG6 0,5).
+- Sıra: m12 → m08 → m11 (`planning/karar.md`). m08 ve m11 bu spec'in sözleşmelerini ve alt süreç düzenini kullanır.
+
+### Başlamadan önce (bağımlılıklar)
+
+- **m10 main'de olmalı** (Görev grubu 2'den önce; H14). Görev grubu 1 m10'suz yapılabilir.
+- **m06'da kusursuz kutu yayıncısı** (`sim-kutu`, Autopilot `ozellik/m06-sim-v2`, Ahmet'in Adım 44'ü; A1) Görev grubu
+  2'nin sim denemesinden önce. Konu ve biçim `spec.md` "Varsayımlar"da. Aynı commit yerel deney dalına
+  (`deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme`) da alınır; push yok.
+- Vision `.venv` hazır (`--system-site-packages`); Claude her grubun başında `.venv/bin/pip install -e . --no-deps`
+  çalıştırır (giriş noktaları `.venv/bin/`'e girer).
+
+### Tüm görev grupları için geçerli kurallar
+
+- Python 3.12 ve 3.13; 3.13'e özgü söz dizimi yok; tip ipuçları ve herkese açık işlevlerde docstring (eksen ve birim
+  yazılır). Ruff: satır 100, `E,F,W,I,B,UP,N,ANN`.
+- `src/` Autopilot'a ve çatıya başvurmaz (kural 7); `sim_ortak` içe aktarılmaz; simin adları ve kamera değerleri
+  profilde değer olarak durur. `gz.*`, `picamera2` ve pymavlink yalnız kendi modüllerinde ve gerektiğinde içe aktarılır.
+- `requirements/` değişmez, yeni pip paketi yok. Kodda `if simulation:` yok.
+- Adlar (`vision/zincir/...`, `config/profil/`, `config/tarifler/`, `ornek_bloklar/`, giriş noktaları) önerilir;
+  değişirse bu dosyaya yazılır.
+- "Varsayımlar"daki her şey kodda ve docstring'de "varsayım (m03/m05 yazılınca güncellenecek)" diye işaretlenir.
+- Testler: her grupta 2–8 odaklı test, önce yazılır; grup sonunda yalnız o testler, sonra bütün takım. Testler donanımsız,
+  Gazebo'suz, ağ olarak yalnız `127.0.0.1` UDP.
+- Grup sonu doğrulaması (ayrı satırlar, Vision kökünde): `.venv/bin/ruff format .` · `.venv/bin/ruff check .` ·
+  `.venv/bin/pytest -q`.
+- Her grup kontroller geçince ayrı commit: `2026-11-24-m12-vision-zinciri: Görev grubu <N> — <ne yapıldı>`. Dosyalar
+  adıyla eklenir (`git add -A` / `git add .` yok). Push, amend, rebase, `reset --hard` yok; `main`'de commit yok
+  (`git rev-parse --show-toplevel` ile repo denetlenir).
+- Kare, video, kayıt, model repoya girmez (kural 9).
+- **Kendin dene** (`spec.md` "Kendin dene kuralları"): her satır tek iş, `&&` `;` `|` yok, `~` ile, `cd` ayrı satırda;
+  standart komutlar (`make px4_sitl gz_x500_kamera_35_duz_alan`, `commander takeoff` / `land`, `sim-yon`, `sim-rota`);
+  kalkışlı adımlarda "QGC'yi Claude açar". Claude grubun sonunda Ahmet'e bir de görsel çıktı verir (terminal görüntüsü,
+  grafik ya da kayıttan çizim).
+
+## Görev Listesi
+
+### Temel
+
+#### Görev Grubu 1: Paket iskeleti, sözleşmeler, tarif ve profiller, `vision-zinciri` girişi
+**Bağımlılıklar:** Yok
+
+- [ ] 1.0 Zincirin iskeletini ve yapılandırmasını kur
+  - [ ] 1.1 2–8 odaklı test yaz (öneri `tests/test_zincir_tarif.py`, `tests/test_zincir_sozlesmeler.py`)
+    - Profil + tarif + komut satırı birleşimi ve öncelik (komut satırı > tarif > profil)
+    - Bilinmeyen anahtar ve yanlış tür: alan adını söyleyen `ValueError`
+    - Kökünde `vision_zinciri:` olan deneme tarifi okunur; `golge_kipi: false` → `kip: etkin`
+    - `kutu_denetle`: sonlu, görüntü içinde, en az 1 px, güven 0..1 (parametrize, tek test)
+    - `yon_denetle`: birim uzunluk, NaN / uzunluk 0,9 reddedilir
+    - `vision-zinciri` argümansız: tarif listesi, çıkış 0; bilinmeyen tarif: Türkçe hata, çıkış 2
+  - [ ] 1.2 `src/vision/zincir/` paketini ve `sozlesmeler.py`'yi yaz (`Kare`, `Kutu`, `kutu_denetle`, `yon_denetle`,
+    algılayıcı / seçici / yön protokolleri; p1 `bloklar.py`'den taşı)
+  - [ ] 1.3 Tarif ve profil yükleyicisini yaz (öneri `tarif.py`): şema, öncelik, deneme tarifi uyumu, depo kökünü bulma
+    (deponun dışına çıkmaz), `~` açma; m10'un YAML yükleme üslubu
+  - [ ] 1.4 `config/profil/sim.yaml`, `config/profil/pi.yaml` ve `config/tarifler/kusursuz.yaml`'ı yaz (spec gereksinim 2;
+    `pi.yaml`'da Pi değerleri "m04/m23'te doğrulanacak" notuyla)
+  - [ ] 1.5 `vision-zinciri` girişini yaz (öneri `ana.py`; `pyproject.toml` `[project.scripts]`): argüman ayrıştırma
+    (`<tarif>`, `--etkin`, `--profil`, `--kayit`), tarif listesi, Türkçe hata ve çıkış kodları
+  - [ ] 1.6 Yalnız 1.1'deki testleri çalıştır
+  - [ ] 1.7 Grup sonu doğrulaması (ruff format, ruff check, pytest)
+  - [ ] 1.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 1 — sözleşmeler, tarif ve profiller`
+
+**Kabul Kriterleri:**
+- 1.1'deki testler geçer; `.venv/bin/vision-zinciri` tarifleri listeler.
+- Profil farkları yalnız YAML'da; kodda `if simulation:` yok.
+
+**Kendin dene** (sim gerekmez)
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-zinciri
+```
+Görürsün: `Tarifler: kusursuz` ve `Kullanım: vision-zinciri <tarif>`.
+```
+.venv/bin/vision-zinciri yok_boyle
+```
+Görürsün: `HATA: 'yok_boyle' adında tarif yok. Tarifler: kusursuz`.
+```
+.venv/bin/pytest -q
+```
+Görürsün: en altta `... passed` (kırmızı satır yok).
+
+### Zincirin içi
+
+#### Görev Grubu 2: Kare kaynakları, kusursuz kutu, m10 yön bloğu, basit seçici; gölgede çalışan döngü
+**Bağımlılıklar:** Görev Grubu 1; m10 main'de (H14); m06 `sim-kutu` (A1)
+
+- [ ] 2.0 Zinciri gölge kipinde uçtan uca çalıştır (gönderici hariç; bloklar `planning/visuals/01-uc-katman-bloklar.png`'deki sırayla)
+  - [ ] 2.1 2–8 odaklı test yaz (öneri `tests/test_zincir_kaynaklar.py`, `tests/test_zincir_bloklar.py`)
+    - `video` kaynağı: testte üretilen 10 karelik MJPG `.avi` → RGB kareler, artan `t_cekim`; yanında
+      `kamera_kareler.csv` varsa zaman oradan; `her_kare: true` ile 10 karenin 10'u işlenir
+    - `picamera2` kaynağı sahte modülle: renk sırası profile göre RGB'ye çevrilir, `SensorTimestamp` [ns] → [s]
+    - Kusursuz kutu: damga eşleşmesi, 50 ms'de gelmeyen kutu → boş kare ve sayaç, kırpma, `gorunen_esigi`
+    - `ortatepe_m10` bloğu `sitl.yaml` ile: ortası (1152, 648) olan kutu → (cos 35°, 0, sin 35°) ± 1e-6
+    - `en_guvenli` seçici: en güvenli kutu; boş listede None
+    - Ana döngü sahte kaynak + sahte algılayıcıyla gölgede: kutu → `karar: gonder` (sanal sıra artar), kutu yok →
+      `karar: yok`; `camera_info` farklıysa "FARKLI"
+  - [ ] 2.2 Kare kaynaklarını yaz (öneri `kaynaklar.py`, `saat.py`): `gz` (ham abonelik, en yeni kare, gerekirse çözme,
+    `RGB_INT8` denetimi, `camera_info` denetimi), sim saati (yalnız dünya yayınlarken abonelik, 0,5 s'de bakış),
+    `monotonic` saat, `picamera2`, `video`; p1 `KareKaynagi` ve `SimSaati`'ni taşı
+  - [ ] 2.3 Kusursuz kutu algılayıcısını yaz (öneri `kusursuz_kutu.py`): profildeki konu, damga tamponu, eşleşme,
+    kırpma, eşik, `kare_gerekli = False`; yalnız `sim` profilinde izinli
+  - [ ] 2.4 Yön ve seçici bloklarını yaz (öneri `yon.py`, `secici.py`): `ortatepe_m10` (m10 işlevleri olduğu gibi),
+    dosya yönü (`piksel_to_yon`), `en_guvenli`, dosya seçici (`sec`)
+  - [ ] 2.5 Ana döngüyü gölge kipinde yaz: kaynak → algılayıcı → seçici → yön → karar; saniyede bir Türkçe satır;
+    Ctrl+C / TERM ile düzgün kapanış (gönderici ve kayıt 3. grupta)
+  - [ ] 2.6 Yalnız 2.1'deki testleri çalıştır
+  - [ ] 2.7 Grup sonu doğrulaması
+  - [ ] 2.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 2 — kare kaynakları, kusursuz kutu, m10 yönü`
+
+**Kabul Kriterleri:**
+- 2.1'deki testler geçer; simde zincir gölgede çalışır ve `camera_info` ↔ `sitl.yaml` "AYNI" der.
+- İnsan kadrajdan çıkınca "hedef YOK", girince "hedef var".
+
+**Kendin dene** (sim açık, dron 9 m'de; zincir gönderMEZ)
+
+1. Birinci terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Autopilot
+make px4_sitl gz_x500_kamera_35_duz_alan
+```
+Görürsün: Gazebo penceresi, terminalde `pxh>`.
+
+2. QGC'yi Claude açar.
+3. `pxh>` satırında:
+```
+commander takeoff
+```
+Görürsün: dron 9 m'ye çıkar, insan 13 m önünde durur.
+
+4. İkinci terminal:
+```
+sim-kutu
+```
+Görürsün: kutu yayınlandığını söyleyen satır.
+
+5. Üçüncü terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-zinciri kusursuz
+```
+Görürsün: `Kamera değerleri: AYNI`, `Gölge kipi: PX4'e hiçbir şey gönderilmez`, sonra her saniye bir satır:
+`hedef var   yön 0,0° sağda, 3x,x° aşağıda   yaş .. ms   gölge`.
+
+6. Dördüncü terminal:
+```
+sim-rota model_testi
+```
+Görürsün: insan yürüdükçe zincir satırındaki açılar değişir; `sinirlar` bölümünde insan kenardan çıkınca `hedef YOK`.
+
+7. Üçüncü terminalde Ctrl+C. Görürsün: `Zincir durdu: ... kare işlendi`. `pxh>` satırında `commander land`.
+
+#### Görev Grubu 3: AF_LOS gönderici, bozucu, gölge/etkin kip, kayıt
+**Bağımlılıklar:** Görev Grubu 2
+
+- [ ] 3.0 Zinciri PX4'e bağla ve kaydettir
+  - [ ] 3.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gonderici.py`, `tests/test_zincir_kayit.py`)
+    - Gidiş-dönüş (yerel UDP, boş port): ad `AF_LOS`, `data[0..5]` düzeni, sıra 1, 2, 3, `time_usec` = çekim anı
+    - Gönderim öncesi denetim: NaN yön, uzunluk 0,9, aynı `t_cekim`, yaş 0,6 s → gönderilmez, sayılır
+    - Hedef yok: son geçerli yön; hiç görülmediyse (1, 0, 0); `data[5] = 0`
+    - Bozucu sahte saatle: `gecikme_ms 80` → mesaj 80 ms sonra, yaş içerir; `her 2` → iki kareden biri
+    - Gölgede soket açılmaz (port boş kalır; `planning/visuals/03-golge-kipi.png`); etkinde port doluysa Türkçe HATA,
+      gölgede kalınır; etkine geçişte ilk mesajdan önce ≥ 0,6 s susulur, kalp atışı 5 s'de gelmezse HATA
+    - Sahte seri bağlantı hata verince zincir çökmez, artan aralıklarla yeniden açmayı dener
+    - Kayıt: klasör ve dört dosya oluşur, var olan dosya ezilmez, CSV başlıkları spec'teki gibi, `tarif.yaml`'da
+      sha256 ve commit
+  - [ ] 3.2 Göndericiyi yaz (öneri `gonderici.py`): biçim, denetim, kalp atışı bekleme, `armed` ve "PX4 bağlı",
+    seri bağlantıda yeniden açma; p1 `AfLosGonderici` ve `yon_paylas.py`'nin kuralları
+  - [ ] 3.3 Bozucuyu yaz: kaynağın saatiyle bekleme kuyruğu, `her N`; profil izin vermiyorsa sıfır / bir dışı değer hata
+  - [ ] 3.4 Gölge/etkin kipini yaz: `--etkin`, kip değiştirme işlevi (4. grupta ayar kanalı çağıracak), port denetimi,
+    5 s kalp atışı, 0,6 s susma, sıra 1'den; etkin → gölge kapanış
+  - [ ] 3.5 Kaydı yaz (öneri `kayit.py`): klasör adı, `tarif.yaml` (bloklar + sha256 + `git describe --always --dirty`),
+    `algilama.csv`, `af_los.csv`, `olaylar.txt`, 1 s'de bir diske yazma; p1 `Kayit`'i taşı
+  - [ ] 3.6 Yalnız 3.1'deki testleri çalıştır
+  - [ ] 3.7 Grup sonu doğrulaması
+  - [ ] 3.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 3 — AF_LOS gönderici, bozucu, kayıt`
+
+**Kabul Kriterleri:**
+- 3.1'deki testler geçer; PX4 `listener debug_array`'de `AF_LOS` görünür, sıra hep +1.
+- Kurt'un modu zincirin AF_LOS'uyla insanı izler.
+
+**Kendin dene** (Kurt'un modu olan deneme klasöründe; asıl klasördeki sim kapalı olmalı; `sim-yon` çalışMAMALI)
+
+1. Birinci terminal:
+```
+cd ~/Desktop/Projects/Autopilot-m15-deneme
+make px4_sitl gz_x500_kamera_35_duz_alan
+```
+Görürsün: terminalde `mode 'AUTO FOLLOW' registered`, sonra `pxh>`.
+
+2. QGC'yi Claude açar.
+3. `pxh>` satırında, sırayla:
+```
+param set AF_VEL_MAX 5
+param set AF_K_FF 1
+commander takeoff
+```
+Görürsün: dron 9 m'de.
+
+4. İkinci terminal:
+```
+sim-kutu
+```
+5. Üçüncü terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-zinciri kusursuz --etkin
+```
+Görürsün: `PX4 bulundu: AF_LOS gönderiliyor (etkin kip)`, her saniye `gönderilen ...` sayısı artar.
+
+6. `pxh>` satırında:
+```
+listener debug_array
+```
+Görürsün: `name: AF_LOS`, `data[4]` (sıra) her seferinde büyür.
+
+7. QGC'de uçuş modu listesinden AUTO FOLLOW.
+8. Dördüncü terminal:
+```
+sim-rota takip_testi
+```
+Görürsün: dron insanı arkasından izler (Gazebo'da `insan_izle` → Follow ile izlenebilir).
+
+9. Üçüncü terminalde Ctrl+C. Görürsün: ~1,5 s sonra QGC'de mod Hold. Sonra `pxh>` satırında `commander land`.
+Kayıt klasörü (`~/auto_follow_kayitlar/vision/...`) kapanış satırında yazar.
+
+### Arayüzün kullanacağı yüz
+
+#### Görev Grubu 4: Durum JSON (UDP 5610) ve canlı ayar kanalı (`vision-ayar`)
+**Bağımlılıklar:** Görev Grubu 3
+
+- [ ] 4.0 Zinciri dışarıdan izlenir ve canlı ayarlanır yap
+  - [ ] 4.1 2–8 odaklı test yaz (öneri `tests/test_zincir_durum_ayar.py`)
+    - Durum paketi: spec'teki alanlar, 20 kutu sınırı, < 8 KB, adres listesindeki her adrese gider
+    - `durum` isteği: şu anki ayarlar döner
+    - `ayar gecikme 80` kabul ve bir sonraki karede geçerli; `her 0`, `gecikme 5000` Türkçe nedenle reddedilir
+    - `kip etkin` port doluyken ve kamera değerleri FARKLI iken reddedilir, zincir gölgede kalır
+    - Takas kilidi (`pi` profili): `armed` doğru ya da bilinmiyor → `ayar` reddedilir, `kip golge` kabul edilir
+    - `vision-ayar` cevapsız zincirde 2 ile çıkar (test için kısa zaman aşımı); kabul ve ret `olaylar.txt`'de
+  - [ ] 4.2 Durum yayınını yaz (öneri `durum.py`): şema sürümü 1, kare başına ve boşta saniyede bir
+  - [ ] 4.3 Ayar kanalını yaz (öneri `komut.py`): engellemeyen UDP okuma, kare sınırında uygulama, cevabı gönderene,
+    olay kaydı, takas kilidi
+  - [ ] 4.4 `vision-ayar` girişini yaz (öneri `ayar.py`, `[project.scripts]`): kısa adlar (`gecikme`, `her`, `gorunen`,
+    `kip`, `secici`, `yon`, `algilayici`), dosya yolunu mutlak yola çevirme, Türkçe çıktı, çıkış kodları 0 / 1 / 2
+  - [ ] 4.5 Yalnız 4.1'deki testleri çalıştır
+  - [ ] 4.6 Grup sonu doğrulaması
+  - [ ] 4.7 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 4 — durum yayını ve vision-ayar`
+
+**Kabul Kriterleri:**
+- 4.1'deki testler geçer; çalışan zincirin ayarı terminalden değişir, yanlış değer Türkçe nedenle reddedilir.
+
+**Kendin dene** (sim açık, kalkış gerekmez)
+
+1. Birinci terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Autopilot
+make px4_sitl gz_x500_kamera_35_duz_alan
+```
+2. İkinci terminal: `sim-kutu`
+3. Üçüncü terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-zinciri kusursuz
+```
+4. Dördüncü terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-ayar
+```
+Görürsün: kip `gölge`, gecikme 0 ms, her 1, görünen 0,5 ve blokların adları.
+```
+.venv/bin/vision-ayar gecikme 80
+```
+Görürsün: `Tamam: gecikme 80 ms (sonraki kareden)`; üçüncü terminaldeki satırda yaş ~80 ms artar.
+```
+.venv/bin/vision-ayar her 0
+```
+Görürsün: `HATA: her 1 ile 30 arasında olmalı`; zincir aynen sürer.
+
+5. Beşinci terminal: `sim-yon`. Sonra dördüncü terminalde:
+```
+.venv/bin/vision-ayar kip etkin
+```
+Görürsün: `HATA: 14540 kullanımda: sim-yon ya da başka bir gönderici çalışıyor; önce onu kapat`.
+
+#### Görev Grubu 5: Kendi blok dosyaları ve güvenlik kuralları
+**Bağımlılıklar:** Görev Grubu 4
+
+- [ ] 5.0 Kullanıcının `.py` bloklarını güvenle takılır yap (akış: `planning/visuals/02-blok-takma-akisi.png`)
+  - [ ] 5.1 2–8 odaklı test yaz (öneri `tests/test_zincir_blok_dosyasi.py`)
+    - Ayrı süreçte sınama: sözdizimi hatası, eksik işlev, NaN çıktı, takılan dosya (testte 2 s sınırı), süreci
+      öldüren dosya → `HATA` ve neden; çağıran takılmaz
+    - Geçerli seçici dosyası `blok` isteğiyle kare sınırında takılır; bozuk dosyada eski blok sürer
+    - Dosya algılayıcısı alt süreçte çalışır ve kareyi salt okunur alır
+    - 1 s kesintisiz hata → `karar: durdu`; blok değişince gönderim yeniden başlar; alt süreç ölünce aynı kural
+  - [ ] 5.2 Blok dosyası yükleyici ve sınayıcıyı yaz (öneri `blok_dosyasi.py`; p1 `yukle`, `dene`, `_dene_cocuk`)
+  - [ ] 5.3 Algılayıcı alt sürecini yaz (öneri `algilayici_sureci.py`; p1 `algilayici.calis`): paylaşılan bellek,
+    yalnız en yeni kare, `nice` +5, sinyal yok sayma, açılış süre sınırı, gri karede ısınma; m08'in model türlerinin
+    ekleneceği tek yer
+  - [ ] 5.4 Güvenlik kurallarını ana döngüye bağla: kare hatası, 1 s kuralı, alt süreç ölümü, tek gönderici
+  - [ ] 5.5 Örnek blok dosyalarını yaz (öneri depo kökünde `ornek_bloklar/`; p1'den): `secici_en_buyuk.py`,
+    `yon_pinhole.py`, `yon_bozuk.py` (bilerek bozuk, deneme için); başlarında sözleşme açıklaması
+  - [ ] 5.6 Yalnız 5.1'deki testleri çalıştır
+  - [ ] 5.7 Grup sonu doğrulaması
+  - [ ] 5.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 5 — kendi blok dosyaları ve güvenlik`
+
+**Kabul Kriterleri:**
+- 5.1'deki testler geçer; bozuk dosya zinciri hiç durdurmaz, eski blok sürer.
+
+**Kendin dene** (4. gruptaki gibi sim, `sim-kutu` ve `vision-zinciri kusursuz` açık; dördüncü terminal Vision
+klasöründe)
+```
+.venv/bin/vision-ayar yon ornek_bloklar/yon_bozuk.py
+```
+Görürsün: `HATA: yön sonlu ve uzunluğu 1 olmalı ...`; zincirin satırları kesilmeden sürer.
+```
+.venv/bin/vision-ayar yon ornek_bloklar/yon_pinhole.py
+```
+Görürsün: `Tamam: pikselden yön yon_pinhole.py@... (0,1 s'de sınandı)`; zincirin açıları m10'unkiyle neredeyse aynı.
+```
+.venv/bin/vision-ayar yon yerlesik
+```
+Görürsün: `Tamam: pikselden yön ortatepe_m10`.
+
+### Doğrulama
+
+#### Görev Grubu 6: Test gözden geçirme ve simde doğrulama
+**Bağımlılıklar:** Görev Grupları 1–5; A1; Kurt'un deney dalı
+
+- [ ] 6.0 Zincirin m12 doğrulamasını yap ve belgele
+  - [ ] 6.1 1–5. grupların testlerini gözden geçir (~30–40 test); yalnız bu spec'in eksik kalan kritik akışları için en
+    çok 10 ek test yaz (aday: kayıtlı video + sahte algılayıcı + yerel UDP "PX4" ile uçtan uca gölge → etkin;
+    Ctrl+C / TERM'de kayıtların kapanması ve paylaşılan belleğin bırakılması; ikinci Ctrl+C)
+  - [ ] 6.2 Gölge ölçümü (Claude, yalıtılmış ve penceresiz deneme simi, p1'in `olcum/sim.sh` düzeni): dron 9 m'de Hold,
+    `model_testi`, `gercek_degerler.py` ile birlikte; yön farkı, "hedef var" uyuşması, yaş, RTF zincirli / zincirsiz,
+    işlemci
+  - [ ] 6.3 Etkin ölçümü (Kurt'un deney dalı, `takip_testi`, `AF_VEL_MAX 5`, `AF_K_FF 1`): gönderilen ve PX4'te
+    alınan hız, PX4'ün gördüğü gecikme, kabul / ret sayıları, KAYIP_BEKLE, takip ölçüleri; `sim-yon`'un `hizli`
+    koşusuyla yan yana
+  - [ ] 6.4 Takas denemesi: AUTO FOLLOW'da `sim-yon` uçururken `sim-yon` durdurulur, `vision-ayar kip etkin`; AF_LOS'suz
+    geçen süre (susma 0,6 s + kalp atışı bekleme ≤ 1 s + elle geçiş), Hold'a geçiş anı, QGC'den AUTO FOLLOW yeniden
+    seçilince zincirle takibin sürdüğü; uçarken bozuk `.py` takılınca eski bloğun sürdüğü
+  - [ ] 6.5 `implementation/sim-dogrulama.md`'yi yaz: "Ölçütler" tablosunun ölçülen değerleri, kullanılan commit'ler
+    (Vision, Autopilot, deney dalı), sürümler, ölçüm betiklerinin yeri ve sürümü, sınırlar; Ortatepe'ye H16 notu
+    (m10'un SITL ölçümü); adlar değiştiyse bu dosyada güncelle
+  - [ ] 6.6 Bütün takım: ruff format, ruff check, pytest; `git status` temiz
+  - [ ] 6.7 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 6 — test gözden geçirme ve simde doğrulama`
+
+**Kabul Kriterleri:**
+- Bu spec'in bütün testleri geçer (yaklaşık 30–50); en çok 10 ek test.
+- PX4'te alınan AF_LOS'un frekansı ve gecikmesi ölçülmüş ve belgelenmiştir (m12'nin doğrulaması).
+- Gölge → etkin geçişinde AF_LOS'suz süre ve Hold'a geçiş ölçülmüştür; Hold'dan sonra zincirle takibin sürdüğü
+  gösterilmiştir.
+
+**Kendin dene** (uçtan uca, AUTO FOLLOW'dayken `sim-yon`'dan Vision zincirine geçiş)
+
+1. Birinci terminal:
+```
+cd ~/Desktop/Projects/Autopilot-m15-deneme
+make px4_sitl gz_x500_kamera_35_duz_alan
+```
+2. QGC'yi Claude açar.
+3. `pxh>` satırında, sırayla:
+```
+param set AF_VEL_MAX 5
+param set AF_K_FF 1
+commander takeoff
+```
+4. İkinci terminal: `sim-yon`. QGC'de AUTO FOLLOW.
+5. Üçüncü terminal: `sim-kutu`
+6. Dördüncü terminal:
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-zinciri kusursuz
+```
+Görürsün: gölge satırları; yön `sim-yon`'unkiyle aynı.
+7. Beşinci terminal: `sim-rota takip_testi`
+8. Rota yürürken ikinci terminalde Ctrl+C (`sim-yon` durur), hemen altıncı terminalde:
+```
+cd ~/Desktop/Projects/Auto-Follow/Vision
+.venv/bin/vision-ayar kip etkin
+```
+Görürsün: `Tamam: etkin kip; AF_LOS gönderiliyor`. Geçiş elle yapıldığı için arada 1,5 s'den uzun AF_LOS gelmez:
+QGC'de mod Hold olur (beklenen; Kurt'un modu Hold'dan kendiliğinden dönmez).
+9. QGC'de yeniden AUTO FOLLOW. Görürsün: dron bu kez Vision zincirinin yönüyle izler.
+10. Bitince `pxh>` satırında `commander land`.
+
+Claude bu grubun sonunda Ahmet'e iki görsel verir: gölge koşusunda zincirin yönü ile gerçek yönün zaman grafiği ve
+etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
+
+## Uygulama Sırası
+
+1. Görev Grubu 1 (m10'suz başlanabilir)
+2. Görev Grubu 2 (m10 main'de, `sim-kutu` hazır)
+3. Görev Grubu 3
+4. Görev Grubu 4
+5. Görev Grubu 5
+6. Görev Grubu 6
