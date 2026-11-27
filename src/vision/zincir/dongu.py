@@ -23,12 +23,16 @@ shadow: sending stops, the link closes.
 
 import logging
 import math
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-from vision.zincir.bloklar import kamera_sozlugu, sure_ms
+from vision.zincir.algilayici_sureci import SurecAlgilayici
+from vision.zincir.blok_dosyasi import dene
+from vision.zincir.bloklar import DosyaSecici, DosyaYon, kamera_sozlugu, sure_ms
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.durum import DurumYayini, durum_paketi
 from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
@@ -44,6 +48,16 @@ EKRAN_ARALIGI_S = 1.0  # [s, wall] one line on the terminal
 BEKLEME_SATIRI_S = 5.0  # [s, wall] "PX4 bekleniyor" while the start waits for PX4
 DURUM_ARALIGI_S = 1.0  # [s, wall] the status while no frame comes
 KILIT_MESAJI = "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz"
+BLOK_ADLARI = {
+    "hedef_secici": "hedef seçici",
+    "pikselden_yon": "pikselden yön",
+    "algilayici": "algılayıcı",
+}
+BLOK_OZNITELIKLERI = {
+    "hedef_secici": "secici",
+    "pikselden_yon": "yon_blogu",
+    "algilayici": "algilayici",
+}
 Cevap = Callable[[bool, str], object]  # the answer of a request: (accepted, Turkish message)
 
 
@@ -112,6 +126,14 @@ class Zincir:
         self.durum_yayini: DurumYayini | None = None
         self.komut_kanali: KomutKanali | None = None
         self.son_olay: str | None = None
+        # the recipe's own blocks ("yerlesik" of a blok request) and a block swap under way
+        self.yerlesik = {
+            "algilayici": algilayici,
+            "hedef_secici": secici,
+            "pikselden_yon": yon_blogu,
+        }
+        self.blok_deneme_s = 10.0  # [s] the time limit of the check of a block file
+        self._blok_isi: dict[str, Any] | None = None
         self._son_durum = time.monotonic()  # idle status packets from 1 s on
         # the chain always starts in the shadow; baslat() asks for the active kip
         self.kip = "golge"
@@ -373,7 +395,75 @@ class Zincir:
         cevapla(True, f"{metin} (sonraki kareden)")
 
     def _blok_iste(self, blok: Any, yol: Any, cevapla: Cevap) -> None:
-        cevapla(False, "blok değiştirme 5. görev grubunda gelir")
+        """A block from a .py file (tried first in a process of its own, in a thread: the frames go
+        on meanwhile; taken at the next frame boundary) or the recipe's own ("yerlesik")."""
+        if blok not in BLOK_ADLARI:
+            cevapla(False, "blok 'hedef_secici', 'pikselden_yon' ya da 'algilayici' olmalı")
+            return
+        if self._blok_isi is not None:
+            cevapla(False, "bir blok değişimi zaten sürüyor")
+            return
+        if yol == "yerlesik":
+            yeni = self.yerlesik[blok]
+            self._blok_tak(blok, yeni)
+            cevapla(True, f"{BLOK_ADLARI[blok]} {yeni.ad} (yerleşik)")
+            return
+        if not isinstance(yol, str) or not yol.endswith(".py"):
+            cevapla(False, "yol bir .py dosyası ya da 'yerlesik' olmalı")
+            return
+        if not Path(yol).is_file():
+            cevapla(False, f"{yol} dosyası yok")
+            return
+        is_bilgisi: dict[str, Any] = {"blok": blok, "cevapla": cevapla, "sonuc": None}
+
+        def calis() -> None:
+            durum, neden, sure = dene(blok, yol, self.kamera, self.blok_deneme_s)
+            if durum != "HAZIR":
+                is_bilgisi["sonuc"] = (False, neden, None)
+                return
+            try:
+                yeni = self._blok_kur(blok, yol)
+            except Exception as hata:  # it passed the check but cannot be built here
+                is_bilgisi["sonuc"] = (False, f"{type(hata).__name__}: {hata}", None)
+                return
+            is_bilgisi["sonuc"] = (
+                True,
+                f"{BLOK_ADLARI[blok]} {yeni.ad} ({sayi(sure)} s'de sınandı)",
+                yeni,
+            )
+
+        self._blok_isi = is_bilgisi
+        threading.Thread(target=calis, name="blok_denemesi", daemon=True).start()
+
+    def _blok_kur(self, blok: str, yol: str) -> Any:
+        if blok == "hedef_secici":
+            return DosyaSecici(yol)
+        if blok == "pikselden_yon":
+            return DosyaYon(yol, self.kamera)
+        boyut = (int(self.kamera["yukseklik"]), int(self.kamera["genislik"]))
+        return SurecAlgilayici({"tur": "dosya", "yol": yol}, boyut)
+
+    def _blok_bakimi(self) -> None:
+        """Takes a block whose check has ended, at this frame boundary, and answers."""
+        isi = self._blok_isi
+        if isi is None or isi["sonuc"] is None:
+            return
+        self._blok_isi = None
+        tamam, mesaj, yeni = isi["sonuc"]
+        if tamam:
+            self._blok_tak(isi["blok"], yeni)
+        isi["cevapla"](tamam, mesaj)
+
+    def _blok_tak(self, blok: str, yeni: Any) -> None:
+        """Puts a block in; a chain stopped for failing blocks sends again (spec requirement 9)."""
+        oznitelik = BLOK_OZNITELIKLERI[blok]
+        eski = getattr(self, oznitelik)
+        setattr(self, oznitelik, yeni)
+        if blok == "hedef_secici":
+            self.onceki = None
+        self.durdu, self.hata_baslangic = False, None
+        if eski is not yeni and eski not in self.yerlesik.values() and hasattr(eski, "kapat"):
+            eski.kapat()  # a detector process of an earlier file
 
     def _kayit_degistir(self, klasor: Any, cevapla: Cevap) -> None:
         """Ö1: the record goes on in another folder (the trial folder of step 4), without a
@@ -549,6 +639,7 @@ class Zincir:
         if self.mavlink is not None:
             self.mavlink.oku()
         self._gecis_bakimi()
+        self._blok_bakimi()
         self._istekler()
         self._gonderimler()
         if time.monotonic() - self._son_durum >= DURUM_ARALIGI_S:
@@ -619,7 +710,9 @@ class Zincir:
         fails)."""
         if self.kayit is not None:
             self.olay("zincir durdu", self.ozet())
+        algilayicilar = {id(a): a for a in (self.algilayici, self.yerlesik["algilayici"])}
         adimlar = (
+            *(getattr(a, "kapat", None) for a in algilayicilar.values()),
             self.kaynak.kapat,
             getattr(self.kutu_dinleyici, "kapat", None),
             getattr(self.mavlink, "kapat", None),

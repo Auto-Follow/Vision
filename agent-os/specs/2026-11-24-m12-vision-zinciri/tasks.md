@@ -374,29 +374,39 @@ Yerel kopyada (`~/Desktop/Projects/Vision-m12-deneme`, kurulu giriş noktası yo
 #### Görev Grubu 5: Kendi blok dosyaları ve güvenlik kuralları
 **Bağımlılıklar:** Görev Grubu 4
 
-- [ ] 5.0 Kullanıcının `.py` bloklarını güvenle takılır yap (akış: `planning/visuals/02-blok-takma-akisi.png`)
-  - [ ] 5.1 2–8 odaklı test yaz (öneri `tests/test_zincir_blok_dosyasi.py`)
+- [x] 5.0 Kullanıcının `.py` bloklarını güvenle takılır yap (akış: `planning/visuals/02-blok-takma-akisi.png`)
+  - [x] 5.1 2–8 odaklı test yaz (öneri `tests/test_zincir_blok_dosyasi.py`)
     - Ayrı süreçte sınama: sözdizimi hatası, eksik işlev, NaN çıktı, takılan dosya (testte 2 s sınırı), süreci
       öldüren dosya → `HATA` ve neden; çağıran takılmaz
     - Geçerli seçici dosyası `blok` isteğiyle kare sınırında takılır; bozuk dosyada eski blok sürer
     - Dosya algılayıcısı alt süreçte çalışır ve kareyi salt okunur alır
     - 1 s kesintisiz hata → `karar: durdu`; blok değişince gönderim yeniden başlar; alt süreç ölünce aynı kural
-  - [ ] 5.2 Blok dosyası yükleyici ve sınayıcıyı yaz (öneri `blok_dosyasi.py`; p1 `yukle`, `dene`, `_dene_cocuk`)
-  - [ ] 5.3 Algılayıcı alt sürecini yaz (öneri `algilayici_sureci.py`; p1 `algilayici.calis`): paylaşılan bellek,
+  - [x] 5.2 Blok dosyası yükleyici ve sınayıcıyı yaz (öneri `blok_dosyasi.py`; p1 `yukle`, `dene`, `_dene_cocuk`)
+  - [x] 5.3 Algılayıcı alt sürecini yaz (öneri `algilayici_sureci.py`; p1 `algilayici.calis`): paylaşılan bellek,
     yalnız en yeni kare, `nice` +5, sinyal yok sayma, açılış süre sınırı, gri karede ısınma; m08'in model türlerinin
     ekleneceği tek yer
-  - [ ] 5.4 Güvenlik kurallarını ana döngüye bağla: kare hatası, 1 s kuralı, alt süreç ölümü, tek gönderici
-  - [ ] 5.5 Örnek blok dosyalarını yaz (öneri depo kökünde `ornek_bloklar/`; p1'den): `secici_en_buyuk.py`,
+  - [x] 5.4 Güvenlik kurallarını ana döngüye bağla: kare hatası, 1 s kuralı, alt süreç ölümü, tek gönderici
+  - [x] 5.5 Örnek blok dosyalarını yaz (öneri depo kökünde `ornek_bloklar/`; p1'den): `secici_en_buyuk.py`,
     `yon_pinhole.py`, `yon_bozuk.py` (bilerek bozuk, deneme için); başlarında sözleşme açıklaması
-  - [ ] 5.6 Yalnız 5.1'deki testleri çalıştır
-  - [ ] 5.7 Grup sonu doğrulaması
+    - Uygulandı (vz): `blok_dosyasi.py` (`dene`: spawn ile ayrı süreç, süre sınırı, çöken süreci hemen görür),
+      `algilayici_sureci.py` (`SurecAlgilayici`; m08'in model türleri `TURLER`'e eklenir), döngüde `blok` isteği
+      (`Zincir._blok_iste`): sınama ve kurma bir iş parçacığında, kareler bu sırada akar (etkin kipte takip kesilmez);
+      sonuç sonraki kare sınırında takılır ve cevap o zaman gider; `yerlesik` tarifin kendi bloğuna döner. Blok
+      değişince `durdu` kalkar (gereksinim 9). Tarifteki `.py` bloklar zincir açılmadan aynı yolla sınanır; geçmezse
+      Türkçe neden ve çıkış 2.
+    - Örnek bloklar depo kökünde `ornek_bloklar/`: `secici_en_buyuk.py`, `yon_pinhole.py`, `yon_bozuk.py` ve p1'den
+      `yon_egimsiz.py` (bütün denetimlerden geçen ama 35° yanlış yön: gölge kipinin ve Ö2 uyarısının örneği).
+    - `src/vision/zincir/__main__.py`'de `if __name__ == "__main__"` koruması şart: spawn ile açılan süreç bu modülü
+      `__mp_main__` olarak yeniden içe aktarır.
+  - [x] 5.6 Yalnız 5.1'deki testleri çalıştır
+  - [x] 5.7 Grup sonu doğrulaması
   - [ ] 5.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 5 — kendi blok dosyaları ve güvenlik`
 
 **Kabul Kriterleri:**
 - 5.1'deki testler geçer; bozuk dosya zinciri hiç durdurmaz, eski blok sürer.
 
-**Kendin dene** (4. gruptaki gibi sim, `sim-kutu` ve `vision_zinciri kusursuz` açık; dördüncü terminal Vision
-klasöründe)
+**Kendin dene** (4. gruptaki gibi sim, kutu yayını ve `vision_zinciri kusursuz` açık; dördüncü terminal Vision
+klasöründe; yerel kopyada 4. gruptaki `python -m` biçimiyle)
 ```
 .venv/bin/vision_ayar yon ornek_bloklar/yon_bozuk.py
 ```
@@ -408,7 +418,12 @@ Görürsün: `Tamam: pikselden yön yon_pinhole.py@... (0,1 s'de sınandı)`; zi
 ```
 .venv/bin/vision_ayar yon yerlesik
 ```
-Görürsün: `Tamam: pikselden yön ortatepe_m10`.
+Görürsün: `Tamam: pikselden yön ortatepe_m10+sitl.yaml@... (yerleşik)`.
+```
+.venv/bin/vision_ayar yon ornek_bloklar/yon_egimsiz.py
+```
+Görürsün: `Tamam` (bütün denetimlerden geçer), ama zincirin satırında `fark 35,..°` ve ~10 s sonra sarı `UYARI: gölgede
+yön farkı ortancası ...` (Ö2, K1). Sonra yine `.venv/bin/vision_ayar yon yerlesik`.
 
 ### Doğrulama
 

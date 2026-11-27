@@ -1,0 +1,176 @@
+"""The detector blocks that need pixels run in a process of their own (kararlar K2; spec
+requirement 9): the frame goes to it through shared memory (one slot, one copy), it answers with
+the boxes. The main loop never runs a model or a user's detector file itself.
+
+    in the child  nice +5 (below Gazebo and PX4 when the CPU is short), SIGINT and SIGTERM ignored
+                  (Ctrl+C reaches every process of the terminal: the main process decides when this
+                  one stops), the frame read-only, a warm-up on a grey frame before it is "ready"
+    in the main   a time limit to start (baslama_s), one frame at a time (the newest: the source
+                  drops the older ones), a time limit per frame; a dead child is a failed frame
+                  (the 1 s rule of the loop then stops the sending)
+
+The kinds of detector are built in kur(): "dosya" (a user's algila(resim) file) in m12; m08 adds
+its model kinds here.
+"""
+
+import multiprocessing as mp
+import os
+import signal
+import time
+from multiprocessing.connection import Connection
+from multiprocessing.shared_memory import SharedMemory
+from typing import Any
+
+import numpy as np
+
+from vision.zincir.blok_dosyasi import islev_al
+from vision.zincir.sozlesmeler import Kare, blok_adi
+
+EN_BUYUK_KARE = 3840 * 2160 * 3  # [bytes] the shared frame slot
+KARE_SURESI_S = 5.0  # [s, wall] an answer of the child for one frame at most this late
+
+
+class AlgilayiciError(RuntimeError):
+    """The detector process cannot start or has ended; Turkish message."""
+
+
+class _DosyaAlgilayici:
+    """A user's detector file in the child: algila(resim) with an RGB, read-only frame."""
+
+    def __init__(self, ayar: dict[str, Any]) -> None:
+        self._algila: Any = islev_al(ayar["yol"], "algilayici")
+        self.ad = blok_adi(ayar["yol"])
+
+    def algila(self, resim: np.ndarray) -> list:
+        return [tuple(float(x) for x in k) for k in self._algila(resim)]
+
+
+TURLER = {"dosya": _DosyaAlgilayici}
+
+
+def kur(ayar: dict[str, Any]) -> Any:
+    """The detector of a kind (in the child process)."""
+    return TURLER[ayar["tur"]](ayar)
+
+
+def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: tuple) -> None:
+    """The loop of the detector process."""
+    os.nice(int(ayar.get("nice", 5)))
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    try:
+        algilayici = kur(ayar)
+        gri = np.full((*deneme, 3), 114, np.uint8)
+        gri.flags.writeable = False
+        t0 = time.perf_counter()
+        algilayici.algila(gri)  # the first call is slow (a2 2.3): not on a real frame
+        ilk_ms = (time.perf_counter() - t0) * 1000
+    except BaseException as hata:  # the reason goes back to the main process
+        baglanti.send(("hata_baslangic", f"{type(hata).__name__}: {hata}"))
+        return
+    bellek = SharedMemory(name=bellek_adi)
+    baglanti.send(("hazir", algilayici.ad, ilk_ms))
+    try:
+        while True:
+            istek = baglanti.recv()
+            if istek is None:
+                break
+            _, no, y, g = istek
+            kare = np.ndarray((y, g, 3), np.uint8, buffer=bellek.buf)
+            kare.flags.writeable = False
+            t0 = time.perf_counter()
+            try:
+                kutular = algilayici.algila(kare)
+                baglanti.send(("sonuc", no, kutular, (time.perf_counter() - t0) * 1000))
+            except Exception as hata:  # one bad frame is "no boxes", not the end
+                neden = f"{type(hata).__name__}: {hata}"
+                baglanti.send(("hata", no, neden, (time.perf_counter() - t0) * 1000))
+            del kare
+    except (EOFError, OSError):
+        pass
+    finally:
+        bellek.close()
+
+
+class SurecAlgilayici:
+    """The main process's side of a detector process (dongu.Zincir sees an ordinary detector)."""
+
+    kare_gerekli = True
+
+    def __init__(self, ayar: dict[str, Any], deneme_boyutu: tuple[int, int]) -> None:
+        """ayar: the recipe's algilayici section; deneme_boyutu (H, W) [px]: the grey warm-up
+        frame. Raises AlgilayiciError when the child does not get ready within baslama_s."""
+        self._bellek = SharedMemory(create=True, size=EN_BUYUK_KARE)
+        baglam = mp.get_context("spawn")
+        self._uc, cocuk_ucu = baglam.Pipe()
+        self.surec = baglam.Process(
+            target=_cocuk, args=(cocuk_ucu, self._bellek.name, dict(ayar), tuple(deneme_boyutu))
+        )
+        self.surec.daemon = True
+        self.surec.start()
+        cocuk_ucu.close()
+        self.son_ms = 0.0
+        self._bekleyen: int | None = None  # the frame the child is working on
+        sure = float(ayar.get("baslama_s", 20.0))
+        try:
+            if not self._uc.poll(sure):
+                raise AlgilayiciError(f"algılayıcı {sure:g} s içinde başlamadı")
+            cevap = self._uc.recv()
+        except (EOFError, OSError):
+            cevap = ("hata_baslangic", f"süreç çöktü (çıkış kodu {self.surec.exitcode})")
+        except AlgilayiciError:
+            self.kapat()
+            raise
+        if cevap[0] != "hazir":
+            self.kapat()
+            raise AlgilayiciError(f"algılayıcı başlamadı: {cevap[1]}")
+        self.ad, self.ilk_ms = cevap[1], cevap[2]
+        self.dosya = ayar.get("yol")
+
+    def algila(self, kare: Kare) -> list:
+        """The boxes of the frame from the child (checked by the loop). Raises AlgilayiciError when
+        the child has ended or does not answer in time, RuntimeError for its error of this frame."""
+        if kare.resim is None:
+            raise AlgilayiciError("algılayıcı resim istiyor, kare resimsiz geldi")
+        if not self.surec.is_alive():
+            raise AlgilayiciError(f"algılayıcı süreci kapandı (çıkış kodu {self.surec.exitcode})")
+        if self._bekleyen is None:
+            y, g = kare.resim.shape[:2]
+            if y * g * 3 > EN_BUYUK_KARE:
+                raise AlgilayiciError(f"kare paylaşılan bellekten büyük: {g}×{y}")
+            np.ndarray((y, g, 3), np.uint8, buffer=self._bellek.buf)[:] = kare.resim
+            self._uc.send(("kare", kare.kare_no, y, g))
+            self._bekleyen = kare.kare_no
+        try:
+            if not self._uc.poll(KARE_SURESI_S):
+                raise AlgilayiciError(f"algılayıcı {KARE_SURESI_S:g} s içinde cevap vermedi")
+            cevap = self._uc.recv()
+        except (EOFError, OSError) as hata:
+            raise AlgilayiciError(
+                f"algılayıcı süreci kapandı (çıkış kodu {self.surec.exitcode})"
+            ) from hata
+        self._bekleyen = None
+        self.son_ms = cevap[3]
+        if cevap[0] == "hata":
+            raise RuntimeError(cevap[2])
+        return cevap[2]
+
+    def kapat(self) -> None:
+        """Stops the child (5 s, then killed) and lets the shared memory go (once)."""
+        if getattr(self, "_kapandi", False):
+            return
+        self._kapandi = True
+        try:
+            self._uc.send(None)
+        except (OSError, ValueError):
+            pass
+        self.surec.join(5.0)
+        if self.surec.is_alive():
+            self.surec.kill()
+            self.surec.join(1.0)
+        self._uc.close()
+        try:
+            self._bellek.close()
+            self._bellek.unlink()
+        except FileNotFoundError:
+            pass

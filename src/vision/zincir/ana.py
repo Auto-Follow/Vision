@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from vision.zincir.algilayici_sureci import AlgilayiciError, SurecAlgilayici
+from vision.zincir.blok_dosyasi import dene
 from vision.zincir.bloklar import (
     DosyaSecici,
     DosyaYon,
@@ -57,7 +59,27 @@ def _kusursuz_kutu(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Kus
 
 
 def _dosya_algilayici(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Any:
-    raise TarifError("dosya algılayıcısı (kendi .py dosyan) henüz yok: 5. görev grubunda gelir")
+    kamera = kamera_sozlugu(ayar["kamera_profili"])
+    boyut = (int(kamera["yukseklik"]), int(kamera["genislik"]))
+    try:
+        return SurecAlgilayici(ayar["algilayici"], boyut)
+    except AlgilayiciError as hata:
+        raise TarifError(str(hata)) from hata
+
+
+def bloklari_dene(ayar: dict[str, Any]) -> None:
+    """The recipe's own .py blocks, tried in a process of their own before the chain starts."""
+    kamera = kamera_sozlugu(ayar["kamera_profili"])
+    for bolum in ("algilayici", "hedef_secici", "pikselden_yon"):
+        blok = ayar[bolum]
+        if blok["tur"] != "dosya":
+            continue
+        durum, neden, sure = dene(bolum, blok["yol"], kamera, blok.get("deneme_s", 10.0))
+        print(
+            f"Blok denemesi {bolum} ({Path(blok['yol']).name}): {durum} ({sure:.2f} s)", flush=True
+        )
+        if durum != "HAZIR":
+            raise TarifError(f"{bolum} bloğu kullanılamıyor: {neden}")
 
 
 ALGILAYICILAR = {"kusursuz_kutu": _kusursuz_kutu, "dosya": _dosya_algilayici}
@@ -76,6 +98,7 @@ YONLER = {
 def zincir_kur(ayar: dict[str, Any]) -> Zincir:
     """The blocks of the settings, not yet started (the sources open in calistir)."""
     dinleyici = None if ayar["kusursuz_kutu"] is None else KutuDinleyici()
+    bloklari_dene(ayar)
     kaynak = kaynak_kur(ayar["kare_kaynagi"])
     try:
         algilayici = ALGILAYICILAR[ayar["algilayici"]["tur"]](ayar, dinleyici)
