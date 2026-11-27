@@ -47,6 +47,7 @@ from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError
 from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
 from vision.zincir.komut import KomutError, KomutKanali
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
+from vision.zincir.tarif import TUR_VARSAYILAN
 
 _log = logging.getLogger(__name__)
 
@@ -517,6 +518,9 @@ class Zincir:
                 ek = None if hata.siniflar is None else {"siniflar": hata.siniflar}
                 is_bilgisi["sonuc"] = (False, str(hata), None, ek)
                 return
+            except Exception as hata:  # never leave the swap slot taken: the old model goes on
+                is_bilgisi["sonuc"] = (False, f"{type(hata).__name__}: {hata}", None, None)
+                return
             sure = time.monotonic() - is_bilgisi["t0"]
             mesaj = f"model {yeni.ad} ({sayi(sure)} s'de yüklendi ve sınandı)"
             is_bilgisi["sonuc"] = (True, mesaj, yeni, None)
@@ -527,8 +531,6 @@ class Zincir:
     def _model_ayari(self, tur: str, yol: str, sinif: int | None) -> dict[str, Any]:
         """The detector settings of a new model: the kind's defaults, the recipe's (or the model
         in use's) threads and time limit, the live threshold of the moment."""
-        from vision.zincir.tarif import TUR_VARSAYILAN
-
         onceki = getattr(self.algilayici, "ayar", None) or {}
         tarifteki = self.ayar["algilayici"]
         ayar = dict(TUR_VARSAYILAN["algilayici"][tur])
