@@ -39,6 +39,9 @@
   Türlü bölümler (`kare_kaynagi`, `algilayici`, `hedef_secici`, `pikselden_yon`): tarifteki bölüm profildekinden başka
   türdeyse onun yerine geçer, aynı türdeyse alan alan birleşir; kısa biçim `hedef_secici: en_guvenli`. Kodun
   varsayılanları profilin altında (`tarif.VARSAYILAN`); profiller değerleri yine açıkça yazar.
+- **Pi profili.** `renk_sirasi: BGR`: picamera2 belgesine göre "RGB888" bellekte B, G, R sıralıdır, zincir RGB'ye
+  çevirir. Pi'de denenmedi (m23); kod iki sırayı da destekler.
+- **Terminal.** Blokların ve bağlantının uyarıları `UYARI: ...` diye düz Türkçe satır (`logging`).
 
 ### Tüm görev grupları için geçerli kurallar
 

@@ -11,7 +11,7 @@ kare_kaynagi:
   genislik: 2304                   # m23'te doğrulanacak
   yukseklik: 1296
   kare_hizi: 30
-  renk_sirasi: RGB                 # picamera2'nin "RGB888"inin bellekteki sırası Pi'de doğrulanacak (m23)
+  renk_sirasi: BGR                 # picamera2 belgesine göre "RGB888" bellekte B, G, R sıralı; Pi'de doğrulanacak (m23)
 izinli_kaynaklar: [picamera2, video]
 
 kamera_profili: config/kamera/pi.yaml   # m10'un yer tutucu profili (m09 kalibrasyonuna dek)

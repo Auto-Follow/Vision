@@ -245,6 +245,8 @@ def _ozet(ayar: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     """The command vision_zinciri; returns the exit code."""
     argumanlar = _ayristirici().parse_args(argv)
+    # the warnings of the blocks and of the links, in Turkish, as plain lines on the terminal
+    logging.basicConfig(level=logging.WARNING, format="UYARI: %(message)s")
     try:
         if argumanlar.tarif is None:
             print(kullanim(), flush=True)
