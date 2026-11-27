@@ -4,7 +4,7 @@
 
 - Spec: `spec.md` · Gereksinimler: `planning/requirements.md` · Görseller: `planning/visuals/` (3 şema).
 - Repo: `Vision`, dal `ozellik/m12-vision-zinciri`. Kod yalnız bu repoya yazılır.
-- Toplam: 6 görev grubu, 46 alt görev. Tahmini süre ~3,5 iş günü (GG1 0,5 · GG2 0,75 · GG3 0,75 · GG4 0,5 ·
+- Toplam: 6 görev grubu, 48 alt görev (27.11: 4. gruba Ö1 ve Ö2 eklendi). Tahmini süre ~3,5 iş günü (GG1 0,5 · GG2 0,75 · GG3 0,75 · GG4 0,5 ·
   GG5 0,5 · GG6 0,5).
 - Sıra: m12 → m08 → m11 (`planning/karar.md`). m08 ve m11 bu spec'in sözleşmelerini ve alt süreç düzenini kullanır.
 
@@ -243,17 +243,26 @@ Kayıt klasörü (`~/auto_follow_kayitlar/vision/...`) kapanış satırında yaz
     - `kip etkin` port doluyken ve kamera değerleri FARKLI iken reddedilir, zincir gölgede kalır
     - Takas kilidi (`pi` profili): `armed` doğru ya da bilinmiyor → `ayar` reddedilir, `kip golge` kabul edilir
     - `vision-ayar` cevapsız zincirde 2 ile çıkar (test için kısa zaman aşımı); kabul ve ret `olaylar.txt`'de
+    - `kayit` isteği (Ö1): yeni klasörde dosyalar açılır, eskileri kapanır, sıra numarası kesilmez; zincirin dosyası
+      olan klasör reddedilir, eski klasör sürer; `null` → profilin kökünde yeni klasör
+    - Gölge karşılaştırması (Ö2): m10 yönüyle 0°, eğimini unutan yön bloğuyla ~35°; kenara taşan gerçek kutuda ve kutu
+      gelmeyen karede `null`; 10 s ortancası 1°'yi aşınca `golge_uyari` ve tek olay; `pi` profilinde alanlar yok
   - [ ] 4.2 Durum yayınını yaz (öneri `durum.py`): şema sürümü 1, kare başına ve boşta saniyede bir
   - [ ] 4.3 Ayar kanalını yaz (öneri `komut.py`): engellemeyen UDP okuma, kare sınırında uygulama, cevabı gönderene,
     olay kaydı, takas kilidi
-  - [ ] 4.4 `vision-ayar` girişini yaz (öneri `ayar.py`, `[project.scripts]`): kısa adlar (`gecikme`, `her`, `gorunen`,
-    `kip`, `secici`, `yon`, `algilayici`), dosya yolunu mutlak yola çevirme, Türkçe çıktı, çıkış kodları 0 / 1 / 2
-  - [ ] 4.5 Yalnız 4.1'deki testleri çalıştır
-  - [ ] 4.6 Grup sonu doğrulaması
-  - [ ] 4.7 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 4 — durum yayını ve vision-ayar`
+  - [ ] 4.4 Gölge karşılaştırmasını yaz (Ö2; öneri `golge.py`): kusursuz kutu konusunu algılayıcıdan bağımsız dinleme,
+    m10 ile gerçek kutu ortasının yönü, açı, 10 s ortancası, 1° uyarısı (terminal, durum, olay)
+  - [ ] 4.5 `kayit` isteğini yaz (Ö1): kare sınırında kayıt klasörünü değiştirme, ezmeme kuralı, olaylar
+  - [ ] 4.6 `vision-ayar` girişini yaz (öneri `ayar.py`, `[project.scripts]`): kısa adlar (`gecikme`, `her`, `gorunen`,
+    `kip`, `secici`, `yon`, `algilayici`, `kayit`), dosya yolunu mutlak yola çevirme, Türkçe çıktı, çıkış kodları
+    0 / 1 / 2
+  - [ ] 4.7 Yalnız 4.1'deki testleri çalıştır
+  - [ ] 4.8 Grup sonu doğrulaması
+  - [ ] 4.9 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 4 — durum yayını ve vision-ayar`
 
 **Kabul Kriterleri:**
 - 4.1'deki testler geçer; çalışan zincirin ayarı terminalden değişir, yanlış değer Türkçe nedenle reddedilir.
+- Kayıt klasörü zincir durmadan değişir (Ö1); simde durumda `golge_fark_deg` var, kusursuz kutu + m10 ile ~0° (Ö2).
 
 **Kendin dene** (sim açık, kalkış gerekmez)
 

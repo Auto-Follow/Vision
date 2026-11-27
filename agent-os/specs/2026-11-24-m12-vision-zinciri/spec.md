@@ -125,17 +125,36 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
   JSON. Alanlar: `surum` (1), `t_kare`, `kare_no`, `profil`, `tarif`, `kip`, `bloklar` (ad@sha12), `kutular` (en çok
   20), `secilen`, `yon`, `hedef_var`, `karar` (`gonder` | `yok` | `bekle` | `eski` | `durdu`), `seq`, `yas_ms`,
   `sureler` (`algila_ms`, `sec_ms`, `yon_ms`), `sayaclar`, `ayarlar`, `px4` (`bagli`, `armed`), `kamera` (`ayni`),
-  `hata`, `son_olay`. Bir paket < 8 KB.
-- Ayar kanalı: profildeki adreste (varsayılan `127.0.0.1:5611`) UDP JSON istek; cevap isteği gönderen adrese
-  (`{"tamam": bool, "mesaj": "<Türkçe>", "ayarlar": {...}}`). İstekler: `durum`; `ayar` (canlı: `gecikme_ms` 0–1000,
-  `her` 1–30, `gorunen_esigi` 0,05–1,0; m08 `guven`'i ekler); `kip` (`golge` | `etkin`); `blok` (`hedef_secici`,
-  `pikselden_yon`, `algilayici`: `.py` yolu ya da yerleşik ad; m08 `model`'i ekler).
+  `hata`, `son_olay`; `kayit` (zincirin o an yazdığı klasör); gölge karşılaştırması (aşağıda, Ö2) varken
+  `golge_fark_deg`, `golge_ortanca_deg`, `golge_uyari`. Bir paket < 8 KB.
+- **Gölge karşılaştırması (Ö2, ana oturumun 27.11 kararı; s2'nin önerisi).** Profilde kusursuz kutu konusu varsa (yalnız
+  `sim`) zincir, algılayıcısı ne olursa olsun, o konuyu ayrıca dinler ve her işlenen karede `golge_fark_deg`'i yazar:
+  zincirin bu karedeki yönü ile **m10'un** (`ortatepe_m10`, profilin kamerası) aynı karenin gerçek kutusunun ortasından
+  bulduğu yön arasındaki açı [°]. Değer yalnız zincirin bu karede yönü varken, o karenin gerçek kutusu gelmişken ve
+  gerçek kutu görüntünün tamamen içindeyken (insanın tamamı görünür; kenarda kırpılan kutunun ortası kayar) vardır; yoksa
+  `null`. Konu yoksa (`pi`) üç alan durumda hiç yoktur ("gölge karşılaştırması yok"). K1'in uyarısı zincirin kendi
+  işidir: son 10 s'nin (kaynağın saatiyle) değerlerinin ortancası (`golge_ortanca_deg`, en az 10 değerle) `1°`'yi
+  (profilde `golge.uyari_deg`) aşınca `golge_uyari: true`, terminalde bir kez sarı "UYARI: ..." satırı ve olay; altına
+  inince bir kez "düzeldi" ve olay. Uyarı göndermeyi durdurmaz (K1 "uyarır" der); etkine geçişin cevabına eklenir.
+  Kusursuz kutu algılayıcısıyla m10 yönünde fark tanım gereği 0'dır; ölçtüğü şey başka bir algılayıcının ya da yön
+  bloğunun hatasıdır (p1: eğimini unutan blok 35°).
+- Ayar kanalı: profildeki adreste (varsayılan `127.0.0.1:5611`) UDP JSON istek `{"komut": "<ad>", ...}` (isteğe bağlı
+  `no` cevapta aynen döner); cevap isteği gönderen adrese (`{"tamam": bool, "mesaj": "<Türkçe>", "ayarlar": {...}}`).
+  İstekler: `durum`; `ayar` (`{"ad": ..., "deger": ...}`; canlı: `gecikme_ms` 0–1000, `her` 1–30, `gorunen_esigi`
+  0,05–1,0; m08 `guven`'i ekler); `kip` (`{"kip": "golge" | "etkin"}`); `blok` (`{"blok": "hedef_secici" |
+  "pikselden_yon" | "algilayici", "yol": "<.py yolu>" | "yerlesik"}`; m08 `model`'i ekler); `kayit` (aşağıda, Ö1).
+- **Kayıt klasörünü değiştirmek (Ö1, ana oturumun 27.11 kararı; s2'nin önerisi).** `{"komut": "kayit", "klasor":
+  "<yol>" | null}`: zincir yeniden başlamadan CSV'lerini ve `olaylar.txt`'yi kapatır, yeni klasörde `tarif.yaml` ile
+  birlikte yeniden açar (4. adımın deneme klasörü: arayüz kayıt başlarken bunu yollar; etkin kipte yeniden başlamak takibi
+  keserdi). `null`: profilin kökünde yeni, tarih adlı klasör (deneme bitince). Kare sınırında yapılır; gönderim ve sıra
+  numarası kesilmez. Klasörde zincirin dosyalarından biri varsa ezilmez: ret ve eski klasör sürer. Eski ve yeni klasör
+  olaylara yazılır.
 - Canlı ayar bir sonraki karede geçerli olur; blok değişimi önce sınanır (gereksinim 9), geçerse kare sınırında takılır,
   cevap sonuç belli olunca gider. Her kabul ve ret sim saatiyle `olaylar.txt`'ye yazılır.
 - `vision-ayar` terminal yüzüdür: `vision-ayar` (şu anki ayarlar), `vision-ayar gecikme 80`, `vision-ayar her 2`,
   `vision-ayar gorunen 0.7`, `vision-ayar kip etkin`, `vision-ayar secici <dosya>`, `vision-ayar yon <dosya>`,
-  `vision-ayar algilayici <dosya>` (`yerlesik` eskisine döner). Cevabı Türkçe yazar; 0 başarı, 1 ret, 2 zincir yok
-  (15 s cevap yok).
+  `vision-ayar algilayici <dosya>` (`yerlesik` eskisine döner), `vision-ayar kayit <klasör>` (`varsayilan`: profilin
+  kökünde yeni klasör). Cevabı Türkçe yazar; 0 başarı, 1 ret, 2 zincir yok (15 s cevap yok).
 - Profilde `takas_kilidi: arm` iken (Pi) PX4 arm'lıyken ya da arm durumu bilinmezken `durum` ve `kip golge` dışındaki
   her istek reddedilir: "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz" (tasarım 3.5).
 
@@ -154,7 +173,8 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 
 **10. Kayıt, ölçüm ve doğrulama**
 - Kayıt klasörü: profildeki kök (varsayılan `~/auto_follow_kayitlar/vision/`) + `<YYYY-MM-DD_HH-MM-SS>_<tarif>/`;
-  `--kayit` ile 4. adımın deneme klasörü verilebilir. Dosyalar hiçbir zaman ezilmez (varsa hata ve 1).
+  `--kayit` ile 4. adımın deneme klasörü verilebilir; çalışırken ayar kanalının `kayit` isteğiyle değişir (Ö1).
+  Dosyalar hiçbir zaman ezilmez (varsa hata ve 1).
 - `tarif.yaml`: geçerli tarif (profil değerleri dahil), blokların adı ve tam sha256'sı, Vision commit'i (`git describe
   --always --dirty`; git yoksa "bilinmiyor"), başlangıç saati (duvar ve sim).
 - `algilama.csv` (kare başına): `kare_no, t_kare, t_bitti, t_duvar_gelis, t_duvar_bitti, model_ms, atlanan,
@@ -242,8 +262,10 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   tarafından kullanılmaz, kayıtta işe yarar. Gerçek uçuşta Pi ve Pixhawk kayıtlarını sıra numarası bağlar (tasarım 7.2).
 - **Kusursuz kutu konusu** (m06 yapar, A1): her kamera karesinde bir mesaj, başlık damgası = karenin sim saati; içerik
   tam (kırpılmamış) kutu `u_min, v_min, u_max, v_max` [px] ve görünen pay [0..1]; insan kameranın arkasındaysa boş.
-  Öneri: `gz.msgs.Float_V`, konu `/model/insan/kutu`. Adı ve biçimi m06 belirler; Vision onu `sim` profilinde değer
-  olarak tutar.
+  m06'da yapıldı (kt, Autopilot yerel dalı `deney/m06-sim-kutu`, `a2c5a481f9`, `tez/sim/kutu_paylas.py`, kısa komutu
+  `sim-kutu`): `gz.msgs.Float_V`, konu `/model/insan/kutu`, `data = [u_min, v_min, u_max, v_max, gorunen]` ya da `[]`,
+  damga nanosaniyesine dek karenin kendi damgası; kutu `sim-yon`'unkiyle aynı. Adı ve biçimi m06 belirler; Vision onu
+  `sim` profilinde değer olarak tutar.
 - **Kamera profili.** Simde m10'un `config/kamera/sitl.yaml`'ı (iç değerler Gazebo'yla aynı; montaj ötelemesi eski
   simden, yöne etkisi yok, Ortatepe düzeltecek); Pi'de `pi.yaml` (yer tutucu, m09 kalibrasyonu).
 - **Durum ve ayar JSON'u** (H15): alan adları gereksinim 8'deki gibi; m20 yazılınca orada kesinleşir.
@@ -261,7 +283,7 @@ Standartlarla çözülmemiş gerilimler (m05 karar verir):
 | Ne | Nerede | Durum |
 |---|---|---|
 | m10 işlevleri main'de | Vision, Ortatepe'nin PR'ı | PR yok; **H14** |
-| Kusursuz kutu yayıncısı (`sim-kutu`) | Autopilot `tez/sim/`, m06 (Ahmet) | yok; **A1**; m12 Görev grubu 2'den önce |
+| Kusursuz kutu yayıncısı (`sim-kutu`) | Autopilot `tez/sim/`, m06 (Ahmet) | **A1** EVET (K9); kt'nin yerel dalında var (`deney/m06-sim-kutu`, `a2c5a481f9`), asıl dala alınmadı |
 | Kurt'un AUTO FOLLOW'u simde | yerel `deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme` | var (Adım 42); m06'nın `sim-kutu` commit'i bu dala da alınmalı (yerel, push yok) |
 | Vision `.venv` | `~/Desktop/Projects/Auto-Follow/Vision/.venv` (`--system-site-packages`) | var (NumPy 2.4.6, OpenCV 5.0.0.93, PyYAML 6.0.3) |
 
@@ -271,7 +293,7 @@ Eşikler m01'in işidir (**Karar bekliyor**); burada yalnız ölçülür. "Bekle
 
 | Ölçüt | Tanım | Nasıl | Beklenti |
 |---|---|---|---|
-| Yön farkı | zincirin yönü ile gerçek `los_*` arası açı; insanın tamamı görünürken; ortanca, p95, en çok | gölge, `model_testi` | kutu ortası ile gerçek orta farkından; ortanca < 0,1° |
+| Yön farkı | zincirin yönü ile gerçek `los_*` arası açı; insanın tamamı görünürken; ortanca, p95, en çok; zincirin kendi `golge_fark_deg`'i (Ö2) de | gölge, `model_testi` | kutu ortası ile gerçek orta farkından; ortanca < 0,1° |
 | "Hedef var" uyuşması | zincirin `hedef` kararı ile `sim-yon`'unki aynı kare zamanlarında | gölge, `model_testi sinirlar` | ~%100 (aynı 0,5 kuralı) |
 | Mesaj hızı | gönderilen ve PX4'te alınan AF_LOS [Hz] | etkin, `listener debug_array`, ULog `auto_follow_status` | ~30 Hz (kusursuz kutu modelsiz) |
 | Yaş | `data[3]` ortanca, p95; PX4'ün gördüğü gecikme | etkin | `sim-yon`'dan büyük (görüntü taşıma); p1 ön ölçümünde Gazebo → Python ~37 ms |
