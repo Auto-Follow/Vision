@@ -38,8 +38,8 @@ karenin kendi mesajından: canlıda 0,000°.
 slot durumları `running` (bozucu `off`). `ground_truth`: 5 değerle `{box: true, direction: false}` ve Pikselden yön'ün
 `reason`'ı "simin gerçek yönü gelmiyor"; 8 değerle `{box: true, direction: true}`.
 
-**Canlı metrik ↔ kayıttan aynı 30 sn** (her 30 sn'de bir paket; `analiz.json`): recall 15 / 15 noktada 3 basamak aynı
-(ör. 0,933 ↔ 0,933, 0,978 ↔ 0,978), yanlış alarm aynı ya da 0,002 fark, IoU ortancası ≤ 0,015, yön hatası ortancası
+**Canlı metrik ↔ kayıttan aynı 30 sn** (her 30 sn'de bir paket; `analiz.json`): recall 14 / 15 noktada 3 basamak aynı, birinde
+0,001 fark (0,975 ↔ 0,974; ör. 0,933 ↔ 0,933, 0,978 ↔ 0,978), yanlış alarm aynı ya da 0,002 fark, IoU ortancası ≤ 0,015, yön hatası ortancası
 ≤ 0,03° fark. Farkın nedeni ground truth'un kaynağı: canlıda karenin kendi mesajı (damga eşleşmesi), kayıttan 50 Hz'lik
 CSV'nin en yakın satırı.
 

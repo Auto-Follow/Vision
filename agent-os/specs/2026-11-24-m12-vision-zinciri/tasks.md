@@ -568,7 +568,7 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
   - [x] 11.6 Commit'ler: `... Görev grubu 11 — ground truth direction option` ve `... short sim trial of the open blocks`
 
   - Sonuç (vb, 28.11): `implementation/acik-bloklar-sim-2811.md` ve `implementation/04-acik-bloklar-canli-metrikler.png`:
-    6 slotlu sürüm 2 paketleri en çok 4 817 B; recall canlı ↔ kayıttan 15 / 15 noktada aynı; COCO %98,5 (m8 %98,6);
+    6 slotlu sürüm 2 paketleri en çok 4 817 B; recall canlı ↔ kayıttan 14 / 15 noktada aynı, birinde 0,001 fark; COCO %98,5 (m8 %98,6);
     simin gerçek yönü 0,000°; RTF zincirli 0,999–1,000 (bir koşuda test takımının yüküyle 0,992).
 
 **Kabul Kriterleri:** 11.1'in testleri geçer; simde 6 slotlu sürüm 2 paketleri ≤ 8 KB; algılama metrikleri m8'in sayılarıyla
