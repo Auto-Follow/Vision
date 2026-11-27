@@ -1,5 +1,5 @@
-"""Vision zinciri (m12) GG8: blok katalogu (config/bloklar/): her slotun karti var ve kart kodla ayni
-(secenekler, ayarlar ve sinirlari, varsayilanlar, profillerin izinleri)."""
+"""Vision zinciri (m12) GG8: blok katalogu (config/bloklar/): her slotun karti var ve kart kodla
+ayni (secenekler, ayarlar ve sinirlari, varsayilanlar, profillerin izinleri)."""
 
 import pytest
 import yaml
