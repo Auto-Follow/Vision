@@ -10,10 +10,12 @@ used. Without an installed entry point: ``python -m vision.zincir <tarif>`` from
 """
 
 import argparse
+import datetime
 import logging
 import os
 import signal
 import sys
+from pathlib import Path
 from typing import Any
 
 from vision.zincir.bloklar import (
@@ -26,8 +28,17 @@ from vision.zincir.bloklar import (
     kamera_sozlugu,
 )
 from vision.zincir.dongu import Zincir
+from vision.zincir.kayit import Kayit, KayitError, varsayilan_klasor, vision_commiti
 from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
-from vision.zincir.tarif import KomutSatiri, TarifError, ayar_kur, tarif_bul, tarif_listesi
+from vision.zincir.sozlesmeler import sha256_dosya
+from vision.zincir.tarif import (
+    KomutSatiri,
+    TarifError,
+    ayar_kur,
+    depo_koku,
+    tarif_bul,
+    tarif_listesi,
+)
 
 KOMUT = "vision_zinciri"
 _log = logging.getLogger(__name__)
@@ -78,6 +89,40 @@ def zincir_kur(ayar: dict[str, Any]) -> Zincir:
     return zincir
 
 
+def blok_bilgisi(zincir: Zincir) -> dict[str, dict[str, str]]:
+    """The blocks of a chain with the full sha256 of their files (for tarif.yaml)."""
+    bilgi = {}
+    for ad, blok in (
+        ("algilayici", zincir.algilayici),
+        ("hedef_secici", zincir.secici),
+        ("pikselden_yon", zincir.yon_blogu),
+    ):
+        bilgi[ad] = {"ad": blok.ad}
+        dosya = getattr(blok, "dosya", None)
+        if dosya is not None:
+            bilgi[ad].update(dosya=str(dosya), sha256=sha256_dosya(dosya))
+    return bilgi
+
+
+def tarif_kaydi(ayar: dict[str, Any], zincir: Zincir) -> dict[str, Any]:
+    """What goes into tarif.yaml of the record folder."""
+    return {
+        "tarif": {k: v for k, v in ayar.items() if k != "dosyalar"},
+        "dosyalar": ayar["dosyalar"],
+        "bloklar": blok_bilgisi(zincir),
+        "vision_commit": vision_commiti(depo_koku()),
+        "baslangic_duvar": datetime.datetime.now().isoformat(timespec="seconds"),
+        "baslangic_kaynak_saati": zincir.kaynak.simdi(),
+    }
+
+
+def kayit_ac(ayar: dict[str, Any], zincir: Zincir) -> Kayit:
+    """The record of the run: the folder given (--kayit) or a new one under the profile's root."""
+    klasor = ayar["kayit"]["klasor"]
+    yol = Path(klasor) if klasor else varsayilan_klasor(ayar["kayit"]["kok"], ayar["ad"])
+    return Kayit(yol, tarif_kaydi(ayar, zincir))
+
+
 def calistir(ayar: dict[str, Any]) -> int:
     """Runs the chain until Ctrl+C / kill -TERM (or the end of a video); returns the exit code."""
     zincir = zincir_kur(ayar)
@@ -89,18 +134,22 @@ def calistir(ayar: dict[str, Any]) -> int:
         if zincir.kutu_dinleyici is not None:
             zincir.kutu_dinleyici.abone_ol(ayar["kusursuz_kutu"]["konu"])
         zincir.kaynak.ac()
+        zincir.kayit = kayit_ac(ayar, zincir)
         print(
             f"Bloklar: algılayıcı {zincir.algilayici.ad}; hedef seçici {zincir.secici.ad}; "
             f"pikselden yön {zincir.yon_blogu.ad}",
             flush=True,
         )
-        if zincir.kip == "golge":
+        print(f"Kayıt: {zincir.kayit.klasor}", flush=True)
+        zincir.olay("zincir başladı", f"tarif {ayar['ad']}, profil {ayar['profil']}")
+        if zincir.istenen_kip == "golge":
             print("Gölge kipi: PX4'e hiçbir şey gönderilmez; yalnız durum ve kayıt.", flush=True)
+        zincir.baslat()
         print("Durdurmak için Ctrl+C.", flush=True)
         zincir.calistir()
     except KeyboardInterrupt:
         pass
-    except KaynakError as hata:
+    except (KaynakError, KayitError) as hata:
         print(f"HATA: {hata}", file=sys.stderr, flush=True)
         return 1
     finally:
@@ -109,6 +158,8 @@ def calistir(ayar: dict[str, Any]) -> int:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         zincir.kapat()
         print(f"\n{zincir.ozet()}", flush=True)
+        if zincir.kayit is not None:
+            print(f"Kayıt klasörü: {zincir.kayit.klasor}", flush=True)
     return 0
 
 

@@ -139,6 +139,7 @@ class DosyaSecici:
     def __init__(self, yol: str) -> None:
         self._sec: Callable[..., Any] = islev_al(yol, "hedef_secici")  # type: ignore[assignment]
         self.ad = blok_adi(yol)
+        self.dosya = yol
 
     def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
         demetler = [k.demet() for k in kutular]
@@ -184,6 +185,7 @@ class OrtatepeM10Yon:
         self.model = kamera_modeli_yukle(kamera_profili)
         self.kamera = kamera_sozlugu(kamera_profili)
         self.ad = f"ortatepe_m10+{blok_adi(kamera_profili)}"
+        self.dosya = kamera_profili  # m10's code itself is in the Vision commit
 
     def yon(self, kutu: Kutu) -> Yon | None:
         """Body FRD unit direction to the middle of the box; None when m10 finds no solution."""
@@ -199,6 +201,7 @@ class DosyaYon:
         self._f: Callable[..., Any] = islev_al(yol, "pikselden_yon")  # type: ignore[assignment]
         self.kamera = dict(kamera)
         self.ad = blok_adi(yol)
+        self.dosya = yol
 
     def yon(self, kutu: Kutu) -> Yon | None:
         u, v = kutu.orta

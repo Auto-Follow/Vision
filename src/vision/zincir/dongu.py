@@ -8,8 +8,17 @@ The decision of a frame (karar), as sim-yon decides (m11 brings the tolerance of
     bekle    a box but no direction for it, or the clock not known yet: this frame says nothing
     durdu    the blocks failed for HATA_SURESI_S without a break: nothing is sent until a block
              or the kip is chosen again (spec requirement 9)
-In the shadow kip (golge) nothing goes to PX4; the decisions get the counter the messages would
-have, so that the records of the shadow and of sim-yon can be put side by side.
+    atla     left out by the disturber's "her N"
+    eski     older than gonderici.en_eski_s when it was due: not sent
+    denetim  failed a check before sending: not sent
+In the shadow kip (golge) nothing goes to PX4 (in the simulation MAVLink is not even opened: sim-yon
+holds 14540); the decisions get the counter the messages would have, so that the records of the
+shadow and of sim-yon can be put side by side.
+
+Shadow -> active (spec requirement 7): the port must be free (one sender on 14540), PX4's heartbeat
+must come within mavlink.kalp_atisi_bekle_s, then the chain is silent for mavlink.susma_s more
+(Kurt's mode forgets the old counter after 0.5 s of silence) and starts its counter at 1. Active ->
+shadow: sending stops, the link closes.
 """
 
 import logging
@@ -20,6 +29,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from vision.zincir.bloklar import kamera_sozlugu, sure_ms
+from vision.zincir.bozucu import Bozucu
+from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
+from vision.zincir.kayit import af_los_satiri, algilama_satiri
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
 
 _log = logging.getLogger(__name__)
@@ -27,6 +39,8 @@ _log = logging.getLogger(__name__)
 HATA_SURESI_S = 1.0  # [s, the source's clock] failed frames without a break -> sending stops
 KAMERA_FARKI_PX = 0.5  # [px] camera_info and the camera profile are the same within this
 EKRAN_ARALIGI_S = 1.0  # [s, wall] one line on the terminal
+BEKLEME_SATIRI_S = 5.0  # [s, wall] "PX4 bekleniyor" while the start waits for PX4
+Cevap = Callable[[bool, str], object]  # the answer of a request: (accepted, Turkish message)
 
 
 @dataclass
@@ -80,25 +94,43 @@ class Zincir:
         secici: Any,
         yon_blogu: Any,
         yaz: Callable[[str], object] = print,
+        kayit: Any = None,
+        gonderici_kur: Callable[[], MavlinkGonderici] | None = None,
     ) -> None:
         self.ayar = ayar
         self.kaynak, self.algilayici = kaynak, algilayici
         self.secici, self.yon_blogu = secici, yon_blogu
         self.yaz = yaz
-        self.kip = ayar["kip"]
+        self.kayit = kayit
+        self.kip = (
+            "golge"  # the chain always starts in the shadow; baslat() asks for the active kip
+        )
+        self.istenen_kip = ayar["kip"]
+        mav = ayar["mavlink"]
+        en_eski = ayar["gonderici"]["en_eski_s"]
+        self._gonderici_kur = gonderici_kur or (
+            lambda: MavlinkGonderici(mav["baglanti"], mav["baud"], en_eski)
+        )
+        self.golge_gonderici = GolgeGonderici(en_eski)
+        self.gonderici: GolgeGonderici = self.golge_gonderici  # the sender in use
+        self.mavlink: MavlinkGonderici | None = None  # the open link (active, or listening: pi)
+        self.gecis: dict[str, Any] | None = None  # shadow -> active under way
+        self.bozucu = Bozucu(ayar["bozucu"]["gecikme_ms"], ayar["bozucu"]["her"])
         self.kamera = kamera_sozlugu(ayar["kamera_profili"])
         self.kamera_ayni: bool | None = None  # camera_info vs the camera profile; None: unknown
         self.son_yon: Yon = (1.0, 0.0, 0.0)  # sent with "no target" until a target is seen
         self.onceki: Kutu | None = None
         self.hata_baslangic: float | None = None  # [s] first failed frame of the current run
         self.durdu = False
-        self.sanal_seq = 0
         self.son: KareSonucu | None = None
+        self.son_gonderim: KareSonucu | None = None
         self.sayaclar = {
             "islenen": 0,
             "gonderilen": 0,
             "hata": 0,
             "eski": 0,
+            "denetim": 0,
+            "atla": 0,
             "saat_yok": 0,
             "yonsuz": 0,
         }
@@ -198,21 +230,166 @@ class Zincir:
             yas_ms=math.nan if simdi is None else 1000.0 * (simdi - kare.t_cekim),
             sureler=sureler,
         )
-        if karar in ("gonder", "yok"):
-            self._gonder(sonuc)
         self.son = sonuc
+        if self.kayit is not None:
+            self.kayit.satir("algilama", algilama_satiri(sonuc))
+        if karar in ("gonder", "yok"):
+            if self.bozucu.ekle(kare.t_cekim, sonuc):
+                self._gonderimler()
+                return sonuc
+            sonuc.karar = "atla"
+            self.sayaclar["atla"] += 1
+        self._af_los_yaz(sonuc, False, None)
         return sonuc
 
-    def _gonder(self, sonuc: KareSonucu) -> None:
-        """Shadow: the counter the message would have."""
-        self.sanal_seq += 1
-        sonuc.seq = self.sanal_seq
+    # --- sending --------------------------------------------------------------------------------
+
+    def _gonderimler(self) -> None:
+        """Sends (or, in the shadow, counts) the messages the disturber has made due."""
+        simdi = self.kaynak.simdi()
+        for sonuc in self.bozucu.hazir(simdi):
+            sonuc.yas_ms = 1000.0 * (simdi - sonuc.kare.t_cekim)
+            gonderici = self.gonderici
+            try:
+                sonuc.seq = gonderici.gonder(
+                    sonuc.kare.t_cekim, sonuc.yon, sonuc.hedef_var, sonuc.yas_ms
+                )
+            except GonderimError as hata:
+                sonuc.karar, sonuc.seq = hata.tur, None
+                self.sayaclar[hata.tur] += 1
+                if self.sayaclar[hata.tur] in (1, 10, 100) or self.sayaclar[hata.tur] % 1000 == 0:
+                    _log.warning("gönderilmedi (%d. kez): %s", self.sayaclar[hata.tur], hata)
+                self._af_los_yaz(sonuc, False, simdi)
+                continue
+            if gonderici.gercek:
+                self.sayaclar["gonderilen"] += 1
+            self.son_gonderim = sonuc
+            self._af_los_yaz(sonuc, gonderici.gercek, simdi)
+
+    def _af_los_yaz(self, sonuc: KareSonucu, gonderildi: bool, t_gonderim: float | None) -> None:
+        if self.kayit is not None:
+            t_duvar = time.monotonic() if t_gonderim is not None else None
+            self.kayit.satir("af_los", af_los_satiri(sonuc, gonderildi, t_gonderim, t_duvar))
+
+    # --- the kip --------------------------------------------------------------------------------
+
+    def baslat(self) -> None:
+        """At the start: the listening link of a profile that asks for it (pi), and the active kip
+        if the recipe or --etkin asks for it (then PX4 is awaited without a time limit)."""
+        if self.ayar["mavlink"]["golgede_dinle"]:
+            self._baglanti_ac()
+        if self.istenen_kip == "etkin":
+            self.kip_iste("etkin", sinirsiz=True)
+
+    def _baglanti_ac(self) -> str | None:
+        """Opens the MAVLink link if it is not open; the Turkish reason when it cannot."""
+        if self.mavlink is not None:
+            return None
+        baglanti = self._gonderici_kur()
+        try:
+            baglanti.ac()
+        except BaglantiError as hata:
+            return str(hata)
+        self.mavlink = baglanti
+        return None
+
+    def _baglanti_kapat(self) -> None:
+        """Closes the link unless the profile listens in the shadow too."""
+        if self.mavlink is not None and not self.ayar["mavlink"]["golgede_dinle"]:
+            self.mavlink.kapat()
+            self.mavlink = None
+
+    def kip_iste(self, kip: str, cevap: Cevap | None = None, sinirsiz: bool = False) -> None:
+        """A request for a kip. The answer goes to cevap (and the terminal) when it is known: at
+        once for the shadow and a refusal, after PX4's heartbeat and the silence for the active kip.
+        Choosing a kip again lets a chain that stopped for failing blocks send again."""
+
+        def cevapla(tamam: bool, mesaj: str) -> None:
+            self.yaz(mesaj if tamam else f"HATA: {mesaj}")
+            self.olay(f"kip {kip} {'kabul' if tamam else 'ret'}", mesaj)
+            if cevap is not None:
+                cevap(tamam, mesaj)
+
+        self.durdu, self.hata_baslangic = False, None
+        if kip == "golge":
+            if self.gecis is not None:
+                self.gecis = None
+            if self.kip == "etkin":
+                self.kip, self.gonderici = "golge", self.golge_gonderici
+            self._baglanti_kapat()
+            cevapla(True, "Gölge kipi: PX4'e hiçbir şey gönderilmez")
+            return
+        if self.kip == "etkin":
+            cevapla(True, "Zaten etkin kipte: AF_LOS gönderiliyor")
+            return
+        if self.gecis is not None:
+            cevapla(False, "etkin kipe geçiş zaten sürüyor")
+            return
+        if self.kamera_ayni is False:
+            cevapla(
+                False, "kamera değerleri FARKLI: yanlış profil yanlış yön verir; gölgede kalındı"
+            )
+            return
+        neden = self._baglanti_ac()
+        if neden is not None:
+            cevapla(False, f"{neden}; gölgede kalındı")
+            return
+        mav = self.ayar["mavlink"]
+        self.gecis = {
+            "durum": "baglaniyor",
+            "son": None if sinirsiz else time.monotonic() + mav["kalp_atisi_bekle_s"],
+            "cevapla": cevapla,
+            "satir": time.monotonic(),
+        }
+        self.yaz(f"PX4 bekleniyor ({mav['baglanti']})...")
+
+    def _gecis_bakimi(self) -> None:
+        """Steps the shadow -> active change on (called between frames)."""
+        g = self.gecis
+        if g is None or self.mavlink is None:
+            return
+        mav = self.ayar["mavlink"]
+        if g["durum"] == "baglaniyor":
+            if self.mavlink.px4_bagli:
+                g["durum"] = "susuyor"
+                simdi = self.kaynak.simdi()
+                g["saat"] = self.kaynak.simdi if simdi is not None else time.monotonic
+                g["bitis"] = g["saat"]() + mav["susma_s"]
+            elif g["son"] is not None and time.monotonic() > g["son"]:
+                self.gecis = None
+                self._baglanti_kapat()
+                g["cevapla"](
+                    False,
+                    f"PX4'ün kalp atışı {mav['kalp_atisi_bekle_s']:g} s içinde gelmedi; gölgede "
+                    "kalındı",
+                )
+            elif time.monotonic() - g["satir"] >= BEKLEME_SATIRI_S:
+                g["satir"] = time.monotonic()
+                self.yaz(f"PX4 bekleniyor ({mav['baglanti']})...")
+            return
+        simdi = g["saat"]()
+        if simdi is None or simdi < g["bitis"]:
+            return
+        self.gecis = None
+        self.mavlink.seq, self.mavlink.son_t = 0, None  # the counter starts at 1
+        self.kip, self.gonderici = "etkin", self.mavlink
+        g["cevapla"](True, "PX4 bulundu: AF_LOS gönderiliyor (etkin kip)")
+
+    def olay(self, olay: str, not_: str = "") -> None:
+        """An event in olaylar.txt on the source's clock."""
+        if self.kayit is not None:
+            self.kayit.olay(self.kaynak.simdi(), olay, not_)
 
     # --- periodic work --------------------------------------------------------------------------
 
     def bakim(self) -> None:
-        """Between frames: the clock of the source, the camera check, the terminal line."""
+        """Between frames: the clock of the source, PX4's messages, the kip change, the delayed
+        messages, the camera check, the terminal line."""
         self.kaynak.bak()
+        if self.mavlink is not None:
+            self.mavlink.oku()
+        self._gecis_bakimi()
+        self._gonderimler()
         if self.kamera_ayni is None and self.kaynak.kamera_bilgisi is not None:
             self._kamera_denetle(self.kaynak.kamera_bilgisi)
         if time.monotonic() - self._ekran >= EKRAN_ARALIGI_S:
@@ -226,6 +403,9 @@ class Zincir:
         k = self.kamera
         fark = max(abs(fx - k["fx"]), abs(fy - k["fy"]), abs(cx - k["cx"]), abs(cy - k["cy"]))
         self.kamera_ayni = (g, y) == (k["genislik"], k["yukseklik"]) and fark < KAMERA_FARKI_PX
+        self.olay(
+            f"kamera {'AYNI' if self.kamera_ayni else 'FARKLI'}", f"en büyük fark {fark:.3f} px"
+        )
         self.yaz(
             "Kamera değerleri (kaynak ↔ kamera profili): "
             f"{'AYNI' if self.kamera_ayni else 'FARKLI'} "
@@ -255,7 +435,11 @@ class Zincir:
         )
 
     def _kip_metni(self) -> str:
-        return f"gölge {self.sanal_seq}"
+        if self.gecis is not None:
+            return "PX4 bekleniyor"
+        if self.kip == "etkin":
+            return f"gönderilen {self.sayaclar['gonderilen']}"
+        return f"gölge {self.golge_gonderici.seq}"
 
     # --- the run --------------------------------------------------------------------------------
 
@@ -265,8 +449,17 @@ class Zincir:
             self.adim()
 
     def kapat(self) -> None:
-        """Closes the source and the box listener (every step even if one fails)."""
-        for kapat in (self.kaynak.kapat, getattr(self.kutu_dinleyici, "kapat", None)):
+        """Closes the source, the box listener, the link and the records (every step even if one
+        fails)."""
+        if self.kayit is not None:
+            self.olay("zincir durdu", self.ozet())
+        adimlar = (
+            self.kaynak.kapat,
+            getattr(self.kutu_dinleyici, "kapat", None),
+            getattr(self.mavlink, "kapat", None),
+            getattr(self.kayit, "kapat", None),
+        )
+        for kapat in adimlar:
             if kapat is None:
                 continue
             try:

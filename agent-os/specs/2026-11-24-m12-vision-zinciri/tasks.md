@@ -192,7 +192,7 @@ Görürsün: insan yürüdükçe zincir satırındaki açılar değişir; `sinir
 **Bağımlılıklar:** Görev Grubu 2
 
 - [ ] 3.0 Zinciri PX4'e bağla ve kaydettir
-  - [ ] 3.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gonderici.py`, `tests/test_zincir_kayit.py`)
+  - [x] 3.1 2–8 odaklı test yaz (öneri `tests/test_zincir_gonderici.py`, `tests/test_zincir_kayit.py`)
     - Gidiş-dönüş (yerel UDP, boş port): ad `AF_LOS`, `data[0..5]` düzeni, sıra 1, 2, 3, `time_usec` = çekim anı
     - Gönderim öncesi denetim: NaN yön, uzunluk 0,9, aynı `t_cekim`, yaş 0,6 s → gönderilmez, sayılır
     - Hedef yok: son geçerli yön; hiç görülmediyse (1, 0, 0); `data[5] = 0`
@@ -202,15 +202,28 @@ Görürsün: insan yürüdükçe zincir satırındaki açılar değişir; `sinir
     - Sahte seri bağlantı hata verince zincir çökmez, artan aralıklarla yeniden açmayı dener
     - Kayıt: klasör ve dört dosya oluşur, var olan dosya ezilmez, CSV başlıkları spec'teki gibi, `tarif.yaml`'da
       sha256 ve commit
-  - [ ] 3.2 Göndericiyi yaz (öneri `gonderici.py`): biçim, denetim, kalp atışı bekleme, `armed` ve "PX4 bağlı",
+  - [x] 3.2 Göndericiyi yaz (öneri `gonderici.py`): biçim, denetim, kalp atışı bekleme, `armed` ve "PX4 bağlı",
     seri bağlantıda yeniden açma; p1 `AfLosGonderici` ve `yon_paylas.py`'nin kuralları
-  - [ ] 3.3 Bozucuyu yaz: kaynağın saatiyle bekleme kuyruğu, `her N`; profil izin vermiyorsa sıfır / bir dışı değer hata
-  - [ ] 3.4 Gölge/etkin kipini yaz: `--etkin`, kip değiştirme işlevi (4. grupta ayar kanalı çağıracak), port denetimi,
+  - [x] 3.3 Bozucuyu yaz: kaynağın saatiyle bekleme kuyruğu, `her N`; profil izin vermiyorsa sıfır / bir dışı değer hata
+  - [x] 3.4 Gölge/etkin kipini yaz: `--etkin`, kip değiştirme işlevi (4. grupta ayar kanalı çağıracak), port denetimi,
     5 s kalp atışı, 0,6 s susma, sıra 1'den; etkin → gölge kapanış
-  - [ ] 3.5 Kaydı yaz (öneri `kayit.py`): klasör adı, `tarif.yaml` (bloklar + sha256 + `git describe --always --dirty`),
+  - [x] 3.5 Kaydı yaz (öneri `kayit.py`): klasör adı, `tarif.yaml` (bloklar + sha256 + `git describe --always --dirty`),
     `algilama.csv`, `af_los.csv`, `olaylar.txt`, 1 s'de bir diske yazma; p1 `Kayit`'i taşı
-  - [ ] 3.6 Yalnız 3.1'deki testleri çalıştır
-  - [ ] 3.7 Grup sonu doğrulaması
+    - Uygulandı (vz): `gonderici.py` (`GolgeGonderici`: aynı denetimler, sanal sıra; `MavlinkGonderici`: kapı denetimi
+      `SO_REUSEADDR`'sız bağlanarak, kalp atışı, `armed`, kopunca 0,5 → 8 s artan aralıkla yeniden açma; mesaj biçimi
+      yalnız bu dosyada), `bozucu.py`, `kayit.py`, döngüde kip geçişi (`Zincir.kip_iste`, `baslat`).
+    - Kararlar (spec'e ek): `karar` değerlerine `atla` (bozucunun `her N`'i), `eski` ve `denetim` (gönderim anındaki
+      denetim) eklendi; `gonder` ve `yok` mesaj demektir (`data[5]` 1 / 0). Sıra numarası yalnız başarılı gönderimde
+      artar. Zincir hep gölgede açılır; `--etkin` ya da tarifteki `kip: etkin` açılışta PX4'ü süre sınırı olmadan bekler
+      (sim-yon gibi; ayar kanalından istenen etkin kip 5 s bekler). Susma 0,6 s kaynağın saatiyle (simde sim saati;
+      PX4'ün saati de odur). Kip değişince bozucunun kuyruğu boşaltılmaz: gölgedeki mesajlar zaten susma süresinden
+      eskidir, etkinde kalanlar gölgeye düşer.
+    - `olaylar.txt` 4. adımın (k2, `deney/m06-kayit`) biçiminde: sekmeyle ayrılmış `t_sim, kaynak, olay, not`, aynı
+      başlık, ekleme kipinde `flock` ile (deneme klasöründe öbür programlarla paylaşılır); spec'teki k1 biçiminin yerine.
+      CSV sütunları k2'nin `DETECTION_COLUMNS` / `LOS_COLUMNS`'u ile aynı. `--kayit` klasöründe yalnız zincirin üç dosyası
+      (`tarif.yaml`, `algilama.csv`, `af_los.csv`) varsa ret; başka dosyalar (deneme klasörü) engel değil.
+  - [x] 3.6 Yalnız 3.1'deki testleri çalıştır
+  - [x] 3.7 Grup sonu doğrulaması
   - [ ] 3.8 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 3 — AF_LOS gönderici, bozucu, kayıt`
 
 **Kabul Kriterleri:**
