@@ -46,6 +46,7 @@ from vision.zincir.durum import DurumYayini, durum_paketi
 from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
 from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
 from vision.zincir.komut import KomutError, KomutKanali
+from vision.zincir.metrikler import GORUNUR_PAY, KareKaydi, Metrikler
 from vision.zincir.slotlar import AYAR_SINIRLARI, HATA_ONEKLERI, SLOTLAR, Hiz
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
 from vision.zincir.tarif import TUR_VARSAYILAN
@@ -90,6 +91,14 @@ class KareSonucu:
     sureler: dict[str, float] = field(default_factory=dict)
     yon_bu: Yon | None = None  # this frame's own direction (None: none in this frame)
     hata_yuva: str | None = None  # the slot whose block failed in this frame (spec §12)
+
+
+def yon_cagir(blok: Any, kutu: Kutu, kare: Kare) -> Yon | None:
+    """A direction block's answer for a box; a block that needs the frame itself (kare_ister:
+    the true direction of the sim, spec §16) gets it too."""
+    if getattr(blok, "kare_ister", False):
+        return blok.yon(kutu, kare)
+    return blok.yon(kutu)
 
 
 def sayi(x: float, basamak: int = 1) -> str:
@@ -184,7 +193,7 @@ class Zincir:
         self._ekran_islenen = 0
         self.kutu_dinleyici: Any = None  # the perfect box listener of the profile (sim), if any
         self.hizlar = {slot: Hiz() for slot in SLOTLAR}  # the rate of every slot (status v2)
-        self.metrikler: Any = None  # the live metrics of the last 30 s (spec §15)
+        self.metrikler = Metrikler()  # the live metrics of the last 30 s (spec §15)
 
     # --- one frame ------------------------------------------------------------------------------
 
@@ -223,7 +232,7 @@ class Zincir:
         if secilen is not None:
             t0 = time.perf_counter()
             try:
-                yon = self.yon_blogu.yon(secilen)
+                yon = yon_cagir(self.yon_blogu, secilen, kare)
             except Exception as hata:
                 sureler["yon_ms"] = sure_ms(t0)
                 return kutular, None, None, f"pikselden yön: {type(hata).__name__}: {hata}", sureler
@@ -232,6 +241,7 @@ class Zincir:
 
     def kare_isle(self, kare: Kare) -> KareSonucu:
         """One frame through the blocks and the decision."""
+        t_al = self.kaynak.simdi()  # the clock when the frame is taken from the source
         kutular, secilen, yon, hata, sureler = self._bloklar(kare)
         self.sayaclar["islenen"] += 1
         hata_yuva = HATA_ONEKLERI.get(hata.split(":", 1)[0]) if hata else None
@@ -292,17 +302,64 @@ class Zincir:
         self.son = sonuc
         if self.kayit is not None:
             self.kayit.satir("algilama", algilama_satiri(sonuc))
+        kayit = self._metrik_kaydi(sonuc, t_al)
         if karar in ("gonder", "yok"):
             if self.bozucu.ekle(kare.t_cekim, sonuc):
                 self.hizlar["bozucu"].ekle()
                 self._gonderimler()
                 self._durum_gonder()
                 return sonuc
-            sonuc.karar = "atla"
+            sonuc.karar = kayit.karar = "atla"
             self.sayaclar["atla"] += 1
         self._af_los_yaz(sonuc, False, None)
         self._durum_gonder()
         return sonuc
+
+    def _metrik_kaydi(self, s: KareSonucu, t_al: float | None) -> KareKaydi:
+        """The frame into the window of the live metrics, with its ground truth (spec §15)."""
+        kare = s.kare
+        gercek = self._gercek(kare)
+        kayit = KareKaydi(
+            t=kare.t_cekim,
+            kutular=[k.demet() for k in s.kutular],
+            secilen=None if s.secilen is None else s.secilen.demet(),
+            hedef_var=s.hedef_var,
+            yon=s.yon_bu,
+            gercek=gercek,
+            karar=s.karar,
+            atlanan=kare.atlanan,
+            latency_ms=None if t_al is None else 1000.0 * (t_al - kare.t_cekim),
+            algila_ms=None if s.hata_yuva == "algilayici" else s.sureler.get("algila_ms"),
+            yon_ms=s.sureler.get("yon_ms") if s.secilen is not None else None,
+            yalniz_yon=self._yalniz_yon(gercek, kare),
+            genislik=kare.genislik,
+            yukseklik=kare.yukseklik,
+        )
+        self.metrikler.kare_ekle(kayit)
+        return kayit
+
+    def _gercek(self, kare: Kare) -> list[float] | None:
+        """The ground truth message of the frame (5 or 8 numbers, [] behind the camera); None
+        without one. Waits for it only while the messages come (no wait with the topic off)."""
+        d = self.kutu_dinleyici
+        if d is None:
+            return None
+        bekleme = (self.ayar.get("kusursuz_kutu") or {}).get("bekleme_ms", 50) / 1000
+        return d.bekle(kare.t_cekim, bekleme if d.taze_mi() else 0.0)
+
+    def _yalniz_yon(self, gercek: list[float] | None, kare: Kare) -> Yon | None:
+        """The direction block alone: its answer for the middle of the true box (only with the
+        true direction to compare with, the person visible and the middle in the picture)."""
+        if gercek is None or len(gercek) < 8 or gercek[4] < GORUNUR_PAY:
+            return None
+        u0, v0, u1, v1 = gercek[:4]
+        u, v = (u0 + u1) / 2, (v0 + v1) / 2
+        if not (0 <= u <= kare.genislik and 0 <= v <= kare.yukseklik) or u1 - u0 < 1 or v1 - v0 < 1:
+            return None
+        try:
+            return yon_cagir(self.yon_blogu, Kutu(u0, v0, u1, v1, 1.0), kare)
+        except Exception:  # the block's error is the frame's own business, not the metric's
+            return None
 
     def _hizlar_ekle(self, hata_yuva: str | None, yon: Yon | None) -> None:
         """The slots that gave something in this frame (their rates, status v2)."""
@@ -727,6 +784,7 @@ class Zincir:
                 )
             except GonderimError as hata:
                 sonuc.karar, sonuc.seq = hata.tur, None
+                self.metrikler.ret_ekle(sonuc.kare.t_cekim, hata.tur)
                 self.sayaclar[hata.tur] += 1
                 if self.sayaclar[hata.tur] in (1, 10, 100) or self.sayaclar[hata.tur] % 1000 == 0:
                     _log.warning("gönderilmedi (%d. kez): %s", self.sayaclar[hata.tur], hata)
@@ -735,6 +793,7 @@ class Zincir:
             if gonderici.gercek:
                 self.sayaclar["gonderilen"] += 1
             self.hizlar["gonderici"].ekle()
+            self.metrikler.gonderim_ekle(sonuc.kare.t_cekim, sonuc.yas_ms, gonderici.gercek)
             self.son_gonderim = sonuc
             self._af_los_yaz(sonuc, gonderici.gercek, simdi)
 

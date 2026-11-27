@@ -521,19 +521,27 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
 #### Görev Grubu 10: Canlı metrikler (son 30 s)
 **Bağımlılıklar:** Görev Grupları 7, 8
 
-- [ ] 10.0 Altı slotun metrikleri (spec §15)
-  - [ ] 10.1 2–8 odaklı test yaz (öneri `tests/test_zincir_metrikler.py`)
+- [x] 10.0 Altı slotun metrikleri (spec §15)
+  - [x] 10.1 2–8 odaklı test yaz (öneri `tests/test_zincir_metrikler.py`)
     - Bilinen kutular ve ground truth'la recall, false_alarm, iou_median, right_person, target_true elle hesaplanan
       değerlere eşit (p1'in `degerlendir.py`'si ile aynı tanım)
     - Yön hatası takım içinde ve tek başına (m10 ile gerçek yön; eğimini unutan blokla ~35°)
     - Pencere 30 s: eski kareler düşer; gecikme / gürültü ve gönderici sayıları
     - Ground truth yokken (Pi, konu yok, gerçek yön yok) ilgili sayılar `null`, `ground_truth: false`, ölçüler kalır
     - Katalogdaki metrik adları üretilenlerle aynı (8.1'in testine bağlanır)
-  - [ ] 10.2 Metrik penceresi (öneri `vision/zincir/metrikler.py`): kare kaydı, en çok 0,5 s'de bir hesap
-  - [ ] 10.3 Döngüye bağla: karenin ground truth'u (kusursuz kutu dinleyicisi), seçili yön bloğunun "tek başına" çağrısı,
+  - [x] 10.2 Metrik penceresi (öneri `vision/zincir/metrikler.py`): kare kaydı, en çok 0,5 s'de bir hesap
+  - [x] 10.3 Döngüye bağla: karenin ground truth'u (kusursuz kutu dinleyicisi), seçili yön bloğunun "tek başına" çağrısı,
     gönderim kayıtları
-  - [ ] 10.4 Yalnız 10.1'in testleri, grup sonu doğrulaması
+  - [x] 10.4 Yalnız 10.1'in testleri, grup sonu doğrulaması
   - [ ] 10.5 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 10 — live metrics`
+
+  - Uygulandı (vb, 28.11): `metrikler.py` (`Metrikler`, `KareKaydi`, `METRIK_ADLARI`, p1'in `iou` ve `yuzdelik`'i;
+    pencere kaynağın saatiyle 30 s, saat geri giderse boşalır; hesap en çok 0,5 s'de bir). Döngü her karede kaydı
+    ekler: ground truth kusursuz kutu dinleyicisinden (mesajlar geliyorsa 50 ms beklenir, gelmiyorsa hiç), kameranın
+    gecikmesi kare alındığındaki sim saatinden, "tek başına" yön `yon_cagir` ile (gerçek yön, insan görünür ve
+    kutunun ortası resimde iken). Gönderim ve retler göndericiden. Paketteki sayılar 4 basamağa yuvarlanır. Gerçek yön
+    gelmezken Pikselden yön slotunun `reason`'ı bunu söyler. En kötü paket (20 kutu, 80 sınıf) 5 328 bayt.
+    6 test; katalog ↔ `METRIK_ADLARI` testi burada. Takım 220 geçti.
 
 **Kabul Kriterleri:** 10.1'in testleri geçer; kare başına ek iş ölçülür (sim denemesinde döngü süresi).
 

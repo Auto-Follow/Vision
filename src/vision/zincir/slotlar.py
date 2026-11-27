@@ -266,9 +266,15 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
             slot["file"] = dosya
     metrikler = getattr(zincir, "metrikler", None)
     if metrikler is not None:
+        baglam = {"camera_same": zincir.kamera_ayni, "delay_ms": bz.gecikme_ms, "her": bz.her}
         for slot in hepsi:
-            m, gercek = metrikler.slot(slot["slot"])
+            m, gercek = metrikler.slot(slot["slot"], **baglam)
             slot["metrics"], slot["ground_truth"] = m, gercek
+    gercek_var = gercek_durumu(zincir)
+    if yon["reason"] is None and gercek_var["box"] and not gercek_var["direction"]:
+        yon["reason"] = (
+            "simin gerçek yönü gelmiyor (sim_kutu_paylas 8 değer yayınlamalı): yön metrikleri yok"
+        )
     return hepsi
 
 
