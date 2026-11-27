@@ -3,15 +3,20 @@
 ## Genel Bakış
 
 - Spec: `spec.md` · Gereksinimler: `planning/requirements.md` · Görsel: `planning/visuals/01-dort-model-ornek-kutular.png`.
-- Repo: `Vision`, dal `ozellik/m08-laptop-algilama` (m12 main'e girdikten sonra main'den; `../karar.md` §4).
+- Repo: `Vision`, dal `ozellik/m08-laptop-algilama` (m12 main'e girdikten sonra main'den; `../2026-11-24-m12-vision_zinciri/planning/karar.md` §4).
 - Toplam: 4 görev grubu, 29 alt görev. Tahmini süre ~1,5 iş günü (GG1 0,5 · GG2 0,25 · GG3 0,25 · GG4 0,5).
 
 ### Başlamadan önce
 
-- m12'nin sözleşmeleri, algılayıcı alt süreci, ayar kanalı ve `vision-ayar` main'de (ya da bu dalın tabanında).
+- m12'nin sözleşmeleri, algılayıcı alt süreci, ayar kanalı ve `vision_ayar` main'de (ya da bu dalın tabanında).
 - Model dosyaları `~/auto-follow-modeller/`'de (H9 önerisi; Claude kopyalar, repo dışı). `.pt` yolu için Vision `.venv`'e
   Ultralytics + torch kurmak **H8'e ve Ahmet'in onayına bağlı** (paket kurmak onay ister); karar gelene kadar 2. grup
   yalnız "paket yok" yolunu kurar ve sınar, `.pt` ölçümü `.venv-tez`'le yapılır.
+
+### K11 (27.11)
+
+- Tek insan olacak: hedef seçme yalnız güven eşiği + en güvenli kutu (`en_guvenli`); m11'in ayrıntılı seçicisi
+  yapılmaz. Komut adları alt çizgili (`vision_zinciri`, `vision_ayar`). Ö5: `model` isteğinde isteğe bağlı `sinif`.
 
 ### Tüm görev grupları için geçerli kurallar
 
@@ -53,7 +58,7 @@ kuralları ve görsel çıktı). Ek olarak:
   - [ ] 1.8 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 1 — OpenCV DNN + ONNX algılayıcısı ve tarifler`
 
 **Kabul Kriterleri:**
-- 1.1'deki testler geçer; `vision-zinciri v02_onnx` simde insanı bulur.
+- 1.1'deki testler geçer; `vision_zinciri v02_onnx` simde insanı bulur.
 
 **Kendin dene** (sim açık, dron 9 m'de; zincir gölgede)
 
@@ -67,7 +72,7 @@ make px4_sitl gz_x500_kamera_35_duz_alan
 4. İkinci terminal:
 ```
 cd ~/Desktop/Projects/Auto-Follow/Vision
-.venv/bin/vision-zinciri v02_onnx
+.venv/bin/vision_zinciri v02_onnx
 ```
 Görürsün: `Algılayıcı hazır: v0.2_384x640.onnx@... (ilk çağrı .. ms)`, sonra her saniye
 `.. kare/s   algılama 8x ms   kutu 1   hedef var`.
@@ -104,7 +109,7 @@ Görürsün: insan uzaklaştıkça (`yaklas` bölümünün başı) ya da kenarda
 **Kendin dene** (sim gerekmez)
 ```
 cd ~/Desktop/Projects/Auto-Follow/Vision
-.venv/bin/vision-zinciri v02_pt
+.venv/bin/vision_zinciri v02_pt
 ```
 Görürsün: paket kurulu değilse `HATA: Ultralytics kurulu değil: .pt yerine aynı modelin .onnx'ini seçin`; kuruluysa
 (H8 sonrası) `Algılayıcı hazır: person_detection_model_v0.2.pt@...` ve sim kapalı olduğu için `kare bekleniyor`.
@@ -123,11 +128,12 @@ Ctrl+C ile çık.
       eski alt süreç kapanır; takas olayı `olaylar.txt`'de
     - `guven 0.5` kabul, sonraki karede geçerli, alt süreç kimliği aynı; `guven 0.99` ve `guven -1` ret
     - Açılışta tarifteki model geçmezse zincir 2 ile çıkar
+    - Ö5 (K11): sınıf belirsiz modelde `sinif` yoksa ret ve cevapta `siniflar`; `sinif` verilince kabul
   - [ ] 3.2 Model denetimini yaz (öneri `src/vision/algilama/model_denetimi.py`): spec gereksinim 4'teki sıra, profil
     kuralları, zip imzası, görev ve sınıf, süre sınırı
   - [ ] 3.3 Ayar kanalına `model` ve `ayar guven` isteklerini ekle; m12'nin blok değiştirme yolunu kullanarak kare
     sınırında süreç takası; kaybedilen kare ve süre olayı
-  - [ ] 3.4 `vision-ayar`'a `model <dosya>` ve `guven <değer>` kısa adlarını ekle
+  - [ ] 3.4 `vision_ayar`'a `model <dosya>` ve `guven <değer>` kısa adlarını ekle
   - [ ] 3.5 Yalnız 3.1'deki testleri çalıştır
   - [ ] 3.6 Grup sonu doğrulaması
   - [ ] 3.7 Commit: `2026-11-24-m08-laptop-algilama: Görev grubu 3 — Model yükle ve canlı güven eşiği`
@@ -135,24 +141,24 @@ Ctrl+C ile çık.
 **Kabul Kriterleri:**
 - 3.1'deki testler geçer; yanlış dosyada zincir hiç durmaz, eski model sürer.
 
-**Kendin dene** (1. gruptaki 1–4. adımlar: sim, QGC'yi Claude açar, kalkış, `vision-zinciri v02_onnx`; insan 13 m önde dururken)
+**Kendin dene** (1. gruptaki 1–4. adımlar: sim, QGC'yi Claude açar, kalkış, `vision_zinciri v02_onnx`; insan 13 m önde dururken)
 
 Üçüncü terminal:
 ```
 cd ~/Desktop/Projects/Auto-Follow/Vision
-.venv/bin/vision-ayar guven 0.9
+.venv/bin/vision_ayar guven 0.9
 ```
 Görürsün: `Tamam: güven eşiği 0,90 (sonraki kareden)`; zincir satırlarında `kutu 0   hedef YOK` (v0.2'nin güveni 0,69–0,80).
 ```
-.venv/bin/vision-ayar guven 0.25
+.venv/bin/vision_ayar guven 0.25
 ```
 Görürsün: kutu yeniden bulunur.
 ```
-.venv/bin/vision-ayar model ~/auto-follow-modeller/v0.3_384x640.onnx
+.venv/bin/vision_ayar model ~/auto-follow-modeller/v0.3_384x640.onnx
 ```
 Görürsün: `Tamam: model v0.3_384x640.onnx@... (.. s'de yüklendi ve sınandı)`; zincirin satırı kesilmeden sürer.
 ```
-.venv/bin/vision-ayar model ornek_bloklar/yon_bozuk.py
+.venv/bin/vision_ayar model ornek_bloklar/yon_bozuk.py
 ```
 Görürsün: `HATA: model dosyası .onnx ya da .pt olmalı`; zincir v0.3 ile sürer.
 

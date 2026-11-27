@@ -2,7 +2,7 @@
 
 Yol haritası maddesi: **m08** ("Laptop'ta Hailo cihazı olmadan Gazebo görüntüsünde algılamanın nasıl yapılacağına
 karar verilir (seçilen modelle tutarlılık dahil) ve uygulanır"). Dal `ozellik/m08-laptop-algilama`, PR başlığı
-`[M08] Laptop'ta Hailo'suz algılama`. Kapsam kararı: `../karar.md`. m12'nin (Vision zinciri) ardından gelir ve onun
+`[M08] Laptop'ta Hailo'suz algılama`. Kapsam kararı: `../2026-11-24-m12-vision_zinciri/planning/karar.md`. m12'nin (Vision zinciri) ardından gelir ve onun
 sözleşmelerini, algılayıcı alt sürecini ve ayar kanalını kullanır.
 
 ## Fikrin kaynağı (aynen)
@@ -19,7 +19,7 @@ Hüseyin'in 23.11.2026 toplantısı (Ahmet'in aktarımı, `Follow/devir.md` böl
 Vision zincirine iki model algılayıcısı eklemek: varsayılan **OpenCV DNN + ONNX** ve isteğe bağlı **Ultralytics +
 `.pt`**. Çalışan zincirde modeli değiştirmek ("Model yükle": önce ayrı süreçte sınanır, geçerse kare sınırında takılır,
 geçmezse eski model sürer) ve güven eşiğini canlı değiştirmek. Arayüzün düğmesi m20'nin; bu spec zincirin sağladığı
-yüzü (`vision-ayar model <dosya>`, `vision-ayar guven <değer>`) kurar. Laptop yönteminin kararı gerekçesiyle belgelenir
+yüzü (`vision_ayar model <dosya>`, `vision_ayar guven <değer>`) kurar. Laptop yönteminin kararı gerekçesiyle belgelenir
 ve Yusuf Ortatepe'nin üç modeli ile COCO karşılaştırması simde, gölge kipinde, gerçek değerlere karşı ölçülür.
 
 ## Dayanaklar

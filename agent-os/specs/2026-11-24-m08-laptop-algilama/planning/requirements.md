@@ -53,7 +53,7 @@ NMS IoU 0,7 sabit, ayar değil. (Kaynak: tasarım 4.3.) Uyarı: v0.3'ün asıl k
 yolov8s (ONNX), tarif `coco_onnx`**: herkeste aynı kıyas modeli ve misyondaki "önce hazır model" sırası; simde %99 buluyor
 (v0.1 %98, v0.2 %61–69). Ortatepe'nin modelleri kendi tarifleriyle (`v01_onnx`, `v02_onnx`, `v03_onnx`, `v02_pt`) ya da
 "Model yükle" ile seçilir ve aynı ölçümle karşılaştırılır. "Asıl" modelin hangisi olduğu yine Ortatepe'nin cevabını
-bekliyor (tasarım 10.5). Uygulamada: tarif adı yine açıkça verilir (m12'nin `vision-zinciri <tarif>` kuralı değişmez); arayüz ve kılavuz `coco_onnx`'i ilk sırada, "önerilen" diye gösterir.
+bekliyor (tasarım 10.5). Uygulamada: tarif adı yine açıkça verilir (m12'nin `vision_zinciri <tarif>` kuralı değişmez); arayüz ve kılavuz `coco_onnx`'i ilk sırada, "önerilen" diye gösterir.
 
 **Q9:** Model dosyaları nerede?
 **Answer:** **Karar bekliyor (H9).** Kural 9 gereği repoda değil. Öneri: `~/auto-follow-modeller/` (önceki simin yeri,
@@ -73,6 +73,15 @@ yeri (m07 / m23) ve yöntemini yazar; fark ölçülemez, sınır olarak kaydedil
 - Feature: modeller - Path: Vision `origin/model-training:models/` (`person_detection_model_v0.1.pt`, `v0.2`, `v0.3(probably
   overfitted)`); kalıcı kopyalar `Follow/3_m06_Simulasyon/Deneme/modeller/{onnx,pt}/`
 - Components to potentially reuse: m12'nin algılayıcı alt süreci, blok sınayıcısı, ayar kanalı
+
+**Q11 (27.11, K11, Ahmet):** Birden çok kişi olacak mı, hedef nasıl seçilsin?
+**Answer:** Simde ve uçuşta tek insan olacak (Ahmet). Hedef seçme yalnız güven eşiği (arayüzün kaydırıcısıyla canlı) +
+en güvenli kutu (`en_guvenli`); m11'in ayrıntılı seçicisi (kilitlenme, çoklu kişi) yapılmaz. (Kaynak:
+`Bloklar_Arastirmasi/kararlar.md` K11.)
+
+**Q12 (27.11, s2'nin Ö5'i):** Arayüz, çok sınıflı bir modelde sınıfı nasıl seçtirir?
+**Answer:** `model` isteğinde isteğe bağlı `sinif`; sınıf belirsiz retinde cevaba `siniflar` (`.pt`: adlar; ONNX: sayı).
+(Kaynak: `Deneme/arayuz_spec/karar.md` Ö5; K11 "s2 önerileri".)
 
 ### Follow-up Questions
 
@@ -97,8 +106,8 @@ kayıtlı videonun her karesinde karşılaştırır (m12'nin `her_kare` seçene�
 
 ### Functional Requirements
 - `opencv_onnx` algılayıcısı (varsayılan), `ultralytics_pt` algılayıcısı (isteğe bağlı paketle).
-- "Model yükle": `vision-ayar model <dosya>` ve ayar kanalında `model` isteği; denetim sırası; takas; profil kuralları.
-- Canlı güven eşiği: `vision-ayar guven <değer>`.
+- "Model yükle": `vision_ayar model <dosya>` ve ayar kanalında `model` isteği; denetim sırası; takas; profil kuralları.
+- Canlı güven eşiği: `vision_ayar guven <değer>`.
 - Model tarifleri; ONNX'lerin resmî yolla yeniden üretilmesi.
 - Simde ölçüm ve laptop yönteminin kararının belgelenmesi.
 
@@ -110,7 +119,7 @@ kayıtlı videonun her karesinde karşılaştırır (m12'nin `her_kare` seçene�
 **In Scope:** iki algılayıcı, model takası, güven eşiği, tarifler, ölçüm, karar belgesi.
 
 **Out of Scope:** Hailo `.hef` bloğu ve Pi'de koşu (m07, m23); model eğitimi (Aşama 8); arayüzün dosya penceresi ve
-kaydırıcısı (m20); hedef seçimi (m11); `.pt` → `.onnx` çevirmenin zincire konması.
+kaydırıcısı (m20); ayrıntılı hedef seçimi (m11; K11: tek insan → yapılmaz); `.pt` → `.onnx` çevirmenin zincire konması.
 
 ### Technical Considerations
 - `opencv_onnx` yeni paket istemez (OpenCV 5.0.0.93 sabit). `ultralytics_pt` Ultralytics 8.4.174 + torch 2.14.1+cpu +

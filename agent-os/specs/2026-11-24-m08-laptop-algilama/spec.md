@@ -1,8 +1,8 @@
 # Specification: m08 — Simülasyonda Hailo olmadan algılama
 
 Yol haritası maddesi: **m08**. Dal `ozellik/m08-laptop-algilama`, PR `[M08] Laptop'ta Hailo'suz algılama`.
-Kaynaklar: `planning/requirements.md` (çelişirse o geçerlidir), `../karar.md`. **m12'ye bağlıdır**: sözleşmeler
-(`Kare`, `Kutu`), algılayıcı alt süreci, blok sınayıcısı, ayar kanalı ve `vision-ayar` m12'de kurulur. Adlar öneridir.
+Kaynaklar: `planning/requirements.md` (çelişirse o geçerlidir), `../2026-11-24-m12-vision_zinciri/planning/karar.md`. **m12'ye bağlıdır**: sözleşmeler
+(`Kare`, `Kutu`), algılayıcı alt süreci, blok sınayıcısı, ayar kanalı ve `vision_ayar` m12'de kurulur. Adlar öneridir.
 
 ## Goal
 
@@ -52,21 +52,27 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
   çökmez, eski model sürer.
 
 **4. "Model yükle" (zincirin sağladığı yüz; düğme m20'de)**
-- Ayar kanalında `model` isteği (`{"komut": "model", "yol": ...}`) ve terminalde `vision-ayar model <dosya>`; tarifteki
+- Ayar kanalında `model` isteği (`{"komut": "model", "yol": ..., "sinif": <isteğe bağlı tam sayı>}`; `sinif` s2'nin
+  Ö5'i, K11) ve terminalde `vision_ayar model <dosya>`; tarifteki
   `algilayici.model` de açılışta aynı denetimden geçer (geçmezse zincir Türkçe hata ve 2 ile çıkar).
 - Denetim sırası: (1) uzantı ve profil kuralı; (2) `.pt` ise zip imzası (`PK\x03\x04`); (3) yeni alt süreçte yükleme
   (güvenli yükleme); (4) görev algılama mı; (5) sınıf kuralı; (6) gri karede deneme çıkarımı, süre sınırlı (varsayılan
   20 s: torch'lu ilk yükleme ~2,5 s); (7) geçerse kare sınırında yeni sürece geçilir, eski süreç kapanır.
 - Geçmezse eski model ve süreci sürer; cevap "HATA: <neden>"; hiçbir zaman sessizce modelsiz kalınmaz.
+- **Ö5 (s2, K11):** sınıf belirsizse (ONNX'te 1 ya da 80 dışında nc; `.pt`'de "person" adı yok ve birden çok sınıf) ve
+  istekte `sinif` yoksa ret cevabına `siniflar` alanı eklenir (`.pt`: adlar listesi; ONNX: sınıf sayısı); arayüz
+  (m20) seçtirip isteği `sinif` ile yineler. `sinif` verilirse 0 ≤ sinif < nc olmalı.
 - Takasta işlenemeyen kare sayısı ve süre ölçülür, olay olarak (`olaylar.txt`) ve durumda görünür; model adı ve sha256
   durumda, `tarif.yaml` kopyasında (açılış modeli) ve olaylarda (sonradan takılan).
 - Takas kilidi m12'deki gibi: `pi` profilinde arm'lıyken ya da arm durumu bilinmezken ret.
 
 **5. Canlı güven eşiği**
-- `vision-ayar guven <değer>` ve ayar kanalında `ayar guven`; aralık 0,05–0,95; varsayılan 0,25; bir sonraki karede
+- `vision_ayar guven <değer>` ve ayar kanalında `ayar guven`; aralık 0,05–0,95; varsayılan 0,25; bir sonraki karede
   geçerli; alt süreç yeniden başlamaz (testte süreç kimliği aynı kalır).
 - Kaydırıcının adımı (0,05) arayüzün işidir (m20); zincir aralıktaki her değeri kabul eder ve olduğu gibi kaydeder.
 - Durumda `ayarlar.guven`; olaylarda eski → yeni değer.
+- **K11 (27.11):** tek insan olduğu için güven eşiği hedef seçmenin tek ayarıdır (eşiği geçen kutulardan en güvenlisi
+  seçilir); arayüzün kaydırıcısı bu değeri değiştirir.
 
 **6. Profil kuralları, tarifler, model dosyaları**
 - `sim`: `.onnx` → `opencv_onnx`, `.pt` → `ultralytics_pt`, `.hef` → ret ("Hailo modeli yalnız Pi'de çalışır; aynı
@@ -74,7 +80,9 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
 - `pi`: `.onnx` → `opencv_onnx` (işlemci yedeği), `.pt` → ret ("önce .hef'e çevrilmeli"), `.hef` → ret ("Hailo bloğu
   henüz yok: m07 / m23"), başka → ret.
 - Tarifler (hepsi `kip: golge`): `v01_onnx`, `v02_onnx`, `v03_onnx`, `coco_onnx`, `v02_pt` (sim) ve `pi_v02_onnx` (pi);
-  seçici m12'nin `en_guvenli`'si (m11 kendi seçicisine çevirir).
+  seçici m12'nin `en_guvenli`'si. **K11 (27.11, Ahmet): simde ve uçuşta tek insan olacak** → hedef seçme yalnız
+  güven eşiği + en güvenli kutu; m11'in ayrıntılı seçicisi (kilitlenme, çoklu kişi) yapılmaz, tarifler `en_guvenli`'de
+  kalır.
 - Model dosyaları depo dışında (kural 9); tarifler `~/auto-follow-modeller/<ad>` yolunu gösterir (H9 önerisi; klasör
   Ahmet'te var). Dosyaları oraya Claude koyar (kalıcı kopyalar `Follow/3_m06_Simulasyon/Deneme/modeller/`).
 
@@ -107,7 +115,7 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
   ayrılır.
 
 **m12 (bu spec'in önkoşulu)**
-- Algılayıcı alt süreci, blok sınayıcısı (ayrı süreç + süre sınırı), ayar kanalı ve `vision-ayar`, durum ve kayıt
+- Algılayıcı alt süreci, blok sınayıcısı (ayrı süreç + süre sınırı), ayar kanalı ve `vision_ayar`, durum ve kayıt
   alanları; m08 yalnız iki tür, `model` ve `guven` isteklerini ekler.
 
 **a2 betikleri (`Bloklar_Arastirmasi/a2_algilama/betikler/`)**
@@ -124,7 +132,8 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
 - `.pt` → `.onnx` çevirmenin zincire ya da arayüze konması.
 - Model eğitimi, veri seti, etiketleme (Aşama 8).
 - Arayüzün dosya penceresi, sürükle-bırak, kaydırıcı ve sınıf listesinden seçtirme penceresi (m20).
-- Hedef seçimi ve hedef kaybı (m11).
+- Ayrıntılı hedef seçici (kilitlenme, çoklu kişi) ve hedef kaybı toleransı (m11; K11: tek insan olduğu için
+  ayrıntılı seçici yapılmaz).
 - Modellerin "asıl" olanını seçmek (Ortatepe'nin kararı) ve v0.3'teki veri sızıntısı şüphesinin incelenmesi.
 - İş parçacığı ve giriş boyu dışında hız iyileştirmeleri (ör. GPU, OpenVINO): yeni paket ister, ayrı karar.
 - Model dosyalarının ortak saklama yerinin kurulması (H9).
@@ -169,7 +178,7 @@ giriş boyunun etkisini yazar, tutmazsa sınır olarak kaydeder.
 ## Açık kararlar
 
 H8 (torch / Ultralytics nerede sabitlenir), H9 (model dosyalarının yeri), H10 (AGPL), Ortatepe'ye: hangi model asıl,
-v0.3'te veri sızıntısı (tasarım 10.5). Ayrıntı `../karar.md` §6.
+v0.3'te veri sızıntısı (tasarım 10.5). Ayrıntı `../2026-11-24-m12-vision_zinciri/planning/karar.md` §6.
 
 ## Kendin dene kuralları
 
