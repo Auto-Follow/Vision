@@ -24,7 +24,8 @@ int delayCount = 0;
 
 CameraSource::CameraSource(const QString &topic, const QString &clockTopic, const QString &fallbackImage, bool listen,
 			     int h264Port, QObject *parent)
-	: QObject(parent), _topic(h264Port > 0 ? QStringLiteral("udp://127.0.0.1:%1 (H.264/RTP)").arg(h264Port) : topic)
+	: QObject(parent), _topic(h264Port > 0 ? QStringLiteral("udp://127.0.0.1:%1 (H.264/RTP)").arg(h264Port) : topic),
+	  _clockTopic(clockTopic)
 {
 	_fallback = fallbackImage.isEmpty() ? QImage() : QImage(fallbackImage).convertToFormat(QImage::Format_RGBX8888);
 	{
@@ -40,8 +41,7 @@ CameraSource::CameraSource(const QString &topic, const QString &clockTopic, cons
 	} else if (listen) {
 		_node = std::make_unique<gz::transport::Node>();
 		_node->Subscribe(topic.toStdString(), &CameraSource::imageArrived, this);
-
-		if (!clockTopic.isEmpty()) { _node->Subscribe(clockTopic.toStdString(), &CameraSource::clockArrived, this); }
+		// the clock only once the world publishes (setClockListening): see the header
 	}
 
 	_prevTime = nowMs();
@@ -63,6 +63,19 @@ CameraSource::~CameraSource()
 	}
 	_pendingCv.notify_all();
 	_worker.join();
+}
+
+void CameraSource::setClockListening(bool on)
+{
+	if (!_node || _clockTopic.isEmpty() || on == _clockListening) { return; }
+
+	if (on) {
+		_clockListening = _node->Subscribe(_clockTopic.toStdString(), &CameraSource::clockArrived, this);
+	} else {
+		_node->Unsubscribe(_clockTopic.toStdString());
+		_clockListening = false;
+		_lastSimClock.store(-1); // the next sim starts its clock again
+	}
 }
 
 void CameraSource::clockArrived(const gz::msgs::Clock &msg)

@@ -113,8 +113,8 @@ Görürsün: `100% tests passed`.
 #### Görev Grubu 2: Veri kaynakları, süreç bulucu, Durum lamba grubu, Olaylar
 **Bağımlılıklar:** Görev Grubu 1
 
-- [ ] 2.0 Arayüzün okuduğu her şeyi bağla ve Durum'da topla
-  - [ ] 2.1 2–8 odaklı test yaz
+- [x] 2.0 Arayüzün okuduğu her şeyi bağla ve Durum'da topla
+  - [x] 2.1 2–8 odaklı test yaz
     - MAVLink çözücü: pymavlink'le bir kez üretilip repoya konan küçük bayt dosyaları (v1, v2, imzalı, bozuk CRC) →
       `HEARTBEAT`, `AVAILABLE_MODES`, `SYS_STATUS`, `RADIO_STATUS`, `STATUSTEXT` alanları (reuse: u1 `MavlinkKaynagi`)
     - Kalp atışı 3 sn gelmezse PX4 "yok"; mod adı `AVAILABLE_MODES`'tan, numara koda gömülü değil
@@ -122,17 +122,17 @@ Görürsün: `100% tests passed`.
     - Durum toplayıcı: hepsi iyi → tek yeşil; biri kötü → onun adı + "+n"; sim hızı son 10 sn ortalaması < 0,95 sarı
     - Süreç bulucu (sahte `/proc` ağacıyla): PX4'ün örnek numarası ve klasörü, `GZ_PARTITION` süzgeci, `sim_*`,
       `vision_zinciri` (+ tarif), Kurt'un göndericisi, QGC
-  - [ ] 2.2 MAVLink kaynağı: QGC yönlendirmesini (`localhost:14445`) kendi iş parçacığında dinler; pencereye 5/sn özet;
+  - [x] 2.2 MAVLink kaynağı: QGC yönlendirmesini (`localhost:14445`) kendi iş parçacığında dinler; pencereye 5/sn özet;
     `STATUSTEXT` Olaylar'a
-  - [ ] 2.3 gz kaynakları (reuse: u1 `SimDurumu`, `SahneKaynagi`): stats, clock, pose/info, `/model/insan/bolum`,
+  - [x] 2.3 (`boy` ve `kutu` onları kullanan GG3/GG4'te) gz kaynakları (reuse: u1 `SimDurumu`, `SahneKaynagi`): stats, clock, pose/info, `/model/insan/bolum`,
     `boy`, `kutu`; dünya adı ayardan; saate yalnız dünya yayınlarken abone olunur (m06 Adım 33 kuralı)
-  - [ ] 2.4 Vision durum kaynağı (reuse: u1 `DurumKaynagi`) m12 G8 alanlarına göre; `golge_fark_deg` varsa okunur
-  - [ ] 2.5 Süreç bulucu: `/proc`'u saniyede bir ayrı iş parçacığında tarar; değişimler (başladı / durdu / düştü)
+  - [x] 2.4 Vision durum kaynağı (reuse: u1 `DurumKaynagi`) m12 G8 alanlarına göre; `golge_fark_deg` varsa okunur
+  - [x] 2.5 Süreç bulucu: `/proc`'u saniyede bir ayrı iş parçacığında tarar; değişimler (başladı / durdu / düştü)
     Olaylar'a
-  - [ ] 2.6 Durum lamba grubu (reuse: u1 `DurumLambasi`): spec gereksinim 2'nin kalemleri; ayrıntıda satır düğmeleri
+  - [x] 2.6 Durum lamba grubu (reuse: u1 `DurumLambasi`): spec gereksinim 2'nin kalemleri; ayrıntıda satır düğmeleri
     (QGC'yi aç: ayarlardaki dosyayı `setsid` ile; öbürleri GG4'te bağlanır)
-  - [ ] 2.7 Olaylar paneli: son 500 olay, simde sim saatiyle, gerçekte duvar saatiyle
-  - [ ] 2.8 Yalnız 2.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
+  - [x] 2.7 Olaylar paneli: son 500 olay, simde sim saatiyle, gerçekte duvar saatiyle
+  - [x] 2.8 Yalnız 2.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 2 — data sources, process finder, status lamp`
 
 **Kabul Kriterleri:**
@@ -445,4 +445,27 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
   sinyal, Ayarlar'da binding loop; QML uyarıları (binding loop, TypeError, ReferenceError) artık senaryoyu düşürür.
 - Kasmama (ekran dışı, sahte kamera 30 kare/sn, u1 yöntemi): en kötü pencere gecikmesi 7,9 ms (kenar sürüklerken),
   ölçüt < 20 ms; sayılar Follow `Deneme/arayuz_kod/olcum/`.
+
+### Görev Grubu 2
+- Testler: `test_mavlink` (pymavlink'in yazdığı baytlar `tests/samples/mavlink/`, üreticisi
+  `tests/samples/make_mavlink_samples.py`), `test_status` (durum JSON'u, Durum başlığı, 10 sn hız ortalaması),
+  `test_processes` (sahte `/proc` ağacı, `setsid` başlatıcı), `test_gz_clock`; senaryolar `status_connected`,
+  `status_no_qgc` (yeni senaryo adımı `send_udp`: bir dosyanın baytlarını sınama portuna yollar). Sınama verisinin klasörü
+  `tests/samples/` (Vision'ın `.gitignore`'u `data/`'yı dışarıda tutuyor, kural 9).
+- **Saat kuralı (2.3) bir hatayı düzeltti:** u1'den gelen kamera kaynağı `/world/<dünya>/clock`'a açılışta abone oluyordu.
+  PX4 Gazebo'yu yalnız `gz topic -l`'de hiç `/world/*/clock` yokken açar ve abone tek başına konuyu listeye koyar
+  (`test_gz_clock` bunu ayrı bir `GZ_PARTITION`'da gösterdi). Yani arayüz simden önce açıksa `make px4_sitl` Gazebo'yu
+  açmazdı. Artık saate yalnız dünyanın istatistiği gelirken abone olunur, gelmeyince bırakılır.
+- Mod adları: numara koda gömülü değil; dış modun adı `AVAILABLE_MODES`'tan, yoksa "Dış mod <n>". **Sınır:** PX4 v1.17
+  `AVAILABLE_MODES`'u yalnız istenince gönderir (sürekli akan `AVAILABLE_MODES_MONITOR`); istek QGC'den gider ve
+  yönlendirme cevabı arayüze de getirir. Arayüz QGC'den sonra açılırsa ad, QGC listeyi yeniden isteyene (yeniden bağlanma,
+  mod kaydı) kadar "Dış mod 1" görünür. Simde GG4'ün sim bağlantısından (A4) istenebilir; açık soru.
+- Süreç bulucu "düştü"yü "durdu"dan ayıramaz (başkasının başlattığı sürecin çıkış kodu görünmez); ikisi de "durdu".
+  Arayüzün kendi başlattıklarında (GG4) günlükten ayrılabilir.
+- "Hedef bilgisi" kalemi bloktan bağımsız: hangi gönderici çalışıyor (süreç bulucu), Vision durumu geliyor mu, paket/sn,
+  yaş. PX4'e (14540) iki gönderici aynı anda çalışırsa kırmızı (zincir yalnız durumunda `kip: etkin` diyorsa sayılır).
+- Durum satır düğmeleri: şimdilik "QGC'yi aç" (ayardaki dosya, `setsid`, günlük `~/auto_follow_kayitlar/arayuz/gunluk/`);
+  ekran dışı çalıştırmada hiçbir program açılmaz. "Simi aç/kapat", "Gazebo'yu kapat" GG4'te; Disk kalemi GG6'da.
+- Yalıtılmış simle kabul denemesi (Sim, PX4, Uçuş modu, Motorlar, Kamera gerçek değerler) GG3/GG4 ile birlikte tek sim
+  oturumunda yapılır (rapor.md).
 

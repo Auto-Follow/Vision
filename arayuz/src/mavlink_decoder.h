@@ -1,0 +1,66 @@
+// Reads MAVLink frames (v1, v2, signed v2), checks their checksum and keeps what the interface shows about PX4:
+// heartbeat (armed, custom_mode), the names of the flight modes (AVAILABLE_MODES), battery (SYS_STATUS), height
+// (GLOBAL_POSITION_INT), attitude (ATTITUDE), the telemetry radio (RADIO_STATUS) and PX4's text messages (STATUSTEXT).
+// No socket, no thread and no clock of its own: the caller gives the time, so the tests run it on recorded bytes.
+// Assumption (update when m05/m24 is written): PX4 is system <any>, component 1, autopilot MAV_AUTOPILOT_PX4.
+#pragma once
+
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QString>
+
+class MavlinkDecoder
+{
+public:
+	struct Text {
+		int severity{6};   // MAV_SEVERITY: 0 emergency ... 3 error, 4 warning, 6 info, 7 debug
+		QString text;
+	};
+	struct Mode {
+		quint32 customMode{0};
+		QString name;          // from AVAILABLE_MODES, else PX4's fixed name of the mode
+		bool selectable{true}; // PX4 says "not user selectable" for an external mode that did not register
+	};
+
+	static constexpr double HEARTBEAT_TIMEOUT_MS = 3000; // spec 2: no heartbeat for 3 s = PX4 not there
+
+	void feed(const QByteArray &datagram, double nowMs);
+
+	bool connected(double nowMs) const { return _lastHeartbeatMs > 0 && nowMs - _lastHeartbeatMs < HEARTBEAT_TIMEOUT_MS; }
+	bool heartbeatSeen() const { return _lastHeartbeatMs > 0; }
+	QString flightMode() const { return heartbeatSeen() ? modeName(_customMode) : QString(); }
+	QString modeName(quint32 customMode) const;
+	quint32 customMode() const { return _customMode; }
+	bool armed() const { return _armed; }
+	int sysId() const { return _sysId; }
+	double altitude() const { return _altitude; }     // [m] above home (relative_alt)
+	double roll() const { return _roll; }             // [rad] FRD body vs. NED
+	double pitch() const { return _pitch; }           // [rad]
+	double yaw() const { return _yaw; }               // [rad]
+	bool attitudeSeen() const { return _attitudeSeen; }
+	int battery() const { return _battery; }          // [%], -1 = not known
+	int radio() const { return _radio; }              // [%] RSSI of the telemetry radio, -1 = none
+	int radioErrors() const { return _radioErrors; }  // received packets with errors (RADIO_STATUS rxerrors)
+	quint64 frames() const { return _frames; }        // good frames of the messages decoded here
+	quint64 badChecksums() const { return _badCrc; }
+	QList<Mode> modes() const;                        // in PX4's order (mode_index)
+	QList<Text> takeTexts();                          // STATUSTEXTs since the last call
+
+	// PX4's fixed name of a mode (px4_custom_mode.h, as QGC shows it); an external mode without a name: "Dış mod <n>"
+	static QString builtinModeName(quint32 customMode);
+
+private:
+	void message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs);
+
+	double _lastHeartbeatMs{0};
+	quint32 _customMode{0};
+	bool _armed{false}, _attitudeSeen{false};
+	int _sysId{0}, _battery{-1}, _radio{-1}, _radioErrors{0};
+	double _altitude{0}, _roll{0}, _pitch{0}, _yaw{0};
+	quint64 _frames{0}, _badCrc{0};
+	QHash<quint32, Mode> _modes;       // by custom_mode
+	QHash<quint32, int> _modeIndex;    // custom_mode -> mode_index
+	QList<Text> _texts;
+	QHash<int, QString> _chunks;       // STATUSTEXT id -> text so far (long texts come in chunks)
+};

@@ -163,8 +163,17 @@ ApplicationWindow {
     property bool watchArmed: mavlink.armed
     onWatchArmedChanged: if (mavlink.connected) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
     property bool watchVision: vision.live
-    onWatchVisionChanged: logEvent(watchVision ? "Vision zinciri durum gönderiyor (" + (vision.mode === "golge" ? "gölge modu" : "etkin") + ")"
+    onWatchVisionChanged: logEvent(watchVision ? "Vision zincirinden durum geliyor (port " + vision.port + ")"
                                      : "Vision zincirinden durum gelmiyor", watchVision ? 0 : 1)
+    // PX4's own messages (STATUSTEXT) and what the process finder sees start and stop
+    Connections {
+        target: mavlink
+        function onTextArrived(severity, text) { root.logEvent("PX4: " + text, severity <= 3 ? 3 : severity === 4 ? 2 : 1) }
+    }
+    Connections {
+        target: processes
+        function onEvent(text, kind) { root.logEvent(text, kind) }
+    }
     property bool watchSim: simStatus.running
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
 
@@ -189,35 +198,84 @@ ApplicationWindow {
     readonly property bool targetVisible: sim ? inFrameSim : vision.targetSeen
     onTargetVisibleChanged: if (!targetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
 
+    // spec 2: one item per thing that can go wrong; level 0 good, 1 no information, 2 warning, 3 fault. An item may
+    // carry one action button for its row in the details (action: {id, text}).
+    readonly property bool following: mavlink.connected && (mavlink.flightMode === "AUTO FOLLOW" || mavlink.flightMode === "Follow Target")
+    readonly property bool chainSends: processes.isRunning("vision_zinciri") && vision.live && vision.fieldText("kip") === "etkin"
+    readonly property int senderCount: processes.directionSenders + (chainSends ? 1 : 0)
     readonly property var statusItems: {
         var k = []
+        var qgcAction = processes.qgcRunning ? undefined : { id: "qgc", text: "QGC'yi aç" }
         if (sim) {
-            k.push(!simStatus.running ? { name: "Sim", shortName: "Sim görünmüyor", message: "görünmüyor (Gazebo kapalı ya da başka bölümde)", level: 2 }
-                  : simStatus.paused ? { name: "Sim", shortName: "Sim duraklatıldı", message: "duraklatıldı", level: 2 }
-                  : { name: "Sim", shortName: "Sim yavaş", message: "çalışıyor · hız " + Theme.num(simStatus.speed, 2) + " (gerçek zamana oranı)",
-                      level: simStatus.speed < 0.95 ? 2 : 0 })
+            var avg = simStatus.speedAverage
+            k.push(!simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
+                                          message: processes.gzServer ? "Gazebo çalışıyor ama dünya yayın yapmıyor (açılıyor olabilir)"
+                                                                      : "kapalı (bu bölümde Gazebo yok" + (processes.partition !== "" ? ": " + processes.partition : "") + ")" }
+                  : simStatus.paused ? { name: "Sim", shortName: "Sim duraklatıldı", message: "duraklatıldı (▶ ya da P ile sürer)", level: 2 }
+                  : { name: "Sim", shortName: "Sim yavaş", level: avg >= 0 && avg < 0.95 ? 2 : 0,
+                      message: "çalışıyor · hız " + Theme.num(simStatus.speed, 2)
+                               + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
         }
-        k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", message: "port " + mavlink.port + " açılamadı (başka program kullanıyor)", level: 3 }
-              : mavlink.connected ? { name: "PX4", message: "bağlı (MAVLink, sistem " + mavlink.sysId + ")", level: 0 }
-              : { name: "PX4", shortName: "PX4 bağlı değil", message: "bağlı değil: QGC kapalı ya da MAVLink yönlendirmesi açık değil (localhost:" + mavlink.port + ")", level: 2 })
+        var px4Where = processes.px4Running ? "örnek " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
+        k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
+                                     message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
+              : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
+              : !processes.qgcRunning ? { name: "PX4", shortName: "QGC kapalı", level: 2, action: qgcAction,
+                                         message: (processes.px4Running ? "PX4 çalışıyor (" + px4Where + ") ama " : "")
+                                                  + "QGC kapalı: PX4 bilgisi QGC'nin MAVLink yönlendirmesinden gelir" }
+              : { name: "PX4", shortName: "PX4 bilgisi yok", level: 2,
+                  message: (processes.px4Running ? "PX4 çalışıyor, QGC açık ama" : "QGC açık ama")
+                           + " bilgi gelmiyor: QGC'de MAVLink yönlendirmesi kapalı ya da PX4 bağlı değil (localhost:" + mavlink.port + ")" })
         k.push({ name: "Uçuş modu", message: mavlink.connected ? mavlink.flightMode : "—", level: mavlink.connected ? 0 : 1 })
-        var following = mavlink.connected && (mavlink.flightMode === "AUTO FOLLOW" || mavlink.flightMode === "Follow Target")
-        k.push(vision.live ? { name: "Hedef bilgisi", message: "Vision zinciri " + Theme.num(vision.frameRate, 0) + " kare/sn · "
-                                 + (vision.targetSeen ? "hedef var" : "hedef yok") + (vision.mode === "golge" ? " · gölge modu" : ""),
-                                 shortName: "Vision hatası", level: vision.error !== "" ? 3 : 0 }
-              : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", message: "Vision zincirinden durum gelmiyor (port " + vision.port + ")", level: following ? 2 : 1 })
+        var sender = processes.directionSender
+        var visionText = vision.live ? "Vision durumu " + Theme.num(vision.frameRate, 0) + " paket/sn"
+                                       + (vision.ageMs >= 0 ? " · yaş " + Math.round(vision.ageMs) + " ms" : "") : ""
+        k.push(root.senderCount > 1 ? { name: "Hedef bilgisi", shortName: "İki yön gönderici", level: 3,
+                                         message: "PX4'e (14540) birden çok gönderici: " + sender }
+              : vision.live && vision.error !== "" ? { name: "Hedef bilgisi", shortName: "Vision hatası", level: 3,
+                                                       message: "Vision zinciri hata bildiriyor: " + vision.error }
+              : sender !== "" || vision.live ? { name: "Hedef bilgisi", level: 0,
+                                                 message: (sender !== "" ? sender + " çalışıyor" : "yön gönderen yok")
+                                                          + (visionText !== "" ? " · " + visionText : "") }
+              : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", level: root.following ? 2 : 1,
+                  message: "yön gönderen yok (sim_yon_paylas, vision_zinciri ya da Kurt'un göndericisi çalışmıyor)" })
         k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor · " : "durgun · ")
                  + Theme.num(mavlink.altitude, 1) + " m", level: mavlink.connected ? 0 : 1 })
         k.push(camera.live ? { name: "Kamera", message: "canlı · " + Theme.num(camera.frameRate, 0) + " kare/sn", level: 0 }
               : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (aktarım m24'te)",
                   level: sim && simStatus.running ? 2 : 1 })
+        if (sim) {
+            var recording = processes.isRunning("sim_kayit")
+            k.push({ name: "Kayıt", level: recording ? 0 : 1,
+                     message: recording ? "sim_kayit sürüyor" + (processes.detailOf("sim_kayit") !== "" ? ": " + processes.detailOf("sim_kayit") : "") : "kayıt yok" })
+        }
         if (!sim) {
             k.push({ name: "Batarya", shortName: "Batarya %" + mavlink.battery, message: mavlink.battery >= 0 ? "%" + mavlink.battery : "—",
                      level: mavlink.battery < 0 ? 1 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0 })
-            k.push({ name: "Telsiz", shortName: "Telsiz zayıf", message: mavlink.radio >= 0 ? "%" + mavlink.radio : "—",
+            k.push({ name: "Telsiz", shortName: "Telsiz zayıf", message: mavlink.radio >= 0 ? "%" + mavlink.radio + " · hatalı paket " + mavlink.radioErrors : "—",
                      level: mavlink.radio < 0 ? 1 : mavlink.radio < 30 ? 2 : 0 })
         }
         return k
+    }
+    readonly property var statusHeadline: statusSummary.headline(statusItems)
+    function statusItem(name) {
+        for (var i = 0; i < statusItems.length; i++) { if (statusItems[i].name === name) return statusItems[i] }
+        return null
+    }
+    function findEvent(text) {
+        for (var i = 0; i < eventList.count; i++) { if (eventList.get(i).message.indexOf(text) >= 0) return true }
+        return false
+    }
+    function shortPath(path) { return path.indexOf(appInfo.home) === 0 ? "~" + path.substring(appInfo.home.length) : path }
+    function statusAction(id) {
+        if (id === "qgc") openQgc()
+    }
+    // QGroundControl, the file in the settings, in a session of its own (it stays when the interface closes)
+    function openQgc() {
+        if (!appInfo.windowed) { logEvent("QGC açılmadı: ekran dışı çalıştırma", 1); return }
+        if (settings.qgcPath === "") { logEvent("QGC'nin dosyası ayarlarda yok (☰ Paneller → Ayarlar…)", 2); return }
+        var pid = launcher.start("qgc", settings.qgcPath, [])
+        logEvent(pid > 0 ? "QGC açılıyor (günlük " + shortPath(launcher.lastLog) + ")" : "QGC açılamadı: " + settings.qgcPath, pid > 0 ? 1 : 3)
     }
 
     // --- shortcuts ----------------------------------------------------------------------------------------------------

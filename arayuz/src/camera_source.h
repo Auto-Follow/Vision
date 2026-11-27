@@ -4,6 +4,9 @@
 //  - H.264 (h264Kapi > 0): the RTP/H.264 stream the sim already sends for QGroundControl (GstCameraSystem, UDP 5600),
 //    or in real flight the Pi's stream (m24). GStreamer's own threads receive, decode (VA-API hardware decoder when
 //    there is one) and shrink; the appsink callback only copies the small frame.
+// The sim clock (for the delay) is listened to only while the world publishes its statistics (setClockListening, from
+// SimStatus): PX4 starts Gazebo only when no /world/*/clock is in "gz topic -l", and a subscriber alone puts it there
+// (m06 Adım 33). Subscribing before the world is up would stop "make px4_sitl" from opening Gazebo.
 // When no frame arrives the item stays dark and the panel says "Görüntü gelmiyor"; only an off-screen test may give a
 // sample picture, which the panel labels "ÖRNEK KARE · canlı değil".
 #pragma once
@@ -63,6 +66,8 @@ public:
 	bool hasSample() const { return !_fallback.isNull(); }
 
 	Frame newest();                       // thread safe, called from the render thread
+	void setClockListening(bool on);      // window thread: on while the world publishes, off when it stops
+	bool clockListening() const { return _clockListening; }
 	void addItem(QQuickItem *item);       // items that are asked to redraw when a new frame is ready
 
 signals:
@@ -80,7 +85,8 @@ private:
 	GstElement *_pipeline{nullptr};
 	bool _decoderFound{false};
 	QString _path{"gz"};
-	QString _topic;
+	QString _topic, _clockTopic;
+	bool _clockListening{false};
 	std::unique_ptr<gz::transport::Node> _node;
 
 	// newest raw frame waiting for the worker (only one: an older one is overwritten)

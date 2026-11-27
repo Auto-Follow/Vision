@@ -23,6 +23,10 @@ void SimStatus::statsArrived(const gz::msgs::WorldStatistics &msg)
 	_lastSim = msg.sim_time().sec() + msg.sim_time().nsec() * 1e-9;
 	_lastReal = msg.real_time().sec() + msg.real_time().nsec() * 1e-9;
 	_lastPaused = msg.paused();
+
+	// a pause is not slowness: the window starts again after it
+	if (_lastPaused) { _window.clear(); }
+	else { _window.add(_lastReal, _lastSim); }
 }
 
 void SimStatus::refresh()
@@ -41,7 +45,12 @@ void SimStatus::refresh()
 		_prevReal = _lastReal;
 	}
 
-	if (!_running) { _speed = 0; }
+	if (!_running) {
+		_speed = 0;
+		_window.clear();
+	}
+
+	_speedAverage = _window.average();
 
 	emit changed();
 }

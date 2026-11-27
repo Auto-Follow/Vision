@@ -1,74 +1,81 @@
 // PX4's state from MAVLink, read only. The interface listens on a UDP port where QGroundControl forwards every MAVLink
-// message ("MAVLink forwarding", default localhost:14445); it never sends anything back, so it cannot command the
-// drone through this path. The few messages needed are decoded by hand (HEARTBEAT, SYS_STATUS, GLOBAL_POSITION_INT,
-// RADIO_STATUS), with their checksum checked, on a thread of their own: PX4 sends hundreds of messages a second and
-// none of them may cost the window thread anything. The window thread copies a summary five times a second.
+// message ("MAVLink forwarding", default localhost:14445; assumption H17, update when m05/m24 is written); it never
+// sends anything back, so it cannot command the drone through this path. The frames are decoded (MavlinkDecoder) on a
+// thread of their own: PX4 sends hundreds of messages a second and none of them may cost the window thread anything.
+// The window thread copies a summary five times a second; PX4's text messages (STATUSTEXT) come out as a signal.
 #pragma once
+
+#include "mavlink_decoder.h"
 
 #include <QMutex>
 #include <QObject>
 #include <QThread>
 #include <QTimer>
+#include <QVariantList>
 
 class QUdpSocket;
 
 class MavlinkSource : public QObject
 {
 	Q_OBJECT
-	Q_PROPERTY(bool connected READ connected NOTIFY changed)             // a HEARTBEAT of the autopilot in the last 3 s
-	Q_PROPERTY(bool portOpen READ portOpen NOTIFY changed)       // the UDP port could be bound
+	Q_PROPERTY(bool connected READ connected NOTIFY changed)       // a HEARTBEAT of the autopilot in the last 3 s
+	Q_PROPERTY(bool everConnected READ everConnected NOTIFY changed) // a heartbeat was seen since the window opened
+	Q_PROPERTY(bool portOpen READ portOpen NOTIFY changed)         // the UDP port could be bound
 	Q_PROPERTY(int port READ port CONSTANT)
-	Q_PROPERTY(QString flightMode READ flightMode NOTIFY changed)              // PX4's flight mode, as QGC names it
-	Q_PROPERTY(bool armed READ armed NOTIFY changed)       // armed
-	Q_PROPERTY(double altitude READ altitude NOTIFY changed)   // [m] above home (relative_alt)
-	Q_PROPERTY(int battery READ battery NOTIFY changed)          // [%], -1 = not known
-	Q_PROPERTY(int radio READ radio NOTIFY changed)            // [%] RSSI of the telemetry radio, -1 = none
-	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)   // [messages/s] decoded
-	Q_PROPERTY(int sysId READ sysId NOTIFY changed)            // system id of the autopilot
+	Q_PROPERTY(QString flightMode READ flightMode NOTIFY changed)  // PX4's flight mode, as QGC names it
+	Q_PROPERTY(bool armed READ armed NOTIFY changed)
+	Q_PROPERTY(double altitude READ altitude NOTIFY changed)       // [m] above home (relative_alt)
+	Q_PROPERTY(double roll READ roll NOTIFY changed)               // [rad]
+	Q_PROPERTY(double pitch READ pitch NOTIFY changed)             // [rad]
+	Q_PROPERTY(bool attitudeSeen READ attitudeSeen NOTIFY changed)
+	Q_PROPERTY(int battery READ battery NOTIFY changed)            // [%], -1 = not known
+	Q_PROPERTY(int radio READ radio NOTIFY changed)                // [%] RSSI of the telemetry radio, -1 = none
+	Q_PROPERTY(int radioErrors READ radioErrors NOTIFY changed)    // packets received with errors
+	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
+	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the autopilot
+	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
 
 public:
 	explicit MavlinkSource(int port, QObject *parent = nullptr);
 	~MavlinkSource() override;
 
-	bool connected() const { return _g.connected; }
-	bool portOpen() const { return _g.portOpen; }
+	bool connected() const { return _connected; }
+	bool everConnected() const { return _summary.heartbeatSeen(); }
+	bool portOpen() const { return _portOpen; }
 	int port() const { return _port; }
-	QString flightMode() const { return _g.flightMode; }
-	bool armed() const { return _g.armed; }
-	double altitude() const { return _g.altitude; }
-	int battery() const { return _g.battery; }
-	int radio() const { return _g.radio; }
-	double msgRate() const { return _g.msgRate; }
-	int sysId() const { return _g.sysId; }
+	QString flightMode() const { return _summary.flightMode(); }
+	bool armed() const { return _summary.armed(); }
+	double altitude() const { return _summary.altitude(); }
+	double roll() const { return _summary.roll(); }
+	double pitch() const { return _summary.pitch(); }
+	bool attitudeSeen() const { return _summary.attitudeSeen(); }
+	int battery() const { return _summary.battery(); }
+	int radio() const { return _summary.radio(); }
+	int radioErrors() const { return _summary.radioErrors(); }
+	double msgRate() const { return _msgRate; }
+	int sysId() const { return _summary.sysId(); }
+	QVariantList modes() const;
 
-	static QString px4ModeName(quint32 customMode); // PX4 custom_mode -> name
+	Q_INVOKABLE bool hasMode(const QString &name) const; // PX4's mode list has it and it can be selected
 
 signals:
 	void changed();
+	void textArrived(int severity, const QString &text); // PX4's STATUSTEXT, on the window thread
 
 private:
-	struct State {
-		bool connected{false}, portOpen{false}, armed{false};
-		QString flightMode;
-		double altitude{0}, msgRate{0};
-		int battery{-1}, radio{-1}, sysId{0};
-		double lastHeartbeatMs{0};
-		quint64 msgCount{0};
-	};
-
-	void startReading();   // reader thread
-	void read();          // reader thread
-	void parse(const QByteArray &buf); // reader thread
-	void msg(quint32 msgId, int sysId, int compId, const uchar *payload, int len); // reader thread
-	void refresh();     // window thread
+	void startReading();                // reader thread
+	void read();                        // reader thread
+	void refresh();                     // window thread
 
 	int _port;
 	QThread _reader;
-	QUdpSocket *_socket{nullptr}; // lives in _reader
+	QUdpSocket *_socket{nullptr};       // lives in _reader
 	QMutex _lock;
-	State _o;  // written by the reader thread
-	State _g;  // copy for the window thread
+	MavlinkDecoder _decoder;            // written by the reader thread, under _lock
+	bool _readerPortOpen{false};        // under _lock
+	MavlinkDecoder _summary;            // copy for the window thread
+	bool _portOpen{false}, _connected{false};
 	QTimer _timer;
-	quint64 _prevCount{0};
-	double _prevMs{0};
+	quint64 _prevFrames{0};
+	double _prevMs{0}, _msgRate{0};
 };

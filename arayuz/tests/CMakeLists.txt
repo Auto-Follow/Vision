@@ -7,13 +7,21 @@ function(af_unit_test name)
 	add_executable(${name} ${name}.cpp)
 	target_link_libraries(${name} PRIVATE af_core Qt5::Test)
 	target_compile_options(${name} PRIVATE ${AF_WARNINGS})
+	target_compile_definitions(${name} PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
 	add_test(NAME ${name} COMMAND ${name})
 	set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
 endfunction()
 
 af_unit_test(test_layout)
+# task group 2: data sources, process finder, status
+af_unit_test(test_mavlink)
+af_unit_test(test_status)
+af_unit_test(test_processes)
+af_unit_test(test_gz_clock)
 
-# One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to.
+# One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
+# GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
+# started programs in the work folder.
 # af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
 set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
@@ -22,8 +30,9 @@ function(af_scenario name file ini offset)
 	add_test(NAME ${name}
 		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
-			${ARGN})
-	set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1"
+			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty ${ARGN})
+	set_tests_properties(${name} PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
 endfunction()
 
@@ -56,3 +65,14 @@ set_tests_properties(scenario_small_screen PROPERTIES FIXTURES_REQUIRED clean_sm
 af_clean(clean_help help_settings.ini)
 af_scenario(scenario_help_settings help_settings.json help_settings.ini 6 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_help_settings PROPERTIES FIXTURES_REQUIRED clean_help)
+
+# task group 2: the Durum lamp group with made-up MAVLink (pymavlink bytes), Vision status and a fake /proc
+af_clean(clean_status_connected status_connected.ini)
+af_scenario(scenario_status_connected status_connected.json status_connected.ini 7 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+set_tests_properties(scenario_status_connected PROPERTIES FIXTURES_REQUIRED clean_status_connected)
+
+af_clean(clean_status_no_qgc status_no_qgc.ini)
+af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_status_no_qgc)
+

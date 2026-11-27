@@ -1,0 +1,22 @@
+{"steps": [
+  {"print": "GG2 · Durum: PX4 bağlı (pymavlink baytları), süreç bulucu (sahte /proc), olaylar, 3 sn kalp atışı kuralı"},
+  {"wait": 600},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected", "at_most": 3000, "must": true},
+  {"expect": "mavlink.flightMode === 'AUTO FOLLOW' && mavlink.hasMode('AUTO FOLLOW') && !mavlink.hasMode('Dış mod 2')", "why": "mod adı AVAILABLE_MODES'tan; kayıt olmamış dış mod seçilemez"},
+  {"wait_until": "processes.px4Running", "at_most": 3000, "must": true},
+  {"expect": "processes.px4Instance === 3 && processes.qgcRunning && processes.gzServer && !processes.isRunning('kurt_sender')", "why": "PX4 örnek 3, QGC, Gazebo bulundu; başka bölümdeki Kurt göndericisi sayılmadı"},
+  {"expect": "root.statusItem('PX4').level === 0 && root.statusItem('PX4').message.indexOf('örnek 3 · /home/u/Desktop/Projects/Auto-Follow/Autopilot') >= 0", "why": "PX4 kalemi: bağlı, örnek ve klasör"},
+  {"expect": "root.statusItem('Uçuş modu').message === 'AUTO FOLLOW'", "why": "Uçuş modu kalemi"},
+  {"expect": "root.statusItem('Hedef bilgisi').message.indexOf('sim_yon_paylas çalışıyor') === 0", "why": "Hedef bilgisi: sim_yon_paylas çalışıyor"},
+  {"expect": "root.statusItem('Motorlar').message.indexOf('çalışıyor · 9,2 m') === 0", "why": "Motorlar: arm'lı, yükseklik"},
+  {"expect": "root.statusHeadline.text === 'Sim kapalı' && root.statusHeadline.more === 0", "why": "tek sorun (Gazebo dinlenmiyor) başlıkta"},
+  {"expect": "root.findEvent('PX4: Takeoff detected') && root.findEvent('sim_yon_paylas çalışıyor') && root.findEvent('PX4 bağlandı')", "why": "Olaylar: PX4'ün yazısı, süreçler, bağlantı"},
+  {"click_item": "status"}, {"wait": 300},
+  {"hover_item": "status_row_3"},
+  {"absent_item": "status_action_qgc"},
+  {"shot": "durum_bagli.png"},
+  {"wait": 3600},
+  {"expect": "!mavlink.connected && root.statusItem('PX4').level === 2", "why": "3 sn kalp atışı yok: PX4 bağlı değil"},
+  {"quit": 0}
+]}

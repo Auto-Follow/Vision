@@ -8,8 +8,9 @@
 //              {"no_overflow": true}, {"wait_until": "mavlink.connected", "at_most": 20000},
 //              {"drag_item": "rightDock", "dx": 260, "duration": 1000}, {"shot": "ekran/01.png"},
 //              {"measure_start": "empty"}, {"measure_end": true}, {"measure_save": "olcum/x.json"},
+//              {"send_udp": "../data/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
 //              {"print": "a note"}, {"quit": 0}]}
-// Relative file names are taken from the output folder (--cikti).
+// Relative file names are taken from the output folder (--cikti), except send_udp's: from the scenario's folder.
 #pragma once
 
 #include <QJsonArray>
@@ -41,7 +42,7 @@ private:
 	QQmlEngine *_engine;
 	QQuickWindow *_window;
 	Metrics *_metrics;
-	QString _outputDir;
+	QString _outputDir, _scenarioDir;
 	QJsonArray _steps;
 	int _index{0};
 	int _failures{0};

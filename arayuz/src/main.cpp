@@ -8,14 +8,17 @@
 #include "app_settings.h"
 #include "camera_item.h"
 #include "camera_source.h"
+#include "launcher.h"
 #include "layout_store.h"
 #include "mavlink_source.h"
 #include "metrics.h"
 #include "portal_file_chooser.h"
+#include "process_finder.h"
 #include "px4_command.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
 #include "sim_status.h"
+#include "status_summary.h"
 #include "vision_status_source.h"
 
 #include <QCommandLineParser>
@@ -78,6 +81,8 @@ int main(int argc, char **argv)
 		{"rota-klasoru", "İnsanın rota dosyaları (verilmezse Autopilot klasöründen).", "klasör"},
 		{"boyut", "Pencere boyu (verilmezse ekranı kaplar).", "GxY"},
 		{"ornek-kare", "Kamera yokken gösterilecek örnek kare (yalnız ekran dışında; etiketli).", "dosya"},
+		{"proc-kok", "Süreç bulucunun okuyacağı /proc yerine sahte bir ağaç (yalnız sınama).", "klasör", "/proc"},
+		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto_follow_kayitlar/arayuz/gunluk).", "klasör"},
 	});
 	parser.process(app);
 
@@ -116,6 +121,12 @@ int main(int argc, char **argv)
 	PortalFileChooser portal;
 	Metrics metrics;
 	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());
+	ProcessFinder processes(parser.value("proc-kok"), QString::fromLocal8Bit(qgetenv("GZ_PARTITION")));
+	Launcher launcher(parser.value("gunluk-klasoru"));
+	StatusSummary statusSummary;
+
+	// the sim clock only while the world publishes (CameraSource header, m06 Adım 33)
+	QObject::connect(&simStatus, &SimStatus::changed, &camera, [&] { camera.setClockListening(simStatus.running()); });
 
 	CameraItem::setup(&camera, &metrics);
 	qmlRegisterType<CameraItem>("AutoFollow", 1, 0, "CameraItem");
@@ -148,6 +159,9 @@ int main(int argc, char **argv)
 	context->setContextProperty("settings", &settings);
 	context->setContextProperty("metrics", &metrics);
 	context->setContextProperty("px4", &px4);
+	context->setContextProperty("processes", &processes);
+	context->setContextProperty("launcher", &launcher);
+	context->setContextProperty("statusSummary", &statusSummary);
 	context->setContextProperty("appInfo", appInfo);
 	engine.load(QUrl("qrc:/qml/main.qml"));
 

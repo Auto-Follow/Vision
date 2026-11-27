@@ -1,0 +1,317 @@
+#include "process_finder.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QTimer>
+#include <QVariantMap>
+
+namespace
+{
+QByteArray readSmall(const QString &file)
+{
+	QFile f(file);
+	return f.open(QIODevice::ReadOnly) ? f.read(64 * 1024) : QByteArray();
+}
+
+QStringList splitNul(const QByteArray &data)
+{
+	QStringList parts;
+
+	for (const QByteArray &p : data.split('\0')) {
+		if (!p.isEmpty()) { parts << QString::fromLocal8Bit(p); }
+	}
+
+	return parts;
+}
+
+QString baseName(const QString &path)
+{
+	return path.section('/', -1);
+}
+
+// the first argument after index start that is not an option (and not the value of one)
+QString firstWord(const QStringList &argv, int start)
+{
+	for (int i = start; i < argv.size(); i++) {
+		if (argv[i].startsWith('-')) { continue; }
+
+		return argv[i];
+	}
+
+	return QString();
+}
+
+// our sim commands: the script each short command runs (tez/sim/komutlar), and the command names themselves for the
+// moment before the short command's bash wrapper execs python
+const QList<QPair<QString, QString>> SIM_SCRIPTS = {
+	{"yon_paylas.py", "sim_yon_paylas"}, {"konum_paylas.py", "sim_konum_paylas"}, {"kutu_paylas.py", "sim_kutu_paylas"},
+	{"kayit.py", "sim_kayit"}, {"gercek_degerler.py", "sim_kayit"},
+	{"sim_yon_paylas", "sim_yon_paylas"}, {"sim_konum_paylas", "sim_konum_paylas"}, {"sim_kutu_paylas", "sim_kutu_paylas"},
+	{"sim_kayit", "sim_kayit"}};
+}
+
+QString FoundProcess::label() const
+{
+	if (kind == "px4") { return QStringLiteral("PX4 (örnek %1)").arg(instance); }
+
+	if (kind == "gz_server") { return "Gazebo sunucusu"; }
+
+	if (kind == "gz_gui") { return "Gazebo penceresi"; }
+
+	if (kind == "qgc") { return "QGroundControl"; }
+
+	if (kind == "kurt_sender") { return "Kurt'un test göndericisi (af_los_gonder.py)"; }
+
+	if (kind == "vision_zinciri") { return detail.isEmpty() ? QStringLiteral("vision_zinciri") : "vision_zinciri " + detail; }
+
+	return kind; // the sim commands are shown by their own names
+}
+
+ProcessFinder::ProcessFinder(const QString &procRoot, const QString &partition, int intervalMs, QObject *parent)
+	: QObject(parent), _procRoot(procRoot), _partition(partition)
+{
+	if (intervalMs <= 0) { return; }
+
+	_thread.setObjectName("processes");
+	connect(&_thread, &QThread::started, this, [this, intervalMs] {
+		auto *timer = new QTimer();
+		const int own = int(QCoreApplication::applicationPid());
+		auto work = [this, own] {
+			const QList<FoundProcess> found = scan(_procRoot, _partition, own);
+			QMetaObject::invokeMethod(this, [this, found] { apply(found); }, Qt::QueuedConnection);
+		};
+		QObject::connect(timer, &QTimer::timeout, timer, work);
+		QObject::connect(&_thread, &QThread::finished, timer, &QObject::deleteLater, Qt::DirectConnection);
+		timer->start(intervalMs);
+		work();
+	}, Qt::DirectConnection);
+	_thread.start();
+}
+
+ProcessFinder::~ProcessFinder()
+{
+	_thread.quit();
+	_thread.wait();
+}
+
+bool ProcessFinder::classify(const QStringList &argv, const QString &comm, const QString &cwd, FoundProcess &out)
+{
+	if (argv.isEmpty()) { return false; }
+
+	const QString exe = baseName(argv[0]);
+
+	// PX4 SITL: build/px4_sitl_default/bin/px4 [-i <n>] ..., run in build/px4_sitl_default/rootfs (not px4-commander)
+	if (exe == "px4") {
+		out.kind = "px4";
+		out.instance = 0;
+
+		for (int i = 1; i + 1 < argv.size(); i++) {
+			if (argv[i] == "-i") { out.instance = argv[i + 1].toInt(); }
+		}
+
+		const QString path = argv[0].contains("/build/") ? argv[0] : cwd;
+		out.detail = path.contains("/build/") ? path.section("/build/", 0, 0) : QString();
+		return true;
+	}
+
+	// Gazebo is a ruby script: ruby /usr/bin/gz sim ... (-s server, -g window)
+	for (int i = 0; i + 1 < argv.size(); i++) {
+		if (baseName(argv[i]) == "gz" && argv[i + 1] == "sim") {
+			out.kind = argv.contains("-g") ? "gz_gui" : "gz_server";
+			return true;
+		}
+	}
+
+	if (comm.startsWith("QGroundControl") || exe.contains("QGroundControl")) {
+		out.kind = "qgc";
+		return true;
+	}
+
+	// the Vision chain: python -m vision.zincir <tarif> ... or .venv/bin/vision_zinciri <tarif> ...
+	for (int i = 0; i < argv.size(); i++) {
+		if ((argv[i] == "-m" && i + 1 < argv.size() && argv[i + 1] == "vision.zincir")) {
+			out.kind = "vision_zinciri";
+			out.detail = firstWord(argv, i + 2);
+			return true;
+		}
+
+		if (i <= 1 && baseName(argv[i]) == "vision_zinciri") {
+			out.kind = "vision_zinciri";
+			out.detail = firstWord(argv, i + 1);
+			return true;
+		}
+	}
+
+	// scripts: python3 <script> ... (argv[1]) or the wrapper itself (argv[0], bash <wrapper> -> argv[1])
+	for (int i = 0; i <= 1 && i < argv.size(); i++) {
+		const QString name = baseName(argv[i]);
+
+		if (name == "af_los_gonder.py") {
+			out.kind = "kurt_sender";
+			return true;
+		}
+
+		for (const auto &s : SIM_SCRIPTS) {
+			if (name == s.first) {
+				out.kind = s.second;
+
+				if (out.kind == "sim_kayit") { out.detail = firstWord(argv, i + 1); }
+
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+QList<FoundProcess> ProcessFinder::scan(const QString &procRoot, const QString &partition, int ownPid)
+{
+	QList<FoundProcess> found;
+	const QStringList pids = QDir(procRoot).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+
+	for (const QString &name : pids) {
+		bool isNumber = false;
+		const int pid = name.toInt(&isNumber);
+
+		if (!isNumber || pid == ownPid) { continue; }
+
+		const QString dir = procRoot + "/" + name;
+		const QStringList argv = splitNul(readSmall(dir + "/cmdline"));
+
+		if (argv.isEmpty()) { continue; } // kernel threads, zombies, processes of other users that hide it
+
+		FoundProcess p;
+		p.pid = pid;
+		const QString comm = QString::fromLocal8Bit(readSmall(dir + "/comm")).trimmed();
+		const QString cwd = QFileInfo(dir + "/cwd").symLinkTarget();
+
+		if (!classify(argv, comm, cwd, p)) { continue; }
+
+		for (const QString &e : splitNul(readSmall(dir + "/environ"))) {
+			if (e.startsWith("GZ_PARTITION=")) { p.partition = e.mid(13); }
+		}
+
+		if (p.kind != "qgc" && p.partition != partition) { continue; } // another sim's process
+
+		found << p;
+	}
+
+	std::sort(found.begin(), found.end(), [](const FoundProcess & a, const FoundProcess & b) { return a.pid < b.pid; });
+	return found;
+}
+
+QStringList ProcessFinder::changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after)
+{
+	auto contains = [](const QList<FoundProcess> &list, const FoundProcess & p) {
+		return std::any_of(list.begin(), list.end(), [&](const FoundProcess & q) { return q.pid == p.pid && q.kind == p.kind; });
+	};
+	QStringList events;
+
+	for (const auto &p : before) {
+		if (!contains(after, p)) { events << p.label() + " durdu"; }
+	}
+
+	for (const auto &p : after) {
+		if (!contains(before, p)) { events << p.label() + " başladı"; }
+	}
+
+	return events;
+}
+
+void ProcessFinder::scanNow()
+{
+	apply(scan(_procRoot, _partition, int(QCoreApplication::applicationPid())));
+}
+
+void ProcessFinder::apply(const QList<FoundProcess> &found)
+{
+	const QStringList events = _first ? QStringList() : changes(_found, found);
+	const bool same = !_first && events.isEmpty();
+
+	if (_first) {
+		for (const auto &p : found) { emit event(p.label() + " çalışıyor", 1); } // what already ran when the window opened
+	}
+
+	_first = false;
+	_found = found;
+
+	for (const QString &e : events) { emit event(e, e.endsWith("durdu") ? 2 : 1); }
+
+	if (!same) { emit changed(); }
+}
+
+QVariantList ProcessFinder::processes() const
+{
+	QVariantList list;
+
+	for (const auto &p : _found) {
+		list << QVariantMap{{"pid", p.pid}, {"kind", p.kind}, {"detail", p.detail}, {"instance", p.instance},
+			{"label", p.label()}};
+	}
+
+	return list;
+}
+
+bool ProcessFinder::isRunning(const QString &kind) const
+{
+	return pidOf(kind) >= 0;
+}
+
+int ProcessFinder::pidOf(const QString &kind) const
+{
+	for (const auto &p : _found) {
+		if (p.kind == kind) { return p.pid; }
+	}
+
+	return -1;
+}
+
+QString ProcessFinder::detailOf(const QString &kind) const
+{
+	for (const auto &p : _found) {
+		if (p.kind == kind) { return p.detail; }
+	}
+
+	return QString();
+}
+
+int ProcessFinder::px4Instance() const
+{
+	for (const auto &p : _found) {
+		if (p.kind == "px4") { return p.instance; }
+	}
+
+	return -1;
+}
+
+QString ProcessFinder::px4Folder() const
+{
+	return detailOf("px4");
+}
+
+int ProcessFinder::directionSenders() const
+{
+	// sim_yon_paylas and Kurt's sender always write to PX4's 14540; the Vision chain only in its active mode, which
+	// its own status says (counted by the window). Assumption (update when m05 is written): one sender at a time.
+	int n = 0;
+
+	for (const auto &p : _found) {
+		if (p.kind == "sim_yon_paylas" || p.kind == "kurt_sender") { n++; }
+	}
+
+	return n;
+}
+
+QString ProcessFinder::directionSender() const
+{
+	QStringList names;
+
+	for (const auto &p : _found) {
+		if (p.kind == "sim_yon_paylas" || p.kind == "vision_zinciri" || p.kind == "kurt_sender") { names << p.label(); }
+	}
+
+	return names.join(" + ");
+}

@@ -13,6 +13,7 @@
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QTimer>
+#include <QUdpSocket>
 #include <QtTest/QTest>
 
 #include <QElapsedTimer>
@@ -57,6 +58,7 @@ bool ScenarioDriver::load(const QString &file)
 	}
 
 	_steps = doc.object().value("steps").toArray();
+	_scenarioDir = QFileInfo(file).absolutePath();
 	return true;
 }
 
@@ -275,6 +277,18 @@ void ScenarioDriver::step()
 		const QString file = path(a.value("measure_save").toString());
 		QDir().mkpath(QFileInfo(file).path());
 		printf("ölçüm %s: %s\n", _metrics->save(file, _extra) ? "kaydedildi" : "KAYDEDİLEMEDİ", qPrintable(file));
+	} else if (a.contains("send_udp")) {
+		// the bytes of a file as one datagram to 127.0.0.1:<port> (made-up MAVLink or Vision status for a test)
+		QFile f(QDir(_scenarioDir).filePath(a.value("send_udp").toString()));
+		QQmlExpression expr(qmlContext(_window), _window, a.value("port_expr").toString());
+		const int port = expr.evaluate().toInt();
+
+		if (!f.open(QIODevice::ReadOnly) || port <= 0) {
+			fail(QStringLiteral("send_udp: %1 açılamadı ya da port yok").arg(f.fileName()));
+		} else {
+			QUdpSocket socket;
+			socket.writeDatagram(f.readAll(), QHostAddress::LocalHost, quint16(port));
+		}
 	} else if (a.contains("print")) {
 		printf("%s\n", qPrintable(a.value("print").toString()));
 	} else if (a.contains("quit")) {

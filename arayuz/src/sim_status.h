@@ -3,6 +3,8 @@
 // Pause / play / step go to Gazebo's world control service; the interface owns nothing and can be killed anytime.
 #pragma once
 
+#include "status_summary.h"
+
 #include <QObject>
 #include <QTimer>
 
@@ -19,6 +21,7 @@ class SimStatus : public QObject
 	Q_PROPERTY(bool running READ running NOTIFY changed)       // stats arrived in the last 2 s
 	Q_PROPERTY(bool paused READ paused NOTIFY changed)
 	Q_PROPERTY(double speed READ speed NOTIFY changed)                 // sim time / real time over ~1 s
+	Q_PROPERTY(double speedAverage READ speedAverage NOTIFY changed)   // the same over the last 10 s, -1 = not known
 	Q_PROPERTY(double simTime READ simTime NOTIFY changed)       // [s]
 	Q_PROPERTY(QString world READ world CONSTANT)
 
@@ -27,6 +30,7 @@ public:
 	bool running() const { return _running; }
 	bool paused() const { return _paused; }
 	double speed() const { return _speed; }
+	double speedAverage() const { return _speedAverage; }
 	double simTime() const { return _simTime; }
 	QString world() const { return _world; }
 
@@ -49,7 +53,8 @@ private:
 	double _lastSim{-1}, _lastReal{-1}; // [s] from the newest message
 	double _prevSim{-1}, _prevReal{-1};
 	bool _lastPaused{false};
+	SpeedWindow _window; // under _lock
 	QTimer _timer;
 	bool _running{false}, _paused{false};
-	double _speed{0}, _simTime{0};
+	double _speed{0}, _simTime{0}, _speedAverage{-1};
 };

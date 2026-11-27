@@ -8,14 +8,10 @@ Rectangle {
     id: d
     property var root
     readonly property var lampItems: root.statusItems
-    // the worst items (warning or fault) come forward
-    readonly property var problems: {
-        var s = []
-        for (var i = 0; i < lampItems.length; i++) if (lampItems[i].level >= 2) s.push(lampItems[i])
-        s.sort(function (a, b) { return b.level - a.level })
-        return s
-    }
-    readonly property int worst: problems.length > 0 ? problems[0].level : 0
+    // the worst item (warning or fault) comes forward, "+n" for the others (StatusSummary::headline)
+    readonly property var headline: root.statusHeadline
+    readonly property int worst: headline.level
+    readonly property alias pinned: details.pinned
 
     width: content.implicitWidth + 24
     height: 30
@@ -36,15 +32,15 @@ Rectangle {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: d.problems.length === 0 ? "Durum" : (d.problems[0].shortName || d.problems[0].name)
+            text: d.headline.text
             color: Theme.textPrimary
             font.pixelSize: 13
-            font.bold: d.problems.length > 0
+            font.bold: d.worst >= 2
         }
         Text {
-            visible: d.problems.length > 1
+            visible: d.headline.more > 0
             anchors.verticalCenter: parent.verticalCenter
-            text: "+" + (d.problems.length - 1)
+            text: "+" + d.headline.more
             color: Theme.textSecondary
             font.pixelSize: 12
         }
@@ -68,7 +64,7 @@ Rectangle {
         visible: area.containsMouse || pinned
         y: d.height + 6
         x: 0
-        width: 470
+        width: 560
         padding: 12
         closePolicy: Popup.CloseOnEscape
         onClosed: pinned = false
@@ -83,6 +79,7 @@ Rectangle {
             Repeater {
                 model: d.lampItems
                 Row {
+                    objectName: "status_row_" + index
                     spacing: 8
                     Rectangle {
                         y: 4
@@ -98,18 +95,26 @@ Rectangle {
                         font.pixelSize: 13
                     }
                     Text {
-                        width: 320
+                        width: modelData.action ? 300 : 410
                         text: modelData.message
                         color: Theme.textPrimary
                         font.pixelSize: 13
                         font.bold: modelData.level >= 2
                         wrapMode: Text.WordWrap
                     }
+                    AfButton {
+                        objectName: modelData.action ? "status_action_" + modelData.action.id : ""
+                        visible: modelData.action !== undefined
+                        text: modelData.action ? modelData.action.text : ""
+                        fontSize: 12
+                        implicitHeight: 24
+                        onClicked: d.root.statusAction(modelData.action.id)
+                    }
                 }
             }
             Text {
                 topPadding: 4
-                width: 446
+                width: 536
                 wrapMode: Text.WordWrap
                 text: "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (tek yönlü: arayüz drona yazamaz). "
                       + "Uçuş modu QGC'den seçilir."

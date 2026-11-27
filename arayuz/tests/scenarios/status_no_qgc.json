@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "GG2 · Durum: QGC kapalı (satırda 'QGC'yi aç'), Vision durumu gelince Hedef bilgisi"},
+  {"wait": 1200},
+  {"expect": "root.statusItem('PX4').shortName === 'QGC kapalı' && root.statusItem('PX4').action.id === 'qgc'", "why": "PX4 kalemi QGC'nin kapalı olduğunu söylüyor, düğmesi var"},
+  {"expect": "root.statusItem('Hedef bilgisi').shortName === 'Hedef bilgisi yok' && root.statusItem('Hedef bilgisi').level === 1", "why": "yön gönderen yok (takipte değil: bilgi)"},
+  {"click_item": "status"}, {"wait": 300},
+  {"click_item": "status_action_qgc"}, {"wait": 200},
+  {"expect": "root.findEvent('QGC açılmadı: ekran dışı çalıştırma')", "why": "ekran dışı sınamada QGC hiç açılmaz"},
+  {"send_udp": "../samples/vision/durum_ornek.json", "port_expr": "vision.port"},
+  {"wait_until": "vision.live", "at_most": 2000, "must": true},
+  {"expect": "root.statusItem('Hedef bilgisi').level === 0 && root.statusItem('Hedef bilgisi').message.indexOf('Vision durumu') >= 0 && root.statusItem('Hedef bilgisi').message.indexOf('yaş 98 ms') >= 0", "why": "Vision durumu geliyor: paket/sn ve yaş"},
+  {"expect": "vision.boxes.length === 2 && vision.fieldText('sureler.algila_ms') === '62,40' && vision.fieldText('px4.armed') === 'bilinmiyor'", "why": "durum genel okunuyor; eksik alan 'bilinmiyor'"},
+  {"quit": 0}
+]}

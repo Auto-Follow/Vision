@@ -1,9 +1,11 @@
-// What the Vision chain tells about every frame it worked on: one JSON datagram per frame on UDP (127.0.0.1:5610 in
-// the sim; in real flight the ground computer's address, m24). Fields as p1's prototype sends them (zincir.py):
-// t_kare, sira, kip, kutular [[u0, v0, u1, v1, guven], ...] in full-size pixels, secilen, yon [x, y, z] (body FRD),
-// hedef_var, karar, seq, sureler {algila_ms, sec_ms, yon_ms}, yas_ms, bloklar {algilayici, hedef_secici,
-// pikselden_yon}, hata. The interface only reads it; a missing field is shown as unknown, never guessed.
+// What the Vision chain tells about every frame it worked on: one JSON datagram per frame (and one a second without
+// frames) on UDP (127.0.0.1:5610 in the sim; in real flight the ground computer's address, m24; assumption H15, update
+// when m05/m24 is written). Read generally (VisionStatus): only the newest datagram is kept, a datagram over 8 KB or
+// one that is not JSON is thrown away and counted, a missing field is "bilinmiyor". A few small datagrams a second:
+// read on the window thread.
 #pragma once
+
+#include "vision_status.h"
 
 #include <QObject>
 #include <QTimer>
@@ -15,20 +17,19 @@ class QUdpSocket;
 class VisionStatusSource : public QObject
 {
 	Q_OBJECT
-	Q_PROPERTY(bool live READ live NOTIFY statusChanged)              // a datagram in the last 1.5 s
+	Q_PROPERTY(bool live READ live NOTIFY statusChanged)                 // a datagram in the last 1.5 s
 	Q_PROPERTY(bool portOpen READ portOpen CONSTANT)
 	Q_PROPERTY(int port READ port CONSTANT)
-	Q_PROPERTY(double frameRate READ frameRate NOTIFY statusChanged)      // [frames/s] worked on by the chain
-	Q_PROPERTY(double detectMs READ detectMs NOTIFY frameChanged)       // [ms] detector time of the newest frame
-	Q_PROPERTY(double ageMs READ ageMs NOTIFY frameChanged)             // [ms] age of the direction when sent
+	Q_PROPERTY(double frameRate READ frameRate NOTIFY statusChanged)     // [datagrams/s] received
+	Q_PROPERTY(int dropped READ dropped NOTIFY statusChanged)            // thrown away: too big or not JSON
+	Q_PROPERTY(double ageMs READ ageMs NOTIFY frameChanged)              // [ms] age of the direction when sent, -1
 	Q_PROPERTY(bool targetSeen READ targetSeen NOTIFY frameChanged)
-	Q_PROPERTY(QString mode READ mode NOTIFY frameChanged)                // "golge" (sends nothing) or "etkin"
 	Q_PROPERTY(QVariantList boxes READ boxes NOTIFY frameChanged)
-	Q_PROPERTY(int selected READ selected NOTIFY frameChanged)            // index in kutular, -1 = none
-	Q_PROPERTY(double bestConfidence READ bestConfidence NOTIFY frameChanged)   // [0-1] of the chosen box (or the best)
-	Q_PROPERTY(QVariantList direction READ direction NOTIFY frameChanged)           // [x, y, z] or empty
-	Q_PROPERTY(QVariantMap blocks READ blocks NOTIFY frameChanged)
+	Q_PROPERTY(int selected READ selected NOTIFY frameChanged)           // index in kutular, -1 = none
+	Q_PROPERTY(double bestConfidence READ bestConfidence NOTIFY frameChanged) // [0-1] of the chosen box (or the best)
+	Q_PROPERTY(QVariantList direction READ direction NOTIFY frameChanged)    // [x, y, z] or empty
 	Q_PROPERTY(QString error READ error NOTIFY frameChanged)
+	Q_PROPERTY(QVariantMap packet READ packet NOTIFY frameChanged)       // the whole newest datagram
 
 public:
 	explicit VisionStatusSource(int port, QObject *parent = nullptr);
@@ -37,16 +38,20 @@ public:
 	bool portOpen() const { return _portOpen; }
 	int port() const { return _port; }
 	double frameRate() const { return _frameRate; }
-	double detectMs() const { return _detectMs; }
-	double ageMs() const { return _ageMs; }
-	bool targetSeen() const { return _targetSeen; }
-	QString mode() const { return _mode; }
+	int dropped() const { return _dropped; }
+	double ageMs() const { return _status.ageMs(); }
+	bool targetSeen() const { return _status.targetSeen(); }
 	QVariantList boxes() const { return _boxes; }
-	int selected() const { return _selected; }
+	int selected() const { return _status.selected(); }
 	double bestConfidence() const { return _bestConfidence; }
-	QVariantList direction() const { return _direction; }
-	QVariantMap blocks() const { return _blocks; }
-	QString error() const { return _error; }
+	QVariantList direction() const { return _status.direction(); }
+	QString error() const { return _status.error(); }
+	QVariantMap packet() const { return _status.object().toVariantMap(); }
+
+	Q_INVOKABLE QString fieldText(const QString &path) const { return _status.text(path); }
+
+	// the newest good datagram among these; the others are counted (public for the tests)
+	void take(const QList<QByteArray> &datagrams, double nowMs);
 
 signals:
 	void statusChanged();
@@ -61,13 +66,11 @@ private:
 	bool _portOpen{false};
 	QTimer _timer;
 	double _lastMs{0};
-	int _counter{0};
+	int _counter{0}, _dropped{0};
 	double _prevMs{0};
 
-	bool _live{false}, _targetSeen{false};
-	double _frameRate{0}, _detectMs{0}, _ageMs{0}, _bestConfidence{0};
-	QString _mode, _error;
-	QVariantList _boxes, _direction;
-	QVariantMap _blocks;
-	int _selected{-1};
+	bool _live{false};
+	double _frameRate{0}, _bestConfidence{0};
+	VisionStatus _status;
+	QVariantList _boxes;
 };

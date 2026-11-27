@@ -26,14 +26,19 @@ add_library(af_core STATIC
 	src/app_settings.cpp
 	src/camera_item.cpp
 	src/camera_source.cpp
+	src/launcher.cpp
 	src/layout_store.cpp
+	src/mavlink_decoder.cpp
 	src/mavlink_source.cpp
 	src/metrics.cpp
 	src/portal_file_chooser.cpp
+	src/process_finder.cpp
 	src/px4_command.cpp
 	src/scenario_driver.cpp
 	src/scene_source.cpp
 	src/sim_status.cpp
+	src/status_summary.cpp
+	src/vision_status.cpp
 	src/vision_status_source.cpp
 )
 target_include_directories(af_core PUBLIC src)
