@@ -42,7 +42,7 @@ public:
 
 	static QList<FoundProcess> scan(const QString &procRoot, const QString &partition, int ownPid);
 	// What one process is, from its arguments (NUL-split cmdline), its short name and its working folder.
-	static bool classify(const QStringList &argv, const QString &comm, const QString &cwd, FoundProcess &out);
+	static bool classify(const QStringList &givenArgv, const QString &comm, const QString &cwd, FoundProcess &out);
 	// Events for the change between two scans: "<label> başladı" / "<label> durdu"
 	static QStringList changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after);
 

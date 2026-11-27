@@ -488,3 +488,18 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
   `GLOBAL_POSITION_INT` vx/vy'den.
 - Gerçek kipteki "tahmin" artık dronun tutumunu da hesaba katıyor (u1'de yalnız yükseklik ve yön vardı).
 
+### GG2 ve GG3'ün yalıtılmış sim kabulü (28.11, Claude)
+- Düzen: Autopilot ana klasörü yalnız okunarak (etc kopyası, model, dünya, eklenti), Gazebo `claude_ar` bölümünde
+  penceresiz, PX4 örnek 10, yer istasyonu bağlantısı 24560'a; QGC yerine küçük bir betik (kalp atışı, mod listesini bir
+  kez ister, her paketi QGC'nin yönlendirmesi gibi arayüzün portuna aktarır); `sim_kutu_paylas` kt'nin dalından yalnız
+  çalıştırıldı. Betikler Follow `Deneme/arayuz_kod/betikler/` (sim.sh, qgc_yerine.py, sim_dene.sh).
+- Sonuç: Sim (hız 1,00, 10 sn ortalaması 1,00), PX4 (örnek 10, klasör), Uçuş modu (Hold; mod listesi PX4'ten 26 mod),
+  Motorlar (çalışıyor · 8,5 m), Kamera (29–30 kare/sn) gerçek değerler; gecikme 12 ms (sim saatiyle), atlanan kare 0;
+  rozet KADRAJDA (13,2 m, 2° solda) → KISMEN %52 (üst) → KAYIP (üst), kayıp sayısı 1; kalkış ve iniş onay
+  penceresinden `px4-commander --instance 10`. Kasmama (gerçek simle, kamera açık): en kötü pencere gecikmesi 2,5 ms
+  (havada), 9,1 ms (kenar sürüklerken).
+- **Bulunup düzeltilen:** Gazebo (ruby) kendi başlığını yeniden yazdığı için `/proc/<pid>/cmdline`'ı boşluklu tek bir
+  dizgi; süreç bulucu onu tanımıyordu (simde "Gazebo sunucusu" bulunamadı). Böyle tek parçalı satır boşluktan bölünüyor;
+  test eklendi. Üstten görünümde "kameranın yerde gördüğü alan" yazısı uzaktaki insanın yazısıyla çakışıyordu: yakın
+  kenara alındı.
+

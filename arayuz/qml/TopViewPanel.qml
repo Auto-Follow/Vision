@@ -72,7 +72,8 @@ Panel {
             c.fillStyle = "rgba(58,155,220,0.16)"; c.fill()
             c.strokeStyle = "#3A9BDC"; c.lineWidth = 1.5; c.stroke()
             c.fillStyle = "#9fd0f2"
-            c.fillText("kameranın yerde gördüğü alan", Math.max(8, (farLeft[0] + farRight[0]) / 2 - 80), Math.max(16, farLeft[1] + 18))
+            // the label at the near edge: the far edge is where a far person's label goes
+            c.fillText("kameranın yerde gördüğü alan", Math.max(8, (nearLeft[0] + nearRight[0]) / 2 - 80), nearLeft[1] - 8)
             }
 
             // the wanted distance

@@ -96,9 +96,13 @@ ProcessFinder::~ProcessFinder()
 	_thread.wait();
 }
 
-bool ProcessFinder::classify(const QStringList &argv, const QString &comm, const QString &cwd, FoundProcess &out)
+bool ProcessFinder::classify(const QStringList &givenArgv, const QString &comm, const QString &cwd, FoundProcess &out)
 {
-	if (argv.isEmpty()) { return false; }
+	if (givenArgv.isEmpty()) { return false; }
+
+	// a program that rewrote its own title (ruby's $0: Gazebo's "gz sim ...") leaves one string with spaces
+	const QStringList argv = givenArgv.size() == 1 && givenArgv[0].contains(' ')
+				 ? givenArgv[0].split(' ', Qt::SkipEmptyParts) : givenArgv;
 
 	const QString exe = baseName(argv[0]);
 

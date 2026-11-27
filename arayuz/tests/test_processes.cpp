@@ -96,6 +96,13 @@ void TestProcesses::findsOnlyOurPartition()
 	QCOMPARE(ours.directionSenders(), 1);              // sim_yon_paylas; the chain only counts when it is active
 	QCOMPARE(ours.directionSender(), QString("sim_yon_paylas + vision_zinciri coco_onnx"));
 
+	// Gazebo as /proc really shows it: ruby rewrote its title, so cmdline is one string with spaces (no NULs)
+	FoundProcess retitled;
+	QVERIFY(ProcessFinder::classify({"gz sim -s -r --headless-rendering -v 3 /x/duz_alan.sdf"}, "ruby", "", retitled));
+	QCOMPARE(retitled.kind, QString("gz_server"));
+	QVERIFY(ProcessFinder::classify({"gz sim -g"}, "ruby", "", retitled));
+	QCOMPARE(retitled.kind, QString("gz_gui"));
+
 	FoundProcess relative;
 	QVERIFY(ProcessFinder::classify({"bin/px4"}, "px4", "/home/u/Autopilot-m15-deneme/build/px4_sitl_default/rootfs", relative));
 	QCOMPARE(relative.detail, QString("/home/u/Autopilot-m15-deneme"));
