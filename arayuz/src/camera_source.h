@@ -1,0 +1,118 @@
+// Camera source of the interface, keeping only the newest frame. Two ways in:
+//  - gz: listens to the Gazebo camera topic (gz-transport). The transport callback only copies the raw bytes; a worker
+//    thread shrinks the newest frame to half size, so neither the transport thread nor the window thread waits.
+//  - H.264 (h264Kapi > 0): the RTP/H.264 stream the sim already sends for QGroundControl (GstCameraSystem, UDP 5600),
+//    or in real flight the Pi's stream (m24). GStreamer's own threads receive, decode (VA-API hardware decoder when
+//    there is one) and shrink; the appsink callback only copies the small frame.
+// When no frame arrives the item stays dark and the panel says "Görüntü gelmiyor"; only an off-screen test may give a
+// sample picture, which the panel labels "ÖRNEK KARE · canlı değil".
+#pragma once
+
+#include <QImage>
+#include <QMutex>
+#include <QObject>
+#include <QPointer>
+#include <QQuickItem>
+#include <QTimer>
+
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#include <gz/msgs/clock.pb.h>
+#include <gz/msgs/image.pb.h>
+#include <gz/transport/Node.hh>
+
+typedef struct _GstElement GstElement;
+typedef struct _GstAppSink GstAppSink;
+
+class CameraSource : public QObject
+{
+	Q_OBJECT
+	Q_PROPERTY(bool live READ live NOTIFY statusChanged)               // frames arrived in the last 1.5 s
+	Q_PROPERTY(QString topic READ topic CONSTANT)
+	Q_PROPERTY(int frameWidth READ frameWidth NOTIFY statusChanged)          // [px] of the original frame
+	Q_PROPERTY(int frameHeight READ frameHeight NOTIFY statusChanged)      // [px]
+	Q_PROPERTY(double frameRate READ frameRate NOTIFY statusChanged)       // [frames/s] received
+	Q_PROPERTY(double simDelayMs READ simDelayMs NOTIFY statusChanged) // [ms] sim clock at arrival - stamp
+	Q_PROPERTY(int skipped READ skipped NOTIFY statusChanged)            // frames replaced before they were shrunk
+	Q_PROPERTY(QString path READ path NOTIFY statusChanged)
+	Q_PROPERTY(bool hasSample READ hasSample CONSTANT)                     // a labelled sample frame (tests only)                // "gz" or "H.264 UDP <port> (<decoder>)"
+
+public:
+	struct Frame {
+		QImage image;          // ready for the graphics card (RGBX8888)
+		double arrivalMs{0};      // [ms, steady clock] when the message arrived
+		quint64 order{0};       // increases with every published frame
+	};
+
+	CameraSource(const QString &topic, const QString &clockTopic, const QString &fallbackImage, bool listen,
+		      int h264Port = 0, QObject *parent = nullptr);
+	~CameraSource() override;
+
+	bool live() const { return _live; }
+	QString topic() const { return _topic; }
+	int frameWidth() const { return _frameWidth; }
+	int frameHeight() const { return _frameHeight; }
+	double frameRate() const { return _frameRate; }
+	double simDelayMs() const { return _simDelayMs; }
+	int skipped() const { return _skipped.load(); }
+	QString path() const { return _path; }
+	bool hasSample() const { return !_fallback.isNull(); }
+
+	Frame newest();                       // thread safe, called from the render thread
+	void addItem(QQuickItem *item);       // items that are asked to redraw when a new frame is ready
+
+signals:
+	void statusChanged();
+
+private:
+	void imageArrived(const gz::msgs::Image &msg);
+	void clockArrived(const gz::msgs::Clock &msg);
+	void work();                         // worker thread
+	void publishFrame(const QImage &image, double arrivalMs);
+	void updateStatus();               // window thread, twice a second
+	bool startH264(int port);           // builds and starts the GStreamer pipeline
+	static int h264Frame(GstAppSink *sink, void *src); // GStreamer thread: one decoded, shrunk frame
+
+	GstElement *_pipeline{nullptr};
+	bool _decoderFound{false};
+	QString _path{"gz"};
+	QString _topic;
+	std::unique_ptr<gz::transport::Node> _node;
+
+	// newest raw frame waiting for the worker (only one: an older one is overwritten)
+	std::mutex _pendingLock;
+	std::condition_variable _pendingCv;
+	std::string _pendingData;
+	int _pendingW{0}, _pendingH{0}, _pendingStride{0};
+	double _pendingArrival{0};
+	bool _hasPending{false};
+	bool _stop{false};
+	std::thread _worker;
+
+	QMutex _frameLock;
+	Frame _frame;
+	QImage _fallback;
+
+	QMutex _itemLock;
+	QList<QPointer<QQuickItem>> _items;
+
+	std::atomic<double> _lastSimClock{-1};   // [s] newest sim clock seen
+	std::atomic<double> _lastArrival{0};       // [ms] steady clock of the newest frame
+	std::atomic<int> _received{0};
+	std::atomic<int> _skipped{0};
+	std::atomic<int> _lastW{0}, _lastH{0};
+
+	QTimer _timer;
+	bool _live{false};
+	int _frameWidth{0}, _frameHeight{0};
+	double _frameRate{0};
+	double _simDelayMs{-1};
+	int _prevReceived{0};
+	double _prevTime{0};
+};
+
+double nowMs(); // [ms] steady clock

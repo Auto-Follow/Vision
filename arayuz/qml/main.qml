@@ -1,0 +1,355 @@
+// Main window of the general interface (sim and real flight): v11a's layout, the plain top strip of kararlar K6,
+// panels that open and close, a layout remembered for every mode on its own and "Varsayılan düzene dön".
+//
+// Layout (docks, as in game engine editors and VS Code): the side bar at the left; next to it the Bloklar panel
+// (chain + settings) when it is open; in the middle the camera and under it a bottom dock whose open panels are tabs
+// (Rota, Kayıtlar, Olaylar, Klavye); at the right the top view and the numbers. Every border can be dragged.
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+import QtQuick.Window 2.15
+import "."
+
+ApplicationWindow {
+    id: root
+    width: appInfo.winWidth
+    height: appInfo.winHeight
+    visible: true
+    visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
+    minimumWidth: 1280
+    minimumHeight: 720
+    color: Theme.page
+    title: "Auto-Follow"
+    font.pixelSize: 13
+
+    // --- mode: "sim" or "real" (remembered) ---------------------------------------------------------------------------
+    property string mode: ""
+    readonly property bool sim: mode === "sim"
+    function setMode(m) {
+        if (m === mode) return
+        if (mode !== "") saveLayout()          // the layout of the mode that is left
+        mode = m
+        layoutStore.write("mode", m)
+        loadLayout()
+        logEvent(sim ? "Mod: Simülasyon" : "Mod: Gerçek uçuş (sime özgü paneller ve düğmeler gizlendi)", 1)
+    }
+
+    // --- panels: open or closed, per mode ------------------------------------------------------------------------------
+    readonly property var panelList: [
+        { name: "camera",   label: "Dronun kamerası",        shortName: "Kamera",   simOnly: false, below: false },
+        { name: "numbers",  label: "Sayılar",                shortName: "Sayılar",  simOnly: false, below: false },
+        { name: "topView",  label: "Üstten görünüm",         shortName: "Üstten",   simOnly: false, below: false },
+        { name: "route",    label: "Rota",                   shortName: "Rota",     simOnly: true,  below: true },
+        { name: "blocks",   label: "Bloklar",                shortName: "Bloklar",  simOnly: false, below: false },
+        { name: "records",  label: "Kayıtlar",               shortName: "Kayıtlar", simOnly: false, below: true },
+        { name: "events",   label: "Olaylar",                shortName: "Olaylar",  simOnly: false, below: true },
+        { name: "keyboard", label: "İnsanı klavyeyle yönet", shortName: "Klavye",   simOnly: true,  below: true },
+        { name: "metrics",  label: "Ölçüm katmanı (arayüzün kendi hızı)", shortName: "Ölçüm", simOnly: false, below: false }
+    ]
+    // spec 3: open by default camera, numbers, top view, route (sim only); closed the rest; the same in both modes
+    // (sim-only panels are not shown in real flight whatever their state)
+    readonly property var defaultOpen: ({ camera: true, numbers: true, topView: true, route: true, blocks: false,
+                                          records: false, events: false, keyboard: false, metrics: false })
+    readonly property var bottomOrder: ["route", "records", "events", "keyboard"]
+    QtObject {
+        id: openState
+        property bool camera: true
+        property bool numbers: true
+        property bool topView: true
+        property bool route: true
+        property bool blocks: false
+        property bool records: false
+        property bool events: false
+        property bool keyboard: false
+        property bool metrics: false
+    }
+    property alias isOpen: openState
+    property string bottomTab: "route"           // which tab of the bottom dock is in front
+
+    function panelDef(name) {
+        for (var i = 0; i < panelList.length; i++) { if (panelList[i].name === name) return panelList[i] }
+        return null
+    }
+    function simOnly(name) { var d = panelDef(name); return d !== null && d.simOnly }
+    function isBottomPanel(name) { var d = panelDef(name); return d !== null && d.below }
+    // a panel is on the screen when it is open and belongs to the mode (sim-only panels are hidden in real flight)
+    function isShown(name) { return openState[name] && (sim || !simOnly(name)) }
+    function key(name) { return "layout/" + mode + "/" + name }
+    function setPanelOpen(name, open) {
+        openState[name] = open
+        layoutStore.write(key("panel_" + name), open)
+        if (open && isBottomPanel(name)) setBottomTab(name)
+        if (!open && bottomTab === name) fixBottomTab()
+    }
+    function setBottomTab(name) {
+        bottomTab = name
+        layoutStore.write(key("bottomTab"), name)
+    }
+    function fixBottomTab() {
+        if (isShown(bottomTab)) return
+        for (var i = 0; i < bottomOrder.length; i++) { if (isShown(bottomOrder[i])) { bottomTab = bottomOrder[i]; return } }
+    }
+    readonly property bool bottomDockOpen: isShown("route") || isShown("records") || isShown("events") || isShown("keyboard")
+    readonly property bool rightDockOpen: isShown("topView") || isShown("numbers")
+    readonly property bool middleOpen: isShown("camera") || bottomDockOpen
+
+    // default sizes of the docks [px]; dragging a border changes them, "Varsayılan düzene dön" puts them back.
+    // Small screens (1366 × 768) get narrower docks so that the camera keeps its room.
+    readonly property bool small: width < 1600
+    readonly property int defBlocks: small ? 450 : 600
+    readonly property int defRight: small ? 330 : 430
+    readonly property int defBottom: small ? 130 : 140
+    readonly property int defNumbers: small ? 210 : 230
+
+    function applyDefaultSizes() {
+        blocksDock.SplitView.preferredWidth = defBlocks
+        rightDock.SplitView.preferredWidth = defRight
+        bottomDock.SplitView.preferredHeight = defBottom
+        numbersPanel.SplitView.preferredHeight = defNumbers
+    }
+    function resetToDefaultLayout() {
+        layoutStore.resetLayout(mode)
+        for (var name in defaultOpen) openState[name] = defaultOpen[name]
+        applyDefaultSizes()
+        bottomTab = "route"
+        fixBottomTab()
+        logEvent("Varsayılan düzene dönüldü (" + (sim ? "simülasyon" : "gerçek uçuş") + ")", 1)
+    }
+    function saveLayout() {
+        if (mode === "") return
+        layoutStore.write(key("main"), mainSplit.saveState())
+        layoutStore.write(key("middle"), middle.saveState())
+        layoutStore.write(key("right"), rightDock.saveState())
+    }
+    function loadLayout() {
+        for (var name in defaultOpen) openState[name] = isYes(layoutStore.read(key("panel_" + name)), defaultOpen[name])
+        applyDefaultSizes()
+        if (layoutStore.has(key("main"))) mainSplit.restoreState(layoutStore.read(key("main")))
+        if (layoutStore.has(key("middle"))) middle.restoreState(layoutStore.read(key("middle")))
+        if (layoutStore.has(key("right"))) rightDock.restoreState(layoutStore.read(key("right")))
+        bottomTab = layoutStore.read(key("bottomTab"), "route")
+        fixBottomTab()
+    }
+    function isYes(v, defaultValue) { return v === undefined || v === null ? defaultValue : (v === true || v === "true") }
+
+    Component.onCompleted: {
+        var m = appInfo.startMode !== "" ? appInfo.startMode : layoutStore.read("mode", "sim")
+        setMode(m === "real" ? "real" : "sim")
+        logEvent("Arayüz açıldı", 1)
+        if (portal.portalAvailable()) logEvent(portal.status, 1)
+        else logEvent(portal.status, 2)
+    }
+    onClosing: saveLayout()
+
+    // --- events (Olaylar panel): newest first, the last 500 -------------------------------------------------------------
+    ListModel { id: eventList }
+    property alias events: eventList
+    function clockLabel() {
+        if (sim && simStatus.running) {
+            var s = Math.floor(simStatus.simTime)
+            return "sim " + ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2)
+        }
+        return Qt.formatTime(new Date(), "hh:mm:ss")
+    }
+    // kind: 0 good, 1 information, 2 warning, 3 fault
+    function logEvent(message, kind) {
+        eventList.insert(0, { clockText: clockLabel(), message: message, kind: kind === undefined ? 1 : kind })
+        if (eventList.count > 500) eventList.remove(500, eventList.count - 500)
+    }
+    property string watchMode: mavlink.connected ? mavlink.flightMode : ""
+    onWatchModeChanged: if (watchMode !== "") logEvent("Uçuş modu: " + watchMode, 1)
+    property bool watchConnected: mavlink.connected
+    onWatchConnectedChanged: logEvent(watchConnected ? "PX4 bağlandı (MAVLink, port " + mavlink.port + ")" : "PX4 bağlantısı yok", watchConnected ? 0 : 2)
+    property bool watchArmed: mavlink.armed
+    onWatchArmedChanged: if (mavlink.connected) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
+    property bool watchVision: vision.live
+    onWatchVisionChanged: logEvent(watchVision ? "Vision zinciri durum gönderiyor (" + (vision.mode === "golge" ? "gölge modu" : "etkin") + ")"
+                                     : "Vision zincirinden durum gelmiyor", watchVision ? 0 : 1)
+    property bool watchSim: simStatus.running
+    onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
+
+    // --- recording (the button and the clock only; sim_kayit is started in task group 6) --------------------------------
+    property bool recording: false
+    property int recordSeconds: 0
+    Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: root.recordSeconds++ }
+    function toggleRecording() {
+        recording = !recording
+        if (recording) recordSeconds = 0
+        logEvent(recording ? "Kayıt düğmesi: sim_kayit 6. görev grubunda bağlanır (şimdilik yalnız saat)" : "Kayıt düğmesi bırakıldı", 1)
+    }
+
+    // --- status lamps: one list, used by the Durum group and its pop-up -------------------------------------------------
+    property double lastLossMs: 0       // when the person was last lost (real: detection; sim: rough frame check)
+    property int lossCount: 0
+    readonly property bool inFrameSim: {
+        if (!scene.droneSeen || !scene.personSeen) return false
+        var vertAngle = Math.atan2(scene.droneHeight - 1.0, scene.groundDistance) * 180 / Math.PI
+        return Math.abs(scene.bearing) < Theme.hfov / 2 && Math.abs(vertAngle - Theme.cameraTilt) < Theme.vfov / 2
+    }
+    readonly property bool targetVisible: sim ? inFrameSim : vision.targetSeen
+    onTargetVisibleChanged: if (!targetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
+
+    readonly property var statusItems: {
+        var k = []
+        if (sim) {
+            k.push(!simStatus.running ? { name: "Sim", shortName: "Sim görünmüyor", message: "görünmüyor (Gazebo kapalı ya da başka bölümde)", level: 2 }
+                  : simStatus.paused ? { name: "Sim", shortName: "Sim duraklatıldı", message: "duraklatıldı", level: 2 }
+                  : { name: "Sim", shortName: "Sim yavaş", message: "çalışıyor · hız " + Theme.num(simStatus.speed, 2) + " (gerçek zamana oranı)",
+                      level: simStatus.speed < 0.95 ? 2 : 0 })
+        }
+        k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", message: "port " + mavlink.port + " açılamadı (başka program kullanıyor)", level: 3 }
+              : mavlink.connected ? { name: "PX4", message: "bağlı (MAVLink, sistem " + mavlink.sysId + ")", level: 0 }
+              : { name: "PX4", shortName: "PX4 bağlı değil", message: "bağlı değil: QGC kapalı ya da MAVLink yönlendirmesi açık değil (localhost:" + mavlink.port + ")", level: 2 })
+        k.push({ name: "Uçuş modu", message: mavlink.connected ? mavlink.flightMode : "—", level: mavlink.connected ? 0 : 1 })
+        var following = mavlink.connected && (mavlink.flightMode === "AUTO FOLLOW" || mavlink.flightMode === "Follow Target")
+        k.push(vision.live ? { name: "Hedef bilgisi", message: "Vision zinciri " + Theme.num(vision.frameRate, 0) + " kare/sn · "
+                                 + (vision.targetSeen ? "hedef var" : "hedef yok") + (vision.mode === "golge" ? " · gölge modu" : ""),
+                                 shortName: "Vision hatası", level: vision.error !== "" ? 3 : 0 }
+              : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", message: "Vision zincirinden durum gelmiyor (port " + vision.port + ")", level: following ? 2 : 1 })
+        k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor · " : "durgun · ")
+                 + Theme.num(mavlink.altitude, 1) + " m", level: mavlink.connected ? 0 : 1 })
+        k.push(camera.live ? { name: "Kamera", message: "canlı · " + Theme.num(camera.frameRate, 0) + " kare/sn", level: 0 }
+              : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (aktarım m24'te)",
+                  level: sim && simStatus.running ? 2 : 1 })
+        if (!sim) {
+            k.push({ name: "Batarya", shortName: "Batarya %" + mavlink.battery, message: mavlink.battery >= 0 ? "%" + mavlink.battery : "—",
+                     level: mavlink.battery < 0 ? 1 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0 })
+            k.push({ name: "Telsiz", shortName: "Telsiz zayıf", message: mavlink.radio >= 0 ? "%" + mavlink.radio : "—",
+                     level: mavlink.radio < 0 ? 1 : mavlink.radio < 30 ? 2 : 0 })
+        }
+        return k
+    }
+
+    // --- shortcuts ----------------------------------------------------------------------------------------------------
+    Shortcut { sequence: "Ctrl+D"; onActivated: root.setPanelOpen("metrics", !openState.metrics) }
+    Shortcut { sequence: "F1"; onActivated: help.open() }
+    Shortcut { sequence: "Ctrl+,"; onActivated: settingsDialog.open() }
+    Shortcut { sequence: "P"; enabled: root.sim; onActivated: simStatus.paused ? simStatus.resume() : simStatus.pause() }
+    Shortcut { sequence: "N"; enabled: root.sim; onActivated: simStatus.step() }
+
+    // --- the window ---------------------------------------------------------------------------------------------------
+    TopBar {
+        id: strip
+        root: root
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+    }
+
+    SideBar {
+        id: sideBar
+        root: root
+        anchors { left: parent.left; top: strip.bottom; bottom: parent.bottom }
+    }
+
+    SplitView {
+        id: mainSplit
+        objectName: "mainSplit"
+        anchors { left: sideBar.right; right: parent.right; top: strip.bottom; bottom: parent.bottom; margins: 8; leftMargin: 8 }
+        orientation: Qt.Horizontal
+        handle: Rectangle {
+            implicitWidth: 8
+            color: SplitHandle.pressed ? Theme.accent : SplitHandle.hovered ? "#3a3a3a" : "transparent"
+        }
+        onResizingChanged: if (!resizing) root.saveLayout()
+
+        Item {
+            id: blocksDock
+            objectName: "blocksDock"
+            visible: root.isShown("blocks")
+            SplitView.preferredWidth: root.defBlocks
+            SplitView.minimumWidth: 440
+            BlocksPlaceholder {
+                objectName: "panel_blocks"
+                anchors.fill: parent
+                root: root
+                onCloseRequested: root.setPanelOpen("blocks", false)
+            }
+        }
+
+        SplitView {
+            id: middle
+            objectName: "middle"
+            visible: root.middleOpen
+            SplitView.fillWidth: true
+            SplitView.minimumWidth: 420
+            orientation: Qt.Vertical
+            handle: Rectangle {
+                implicitHeight: 8
+                color: SplitHandle.pressed ? Theme.accent : SplitHandle.hovered ? "#3a3a3a" : "transparent"
+            }
+            onResizingChanged: if (!resizing) root.saveLayout()
+
+            CameraPanel {
+                id: cameraPanel
+                objectName: "panel_camera"
+                visible: root.isShown("camera")
+                root: root
+                SplitView.fillHeight: true
+                SplitView.minimumHeight: 200
+                onCloseRequested: root.setPanelOpen("camera", false)
+            }
+            BottomDock {
+                id: bottomDock
+                objectName: "bottomDock"
+                visible: root.bottomDockOpen
+                root: root
+                SplitView.preferredHeight: root.defBottom
+                SplitView.minimumHeight: 110
+                SplitView.fillHeight: !root.isShown("camera")
+            }
+        }
+
+        SplitView {
+            id: rightDock
+            objectName: "rightDock"
+            visible: root.rightDockOpen
+            SplitView.preferredWidth: root.defRight
+            SplitView.minimumWidth: 300
+            SplitView.fillWidth: !root.middleOpen
+            orientation: Qt.Vertical
+            handle: Rectangle {
+                implicitHeight: 8
+                color: SplitHandle.pressed ? Theme.accent : SplitHandle.hovered ? "#3a3a3a" : "transparent"
+            }
+            onResizingChanged: if (!resizing) root.saveLayout()
+
+            TopViewPanel {
+                objectName: "panel_topView"
+                visible: root.isShown("topView")
+                root: root
+                SplitView.fillHeight: true
+                SplitView.minimumHeight: 180
+                onCloseRequested: root.setPanelOpen("topView", false)
+            }
+            NumbersPanel {
+                id: numbersPanel
+                objectName: "panel_numbers"
+                visible: root.isShown("numbers")
+                root: root
+                SplitView.preferredHeight: root.defNumbers
+                SplitView.minimumHeight: 190
+                SplitView.fillHeight: !root.isShown("topView")
+                onCloseRequested: root.setPanelOpen("numbers", false)
+            }
+        }
+    }
+
+    // nothing open at all: say where the panels are
+    Text {
+        visible: !root.middleOpen && !root.rightDockOpen && !root.isShown("blocks")
+        anchors.centerIn: mainSplit
+        text: "Bütün paneller kapalı. Soldaki çubuktan ya da ☰ Paneller menüsünden açabilirsiniz."
+        color: Theme.textMuted
+        font.pixelSize: 15
+    }
+
+    HelpDialog { id: help; root: root }
+    SettingsDialog { id: settingsDialog; root: root }
+    function openHelp() { help.open() }
+    function openSettings() { settingsDialog.open() }
+    // Gazebo's own window ("gz sim -g") joins the running sim; never opened by an off-screen test run
+    function openGazebo() {
+        if (!appInfo.windowed) { logEvent("Gazebo penceresi açılmadı: ekran dışı çalıştırma (komut: gz sim -g)", 1); return }
+        var ok = px4.openGazebo()
+        logEvent(ok ? "Gazebo penceresi açılıyor (gz sim -g)" : "Gazebo penceresi açılamadı", ok ? 1 : 2)
+    }
+}

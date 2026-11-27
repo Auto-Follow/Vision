@@ -1,0 +1,83 @@
+// The simulation's scene, as Gazebo tells it (sim only): where the drone and the person are (/world/<w>/pose/info),
+// where in the route the person is (/model/insan/bolum), and the routes that can be walked (route files of tez/sim,
+// read only). From the poses it gives the person in the drone's frame, which the "Sayılar" and "Üstten görünüm"
+// panels draw. Starting and stopping a route are the only things it sends, and only to the person, never to the drone.
+#pragma once
+
+#include <QMutex>
+#include <QObject>
+#include <QStringList>
+#include <QTimer>
+#include <QVariantList>
+
+#include <memory>
+
+#include <gz/msgs/pose_v.pb.h>
+#include <gz/msgs/stringmsg.pb.h>
+#include <gz/transport/Node.hh>
+
+class SceneSource : public QObject
+{
+	Q_OBJECT
+	Q_PROPERTY(bool live READ live NOTIFY changed)            // poses arrived in the last 2 s
+	Q_PROPERTY(bool droneSeen READ droneSeen NOTIFY changed)
+	Q_PROPERTY(bool personSeen READ personSeen NOTIFY changed)
+	Q_PROPERTY(double ahead READ ahead NOTIFY changed)          // [m] person ahead of the drone (drone's heading)
+	Q_PROPERTY(double rightM READ rightM NOTIFY changed)              // [m] person to the right of the drone
+	Q_PROPERTY(double groundDistance READ groundDistance NOTIFY changed) // [m] on the ground
+	Q_PROPERTY(double bearing READ bearing NOTIFY changed)       // [deg] + = right of the heading
+	Q_PROPERTY(double droneHeight READ droneHeight NOTIFY changed) // [m] above the ground (z)
+	Q_PROPERTY(QString routeText READ routeText NOTIFY changed)  // the plugin's words: "<route> <section> %<n>"
+	Q_PROPERTY(QString route READ route NOTIFY changed)
+	Q_PROPERTY(QString section READ section NOTIFY changed)
+	Q_PROPERTY(int percent READ percent NOTIFY changed)              // [%] of the route, -1 = no route
+	Q_PROPERTY(QStringList routes READ routes CONSTANT)
+	Q_PROPERTY(QString routeFolder READ routeFolder CONSTANT)
+
+public:
+	SceneSource(const QString &world, const QString &dronePrefix, const QString &personModel, const QString &personName,
+		     const QString &routeFolder, bool listen, QObject *parent = nullptr);
+
+	bool live() const { return _g.live; }
+	bool droneSeen() const { return _g.droneSeen; }
+	bool personSeen() const { return _g.personSeen; }
+	double ahead() const { return _g.ahead; }
+	double rightM() const { return _g.rightM; }
+	double groundDistance() const { return _g.distance; }
+	double bearing() const { return _g.angle; }
+	double droneHeight() const { return _g.altitude; }
+	QString routeText() const { return _g.routeText; }
+	QString route() const { return _g.route; }
+	QString section() const { return _g.section; }
+	int percent() const { return _g.percent; }
+	QStringList routes() const { return _routes; }
+	QString routeFolder() const { return _routeFolder; }
+
+	Q_INVOKABLE QStringList sections(const QString &route) const; // sections of a route file, in order
+	Q_INVOKABLE bool startRoute(const QString &route, const QString &section = QString());
+	Q_INVOKABLE bool stopPerson();
+
+signals:
+	void changed();
+
+private:
+	struct State {
+		bool live{false}, droneSeen{false}, personSeen{false};
+		double ahead{0}, rightM{0}, distance{0}, angle{0}, altitude{0};
+		QString routeText, route, section;
+		int percent{-1};
+		double lastPoseMs{0};
+	};
+
+	void posesArrived(const gz::msgs::Pose_V &msg);
+	void sectionArrived(const gz::msgs::StringMsg &msg);
+	void refresh();
+
+	QString _world, _dronePrefix, _personModel, _personName, _routeFolder;
+	QStringList _routes;
+	std::unique_ptr<gz::transport::Node> _node;
+	gz::transport::Node::Publisher _routePub, _velocityPub;
+	QMutex _lock;
+	State _o, _g;
+	QTimer _timer;
+};

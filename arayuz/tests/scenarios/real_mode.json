@@ -1,0 +1,19 @@
+{"steps": [
+  {"print": "GG1 · gerçek uçuş modu: sime özgü paneller ve düğmeler gizli (soluk değil)"},
+  {"wait": 800},
+  {"expect": "root.mode === 'real' && !root.sim", "why": "--kip gercek ile gerçek uçuş modu"},
+  {"absent_item": "side_route"}, {"absent_item": "side_keyboard"},
+  {"absent_item": "simControls"}, {"absent_item": "flightButtons"}, {"absent_item": "record"},
+  {"hover_item": "side_camera"}, {"hover_item": "side_blocks"}, {"hover_item": "side_records"}, {"hover_item": "side_events"},
+  {"expect": "!root.isShown('route') && !root.isShown('keyboard') && root.isShown('camera')", "why": "Rota ve Klavye ekranda yok, kamera var"},
+  {"click_item": "panels"}, {"wait": 300},
+  {"absent_item": "menu_route"}, {"absent_item": "menu_keyboard"}, {"absent_item": "menu_gazebo"},
+  {"hover_item": "menu_records"}, {"hover_item": "menu_default"},
+  {"key": "Escape"}, {"wait": 200},
+  {"click_item": "mode_sim"}, {"wait": 200},
+  {"expect": "root.sim && root.isShown('route')", "why": "Simülasyon'a geçince Rota geri gelir"},
+  {"hover_item": "record"}, {"hover_item": "simControls"},
+  {"click_item": "mode_real"}, {"wait": 200},
+  {"absent_item": "record"}, {"absent_item": "simControls"},
+  {"quit": 0}
+]}

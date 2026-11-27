@@ -1,0 +1,17 @@
+{"steps": [
+  {"print": "GG1 · düzen 2/2: aynı dosyayla yeniden açılış; sonra Varsayılan düzene dön (yalnız o modda)"},
+  {"wait": 800},
+  {"expect": "root.mode === 'sim'", "why": "son kullanılan mod (sim) hatırlandı"},
+  {"expect": "!root.isOpen.numbers", "why": "× ile kapatılan Sayılar yeniden açılışta kapalı geldi"},
+  {"hover_item": "side_numbers"},
+  {"expect": "root.isOpen.events && root.bottomTab === 'events'", "why": "Olaylar açık ve önde geldi"},
+  {"click_item": "mode_real"}, {"wait": 300},
+  {"expect": "!root.isOpen.topView && root.isOpen.numbers", "why": "gerçek uçuşun düzeni de hatırlandı"},
+  {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_default"}, {"wait": 300},
+  {"expect": "root.isOpen.topView && root.isOpen.numbers && !root.isOpen.events", "why": "gerçek uçuşta Varsayılan düzene dön"},
+  {"click_item": "mode_sim"}, {"wait": 300},
+  {"expect": "!root.isOpen.numbers && root.isOpen.events", "why": "simin düzenine dokunulmadı"},
+  {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_default"}, {"wait": 300},
+  {"expect": "root.isOpen.numbers && !root.isOpen.events && root.bottomTab === 'route'", "why": "simde de Varsayılan düzene dön: ilk hâl"},
+  {"quit": 0}
+]}

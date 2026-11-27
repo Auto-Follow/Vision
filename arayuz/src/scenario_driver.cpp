@@ -1,0 +1,293 @@
+#include "scenario_driver.h"
+
+#include "metrics.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QKeySequence>
+#include <QQmlContext>
+#include <QQmlExpression>
+#include <QQuickItem>
+#include <QTimer>
+#include <QtTest/QTest>
+
+#include <QElapsedTimer>
+
+#include <cmath>
+#include <memory>
+#include <cstdio>
+#include <functional>
+
+namespace
+{
+// Items made by a Repeater have no QObject parent: search the visual tree instead (the pop-ups' overlay included).
+QQuickItem *findItem(QQuickItem *root, const QString &name)
+{
+	if (root->objectName() == name && root->isVisible()) { return root; }
+
+	for (QQuickItem *child : root->childItems()) {
+		if (QQuickItem *found = findItem(child, name)) { return found; }
+	}
+
+	return nullptr;
+}
+}
+
+ScenarioDriver::ScenarioDriver(QQmlEngine *engine, QQuickWindow *window, Metrics *metrics, const QString &outputDir, QObject *parent)
+	: QObject(parent), _engine(engine), _window(window), _metrics(metrics), _outputDir(outputDir)
+{
+}
+
+bool ScenarioDriver::load(const QString &file)
+{
+	QFile f(file);
+
+	if (!f.open(QIODevice::ReadOnly)) { return false; }
+
+	QJsonParseError error;
+	const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &error);
+
+	if (!doc.isObject()) {
+		fprintf(stderr, "senaryo okunamadı: %s\n", qPrintable(error.errorString()));
+		return false;
+	}
+
+	_steps = doc.object().value("steps").toArray();
+	return true;
+}
+
+QString ScenarioDriver::path(const QString &name) const
+{
+	return QFileInfo(name).isAbsolute() ? name : QDir(_outputDir).filePath(name);
+}
+
+namespace
+{
+// QML's own warnings (binding loops, errors in expressions) fail a scenario: they are bugs, even when the screen looks
+// right. Counted here, reported at the end.
+int qmlWarnings = 0;
+QtMessageHandler previousHandler = nullptr;
+
+void countQmlWarnings(QtMsgType type, const QMessageLogContext &context, const QString &msg)
+{
+	if (type == QtWarningMsg && (msg.contains("Binding loop") || msg.contains("TypeError") || msg.contains("ReferenceError")
+				     || msg.contains("Unable to assign") || msg.contains("is not a type"))) {
+		qmlWarnings++;
+	}
+
+	if (previousHandler) { previousHandler(type, context, msg); }
+}
+}
+
+void ScenarioDriver::watchQmlWarnings()
+{
+	previousHandler = qInstallMessageHandler(countQmlWarnings);
+}
+
+void ScenarioDriver::begin()
+{
+	QTimer::singleShot(0, this, &ScenarioDriver::step);
+}
+
+void ScenarioDriver::fail(const QString &why)
+{
+	_failures++;
+	printf("BAŞARISIZ (adım %d): %s\n", _index, qPrintable(why));
+	fflush(stdout);
+}
+
+QStringList ScenarioDriver::overflowing(QQuickWindow *window)
+{
+	QStringList found;
+	const QRectF bounds(-0.5, -0.5, window->width() + 1.0, window->height() + 1.0);
+	std::function<void(QQuickItem *)> walk = [&](QQuickItem *item) {
+		if (!item->isVisible() || item->opacity() <= 0) { return; }
+
+		const QRectF r = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+
+		if (item->width() > 0 && item->height() > 0 && !bounds.contains(r)) {
+			found << QStringLiteral("%1 (%2) %3,%4 %5×%6").arg(item->objectName(), QString(item->metaObject()->className()))
+			      .arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+		}
+
+		if (item->clip()) { return; } // what is under a clipping item cannot leave it
+
+		for (QQuickItem *child : item->childItems()) { walk(child); }
+	};
+
+	for (QQuickItem *child : window->contentItem()->childItems()) { walk(child); }
+
+	return found;
+}
+
+void ScenarioDriver::step()
+{
+	if (_index >= _steps.size()) {
+		if (qmlWarnings > 0) { fail(QStringLiteral("%1 QML uyarısı (yukarıda)").arg(qmlWarnings)); }
+
+		printf(_failures == 0 ? "senaryo bitti: bütün denetimler geçti\n" : "senaryo bitti: %d denetim BAŞARISIZ\n", _failures);
+		fflush(stdout);
+		QCoreApplication::exit(_failures == 0 ? 0 : 1);
+		return;
+	}
+
+	const QJsonObject a = _steps[_index++].toObject();
+	int delay = 30; // a little time between steps, so that the window has drawn what the step changed
+
+	if (a.contains("wait")) {
+		delay = a.value("wait").toInt();
+	} else if (a.contains("qml")) {
+		QQmlExpression expr(qmlContext(_window), _window, a.value("qml").toString());
+		const QVariant result = expr.evaluate();
+
+		if (expr.hasError()) { fail("qml hatası: " + expr.error().toString()); }
+		else if (a.value("show").toBool()) { printf("qml: %s\n", qPrintable(result.toString())); }
+	} else if (a.contains("expect")) {
+		// a QML expression that must be true; "why" says what it checks (printed either way)
+		QQmlExpression expr(qmlContext(_window), _window, a.value("expect").toString());
+		const QVariant result = expr.evaluate();
+		const QString why = a.value("why").toString(a.value("expect").toString());
+
+		if (expr.hasError()) { fail(why + " — qml hatası: " + expr.error().toString()); }
+		else if (!result.toBool()) { fail(why); }
+		else { printf("geçti: %s\n", qPrintable(why)); }
+	} else if (a.contains("no_overflow")) {
+		const QStringList found = overflowing(_window);
+
+		if (found.isEmpty()) {
+			printf("geçti: %d × %d pencerede taşan öğe yok\n", _window->width(), _window->height());
+		} else {
+			fail(QStringLiteral("%1 öğe pencereden taşıyor: %2").arg(found.size()).arg(found.mid(0, 8).join("; ")));
+		}
+	} else if (a.contains("mouse")) {
+		const QJsonArray n = a.value("mouse").toArray();
+		QTest::mouseMove(_window, QPoint(n[0].toInt(), n[1].toInt()));
+	} else if (a.contains("click")) {
+		const QJsonArray n = a.value("click").toArray();
+		QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, QPoint(n[0].toInt(), n[1].toInt()));
+	} else if (a.contains("hover_item") || a.contains("click_item")) {
+		// an item found by its objectName: hover over or click its middle
+		const bool click = a.contains("click_item");
+		const QString name = a.value(click ? "click_item" : "hover_item").toString();
+		QQuickItem *item = findItem(_window->contentItem(), name);
+
+		if (!item || !item->isVisible()) {
+			fail(QStringLiteral("'%1' adında görünür öğe yok").arg(name));
+		} else {
+			const QPoint place = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+
+			if (click) { QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, place); }
+			else { QTest::mouseMove(_window, place); }
+		}
+	} else if (a.contains("absent_item")) {
+		// no visible item of this objectName (hidden in real flight, not only greyed)
+		const QString name = a.value("absent_item").toString();
+
+		if (findItem(_window->contentItem(), name)) { fail(QStringLiteral("'%1' görünmemeliydi ama görünüyor").arg(name)); }
+		else { printf("geçti: '%s' görünmüyor\n", qPrintable(name)); }
+	} else if (a.contains("wait_until")) {
+		// wait until a QML expression is true (checked every 100 ms), at most at_most ms
+		const QString condition = a.value("wait_until").toString();
+		const int atMost = a.value("at_most").toInt(20000);
+		const bool must = a.value("must").toBool(false);
+		auto *counter = new QElapsedTimer();
+		counter->start();
+		auto *stepTimer = new QTimer(this);
+		connect(stepTimer, &QTimer::timeout, this, [this, stepTimer, counter, condition, atMost, must] {
+			QQmlExpression expr(qmlContext(_window), _window, condition);
+			const bool ok = expr.evaluate().toBool();
+
+			if (ok || counter->elapsed() > atMost) {
+				printf("koşul '%s': %s (%lld ms)\n", qPrintable(condition), ok ? "sağlandı" : "SAĞLANMADI", counter->elapsed());
+				fflush(stdout);
+
+				if (!ok && must) { fail("koşul sağlanmadı: " + condition); }
+
+				stepTimer->stop();
+				stepTimer->deleteLater();
+				delete counter;
+				QTimer::singleShot(30, this, &ScenarioDriver::step);
+			}
+		});
+		stepTimer->start(100);
+		return;
+	} else if (a.contains("drag_item")) {
+		// drag the border at the left of an item back and forth (dx px, for duration ms), as a hand would: one move
+		// every 8 ms; the next step starts when the drag ends
+		QQuickItem *item = findItem(_window->contentItem(), a.value("drag_item").toString());
+
+		if (!item) {
+			fail(QStringLiteral("'%1' yok").arg(a.value("drag_item").toString()));
+		} else {
+			const QPoint start = item->mapToScene(QPointF(-4, item->height() / 2)).toPoint();
+			const int dx = a.value("dx").toInt(200), duration = a.value("duration").toInt(4000);
+			QTest::mousePress(_window, Qt::LeftButton, Qt::NoModifier, start);
+			auto *stepTimer = new QTimer(this);
+			auto *counter = new QElapsedTimer();
+			counter->start();
+			auto last = std::make_shared<QPoint>(start);
+			connect(stepTimer, &QTimer::timeout, this, [this, stepTimer, counter, start, dx, duration, last] {
+				const qint64 t = counter->elapsed();
+
+				if (t >= duration) {
+					stepTimer->stop();
+					stepTimer->deleteLater();
+					QTest::mouseRelease(_window, Qt::LeftButton, Qt::NoModifier, *last); // let go where the hand is
+					delete counter;
+					QTimer::singleShot(30, this, &ScenarioDriver::step);
+					return;
+				}
+
+				const int x = start.x() - int(dx * 0.5 * (1 - std::cos(2 * M_PI * t / 2000.0)));
+				*last = QPoint(x, start.y());
+				QTest::mouseMove(_window, *last);
+			});
+			stepTimer->start(8);
+			return;
+		}
+	} else if (a.contains("key")) {
+		const QKeySequence seq(a.value("key").toString());
+
+		if (!seq.isEmpty()) {
+			const int k = seq[0];
+			QTest::keyClick(_window, Qt::Key(k & ~Qt::KeyboardModifierMask), Qt::KeyboardModifiers(k & Qt::KeyboardModifierMask));
+		}
+	} else if (a.contains("type")) {
+		for (const QChar c : a.value("type").toString()) { QTest::keyClick(_window, c.toLatin1()); } // ASCII only
+	} else if (a.contains("shot")) {
+		const QString file = path(a.value("shot").toString());
+		QDir().mkpath(QFileInfo(file).path());
+		const bool ok = _window->grabWindow().save(file, nullptr, a.value("quality").toInt(-1));
+		printf("resim %s: %s\n", ok ? "kaydedildi" : "KAYDEDİLEMEDİ", qPrintable(file));
+	} else if (a.contains("measure_start")) {
+		_metrics->drawContinuously(a.value("continuous").toBool(true));
+		_metrics->begin(a.value("measure_start").toString());
+	} else if (a.contains("measure_end")) {
+		_metrics->finish();
+		_metrics->drawContinuously(false);
+	} else if (a.contains("note")) {
+		_extra[a.value("key_name").toString("note")] = a.value("note").toVariant();
+	} else if (a.contains("measure_save")) {
+		const QString file = path(a.value("measure_save").toString());
+		QDir().mkpath(QFileInfo(file).path());
+		printf("ölçüm %s: %s\n", _metrics->save(file, _extra) ? "kaydedildi" : "KAYDEDİLEMEDİ", qPrintable(file));
+	} else if (a.contains("print")) {
+		printf("%s\n", qPrintable(a.value("print").toString()));
+	} else if (a.contains("quit")) {
+		if (qmlWarnings > 0) { fail(QStringLiteral("%1 QML uyarısı (yukarıda)").arg(qmlWarnings)); }
+
+		printf(_failures == 0 ? "senaryo bitti: bütün denetimler geçti\n" : "senaryo bitti: %d denetim BAŞARISIZ\n", _failures);
+		fflush(stdout);
+		QCoreApplication::exit(_failures > 0 ? 1 : a.value("quit").toInt());
+		return;
+	} else {
+		fail("bilinmeyen adım: " + QString::fromUtf8(QJsonDocument(a).toJson(QJsonDocument::Compact)));
+	}
+
+	fflush(stdout);
+	QTimer::singleShot(delay, this, &ScenarioDriver::step);
+}

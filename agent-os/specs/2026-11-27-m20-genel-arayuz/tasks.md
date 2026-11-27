@@ -11,6 +11,13 @@
   · GG7 0,75 · GG8 1).
 - Sıra yapım sırasının 5. adımıdır (K9): 3. adım (Vision zinciri) ve 4. adım (kayıt) asıl dallara girdikten sonra.
   Onay beklenirken GG1–GG4 ayrı bir yerel deney dalında hazırlanabilir (K9: "hazırlık paralel, asıl dala sırayla").
+- **Komut adları (27.11, `kararlar.md` K11):** bütün komutlarımız alt çizgili, Türkçe harfsiz; eski adlara takma ad yok.
+  Bu belgede: `af_arayuz`, `vision_zinciri`, `vision_ayar`, `sim_rota`, `sim_dur`, `sim_kayit`, `sim_yon_paylas`,
+  `sim_konum_paylas`, `sim_kutu_paylas` (eskiden `af-arayuz`, `vision-zinciri`, `sim-yon`…). Dal adları
+  (`deney/m06-sim-kutu`) ve Hüseyin'in alıntılanan sözleri ("neden sim-ac") değişmedi.
+- **Hazırlık yeri (27.11):** Vision'ın yerel kopyası, worktree `~/Desktop/Projects/Vision-m20-arayuz`, dal
+  `deney/m20-genel-arayuz` (asıl dal adı onaydan sonra `ozellik/m20-genel-arayuz`). Uygulama sırasındaki sapmalar
+  aşağıda "Uygulama notları"nda.
 
 ### Başlamadan önce (bağımlılıklar)
 
@@ -54,29 +61,29 @@
 #### Görev Grubu 1: Taşıma, iskelet, paneller ve düzen, sürümler
 **Bağımlılıklar:** Yok (H5 cevabı ve tasarım onayı dışında)
 
-- [ ] 1.0 u1 iskeletini repoya taşı ve panel düzenini tamamla
-  - [ ] 1.1 2–8 odaklı test yaz (öneri `arayuz/tests/test_layout.cpp`, `arayuz/tests/scenarios/*.json`)
+- [x] 1.0 u1 iskeletini repoya taşı ve panel düzenini tamamla
+  - [x] 1.1 2–8 odaklı test yaz (öneri `arayuz/tests/test_layout.cpp`, `arayuz/tests/scenarios/*.json`)
     - Düzen kip başına kaydedilir ve geri yüklenir; "Varsayılan düzene dön" o kipin varsayılanına döner
     - Varsayılan açık/kapalı panel listesi (spec gereksinim 3) simde ve gerçekte
     - Gerçek kipte sime özgü paneller ve düğmeler görünmez (gizli, soluk değil)
     - Senaryo: × ile kapatılan panel yeniden açılışta kapalı gelir, adı kenar çubuğunda görünür
     - Senaryo: 1366 × 768'de bütün paneller açıkken hiçbir öğe pencereden taşmaz
-  - [ ] 1.2 Sürümler (kural 4): Autopilot'ta yalnız `tez/env/VERSIONS.md`'yi değiştiren dal
+  - [ ] 1.2 (BEKLİYOR: Autopilot'a bu hazırlıkta yazılmaz; ana oturum) Sürümler (kural 4): Autopilot'ta yalnız `tez/env/VERSIONS.md`'yi değiştiren dal
     `ozellik/m20-genel-arayuz` (`planning/karar.md` §7'deki satırlar; Qt satırının adı "genel arayüz"); ayrı commit ve PR
     (`[M20] Genel arayüz: sabit sürümler`), Vision PR'ına bağlı. Çatı `docs/02-...` için not (Hüseyin / ana oturum)
-  - [ ] 1.3 u1'in `src/`, `qml/`, `kaynak/`, `araclar/`, `CMakeLists.txt`, `kaynaklar.qrc`'sini `arayuz/`'a taşı; sınıf,
+  - [x] 1.3 u1'in `src/`, `qml/`, `kaynak/`, `araclar/`, `CMakeLists.txt`, `kaynaklar.qrc`'sini `arayuz/`'a taşı; sınıf,
     dosya, özellik ve QML kimlik adlarını İngilizceye çevir (ekran yazıları Türkçe kalır); "binding loop" uyarısını gider
     (reuse: u1 iskeleti)
-  - [ ] 1.4 `arayuz/derle.sh`: CMake + Ninja ile `arayuz/build/`'e derler, `~/.local/bin/af_arayuz` bağını kurar, sonunda
+  - [x] 1.4 `arayuz/derle.sh`: CMake + Ninja ile `arayuz/build/`'e derler, `~/.local/bin/af_arayuz` bağını kurar, sonunda
     "Hazır: …" yazar; `.gitignore`'a `arayuz/build/`. A3 kabul edildiyse `.desktop` simgesi (yoksa yazılmaz)
-  - [ ] 1.5 Panel çatısı (reuse: u1 `Panel`, `KenarCubugu`, `PanellerMenusu`, `AltYuva`, `Duzen`): üst şerit iskeleti
+  - [x] 1.5 Panel çatısı (reuse: u1 `Panel`, `KenarCubugu`, `PanellerMenusu`, `AltYuva`, `Duzen`): üst şerit iskeleti
     (ad, kip, Durum yeri, Paneller, Yardım), kenar çubuğu, menü, ×, alt yuva sekmeleri, Hız ölçümü katmanı (Ctrl+D),
     kip başına düzen (`~/.config/Auto-Follow/arayuz.ini`), Varsayılan düzene dön
-  - [ ] 1.6 Ayarlar penceresi (Paneller menüsünün altında): Autopilot klasörü, QGC ve PlotJuggler dosyaları (önce
+  - [x] 1.6 Ayarlar penceresi (Paneller menüsünün altında): Autopilot klasörü, QGC ve PlotJuggler dosyaları (önce
     `~/Applications`, `~/Desktop`'ta aranır), portlar ve adresler, gerçek kipin görüntü kaynağı
-  - [ ] 1.7 Yardım (F1): lambaların anlamı, kısayollar, kısa terminal eşdeğerleri (spec gereksinim 1); senaryo sürücüsünü
+  - [x] 1.7 Yardım (F1): lambaların anlamı, kısayollar, kısa terminal eşdeğerleri (spec gereksinim 1); senaryo sürücüsünü
     (`--senaryo <dosya>`, ekran dışı) ve QtTest'i `ctest`'e bağla; H18 kabul edildiyse Vision CI'ye `arayuz` işi
-  - [ ] 1.8 Yalnız 1.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
+  - [x] 1.8 Yalnız 1.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 1 — move the u1 skeleton, panels and layout`
 
 **Kabul Kriterleri:**
@@ -407,3 +414,35 @@ Görürsün: Gazebo'da dron insanı izlemeyi sürdürür. Arayüzü yeniden aç 
 6. Görev Grubu 6 (kayıt)
 7. Görev Grubu 7 (gerçek kip)
 8. Görev Grubu 8 (ölçüm ve doğrulama)
+
+## Uygulama notları
+
+Hazırlık dalı `deney/m20-genel-arayuz` (Vision'ın yerel kopyası, worktree; push yok). Sapmalar ve kararlar burada.
+
+### Bekleyen: "açık bloklar" tasarımı (27.11 19:39, koordinatör)
+Blokların tasarımı yeniden yazılıyor (Ahmet'in onayladığı "açık bloklar": her aşama arayüzde görünür, tıklanıp
+değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar paneli yerinde yalnız yer tutucu durur:
+- GG5'in tamamı (süreç yuvaları, zincir, Model yükle, güven eşiği, gölge ↔ etkin, Tarifi kaydet).
+- GG2 2.4 ve 2.6: durum JSON'u genel okunur (bilinmeyen alan saklanır, eksik alan "bilinmiyor"); "Hedef bilgisi"
+  kalemi yalnız "durum geliyor mu, kare/sn, yaş" gösterir, blok/kip ayrıntısı yok.
+- GG3 3.3: "Modelin gördüğü" yalnız genel kutu listesi (blok adı yok); 3.6'daki "Bloklar'dan başlat" yok.
+- GG6: "yön kaynağı ve model" sütunu `deneme.yaml`'dan genel okunur.
+- GG7 7.1: "Bloklar kilitli" bekliyor. GG8 8.1 (gölge → etkin, sahte zincirle uçtan uca) ve 8.6 bekliyor.
+- u1'in `BlocksPanel`, `SettingLabel`, `ModelChecker`, `RecipeWriter`'ı ürün kodundan çıkarıldı (yer tutucu
+  `qml/BlocksPlaceholder.qml`); düzen ve 1366 × 768 sınaması için Bloklar'ın yeri korunur.
+
+### Görev Grubu 1
+- 1.2 (sürümler, Autopilot `VERSIONS.md` PR'ı) bu hazırlıkta YAPILMADI: bu dal Autopilot'a ve çatıya yazmaz. Gereken
+  satırlar `planning/karar.md` §7'de; asıl dala alınırken ana oturum yapar. Derlemede yeni paket yok: Qt 5.15.13,
+  gz-transport13, gz-msgs10, GStreamer 1.24 sistemde kuruluydu (u1 ile aynı).
+- 1.7: H18 (Vision CI'ye `arayuz` işi) cevaplanmadığı için CI'ye iş eklenmedi; testler yerelde `ctest` ile.
+- 1.4: A3 (uygulama menüsü simgesi) K11'de kabul edildi; `derle.sh` `~/.local/share/applications/auto-follow-arayuz.desktop`
+  ve simgeyi yazar. Yalnız sahte `HOME` ile denendi (gerçek HOME'a yazılmadı); ikinci koşu aynı üç dosyayı yeniler,
+  `~/.local/bin/af_arayuz` bağ değil de dosyaysa dokunmaz. `desktop-file-validate` temiz (`Categories=Development;`).
+- Senaryo adımlarının adları İngilizce (`wait`, `expect`, `click_item`, `shot`...); komut satırı seçenekleri ve ekran
+  yazıları Türkçe (`--senaryo`, `--kip`, `--duzen`).
+- u1'den taşırken bulunup düzeltilenler: görüntüsüz kamerada çizim iş parçacığı çökmesi (dokusuz düğüm), dizgi adlı
+  sinyal, Ayarlar'da binding loop; QML uyarıları (binding loop, TypeError, ReferenceError) artık senaryoyu düşürür.
+- Kasmama (ekran dışı, sahte kamera 30 kare/sn, u1 yöntemi): en kötü pencere gecikmesi 7,9 ms (kenar sürüklerken),
+  ölçüt < 20 ms; sayılar Follow `Deneme/arayuz_kod/olcum/`.
+

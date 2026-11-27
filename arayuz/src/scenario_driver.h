@@ -1,0 +1,49 @@
+// Runs a test scenario (a JSON file) inside the interface, step by step, without anybody at the screen: wait, change
+// something through QML, move the mouse, click, press a key, check a condition, save a picture of the window, measure.
+// Mouse and keys go through Qt's own input path (QTest), so hovering, clicking and shortcuts behave as with a real
+// mouse and keyboard. The program exits with 0 when every step passed, 1 when an "expect" failed or an item was missing.
+//   {"steps": [{"wait": 1500}, {"qml": "root.mode = 'real'"}, {"mouse": [800, 30]}, {"click": [40, 300]},
+//              {"hover_item": "status"}, {"click_item": "side_blocks"}, {"key": "Ctrl+D"}, {"type": "text"},
+//              {"expect": "root.isOpen.camera", "why": "the camera is open by default"},
+//              {"no_overflow": true}, {"wait_until": "mavlink.connected", "at_most": 20000},
+//              {"drag_item": "rightDock", "dx": 260, "duration": 1000}, {"shot": "ekran/01.png"},
+//              {"measure_start": "empty"}, {"measure_end": true}, {"measure_save": "olcum/x.json"},
+//              {"print": "a note"}, {"quit": 0}]}
+// Relative file names are taken from the output folder (--cikti).
+#pragma once
+
+#include <QJsonArray>
+#include <QObject>
+#include <QQmlEngine>
+#include <QQuickWindow>
+
+class Metrics;
+
+class ScenarioDriver : public QObject
+{
+	Q_OBJECT
+
+public:
+	ScenarioDriver(QQmlEngine *engine, QQuickWindow *window, Metrics *metrics, const QString &outputDir,
+		       QObject *parent = nullptr);
+	bool load(const QString &file);
+	static void watchQmlWarnings(); // before the QML is loaded: QML warnings fail the scenario
+	void begin();
+
+	// Visible items that stick out of the window (not counting the parts an ancestor clips), as "name x,y w×h".
+	static QStringList overflowing(QQuickWindow *window);
+
+private:
+	void step();
+	void fail(const QString &why);
+	QString path(const QString &name) const;
+
+	QQmlEngine *_engine;
+	QQuickWindow *_window;
+	Metrics *_metrics;
+	QString _outputDir;
+	QJsonArray _steps;
+	int _index{0};
+	int _failures{0};
+	QVariantMap _extra; // extra fields for the measurement file ("note")
+};

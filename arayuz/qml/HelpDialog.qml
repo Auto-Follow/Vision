@@ -1,0 +1,113 @@
+// F1 (spec 1): what the lamps mean, the shortcuts, and the short terminal equivalent of every job the interface does
+// (the interface never shows a long command line; whoever prefers the terminal types these).
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import "."
+
+Popup {
+    id: hp
+    objectName: "helpDialog"
+    property var root
+    parent: Overlay.overlay
+    x: (parent.width - width) / 2
+    y: Math.max(20, (parent.height - height) / 2)
+    width: Math.min(820, parent.width - 40)
+    height: Math.min(body.implicitHeight + 36, parent.height - 40)
+    padding: 18
+    modal: true
+    background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
+
+    component Heading: Text { color: Theme.textPrimary; font.bold: true; font.pixelSize: 14; topPadding: 6 }
+    component Pairs: Grid {
+        property var pairs: []
+        property int keyWidth: 260
+        columns: 2
+        columnSpacing: 16
+        rowSpacing: 5
+        Repeater {
+            model: parent.pairs
+            Text {
+                width: index % 2 === 0 ? parent.keyWidth : hp.availableWidth - parent.keyWidth - 24
+                text: modelData
+                wrapMode: Text.WordWrap
+                color: index % 2 === 0 ? "#9fd0f2" : Theme.textPrimary
+                font.family: index % 2 === 0 ? Theme.monoFont : "Ubuntu"
+                font.pixelSize: 13
+            }
+        }
+    }
+
+    contentItem: Flickable {
+        clip: true
+        contentHeight: body.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        Column {
+            id: body
+            width: hp.availableWidth - 12
+            spacing: 8
+            Row {
+                spacing: 10
+                Text { text: "Yardım"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
+                Text { anchors.baseline: parent.children[0].baseline; text: "Esc ile kapanır"; color: Theme.textMuted; font.pixelSize: 12 }
+            }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                text: "Bu arayüz simde ve gerçek uçuşta aynıdır; üst şeritte modu seçin (gerçek uçuşta sime özgü paneller ve "
+                      + "düğmeler gizlenir). Arayüz hiçbir programın sahibi değildir: kapansa ya da çökse de sim, PX4, Vision "
+                      + "zinciri ve kayıt sürer. PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (QGC → Uygulama Ayarları → "
+                      + "MAVLink → \"MAVLink yönlendirme\", adres localhost:14445; bir kez açılır). Paneller soldaki çubuktan, "
+                      + "☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; düzen her mod için ayrı hatırlanır."
+            }
+
+            Heading { text: "Durum lambası" }
+            Row {
+                spacing: 18
+                Repeater {
+                    model: [[0, "iyi"], [2, "uyarı (ör. sim yavaş, QGC kapalı)"], [3, "arıza"], [1, "bilgi yok (sorun sayılmaz)"]]
+                    Row {
+                        spacing: 6
+                        Rectangle { y: 4; width: 10; height: 10; radius: 5; color: Theme.levelColor(modelData[0]) }
+                        Text { text: modelData[1]; color: Theme.textPrimary; font.pixelSize: 13 }
+                    }
+                }
+            }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                text: "Her şey iyiyse tek yeşil \"Durum\" yanar; değilse en kötü kalemin adı ve \"+n\" (kaç sorun daha) görünür. "
+                      + "Üstüne gelince ayrıntı açılır: Sim (çalışıyor / duraklatıldı / hız: gerçek zamana oranı, 0,95'in altı sarı), "
+                      + "PX4 (son 3 sn'de kalp atışı), Uçuş modu, Hedef bilgisi (yönü kim gönderiyor), Motorlar (yükseklikle), "
+                      + "Kamera (kare/sn); gerçek uçuşta ayrıca Batarya ve Telsiz."
+            }
+
+            Heading { text: "Kısayollar" }
+            Pairs {
+                keyWidth: 120
+                pairs: ["F1", "Bu pencere",
+                        "Ctrl+D", "Ölçüm katmanı: arayüzün kendi hızı (pencere gecikmesi, kare süresi)",
+                        "Ctrl+,", "Ayarlar",
+                        "P", "Simi duraklat / sürdür (yalnız simde)",
+                        "N", "Simi tek adım ilerlet (yalnız simde)",
+                        "Esc", "Açık pencereyi kapat"]
+            }
+
+            Heading { text: "Terminalde aynısı (kısa karşılıklar)" }
+            Pairs {
+                pairs: ["make px4_sitl gz_x500_kamera_35_duz_alan", "Simi aç (Autopilot klasöründe; insan boyu için önüne INSAN_BOYU=1.85)",
+                        "commander takeoff", "Kalkış (pxh> satırında); iniş: commander land",
+                        "commander mode ext1", "AUTO FOLLOW (pxh>); Hold: commander mode auto:loiter",
+                        "sim_rota takip_testi", "Rotayı başlat (bölümden: sim_rota takip_testi duz); durdur: sim_dur",
+                        "vision_zinciri <tarif>", "Vision zincirini bir tarif dosyasıyla başlat",
+                        "vision_ayar gecikme 80", "Zincirin bir ayarını canlı değiştir",
+                        "sim_kayit <ad>", "Denemeyi kaydet (Ctrl+C ile durur ve özeti yazar)",
+                        "ozet <deneme>", "Bir denemenin özeti",
+                        "karsilastir <d1> <d2>", "İki denemeyi karşılaştır (rapor, yan yana video, PlotJuggler)"]
+            }
+            AfButton { objectName: "help_close"; text: "Kapat"; onClicked: hp.close() }
+        }
+    }
+}

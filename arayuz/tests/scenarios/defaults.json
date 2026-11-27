@@ -1,0 +1,16 @@
+{"steps": [
+  {"print": "GG1 · varsayılan açılış (sim): 4 panel açık, öbürleri kapalı ama adları kenar çubuğunda"},
+  {"wait": 800},
+  {"expect": "root.mode === 'sim'", "why": "açılış modu sim"},
+  {"expect": "root.isOpen.camera && root.isOpen.numbers && root.isOpen.topView && root.isOpen.route", "why": "kamera, Sayılar, Üstten görünüm, Rota varsayılan açık"},
+  {"expect": "!root.isOpen.blocks && !root.isOpen.records && !root.isOpen.events && !root.isOpen.keyboard && !root.isOpen.metrics", "why": "Bloklar, Kayıtlar, Olaylar, Klavye, Ölçüm katmanı varsayılan kapalı"},
+  {"expect": "root.isShown('camera') && root.isShown('route') && root.bottomTab === 'route'", "why": "kamera ve Rota ekranda, alt yuvada Rota önde"},
+  {"hover_item": "side_blocks"}, {"hover_item": "side_records"}, {"hover_item": "side_events"}, {"hover_item": "side_keyboard"},
+  {"hover_item": "simControls"}, {"hover_item": "flightButtons"}, {"hover_item": "record"},
+  {"mouse": [1000, 1075]},
+  {"click_item": "panels"}, {"wait": 300},
+  {"hover_item": "menu_route"}, {"hover_item": "menu_gazebo"}, {"hover_item": "menu_default"}, {"hover_item": "menu_settings"},
+  {"shot": "paneller_menusu.png"},
+  {"key": "Escape"},
+  {"quit": 0}
+]}

@@ -1,0 +1,36 @@
+<RCC>
+  <qresource prefix="/">
+    <file>qml/AfButton.qml</file>
+    <file>qml/AfComboBox.qml</file>
+    <file>qml/AfSlider.qml</file>
+    <file>qml/AfTextField.qml</file>
+    <file>qml/BlocksPlaceholder.qml</file>
+    <file>qml/BottomDock.qml</file>
+    <file>qml/CameraPanel.qml</file>
+    <file>qml/Gauge.qml</file>
+    <file>qml/HelpDialog.qml</file>
+    <file>qml/NoteText.qml</file>
+    <file>qml/NumbersPanel.qml</file>
+    <file>qml/Panel.qml</file>
+    <file>qml/PanelsMenu.qml</file>
+    <file>qml/RouteContent.qml</file>
+    <file>qml/SettingsDialog.qml</file>
+    <file>qml/SideBar.qml</file>
+    <file>qml/StatusLamp.qml</file>
+    <file>qml/Theme.qml</file>
+    <file>qml/TopBar.qml</file>
+    <file>qml/TopViewPanel.qml</file>
+    <file>qml/main.qml</file>
+    <file>qml/qmldir</file>
+    <file>resources/icons/app.svg</file>
+    <file>resources/icons/blocks.svg</file>
+    <file>resources/icons/camera.svg</file>
+    <file>resources/icons/events.svg</file>
+    <file>resources/icons/keyboard.svg</file>
+    <file>resources/icons/metrics.svg</file>
+    <file>resources/icons/numbers.svg</file>
+    <file>resources/icons/records.svg</file>
+    <file>resources/icons/route.svg</file>
+    <file>resources/icons/topView.svg</file>
+  </qresource>
+</RCC>

@@ -1,0 +1,125 @@
+#include "app_settings.h"
+
+#include "layout_store.h"
+
+#include <QDir>
+#include <QFileInfo>
+
+AppSettings::AppSettings(const QString &file, const QVariantMap &overrides, QObject *parent)
+	: QObject(parent), _store(file.isEmpty() ? LayoutStore::defaultFile() : file, QSettings::IniFormat),
+	  _overrides(overrides)
+{
+}
+
+QVariant AppSettings::defaultValue(const QString &name) const
+{
+	if (name == "autopilotDir") { return QDir::homePath() + "/Desktop/Projects/Auto-Follow/Autopilot"; }
+
+	if (name == "qgcPath") { return findAppImage("QGroundControl"); }
+
+	if (name == "plotJugglerPath") { return findAppImage("PlotJuggler"); }
+
+	if (name == "mavlinkPort") { return 14445; }
+
+	if (name == "visionStatusPort") { return 5610; }
+
+	if (name == "visionCommandAddress") { return QStringLiteral("127.0.0.1:5611"); }
+
+	if (name == "realVideoPort") { return 5600; }
+
+	if (name == "world") { return QStringLiteral("duz_alan"); }
+
+	if (name == "droneModel") { return QStringLiteral("x500_kamera_35_0"); }
+
+	return QVariant();
+}
+
+QVariant AppSettings::value(const QString &name) const
+{
+	if (_overrides.contains(name)) { return _overrides.value(name); }
+
+	const QVariant saved = _store.value("settings/" + name);
+	return saved.isValid() && !saved.toString().isEmpty() ? saved : defaultValue(name);
+}
+
+bool AppSettings::needsRestart(const QString &name) const
+{
+	return name.endsWith("Port") || name == "visionCommandAddress" || name == "world" || name == "droneModel";
+}
+
+QString AppSettings::set(const QString &name, const QVariant &v)
+{
+	if (!defaultValue(name).isValid() && name != "qgcPath" && name != "plotJugglerPath") {
+		return QStringLiteral("Bilinmeyen ayar: %1").arg(name);
+	}
+
+	QVariant value = v;
+
+	if (name.endsWith("Port")) {
+		bool ok = false;
+		const int port = v.toString().trimmed().toInt(&ok);
+
+		if (!ok || port < 1024 || port > 65535) { return QStringLiteral("Port 1024 ile 65535 arasında bir sayı olmalı."); }
+
+		value = port;
+	} else if (name == "autopilotDir") {
+		const QString dir = expandPath(v.toString().trimmed());
+
+		if (!isAutopilotDir(dir)) { return QStringLiteral("Bu klasörde PX4'ün Makefile'ı ya da tez/sim yok: %1").arg(dir); }
+
+		value = dir;
+	} else if (name == "qgcPath" || name == "plotJugglerPath") {
+		const QString path = expandPath(v.toString().trimmed());
+
+		if (!path.isEmpty() && !isExecutableFile(path)) { return QStringLiteral("Dosya yok ya da çalıştırılamıyor: %1").arg(path); }
+
+		value = path;
+	} else if (name == "visionCommandAddress") {
+		const QStringList parts = v.toString().trimmed().split(':');
+
+		if (parts.size() != 2 || parts[0].isEmpty() || parts[1].toInt() < 1024) {
+			return QStringLiteral("Adres <ip>:<port> biçiminde olmalı (ör. 127.0.0.1:5611).");
+		}
+
+		value = v.toString().trimmed();
+	}
+
+	_store.setValue("settings/" + name, value);
+	_store.sync();
+	emit changed();
+	return QString();
+}
+
+QString AppSettings::findAppImage(const QString &prefix)
+{
+	for (const QString &dir : {QDir::homePath() + "/Applications", QDir::homePath() + "/Desktop"}) {
+		const QStringList found = QDir(dir).entryList({prefix + "*.AppImage"}, QDir::Files, QDir::Name | QDir::Reversed);
+
+		if (!found.isEmpty()) { return QDir(dir).filePath(found.first()); }
+	}
+
+	return QString();
+}
+
+bool AppSettings::isAutopilotDir(const QString &path)
+{
+	const QDir dir(expandPath(path));
+	return !path.isEmpty() && dir.exists("Makefile") && QFileInfo(dir.filePath("tez/sim")).isDir();
+}
+
+bool AppSettings::isExecutableFile(const QString &path)
+{
+	const QFileInfo info(expandPath(path));
+	return info.isFile() && info.isExecutable();
+}
+
+QString AppSettings::shortPath(const QString &path)
+{
+	const QString home = QDir::homePath();
+	return path.startsWith(home + "/") ? "~" + path.mid(home.size()) : path;
+}
+
+QString AppSettings::expandPath(const QString &path)
+{
+	return path.startsWith("~/") ? QDir::homePath() + path.mid(1) : path;
+}

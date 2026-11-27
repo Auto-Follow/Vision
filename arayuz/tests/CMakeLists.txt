@@ -1,0 +1,58 @@
+# Tests of the interface: QtTest units and off-screen scenarios (the program itself with --senaryo). No hardware, no
+# simulation, network only on 127.0.0.1 and on test ports (MAVLink 344xx, Vision status 356xx), never the real 14445/5610.
+
+find_package(Qt5 5.15 REQUIRED COMPONENTS Test)
+
+function(af_unit_test name)
+	add_executable(${name} ${name}.cpp)
+	target_link_libraries(${name} PRIVATE af_core Qt5::Test)
+	target_compile_options(${name} PRIVATE ${AF_WARNINGS})
+	add_test(NAME ${name} COMMAND ${name})
+	set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
+endfunction()
+
+af_unit_test(test_layout)
+
+# One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to.
+# af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
+set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
+function(af_scenario name file ini offset)
+	math(EXPR mav "34445 + ${offset}")
+	math(EXPR vis "35610 + ${offset}")
+	add_test(NAME ${name}
+		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
+			${ARGN})
+	set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1"
+		TIMEOUT 90 LABELS scenario)
+endfunction()
+
+# a scenario that needs a layout file of its own from a previous run: clean it first
+function(af_clean name ini)
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -E rm -f ${AF_WORK}/${ini})
+	set_tests_properties(${name} PROPERTIES FIXTURES_SETUP ${name})
+endfunction()
+
+# task group 1: panels and layout
+af_clean(clean_defaults defaults.ini)
+af_scenario(scenario_defaults defaults.json defaults.ini 1 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_defaults PROPERTIES FIXTURES_REQUIRED clean_defaults)
+
+af_clean(clean_real real_mode.ini)
+af_scenario(scenario_real_mode real_mode.json real_mode.ini 2 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_real_mode PROPERTIES FIXTURES_REQUIRED clean_real)
+
+# closed with ×, the program closes; the next opening reads the same file (scenario_reopen_2 uses reopen_1's file)
+af_clean(clean_reopen reopen.ini)
+af_scenario(scenario_reopen_1 reopen_1.json reopen.ini 3 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_reopen_1 PROPERTIES FIXTURES_REQUIRED clean_reopen FIXTURES_SETUP reopen)
+af_scenario(scenario_reopen_2 reopen_2.json reopen.ini 4 --boyut 1920x1080)
+set_tests_properties(scenario_reopen_2 PROPERTIES FIXTURES_REQUIRED reopen)
+
+af_clean(clean_small small_screen.ini)
+af_scenario(scenario_small_screen small_screen.json small_screen.ini 5 --kip sim --boyut 1366x768)
+set_tests_properties(scenario_small_screen PROPERTIES FIXTURES_REQUIRED clean_small)
+
+af_clean(clean_help help_settings.ini)
+af_scenario(scenario_help_settings help_settings.json help_settings.ini 6 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_help_settings PROPERTIES FIXTURES_REQUIRED clean_help)

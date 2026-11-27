@@ -1,0 +1,17 @@
+{"steps": [
+  {"print": "GG1 · 1366 × 768: bütün paneller açıkken hiçbir öğe taşmaz"},
+  {"wait": 800},
+  {"click_item": "side_blocks"}, {"click_item": "side_records"}, {"click_item": "side_events"}, {"click_item": "side_keyboard"},
+  {"key": "Ctrl+D"}, {"wait": 600},
+  {"expect": "root.width === 1366 && root.height === 768", "why": "pencere 1366 × 768"},
+  {"expect": "root.isShown('blocks') && root.isShown('records') && root.isShown('events') && root.isShown('keyboard') && root.isShown('metrics')", "why": "bütün paneller açık"},
+  {"no_overflow": true},
+  {"expect": "strip.fits", "why": "üst şeridin iki yarısı üst üste binmiyor"},
+  {"expect": "cameraPanel.width >= 480", "why": "Bloklar açıkken kamera en az 480 px"},
+  {"mouse": [700, 760]},
+  {"shot": "kucuk_ekran_sim.png"},
+  {"click_item": "mode_real"}, {"wait": 400},
+  {"no_overflow": true},
+  {"expect": "strip.fits", "why": "gerçek uçuşta da üst şerit sığıyor"},
+  {"quit": 0}
+]}

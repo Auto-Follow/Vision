@@ -1,0 +1,42 @@
+// A button in QGroundControl's dark style. primary = the main action (blue), chosen = a pressed toggle,
+// danger = red frame (stop).
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import "."
+
+Button {
+    id: d
+    property bool primary: false
+    property bool chosen: false
+    property bool danger: false
+    property string tip: ""
+    property int fontSize: 13
+    hoverEnabled: true
+    focusPolicy: Qt.NoFocus
+    implicitHeight: 28
+    leftPadding: 10
+    rightPadding: 10
+    topPadding: 4
+    bottomPadding: 4
+    font.pixelSize: fontSize
+
+    contentItem: Text {
+        text: d.text
+        font: d.font
+        color: !d.enabled ? Theme.textMuted : (d.primary || d.chosen) ? "white" : d.danger ? "#ffb3b8" : Theme.textPrimary
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+    }
+    background: Rectangle {
+        radius: 3
+        color: (d.primary || d.chosen) ? (d.down ? Qt.darker(Theme.accent, 1.25) : Theme.accent)
+               : d.down ? "#404040" : d.hovered && d.enabled ? "#3b3b3b" : Theme.raised
+        border.width: 1
+        border.color: d.danger ? Theme.bad : (d.primary || d.chosen) ? Theme.accent : Theme.line
+        opacity: d.enabled ? 1 : 0.6
+    }
+    ToolTip.visible: tip !== "" && hovered
+    ToolTip.text: tip
+    ToolTip.delay: 400
+}

@@ -1,0 +1,60 @@
+#include "sim_status.h"
+
+#include "camera_source.h" // nowMs
+
+#include <gz/msgs/boolean.pb.h>
+#include <gz/msgs/world_control.pb.h>
+
+SimStatus::SimStatus(const QString &world, bool listen, QObject *parent) : QObject(parent), _world(world)
+{
+	if (listen) {
+		_node = std::make_unique<gz::transport::Node>();
+		_node->Subscribe(("/world/" + world + "/stats").toStdString(), &SimStatus::statsArrived, this);
+	}
+
+	connect(&_timer, &QTimer::timeout, this, &SimStatus::refresh);
+	_timer.start(500);
+}
+
+void SimStatus::statsArrived(const gz::msgs::WorldStatistics &msg)
+{
+	std::lock_guard<std::mutex> lock(_lock);
+	_lastWall = nowMs();
+	_lastSim = msg.sim_time().sec() + msg.sim_time().nsec() * 1e-9;
+	_lastReal = msg.real_time().sec() + msg.real_time().nsec() * 1e-9;
+	_lastPaused = msg.paused();
+}
+
+void SimStatus::refresh()
+{
+	std::lock_guard<std::mutex> lock(_lock);
+	_running = _lastWall > 0 && nowMs() - _lastWall < 2000;
+	_paused = _running && _lastPaused;
+	_simTime = std::max(0.0, _lastSim);
+
+	if (_prevReal >= 0 && _lastReal - _prevReal >= 0.9) {
+		_speed = (_lastSim - _prevSim) / (_lastReal - _prevReal);
+		_prevSim = _lastSim;
+		_prevReal = _lastReal;
+	} else if (_prevReal < 0 && _lastReal >= 0) {
+		_prevSim = _lastSim;
+		_prevReal = _lastReal;
+	}
+
+	if (!_running) { _speed = 0; }
+
+	emit changed();
+}
+
+void SimStatus::control(bool pause, int stepCount)
+{
+	if (!_node) { return; }
+
+	gz::msgs::WorldControl request;
+	request.set_pause(pause);
+
+	if (stepCount > 0) { request.set_multi_step(uint32_t(stepCount)); }
+
+	std::function<void(const gz::msgs::Boolean &, const bool)> reply = [](const gz::msgs::Boolean &, const bool) {};
+	_node->Request(("/world/" + _world + "/control").toStdString(), request, reply);
+}

@@ -1,0 +1,107 @@
+// "Rota" (sim only): which route the person walks. The sections come from the route file (tez/sim's rotalar, read
+// only); the one the person is in comes from the plugin (/model/insan/bolum). A click on a section starts there, as
+// "sim-rota <route> <section>" does.
+import QtQuick 2.15
+import QtQuick.Layouts 1.15
+import "."
+
+Item {
+    id: r
+    property var root
+    property string chosen: scene.routes.indexOf("takip_testi") >= 0 ? "takip_testi" : (scene.routes.length > 0 ? scene.routes[0] : "")
+    readonly property var sections: chosen !== "" ? scene.sections(chosen) : []
+    readonly property bool isThisRoute: scene.route === chosen
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 6
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Text { text: "insan ne yapsın · bir bölüme tıklayınca oradan başlar"; color: Theme.textMuted; font.pixelSize: 12 }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: scene.routeText === "" ? (appInfo.gz ? "rota bilgisi gelmiyor" : "Gazebo dinlenmiyor")
+                      : r.isThisRoute && scene.percent >= 0 ? "rotanın %" + scene.percent + "'i bitti" : "eklenti: " + scene.routeText
+                color: Theme.textMuted
+                font.pixelSize: 12
+            }
+            AfComboBox {
+                Layout.preferredWidth: 160
+                implicitHeight: 26
+                model: scene.routes
+                currentIndex: scene.routes.indexOf(r.chosen)
+                onActivated: r.chosen = scene.routes[index]
+            }
+            AfButton {
+                text: "▶ Baştan başlat"
+                implicitHeight: 26
+                fontSize: 12
+                enabled: simStatus.running && r.chosen !== ""
+                tip: "sim-rota " + r.chosen
+                onClicked: { scene.startRoute(r.chosen); r.root.logEvent("Rota başlatıldı: " + r.chosen, 1) }
+            }
+            AfButton {
+                text: "■ Durdur"
+                implicitHeight: 26
+                fontSize: 12
+                danger: true
+                enabled: simStatus.running
+                tip: "sim-dur: insan durur"
+                onClicked: { scene.stopPerson(); r.root.logEvent("İnsan durduruldu", 1) }
+            }
+        }
+
+        Row {
+            id: strip
+            Layout.fillWidth: true
+            Layout.preferredHeight: 32
+            spacing: 3
+            Repeater {
+                model: r.sections
+                Rectangle {
+                    objectName: "section_" + modelData
+                    readonly property bool isCurrent: r.isThisRoute && scene.section === modelData
+                    readonly property int order: index
+                    readonly property int currentIdx: r.isThisRoute ? r.sections.indexOf(scene.section) : -1
+                    width: (strip.width - (r.sections.length - 1) * 3) / Math.max(1, r.sections.length)
+                    height: 32
+                    radius: 2
+                    color: isCurrent ? Theme.accent : (currentIdx > order ? "#24502f" : (sectionArea.containsMouse ? "#2a5a80" : "#1f4f70"))
+                    Text {
+                        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter; right: parent.right }
+                        text: modelData + (parent.isCurrent && scene.percent >= 0 ? " · %" + scene.percent : "")
+                        color: "white"
+                        font.pixelSize: 13
+                        font.bold: parent.isCurrent
+                        elide: Text.ElideRight
+                    }
+                    MouseArea {
+                        id: sectionArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: simStatus.running
+                        onClicked: { scene.startRoute(r.chosen, modelData); r.root.logEvent("Rota: " + r.chosen + " · " + modelData + " bölümünden", 1) }
+                    }
+                }
+            }
+            Text {
+                visible: r.sections.length === 0
+                text: "Rota dosyası bulunamadı: " + scene.routeFolder
+                color: Theme.textMuted
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 4
+            color: "#3a3a3a"
+            Rectangle {
+                width: parent.width * (r.isThisRoute && scene.percent >= 0 ? scene.percent / 100 : 0)
+                height: parent.height
+                color: Theme.good
+            }
+        }
+    }
+}

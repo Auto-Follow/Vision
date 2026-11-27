@@ -10,3 +10,5 @@ __pycache__/
 *.bag
 data/
 recordings/
+# Arayuz (m20) derleme klasoru
+arayuz/build/

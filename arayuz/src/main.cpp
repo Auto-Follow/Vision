@@ -1,0 +1,171 @@
+// Auto-Follow general ground interface (roadmap m20): one window for the sim and for real flight. It owns nothing:
+// the sim, PX4, the Vision chain and the recorder run as their own programs; the interface reads their topics and
+// messages and, in the sim only, starts a route or asks PX4 for a take-off with PX4's own client. Killing it changes
+// nothing in the flight.
+//
+// af_arayuz                 opens the window
+// af_arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
+#include "app_settings.h"
+#include "camera_item.h"
+#include "camera_source.h"
+#include "layout_store.h"
+#include "mavlink_source.h"
+#include "metrics.h"
+#include "portal_file_chooser.h"
+#include "px4_command.h"
+#include "scenario_driver.h"
+#include "scene_source.h"
+#include "sim_status.h"
+#include "vision_status_source.h"
+
+#include <QCommandLineParser>
+#include <QDir>
+#include <QFont>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+
+#include <cstdio>
+#include <cstring>
+
+namespace
+{
+// The command line is read twice: once before QGuiApplication exists (off screen or not), once with QCommandLineParser.
+bool hasArgument(int argc, char **argv, const char *name)
+{
+	for (int i = 1; i < argc; i++) {
+		if (std::strcmp(argv[i], name) == 0) { return true; }
+	}
+
+	return false;
+}
+}
+
+int main(int argc, char **argv)
+{
+	const bool offscreen = hasArgument(argc, argv, "--senaryo") || hasArgument(argc, argv, "--ekran-disi");
+
+	if (offscreen) { qputenv("QT_QPA_PLATFORM", "offscreen"); } // a test never opens a window on the user's screen
+
+	QGuiApplication::setAttribute(Qt::AA_EnableHighDpiScaling, false);
+	QGuiApplication app(argc, argv);
+	app.setApplicationName("Auto-Follow arayüzü");
+	app.setOrganizationName("Auto-Follow");
+	app.setDesktopFileName("auto-follow-arayuz"); // the menu entry written by derle.sh (its icon on Wayland)
+	app.setWindowIcon(QIcon(":/resources/icons/app.svg"));
+
+	QCommandLineParser parser;
+	parser.setApplicationDescription("Auto-Follow genel arayüzü: simülasyon ve gerçek uçuş (m20).");
+	parser.addHelpOption();
+	parser.addOptions({
+		{"senaryo", "Bir sınama senaryosunu (JSON) ekran dışında çalıştır.", "dosya"},
+		{"ekran-disi", "Pencereyi ekrana açmadan çiz (sınama ve resim için)."},
+		{"cikti", "Senaryonun resim ve ölçüm dosyaları için klasör.", "klasör", QDir::currentPath()},
+		{"duzen", "Düzen ve ayar dosyası (yoksa ~/.config/Auto-Follow/arayuz.ini).", "dosya"},
+		{"kip", "Açılış kipi: sim ya da gercek (verilmezse son kullanılan).", "kip"},
+		{"dunya", "Gazebo dünyasının adı (ayarı ezer).", "ad"},
+		{"dron", "Dronun Gazebo'daki adı (ayarı ezer).", "ad"},
+		{"kamera-konusu", "Kamera topic'i (verilmezse dünya ve dron adından).", "topic"},
+		{"gz-yok", "Gazebo'yu dinleme (sim kapalıyken sınamak için)."},
+		{"h264-port", "Kamerayı Gazebo topic'i yerine bu UDP portundaki H.264 yayınından al.", "port"},
+		{"mavlink-port", "QGC'nin MAVLink yönlendirmesinin geldiği UDP portu (ayarı ezer).", "port"},
+		{"durum-port", "Vision zincirinin durum paketlerinin geldiği UDP portu (ayarı ezer).", "port"},
+		{"autopilot", "Autopilot klasörü (ayarı ezer).", "klasör"},
+		{"px4-ornek", "Simdeki PX4'ün numarası (px4-commander --instance).", "n", "0"},
+		{"rota-klasoru", "İnsanın rota dosyaları (verilmezse Autopilot klasöründen).", "klasör"},
+		{"boyut", "Pencere boyu (verilmezse ekranı kaplar).", "GxY"},
+		{"ornek-kare", "Kamera yokken gösterilecek örnek kare (yalnız ekran dışında; etiketli).", "dosya"},
+	});
+	parser.process(app);
+
+	QFont uiFont("Ubuntu");
+	uiFont.setPixelSize(13);
+	QGuiApplication::setFont(uiFont);
+	QQuickStyle::setStyle("Default");
+
+	// command line values win over the saved settings and are not saved (tests use their own ports)
+	QVariantMap overrides;
+	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
+		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"}};
+
+	for (const auto &o : optionToSetting) {
+		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
+	}
+
+	AppSettings settings(parser.value("duzen"), overrides);
+	LayoutStore layoutStore(parser.value("duzen"));
+
+	const bool gz = !parser.isSet("gz-yok");
+	const QString world = settings.world(), drone = settings.droneModel();
+	const QString cameraTopic = parser.isSet("kamera-konusu") ? parser.value("kamera-konusu")
+				    : QStringLiteral("/world/%1/model/%2/link/camera_link/sensor/imager/image").arg(world, drone);
+	const QString autopilot = settings.autopilotDir();
+	const QString routeFolder = parser.isSet("rota-klasoru") ? parser.value("rota-klasoru")
+				    : autopilot + "/tez/sim/models/insan/rotalar";
+	const QString sample = offscreen ? parser.value("ornek-kare") : QString();
+
+	CameraSource camera(cameraTopic, gz ? QStringLiteral("/world/%1/clock").arg(world) : QString(), sample, gz,
+			    parser.value("h264-port").toInt());
+	SimStatus simStatus(world, gz);
+	SceneSource scene(world, drone, "insan_izle", "insan", routeFolder, gz);
+	MavlinkSource mavlink(settings.mavlinkPort());
+	VisionStatusSource vision(settings.visionStatusPort());
+	PortalFileChooser portal;
+	Metrics metrics;
+	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());
+
+	CameraItem::setup(&camera, &metrics);
+	qmlRegisterType<CameraItem>("AutoFollow", 1, 0, "CameraItem");
+
+	const QStringList windowSize = parser.value("boyut").split('x');
+	const QString startMode = parser.value("kip");
+	QVariantMap appInfo;
+	appInfo["windowed"] = !offscreen;
+	appInfo["offscreen"] = offscreen;
+	appInfo["gz"] = gz;
+	appInfo["startMode"] = startMode == "gercek" ? "real" : startMode == "sim" ? "sim" : "";
+	appInfo["maximized"] = !offscreen && !parser.isSet("boyut");
+	appInfo["winWidth"] = parser.isSet("boyut") ? windowSize.value(0).toInt() : 1920;
+	appInfo["winHeight"] = parser.isSet("boyut") ? windowSize.value(1).toInt() : 1080;
+	appInfo["scenario"] = parser.isSet("senaryo");
+	appInfo["layoutFile"] = layoutStore.file();
+	appInfo["home"] = QDir::homePath();
+
+	if (parser.isSet("senaryo")) { ScenarioDriver::watchQmlWarnings(); }
+
+	QQmlApplicationEngine engine;
+	QQmlContext *context = engine.rootContext();
+	context->setContextProperty("camera", &camera);
+	context->setContextProperty("simStatus", &simStatus);
+	context->setContextProperty("scene", &scene);
+	context->setContextProperty("mavlink", &mavlink);
+	context->setContextProperty("vision", &vision);
+	context->setContextProperty("portal", &portal);
+	context->setContextProperty("layoutStore", &layoutStore);
+	context->setContextProperty("settings", &settings);
+	context->setContextProperty("metrics", &metrics);
+	context->setContextProperty("px4", &px4);
+	context->setContextProperty("appInfo", appInfo);
+	engine.load(QUrl("qrc:/qml/main.qml"));
+
+	if (engine.rootObjects().isEmpty()) { return 1; }
+
+	auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+	metrics.attach(window);
+
+	ScenarioDriver driver(&engine, window, &metrics, parser.value("cikti"));
+
+	if (parser.isSet("senaryo")) {
+		if (!driver.load(parser.value("senaryo"))) {
+			fprintf(stderr, "senaryo açılamadı: %s\n", qPrintable(parser.value("senaryo")));
+			return 2;
+		}
+
+		driver.begin();
+	}
+
+	return app.exec();
+}
