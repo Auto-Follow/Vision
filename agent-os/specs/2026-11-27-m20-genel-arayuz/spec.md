@@ -211,7 +211,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   - Dört adım kutusu köprünün eşlemesiyle (`output.auto_follow.check | geometry | filter | guidance`; adlar Kurt'un
     mesajındaki gibi): 1 · denetle "yön geçerli mi?" (son örnek KABUL / RET ve nedeni `check_name`'den, gecikme, kabul /
     ret / "hedef yok" sayaçları), 2 · geometri (aşağı bakış açısı [°], yükseklik farkı, ölçülen yer uzaklığı), 3 · süzgeç
-    (tahmini yer ve hız; yanında ground truth uzaklığı ve insanın hızı, sim), 4 · yönlendirme (tahmini ↔ istenen uzaklık,
+    (tahmini uzaklık, yer ve hız; yanında ground truth uzaklığı ve insanın hızı, sim), 4 · yönlendirme (tahmini ↔ istenen uzaklık,
     sınır öncesi ve sonrası hız isteği, burun yönü donmuş mu). Kurt'un açıları radyandır, ekranda dereceye çevrilir.
   - Durum makinesi: PASİF → TAKİP → KAYIP_BEKLE → HOLD isteği (Kurt'un adları); şimdiki durum yeşil kenarlı; her geçişin
     bu açılışta kaç kez olduğu `output.series.state`'ten sayılır (saniyede 50 örnek: 0,06 sn'lik fren de sayılır).
@@ -230,7 +230,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     yol C'deyse (`output.source` `px4_listener`) sarı ve "canlı akış yok: px4-listener, saniyede ~5"; gerçek uçuşta
     "iç durum: uçuştan sonra ULog'dan".
   - Üstten görünümde modun tahmini (`target_est_ned`) turuncu çarpı, ground truth insanın yanında; aralarındaki fark
-    yazılır (tasarım r6).
+    yazılır; modun hız isteği (`guidance.vel_cmd`) dronun önünden 2 sn'lik uçuş uzunluğunda turuncu ok (tasarım r6).
+  - **Uçan moda göre (29.11):** dört adım AUTO FOLLOW uçarken (ya da takip modu yokken); Follow Target uçarken PX4'ün
+    kendi konuları (`output.follow_target`: tahmincinin geçerliliği, insanın tahmini yeri ve hızı, takip ve yörünge
+    açısı) ve üstten görünümde tahmincinin `pos_est`'i; Hold'da tek satır. Durum makinesi hep görünür (Kurt'un bekleyişi).
 - Yapım sırası (A5): önce canlı pipeline + İnsanı bul kartı + preset'ler; sonra öbür kartlar; köprü gelince Takip modu
   kartı; sonra kayıttan oynat + karşılaştır; sonra yeni blok (tasarım §7.2).
 
@@ -367,7 +370,7 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   bağladığı için (`mavlink_receiver.cpp:3203-3216`) bu bağlantıyı yalnız köprü kullanır (K11'deki "arayüze ayrı bağlantı"nın
   yerine). **Şema (m06 gereksinim 14, Adım 52a, Autopilot `deney/m06-px4-kopru` `19ad462fe4`; H23 ile aynı yere
   taşınır):** UDP `127.0.0.1:5613`, bir datagram bir slot (`takip_modu`, `dron`), her biri saniyede 10, tek satır JSON
-  (≤ 4 KB; arayüz 8 KB üstünü atar), SİM kutularının mesajıyla aynı zarf ve anahtarlar (`program` `sim_px4_kopru`,
+  (≤ 8 KB, m06 Adım 52f; arayüz 8 KB üstünü atar), SİM kutularının mesajıyla aynı zarf ve anahtarlar (`program` `sim_px4_kopru`,
   `t_sim` PX4'ün saati, `option` kataloğun seçeneği `auto_follow` | `follow_target` | `hold` | `yok`). `takip_modu`:
   `input {los_seq, los_age, los_target}`, `output {source (ulog_akisi | px4_listener), mode, nav_state, armed,
   auto_follow {state_name, check_name, check, geometry, filter, guidance, state_machine, other} | null, follow_target,
@@ -424,7 +427,7 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 | `sim_kutu_paylas`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
 | Rota kataloğu (Ö3) | m06, A2 | önerildi; yokken Autopilot klasöründeki `rotalar/` |
 | Durum sürüm 2, blok kataloğu, canlı metrikler, "simin gerçek yönü" | Vision m12 (`deney/m12-acik-bloklar`) | şema yazıldı (`e1dc8a6`); kod sürüyor; yokken sahte durum paketleriyle |
-| PX4 köprüsü (Takip modu kartı, Follow Target isteği), SİM ve PX4 bloklarının kataloğu | m06 (Autopilot) | katalog yazıldı (sy, `tez/sim/bloklar/`); deneme kapısı geçti (kp: "B, dört koşulla"); şema yazıldı (kb, 52a `19ad462fe4`), köprü yazılıyor (`deney/m06-px4-kopru`) |
+| PX4 köprüsü (Takip modu kartı, Follow Target isteği), SİM ve PX4 bloklarının kataloğu | m06 (Autopilot) | katalog yazıldı (sy, `tez/sim/bloklar/`); deneme kapısı geçti (kp: "B, dört koşulla"); şema yazıldı (kb, 52a `19ad462fe4`); köprü yazıldı ve yalıtılmış simde denendi (52b–52i, `deney/m06-px4-kopru`, yerel dal); arayüzün kartları 5B'de |
 | SİM kutularının durum mesajı (`/auto_follow/sim_durum`) | m06 Adım 51 (sk, `deney/m06-sim-kutulari` `f01675b9cd`) | yazıldı, yalıtılmış simde denendi; yerel dal |
 | Kurt'un AUTO FOLLOW'u | yerel `deney/m06-m15-birlesik` | var; uçtan uca doğrulamada |
 | QGC yönlendirmesi | QGC ayarı, H17 | bir kez açılır (kılavuz) |

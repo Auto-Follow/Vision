@@ -343,7 +343,9 @@ m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
     - Follow Target isteği: istek kanalına giden JSON, `accepted` / `rejected` cevabı, 5 sn cevapsız (sahte köprü)
     - Senaryo: sahte köprü mesajlarıyla Takip modu kartı (adımlar, durum makinesi, grafik, parametre değerleri,
       metrikler) ve Dron kartı; Mod ▾'de Follow Target köprü varken seçilebilir
-  - [ ] 5B.2 Takip modu kartı (köprünün JSON'undan: dört adım, durum makinesi, son 10 sn grafik; ayarlar
+    - 29.11: köprünün ve kartların testleri yazıldı (`test_px4_bridge`, `scenario_follow_card`); oynatma, karşılaştırma ve
+      şablon testleri 5B.3–5B.5 ile
+  - [x] 5B.2 Takip modu kartı (köprünün JSON'undan: dört adım, durum makinesi, son 10 sn grafik; ayarlar
     `parameters.json`'dan); Mod ▾'deki Follow Target köprü üstünden (H27)
     - 28.11: köprünün şeması m06 Adım 52a'da; ayrıntı spec gereksinim 7 "Takip modu kartı" (28.11 eki). Dron kartı ve
       Üstten görünümde modun tahmini de burada. `parameters.json`'un sınırları sonraya.
@@ -674,3 +676,50 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - Simle deneme yapılmadı: m06 Adım 51 yalıtılmış simde zaten denendi (sk); arayüz aynı biçimi kaydedilmiş gerçek
   mesajlarla ve gz üstünden okuyor.
 
+
+### Görev Grubu 5B, ilk kısım: Takip modu ve Dron kartları (28–29.11, ar2)
+- Okuyucu `Px4Bridge` (`src/px4_bridge.*`): köprünün mesajı (UDP 5613, m06 gereksinim 14, Adım 52a); slot başına son
+  mesaj, 1 sn mesajsız "köprü çalışmıyor"; JSON olmayan, slot'suz, 8 KB üstü atılır ve sayılır. `output.series`'in her
+  örneği son 10 sn için tutulur (PX4'ün saati geri giderse sıfırlanır), durum makinesinin her geçişi sayılır. Kurt'un
+  dört adımı Türkçe satırlara çevrilir (alan adları onun yazdığı gibi; radyan → derece). Pencere iş parçacığında
+  okunur; `changed` saniyede en çok 5.
+- Pipeline'ın 7. ve 8. kutusu köprü varken ondan; yol C sarı; köprü yokken simde "canlı akış yok: PX4 köprüsü
+  çalışmıyor", gerçek uçuşta "iç durum: uçuştan sonra ULog'dan" (uçuş modu ve eğim QGC yönlendirmesinden).
+- Takip modu kartı: kaynak satırı, Mod satırı, dört adım kutusu, durum makinesi ve geçiş sayıları, son 10 sn grafiği
+  (hız isteği turuncu, eğim beyaz, KAYIP_BEKLE / HOLD bant), PX4 parametrelerinin değerleri (kataloğun sırasıyla;
+  `__order__.params`), metrikler (`%` birimi zaten yüzde). Dron kartı: istenen ↔ ölçülen hız ve farkı, eğim, açısal hız,
+  MPC_* değerleri, aynı grafik. Üstten görünüm: modun tahmini turuncu çarpı ↔ ground truth, hız isteği oku (2 sn'lik
+  uçuş uzunluğu); yerel eksen varsayımı ekranda yazılı.
+- Follow Target: Mod ▾ ve kart köprünün istek kanalına (UDP 5612) yollar; cevap Olaylar'a ve onay penceresine; 5 sn
+  cevapsız "köprü cevap vermiyor"; köprü mesaj yollamıyorken seçilemez. Ayarlar `bridgePort`, `bridgeRequestAddress`;
+  seçenekler `--kopru-port`, `--kopru-istek`.
+- Kartın listeleri saniyede 5 kez baştan kurulmaz: anahtar listeleri metinleri değişince, değer listeleri sayı üstünden
+  Repeater (aynı koşuda A/B, yük ~7: Takip modu kartı en kötü 16–21 → 9–16 ms, işlemci %77–85 → %51–58; Kayıt kartıyla
+  aynı). Bütün kartlara (Kayıt'ın dosyaları dahil) yarar.
+- Testler: `test_px4_bridge` (6 işlev), `scenario_follow_card`; sahte mesajlar `tests/samples/kopru/`
+  (`make_bridge_samples.py`), Takip modu ve Dron kartları `tests/samples/catalog/autopilot/` (m06'nın kataloğundan
+  kopya). 42 ctest geçti; `ruff check .`, `ruff format --check .` temiz.
+- Resimler (Follow `Deneme/arayuz_kod/30–36_gg5b_*.jpg`) sahte gz sahnesi ve sahte köprüyle (`betikler/
+  sahte_sim_sahnesi.py --kopru`); Ahmet'in denemesi için `betikler/kartlari_dene.sh` (kendi bölümü, test portları).
+- Uçan moda göre (29.11, gerçek simde görülen): AUTO FOLLOW'da (ya da takip modu yokken) Kurt'un dört adımı; Follow
+  Target'ta PX4'ün kendi konuları (`follow_target_estimator`, `follow_target_status`; köprü yollamıyorsa "akışta yok")
+  ve "Giren: insanın paylaşılan konumu"; Hold'da bir satır. Üstten görünüm uçan modun tahminini çizer (Follow Target'ta
+  tahmincinin `pos_est`'i); 7. kutu "Follow Target (PX4) · konum tahmini geçerli | eski | geçersiz | yok".
+- Kapanışta çökme (29.11, gerçek simle bulundu: "double free or corruption"): gz-transport işleyicileri kilit dışında
+  çağırdığı için abonelik kalktıktan sonra da geri çağırma çalışabiliyor (valgrind: `SceneSource::posesArrived` silinmiş
+  nesneyi okuyor). `src/gz_guard.h`: her gz geri çağırması `shared_ptr`'li bir kapıdan; yok edici önce kapıyı kapatır
+  (`SimBlocks`, `SimStatus`, `SceneSource`, `CameraSource`). Stres testleri `test_sim_blocks` ve `test_gz_topics`'te
+  (eskisiyle 3/3 çöktü, kapıyla 8/8 + 8/8; valgrind 79 → 0 geçersiz okuma).
+- Gerçek simle deneme (yalıtılmış, `claude_ar2`, PX4 örneği 19; Follow `Deneme/arayuz_kod/betikler/gercek_sim_ar2.sh`,
+  QGC yerine `gcs_ileten.py`): Kurt'un AUTO FOLLOW'u ve kb'nin köprüsüyle kart, Dron kartı ve karttan Follow Target
+  (PX4 kabul etti); resimler 37–40. Follow Target'ın konuları köprüde gelmiyor (PX4 `add_optional_topic`; m06'ya bilgi).
+- Kasmama (kilit altında, başka sim yokken, yük 4–6): Takip modu kartı + grafik en kötü 7,3 ms; kenar sürüklerken
+  11–19 ms. Yük 8+ iken kenar sürüklemede her kartta tek tük 20 ms aşımı (kartla ilgisiz).
+
+**Kendin dene** (köprü Ahmet'in Autopilot'una alınmadan, sahte mesajlarla; sim gerekmez)
+```
+cd ~/Desktop/Follow/3_m06_Simulasyon/Deneme/arayuz_kod/betikler
+./kartlari_dene.sh
+```
+Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla: dört adım, durum makinesi, son 10 sn grafiği;
+"Follow Target (PX4)" → onay → Olaylar'da "PX4 kabul etti".
