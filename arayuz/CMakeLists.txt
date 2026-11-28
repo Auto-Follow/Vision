@@ -33,8 +33,10 @@ add_library(af_core STATIC
 	src/mavlink_decoder.cpp
 	src/mavlink_source.cpp
 	src/metrics.cpp
+	src/model_check.cpp
 	src/pipeline.cpp
 	src/portal_file_chooser.cpp
+	src/presets.cpp
 	src/process_finder.cpp
 	src/px4_command.cpp
 	src/scenario_driver.cpp

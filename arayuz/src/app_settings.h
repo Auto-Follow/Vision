@@ -25,6 +25,7 @@ class AppSettings : public QObject
 	Q_PROPERTY(QString droneModel READ droneModel NOTIFY changed)        // the drone's model name in Gazebo
 	Q_PROPERTY(QString terminal READ terminal NOTIFY changed)            // the terminal "Simi aç" opens (gnome-terminal)
 	Q_PROPERTY(QString visionDir READ visionDir NOTIFY changed)          // the Vision folder: its block catalogue, presets
+	Q_PROPERTY(QString chainCommand READ chainCommand NOTIFY changed)    // starts the chain with a preset (vision_zinciri)
 
 public:
 	// file: the ini file (empty = the default one); overrides: values from the command line, never saved
@@ -41,6 +42,7 @@ public:
 	QString droneModel() const { return value("droneModel").toString(); }
 	QString terminal() const { return value("terminal").toString(); }
 	QString visionDir() const { return value("visionDir").toString(); }
+	QString chainCommand() const { return value("chainCommand").toString(); }
 
 	Q_INVOKABLE QVariant value(const QString &name) const;
 	Q_INVOKABLE QVariant defaultValue(const QString &name) const;

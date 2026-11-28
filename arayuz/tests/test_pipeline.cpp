@@ -3,7 +3,9 @@
 // sends at most 5 requests a second, the last value surely; the answer's settings are shown; no answer: "zincir cevap
 // vermiyor").
 #include "block_catalog.h"
+#include "model_check.h"
 #include "pipeline.h"
+#include "presets.h"
 #include "settings_channel.h"
 
 #include <QFile>
@@ -43,6 +45,8 @@ private slots:
 	void sliderRequestsAreLimited();
 	void unansweredRequest();
 	void readableLabelsAndFlow();
+	void presetsAndWhatChanges();
+	void modelFileCheck();
 };
 
 void TestPipeline::boxesFromVersion2()
@@ -215,6 +219,41 @@ void TestPipeline::readableLabelsAndFlow()
 	QCOMPARE(Pipeline::flowText("hedef_secici", packet), QString("Giren: 2 kutu\nÇıkan: seçilen 1. kutu (confidence 0,91)"));
 	QVERIFY(Pipeline::flowText("gonderici", packet).endsWith("(shadow mode: PX4'e gitmez)"));
 	QVERIFY(Pipeline::flowText("algilayici", QVariantMap()).contains("zincir bu slotu bildirmiyor"));
+}
+
+void TestPipeline::presetsAndWhatChanges()
+{
+	PresetList presets;
+	QSignalSpy loaded(&presets, &PresetList::loaded);
+	presets.load({QStringLiteral(AF_TEST_DATA "/presets")});
+	QVERIFY(loaded.count() == 1 || loaded.wait(10000));
+	QCOMPARE(presets.presets().size(), 2);
+	const QVariantMap coco = presets.presets()[0].toMap(), truth = presets.presets()[1].toMap();
+	QCOMPARE(coco.value("name").toString(), QString("coco_onnx"));
+	QCOMPARE(coco.value("mode").toString(), QString("golge"));
+	QCOMPARE(coco.value("options").toMap().value("algilayici").toString(), QString("opencv_onnx")); // {tur: ...}
+	QCOMPARE(truth.value("options").toMap().value("pikselden_yon").toString(), QString("sim_gercek_yon")); // plain word
+
+	const QVariantMap packet = samplePacket("durum_v2.json");   // the chain runs coco_onnx's blocks
+	QVERIFY(PresetList::changes(coco, packet).isEmpty());
+	const QVariantList changes = PresetList::changes(truth, packet);
+	QCOMPARE(changes.size(), 2);                               // İnsanı bul and Pikselden yön change
+	QCOMPARE(changes[0].toMap().value("slot").toString(), QString("algilayici"));
+	QCOMPARE(changes[0].toMap().value("now").toString(), QString("opencv_onnx"));
+	QCOMPARE(changes[0].toMap().value("then").toString(), QString("kusursuz_kutu"));
+	QCOMPARE(changes[1].toMap().value("then").toString(), QString("sim_gercek_yon"));
+}
+
+void TestPipeline::modelFileCheck()
+{
+	const QString dir = QStringLiteral(AF_TEST_DATA "/models/");
+	QCOMPARE(ModelCheck::check(dir + "ok.onnx", true), QString());
+	QCOMPARE(ModelCheck::check(dir + "ok.pt", true), QString());
+	QVERIFY(ModelCheck::check(dir + "bozuk.onnx", true).contains("ONNX biçiminde başlamıyor"));
+	QVERIFY(ModelCheck::check(dir + "notlar.txt", true).contains(".onnx ya da .pt"));
+	QVERIFY(ModelCheck::check(dir + "model.hef", true).contains("yalnız Pi'de"));
+	QCOMPARE(ModelCheck::check(dir + "model.hef", false), QString());  // real flight (the Pi): Hailo's own
+	QVERIFY(ModelCheck::check(dir + "yok.onnx", true).contains("okunamıyor"));
 }
 
 QTEST_GUILESS_MAIN(TestPipeline)

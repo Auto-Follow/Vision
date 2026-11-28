@@ -59,6 +59,7 @@ bool ScenarioDriver::load(const QString &file)
 
 	_steps = doc.object().value("steps").toArray();
 	_scenarioDir = QFileInfo(file).absolutePath();
+	_engine->rootContext()->setContextProperty("scenarioDir", _scenarioDir); // a scenario's own files (samples)
 	return true;
 }
 

@@ -12,8 +12,10 @@
 #include "launcher.h"
 #include "layout_store.h"
 #include "mavlink_source.h"
+#include "model_check.h"
 #include "metrics.h"
 #include "portal_file_chooser.h"
+#include "presets.h"
 #include "process_finder.h"
 #include "pipeline.h"
 #include "px4_command.h"
@@ -88,6 +90,8 @@ int main(int argc, char **argv)
 		{"ornek-kare", "Kamera yokken gösterilecek örnek kare (yalnız ekran dışında; etiketli).", "dosya"},
 		{"proc-kok", "Süreç bulucunun okuyacağı /proc yerine sahte bir ağaç (yalnız sınama).", "klasör", "/proc"},
 		{"vision-klasoru", "Vision klasörü: blok kataloğu ve preset'ler (ayarı ezer).", "klasör"},
+		{"zincir-komutu", "Zinciri preset'le başlatan komut (ayarı ezer; sınamada sahte).", "komut"},
+		{"preset-klasoru", "Preset'lerin klasörü (Vision'ınki yerine; yalnız sınama).", "klasör"},
 		{"katalog", "Blok kataloğunun klasörü (Vision ve Autopilot'unkiler yerine; yalnız sınama).", "klasör"},
 		{"terminal", "\"Simi aç\"ın açacağı terminal programı (ayarı ezer; sınamada sahte).", "program"},
 		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto_follow_kayitlar/arayuz/gunluk).", "klasör"},
@@ -103,7 +107,7 @@ int main(int argc, char **argv)
 	QVariantMap overrides;
 	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
 		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"},
-		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}};
+		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}, {"zincir-komutu", "chainCommand"}};
 
 	for (const auto &o : optionToSetting) {
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
@@ -138,6 +142,10 @@ int main(int argc, char **argv)
 	Pipeline pipeline;
 	SettingsChannel channel(settings.visionCommandAddress());
 	BlockCatalog catalog;
+	PresetList presets;
+	ModelCheck modelCheck;
+	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
+		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
 		     : QStringList{settings.visionDir() + "/config/bloklar", autopilot + "/tez/sim/bloklar"});
 
@@ -186,6 +194,8 @@ int main(int argc, char **argv)
 	context->setContextProperty("pipeline", &pipeline);
 	context->setContextProperty("channel", &channel);
 	context->setContextProperty("catalog", &catalog);
+	context->setContextProperty("presets", &presets);
+	context->setContextProperty("modelCheck", &modelCheck);
 	context->setContextProperty("appInfo", appInfo);
 	engine.load(QUrl("qrc:/qml/main.qml"));
 

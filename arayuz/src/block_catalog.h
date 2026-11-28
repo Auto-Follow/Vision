@@ -14,6 +14,10 @@
 #include <QStringList>
 #include <QVariantMap>
 
+// Starts the system's python3 + PyYAML on these files; its output is {"<file>": <content> | {"__error__": "<why>"}}
+// as JSON (also used by the preset list).
+void startYamlToJson(QProcess &process, const QStringList &files);
+
 class BlockCatalog : public QObject
 {
 	Q_OBJECT

@@ -68,7 +68,12 @@ void BlockCatalog::load(const QStringList &folders)
 
 	if (_process.state() != QProcess::NotRunning) { return; }
 
-	_process.start("python3", QStringList{"-I", "-c", CONVERTER} + files);
+	startYamlToJson(_process, files);
+}
+
+void startYamlToJson(QProcess &process, const QStringList &files)
+{
+	process.start("python3", QStringList{"-I", "-c", CONVERTER} + files);
 }
 
 QVariantMap BlockCatalog::cardsFromJson(const QByteArray &json, QStringList *problems)

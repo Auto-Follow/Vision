@@ -22,7 +22,7 @@ Panel {
     readonly property string currentOption: slot === "takip_modu" ? ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
                                                                        "Hold": "hold" })[mavlink.flightMode] || ""
                                             : (info.option || "")
-    readonly property bool lockedNow: !root.sim && (mavlink.armed || !mavlink.connected)
+    readonly property bool lockedNow: root.lockedNow
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: !box && hasCard ? (card.code_name || "") + (simSide ? " · yalnız simde" : "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
@@ -116,8 +116,61 @@ Panel {
             Text {
                 width: column.width
                 wrapMode: Text.WordWrap
-                text: "Değiştirmek (Model yükle…, preset'ler) sonraki adımda; takas türü: " + (p.hasCard && p.card.swap === "live" ? "canlı" : "yeniden başlar (~1–2 sn)")
+                text: "Takas türü: " + (p.hasCard && p.card.swap === "live" ? "canlı" : "yeniden başlar (~1–2 sn)")
+                      + " · seçenekler preset'le değişir (Pipeline → Preset ▾)"
                 color: Theme.textMuted
+                font.pixelSize: 11
+            }
+            // İnsanı bul: another model file (Ubuntu's file window; the first bytes checked here, the rest by the chain)
+            Row {
+                visible: p.slot === "algilayici"
+                spacing: 8
+                topPadding: 4
+                AfButton {
+                    objectName: "model_load"
+                    text: "Model yükle…"
+                    enabled: !p.lockedNow && vision.live
+                    tip: ".onnx ya da .pt (simde); Ubuntu'nun dosya penceresi açılır"
+                    onClicked: portal.chooseFile("Model dosyası seç", "Model (.onnx, .pt)", ["*.onnx", "*.pt"])
+                }
+            }
+            Text {
+                objectName: "model_error"
+                visible: p.slot === "algilayici" && p.root.modelError !== ""
+                width: column.width
+                wrapMode: Text.WordWrap
+                text: p.root.modelError + " · önceki model çalışmayı sürdürüyor"
+                color: Theme.bad
+                font.pixelSize: 12
+            }
+            // PX4'e gönder: shadow / active mode (spec requirement 7)
+            Row {
+                visible: p.slot === "gonderici"
+                spacing: 8
+                topPadding: 4
+                AfButton {
+                    objectName: "mode_shadow"
+                    text: "Shadow mode"
+                    chosen: !p.root.chainActive
+                    enabled: !p.lockedNow && vision.live && p.root.chainActive
+                    tip: "Zincir yönü hesaplar ama PX4'e göndermez"
+                    onClicked: p.root.setChainMode(false)
+                }
+                AfButton {
+                    objectName: "mode_active"
+                    text: "Active mode"
+                    chosen: p.root.chainActive
+                    enabled: !p.lockedNow && vision.live && !p.root.chainActive
+                    tip: "Zincirin yönü PX4'e gider (14540'ta tek gönderici)"
+                    onClicked: p.root.setChainMode(true)
+                }
+            }
+            Text {
+                visible: p.slot === "gonderici" || p.slot === "algilayici"
+                width: column.width
+                wrapMode: Text.WordWrap
+                text: channel.waiting ? "deneniyor…" : channel.message !== "" ? "zincir: " + channel.message : ""
+                color: channel.message === "zincir cevap vermiyor" ? Theme.bad : Theme.textMuted
                 font.pixelSize: 11
             }
 

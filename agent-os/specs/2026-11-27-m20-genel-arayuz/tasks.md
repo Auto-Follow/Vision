@@ -275,10 +275,10 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
   - [x] 5.4 (kare eşleme, "modelin gördüğü kare", "En yeni kare" BEKLİYOR: 5.4b) Blok ayrıntısı + kamera katmanı: önce İnsanı bul (A5): ne yapar, giren / çıkan (canlı), seçenekler, ayarlar
     (confidence eşiği canlı, `ayar` isteği), durum, kodun yeri ve sahibi, metrikler (◆, "nasıl hesaplandı ▸"); "modelin
     gördüğü kare"; kare eşleme ve "En yeni kare"
-  - [ ] 5.5 (genel kart hepsinde var; shadow / active düğmesi yok) Öbür kartlar: Kamera, Hedefi seç, Pikselden yön (tek başına ↔ takım içinde), Gecikme / gürültü, PX4'e gönder
+  - [x] 5.5 Öbür kartlar: Kamera, Hedefi seç, Pikselden yön (tek başına ↔ takım içinde), Gecikme / gürültü, PX4'e gönder
     (shadow / active, onaylı; 14540'ta tek gönderici); Takip modu ve Dron köprü yokken QGC yönlendirmesinin standart
     mesajlarıyla (mod, eğim, hız isteği, STATUSTEXT), iç durum "PX4 köprüsü gelince"
-  - [ ] 5.6 Preset'ler: liste, "ne değişir", Başlat / Durdur (`vision_zinciri <preset>`, `setsid`), Kaydet / Farklı kaydet /
+  - [x] 5.6 Preset'ler: liste, "ne değişir", Başlat / Durdur (`vision_zinciri <preset>`, `setsid`), Kaydet / Farklı kaydet /
     Geri al; Model yükle… / Kendi .py dosyam… (reuse: u1 `PortalFileChooser`, `ModelChecker`; `model` / `blok` istekleri)
   - [ ] 5.7 Yalnız 5.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 5 — pipeline, block details and presets`
@@ -590,4 +590,12 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - Yerleşik kısa metinler kaldırıldı: kart yalnız katalogdan (vb'nin 6 + sy'nin 7 kartı hatasız okundu); kart yoksa bunu
   söyler. SİM satırındaki beş kutu (Dünya ve insan, Rota, Ground truth, Kayıt, Konum kaynağı) tıklanınca kendi kartını
   açar; Takip modunun kartında çalışan modun PX4 parametreleri (katalogdaki bir satırlık açıklamalarıyla).
+- Preset'ler (5.6): Vision `config/tarifler/` + `~/auto_follow_kayitlar/tarifler/` (python3 + PyYAML ile); "Preset ▾"
+  listesi (açıklama, shadow/active başlangıcı, çalışan işaretli), seçilince "ne değişir" (yuva, şimdi → sonra, takas türü;
+  yalnız ayar taşıyan bölümler — bozucu, gonderici — seçenek değiştirmez), Başlat / "Zinciri bununla yeniden başlat"
+  (AUTO FOLLOW'da active iken onaylı), Durdur (SIGINT). Komut ayarda (`chainCommand`, varsayılan `vision_zinciri`); ekran
+  dışı çalıştırmada gerçek zincir hiç başlamaz. Kaydet / Farklı kaydet / Geri al BEKLİYOR.
+- PX4'e gönder kartında Shadow mode / Active mode (`kip` isteği); active onaylı; 14540'ta başka gönderici varsa önce onu
+  durdurmayı önerir. İnsanı bul kartında "Model yükle…" (portal; ön denetim: uzantı ve ilk baytlar, `.hef` simde ret;
+  `model` isteği). Sürükle-bırak, Son kullanılanlar ve "sınıf belirsiz"de sınıf seçimi BEKLİYOR.
 

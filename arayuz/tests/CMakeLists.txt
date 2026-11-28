@@ -37,7 +37,8 @@ function(af_scenario name file ini offset)
 		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
-			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true ${ARGN})
+			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true --zincir-komutu true
+			--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets ${ARGN})
 	set_tests_properties(${name} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
@@ -110,4 +111,10 @@ af_clean(clean_pipeline_small pipeline_small.ini)
 af_scenario(scenario_pipeline_small pipeline_small.json pipeline_small.ini 14 --kip sim --boyut 1366x768
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_pipeline_small PROPERTIES FIXTURES_REQUIRED clean_pipeline_small)
+
+# task group 5: presets and start, the model file check and request, active mode's confirmation
+af_clean(clean_chain_controls chain_controls.ini)
+af_scenario(scenario_chain_controls chain_controls.json chain_controls.ini 15 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+set_tests_properties(scenario_chain_controls PROPERTIES FIXTURES_REQUIRED clean_chain_controls)
 

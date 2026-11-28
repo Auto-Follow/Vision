@@ -299,7 +299,13 @@ ApplicationWindow {
     }
     ConfirmDialog {
         id: confirmDialog
-        onAccepted: { if (actionId === "closeSim") root.closeSim(); else if (actionId === "closeGazebo") root.closeGazebo() }
+        onAccepted: {
+            if (actionId === "closeSim") root.closeSim()
+            else if (actionId === "closeGazebo") root.closeGazebo()
+            else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
+            else if (actionId === "active") activeLater.start()
+            else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("kurt_sender"); activeLater.start() }
+        }
     }
 
     // --- the pipeline and a block's details (open blocks, K12) -------------------------------------------------------
@@ -329,6 +335,63 @@ ApplicationWindow {
                                              + (mavlink.flightMode === "Follow Target" ? "" : " (Follow Target'ta kullanılır)")
         return ""
     }
+    // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
+    readonly property bool chainRunning: processes.isRunning("vision_zinciri")
+    readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run
+    readonly property string runningPreset: chainRunning ? (vision.packet.tarif || processes.detailOf("vision_zinciri")) : ""
+    readonly property bool chainActive: vision.live && vision.fieldText("kip") === "etkin"
+    property string modelError: ""
+    property var pendingPreset: null
+    // vision_zinciri <preset> in a session of its own; an off-screen run never starts the real chain
+    function startChain(preset) {
+        if (chainRunning) { logEvent("Zincir zaten çalışıyor: önce Durdur", 2); return }
+        if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
+            logEvent("Zincir başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + preset.name + ")", 1); return
+        }
+        var own = preset.file.indexOf(settings.visionDir + "/config/tarifler/") !== 0
+        var pid = launcher.start("vision_zinciri", settings.chainCommand, [own ? preset.file : preset.name], settings.visionDir)
+        logEvent(pid > 0 ? "Zincir başlatılıyor: vision_zinciri " + preset.name + " (" + (preset.mode === "etkin" ? "active" : "shadow") + " mode)"
+                         : "Zincir başlatılamadı: " + settings.chainCommand, pid > 0 ? 1 : 3)
+    }
+    function stopChain() {
+        var n = processes.interrupt("vision_zinciri")
+        logEvent(n > 0 ? "Zincire Ctrl+C (SIGINT) gönderildi" : "Durdurulacak zincir bulunamadı", n > 0 ? 1 : 2)
+    }
+    // choosing a preset while a chain runs: stop it, start the new one when it is gone
+    function switchPreset(preset) {
+        if (!chainRunning) { startChain(preset); return }
+        pendingPreset = preset
+        if (following && chainActive)
+            confirmDialog.ask("Preset değişsin mi?", "Zincir yeniden başlarken yön ~1,5 sn gelmez; Kurt'un modu 1 sn'yi geçerse Hold ister. "
+                              + "İstersen önce Mod ▾ → Hold.", "Değiştir", "switchPreset")
+        else { stopChain(); presetRestart.restart() }
+    }
+    Timer { id: presetRestart; interval: 500; repeat: true
+        onTriggered: if (!root.chainRunning && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
+    // shadow / active (PX4'e gönder): one sender to PX4's 14540 at a time
+    function setChainMode(active) {
+        if (!active) { channel.request({ komut: "kip", kip: "golge" }); logEvent("İstek: shadow mode", 1); return }
+        if (processes.directionSenders > 0)
+            confirmDialog.ask("Active mode'a geçilsin mi?", "PX4'e (14540) şu an " + processes.directionSender + " gönderiyor; aynı anda tek gönderici olur. "
+                              + "Önce o durdurulur, sonra zincirin yönü PX4'e gider.", "Durdur ve geç", "activeAfterStop")
+        else
+            confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider" + (following ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
+                              "Active mode", "active")
+    }
+    Timer { id: activeLater; interval: 1000; onTriggered: { channel.request({ komut: "kip", kip: "etkin" }); root.logEvent("İstek: active mode", 1) } }
+    // "Model yükle…": the file's first bytes are checked here, the rest by the chain (m08)
+    function loadModel(path) {
+        modelError = modelCheck.check(path, sim)
+        if (modelError !== "") { logEvent("Model reddedildi: " + modelError, 2); return }
+        channel.request({ komut: "model", yol: path })
+        logEvent("İstek: model " + path, 1)
+    }
+    Connections {
+        target: portal
+        function onFileChosen(path) { root.loadModel(path) }
+        function onError(msg) { root.modelError = msg }
+    }
+
     function boxOf(slot) {
         for (var i = 0; i < pipelineBoxes.length; i++) { if (pipelineBoxes[i].slot === slot) return pipelineBoxes[i] }
         return null

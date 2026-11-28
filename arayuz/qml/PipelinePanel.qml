@@ -21,9 +21,90 @@ Panel {
     readonly property var ownerColors: ({ us: "#3A9BDC", ortatepe: "#e8c34a", kurt: "#e8833a", px4: "#8c8c8c" })
 
     heading: "Pipeline"
-    subtitle: (vision.live && vision.version >= 2 ? "preset: " + (vision.packet.tarif || "—") + " · " : "")
-              + "8 blok · bir kutuya tıkla: içi açılır, kamerada yalnız onun çıktısı"
+    subtitle: (p.root.chainRunning ? "zincir çalışıyor · " + (p.root.chainActive ? "active mode: yön PX4'e gidiyor · " : "shadow mode · ") : "zincir çalışmıyor · ")
+              + "bir kutuya tıkla: içi açılır, kamerada yalnız onun çıktısı"
     bodyMargin: 8
+    buttons: [
+        AfButton {
+            id: presetButton
+            objectName: "pipeline_presets"
+            text: p.root.chainRunning ? "Preset: " + p.root.runningPreset + " ▾" : "Preset ▾"
+            fontSize: 12; implicitHeight: 24
+            chosen: presetMenu.opened
+            tip: "Bütün blokların seçeneklerinin adlı listesi; seçince önce ne değişeceği görünür"
+            onClicked: presetMenu.opened ? presetMenu.close() : presetMenu.open()
+            Popup {
+                id: presetMenu
+                objectName: "preset_menu"
+                property var chosen: null
+                y: presetButton.height + 6
+                x: presetButton.width - width
+                width: 520
+                padding: 8
+                margins: 8
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                onClosed: chosen = null
+                background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
+                contentItem: Column {
+                    spacing: 2
+                    Text { text: presets.presets.length + " preset" + (presets.problems.length > 0 ? " · " + presets.problems[0] : ""); color: Theme.textMuted; font.pixelSize: 11 }
+                    Repeater {
+                        model: presets.presets
+                        Rectangle {
+                            objectName: "preset_" + modelData.name
+                            width: 504; height: 36; radius: 3
+                            color: presetArea.containsMouse || presetMenu.chosen === modelData ? "#3a3a3a" : "transparent"
+                            Column {
+                                anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                                Text {
+                                    text: (p.root.runningPreset === modelData.name ? "● " : "") + modelData.name
+                                          + (modelData.profile === "pi" ? " (Pi)" : "") + " · " + (modelData.mode === "etkin" ? "active" : "shadow") + " mode'da başlar"
+                                    color: Theme.textPrimary; font.pixelSize: 12; font.bold: p.root.runningPreset === modelData.name
+                                }
+                                Text { width: 490; elide: Text.ElideRight; text: modelData.description; color: Theme.textMuted; font.pixelSize: 11 }
+                            }
+                            MouseArea { id: presetArea; anchors.fill: parent; hoverEnabled: true; onClicked: presetMenu.chosen = modelData }
+                        }
+                    }
+                    // what choosing it changes (design §4.7)
+                    Column {
+                        visible: presetMenu.chosen !== null
+                        spacing: 2
+                        topPadding: 6
+                        readonly property var changes: presetMenu.chosen ? presets.changes(presetMenu.chosen, vision.packet) : []
+                        Text {
+                            text: presetMenu.chosen ? (p.root.chainRunning ? presetMenu.chosen.name + " seçilirse ne değişir:" : presetMenu.chosen.name + ": zincir bununla başlar") : ""
+                            color: Theme.textSecondary; font.pixelSize: 12; font.bold: true
+                        }
+                        Repeater {
+                            model: p.root.chainRunning ? parent.changes : []
+                            Text {
+                                text: "· " + pipeline.slotNameOf(modelData.slot) + ": " + modelData.now + " → " + modelData.then
+                                      + ((catalog.cards[modelData.slot] || {}).swap === "live" ? " (canlı)" : " (yeniden başlar ~1–2 sn)")
+                                color: Theme.textPrimary; font.pixelSize: 12
+                            }
+                        }
+                        Text { visible: p.root.chainRunning && parent.changes.length === 0; text: "blokların seçenekleri aynı kalır"; color: Theme.textMuted; font.pixelSize: 12 }
+                        AfButton {
+                            objectName: "preset_apply"
+                            text: p.root.chainRunning ? "Zinciri bununla yeniden başlat" : "Başlat"
+                            primary: true
+                            enabled: !p.root.lockedNow
+                            onClicked: { var c = presetMenu.chosen; presetMenu.close(); p.root.switchPreset(c) }
+                        }
+                    }
+                }
+            }
+        },
+        AfButton {
+            objectName: "pipeline_stop"
+            visible: p.root.chainRunning
+            enabled: !p.root.lockedNow
+            text: "Durdur"; danger: true; fontSize: 12; implicitHeight: 24
+            tip: "Zincire Ctrl+C (SIGINT): vision_zinciri'yi terminalde durdurmakla aynı"
+            onClicked: p.root.stopChain()
+        }
+    ]
     implicitHeight: 36 + (twoRows ? 2 * boxHeight + 4 : boxHeight) + (root.sim ? 26 : 0) + 2 * bodyMargin
 
     Grid {

@@ -35,6 +35,8 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "visionDir") { return QDir::homePath() + "/Desktop/Projects/Auto-Follow/Vision"; }
 
+	if (name == "chainCommand") { return QStringLiteral("vision_zinciri"); } // the chain's short command (m12)
+
 	return QVariant();
 }
 
