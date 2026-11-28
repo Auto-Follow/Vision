@@ -59,6 +59,13 @@ EKRAN_ARALIGI_S = 1.0  # [s, wall] one line on the terminal
 BEKLEME_SATIRI_S = 5.0  # [s, wall] "PX4 bekleniyor" while the start waits for PX4
 DURUM_ARALIGI_S = 1.0  # [s, wall] the status while no frame comes
 KILIT_MESAJI = "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz"
+OYNATMA_PX4 = "kayıttan oynatmada PX4'e hiçbir şey gönderilmez; shadow mode'da kalındı"
+OYNATMA_ISTEKLERI = ("play", "pause", "seek", "speed")  # spec §23 (bt's names)
+HIZ_METINLERI = {
+    "gercek": "gerçek zaman hızında (yetişilemeyen kareler atlanır)",
+    "kare": "kare kare (her kare işlenir; sonuç her seferinde aynı)",
+}
+DURUM_METINLERI = {"oynuyor": "oynuyor", "duraklatildi": "duraklatıldı", "bitti": "bitti"}
 BLOK_ADLARI = {
     "hedef_secici": "hedef seçici",
     "pikselden_yon": "pikselden yön",
@@ -194,6 +201,11 @@ class Zincir:
         self.kutu_dinleyici: Any = None  # the perfect box listener of the profile (sim), if any
         self.hizlar = {slot: Hiz() for slot in SLOTLAR}  # the rate of every slot (status v2)
         self.metrikler = Metrikler()  # the live metrics of the last 30 s (spec §15)
+        # a playback of a trial folder (spec §20-§23): nothing ever goes to PX4
+        self.oynatma = bool(getattr(kaynak, "oynatma", False))
+        self._sicrama_no = 0
+        self._bitti_yazildi = False
+        self.karsilastirma: Any = None  # a comparison: on a record (a process) or live (§24)
 
     # --- one frame ------------------------------------------------------------------------------
 
@@ -203,7 +215,26 @@ class Zincir:
         kare = self.kaynak.al(bekle_s, self.algilayici.kare_gerekli)
         if kare is None:
             return None
+        sicrama = getattr(self.kaynak, "sicrama_no", 0)
+        if sicrama != self._sicrama_no:
+            self._sicrama_no = sicrama
+            self._sicrama_sonrasi(kare)
         return self.kare_isle(kare)
+
+    def _sicrama_sonrasi(self, kare: Kare) -> None:
+        """After a jump in a playback nothing of the frames before it carries on (spec §20): the
+        disturber's queue, the shadow sender's last frame, the windows, the last box and
+        direction, the failed frames."""
+        self.bozucu.bosalt()
+        self.golge_gonderici.son_t = None
+        self.metrikler = Metrikler()
+        self.onceki, self.son_yon = None, (1.0, 0.0, 0.0)
+        self.hata_baslangic, self._bitti_yazildi = None, False
+        if self.golge is not None:
+            self.golge.sifirla()
+        if getattr(self.karsilastirma, "tur", None) == "canli":
+            self.karsilastirma.sifirla()
+        self.olay("kayıtta atlama", f"kare {kare.kare_no - 1}, t {kare.t_cekim:.3f} s")
 
     def _bloklar(self, kare: Kare) -> tuple[list[Kutu], Kutu | None, Yon | None, str, dict]:
         """The three blocks on one frame. A failed block: no boxes in this frame, the reason."""
@@ -277,6 +308,8 @@ class Zincir:
             self.sayaclar["yonsuz"] += 1
         else:
             karar = "yok"
+        if getattr(self.karsilastirma, "tur", None) == "canli":
+            self.karsilastirma.kare(self, kare, kutular, secilen, yon, karar)
         if self.golge is not None:
             olay = self.golge.ekle(kare.t_cekim, self.golge.fark(kare, yon))
             if olay is not None:
@@ -421,6 +454,7 @@ class Zincir:
                 "pikselden_yon": self.yon_blogu.ad,
             },
             "kayit": None if self.kayit is None else str(self.kayit.klasor),
+            "oynatma": self.kaynak.oynatma_durumu() if self.oynatma else None,
         }
 
     def _model_bilgisi(self) -> dict[str, Any] | None:
@@ -480,7 +514,11 @@ class Zincir:
         if komut == "durum":
             cevapla(True, "zincir çalışıyor")
             return
-        if self._kilitli() and not (komut == "kip" and istek.get("kip") == "golge"):
+        if (
+            self._kilitli()
+            and not (komut == "kip" and istek.get("kip") == "golge")
+            and not (komut == "compare" and istek.get("dur"))
+        ):
             cevapla(False, KILIT_MESAJI)
             return
         if komut == "ayar":
@@ -497,8 +535,40 @@ class Zincir:
             self._kayit_degistir(istek.get("klasor"), cevapla)
         elif komut == "model":
             self._model_iste(istek.get("yol"), istek.get("sinif"), cevapla)
+        elif komut in OYNATMA_ISTEKLERI:
+            self._oynatma_iste(komut, istek, cevapla)
         else:
-            cevapla(False, f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model)")
+            cevapla(
+                False,
+                f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model, play, pause, "
+                "seek, speed)",
+            )
+
+    def _oynatma_iste(self, komut: str, istek: dict[str, Any], cevapla: Cevap) -> None:
+        """play, pause, seek, speed of a playback (spec §23); the answer carries its position."""
+        if not self.oynatma:
+            cevapla(False, f"kayıttan oynatma yok (kamera: {self.ayar['kare_kaynagi']['tur']})")
+            return
+        k = self.kaynak
+        try:
+            if komut == "play":
+                k.oynat()
+                mesaj = f"oynatılıyor ({HIZ_METINLERI[k.hiz]})"
+            elif komut == "pause":
+                k.duraklat()
+                mesaj = f"duraklatıldı (kare {k.son_i})"
+            elif komut == "seek":
+                i = k.git(istek.get("kare_no"), istek.get("t"))
+                mesaj = (
+                    f"gidildi: kare {i} / {k.deneme.toplam}, t = {sayi(k.deneme.t_kare(i), 3)} s"
+                )
+            else:
+                k.hiz_sec(istek.get("hiz"))
+                mesaj = HIZ_METINLERI[k.hiz]
+        except ValueError as hata:
+            cevapla(False, str(hata))
+            return
+        cevapla(True, mesaj, {"oynatma": k.oynatma_durumu()})
 
     def _ayar_iste(self, ad: Any, deger: Any, cevapla: Cevap, yuva: Any = None) -> None:
         """A live setting: from the next frame on. With yuva (a slot) and a name that is not one
@@ -775,6 +845,8 @@ class Zincir:
     def _gonderimler(self) -> None:
         """Sends (or, in the shadow, counts) the messages the disturber has made due."""
         simdi = self.kaynak.simdi()
+        if getattr(self.karsilastirma, "tur", None) == "canli":
+            self.karsilastirma.gonderim_bak(simdi)
         for sonuc in self.bozucu.hazir(simdi):
             sonuc.yas_ms = 1000.0 * (simdi - sonuc.kare.t_cekim)
             gonderici = self.gonderici
@@ -807,7 +879,7 @@ class Zincir:
     def baslat(self) -> None:
         """At the start: the listening link of a profile that asks for it (pi), and the active kip
         if the recipe or --etkin asks for it (then PX4 is awaited without a time limit)."""
-        if self.ayar["mavlink"]["golgede_dinle"]:
+        if self.ayar["mavlink"]["golgede_dinle"] and not self.oynatma:
             self._baglanti_ac()
         if self.istenen_kip == "etkin":
             self.kip_iste("etkin", sinirsiz=True)
@@ -816,6 +888,8 @@ class Zincir:
         """Opens the MAVLink link if it is not open; the Turkish reason when it cannot."""
         if self.mavlink is not None:
             return None
+        if self.oynatma:  # spec §22: a playback never opens MAVLink
+            return OYNATMA_PX4
         baglanti = self._gonderici_kur()
         try:
             baglanti.ac()
@@ -849,6 +923,9 @@ class Zincir:
                 self.kip, self.gonderici = "golge", self.golge_gonderici
             self._baglanti_kapat()
             cevapla(True, "Shadow mode: PX4'e hiçbir şey gönderilmez")
+            return
+        if self.oynatma:
+            cevapla(False, OYNATMA_PX4)
             return
         if self.kip == "etkin":
             cevapla(True, "Zaten active mode'da: AF_LOS gönderiliyor")
@@ -928,12 +1005,31 @@ class Zincir:
         self._blok_bakimi()
         self._istekler()
         self._gonderimler()
+        if self.karsilastirma is not None:
+            olay = self.karsilastirma.bakim()
+            if olay is not None:
+                self.yaz(olay)
+                self.olay("karşılaştırma", olay)
+        if self.oynatma:
+            self._oynatma_bakimi()
         if time.monotonic() - self._son_durum >= DURUM_ARALIGI_S:
             self._durum_gonder()
         if self.kamera_ayni is None and self.kaynak.kamera_bilgisi is not None:
             self._kamera_denetle(self.kaynak.kamera_bilgisi)
         if time.monotonic() - self._ekran >= EKRAN_ARALIGI_S:
             self._ekran_satiri()
+
+    def _oynatma_bakimi(self) -> None:
+        """One line when the record has been played to its end (the run waits for a request)."""
+        if self.kaynak.durum != "bitti" or self._bitti_yazildi:
+            return
+        self._bitti_yazildi = True
+        if self.kaynak.bitince == "bekle":
+            self.yaz(
+                f"Kayıt bitti ({self.kaynak.deneme.toplam} kare): baştan oynatmak ya da bir kareye "
+                "gitmek için vision_ayar oynat / git; kapatmak için Ctrl+C."
+            )
+        self.olay("kayıt bitti", f"{self.sayaclar['islenen']} kare işlendi")
 
     def _kamera_denetle(self, bilgi: tuple[int, int, float, float, float, float]) -> None:
         """camera_info of the source vs the camera profile: the same picture size and fx, fy, cx,
@@ -969,8 +1065,15 @@ class Zincir:
         fark = ""
         if self.golge is not None and self.golge.son_fark is not None:
             fark = f"   fark {sayi(self.golge.son_fark, 2)}°"
+        oynatma = ""
+        if self.oynatma:
+            k = self.kaynak
+            oynatma = (
+                f"kayıttan {k.son_i}/{k.deneme.toplam} ({DURUM_METINLERI[k.durum]}, "
+                f"{'kare kare' if k.hiz == 'kare' else 'gerçek zaman'})   "
+            )
         self.yaz(
-            f"t = {sayi(s.kare.t_cekim):>7} s   {hiz:2.0f} kare/s   "
+            f"{oynatma}t = {sayi(s.kare.t_cekim):>7} s   {hiz:2.0f} kare/s   "
             f"algılama {s.sureler.get('algila_ms', 0):3.0f} ms   kutu {len(s.kutular)}   {hedef}   "
             f"yön {yon_metni(s.yon)}   gecikme {yas} ms   "
             f"atlanan {self.kaynak.sayaclar().get('atlanan', 0)}{fark}"
@@ -996,6 +1099,11 @@ class Zincir:
         fails)."""
         if self.kayit is not None:
             self.olay("zincir durdu", self.ozet())
+        if self.karsilastirma is not None:
+            try:
+                self.karsilastirma.kapat()  # a comparison's process does not outlive the chain
+            except Exception:
+                _log.exception("kapanışta hata")
         algilayicilar = {id(a): a for a in (self.algilayici, self.yerlesik["algilayici"])}
         adimlar = (
             *(getattr(a, "kapat", None) for a in algilayicilar.values()),

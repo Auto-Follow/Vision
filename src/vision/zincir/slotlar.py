@@ -32,6 +32,7 @@ METRIK_PENCERESI_S = 30.0  # [s, the source's clock] the window of the live metr
 HIZ_PENCERESI_S = 2.0  # [s, wall] the window of a slot's rate
 KARE_YOK_S = 1.0  # [s, wall] no frame for longer than this: the camera slot warns
 NEDEN_UZUNLUGU = 200  # [characters] of a reason in the status
+OYNATMA_DURUMLARI = {"oynuyor": "oynuyor", "duraklatildi": "duraklatıldı", "bitti": "kayıt bitti"}
 
 # The options of the slots that have one built-in kind only (the others: the code's tables in
 # ana.py and kaynaklar.py; the catalogue test compares them all).
@@ -147,8 +148,14 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
             "size": [s.kare.genislik, s.kare.yukseklik],
             "dropped": s.kare.atlanan,
         }
+    oynatma = getattr(zincir, "oynatma", False)
+    if oynatma:  # a playback: its state, no "no frame" warning while paused or at the end
+        durum = zincir.kaynak.durum
+        kamera["reason"] = f"kayıttan: {OYNATMA_DURUMLARI.get(durum, durum)}"
     if s is None:
         _durum(kamera, "warning", "kare bekleniyor (kamera çalışıyor mu, simülasyon açık mı?)")
+    elif oynatma and zincir.kaynak.durum != "oynuyor":
+        pass
     elif time.monotonic() - s.t_duvar_bitti > KARE_YOK_S:
         _durum(kamera, "warning", f"{KARE_YOK_S:g} s'dir kare gelmiyor")
     elif zincir.kamera_ayni is False:
@@ -250,7 +257,11 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
             "age_ms": _yuvarla(g.yas_ms, 1),
             "target": 1 if g.hedef_var else 0,
         }
-    if s is not None and s.karar == "durdu":
+    if oynatma:
+        from vision.zincir.kayittan import PX4_YOK
+
+        _durum(gonderici, "off", PX4_YOK)
+    elif s is not None and s.karar == "durdu":
         _durum(gonderici, "stopped", "bloklar 1 s boyunca hata verdi: gönderim durdu")
     elif zincir.gecis is not None:
         _durum(gonderici, "warning", f"active mode'a geçiş: {zincir.gecis['durum']}")

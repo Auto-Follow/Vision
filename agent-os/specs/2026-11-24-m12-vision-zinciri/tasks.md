@@ -714,17 +714,25 @@ bu grupların istek ve mesaj biçimini okur.
 #### Görev Grubu 17: Oynatma istekleri, durum, PX4'e 0 mesaj
 **Bağımlılıklar:** Görev Grubu 16
 
-- [ ] 17.0 Ayar kanalı ve durum (spec §22–§23)
-  - [ ] 17.1 2–8 test
+- [x] 17.0 Ayar kanalı ve durum (spec §22–§23)
+  - [x] 17.1 2–8 test
     - `play`, `pause`, `seek` (kare_no / t / aralık dışı), `speed` istekleri ve cevapları; canlı zincirde ret
     - durumda `oynatma` (kare_no, toplam, t, hız, durum, preset kaynağı); göndericinin slotu `off`
     - **PX4'e 0 mesaj:** preset `kip: etkin` + `kip etkin` isteği + MAVLink adresinde dinleyen yerel UDP soketi: 0 paket,
       bağlantı hiç açılmaz, `af_los.csv`'de `gonderildi` hep 0
     - kayıttan oynatma yalnız ilk durum adresine yollar
     - `vision_ayar oynat | duraklat | git <n> | git t=<s> | hiz <hız> | karsilastir ...` → istekler
-  - [ ] 17.2 `dongu.py`: istekler, oynatmada kip kilidi; `durum.py`: `oynatma`; `slotlar.py`: göndericinin durumu;
+  - [x] 17.2 `dongu.py`: istekler, oynatmada kip kilidi; `durum.py`: `oynatma`; `slotlar.py`: göndericinin durumu;
     `ayar.py`: sözcükler
-  - [ ] 17.3 Testler, ruff; commit `... Görev grubu 17 — playback requests, status, nothing to PX4`
+  - [x] 17.3 Testler, ruff; commit `... Görev grubu 17 — playback requests, status, nothing to PX4`
+  - Uygulandı (ko, 28.11): `dongu.py`'de `oynatma` (kaynağın `oynatma` bayrağı), `play` / `pause` / `seek` / `speed`
+    (`_oynatma_iste`; cevapta `oynatma`), atlamadan sonra sıfırlama (`_sicrama_sonrasi`: kaynağın `sicrama_no`'su
+    değişince; `golge.sifirla`), oynatmada `kip etkin` reddi ve MAVLink'in hiç açılmaması (`_baglanti_ac`, `baslat`),
+    kayıt sonunda bir satır; `durum.py`'de `oynatma` alanı (sürüm 2 kalır); `slotlar.py`'de göndericinin `off` +
+    `PX4_YOK`, duraklatılmışken Kamera uyarısız; `ayar.py`'de `oynat`, `duraklat`, `git <n>` / `git t=<s>`, `hiz`,
+    `karsilastir ...` sözcükleri. 4 test (`tests/test_zincir_oynatma.py`): istekler + durum, PX4'e 0 paket (preset ve
+    istek active mode istese de; `udpout` ile dinleyen yerel "PX4" soketine 0 paket, `af_los.csv`'de `gonderildi` 20 / 20
+    satırda 0), canlı zincirde ret, `vision_ayar` sözcükleri; takım 241 geçti, 2 atlandı; ruff temiz.
 
 #### Görev Grubu 18: Karşılaştır, kayıttan
 **Bağımlılıklar:** Görev Grubu 17

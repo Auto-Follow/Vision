@@ -8,7 +8,10 @@ the same meaning, and yuvalar (the six slots of the pipeline, slotlar.py) and ge
 truth the chain gets). Four field names are Turkish (Ahmet, 28.11): yuvalar, metrikler, gercek,
 ayarlar; the others are English.
 Directions are body FRD unit vectors, boxes [px], times [s] on the source's clock, durations [ms].
-surum is raised when a field changes its meaning or fields are added.
+surum is raised when a field changes its meaning or fields every packet has are added. Two
+fields only some runs carry do not raise it (Claude's decision, 28.11: the interface and
+sim_kayit read version 2 and skip a field they do not know): oynatma (a playback of a trial
+folder) and karsilastirma (a comparison running or done), spec §23 and "Varsayımlar".
 """
 
 import json
@@ -82,6 +85,16 @@ def durum_paketi(zincir: Any) -> dict[str, Any]:
         paket["golge_uyari"] = golge.uyari
     paket["gercek"] = gercek_durumu(zincir)
     paket["yuvalar"] = slotlar(zincir)
+    if getattr(zincir, "oynatma", False):
+        bilgi = zincir.ayar.get("oynatma") or {}
+        paket["oynatma"] = {
+            **zincir.kaynak.oynatma_durumu(),
+            "preset": bilgi.get("preset"),
+            "preset_kaynagi": bilgi.get("preset_kaynagi"),
+            "degisen": bilgi.get("degisen", {}),
+        }
+    if getattr(zincir, "karsilastirma", None) is not None:
+        paket["karsilastirma"] = zincir.karsilastirma.durum()
     return paket
 
 
