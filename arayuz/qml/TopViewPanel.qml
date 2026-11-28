@@ -47,8 +47,15 @@ Panel {
                                                  || (root.isShown("blocks") && root.selectedBlock === "takip_modu"))
     readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, scene.droneX, scene.droneY,
                                                                              scene.droneYaw) : null
+    // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame (r6)
+    readonly property var modeCommand: modeEstimateSeen && followMsg.output.auto_follow.guidance
+                                       && followMsg.output.auto_follow.guidance.vel_cmd ? followMsg.output.auto_follow.guidance.vel_cmd : null
+    readonly property var commandPoint: modeCommand && modeCommand.length >= 2
+                                        ? simBlocks.droneFrame(scene.droneX + modeCommand[1], scene.droneY + modeCommand[0], scene.droneX,
+                                                               scene.droneY, scene.droneYaw) : null
     readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
                                     modePoint ? Math.round(modePoint.ahead * 10) + ":" + Math.round(modePoint.right * 10) : "",
+                                    commandPoint ? Math.round(commandPoint.ahead * 10) + ":" + Math.round(commandPoint.right * 10) : "",
                                     personSeen, root.sim, zoom, width, height, sharedSeen,
                                     shared ? Math.round(shared.ahead * 10) + ":" + Math.round(shared.right * 10) : "",
                                     truthAtShare ? Math.round(truthAtShare.ahead * 10) + ":" + Math.round(truthAtShare.right * 10) : ""].join(",")
@@ -138,6 +145,22 @@ Panel {
             } else {
                 c.fillStyle = "#8c8c8c"
                 c.fillText(p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
+            }
+
+            // Kurt's speed request: an orange arrow from the drone, as long as 2 s of flight at that speed
+            if (p.commandPoint) {
+                var cmdSpeed = Math.sqrt(p.commandPoint.ahead * p.commandPoint.ahead + p.commandPoint.right * p.commandPoint.right)
+                if (cmdSpeed > 0.05) {
+                    var tip = point(p.commandPoint.ahead * 2, p.commandPoint.right * 2)
+                    var ux = (tip[0] - ox) / (cmdSpeed * 2 * m), uy = (tip[1] - oy) / (cmdSpeed * 2 * m)
+                    c.strokeStyle = "#e8833a"; c.fillStyle = "#e8833a"; c.lineWidth = 2.5
+                    c.beginPath(); c.moveTo(ox + ux * 16, oy + uy * 16); c.lineTo(tip[0], tip[1]); c.stroke()
+                    c.beginPath(); c.moveTo(tip[0] + ux * 9, tip[1] + uy * 9)
+                    c.lineTo(tip[0] - uy * 5, tip[1] + ux * 5); c.lineTo(tip[0] + uy * 5, tip[1] - ux * 5); c.closePath(); c.fill()
+                    c.fillStyle = "#f0a86a"
+                    var cmdText = "hız isteği " + Theme.num(cmdSpeed, 1) + " m/sn"
+                    if (h >= 320) c.fillText(cmdText, Math.max(8, Math.min(tip[0] + 10, w - c.measureText(cmdText).width - 8)), tip[1] + 4)
+                }
             }
 
             // Kurt's estimate: an orange cross, its distance beside it (the person's dot is the ground truth)

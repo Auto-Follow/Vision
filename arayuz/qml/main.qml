@@ -600,6 +600,7 @@ ApplicationWindow {
             SplitView.preferredWidth: root.defBlocks
             SplitView.minimumWidth: 340
             BlockDetail {
+                id: blockDetail
                 objectName: "panel_blocks"
                 anchors.fill: parent
                 root: root

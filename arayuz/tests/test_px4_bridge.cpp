@@ -112,7 +112,7 @@ void TestPx4Bridge::kurtsStepsInTurkish()
 	QCOMPARE(steps[1].toMap().value("lines").toStringList().at(0), QString("aşağı bakış 33,0° · yükseklik farkı 8,3 m"));
 	QCOMPARE(steps[1].toMap().value("lines").toStringList().at(2), QString("nişan noktası AF_TGT_HGT 0,86 m"));
 	const QStringList filter = steps[2].toMap().value("lines").toStringList();
-	QCOMPARE(filter.at(0), QString("tahmini yer (41,2; 13,0) m (kuzey, doğu)"));
+	QCOMPARE(filter.at(0), QString("tahmini uzaklık 12,7 m (yer: kuzey 41,2 · doğu 13,0 m)"));
 	QCOMPARE(filter.at(1), QString("tahmini hedef hızı 1,6 m/sn · yeni ölçümle düzeltildi"));
 	QCOMPARE(filter.at(2), QString("◆ ground truth: 12,8 m · 1,6 m/sn"));
 	const QStringList guidance = steps[3].toMap().value("lines").toStringList();

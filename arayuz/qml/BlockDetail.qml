@@ -41,6 +41,18 @@ Panel {
         return order.filter(function (k) { return opts[0].params[k] !== undefined }).map(function (k) { return { name: k, what: opts[0].params[k] } })
     }
     readonly property bool lockedNow: root.lockedNow
+    // The card's lists change their items only when the list itself changes: the window gives a new array five times a
+    // second and a Repeater would make all its items anew for each (measured: up to 5 ms more a frame under load). Key
+    // lists go through their text; lists of values are Repeaters over a count, the values read by index.
+    readonly property string settingKeysText: (px4Side ? [] : orderedKeys(info.ayarlar, "ayarlar", slot === "algilayici" ? ["guven"] : [])).join("\n")
+    readonly property var settingKeys: settingKeysText === "" ? [] : settingKeysText.split("\n")
+    readonly property string metricKeysText: orderedKeys(info.metrikler, "metrikler", ["window_s", "frames", "messages"]).join("\n")
+    readonly property var metricKeys: metricKeysText === "" ? [] : metricKeysText.split("\n")
+    readonly property var recordFiles: slot === "kayit" ? simBlocks.recordFilesOf(info) : []
+    readonly property var recordWarnings: slot === "kayit" && info.warnings ? info.warnings : []
+    readonly property var droneLines: slot === "dron" && bridgeNow ? bridge.droneLinesOf(info) : []
+    readonly property var followSteps: slot === "takip_modu" && root.sim
+                                       ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
@@ -94,6 +106,9 @@ Panel {
         return ({ live: "canlı: hemen uygulanır", restart: simSide ? "betik yeniden başlar" : "yeniden başlar (~1–2 sn)",
                   sim_restart: "sim yeniden açılır", build: "derleme (PX4)", recipe: "preset'le" })[swap] || "yeniden başlar (~1–2 sn)"
     }
+
+    // the scenarios' pictures of a long card (Takip modu): its lower part
+    function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 11; font.bold: true; topPadding: 8; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 12 }
@@ -207,10 +222,11 @@ Panel {
                 readonly property var out: p.info.output || ({})
                 Heading { text: "DOSYALAR (" + (parent.out.recording ? "kayıt sürüyor" : "kayıt bitti") + ")" }
                 Repeater {
-                    model: p.slot === "kayit" ? simBlocks.recordFilesOf(p.info) : []
+                    model: p.recordFiles.length
                     Text {
-                        text: (modelData.present ? "✓ " : "— ") + modelData.name + (modelData.present ? " · " + Theme.num(modelData.mb, 2) + " MB" : " · yok")
-                        color: modelData.present ? Theme.textPrimary : Theme.textMuted
+                        readonly property var f: p.recordFiles[index] || ({})
+                        text: (f.present ? "✓ " : "— ") + f.name + (f.present ? " · " + Theme.num(f.mb, 2) + " MB" : " · yok")
+                        color: f.present ? Theme.textPrimary : Theme.textMuted
                         font.pixelSize: 12
                         font.family: Theme.monoFont
                     }
@@ -228,8 +244,8 @@ Panel {
                     font.pixelSize: 11
                 }
                 Repeater {
-                    model: p.slot === "kayit" && p.info.warnings ? p.info.warnings : []
-                    Line { objectName: "record_warning_" + index; text: "⚠ " + modelData; color: Theme.warn }
+                    model: p.recordWarnings.length
+                    Line { objectName: "record_warning_" + index; text: "⚠ " + p.recordWarnings[index]; color: Theme.warn }
                 }
             }
             // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
@@ -253,8 +269,8 @@ Panel {
             }
             // Dron: wanted ↔ measured speed, tilt, rate (the bridge's "dron")
             Repeater {
-                model: p.slot === "dron" && p.bridgeNow ? bridge.droneLinesOf(p.info) : []
-                Line { objectName: "drone_line_" + index; text: modelData }
+                model: p.droneLines.length
+                Line { objectName: "drone_line_" + index; text: p.droneLines[index] || "" }
             }
 
             // Takip modu: the mode (AUTO FOLLOW and Hold with px4-commander, Follow Target through the PX4 bridge)
@@ -300,25 +316,26 @@ Panel {
                 columns: 2
                 spacing: 6
                 Repeater {
-                    model: p.slot === "takip_modu" && p.root.sim
-                           ? bridge.stepBoxesOf(p.info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
+                    model: p.followSteps.length
                     Rectangle {
-                        objectName: "follow_step_" + modelData.key
+                        id: stepBox
+                        readonly property var d: p.followSteps[index] || ({ lines: [] })
+                        objectName: "follow_step_" + d.key
                         width: (column.width - 6) / 2
                         height: stepColumn.implicitHeight + 10
                         radius: 3
                         color: "#2b2b2b"
-                        border.color: modelData.level === 0 ? "#3a3a3a" : Theme.levelColor(modelData.level)
+                        border.color: d.level === 0 ? "#3a3a3a" : Theme.levelColor(d.level)
                         Column {
                             id: stepColumn
                             x: 6; y: 5
                             width: parent.width - 12
                             spacing: 1
-                            Text { text: modelData.title; color: Theme.textMuted; font.pixelSize: 10 }
-                            Text { text: modelData.head; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                            Text { text: stepBox.d.title || ""; color: Theme.textMuted; font.pixelSize: 10 }
+                            Text { text: stepBox.d.head || ""; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
                             Repeater {
-                                model: modelData.lines
-                                Text { width: stepColumn.width; wrapMode: Text.WordWrap; text: modelData; color: Theme.textSecondary; font.pixelSize: 11 }
+                                model: stepBox.d.lines ? stepBox.d.lines.length : 0
+                                Text { width: stepColumn.width; wrapMode: Text.WordWrap; text: stepBox.d.lines[index] || ""; color: Theme.textSecondary; font.pixelSize: 11 }
                             }
                         }
                     }
@@ -387,7 +404,11 @@ Panel {
                 visible: p.px4Side && p.root.sim
                 width: column.width
                 spacing: 2
-                Heading { text: "SON 10 SN: hız isteği (turuncu, m/sn) · eğim (beyaz, °) · bant: KAYIP_BEKLE / HOLD isteği" }
+                Heading {
+                    width: column.width
+                    wrapMode: Text.WordWrap
+                    text: "SON 10 SN: hız isteği (turuncu, m/sn) · eğim (beyaz, °) · bant: KAYIP_BEKLE / HOLD isteği"
+                }
                 Canvas {
                     id: graph
                     objectName: "follow_graph"
@@ -550,7 +571,7 @@ Panel {
                 }
             }
             Repeater {
-                model: p.px4Side ? [] : p.orderedKeys(p.info.ayarlar, "ayarlar", p.slot === "algilayici" ? ["guven"] : [])
+                model: p.settingKeys
                 Column {
                     width: column.width
                     readonly property var def: p.hasCard && p.card.ayarlar ? p.card.ayarlar[modelData] : undefined
@@ -654,7 +675,7 @@ Panel {
 
             Heading { text: !p.root.sim ? "METRİKLER (ground truth yok)" : p.anyTruthMetric ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (son 30 sn)" }
             Repeater {
-                model: p.orderedKeys(p.info.metrikler, "metrikler", ["window_s", "frames", "messages"])
+                model: p.metricKeys
                 Column {
                     width: column.width
                     readonly property var def: p.hasCard && p.card.metrikler ? p.card.metrikler[modelData] : undefined

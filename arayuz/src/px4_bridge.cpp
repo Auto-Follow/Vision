@@ -356,7 +356,10 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 
 	// 3 · filter: the alpha-beta filter's estimate, beside the ground truth (sim)
 	const double speedEst = norm2(filter, "target_vel_ned");
-	QStringList filterLines = {QStringLiteral("tahmini yer %1 m (kuzey, doğu)").arg(vec(filter, "target_est_ned", 1, 2)),
+	const QVariantList est = filter.value("target_est_ned").toList();
+	const QString place = est.size() >= 2 ? QStringLiteral(" (yer: kuzey %1 · doğu %2 m)").arg(trNumber(est[0].toDouble(), 1),
+			      trNumber(est[1].toDouble(), 1)) : QString();
+	QStringList filterLines = {QStringLiteral("tahmini uzaklık %1 m%2").arg(num(guidance, "range_est", 1), place),
 				   QStringLiteral("tahmini hedef hızı %1 m/sn%2").arg(speedEst >= 0 ? trNumber(speedEst, 1) : QStringLiteral("—"),
 						   filter.value("filter_updated").toBool() ? QStringLiteral(" · yeni ölçümle düzeltildi") : QString())
 				  };
