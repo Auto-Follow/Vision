@@ -280,6 +280,9 @@ def _ayristirici() -> argparse.ArgumentParser:
         help="bir slotu değiştir (ör. algilayici=v02_onnx); birden çok kez verilebilir",
     )
     oynatma.add_argument("--duraklat", action="store_true", help="ilk karede duraklatılmış başla")
+    oynatma.add_argument(
+        "--taban", help="denemenin preset'i yerine bu preset'le aç (ör. coco_onnx: yön m10)"
+    )
     return ayristirici
 
 
@@ -305,6 +308,7 @@ def _oynatma_ayari(argumanlar: argparse.Namespace) -> dict[str, Any]:
         duraklat=argumanlar.duraklat,
         kayit=argumanlar.kayit,
         profil=argumanlar.profil,
+        taban=argumanlar.taban,
     )
     bilgi = ayar["oynatma"]
     print(f"Kayıttan oynatma: {argumanlar.tarif}", flush=True)
@@ -355,9 +359,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if deneme_mi(argumanlar.tarif):
             ayar = _oynatma_ayari(argumanlar)
-        elif argumanlar.hiz or argumanlar.yuva or argumanlar.duraklat:
+        elif argumanlar.hiz or argumanlar.yuva or argumanlar.duraklat or argumanlar.taban:
             raise TarifError(
-                "--hiz, --yuva ve --duraklat yalnız kayıttan oynatmada (bir deneme klasörüyle)"
+                "--hiz, --yuva, --duraklat ve --taban yalnız kayıttan oynatmada (deneme klasörüyle)"
             )
         else:
             ayar = ayar_kur(

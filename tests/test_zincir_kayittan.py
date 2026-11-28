@@ -164,16 +164,15 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
         "deneme_s": 10.0,
         "baslama_s": 20.0,
     }
-    assert (
-        ayar["pikselden_yon"]["tur"] == "ortatepe_m10" and ayar["oynatma"]["notlar"]
-    )  # uses the box
-    assert ayar["oynatma"]["degisen"] == {
-        "algilayici": str(yol), "pikselden_yon": "ortatepe_m10 (kendiliğinden)",
-    }  # fmt: skip
-    ayar = oynatma_ayari(
-        klasor, degisiklikler={"algilayici": str(yol), "pikselden_yon": "sim_gercek_yon"}
-    )
-    assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon"
+    # only the slot asked for changes (design §1.1: change one box, the rest stays)
+    assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon" and not ayar["oynatma"]["notlar"]
+    assert ayar["oynatma"]["degisen"] == {"algilayici": str(yol)}
+    ayar = oynatma_ayari(klasor, degisiklikler={"algilayici": str(yol)}, taban="coco_onnx")
+    assert ayar["algilayici"]["tur"] == "dosya" and ayar["pikselden_yon"]["tur"] == "ortatepe_m10"
+    assert ayar["oynatma"]["preset"] == "coco_onnx"
+    assert ayar["oynatma"]["preset_kaynagi"] == "verilen taban: coco_onnx"
+    with pytest.raises(TarifError, match="taban preset"):
+        oynatma_ayari(klasor, taban="yok_boyle")
     etkin = tmp_path / "etkin.yaml"  # a preset with the active kip: a playback stays in the shadow
     etkin.write_text(yaml.safe_dump({"ad": "etkin", "profil": "sim", "kip": "etkin",
                                      "algilayici": "kusursuz_kutu"}))  # fmt: skip

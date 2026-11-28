@@ -595,8 +595,17 @@ def _sim_yon_paylas_bozucusu(argumanlar: Any) -> dict[str, Any]:
     return bozucu
 
 
-def denemenin_preseti(deneme: Deneme) -> tuple[dict[str, Any], str, str]:
-    """(the recipe, its name, why) the playback opens with (spec §22's order)."""
+def denemenin_preseti(deneme: Deneme, taban: str | None = None) -> tuple[dict[str, Any], str, str]:
+    """(the recipe, its name, why) the playback opens with: the base preset given, else the
+    trial's (spec §22's order)."""
+    if taban is not None:
+        tarif = _git_tarifi(taban)
+        if tarif is None:
+            raise TarifError(
+                f"taban preset {taban!r} yok: git'teki bir preset adı "
+                f"({', '.join(tarif_listesi())}) ya da bir YAML yolu"
+            )
+        return tarif, Path(taban).stem, f"verilen taban: {taban}"
     kart = deneme.kart
     ad = _al(kart, "bloklar", "vision_zinciri", "tarif")
     if isinstance(ad, str) and ad:
@@ -675,15 +684,17 @@ def oynatma_ayari(
     duraklat: bool = False,
     kayit: str | None = None,
     profil: str | None = None,
+    taban: str | None = None,
 ) -> dict[str, Any]:
-    """The settings of a playback of a trial folder: the trial's preset (spec §22), the camera
-    slot "kayittan", the given slots changed, always the shadow, MAVLink never opened, the status
-    only to the first address. Raises TarifError / DenemeError (Turkish)."""
+    """The settings of a playback of a trial folder: the trial's preset or the base preset given
+    (spec §22), the camera slot "kayittan", only the given slots changed (no other slot changes by
+    itself), always the shadow, MAVLink never opened, the status only to the first address.
+    Raises TarifError / DenemeError (Turkish)."""
     from vision.zincir.kayit import varsayilan_klasor
     from vision.zincir.tarif import KomutSatiri, ayar_kur_veriden, veri_denetle
 
     deneme = deneme_oku(klasor)
-    tarif, preset, neden = denemenin_preseti(deneme)
+    tarif, preset, neden = denemenin_preseti(deneme, taban)
     tarif = dict(tarif)
     notlar = []
     if tarif.get("kip") == "etkin":
@@ -692,19 +703,6 @@ def oynatma_ayari(
     for slot, deger in (degisiklikler or {}).items():
         tarif[slot] = secenek_coz(slot, deger)
         degisen[slot] = deger if isinstance(deger, str) else "verilen bölüm"
-    yon = tarif.get("pikselden_yon") or {}
-    if (
-        "algilayici" in degisen
-        and "pikselden_yon" not in degisen
-        and yon.get("tur") == "sim_gercek_yon"
-    ):
-        tarif["pikselden_yon"] = {"tur": "ortatepe_m10"}  # spec §22: the direction must use the box
-        degisen["pikselden_yon"] = "ortatepe_m10 (kendiliğinden)"
-        notlar.append(
-            "İnsanı bul değiştiği için Pikselden yön ground truth yönünden Ortatepe'nin m10'una "
-            "geçti: ground truth yönü kutuya bakmaz, yön hatası hep 0 olurdu "
-            "(--yuva pikselden_yon=sim_gercek_yon ile geri alınır)"
-        )
     tarif["kip"] = "golge"
     tarif["profil"] = profil or tarif.get("profil") or "sim"
     tarif["kare_kaynagi"] = {

@@ -711,10 +711,14 @@ bu grupların istek ve mesaj biçimini okur.
     (`tests/test_zincir_kayittan.py`, sahte deneme `tests/sahte_deneme.py`: 20 kare FFV1, 1/8 boy); takım 237 geçti,
     2 atlandı; ruff temiz; m10 dosyaları `91cf65a` ile aynı.
 
-- [ ] 16.5 Düzeltme (ana oturum, 28.11): ilk sürümün "İnsanı bul değişince yön kendiliğinden m10'a geçer" kararı geri
+- [x] 16.5 Düzeltme (ana oturum, 28.11): ilk sürümün "İnsanı bul değişince yön kendiliğinden m10'a geçer" kararı geri
   alınır (bir slot değişince başka slot habersiz değişmez, spec §22); yerine isteğe bağlı taban preset
   (`--taban`, `compare`'in `taban`'ı). 1–2 test: yalnız istenen slot değişir; taban preset'le öbür slotlar tabanınki,
   durumda ve kayıtta taban yazar. Commit `... Görev grubu 16 — only the slot asked for changes; a base preset`
+  - Uygulandı (ko, 28.11): `oynatma_ayari`'ndan kendiliğinden yön değişimi çıktı; `oynatma_ayari(..., taban=)` ve
+    `denemenin_preseti(deneme, taban)` (yoksa Türkçe ret), `vision_zinciri <deneme> --taban <preset>`; preset adı ve
+    "verilen taban: …" `oynatma.preset` / `preset_kaynagi`'nda ve `tarif.yaml`'da. Test öğeleri
+    `test_denemenin_preseti_tek_slot_ve_kip`'te (yalnız istenen slot; taban `coco_onnx` → yön m10; bilinmeyen taban).
 
 #### Görev Grubu 17: Oynatma istekleri, durum, PX4'e 0 mesaj
 **Bağımlılıklar:** Görev Grubu 16
