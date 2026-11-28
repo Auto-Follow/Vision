@@ -425,10 +425,14 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   slotunun bölümü alınır: `coco_onnx`, `v02_onnx`, `kusursuz_gecikmeli` ...), slotun yerleşik türü (`kusursuz_kutu`,
   `en_guvenli`, `ortatepe_m10`, `sim_gercek_yon`), bir dosya (`.py` → `dosya`, `.onnx` → `opencv_onnx`, `.pt` →
   `ultralytics_pt`), Gecikme / gürültü için `kapali`. Kamera ve PX4'e gönder slotları değiştirilemez (Türkçe ret).
-- İnsanı bul değişir de Pikselden yön değişmez ve preset'in yönü `sim_gercek_yon` ise (ground truth preset'i) yön
-  kendiliğinden `ortatepe_m10` olur ve bunu bir not söyler: ground truth yönü kutuya bakmaz, yeni algılayıcının yön
-  hatası hep 0 görünürdü (m8'in ölçümü de m10'la). `--yuva pikselden_yon=sim_gercek_yon` ile geri alınır (Claude'un
-  kararı, ilk gerçek denemede görüldü).
+- **Bir slot değişince başka bir slot habersiz değişmez** (tasarım §1.1 r7 "tek kutuyu değiştir, gerisi aynı kalır";
+  K12; Ahmet'in "kapalı kutu yok" kuralı; ana oturumun 28.11 düzeltmesi: ilk sürümdeki "İnsanı bul değişince yön
+  kendiliğinden m10'a geçer" kararı geri alındı). Yalnız istenen slotlar değişir; öbürleri preset'teki gibi kalır.
+- **Taban preset** (isteğe bağlı): oynatma ya da karşılaştırma denemenin preset'i yerine açıkça verilen bir preset'le
+  başlatılabilir (`--taban <preset>`, `compare`'in `taban` alanı; git'teki ad ya da YAML yolu). Örnek: ground truth
+  preset'iyle uçulmuş bir denemede algılayıcının yöne etkisini görmek için `taban: coco_onnx` ya da
+  `kusursuz_kutu_m10` (yön m10). Hangi tabanla koşulduğu durumda (`oynatma.preset`, `preset_kaynagi`,
+  `karsilastirma.taban`), terminalde ve karşılaştırmanın dosyalarında yazar.
 - **PX4'e gönder oynatmada HİÇBİR ŞEY GÖNDERMEZ** (tasarım §4.6 "Uçmadan bilinemeyen"): kip hep shadow mode
   (preset'in `kip: etkin`'i yok sayılır, terminalde yazar; `--etkin` kayıttan oynatmada Türkçe hatayla 2), `kip etkin`
   isteği reddedilir ("kayıttan oynatmada PX4'e hiçbir şey gönderilmez"), MAVLink bağlantısı hiç açılmaz (profil
@@ -446,14 +450,15 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
 | `pause` | — | duraklatır (işlenen kare biter) | `"duraklatıldı (kare 1234)"` |
 | `seek` | `kare_no` (videodaki sıra, 0'dan) **ya da** `t` (karenin sim zamanı [s], ground truth ve `px4.ulg` ile aynı eksen; en yakın kare) | o kareye gider; o kare duraklatılmışken de bir kez işlenir | `"kare 1234'e gidildi (t = 107,972 s)"`; aralık dışı ret |
 | `speed` | `hiz`: `gercek` \| `kare` | hız seçimi, sonraki kareden | `"kare kare (her kare işlenir)"` |
-| `compare` | `yuva`, `a`, `b`; isteğe bağlı `deneme` (klasör; oynatmada o anki deneme), `cikti` | kayıttan Karşılaştır'ı başlatır (gereksinim 24) | `"karşılaştırma başladı: <klasör>"` |
+| `compare` | `yuva`, `a`, `b`; isteğe bağlı `deneme` (klasör; oynatmada o anki deneme), `taban` (preset), `cikti` | kayıttan Karşılaştır'ı başlatır (gereksinim 24) | `"karşılaştırma başladı: <klasör>"` |
 | `compare` | `tur: "canli"`, `yuva`, `b` (`null`: durdurur) | canlı shadow karşılaştırması (gereksinim 24b) | `"canlı karşılaştırma: pikselden_yon ortatepe_m10 ↔ sim_gercek_yon"` |
 | `compare` | `dur: true` | süren karşılaştırmayı durdurur | `"karşılaştırma durduruldu"` |
 
 - Oynatma istekleri canlı zincirde (`gz`, `picamera2`) Türkçe ret: "kayıttan oynatma yok (kamera: gz)".
 - `vision_ayar` yüzü (Türkçe sözcükler, bugünkü üslup): `vision_ayar oynat`, `vision_ayar duraklat`,
   `vision_ayar git 1234`, `vision_ayar git t=107.97`, `vision_ayar hiz kare` | `gercek`,
-  `vision_ayar karsilastir <slot> <A> <B>` (kayıttan), `vision_ayar karsilastir <slot> <B> canli` (canlı),
+  `vision_ayar karsilastir <slot> <A> <B> [taban=<preset>]` (kayıttan), `vision_ayar karsilastir <slot> <B> canli`
+  (canlı),
   `vision_ayar karsilastir dur`.
 - **Durum mesajına ek** (sürüm 2 kalır: yeni alanlar yalnız oynatmada / karşılaştırma varken bulunur, okuyan bilmediği
   alanı atlar; arayüz ve `sim_kayit` sürüm 2'yi okuyor — Claude'un kararı): `oynatma` ve `karsilastirma` (şema
@@ -461,7 +466,8 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
 
 **24. Karşılaştır, kayıttan** (varsayılan; tasarım §4.5 "blok karşılaştırması", §5.4)
 - `compare <slot> <A> <B>`: aynı deneme üstünde zincir **kare kare** iki kez koşar (önce A, sonra B; her kare işlenir,
-  kareler kesin aynı). Öbür slotlar o denemenin preset'iyle (gereksinim 22), yalnız `<slot>` A / B. Ayrı bir süreçte
+  kareler kesin aynı). Öbür slotlar o denemenin preset'iyle ya da verilen tabanla (gereksinim 22), yalnız `<slot>`
+  A / B; başka hiçbir slot değişmez. Ayrı bir süreçte
   çalışır (`python -m vision.zincir.karsilastir`, komut `vision_karsilastir`); oynatan zincir duraklamaz, durumunda
   ilerlemeyi gösterir. Sim kapalıyken de çalışır. m8'in `cevrimdisi.sh`'ının yaptığı (aynı videonun zincirle her
   algılayıcıyla işlenmesi + p1'in `degerlendir.py`'si) bunun ilk hâliydi; formüller aynıdır (`kayit_metrikleri.py`).
@@ -477,6 +483,13 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
     (yanlış kutulu karelerin payı), yanlış kutu / dk, IoU ortalaması ve ortancası, seçilen kutunun doğru insan oranı,
     yön hatası (ortalama, ortanca, p95, en çok; "hedef var" denen karelerde), görünürken "hedef yok" oranı, model ms
     ortanca / p95; ve **bölüm bölüm** (`section`; m8'in `uzaklik_m`, `gorunurluk`, `bakis` kırılımları da);
+  - **Yön metrikleri `sim_gercek_yon`'la uygulanmaz:** bir seçeneğin koşusunda Pikselden yön `sim_gercek_yon` ise (yön
+    ground truth'tan, algılayıcının kutusunu kullanmıyor) yön hatasının bütün sayıları (`yon_hatasi_derece`,
+    `err_median_deg`, `err_p95_deg`, kırılımların `yon_hatasi_*`'ı, `kareler.csv`'nin `*_yon_hata_deg`'i) `null`
+    (0 değil) ve `yon_neden`: "uygulanmaz: yön slotu ground truth, algılayıcının kutusunu kullanmıyor". Böyle bir
+    karşılaştırmanın asıl farkı bulma oranı, yanlış alarm, IoU ve "hedef var / yok" kararlarıdır; yönü görmek için
+    taban preset (gereksinim 22). Canlı metriklerin (gereksinim 15) `sim_gercek_yon` sayıları değişmez (orada ground
+    truth preset'inin "takım içi" yönünün 0 olduğunu gösterirler, GG11'in sınaması).
   - `b_kacirdi_a_buldu.csv` (ve simetriği `a_kacirdi_b_buldu.csv`): kare listesi `kare_no, t, section, a_iou, b_iou`:
     `algilayici`'da "buldu" = IoU ≥ 0,3 kutu; öbür slotlarda = "hedef var" ve seçilen kutu doğru insan (IoU ≥ 0,3);
   - `ozet.txt`: Türkçe tablo (insan okur).
@@ -720,11 +733,12 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   - Durumda `karsilastirma` (bir karşılaştırma sürerken ya da bittikten sonra, yenisine dek):
     ```json
     "karsilastirma": {"tur": "kayittan", "yuva": "algilayici", "a": "coco_onnx", "b": "v02_onnx",
-      "durum": "calisiyor", "evre": "b", "kare": 5120, "toplam": 7324, "yuzde": 69.9, "kalan_s": 151.0,
+      "taban": {"preset": "coco_onnx", "kaynak": "verilen taban: coco_onnx"}, "durum": "calisiyor", "evre": "b", "kare": 5120, "toplam": 7324, "yuzde": 69.9, "kalan_s": 151.0,
       "klasor": "/home/.../karsilastirmalar/2026-11-28_05-10-02_bi_deneme_algilayici_coco_onnx_v02_onnx",
       "mesaj": null, "ozet": null}
     ```
-    `durum`: `calisiyor` | `bitti` | `hata` | `durduruldu`; bitince `ozet`: `{"a": {"recall": 0.99, "false_alarm": 0.0,
+    `taban`: `{"preset": "kusursuz", "kaynak": "<neden>"}` (gereksinim 22). `durum`: `calisiyor` | `bitti` | `hata` |
+    `durduruldu`; bitince `ozet`: `{"a": {"recall": 0.99, "false_alarm": 0.0,
     "iou_median": 0.8, "err_median_deg": 0.2, "visible_frames": 2950}, "b": {...}, "b_kacirdi_a_buldu": 1012}` (rota
     kapsamı). Canlıda:
     ```json

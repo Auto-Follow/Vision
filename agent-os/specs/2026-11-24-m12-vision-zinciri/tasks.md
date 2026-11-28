@@ -707,9 +707,14 @@ bu grupların istek ve mesaj biçimini okur.
     kurulan tarif aynı şemayla) ve `kayit.karsilastirma` kökü (GG18 kullanır); `kaynaklar.KAYNAKLAR["kayittan"]`;
     `ana.py`'de `DINLEYICILER` (kayıttan oynatmanın ground truth'u kayıttaki dosya), deneme klasörü argümanı, `--hiz`,
     `--yuva`, `--duraklat` (`--etkin` ret, 2). Katalogda `kayittan` (`only: sim`), `sim` profilinin
-    `izinli_kaynaklar`'ında. Ek karar: İnsanı bul değişince ground truth yönü m10'a geçer (spec §22). 6 test
+    `izinli_kaynaklar`'ında. 6 test
     (`tests/test_zincir_kayittan.py`, sahte deneme `tests/sahte_deneme.py`: 20 kare FFV1, 1/8 boy); takım 237 geçti,
     2 atlandı; ruff temiz; m10 dosyaları `91cf65a` ile aynı.
+
+- [ ] 16.5 Düzeltme (ana oturum, 28.11): ilk sürümün "İnsanı bul değişince yön kendiliğinden m10'a geçer" kararı geri
+  alınır (bir slot değişince başka slot habersiz değişmez, spec §22); yerine isteğe bağlı taban preset
+  (`--taban`, `compare`'in `taban`'ı). 1–2 test: yalnız istenen slot değişir; taban preset'le öbür slotlar tabanınki,
+  durumda ve kayıtta taban yazar. Commit `... Görev grubu 16 — only the slot asked for changes; a base preset`
 
 #### Görev Grubu 17: Oynatma istekleri, durum, PX4'e 0 mesaj
 **Bağımlılıklar:** Görev Grubu 16
@@ -745,6 +750,7 @@ bu grupların istek ve mesaj biçimini okur.
     - `kayit_metrikleri` p1'in `degerlendir.py` tanımlarıyla (elle hesaplanmış küçük örnek)
     - aynı karşılaştırma iki kez: `kareler.csv` aynı
     - oynatan zincirde `compare` isteği: ayrı süreç, durumda ilerleme, bitince `ozet` ve klasör
+    - Pikselden yön `sim_gercek_yon` iken yön metrikleri `null` + `yon_neden`; `taban` ile m10 yönünde sayılar var
   - [ ] 18.2 `vision/zincir/kayit_metrikleri.py`, `vision/zincir/karsilastir.py` (komut `vision_karsilastir`); zincirde
     süreç ve ilerleme
   - [ ] 18.3 Testler, ruff; commit `... Görev grubu 18 — compare on a record`
