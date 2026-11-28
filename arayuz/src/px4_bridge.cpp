@@ -388,6 +388,15 @@ QString Px4Bridge::flowText(const QString &slot, const QVariantMap &message)
 
 	const QVariantMap in = message.value("input").toMap(), out = message.value("output").toMap();
 
+	if (slot == "takip_modu" && message.value("option").toString() == "follow_target") { // PX4's own mode flies
+		return QStringLiteral("Giren: insanın paylaşılan konumu (FOLLOW_TARGET; simde sim_konum_paylas)\n"
+				      "Çıkan: PX4'ün Follow Target'ının hız isteği (Dron kartında \"istenen\")");
+	}
+
+	if (slot == "takip_modu" && message.value("option").toString() == "hold") {
+		return QStringLiteral("Giren: —\nÇıkan: yerinde bekle (Hold; Dron kartında \"istenen\")");
+	}
+
 	if (slot == "takip_modu") {
 		const QVariantMap guidance = out.value("auto_follow").toMap().value("guidance").toMap();
 		const QString input = in.isEmpty() ? QStringLiteral("AF_LOS: —")

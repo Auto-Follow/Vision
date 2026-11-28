@@ -198,6 +198,8 @@ void TestPx4Bridge::followTargetFlies()
 	QCOMPARE(lines.at(1), QString("insanın tahmini yeri kuzey 40,0 · doğu 14,0 m · hızı 1,5 m/sn"));
 	QCOMPARE(lines.at(2), QString("takip açısı 180° (FLW_TGT_FA) · yörünge açısı isteği 191° · dönüş 0°/sn"));
 	QCOMPARE(lines.at(3), QString("insanın gidiş yönü 11° · acil yükselme: hayır"));
+	QCOMPARE(Px4Bridge::flowText("takip_modu", ft), QString("Giren: insanın paylaşılan konumu (FOLLOW_TARGET; simde "
+			"sim_konum_paylas)\nÇıkan: PX4'ün Follow Target'ının hız isteği (Dron kartında \"istenen\")"));
 	QCOMPARE(Px4Bridge::followTargetLines(sampleMap("takip_modu.json")).at(0),
 		 QString("Follow Target'ın konuları (follow_target_estimator, follow_target_status) akışta yok"));
 
