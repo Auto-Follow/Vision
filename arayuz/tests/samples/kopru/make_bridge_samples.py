@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Writes made-up PX4 bridge messages (m06 requirement 14, Adım 52a schema) for the interface's tests.
+"""Writes made-up PX4 bridge messages (m06 requirement 14, Adım 52a schema) for the tests.
 
-The fields of auto_follow_status are Kurt's (msg/AutoFollowStatus.msg), split as the bridge's STEPS table does; the
-numbers agree with one another (a person 11.8 m ahead, 9.2 m height). Run from anywhere: python3 make_bridge_samples.py
+The fields of auto_follow_status are Kurt's (msg/AutoFollowStatus.msg), split as the bridge's
+STEPS table does; the numbers agree with one another (a person 11.8 m ahead, 9.2 m height).
+Run from anywhere: python3 make_bridge_samples.py
 """
 
 import copy
@@ -18,48 +19,148 @@ def follow(t0: float, states: list[int], check_name: str = "CHECK_OK") -> dict:
     t = [round(t0 - 0.02 * (n - 1 - i), 2) for i in range(n)]
     state_now = states[-1]
     return {
-        "surum": 1, "program": "sim_px4_kopru", "t_sim": t[-1], "slot": "takip_modu", "option": "auto_follow",
-        "name": "px4_kopru.py", "status": "running", "reason": None, "hz": 50.0, "ms": None,
+        "surum": 1,
+        "program": "sim_px4_kopru",
+        "t_sim": t[-1],
+        "slot": "takip_modu",
+        "option": "auto_follow",
+        "name": "px4_kopru.py",
+        "status": "running",
+        "reason": None,
+        "hz": 50.0,
+        "ms": None,
         "input": {"los_seq": 3381, "los_age": 16.0, "los_target": state_now == 1},
         "output": {
-            "source": "ulog_akisi", "mode": "AUTO FOLLOW", "nav_state": 23, "armed": True,
+            "source": "ulog_akisi",
+            "mode": "AUTO FOLLOW",
+            "nav_state": 23,
+            "armed": True,
             "auto_follow": {
-                "state_name": ["STATE_PASIF", "STATE_TAKIP", "STATE_KAYIP_BEKLE", "STATE_HOLD_ISTENDI"][state_now],
+                "state_name": [
+                    "STATE_PASIF",
+                    "STATE_TAKIP",
+                    "STATE_KAYIP_BEKLE",
+                    "STATE_HOLD_ISTENDI",
+                ][state_now],
                 "check_name": check_name,
-                "check": {"los_timestamp": 152360000, "los_frd": [0.84, -0.01, 0.55], "los_age": 16.0, "los_seq": 3381,
-                          "los_target": state_now == 1, "check_result": 0 if check_name == "CHECK_OK" else 6,
-                          "accept_count": 5940, "reject_name_count": 0, "reject_nonfinite_count": 0,
-                          "reject_norm_count": 0, "reject_seq_count": 1, "reject_age_count": 2,
-                          "reject_position_count": 0, "reject_depression_count": 0, "reject_range_count": 0,
-                          "no_target_count": 67, "latency": 20.0},
-                "geometry": {"los_ned": [0.84, 0.02, 0.55], "depression": math.radians(33.0), "height_diff": 8.34,
-                             "range_meas": 12.84, "target_meas_ned": [41.3, 13.1]},
-                "filter": {"target_est_ned": [41.2, 13.0], "target_vel_ned": [1.58, 0.21], "filter_updated": True},
-                "guidance": {"range_est": 12.7, "range_desired": 11.4, "vel_cmd_law": [3.6, 0.4], "vel_cmd": [3.38, 0.36],
-                             "yaw_cmd": math.radians(7.0), "yaw_frozen": False, "alt_hold_z": -9.2},
-                "state_machine": {"mode_nav_state": 23, "mode_active": True, "state": state_now,
-                                  "time_since_valid": 0.02 if state_now == 1 else 0.2, "lost_time": 0.0 if state_now == 1 else 0.2,
-                                  "hold_request_count": 0},
-                "other": {}},
+                "check": {
+                    "los_timestamp": 152360000,
+                    "los_frd": [0.84, -0.01, 0.55],
+                    "los_age": 16.0,
+                    "los_seq": 3381,
+                    "los_target": state_now == 1,
+                    "check_result": 0 if check_name == "CHECK_OK" else 6,
+                    "accept_count": 5940,
+                    "reject_name_count": 0,
+                    "reject_nonfinite_count": 0,
+                    "reject_norm_count": 0,
+                    "reject_seq_count": 1,
+                    "reject_age_count": 2,
+                    "reject_position_count": 0,
+                    "reject_depression_count": 0,
+                    "reject_range_count": 0,
+                    "no_target_count": 67,
+                    "latency": 20.0,
+                },
+                "geometry": {
+                    "los_ned": [0.84, 0.02, 0.55],
+                    "depression": math.radians(33.0),
+                    "height_diff": 8.34,
+                    "range_meas": 12.84,
+                    "target_meas_ned": [41.3, 13.1],
+                },
+                "filter": {
+                    "target_est_ned": [41.2, 13.0],
+                    "target_vel_ned": [1.58, 0.21],
+                    "filter_updated": True,
+                },
+                "guidance": {
+                    "range_est": 12.7,
+                    "range_desired": 11.4,
+                    "vel_cmd_law": [3.6, 0.4],
+                    "vel_cmd": [3.38, 0.36],
+                    "yaw_cmd": math.radians(7.0),
+                    "yaw_frozen": False,
+                    "alt_hold_z": -9.2,
+                },
+                "state_machine": {
+                    "mode_nav_state": 23,
+                    "mode_active": True,
+                    "state": state_now,
+                    "time_since_valid": 0.02 if state_now == 1 else 0.2,
+                    "lost_time": 0.0 if state_now == 1 else 0.2,
+                    "hold_request_count": 0,
+                },
+                "other": {},
+            },
             "follow_target": None,
-            "series": {"t": t, "speed_cmd": [3.4 if s == 1 else 0.0 for s in states],
-                       "tilt_deg": [6.0 if s == 1 else 21.0 for s in states], "state": states},
-            "last_request": None},
-        "ayarlar": {"AF_TRK_ANG": 35.0, "AF_TGT_HGT": 0.86, "AF_K_DIST": 0.8, "AF_K_FF": 1.0, "AF_VEL_MAX": 5.0,
-                    "AF_ACC_MAX": 3.0, "AF_ALPHA": 0.5, "AF_BETA": 0.1, "AF_DATA_TOUT": 500.0, "AF_LOST_T": 1.0},
-        "metrikler": {"window_s": 30, "in_view_share": 98.7, "lost_count": 26, "lost_max_s": 0.24, "range_err_m": -0.12,
-                      "tilt_max_deg": 25.0, "rate_max_dps": 160.0, "hold_count": 0},
-        "gercek": True}
+            "series": {
+                "t": t,
+                "speed_cmd": [3.4 if s == 1 else 0.0 for s in states],
+                "tilt_deg": [6.0 if s == 1 else 21.0 for s in states],
+                "state": states,
+            },
+            "last_request": None,
+        },
+        "ayarlar": {
+            "AF_TRK_ANG": 35.0,
+            "AF_TGT_HGT": 0.86,
+            "AF_K_DIST": 0.8,
+            "AF_K_FF": 1.0,
+            "AF_VEL_MAX": 5.0,
+            "AF_ACC_MAX": 3.0,
+            "AF_ALPHA": 0.5,
+            "AF_BETA": 0.1,
+            "AF_DATA_TOUT": 500.0,
+            "AF_LOST_T": 1.0,
+        },
+        "metrikler": {
+            "window_s": 30,
+            "in_view_share": 98.7,
+            "lost_count": 26,
+            "lost_max_s": 0.24,
+            "range_err_m": -0.12,
+            "tilt_max_deg": 25.0,
+            "rate_max_dps": 160.0,
+            "hold_count": 0,
+        },
+        "gercek": True,
+    }
 
 
 def drone(t: float) -> dict:
     return {
-        "surum": 1, "program": "sim_px4_kopru", "t_sim": t, "slot": "dron", "option": "px4", "name": "px4_kopru.py",
-        "status": "running", "reason": None, "hz": 50.0, "ms": None, "input": {"vel_sp": [3.38, 0.36, 0.0]},
-        "output": {"source": "ulog_akisi", "mode": "AUTO FOLLOW", "nav_state": 23, "armed": True, "vel": [3.29, 0.31, 0.01],
-                   "speed_sp": 3.4, "speed": 3.3, "tilt_deg": 6.0, "rate_dps": 12.0},
-        "ayarlar": {"MPC_XY_VEL_MAX": 12.0, "MPC_ACC_HOR": 3.0, "MPC_JERK_AUTO": 4.0, "MPC_TILTMAX_AIR": 45.0},
-        "metrikler": {"window_s": 30, "vel_err_median": 0.08, "tilt_max_deg": 25.0}, "gercek": False}
+        "surum": 1,
+        "program": "sim_px4_kopru",
+        "t_sim": t,
+        "slot": "dron",
+        "option": "px4",
+        "name": "px4_kopru.py",
+        "status": "running",
+        "reason": None,
+        "hz": 50.0,
+        "ms": None,
+        "input": {"vel_sp": [3.38, 0.36, 0.0]},
+        "output": {
+            "source": "ulog_akisi",
+            "mode": "AUTO FOLLOW",
+            "nav_state": 23,
+            "armed": True,
+            "vel": [3.29, 0.31, 0.01],
+            "speed_sp": 3.4,
+            "speed": 3.3,
+            "tilt_deg": 6.0,
+            "rate_dps": 12.0,
+        },
+        "ayarlar": {
+            "MPC_XY_VEL_MAX": 12.0,
+            "MPC_ACC_HOR": 3.0,
+            "MPC_JERK_AUTO": 4.0,
+            "MPC_TILTMAX_AIR": 45.0,
+        },
+        "metrikler": {"window_s": 30, "vel_err_median": 0.08, "tilt_max_deg": 25.0},
+        "gercek": False,
+    }
 
 
 def write(name: str, message: dict) -> None:
