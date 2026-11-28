@@ -417,15 +417,14 @@ QStringList Px4Bridge::droneLines(const QVariantMap &drone)
 				out.value("armed").toBool() ? QStringLiteral("çalışıyor") : QStringLiteral("duruyor"))};
 }
 
-QVariantMap Px4Bridge::estimateInWorld(const QVariantMap &follow, const QVariantMap &drone, double droneX, double droneY)
+namespace
 {
-	const QVariantList est = follow.value("output").toMap().value("auto_follow").toMap().value("filter").toMap()
-				 .value("target_est_ned").toList();
+// a point of PX4's local NED frame (north, east [m]) in Gazebo's world (ENU: x east, y north); the local frame's start
+// from the drone's local position when told, else Gazebo's (0, 0) (the airframe gives no spawn pose)
+QVariantMap toWorld(const QVariantList &ned, const QVariantMap &drone, double droneX, double droneY)
+{
+	if (ned.size() < 2) { return QVariantMap(); }
 
-	if (est.size() < 2) { return QVariantMap(); }
-
-	// NED (north, east) -> Gazebo ENU (x east, y north); the local frame's start from the drone's local position when
-	// told, else Gazebo's (0, 0) (the airframe gives no spawn pose)
 	double startX = 0, startY = 0;
 	const QVariantList pos = drone.value("output").toMap().value("pos").toList();
 
@@ -434,5 +433,68 @@ QVariantMap Px4Bridge::estimateInWorld(const QVariantMap &follow, const QVariant
 		startY = droneY - pos[0].toDouble();
 	}
 
-	return QVariantMap{{"x", startX + est[1].toDouble()}, {"y", startY + est[0].toDouble()}, {"assumed", pos.size() < 2}};
+	return QVariantMap{{"x", startX + ned[1].toDouble()}, {"y", startY + ned[0].toDouble()}, {"assumed", pos.size() < 2}};
+}
+}
+
+QVariantMap Px4Bridge::estimateInWorld(const QVariantMap &follow, const QVariantMap &drone, double droneX, double droneY)
+{
+	return toWorld(follow.value("output").toMap().value("auto_follow").toMap().value("filter").toMap()
+		       .value("target_est_ned").toList(), drone, droneX, droneY);
+}
+
+QVariantMap Px4Bridge::modeEstimate(const QVariantMap &follow, const QVariantMap &drone, double droneX, double droneY)
+{
+	const QString option = follow.value("option").toString();
+	const QVariantMap out = follow.value("output").toMap();
+	QVariantMap world;
+
+	if (option == "auto_follow" && out.value("auto_follow").toMap().value("state_machine").toMap().value("mode_active").toBool()) {
+		world = estimateInWorld(follow, drone, droneX, droneY);
+		world["who"] = QStringLiteral("AUTO FOLLOW");
+	} else if (option == "follow_target") {
+		const QVariantMap estimator = out.value("follow_target").toMap().value("estimator").toMap();
+
+		if (estimator.value("valid").toBool()) {
+			world = toWorld(estimator.value("pos_est").toList(), drone, droneX, droneY);
+
+			if (!world.isEmpty()) { world["who"] = QStringLiteral("Follow Target"); }
+		}
+	}
+
+	return world;
+}
+
+QStringList Px4Bridge::followTargetLines(const QVariantMap &follow)
+{
+	const QVariantMap ft = follow.value("output").toMap().value("follow_target").toMap();
+	const QVariantMap estimator = ft.value("estimator").toMap(), status = ft.value("status").toMap();
+
+	if (estimator.isEmpty() && status.isEmpty()) {
+		return {QStringLiteral("Follow Target'ın konuları (follow_target_estimator, follow_target_status) akışta yok")};
+	}
+
+	QStringList lines;
+
+	if (!estimator.isEmpty()) {
+		const QVariantList p = estimator.value("pos_est").toList();
+		const double speed = norm2(estimator, "vel_est");
+		lines << QStringLiteral("konum tahmini: %1%2 · füzyon %3")
+		      .arg(estimator.value("valid").toBool() ? QStringLiteral("geçerli") : QStringLiteral("geçersiz"),
+			   estimator.value("stale").toBool() ? QStringLiteral(" (eski: yeni konum gelmiyor)") : QString(),
+			   group(estimator.value("fusion_count").toInt()));
+		lines << QStringLiteral("insanın tahmini yeri %1 · hızı %2 m/sn")
+		      .arg(p.size() >= 2 ? QStringLiteral("kuzey %1 · doğu %2 m").arg(trNumber(p[0].toDouble(), 1), trNumber(p[1].toDouble(), 1))
+			   : QStringLiteral("—"), speed >= 0 ? trNumber(speed, 1) : QStringLiteral("—"));
+	}
+
+	if (!status.isEmpty()) {
+		lines << QStringLiteral("takip açısı %1° (FLW_TGT_FA) · yörünge açısı isteği %2° · dönüş %3°/sn")
+		      .arg(num(status, "follow_angle", 0, DEG), num(status, "orbit_angle_setpoint", 0, DEG),
+			   num(status, "angular_rate_setpoint", 0, DEG));
+		lines << QStringLiteral("insanın gidiş yönü %1° · acil yükselme: %2").arg(num(status, "tracked_target_course", 0, DEG),
+				status.value("in_emergency_ascent").toBool() ? QStringLiteral("evet") : QStringLiteral("hayır"));
+	}
+
+	return lines;
 }

@@ -181,3 +181,33 @@ c["hz"] = 4.7
 c["output"]["source"] = "px4_listener"
 c["ayarlar"] = {}
 write("takip_modu_c.json", c)
+# Follow Target flies (PX4's own mode): Kurt's mode waits (PASİF); PX4's estimator and status
+# topics in output.follow_target
+ft = copy.deepcopy(follow(160.0, [0] * 5))
+ft["option"] = "follow_target"
+ft["output"]["mode"] = "Follow Target"
+ft["output"]["nav_state"] = 19
+ft["output"]["auto_follow"]["state_machine"]["mode_active"] = False
+ft["output"]["auto_follow"]["guidance"]["vel_cmd"] = [0.0, 0.0]
+ft["output"]["follow_target"] = {
+    "target": {"lat": 47.3977, "lon": 8.5456, "alt": 488.1, "vx": 1.5, "vy": 0.3, "vz": 0.0},
+    "estimator": {
+        "valid": True,
+        "stale": False,
+        "pos_est": [40.0, 14.0, 0.1],
+        "vel_est": [1.5, 0.3, 0.0],
+        "prediction_count": 4100,
+        "fusion_count": 812,
+    },
+    "status": {
+        "tracked_target_course": math.radians(11.0),
+        "follow_angle": math.radians(180.0),
+        "orbit_angle_setpoint": math.radians(191.0),
+        "angular_rate_setpoint": 0.0,
+        "desired_position_raw": [28.7, 11.8, -9.0],
+        "in_emergency_ascent": False,
+        "gimbal_pitch": math.radians(-35.0),
+    },
+}
+ft["ayarlar"] = {"FLW_TGT_DST": 11.4, "FLW_TGT_HT": 9.0, "FLW_TGT_FA": 180.0, "FLW_TGT_MAX_VEL": 2}
+write("takip_modu_ft.json", ft)

@@ -51,7 +51,12 @@ Panel {
     readonly property var recordFiles: slot === "kayit" ? simBlocks.recordFilesOf(info) : []
     readonly property var recordWarnings: slot === "kayit" && info.warnings ? info.warnings : []
     readonly property var droneLines: slot === "dron" && bridgeNow ? bridge.droneLinesOf(info) : []
-    readonly property var followSteps: slot === "takip_modu" && root.sim
+    // Takip modu: the mode that flies, as the bridge names it (auto_follow, follow_target, hold, yok); Kurt's four steps
+    // while his mode or no takip mode runs, PX4's own Follow Target topics while that flies
+    readonly property string flying: slot === "takip_modu" && bridgeNow ? (info.option || "") : ""
+    readonly property bool kurtSteps: slot === "takip_modu" && root.sim && flying !== "follow_target" && flying !== "hold"
+    readonly property var followTargetLines: flying === "follow_target" ? bridge.followTargetLinesOf(info) : []
+    readonly property var followSteps: kurtSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
@@ -309,10 +314,50 @@ Panel {
             }
 
             // Takip modu: the four steps of Kurt's code, with the values of his auto_follow_status (design §4.9)
-            Heading { visible: p.slot === "takip_modu" && p.root.sim; text: "İÇİNDE NE OLUYOR (Kurt'un kodunun adımları; kodu değişmez)" }
+            Heading { visible: p.kurtSteps; text: "İÇİNDE NE OLUYOR (Kurt'un kodunun adımları; kodu değişmez)" }
+            // Follow Target flies: PX4's own mode, its estimator and status (kilitli PX4; Kurt's mode waits)
+            Heading {
+                visible: p.flying === "follow_target"
+                width: column.width
+                wrapMode: Text.WordWrap
+                text: "İÇİNDE NE OLUYOR (PX4'ün Follow Target'ı; kodu kilitli, değerler PX4'ün konularından)"
+            }
+            Rectangle {
+                objectName: "follow_target_box"
+                visible: p.flying === "follow_target"
+                width: column.width
+                height: ftColumn.implicitHeight + 10
+                radius: 3
+                color: "#2b2b2b"
+                border.color: "#3a3a3a"
+                Column {
+                    id: ftColumn
+                    x: 6; y: 5
+                    width: parent.width - 12
+                    spacing: 1
+                    Repeater {
+                        model: p.followTargetLines.length
+                        Text {
+                            objectName: "follow_target_line_" + index
+                            width: ftColumn.width; wrapMode: Text.WordWrap
+                            text: p.followTargetLines[index] || ""; color: Theme.textSecondary; font.pixelSize: 11
+                        }
+                    }
+                    Text {
+                        width: ftColumn.width; wrapMode: Text.WordWrap
+                        text: "Kurt'un modu açık değil: aşağıdaki durum makinesi onun bekleyişi."
+                        color: Theme.textMuted; font.pixelSize: 10
+                    }
+                }
+            }
+            Line {
+                visible: p.flying === "hold"
+                text: "Hold (PX4'ün kendi modu): dron yerinde bekler; Kurt'un modu açık değil."
+                color: Theme.textSecondary
+            }
             Grid {
                 objectName: "follow_steps"
-                visible: p.slot === "takip_modu" && p.root.sim
+                visible: p.kurtSteps
                 columns: 2
                 spacing: 6
                 Repeater {

@@ -35,20 +35,16 @@ Panel {
                                                                           scene.droneX, scene.droneY, scene.droneYaw) : null
     readonly property real sharedError: sharedSeen ? Math.sqrt(Math.pow(position.output.position[0] - position.input.position[0], 2)
                                                                + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
-    // Kurt's estimate of the person (target_est_ned) against the ground truth (design §4.9, r6): while the PX4 bridge sends
-    // and his mode runs, or while the Takip modu card is open
+    // the flying mode's estimate of the person against the ground truth (design §4.9, r6), from the PX4 bridge: Kurt's
+    // (target_est_ned) while AUTO FOLLOW flies, PX4's Follow Target estimator's (pos_est) while that flies
     readonly property var followMsg: root.followInfo
-    readonly property bool modeRuns: followMsg.output !== undefined && followMsg.output !== null && followMsg.output.auto_follow !== undefined
-                                     && followMsg.output.auto_follow !== null
-    readonly property var modeEstimate: root.sim && scene.droneSeen && modeRuns
-                                        ? bridge.estimateInWorldOf(followMsg, root.droneInfo, scene.droneX, scene.droneY) : ({})
+    readonly property var modeEstimate: root.sim && scene.droneSeen && followMsg.output !== undefined && followMsg.output !== null
+                                        ? bridge.modeEstimateOf(followMsg, root.droneInfo, scene.droneX, scene.droneY) : ({})
     readonly property bool modeEstimateSeen: modeEstimate.x !== undefined
-                                             && ((followMsg.output.auto_follow.state_machine || {}).mode_active === true
-                                                 || (root.isShown("blocks") && root.selectedBlock === "takip_modu"))
     readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, scene.droneX, scene.droneY,
                                                                              scene.droneYaw) : null
     // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame (r6)
-    readonly property var modeCommand: modeEstimateSeen && followMsg.output.auto_follow.guidance
+    readonly property var modeCommand: modeEstimateSeen && modeEstimate.who === "AUTO FOLLOW" && followMsg.output.auto_follow.guidance
                                        && followMsg.output.auto_follow.guidance.vel_cmd ? followMsg.output.auto_follow.guidance.vel_cmd : null
     readonly property var commandPoint: modeCommand && modeCommand.length >= 2
                                         ? simBlocks.droneFrame(scene.droneX + modeCommand[1], scene.droneY + modeCommand[0], scene.droneX,
@@ -170,7 +166,8 @@ Panel {
                 c.strokeStyle = "#e8833a"; c.lineWidth = 3
                 c.beginPath(); c.moveTo(e[0] - 7, e[1] - 7); c.lineTo(e[0] + 7, e[1] + 7); c.moveTo(e[0] + 7, e[1] - 7); c.lineTo(e[0] - 7, e[1] + 7); c.stroke()
                 var estimateRange = Math.sqrt(p.modePoint.ahead * p.modePoint.ahead + p.modePoint.right * p.modePoint.right)
-                var words = ["modun tahmini " + Theme.num(estimateRange, 1) + " m ↔ ◆ " + Theme.num(scene.groundDistance, 1) + " m",
+                var who = p.modeEstimate.who === "Follow Target" ? "Follow Target'ın tahmini " : "modun tahmini "
+                var words = [who + Theme.num(estimateRange, 1) + " m ↔ ◆ " + Theme.num(scene.groundDistance, 1) + " m",
                              "tahmin " + Theme.num(estimateRange, 1) + " m"]
                 var ex = -1, word = words[1]
                 for (var q = 0; q < words.length && ex < 0; q++) {

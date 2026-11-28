@@ -121,6 +121,18 @@ QString metricsText(const QString &id, const QVariantMap &slot, bool sim)
 	return (sim ? mark : QStringLiteral("ground truth yok · ")) + parts.join(" · ");
 }
 
+// PX4's Follow Target estimator in a word: "geçerli", "eski", "geçersiz", "yok"
+static QString followTargetState(const QVariantMap &out)
+{
+	const QVariantMap estimator = out.value("follow_target").toMap().value("estimator").toMap();
+
+	if (estimator.isEmpty()) { return QStringLiteral("yok"); }
+
+	if (!estimator.value("valid").toBool()) { return QStringLiteral("geçersiz"); }
+
+	return estimator.value("stale").toBool() ? QStringLiteral("eski") : QStringLiteral("geçerli");
+}
+
 // Takip modu and Dron from the PX4 bridge's message (m06 requirement 14): their live line and metrics
 void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 {
@@ -142,7 +154,10 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 			      ? QStringLiteral("%1 · %2 m · hız isteği %3 m/sn").arg(Px4Bridge::stateText(af.value("state_machine").toMap().value("state").toInt()),
 					      has(guidance, "range_est") ? trNumber(guidance.value("range_est").toDouble(), 1) : QStringLiteral("—"), speed)
 			      : option == "auto_follow" ? QStringLiteral("Kurt'un konusu akışta yok")
-			      : QStringLiteral("Kurt'un modu açık değil (%1)").arg(mode.isEmpty() ? QStringLiteral("—") : mode);
+			      : option == "follow_target" ? QStringLiteral("Follow Target (PX4) · konum tahmini %1")
+			      .arg(followTargetState(out))
+			      : option == "hold" ? QStringLiteral("Hold (PX4) · yerinde bekliyor")
+			      : QStringLiteral("uçuş modu: %1 · takip modu açık değil").arg(mode.isEmpty() ? QStringLiteral("—") : mode);
 		QStringList parts;
 
 		if (has(metrics, "in_view_share")) { parts << "◆ yarısı görüntüde %" + trNumber(metrics.value("in_view_share").toDouble(), 1); }

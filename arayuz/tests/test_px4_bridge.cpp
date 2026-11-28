@@ -48,6 +48,7 @@ private slots:
 	void kurtsStepsInTurkish();
 	void pipelineBoxesFromTheBridge();
 	void flowDroneAndEstimate();
+	void followTargetFlies();
 	void followTargetRequest();
 };
 
@@ -185,6 +186,40 @@ void TestPx4Bridge::flowDroneAndEstimate()
 	world = Px4Bridge::estimateInWorld(sampleMap("takip_modu.json"), drone, 5, 12);
 	QVERIFY(qAbs(world.value("x").toDouble() - 15.0) < 1e-9 && qAbs(world.value("y").toDouble() - 43.2) < 1e-9);
 	QVERIFY(!world.value("assumed").toBool());
+}
+
+void TestPx4Bridge::followTargetFlies()
+{
+	// PX4's own Follow Target flies: its estimator and status in Turkish, its estimate on the top view, box 7 says so
+	const QVariantMap ft = sampleMap("takip_modu_ft.json");
+	const QStringList lines = Px4Bridge::followTargetLines(ft);
+	QCOMPARE(lines.size(), 4);
+	QCOMPARE(lines.at(0), QString("konum tahmini: geçerli · füzyon 812"));
+	QCOMPARE(lines.at(1), QString("insanın tahmini yeri kuzey 40,0 · doğu 14,0 m · hızı 1,5 m/sn"));
+	QCOMPARE(lines.at(2), QString("takip açısı 180° (FLW_TGT_FA) · yörünge açısı isteği 191° · dönüş 0°/sn"));
+	QCOMPARE(lines.at(3), QString("insanın gidiş yönü 11° · acil yükselme: hayır"));
+	QCOMPARE(Px4Bridge::followTargetLines(sampleMap("takip_modu.json")).at(0),
+		 QString("Follow Target'ın konuları (follow_target_estimator, follow_target_status) akışta yok"));
+
+	const QVariantMap drone = sampleMap("dron.json");
+	QVariantMap world = Px4Bridge::modeEstimate(ft, drone, 5, 12);
+	QCOMPARE(world.value("who").toString(), QString("Follow Target"));
+	QVERIFY(qAbs(world.value("x").toDouble() - 14.0) < 1e-9 && qAbs(world.value("y").toDouble() - 40.0) < 1e-9);
+	world = Px4Bridge::modeEstimate(sampleMap("takip_modu.json"), drone, 5, 12); // AUTO FOLLOW active: Kurt's
+	QCOMPARE(world.value("who").toString(), QString("AUTO FOLLOW"));
+	QVERIFY(qAbs(world.value("x").toDouble() - 13.0) < 1e-9);
+	QVariantMap hold = ft;
+	hold["option"] = "hold";
+	QVERIFY(Px4Bridge::modeEstimate(hold, drone, 5, 12).isEmpty()); // Hold: no mode's estimate
+
+	PipelineInputs in;
+	in.px4Connected = true;
+	in.flightMode = "Follow Target";
+	in.follow = ft;
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("live").toString(), QString("Follow Target (PX4) · konum tahmini geçerli"));
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("owner").toString(), QString("px4"));
+	in.follow = hold;
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("live").toString(), QString("Hold (PX4) · yerinde bekliyor"));
 }
 
 void TestPx4Bridge::followTargetRequest()

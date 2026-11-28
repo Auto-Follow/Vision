@@ -84,6 +84,12 @@ public:
 	// Kurt's estimated target (target_est_ned, PX4's local NED [m]) in Gazebo's world (x east, y north [m]); the local
 	// frame starts at Gazebo's (0, 0) unless the drone's local position (output.pos) says where (spec "Varsayımlar")
 	static QVariantMap estimateInWorld(const QVariantMap &follow, const QVariantMap &drone, double droneX, double droneY);
+	// the estimate of the mode that flies, in Gazebo's world: Kurt's while his mode is active, Follow Target's
+	// (follow_target_estimator.pos_est, the same local frame) while it flies and its estimate is valid; empty otherwise.
+	// {x, y, assumed, who ("AUTO FOLLOW" | "Follow Target")}
+	static QVariantMap modeEstimate(const QVariantMap &follow, const QVariantMap &drone, double droneX, double droneY);
+	// what PX4's own Follow Target says of itself (output.follow_target: its estimator and status topics), Turkish
+	static QStringList followTargetLines(const QVariantMap &follow);
 
 	Q_INVOKABLE QVariantList stepBoxesOf(const QVariantMap &follow, double truthRange, double truthSpeed) const
 	{
@@ -97,6 +103,12 @@ public:
 	{
 		return estimateInWorld(follow, drone, droneX, droneY);
 	}
+	Q_INVOKABLE QVariantMap modeEstimateOf(const QVariantMap &follow, const QVariantMap &drone, double droneX,
+					       double droneY) const
+	{
+		return modeEstimate(follow, drone, droneX, droneY);
+	}
+	Q_INVOKABLE QStringList followTargetLinesOf(const QVariantMap &follow) const { return followTargetLines(follow); }
 
 signals:
 	void changed();
