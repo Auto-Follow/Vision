@@ -271,7 +271,9 @@ class KayittanKaynagi:
         self._tek = bool(ayar["duraklat"])  # one frame is given even while paused (the first one)
         self._git: int | None = None  # a jump the reader has not made yet
         self._sonraki = 0  # the next frame the reader decodes
+        self._konum = 0  # the frame the capture gives next (the reader thread's own)
         self._hazir: tuple[Kare, int] | None = None  # the frame waiting for the chain
+        self._hazir_tek = False  # it is the one frame given while paused (after a jump)
         self._sonda = False  # the reader is past the last frame
         self._dur = False
         self._saat_ref: tuple[float, float] | None = None  # (video time, wall) of the real time
@@ -307,13 +309,16 @@ class KayittanKaynagi:
             if self._git is not None:
                 hedef, self._git = self._git, None
                 okuyucu.set(cv2.CAP_PROP_POS_FRAMES, hedef)  # frame exact (tried: 0.12 s)
-                self._sonraki, self._hazir, self._sonda = hedef, None, False
+                self._sonraki, self._hazir, self._sonda, self._konum = hedef, None, False, hedef
                 self._tek, self._saat_ref = True, None
             if self._sonraki >= self.deneme.toplam:
                 if not self._sonda:
                     self._sonda = True
                     self._kosul.notify_all()
             elif self._oynuyor or self._tek:
+                if self._sonraki != self._konum:  # a frame given back on a pause: read it again
+                    okuyucu.set(cv2.CAP_PROP_POS_FRAMES, self._sonraki)
+                    self._konum = self._sonraki
                 return self._sonraki
             self._kosul.wait(BEKLEME_S)
 
@@ -325,9 +330,10 @@ class KayittanKaynagi:
                     if i is None:
                         return
                 tamam, bgr = okuyucu.read()
+                self._konum = i + 1
                 with self._kosul:
-                    if self._git is not None or self._dur:
-                        continue  # a jump came while decoding: this frame is not wanted
+                    if self._git is not None or self._dur or self._sonraki != i:
+                        continue  # a jump or a pause came while decoding: not wanted now
                     self._sonraki = i + 1
                     if not tamam:
                         self._sonraki = self.deneme.toplam  # the video is shorter than its list
@@ -376,13 +382,17 @@ class KayittanKaynagi:
         while (
             (self.hiz == "kare" or self._tek)
             and self._hazir is not None
+            and (self._oynuyor or self._tek)
             and not self._dur
             and self._git is None
         ):
             self._kosul.wait(BEKLEME_S)
-        if self._git is not None or self._dur:
+        if self._git is not None or self._dur or self._sonraki != i + 1:
+            return  # a jump, or a pause gave the frame before back: this one is not wanted now
+        if not self._oynuyor and not self._tek:
+            self._sonraki = i  # paused: this frame comes again on play
             return
-        self._hazir, self._tek = (kare, i), False
+        self._hazir, self._hazir_tek, self._tek = (kare, i), self._tek, False
         self._kosul.notify_all()
 
     # --- the chain's side --------------------------------------------------------------------
@@ -428,8 +438,12 @@ class KayittanKaynagi:
             self._kosul.notify_all()
 
     def duraklat(self) -> None:
+        """Pauses after the frame being worked: a frame the chain has not taken yet goes back and
+        comes again on play (not the one frame of a jump, which is shown while paused)."""
         with self._kosul:
             self._oynuyor = False
+            if self._hazir is not None and not self._hazir_tek:
+                self._sonraki, self._hazir, self._sonda = self._hazir[1], None, False
             self._kosul.notify_all()
 
     def git(self, kare_no: Any = None, t: Any = None) -> int:

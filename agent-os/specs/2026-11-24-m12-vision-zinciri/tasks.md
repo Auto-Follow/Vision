@@ -719,6 +719,17 @@ bu grupların istek ve mesaj biçimini okur.
     `denemenin_preseti(deneme, taban)` (yoksa Türkçe ret), `vision_zinciri <deneme> --taban <preset>`; preset adı ve
     "verilen taban: …" `oynatma.preset` / `preset_kaynagi`'nda ve `tarif.yaml`'da. Test öğeleri
     `test_denemenin_preseti_tek_slot_ve_kip`'te (yalnız istenen slot; taban `coco_onnx` → yön m10; bilinmeyen taban).
+- [x] 16.6 Düzeltme (ko, 29.11; GG20'nin gerçek kayıttaki denemesinde bulundu): `pause` iki hızda da "işlenen kare
+  biter, sonra kare gelmez" olmalı (spec §23).
+  - Bulgu: kare kare oynatmada `pause` hazırda bekleyen kareyi ve okuyucunun elindeki bir kareyi daha geçiriyordu
+    (bi'nin denemesinde cevap "kare 631", durum 633). Gerçek zaman hızında, okuyucu bir karenin duvar zamanını
+    beklerken gelen `pause` kareyi geri veriyor ama videoda geri sarmıyordu: ▶'dan sonra her kare bir sonraki karenin
+    resmiyle geliyordu (ground truth 1 kare kayık) ve son kare kayboluyordu (sahte denemede 20 karenin 14'ü).
+  - Düzeltme (`kayittan.py`): okuyucu videonun konumunu ayrıca tutar, geri verilen bir kareye gelince kare kesin
+    atlar (`CAP_PROP_POS_FRAMES`); `duraklat()` zincirin almadığı kareyi geri verir (atlamadan sonraki tek kare
+    dışında); okuyucu duraklatılmışken kare vermez. Test `test_duraklatinca_kare_gelmez_ve_her_resim_kendi_karesinin`
+    (iki hız × iki an: sıradaki kare hazırken / okuyucu duvar zamanını beklerken; her karenin resmi kare kare
+    koşunun aynı karesiyle bayt bayt aynı): eski kodda başarısız, yenide 3/3 geçti; takım 250 geçti, 2 atlandı.
 
 #### Görev Grubu 17: Oynatma istekleri, durum, PX4'e 0 mesaj
 **Bağımlılıklar:** Görev Grubu 16

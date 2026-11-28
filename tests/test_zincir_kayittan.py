@@ -101,6 +101,38 @@ def _hepsi_bekle(k, sure_s=20.0):
     return kareler
 
 
+def test_duraklatinca_kare_gelmez_ve_her_resim_kendi_karesinin(tmp_path):
+    """Found on the real record (29.11): a pause let the frame already waiting (and one more)
+    through at "kare"; at "gercek" a pause while the reader waited for a frame's wall time gave
+    every later frame the next frame's picture (given back without seeking) and lost the last."""
+    klasor = sahte_deneme(tmp_path)
+    k = _kaynak(klasor)
+    try:
+        resimler = {x.kare_no: x.resim.tobytes() for x in _hepsi(k)}  # every frame, in order
+    finally:
+        k.kapat()
+    assert len(resimler) == N
+    for hiz in ("kare", "gercek"):
+        for once_s in (0.15, 0.0):  # the next frame ready / the reader waiting for its wall time
+            k = _kaynak(klasor, hiz=hiz, bitince="bekle")
+            try:
+                gelen = [k.al(2.0, True) for _ in range(3)]
+                time.sleep(once_s)
+                k.duraklat()
+                assert k.al(0.4, True) is None, (hiz, once_s)  # paused: nothing more
+                k.oynat()
+                gelen += _hepsi_bekle(k)
+            finally:
+                k.kapat()
+            for x in gelen:
+                assert x.resim.tobytes() == resimler[x.kare_no], (hiz, once_s, x.kare_no)
+            sira = [x.kare_no for x in gelen]
+            if hiz == "kare":
+                assert sira == list(range(1, N + 1)), once_s  # none lost, none twice
+            else:
+                assert sira[-1] == N and sira == sorted(set(sira)), once_s
+
+
 def test_gercek_zaman_hizinda_yetisilemeyen_kare_atlanir(tmp_path):
     klasor = sahte_deneme(tmp_path)
     k = _kaynak(klasor, hiz="gercek")
