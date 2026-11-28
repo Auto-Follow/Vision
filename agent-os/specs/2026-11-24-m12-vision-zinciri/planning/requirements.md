@@ -251,3 +251,34 @@ spec "Varsayımlar"). Zincir aynı kuralı korur; kutu en az 1 px en ve boyda ol
   sonucu gösterir.
 - `follow_target` (tasarım §4.7'nin listesinde) zincirin preset'i değil: yön değil konum (`sim_konum_paylas` + PX4
   Follow Target); m06 / m20'nin işi.
+
+## Ek: Kayıttan oynatma ve Karşılaştır, Vision tarafı (K12, yapım sırası 5; 28.11.2026)
+
+### İstek (koordinatörün görevi `Bloklar_Arastirmasi/ko_gorev.md`; tasarım §4.5, §4.6, §5.4, §5.5)
+
+- Uçulmuş bir denemenin videosu Kamera kutusuna verilir; algılama tarafı uçmadan yeniden çalışır (kayıttan oynatma).
+  Girdi k2'nin deneme klasörü (`kamera.mkv`, `kamera_kareler.csv`, `gercek_degerler.csv`, `deneme.yaml`, `olaylar.txt`);
+  karenin zamanı kartın `yayin_gecikmesi`ni düşer. İki hız: gerçek zaman hızında ve kare kare (her kare işlenir, sonuç
+  her seferinde aynı). Ground truth kayıttan (karenin zamanına en yakın satır): canlıdaki metrikler aynen çalışır.
+  Öbür slotlar o denemenin preset'iyle; tek bir slot değiştirilebilir.
+- Ayar kanalında (5611) `play`, `pause`, `seek <kare_no|t>`, hız seçimi; durum mesajında oynatmanın konumu. PX4'e gönder
+  oynatmada hiçbir şey göndermez (testle kanıtlanır); Takip modu ve Dron "o uçuşun kaydı" (arayüz `px4.ulg`'den okur).
+- `compare <slot> <A> <B>` (kayıttan, varsayılan): kayıt üstünde kare kare önce A sonra B; kare başına CSV, metrikler
+  (bulma oranı, yanlış alarm, IoU, yön hatası; bölüm bölüm), "B'nin kaçırıp A'nın bulduğu kareler" listesi; m8'in
+  `cevrimdisi.sh` mantığı, m8'in 411 karelik karşılaştırmasıyla aynı sayılar. İlerleme durumda.
+- Canlı shadow karşılaştırması: Hedefi seç, Pikselden yön, Gecikme / gürültü için B aynı girdiyle her karede; fark
+  durumda. İnsanı bul'un canlı B'si isteğe bağlı ("sonra").
+- Ana oturumun ek isteği (28.11): `sim_kayit` Vision'ın durumunu 5614'ten dinliyor; `sim` profiline ikinci durum adresi.
+
+### Claude'un kararları (gerekçeleri `spec.md` §20–§26'da)
+
+- Yeni kaynak türü `kayittan` (bir deneme klasörü); komut satırında `vision_zinciri <deneme klasörü>` (+ `--hiz`,
+  `--yuva`, `--duraklat`), `--etkin` yok.
+- Kayıttaki ground truth simin kutu konusunun yerine aynı arayüzle (kusursuz kutu, `sim_gercek_yon`, metrikler, shadow
+  karşılaştırması değişmeden).
+- Preset sırası: kartın tarifi → kartın `yuvalar`'ı → `sim_yon_paylas` ise `kusursuz` (+ gecikme / her) → `kusursuz`.
+- İstek adları bt'ninki (`play`, `pause`, `seek`, `compare`) ve hız için `speed`; `vision_ayar` sözcükleri Türkçe.
+- Karşılaştır ayrı bir süreçte (`vision_karsilastir`); metrik formülleri p1 / m8'inkiyle aynı, Vision'da
+  (`kayit_metrikleri.py`); "görünürken hedef yok" zincirin `yok` kararını sayar (p1'in betiği saymıyordu).
+- Durum sürüm 2 kalır; `oynatma` ve `karsilastirma` yalnız gerektiğinde bulunan alanlar.
+- Kayıttan oynatma durumu yalnız ilk adrese (arayüz) yollar; 5614'teki `sim_kayit` canlı denemenin kartını yazar.

@@ -663,6 +663,91 @@ gösterilmiş.
 **Kabul Kriterleri:** (b)'de iki yolun Hold anları g1'inkiyle aynı bölgede (~35 s); (a) ve (b)'de iki yolun sayıları yan
 yana; farklar gerekçeli.
 
+### Kayıttan oynatma ve Karşılaştır (K12, 28.11; spec §20–§26; yapım sırası 5)
+
+Kopyada yeni yerel dal `deney/m12-kayittan` (ps'nin `deney/m12-presetler` ucundan; ayrı worktree
+`~/Desktop/Projects/Vision-m12-kayittan`). Uygulayan ve ölçen Claude (ko ajanı); deneme kayıtları salt okunur, ölçüm
+betikleri repo dışında (`~/Desktop/Follow/3_m06_Simulasyon/Deneme/kayittan_oynatma/betikler/`). Arayüz tarafı (ar)
+bu grupların istek ve mesaj biçimini okur.
+
+#### Görev Grubu 15: Durum mesajının ikinci adresi (`sim_kayit`, 5614)
+**Bağımlılıklar:** Görev Grubu 7
+
+- [ ] 15.0 `sim` profiline 5614 (spec §25)
+  - [ ] 15.1 2 test: `sim` profilinin adresleri 5610 + 5614 (sırayla), `pi`'ninki yalnız 5610; paket iki adrese de gider
+    (bugünkü test zaten iki adresle)
+  - [ ] 15.2 `config/profil/sim.yaml` `durum.adresler`; açıklama satırı (ilk adres arayüzün)
+  - [ ] 15.3 Testler, ruff; commit `2026-11-24-m12-vision-zinciri: Görev grubu 15 — status also to sim_kayit (5614)`
+
+#### Görev Grubu 16: "Kayıttan" kaynağı, ground truth kayıttan, denemenin preset'i
+**Bağımlılıklar:** Görev Grupları 12, 15
+
+- [ ] 16.0 Deneme klasöründen oynatma (spec §20–§22)
+  - [ ] 16.1 2–8 test (öneri `tests/test_zincir_kayittan.py`; sahte deneme klasörü: 2 s'lik kısa video, CSV'ler, kart)
+    - kart okunur: yayın gecikmesi kartta / kartta yok + `yayin` → 60 / `720p` → 0; kare sayısı; klasörde video yoksa
+      Türkçe hata
+    - kare kare: her kare sırayla, `t = t_sim − 0,060`, iki koşu aynı; sonda `cik` ile biter
+    - `seek` (kare_no ve t), `pause` (duraklatılmışken kare gelmez, atlamadan sonra bir kare gelir), `play`; atlama sayacı
+    - gerçek zaman hızında: 10 FPS'lik video ~duvar süresinde biter; yavaş tüketicide kare atlanır
+    - ground truth kayıttan: en yakın satır ≤ 11 ms, boş kutu `[]`, 8 değer; aralık dışında `None`; bölüm
+    - denemenin preset'i: kartın `tarif`'i / `yuvalar`'ı / `sim_yon_paylas` (+ `--gecikme`, `--her`) → `kusursuz`;
+      `--yuva` ile tek slot; kip hep shadow; `--etkin` ret
+  - [ ] 16.2 `vision/zincir/kayittan.py`: `deneme_oku`, `KayittanKaynagi`, `KayitGercek`, `oynatma_ayari`,
+    `secenek_coz`; tarif şemasında `kare_kaynagi: kayittan`; `ana.py`'de deneme klasörü argümanı, `--hiz`, `--yuva`,
+    `--duraklat`; zincirde atlamadan sonra sıfırlama
+  - [ ] 16.3 Kataloğa (`kare_kaynagi.yaml`) `kayittan` seçeneği; `sim` profilinin `izinli_kaynaklar`'ına
+  - [ ] 16.4 Testler, bütün takım, ruff; m10 dosyaları `91cf65a` ile aynı; commit
+    `... Görev grubu 16 — playback source, ground truth from the record`
+
+#### Görev Grubu 17: Oynatma istekleri, durum, PX4'e 0 mesaj
+**Bağımlılıklar:** Görev Grubu 16
+
+- [ ] 17.0 Ayar kanalı ve durum (spec §22–§23)
+  - [ ] 17.1 2–8 test
+    - `play`, `pause`, `seek` (kare_no / t / aralık dışı), `speed` istekleri ve cevapları; canlı zincirde ret
+    - durumda `oynatma` (kare_no, toplam, t, hız, durum, preset kaynağı); göndericinin slotu `off`
+    - **PX4'e 0 mesaj:** preset `kip: etkin` + `kip etkin` isteği + MAVLink adresinde dinleyen yerel UDP soketi: 0 paket,
+      bağlantı hiç açılmaz, `af_los.csv`'de `gonderildi` hep 0
+    - kayıttan oynatma yalnız ilk durum adresine yollar
+    - `vision_ayar oynat | duraklat | git <n> | git t=<s> | hiz <hız> | karsilastir ...` → istekler
+  - [ ] 17.2 `dongu.py`: istekler, oynatmada kip kilidi; `durum.py`: `oynatma`; `slotlar.py`: göndericinin durumu;
+    `ayar.py`: sözcükler
+  - [ ] 17.3 Testler, ruff; commit `... Görev grubu 17 — playback requests, status, nothing to PX4`
+
+#### Görev Grubu 18: Karşılaştır, kayıttan
+**Bağımlılıklar:** Görev Grubu 17
+
+- [ ] 18.0 `compare <slot> <A> <B>` (spec §24)
+  - [ ] 18.1 2–8 test
+    - `secenek_coz`: preset adı, yerleşik tür, `.py` / `.onnx` / `.pt`, `kapali`, bilinmeyen → Türkçe ret
+    - sahte denemede `kusursuz_kutu` ↔ bilinen karelerde kaçıran bir `.py` algılayıcı: `kareler.csv` satır sayısı,
+      recall'lar, `b_kacirdi_a_buldu.csv` tam o kareler, bölüm bölüm
+    - `kayit_metrikleri` p1'in `degerlendir.py` tanımlarıyla (elle hesaplanmış küçük örnek)
+    - aynı karşılaştırma iki kez: `kareler.csv` aynı
+    - oynatan zincirde `compare` isteği: ayrı süreç, durumda ilerleme, bitince `ozet` ve klasör
+  - [ ] 18.2 `vision/zincir/kayit_metrikleri.py`, `vision/zincir/karsilastir.py` (komut `vision_karsilastir`); zincirde
+    süreç ve ilerleme
+  - [ ] 18.3 Testler, ruff; commit `... Görev grubu 18 — compare on a record`
+
+#### Görev Grubu 19: Canlı shadow karşılaştırması (ucuz slotlar)
+**Bağımlılıklar:** Görev Grubu 17
+
+- [ ] 19.0 `compare {tur: canli}` (spec §24b)
+  - [ ] 19.1 2–6 test: `pikselden_yon` B (1° kayık `.py`) → fark ≈ 1°; `hedef_secici` B → aynı seçim payı; `bozucu` B →
+    gönderim sayıları; `algilayici` / `gonderici` ret; `b: null` durdurur; B'nin hatası A'yı etkilemez
+  - [ ] 19.2 `vision/zincir/canli_karsilastirma.py`; durumda `karsilastirma`
+  - [ ] 19.3 Testler, ruff; commit `... Görev grubu 19 — live shadow comparison of the cheap slots`
+
+#### Görev Grubu 20: Gerçek kayıtta doğrulama
+**Bağımlılıklar:** Görev Grupları 16–19
+
+- [ ] 20.0 spec §26
+  - [ ] 20.1 m8'in 411 karesinin kayıtlarıyla `kayit_metrikleri` ↔ m8'in tablosu
+  - [ ] 20.2 bi'nin denemesinde oynatma (iki hız), `seek`; `kusursuz` ile ground truth eşlemesi
+  - [ ] 20.3 `compare algilayici coco_onnx v02_onnx`; `degerlendir.py` ile hücre hücre; süre
+  - [ ] 20.4 Oynatmada PX4'e 0 mesaj: `strace` + `af_los.csv`
+  - [ ] 20.5 `implementation/kayittan-oynatma-2811.md`; commit `... Görev grubu 20 — the trial on a real record`
+
 ### Doğrulama
 
 #### Görev Grubu 6: Test gözden geçirme ve simde doğrulama
@@ -738,4 +823,5 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 5. Görev Grubu 5
 6. Görev Grupları 7, 8, 9, 10, 11 (açık bloklar; 28.11, K12)
 7. Görev Grupları 12, 13, 14 (preset'ler ve ground truth preset'inin sınaması; yapım sırası 3)
-8. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)
+8. Görev Grupları 15–20 (kayıttan oynatma ve Karşılaştır; yapım sırası 5)
+9. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)

@@ -361,6 +361,163 @@ penceresiz, ortak kilitle)
 - Sonuç `implementation/presetler-esitlik-2811.md` ve Follow'da `Deneme/presetler/rapor.md`. Ölçüm desteklerse A2:
   `sim_yon_paylas` kıyas aracı olarak kalır (g1'in ölçümleri ve Kurt'a giden belge onunla yapıldı).
 
+## Kayıttan oynatma ve Karşılaştır (K12, 28.11.2026; tasarım §4.5, §4.6, §5.4, §5.5; yapım sırası 5)
+
+Uçulmuş bir denemenin videosu Kamera slotuna verilir; algılama tarafı uçmadan, aynı karelerde yeniden çalışır
+(**kayıttan oynatma**). Bir slotun iki seçeneği aynı karelerde yan yana konur (**Karşılaştır**; varsayılanı kayıttan,
+tasarım A3). Bu bölüm Vision zincirinin payıdır; arayüz (m20: Kayıttan oynat paneli, zaman çizgisi, Karşılaştır
+ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground truth, preset, slot, shadow mode, recall
+(bulma oranı), IoU (iki kutunun örtüşmesi, 0–1).
+
+**20. Deneme klasörü ve "kayıttan" kaynağı** (`kare_kaynagi: kayittan`, yalnız sim denemeleri)
+- Girdi bir **deneme klasörü** (k2'nin düzeni, m06 `sim_kayit`; `~/auto_follow_kayitlar/denemeler/<tarih>_<saat>_<ad>/`):
+  `kamera.mkv` (video), `kamera_kareler.csv` (`kare_no, t_sim, t_duvar, kopya`: videodaki sıra 0'dan, karenin geldiği
+  andaki sim saati), `gercek_degerler.csv` (ground truth, ~50 satır/s), `deneme.yaml` (deneme kartı), `olaylar.txt`,
+  `px4.ulg`. Zincir klasöre **hiçbir şey yazmaz** (asıllar salt okunur); kendi kaydı profilin kayıt kökünde
+  `<tarih>_<saat>_kayittan_<deneme>/` (ya da `--kayit`).
+- Karenin zamanı: `t_kare = t_sim − yayin_gecikmesi` (tasarım §5.5). `yayin_gecikmesi` kartın
+  `saat.yayin_gecikmesi_ms`'inden (sk, 51e); kartta yoksa (51e'den önceki kartlar) video `kayitlar.video.boyut: yayin`
+  ise k2'nin ölçümü 60 ms, öbür video yollarında (`720p`, `1080p`, `tam`: Gazebo'nun kendi damgası) 0; hangisinin
+  kullanıldığı durumda ve terminalde yazar. Böylece karenin zamanı `gercek_degerler.csv`, `olaylar.txt` ve `px4.ulg`
+  ile aynı eksendedir (simde hepsi sim saati).
+- `kopya = 1` kareler (videorate'in tekrarı) işlenmez, atlanan sayılır. Videonun boyu kartın kamerasından
+  (`sim.kamera`) farklıysa (eski `720p` kayıtları) kare kamera boyuna büyütülür ve bir kez uyarı yazılır: kutular ve
+  ground truth hep kameranın tam çözünürlüğündedir. Kamera denetimi (gereksinim 4) kartın `sim.kamera` değerleriyle.
+- İki hız (`hiz`):
+  - `gercek` (gerçek zaman hızında): videonun saati duvar saatiyle akar; zincir canlıdaki gibi yalnız en yeni kareyi
+    işler, yetişemediği kareler atlanır ve sayılır. Kaynağın saati (`simdi`) oynarken `t_kare + geçen duvar süresi`:
+    gecikme, Gecikme / gürültü ve yaş canlıdaki gibi davranır.
+  - `kare` (kare kare): her kare sırayla, zincir yetiştikçe; hiçbiri atlanmaz. Kaynağın saati karenin kendi zamanında
+    durur (duvar saati katılmaz): sonuç her koşuda aynıdır (metrikler ve Karşılaştır için).
+- Oynatma durumu: `oynuyor`, `duraklatildi`, `bitti` (son kareden sonra; süreç açık kalır, `seek` ya da `play` ile
+  sürer). Komut satırından başlayınca `oynuyor`; `--duraklat` ile ilk karede durur (arayüz böyle açar: önce slot
+  değiştirilir, sonra ▶).
+- Atlama (`seek`): videoda kare kesin (OpenCV `CAP_PROP_POS_FRAMES`; 3 662 karelik `yayin` videosunda bayt bayt aynı
+  kare, ~0,12 s). Atlanan yere gelen ilk kare duraklatılmışken de bir kez işlenir (arayüz o karenin bloklarını gösterir).
+  Atlamadan sonra zincir geçmişe bağlı her şeyi sıfırlar: Gecikme / gürültü kuyruğu, shadow göndericinin son karesi,
+  canlı metriklerin penceresi, önceki kutu, son geçerli yön (başlangıçtaki gibi 1, 0, 0), hata sayacı, shadow
+  karşılaştırmasının penceresi.
+
+**21. Ground truth kayıttan** (`gercek_degerler.csv`)
+- Kayıttan oynatmada simin kutu konusunun yerine kayıttaki ground truth okunur (aynı arayüz: kusursuz kutu,
+  `sim_gercek_yon`, canlı metrikler ve shadow karşılaştırması (Ö2) değişmeden çalışır). Karenin `t_kare`'sine **en
+  yakın satır** (en çok 11 ms uzakta: 50 Hz'lik satırların yarı aralığı + pay; p1'in `degerlendir.py`'si ile aynı):
+  `[box_u_min, box_v_min, box_u_max, box_v_max, visible, los_x, los_y, los_z]` (konudaki 8 değerin aynı sırası) ya da
+  kutu boşsa `[]` (insanın bir kısmı kameranın arkasında). 11 ms içinde satır yoksa o karenin ground truth'u yoktur.
+- Satırın `route` ve `section` sütunları karenin **bölümü**dür (Karşılaştır'ın bölüm bölüm metrikleri, zaman çizgisi).
+- Klasörde `gercek_degerler.csv` yoksa (gerçek uçuş, ileride) ground truth yoktur: ground truth isteyen seçenekler
+  (`kusursuz_kutu`, `sim_gercek_yon`) Türkçe hatayla reddedilir, metriklerin ground truth satırları `null`.
+
+**22. Zincirin öbür slotları: o denemenin preset'i, tek slot değişebilir**
+- Kayıttan oynatma, kayıttaki preset'le açılır (tasarım §4.6 adım 2). Kaynak sırası (ilk bulunan):
+  1. kartın `bloklar.vision_zinciri.tarif`'i git'teki bir preset adıysa (ya da var olan bir YAML yolu) o preset;
+  2. kartın `bloklar.yuvalar`'ı (sk, 51e; Vision'ın durum mesajından): seçenekler ve ayarları (`kusursuz_kutu` +
+     `gorunen_esigi`, `en_guvenli`, `ortatepe_m10` / `sim_gercek_yon`, `gecikme_ms` / `her`); model dosyası kartın
+     `bloklar.vision_zinciri.model.dosya`'sından, yoksa adındaki `dosya@sha12` ile `~/auto-follow-modeller/`'de aranır;
+     bulunamazsa Türkçe hata ("`--yuva algilayici=<seçenek>` ile seç");
+  3. kartta Vision zinciri yoksa ve yön kaynağı `sim_yon_paylas` ise (bugünkü denemelerin çoğu) **ground truth
+     preset'i** `kusursuz`, `--gecikme` / `--her` argümanları Gecikme / gürültü'ye (tasarım §1.1: `sim_yon_paylas`'ın
+     yaptığı = `kusursuz`);
+  4. hiçbiri yoksa `kusursuz`.
+  Hangisinin seçildiği ve nedeni durumda (`oynatma.preset_kaynagi`) ve terminalde Türkçe.
+- **Tek slot değişebilir:** komut satırında `--yuva <slot>=<seçenek>` (birden çok kez verilebilir), çalışırken bugünkü
+  `blok` ve `model` istekleri. Bir **seçenek** şunlardan biridir (`secenek_coz`): git'teki bir preset'in adı (o preset'in o
+  slotunun bölümü alınır: `coco_onnx`, `v02_onnx`, `kusursuz_gecikmeli` ...), slotun yerleşik türü (`kusursuz_kutu`,
+  `en_guvenli`, `ortatepe_m10`, `sim_gercek_yon`), bir dosya (`.py` → `dosya`, `.onnx` → `opencv_onnx`, `.pt` →
+  `ultralytics_pt`), Gecikme / gürültü için `kapali`. Kamera ve PX4'e gönder slotları değiştirilemez (Türkçe ret).
+- **PX4'e gönder oynatmada HİÇBİR ŞEY GÖNDERMEZ** (tasarım §4.6 "Uçmadan bilinemeyen"): kip hep shadow mode
+  (preset'in `kip: etkin`'i yok sayılır, terminalde yazar; `--etkin` kayıttan oynatmada Türkçe hatayla 2), `kip etkin`
+  isteği reddedilir ("kayıttan oynatmada PX4'e hiçbir şey gönderilmez"), MAVLink bağlantısı hiç açılmaz (profil
+  `golgede_dinle: true` olsa da). Göndericinin slotu `status: off`, `reason` "kayıttan oynatma: PX4'e hiçbir şey
+  gönderilmez; Takip modu ve Dron o uçuşun kaydı (px4.ulg)". Takip modu ve Dron kutularını arayüz `px4.ulg`'den okur
+  (tasarım §5.5); zincir yalnız durumda oynatma olduğunu ve ULog dosyalarının adlarını söyler.
+- Kayıttan oynatmanın durumu **yalnız profilin ilk durum adresine** (arayüz, 5610) gider: 5614'ü dinleyen `sim_kayit`
+  canlı denemenin kartını yazar, oynatmanın slotlarını yazmamalı (gereksinim 25).
+
+**23. Oynatma istekleri** (ayar kanalı UDP 5611; bt'nin önerisi `play`, `pause`, `seek`, `compare`; hız seçimi `speed`)
+
+| istek | alanlar | ne yapar | cevap |
+|---|---|---|---|
+| `play` | — | oynatır; `bitti`'deyse baştan | `{"tamam": true, "mesaj": "oynatılıyor (kare 0 / 3662, gerçek zaman hızında)", "oynatma": {...}}` |
+| `pause` | — | duraklatır (işlenen kare biter) | `"duraklatıldı (kare 1234)"` |
+| `seek` | `kare_no` (videodaki sıra, 0'dan) **ya da** `t` (karenin sim zamanı [s], ground truth ve `px4.ulg` ile aynı eksen; en yakın kare) | o kareye gider; o kare duraklatılmışken de bir kez işlenir | `"kare 1234'e gidildi (t = 107,972 s)"`; aralık dışı ret |
+| `speed` | `hiz`: `gercek` \| `kare` | hız seçimi, sonraki kareden | `"kare kare (her kare işlenir)"` |
+| `compare` | `yuva`, `a`, `b`; isteğe bağlı `deneme` (klasör; oynatmada o anki deneme), `cikti` | kayıttan Karşılaştır'ı başlatır (gereksinim 24) | `"karşılaştırma başladı: <klasör>"` |
+| `compare` | `tur: "canli"`, `yuva`, `b` (`null`: durdurur) | canlı shadow karşılaştırması (gereksinim 24b) | `"canlı karşılaştırma: pikselden_yon ortatepe_m10 ↔ sim_gercek_yon"` |
+| `compare` | `dur: true` | süren karşılaştırmayı durdurur | `"karşılaştırma durduruldu"` |
+
+- Oynatma istekleri canlı zincirde (`gz`, `picamera2`) Türkçe ret: "kayıttan oynatma yok (kamera: gz)".
+- `vision_ayar` yüzü (Türkçe sözcükler, bugünkü üslup): `vision_ayar oynat`, `vision_ayar duraklat`,
+  `vision_ayar git 1234`, `vision_ayar git t=107.97`, `vision_ayar hiz kare` | `gercek`,
+  `vision_ayar karsilastir <slot> <A> <B>` (kayıttan), `vision_ayar karsilastir <slot> <B> canli` (canlı),
+  `vision_ayar karsilastir dur`.
+- **Durum mesajına ek** (sürüm 2 kalır: yeni alanlar yalnız oynatmada / karşılaştırma varken bulunur, okuyan bilmediği
+  alanı atlar; arayüz ve `sim_kayit` sürüm 2'yi okuyor — Claude'un kararı): `oynatma` ve `karsilastirma` (şema
+  "Varsayımlar"da).
+
+**24. Karşılaştır, kayıttan** (varsayılan; tasarım §4.5 "blok karşılaştırması", §5.4)
+- `compare <slot> <A> <B>`: aynı deneme üstünde zincir **kare kare** iki kez koşar (önce A, sonra B; her kare işlenir,
+  kareler kesin aynı). Öbür slotlar o denemenin preset'iyle (gereksinim 22), yalnız `<slot>` A / B. Ayrı bir süreçte
+  çalışır (`python -m vision.zincir.karsilastir`, komut `vision_karsilastir`); oynatan zincir duraklamaz, durumunda
+  ilerlemeyi gösterir. Sim kapalıyken de çalışır. m8'in `cevrimdisi.sh`'ının yaptığı (aynı videonun zincirle her
+  algılayıcıyla işlenmesi + p1'in `degerlendir.py`'si) bunun ilk hâliydi; formüller aynıdır (`kayit_metrikleri.py`).
+- Karşılaştırılabilen slotlar: `algilayici`, `hedef_secici`, `pikselden_yon`, `bozucu` (Kamera ve PX4'e gönder değil).
+- Çıktı klasörü (varsayılan `~/auto_follow_kayitlar/karsilastirmalar/<tarih>_<saat>_<deneme>_<slot>_<A>_<B>/`):
+  - `a/`, `b/`: iki koşunun zincir kaydı (`tarif.yaml`, `algilama.csv`, `af_los.csv`, `olaylar.txt`);
+  - `kareler.csv` (kare başına; ar'ın zaman çizgisi): `kare_no` (videodaki sıra), `t`, `route`, `section`, `visible`,
+    ground truth kutusu (kırpılmış) ve yönü, ve her seçenek için (`a_`, `b_` önekli) `kutu_sayisi`, seçilen kutu,
+    `guven`, `iou` (en iyi kutunun ground truth'la IoU'su), `buldu` (IoU ≥ 0,3, insan görünürken), `yanlis` (yanlış
+    kutu var), `karar`, `hedef`, `yon_hata_deg`;
+  - `metrikler.json`: iki seçenek için `rota` (rotanın yürüdüğü aralık: p1 / m8'in kapsamı) ve `hepsi` (ground truth'u
+    olan bütün kareler) kapsamında: görünür kare, `recall` (IoU ≥ 0,3) ve IoU ≥ 0,5 oranı, kaçırma, `false_alarm`
+    (yanlış kutulu karelerin payı), yanlış kutu / dk, IoU ortalaması ve ortancası, seçilen kutunun doğru insan oranı,
+    yön hatası (ortalama, ortanca, p95, en çok; "hedef var" denen karelerde), görünürken "hedef yok" oranı, model ms
+    ortanca / p95; ve **bölüm bölüm** (`section`; m8'in `uzaklik_m`, `gorunurluk`, `bakis` kırılımları da);
+  - `b_kacirdi_a_buldu.csv` (ve simetriği `a_kacirdi_b_buldu.csv`): kare listesi `kare_no, t, section, a_iou, b_iou`:
+    `algilayici`'da "buldu" = IoU ≥ 0,3 kutu; öbür slotlarda = "hedef var" ve seçilen kutu doğru insan (IoU ≥ 0,3);
+  - `ozet.txt`: Türkçe tablo (insan okur).
+- İlerleme (durumda `karsilastirma`): `evre` (`a`, `b`, `metrikler`), `yuzde`, `kalan_s` (işlenen kare hızından),
+  `kare`, `toplam` (iki koşunun kare toplamı); bitince `ozet` (iki seçeneğin `recall`, `false_alarm`, `iou_median`,
+  `err_median_deg`; `rota` kapsamı) ve `klasor`.
+- Aynı anda tek karşılaştırma; yenisi "bir karşılaştırma zaten sürüyor" diye reddedilir.
+- **Doğrulama:** m8'in 27.11 411 karelik karşılaştırmasının (kosu_1919/cevrimdisi_2) kayıtlarıyla `kayit_metrikleri`
+  m8'in tablosunun sayılarını aynen vermeli (videosu /tmp ile gitti: metrik katmanı onun `algilama.csv` / `af_los.csv`
+  / `gercek_degerler.csv`'siyle; uçtan uca yol gerçek bir denemede, gereksinim 26).
+
+**24b. Canlı shadow karşılaştırması (ucuz slotlar)** (tasarım §5.4 ikinci madde; vz'nin `golge_fark_deg`'inin
+genelleşmiş hâli)
+- `compare {tur: canli, yuva, b}`: `hedef_secici`, `pikselden_yon`, `bozucu` için B, A ile **aynı girdiyle** her karede
+  çalışır (A = slotta takılı olan); B'nin çıktısı PX4'e gitmez, yalnız durumda (`karsilastirma`): son karenin iki
+  çıktısı ve farkı, son 30 s'nin metrikleri:
+  - `hedef_secici`: B aynı kutulardan seçer, yönü A'nın yön bloğuyla bulunur; `same_share` (aynı kutuyu seçtiği
+    karelerin payı), `iou_median` (iki seçilenin IoU'su), `fark_median_deg`, `fark_p95_deg` (iki yön arası);
+  - `pikselden_yon`: B aynı seçilen kutudan yön bulur; `fark_median_deg`, `fark_p95_deg`, `fark_max_deg`; ground truth
+    yönü varken `a_err_median_deg`, `b_err_median_deg`;
+  - `bozucu`: B'nin kendi kuyruğu (`gecikme_ms`, `her`) aynı kararlarla; `a_sent`, `b_sent`, `common` (ikisinin de
+    gönderdiği kare), `a_age_median_ms`, `b_age_median_ms`.
+  - B'nin süresi (`b_ms_median`) de yazar; bu slotlarda kare başına 1 ms'nin altında beklenir (tasarım §5.4).
+- B, A'yla aynı seçenek biçimini alır (gereksinim 22'nin `secenek_coz`'u; `.py` dosyası önce ayrı süreçte sınanır,
+  gereksinim 9). Hata veren B o karede `null` ve sayılır; A'yı hiç etkilemez.
+- İnsanı bul'un canlı B'si (ikinci algılayıcı süreci, her 3 karede, RTF < 0,99'da kendiliğinden durur) **sonra**:
+  bu adımda yok; istek Türkçe ret ("İnsanı bul'un canlı karşılaştırması sonraki adımda; kayıttan karşılaştır").
+
+**25. Durum mesajının ikinci adresi: `sim_kayit` (5614)** (ana oturumun 28.11 isteği; sk, `deney/m06-sim-kutulari`)
+- `sim` profilinin `durum.adresler`'i `["127.0.0.1:5610", "127.0.0.1:5614"]`: 5610'u arayüz (m20) dinler; 5614'ü
+  `sim_kayit` dinler ve Vision'ın altı slotunu deneme kartına (`bloklar.yuvalar`) yazar. Aynı porta iki dinleyici
+  paketleri böler: bu yüzden ayrı port. `pi` profili değişmez (gerçek uçuşta `sim_kayit` yok). Kod zaten bir adres
+  listesine yolluyor (gereksinim 8); yalnız profil. Kayıttan oynatma yalnız ilk adrese yollar (gereksinim 22).
+
+**26. Doğrulama** (Claude ölçer; ağır iş ortak kilitle ve `nice -n 19`; sim gerekmez)
+- Gerçek bir deneme kaydında (bi'nin 28.11 02:11 `takip_testi` denemesi, 3 662 kare; ya da başsız simle kısa bir
+  kayıt): kare kare ve gerçek zaman hızında oynatma (süre, işlenen / atlanan kare, `kusursuz` preset'iyle recall 1,0 ve
+  yön hatası ≈ 0: ground truth kayıttan doğru eşleniyor mu), `seek` / `pause` / `play` / `speed`.
+- `compare algilayici coco_onnx v02_onnx`: süre, iki seçeneğin sayıları, bölüm bölüm; m8'in sayılarıyla tutarlılık
+  (rota ve uzaklıklar farklı: aynı sayı beklenmez, aynı sıra beklenir) ve aynı koşuların p1 `degerlendir.py`'siyle
+  hücre hücre eşitliği.
+- Oynatmada PX4'e 0 mesaj: süreç düzeyinde kanıt (`strace -f -e trace=network`: hedef portlar yalnız durum ve ayar
+  kanalının cevapları; 14540'a 0 paket) + `af_los.csv`'nin `gonderildi` sütunu hep 0.
+- Sonuç `implementation/kayittan-oynatma-2811.md`.
+
 ## Visual Design
 
 **`planning/visuals/01-uc-katman-bloklar.png`**
@@ -415,8 +572,13 @@ penceresiz, ortak kilitle)
 - Yer istasyonuna görüntü ya da durum aktarımı ağ üzerinden (m24).
 - Açık bloklarda (K12) bu spec'in dışında: arayüzün pipeline'ı, blok ayrıntısı, kamera çizimi ve preset seçme penceresi
   (m20; Vision'ın payı §17–§19); `follow_target` preset'i (m06 / m20); PX4 köprüsü, Takip modu ve Dron kartları,
-  Autopilot'un kataloğu ve gerçek yönün yayını (m06); kayıttan oynatma ve Karşılaştır (yapım sırası 5); ayar kanalının
-  `oynat`, `dur`, `git`, `golge2` istekleri (tasarım §5.1; sonraki adımlar).
+  Autopilot'un kataloğu ve gerçek yönün yayını (m06). Kayıttan oynatma ve Karşılaştır (yapım sırası 5) §20–§26'da
+  (istek adları `play`, `pause`, `seek`, `speed`, `compare`; tasarım §5.1'in `oynat`, `dur`, `git`, `golge2` önerisinin
+  yerine, bt'nin adları).
+- Kayıttan oynatmada ve Karşılaştır'da bu spec'in dışında: arayüzün Kayıttan oynat paneli, zaman çizgisi ve Karşılaştır
+  ekranı (m20, ar); uçuş karşılaştırması (kapalı döngü: k2'nin `karsilastir`'ı, m06); İnsanı bul'un canlı B'si (ikinci
+  algılayıcı süreci, tasarım §5.4 üçüncü madde: sonra); gerçek uçuş kayıtlarının oynatması (ground truth yok; m25'ten
+  sonra); Takip modu ve Dron kutularının "o uçuşta" değerleri (arayüz `px4.ulg`'den okur).
 
 ## Varsayımlar
 
@@ -527,6 +689,50 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   öyle okur; tam 5 değer isteyen başka okuyucular m06'da güncellenir). Ayrıntı ve gerekçe:
   `~/Desktop/Follow/3_m06_Simulasyon/Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`.
 - **Kayıt sütunları**: p1 ve k1'den; 4. adım (m17) deneme klasörünü kurarken kesinleşir.
+- **Kayıttan oynatma ve Karşılaştır** (gereksinim 20–24b; H23 ile aynı yere taşınır; arayüz (m20, ar) bu biçimi okur).
+  - Deneme klasörünün dosyaları ve sütunları m06'nın (`sim_kayit`, k2 45a–45n, sk 51e): `kamera_kareler.csv`
+    `kare_no, t_sim, t_duvar, kopya`; `gercek_degerler.csv`'nin kullanılan sütunları `t, box_u_min, box_v_min,
+    box_u_max, box_v_max, visible, los_x, los_y, los_z, route, section` (+ m8 kırılımı için `ground_distance,
+    person_x, person_y, person_yaw, drone_x, drone_y`); kartın `saat.yayin_gecikmesi_ms`, `bloklar.vision_zinciri`,
+    `bloklar.yuvalar`, `bloklar.yon_kaynagi`, `sim.kamera`, `kayitlar.video.boyut`, `kayitlar.ulog`. Vision bu
+    dosyaları **okur** (kural 7: Autopilot'un kodunu değil, kayıttaki dosyayı); m06 değiştirirse burası güncellenir.
+  - Yayının gecikmesi 60 ms (k2 27.11, %90'ı 48–68 ms): kalan ±10 ms 12 m'deki koşan insanda ~0,3°'lik taban yön
+    hatası (H28). Ground truth satırı karenin zamanına en yakın satır (≤ 11 ms).
+  - Durumda `oynatma` (yalnız kayıttan oynatmada):
+    ```json
+    "oynatma": {"deneme": "2026-11-28_02-11-31_bi_deneme", "klasor": "/home/.../denemeler/2026-11-28_02-11-31_bi_deneme",
+      "durum": "oynuyor", "hiz": "gercek", "kare_no": 1234, "toplam": 3662, "t": 107.972, "t_bas": 66.788,
+      "t_son": 188.811, "yayin_gecikmesi_ms": 60.0, "gecikme_kaynagi": "kart",
+      "preset": "kusursuz", "preset_kaynagi": "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i",
+      "degisen": {"algilayici": "v02_onnx"}, "px4": "kayittan", "px4_kaydi": ["px4.ulg", "px4_2.ulg"],
+      "gercek": true, "atlanan": 0, "not": null}
+    ```
+    `kare_no`: son işlenen karenin videodaki sırası (`kamera_kareler.csv`'nin `kare_no`'su, 0'dan; arayüz aynı videoyu
+    kendisi çözer, bu sıradaki kareyi gösterir); üstteki sürüm 1 `kare_no`'su bunun bir fazlası (zincirin sayacı, 1'den).
+    `t`: o karenin sim zamanı (gecikme düşülmüş; `t_kare` ile aynı). `durum`: `oynuyor` | `duraklatildi` | `bitti`.
+    `gecikme_kaynagi`: `kart` | `yayin_varsayilani` (60 ms) | `yok` (0). `not`: video kameranın boyunda değilse
+    büyütüldüğünü söyleyen Türkçe satır, yoksa `null`. `atlanan`: gerçek zaman hızında yetişilemeyen kareler. `px4: "kayittan"`: Takip modu ve Dron
+    "o uçuşun kaydı"; `px4_kaydi` kartın ULog'ları.
+  - Durumda `karsilastirma` (bir karşılaştırma sürerken ya da bittikten sonra, yenisine dek):
+    ```json
+    "karsilastirma": {"tur": "kayittan", "yuva": "algilayici", "a": "coco_onnx", "b": "v02_onnx",
+      "durum": "calisiyor", "evre": "b", "kare": 5120, "toplam": 7324, "yuzde": 69.9, "kalan_s": 151.0,
+      "klasor": "/home/.../karsilastirmalar/2026-11-28_05-10-02_bi_deneme_algilayici_coco_onnx_v02_onnx",
+      "mesaj": null, "ozet": null}
+    ```
+    `durum`: `calisiyor` | `bitti` | `hata` | `durduruldu`; bitince `ozet`: `{"a": {"recall": 0.99, "false_alarm": 0.0,
+    "iou_median": 0.8, "err_median_deg": 0.2, "visible_frames": 2950}, "b": {...}, "b_kacirdi_a_buldu": 1012}` (rota
+    kapsamı). Canlıda:
+    ```json
+    "karsilastirma": {"tur": "canli", "yuva": "pikselden_yon", "a": "ortatepe_m10", "b": "sim_gercek_yon",
+      "durum": "calisiyor", "son": {"a": [0.837, -0.008, 0.546], "b": [0.838, -0.008, 0.545], "fark_deg": 0.07},
+      "metrikler": {"window_s": 30, "frames": 412, "fark_median_deg": 0.06, "fark_p95_deg": 0.15, "fark_max_deg": 0.4,
+                    "a_err_median_deg": 0.06, "b_err_median_deg": 0.0, "b_ms_median": 0.02}}
+    ```
+  - Çıktı klasörünün dosyaları (gereksinim 24) ve `kareler.csv`'nin sütunları bu spec'in önerisi; arayüz yazılınca
+    m20'de kesinleşir.
+- **Durum adresleri** (gereksinim 25): simde 5610 arayüz, 5614 `sim_kayit` (sk'nin seçimi, H23'e eklendi); portlar öneri,
+  m20 / m03 kesinleştirir. Listenin **ilk** adresi arayüzündür (kayıttan oynatma yalnız ona yollar).
 
 Standartlarla çözülmemiş gerilimler (m05 karar verir):
 - `standards/global/error-handling.md` "eski veriyi tekrar gönderme" der; AF_LOS hedef yokken son geçerli yönü
@@ -544,6 +750,8 @@ Standartlarla çözülmemiş gerilimler (m05 karar verir):
 | Kurt'un AUTO FOLLOW'u simde | yerel `deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme` | var (Adım 42); m06'nın `sim-kutu` commit'i bu dala da alınmalı (yerel, push yok) |
 | Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | m06 8 değeri yayınlıyor: yerel dal `deney/m06-acik-bloklar` (`43c06db656` yayın, `bb5e1304af` deneme; simde AF_LOS'la fark 0, 1394 / 1394 kare); asıl dala alınmadı. Sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; yayın yokken seçenek "veri yok" der. `kusursuz` ve `kusursuz_gecikmeli` preset'leri bunu ister (§17) |
 | PX4'ün kabul / ret sayaçları (PX4'e gönder metrikleri) | PX4 köprüsü, m06 (tasarım §5.6) | yok; metrikte "ground truth yok" |
+| Deneme klasörü (kayıttan oynatma, gereksinim 20–22) | m06 `sim_kayit` (k2 `deney/m06-kayit`; sk `deney/m06-sim-kutulari` `d45cebcf39`: kartta `saat.yayin_gecikmesi_ms`, `bloklar.yuvalar`) | var (yerel dallar, asıl dala alınmadı); 51e'den önceki kartlarda gecikme yok: `yayin` videosunda 60 ms varsayılır |
+| `sim_kayit`'ın Vision durumunu dinlemesi (gereksinim 25) | m06 `sim_kayit --vision-durum 5614` (sk) | var (yerel dal); Vision tarafı bu spec'le 5614'e de yollar |
 | Vision `.venv` | `~/Desktop/Projects/Auto-Follow/Vision/.venv` (`--system-site-packages`) | var (NumPy 2.4.6, OpenCV 5.0.0.93, PyYAML 6.0.3) |
 
 ## Ölçütler
@@ -569,7 +777,8 @@ hangi betiğin hangi sürümüyle ölçüldüğü sonuç belgesine yazılır.
 Ayrıntı ve öneriler `planning/karar.md` §6'da: H3 (Vision'a yazma), H11 (sözleşmeler ortak spec mi), H12 (AF_LOS kalıcı mı),
 H14 (m10'un PR'ı), H15 (durum ve ayar kanalı nerede kesinleşir), H16 (m10'un SITL doğrulaması bu ölçümle), A1
 (`sim-kutu`). Açık bloklar (K12): H23 (durum sürüm 2 ve kataloğun şeması nerede: m20 eki mi, m03 mü), H26
-(Ortatepe'nin kartının metni ona okutulsun mu), H28 (kayıttan oynatmada kare zamanı ±10 ms).
+(Ortatepe'nin kartının metni ona okutulsun mu), H28 (kayıttan oynatmada kare zamanı ±10 ms; yayının gecikmesi her
+denemede ölçülmüyor, k2'nin 60 ms'i kullanılıyor).
 
 ## Kendin dene kuralları
 
