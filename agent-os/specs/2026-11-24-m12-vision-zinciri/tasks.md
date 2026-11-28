@@ -581,6 +581,64 @@ cd ~/Desktop/Projects/Vision-m12-deneme
 ```
 Görürsün: en altta `... passed` (kırmızı satır yok). Sim denemesinin paketleri ve sayıları: Claude raporda gösterir.
 
+### Preset'ler (K12, 28.11; spec §17–§19; yapım sırası 3)
+
+Kopyada yeni yerel dal `deney/m12-presetler` (vb'nin `deney/m12-acik-bloklar` ucu `07361ce`'den; ayrı worktree
+`~/Desktop/Projects/Vision-m12-presetler`). Ölçüm Claude'un (ps ajanı): yalıtılmış, penceresiz deneme simi
+(`GZ_PARTITION=claude_ps`, PX4 instance 14, ortak kilit), betikler repo dışında
+(`~/Desktop/Follow/3_m06_Simulasyon/Deneme/presetler/betikler/`).
+
+#### Görev Grubu 12: Preset dosyaları, açıklama ve "ne değişir"
+**Bağımlılıklar:** Görev Grupları 7–11
+
+- [ ] 12.0 Preset'leri yaz (spec §17, §18)
+  - [ ] 12.1 2–8 odaklı test yaz (öneri `tests/test_zincir_presetler.py`)
+    - Git'teki her preset yüklenir (`ayar_kur`), shadow mode'da başlar, slotlarının seçenekleri katalogda var
+      (sim profilinde `only: pi` olmayan)
+    - `kusursuz`'un 6 slotu beklenen: `gz` · `kusursuz_kutu` (0,5) · `en_guvenli` · `sim_gercek_yon` · gecikme 0 / her 1
+      · `af_los` (`en_eski_s` 0,5)
+    - `kusursuz_gecikmeli` = `kusursuz` + yalnız gecikme 130, her 3; `kusursuz_kutu_m10` = `kusursuz` + yalnız yön
+      `ortatepe_m10`
+    - `aciklama` her git preset'inde tek satır; `vision_zinciri` argümansız listesinde adın yanında
+    - `tarif_farki`: `kusursuz` → `kusursuz_gecikmeli` tek satır `canli`; `kusursuz` → `coco_onnx` iki satır
+      `yeniden_baslar`, dördü `ayni`; `en_eski_s` değişimi `tarif`
+  - [ ] 12.2 `config/tarifler/`: `kusursuz` (yön `sim_gercek_yon`), `kusursuz_gecikmeli`, `kusursuz_kutu_m10` (eski
+    `kusursuz`); hepsine `aciklama`
+  - [ ] 12.3 Tarif şemasına `aciklama`; `vision_zinciri` listesinde açıklamalar
+  - [ ] 12.4 `tarif_farki` (öneri `vision/zincir/tarif_farki.py`): kataloğun `swap`'ıyla tür
+  - [ ] 12.5 Yalnız 12.1'in testleri, sonra bütün takım; ruff; m10 dosyaları `91cf65a` ile aynı
+  - [ ] 12.6 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 12 — presets`
+
+**Kabul Kriterleri:** 12.1'in testleri ve bütün eski testler geçer; `vision_zinciri kusursuz` aynen çalışır.
+
+#### Görev Grubu 13: Açık döngüde eşitlik (ground truth preset'i ↔ `sim_yon_paylas`)
+**Bağımlılıklar:** Görev Grubu 12; m06'nın 8 değerli `sim_kutu_paylas`'ı (`Autopilot-birlesim`, salt okunur)
+
+- [ ] 13.0 Aynı rotada, aynı anda iki yol (spec §19)
+  - [ ] 13.1 Dron 9 m'de Hold; `model_testi` + `takip_testi` boyunca `sim_yon_paylas` → kaydedici ve zincir `kusursuz`
+    shadow mode; `model_testi` boyunca `--gecikme 130 --her 3` ↔ `kusursuz_gecikmeli`
+  - [ ] 13.2 Kare başına (damgayla eşleme): yön farkı, "hedef var / yok" tablosu, gecikme ve gönderme anı farkı,
+    "her N"in seçtiği kareler; farkın nedeni (kare eşleme, damga, nişan noktası) bulunur, düzeltilir ya da gerekçelenir
+  - [ ] 13.3 Sonuç `implementation/presetler-esitlik-2811.md`
+  - [ ] 13.4 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 13 — open-loop equality of the ground truth preset`
+
+**Kabul Kriterleri:** yön farkı < 0,01° ve "hedef var / yok" aynı (tasarım §5.7); aksi durumda neden ölçülerek
+gösterilmiş.
+
+#### Görev Grubu 14: Kapalı döngüde eşitlik (Kurt'un AUTO FOLLOW'u)
+**Bağımlılıklar:** Görev Grubu 13; `Autopilot-m15-deneme` derlemesi (salt okunur)
+
+- [ ] 14.0 `takip_testi`, `AF_VEL_MAX` 5, `AF_K_FF` 1 (spec §19)
+  - [ ] 14.1 (a) `sim_yon_paylas` ↔ `kusursuz --etkin`, (b) `sim_yon_paylas --gecikme 130 --her 3` ↔
+    `kusursuz_gecikmeli --etkin`; her biri ≥ 2 koşu, iç içe sıra, her koşu taze sim, iki yolda aynı süreçler
+  - [ ] 14.2 Hold anı, görüntüde %, kayıp geçişi, en büyük eğim, RTF ve yük (g1'in `ozet.py`'si); g1'in sayılarıyla
+    karşılaştırma
+  - [ ] 14.3 Sonuç `implementation/presetler-esitlik-2811.md`'ye; Follow'da `Deneme/presetler/rapor.md`
+  - [ ] 14.4 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 14 — closed-loop equality with Kurt's mode`
+
+**Kabul Kriterleri:** (b)'de iki yolun Hold anları g1'inkiyle aynı bölgede (~35 s); (a) ve (b)'de iki yolun sayıları yan
+yana; farklar gerekçeli.
+
 ### Doğrulama
 
 #### Görev Grubu 6: Test gözden geçirme ve simde doğrulama
@@ -655,4 +713,5 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 4. Görev Grubu 4
 5. Görev Grubu 5
 6. Görev Grupları 7, 8, 9, 10, 11 (açık bloklar; 28.11, K12)
-7. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)
+7. Görev Grupları 12, 13, 14 (preset'ler ve ground truth preset'inin sınaması; yapım sırası 3)
+8. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)

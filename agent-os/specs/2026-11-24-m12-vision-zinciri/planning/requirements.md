@@ -222,3 +222,32 @@ spec "Varsayımlar"). Zincir aynı kuralı korur; kutu en az 1 px en ve boyda ol
 - Gerçek yönün sözleşmesi: `sim_kutu_paylas`'ın `Float_V`'sine 3 değer eklenir (ayrı konu yok); gerekçe `spec.md` §16.
 - Yeni görev grupları 7'den başlar: 6. grup (m12'nin simde doğrulaması) başka belgelerde "GG6" diye anılıyor, adı
   değişmesin; uygulama sırasında 7–11 GG6'dan önce yapılabilir.
+
+## Ek: Preset'ler ve ground truth preset'inin sınaması (K12, yapım sırası 3; 28.11.2026)
+
+### İstek (koordinatörün görevi `Bloklar_Arastirmasi/ps_gorev.md`; tasarım §1.1, §4.7, §5.7)
+
+- Bugünkü `sim_yon_paylas` ayrı bir program olmaktan çıkıp aynı blokların bir **preset**'i olur: "ground truth
+  preset'i", dosya adı `kusursuz`. Tasarımın en önemli kabul ölçütü: "kusursuz = sim_yon_paylas: aynı rota, iki yol:
+  yön farkı < 0,01°, aynı 'hedef var/yok'" (§5.7). Bu **ölçülerek** kanıtlanır.
+- Preset listesi (tasarım §4.7): `kusursuz` (ground truth kutusu + en yüksek confidence'lı kutu + `sim_gercek_yon` +
+  gecikme / gürültü kapalı + AF_LOS), `kusursuz_gecikmeli` (aynısı + 130 ms, her 3 karede: g1'in ölçütü), m8'in
+  `coco_onnx`, `v01_onnx`, `v02_onnx`'i ve Ortatepe'nin m10'unu tek başına denemek için ground truth kutusu + m10 yönü
+  (adı Claude'un kararı).
+- Bugünkü `kusursuz.yaml` m10 yönünü kullanıyor: ne yapılacağına karar verilir; ad değişikliği eski komutu bozmaz,
+  `vision_zinciri kusursuz` çalışmaya devam eder.
+- Preset seçilince "ne değişir" özeti (tasarım r5: hangi slot, şimdi ne, sonra ne, değişikliğin türü).
+- Ölçüm: açık döngüde (dron 9 m'de Hold, aynı rota, aynı anda iki yol) kare başına yön farkı, "hedef var / yok"
+  eşleşmesi, gecikme farkı; kapalı döngüde (Kurt'un AUTO FOLLOW'u, Ahmet'in ayarı `AF_VEL_MAX` 5, `AF_K_FF` 1,
+  `takip_testi`) iki yolun Hold anları, görüntüde %, kayıp geçişi, en büyük eğim, RTF; her biri en az 2 koşu.
+- A2 (K12): `sim_yon_paylas` kıyas aracı olarak kalır; ölçüm bunu destekliyor mu, raporda yazılır.
+
+### Claude'un kararları (gerekçeleri `spec.md` §17–§19'da)
+
+- `kusursuz` adı kalır, içi tasarımın ground truth preset'i olur (yön `ortatepe_m10` → `sim_gercek_yon`); eski içerik
+  `kusursuz_kutu_m10` adıyla durur.
+- Preset'e tek satırlık `aciklama` (arayüzün listesindeki yazı, `vision_zinciri`'nin listesi).
+- "Ne değişir" özeti Vision'da bir işlev (`tarif_farki`): kataloğun `swap` türleriyle; arayüz (m20) ve terminal aynı
+  sonucu gösterir.
+- `follow_target` (tasarım §4.7'nin listesinde) zincirin preset'i değil: yön değil konum (`sim_konum_paylas` + PX4
+  Follow Target); m06 / m20'nin işi.
