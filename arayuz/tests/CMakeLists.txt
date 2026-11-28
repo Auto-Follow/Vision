@@ -132,3 +132,9 @@ af_clean(clean_sim_blocks sim_blocks.ini)
 af_scenario(scenario_sim_blocks sim_blocks.json sim_blocks.ini 16 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_sim_blocks PROPERTIES FIXTURES_REQUIRED clean_sim_blocks)
+
+# task group 5B: the Takip modu and Dron cards from made-up PX4 bridge messages (m06 Adım 52a schema)
+af_clean(clean_follow_card follow_card.ini)
+af_scenario(scenario_follow_card follow_card.json follow_card.ini 17 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_follow_card PROPERTIES FIXTURES_REQUIRED clean_follow_card)

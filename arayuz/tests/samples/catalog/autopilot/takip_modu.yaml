@@ -1,0 +1,99 @@
+# Blok kartı: 7 · Takip modu (takip_modu). Açık bloklar tasarımı (K12) §3, §4.9; m06 spec gereksinim 12.
+# Yusuf Kurt'un AUTO FOLLOW'unun kartı burada (onun dosyalarına satır eklenmez; kart metni ona okutulur, H26).
+# PX4 parametrelerinin açıklaması, birimi ve sınırları derlemenin parameters.json'undan okunur (params: yalnız ad ve
+# bir satırlık Türkçe açıklama).
+slot: takip_modu
+order: 7
+row: pipeline
+name: Takip modu
+code_name: takip modu
+what: >-
+  PX4'ün içinde, gelen yönden (AUTO FOLLOW) ya da telefonun paylaştığı konumdan (Follow Target) dronun hız isteğini
+  ve burun yönünü üretir. Mod uçarken anında değişir, parametreler canlı değişir; modun kodunun başka bir sürümü PX4'ü
+  yeniden derlemek demektir.
+input: {kind: message, text: "AF_LOS (yön, gecikme, sıra no, hedef var / yok); Follow Target'ta FOLLOW_TARGET konumu"}
+output: {kind: setpoint, text: "hız isteği (kuzey, doğu) [m/s], burun yönü [°], yükseklik (trajectory_setpoint)"}
+swap: live
+options:
+  - option: auto_follow
+    name: AUTO FOLLOW (Kurt)
+    owner: Yusuf Kurt
+    item: m15
+    code: >-
+      Autopilot src/modules/auto_follow/ · AutoFollowGuidance.cpp (check_input: denetle, compute_geometry: geometri,
+      compute_guidance: yönlendirme, update_state: durum makinesi), AlphaBetaFilter.hpp (süzgeç), AutoFollow.cpp
+      (process_input, publish_setpoint); durumu auto_follow_status konusunda (Kurt'un dalı ozellik/m15-takip-kodu;
+      onun kodu, dokunulmaz)
+    params:
+      AF_TRK_ANG: kameranın eğimi; uzaklık = yükseklik farkı / tan(AF_TRK_ANG) (simin airframe'i 35 yapar)
+      AF_TGT_HGT: insanın nişan alınan noktasının yerden yüksekliği (simin airframe'i 0,86 yapar)
+      AF_K_DIST: uzaklık hatasını hıza çeviren kazanç
+      AF_K_FF: insanın tahmini hızının hız isteğine eklenen payı
+      AF_VEL_MAX: yatay hız isteğinin üst sınırı
+      AF_ACC_MAX: hız isteğinin değişebileceği en büyük hız (ivme sınırı)
+      AF_ALPHA: süzgecin konum kazancı
+      AF_BETA: süzgecin hız kazancı
+      AF_DATA_TOUT: bundan eski yön reddedilir
+      AF_LOST_T: hedef kaybolunca Hold istemeden önce beklenen süre
+      AF_YAW_MIN_D: insan bundan yakınsa burun yönü dondurulur
+      AF_YAWRATE_MAX: burun yönü isteğinin en büyük dönüş hızı
+      AF_NORM_TOL: yön vektörünün uzunluğunun 1'den en çok sapması
+      AF_MIN_DEP: bundan küçük aşağı bakış açısında örnek reddedilir
+      AF_MAX_RNG: bundan uzak yatay uzaklıkta örnek reddedilir
+      AF_GND_OFS: insanın durduğu yerin kalkış noktasına göre yüksekliği
+  - option: follow_target
+    name: Follow Target (PX4'ün)
+    owner: PX4
+    item: m06
+    code: >-
+      Autopilot src/modules/flight_mode_manager/tasks/AutoFollowTarget/ · FlightTaskAutoFollowTarget.cpp (PX4'ün kendi
+      kodu, kilitli); konumu tez/sim/konum_paylas.py (sim_konum_paylas) ya da QGC'li telefon verir
+    params:
+      FLW_TGT_DST: insana yatay uzaklık (simin airframe'i 11,4 yapar)
+      FLW_TGT_HT: takipteki uçuş yüksekliği (simin airframe'i 9 yapar)
+      FLW_TGT_FA: insana göre hangi açıdan takip edileceği
+      FLW_TGT_MAX_VEL: dronun insanın çevresinde dönebileceği en büyük hız (simin airframe'i 2 yapar)
+      FLW_TGT_RS: konumun süzgeç katsayısı (küçük = daha yumuşak)
+      FLW_TGT_ALT_M: yükseklik nasıl tutulur (sabit, insanı izler ...)
+  - option: hold
+    name: Hold (yerinde bekle)
+    owner: PX4
+    item: m06
+    code: Autopilot src/modules/navigator/loiter.cpp (PX4'ün kendi kodu, kilitli); px4-commander mode auto:loiter
+ayarlar: {}
+metrikler:
+  in_view_share:
+    name: İnsanın en az yarısı görüntüde
+    how: modun açık olduğu sürede ground truth'un görünen payı (visible) ≥ 0,5 olan sürenin payı
+    unit: "%"
+    gercek: true
+  lost_count:
+    name: Kayıp sayısı
+    how: auto_follow_status'ta TAKIP → KAYIP_BEKLE geçişlerinin sayısı
+    unit: kez
+    gercek: false
+  lost_max_s:
+    name: En uzun kayıp
+    how: KAYIP_BEKLE'de kesintisiz geçen en uzun süre
+    unit: s
+    gercek: false
+  range_err_m:
+    name: Uzaklık hatası (ortanca)
+    how: modun tahmini uzaklığı (range_est) ile ground truth yatay uzaklık (dron ↔ insan) arasındaki fark, ortanca
+    unit: m
+    gercek: true
+  tilt_max_deg:
+    name: En büyük eğim
+    how: dronun tutumundan (vehicle_attitude) yataya göre en büyük eğim açısı
+    unit: "°"
+    gercek: false
+  rate_max_dps:
+    name: En büyük açısal hız
+    how: dronun açısal hızının (vehicle_angular_velocity) büyüklüğünün en büyüğü
+    unit: °/s
+    gercek: false
+  hold_count:
+    name: Hold'a düşüş
+    how: auto_follow_status'taki hold_request_count'un artışı
+    unit: kez
+    gercek: false

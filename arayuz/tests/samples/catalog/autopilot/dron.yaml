@@ -1,0 +1,40 @@
+# Blok kartı: 8 · Dron (dron). Açık bloklar tasarımı (K12) §3, §6; m06 spec gereksinim 12. PX4'ün kendisi (kilitli):
+# yalnız izlenir. Parametrelerin açıklaması ve sınırları derlemenin parameters.json'undan.
+slot: dron
+order: 8
+row: pipeline
+name: Dron
+code_name: uçuş denetimi
+what: >-
+  Takip modunun hız isteğini eğime ve motorlara çevirir: PX4'ün konum, hız ve tutum denetleyicileri. Kodu kilitli
+  PX4 v1.17.0'dır, değiştirilmez; kart yalnız istenen ile ölçülen hızı ve eğimi gösterir.
+input: {kind: setpoint, text: "hız isteği ve burun yönü (trajectory_setpoint)"}
+output: {kind: motion, text: "eğim, motor komutları; ölçülen hız ve konum (vehicle_local_position)"}
+swap: build
+options:
+  - option: px4
+    name: PX4 v1.17.0 (kilitli)
+    owner: PX4
+    item: m06
+    code: >-
+      Autopilot src/modules/mc_pos_control/ (MulticopterPositionControl.cpp), src/modules/mc_att_control/,
+      src/modules/mc_rate_control/ (PX4'ün kendi kodu, kilitli: tez/pin/verify_pin.sh)
+    params:
+      MPC_XY_VEL_MAX: yatay hızın mutlak üst sınırı (takip modunun isteği bunu aşamaz)
+      MPC_ACC_HOR: otomatik modlarda yatay ivme sınırı
+      MPC_JERK_AUTO: otomatik modlarda ivmenin değişim sınırı
+      MPC_TILTMAX_AIR: havadaki en büyük eğim açısı
+      MPC_XY_P: konum hatasını hıza çeviren kazanç
+      MPC_XY_VEL_P_ACC: hız hatasını ivmeye çeviren kazanç
+ayarlar: {}
+metrikler:
+  vel_err_median:
+    name: Hız farkı (ortanca)
+    how: istenen yatay hız (trajectory_setpoint) ile ölçülen yatay hız (vehicle_local_position) farkının büyüklüğü, ortanca
+    unit: m/s
+    gercek: false
+  tilt_max_deg:
+    name: En büyük eğim
+    how: dronun tutumundan (vehicle_attitude) yataya göre en büyük eğim açısı
+    unit: "°"
+    gercek: false

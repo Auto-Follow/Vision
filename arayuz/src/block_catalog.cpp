@@ -8,7 +8,8 @@ namespace
 {
 // prints {"<file>": <content> | {"__error__": "<why>"}} for the files given; -I: nothing of the current folder is loaded.
 // A JSON object loses the order of its keys in Qt (QJsonObject sorts them), so the order of a card's settings and
-// metrics as the file writes them goes along in "__order__" ({"ayarlar": [...], "metrikler": [...]}).
+// metrics (and of each option's PX4 parameters) as the file writes them goes along in "__order__" ({"ayarlar": [...],
+// "metrikler": [...], "params": {"<option>": [...]}}).
 const char *CONVERTER = R"(import json, sys
 import yaml
 out = {}
@@ -17,7 +18,10 @@ for path in sys.argv[1:]:
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         if isinstance(data, dict):
-            data["__order__"] = {k: list(data[k]) for k in ("ayarlar", "metrikler") if isinstance(data.get(k), dict)}
+            order = {k: list(data[k]) for k in ("ayarlar", "metrikler") if isinstance(data.get(k), dict)}
+            order["params"] = {o["option"]: list(o["params"]) for o in data.get("options") or []
+                               if isinstance(o, dict) and isinstance(o.get("params"), dict) and "option" in o}
+            data["__order__"] = order
         out[path] = data
     except Exception as e:
         out[path] = {"__error__": str(e)}

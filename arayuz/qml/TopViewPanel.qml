@@ -12,7 +12,8 @@ Panel {
     property var root
     property real zoom: 1.0      // + / − zoom
     heading: "Üstten görünüm"
-    subtitle: root.sim ? "dron altta, burnu yukarı" : "dron altta, burnu yukarı · insan: tahmin"
+    subtitle: root.sim ? "dron altta, burnu yukarı" + (modeEstimateSeen ? " · modun tahmini ↔ ground truth" : "")
+                       : "dron altta, burnu yukarı · insan: tahmin"
     buttons: [
         AfButton { text: "+"; implicitWidth: 26; implicitHeight: 24; onClicked: p.zoom = Math.min(3, p.zoom * 1.25) },
         AfButton { text: "−"; implicitWidth: 26; implicitHeight: 24; onClicked: p.zoom = Math.max(0.4, p.zoom / 1.25) }
@@ -34,7 +35,20 @@ Panel {
                                                                           scene.droneX, scene.droneY, scene.droneYaw) : null
     readonly property real sharedError: sharedSeen ? Math.sqrt(Math.pow(position.output.position[0] - position.input.position[0], 2)
                                                                + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
+    // Kurt's estimate of the person (target_est_ned) against the ground truth (design §4.9, r6): while the PX4 bridge sends
+    // and his mode runs, or while the Takip modu card is open
+    readonly property var followMsg: root.followInfo
+    readonly property bool modeRuns: followMsg.output !== undefined && followMsg.output !== null && followMsg.output.auto_follow !== undefined
+                                     && followMsg.output.auto_follow !== null
+    readonly property var modeEstimate: root.sim && scene.droneSeen && modeRuns
+                                        ? bridge.estimateInWorldOf(followMsg, root.droneInfo, scene.droneX, scene.droneY) : ({})
+    readonly property bool modeEstimateSeen: modeEstimate.x !== undefined
+                                             && ((followMsg.output.auto_follow.state_machine || {}).mode_active === true
+                                                 || (root.isShown("blocks") && root.selectedBlock === "takip_modu"))
+    readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, scene.droneX, scene.droneY,
+                                                                             scene.droneYaw) : null
     readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
+                                    modePoint ? Math.round(modePoint.ahead * 10) + ":" + Math.round(modePoint.right * 10) : "",
                                     personSeen, root.sim, zoom, width, height, sharedSeen,
                                     shared ? Math.round(shared.ahead * 10) + ":" + Math.round(shared.right * 10) : "",
                                     truthAtShare ? Math.round(truthAtShare.ahead * 10) + ":" + Math.round(truthAtShare.right * 10) : ""].join(",")
@@ -118,12 +132,35 @@ Panel {
                 c.fillStyle = "white"
                 var dist = Math.sqrt(p.personAhead * p.personAhead + p.personRight * p.personRight)
                 var ang = Math.round(Math.atan2(p.personRight, p.personAhead) * 180 / Math.PI)
-                c.fillText((p.root.sim ? "insan · " : "insan (tahmin) · ") + Theme.num(dist, 1) + " m · "
-                           + Math.abs(ang) + "° " + (ang > 0 ? "sağda" : ang < 0 ? "solda" : "") + (outside ? " (görünüm dışında)" : ""),
-                           Math.min(n[0] + 12, w - 260), Math.max(n[1] - 8, 14))
+                var personText = (p.root.sim ? "insan · " : "insan (tahmin) · ") + Theme.num(dist, 1) + " m · "
+                        + Math.abs(ang) + "° " + (ang > 0 ? "sağda" : ang < 0 ? "solda" : "") + (outside ? " (görünüm dışında)" : "")
+                c.fillText(personText, Math.max(8, Math.min(n[0] + 12, w - c.measureText(personText).width - 8)), Math.max(n[1] - 8, 14))
             } else {
                 c.fillStyle = "#8c8c8c"
                 c.fillText(p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
+            }
+
+            // Kurt's estimate: an orange cross, its distance beside it (the person's dot is the ground truth)
+            if (p.modeEstimateSeen) {
+                var e = [Math.max(8, Math.min(w - 8, point(p.modePoint.ahead, p.modePoint.right)[0])),
+                         Math.max(8, Math.min(h - 8, point(p.modePoint.ahead, p.modePoint.right)[1]))]
+                c.strokeStyle = "#e8833a"; c.lineWidth = 3
+                c.beginPath(); c.moveTo(e[0] - 7, e[1] - 7); c.lineTo(e[0] + 7, e[1] + 7); c.moveTo(e[0] + 7, e[1] - 7); c.lineTo(e[0] - 7, e[1] + 7); c.stroke()
+                var estimateRange = Math.sqrt(p.modePoint.ahead * p.modePoint.ahead + p.modePoint.right * p.modePoint.right)
+                var words = ["modun tahmini " + Theme.num(estimateRange, 1) + " m ↔ ◆ " + Theme.num(scene.groundDistance, 1) + " m",
+                             "tahmin " + Theme.num(estimateRange, 1) + " m"]
+                var ex = -1, word = words[1]
+                for (var q = 0; q < words.length && ex < 0; q++) {
+                    var ww = c.measureText(words[q]).width
+                    if (e[0] - 12 - ww >= 8) { ex = e[0] - 12 - ww; word = words[q] }
+                    else if (q === words.length - 1) { ex = Math.min(e[0] + 12, w - ww - 8); word = words[q] }
+                }
+                c.fillStyle = "#f0a86a"
+                if (h >= 320) c.fillText(word, ex, e[1] + 16)   // below: the person's label is above its dot
+                if (p.modeEstimate.assumed && h >= 320) {
+                    c.fillStyle = "#8c8c8c"
+                    c.fillText("modun tahmini: PX4'ün yerel ekseni Gazebo'nun (0, 0)'ı varsayıldı", 10, 18)
+                }
             }
 
             // the shared position (sim_konum_paylas, orange) and the ground truth position of the same moment (purple ring)

@@ -19,16 +19,26 @@ Panel {
     readonly property bool px4Side: slot === "takip_modu" || slot === "dron"
     // SİM row and the position line (m06's blocks; their live part is /auto_follow/sim_durum, m06 Adım 51)
     readonly property bool simSide: card.row === "sim" || card.row === "konum" || simBlocks.isSimSlotOf(slot)
-    // the option that runs: the chain says it for its slots; Takip modu's is PX4's flight mode
-    readonly property string currentOption: slot === "takip_modu" ? ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
-                                                                       "Hold": "hold" })[mavlink.flightMode] || ""
+    // Takip modu and Dron: the PX4 bridge's message (sim, m06 Adım 52); without it QGC's forwarding
+    readonly property bool bridgeNow: px4Side && info.output !== undefined && info.output !== null
+    readonly property bool listenerOnly: bridgeNow && info.output.source === "px4_listener"
+    readonly property var follow: bridgeNow && slot === "takip_modu" && info.output.auto_follow ? info.output.auto_follow : null
+    // the option that runs: the chain says it for its slots; Takip modu's is PX4's flight mode (the bridge names it as the
+    // catalogue does); Dron has one option
+    readonly property string currentOption: slot === "dron" ? "px4"
+                                            : slot === "takip_modu" ? (bridgeNow && info.option ? info.option
+                                                                       : ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
+                                                                            "Hold": "hold" })[mavlink.flightMode] || "")
                                             : (info.option || "")
     // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): name and one line from
     // the catalogue; their values and limits come with the PX4 bridge (the build's parameters.json)
     readonly property var px4Params: {
         var opts = hasCard ? (card.options || []).filter(function (o) { return o.option === currentOption && o.params }) : []
         if (opts.length === 0) return []
-        return Object.keys(opts[0].params).map(function (k) { return { name: k, what: opts[0].params[k] } })
+        // the catalogue file's order (a JSON object in Qt is sorted)
+        var order = card.__order__ && card.__order__.params && card.__order__.params[currentOption] ? card.__order__.params[currentOption]
+                                                                                                    : Object.keys(opts[0].params)
+        return order.filter(function (k) { return opts[0].params[k] !== undefined }).map(function (k) { return { name: k, what: opts[0].params[k] } })
     }
     readonly property bool lockedNow: root.lockedNow
 
@@ -55,13 +65,21 @@ Panel {
         if (typeof v === "boolean") return v ? "evet" : "hayır"
         return typeof v === "object" ? JSON.stringify(v) : String(v)
     }
+    // unit: the card's ("%" = already a percent, "pay" or "-" = a share 0–1 for the shares' names), undefined = by the name
     function metricValue(key, v, unit) {
         if (v === null || v === undefined) return "—"
-        if (unit === "-" || unit === undefined || unit === null) unit = pipeline.metricUnitOf(key) // a share: as %
-        if (unit === "%" || unit === "pay") return "%" + Theme.num(v * 100, 1)                    // a share 0–1
+        if (unit === "%") return "%" + Theme.num(v, 1)
+        if (unit === "pay" || unit === "-" || unit === undefined || unit === null) {
+            var derived = unit === "pay" ? "%" : pipeline.metricUnitOf(key)
+            if (derived === "%") return "%" + Theme.num(v * 100, 1)
+            unit = derived
+        }
         if (unit === "°") return show(v) + "°"
         return show(v) + (unit ? " " + unitText(unit) : "")
     }
+    // Kurt's state colours: TAKİP green, KAYIP_BEKLE orange, HOLD isteği red, PASİF grey
+    function stateColor(state) { return state === 1 ? Theme.good : state === 2 ? Theme.warn : state === 3 ? Theme.bad : Theme.grey }
+    function count(key) { var c = root.followTransitions[key]; return c === undefined ? 0 : c }
     // the catalogue's units as they are written in Turkish (s -> sn, 1/s -> /sn)
     function unitText(unit) {
         return ({ "s": "sn", "1/s": "/sn", "°/s": "°/sn", "m/s": "m/sn" })[unit] || unit
@@ -177,8 +195,8 @@ Panel {
             }
             Line {
                 objectName: "block_flow"
-                text: p.simSide || vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
-                visible: !p.px4Side
+                text: p.simSide || p.px4Side || vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
+                visible: !p.px4Side || p.bridgeNow
             }
             // Kayıt: the record's files, how long, how fast, and its warnings (m06 Adım 51)
             Column {
@@ -214,11 +232,210 @@ Panel {
                     Line { objectName: "record_warning_" + index; text: "⚠ " + modelData; color: Theme.warn }
                 }
             }
-            Line {
+            // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
+            Text {
+                objectName: "px4_source"
                 visible: p.px4Side
+                width: column.width
+                wrapMode: Text.WordWrap
+                font.pixelSize: 11
+                color: p.bridgeNow && !p.listenerOnly ? Theme.good : Theme.warn
+                text: p.bridgeNow ? (p.listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
+                                                    : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
+                      : p.root.sim ? "canlı akış yok: PX4 köprüsü çalışmıyor (sim_px4_kopru) · uçuş modu ve eğim QGC'den"
+                      : "gerçek uçuş: uçuş modu, hız isteği, eğim canlı (QGC'den); iç durum uçuştan sonra ULog'dan"
+            }
+            Line {
+                visible: p.px4Side && !p.bridgeNow
                 text: p.slot === "takip_modu"
-                      ? "uçuş modu: " + (mavlink.connected ? mavlink.flightMode : "—") + "\niç durum (TAKİP / KAYIP, uzaklık tahmini, hız isteği): PX4 köprüsü gelince (H24, H27)"
+                      ? "uçuş modu: " + (mavlink.connected ? mavlink.flightMode : "—")
                       : "eğim " + Theme.num(root.tiltDeg, 1) + "° · yükseklik " + Theme.num(mavlink.altitude, 1) + " m · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/sn"
+            }
+            // Dron: wanted ↔ measured speed, tilt, rate (the bridge's "dron")
+            Repeater {
+                model: p.slot === "dron" && p.bridgeNow ? bridge.droneLinesOf(p.info) : []
+                Line { objectName: "drone_line_" + index; text: modelData }
+            }
+
+            // Takip modu: the mode (AUTO FOLLOW and Hold with px4-commander, Follow Target through the PX4 bridge)
+            Flow {
+                objectName: "follow_mode_row"
+                visible: p.slot === "takip_modu"
+                width: column.width
+                spacing: 6
+                topPadding: 4
+                Text { text: "Mod:"; color: Theme.textMuted; font.pixelSize: 12; height: 24; verticalAlignment: Text.AlignVCenter }
+                Repeater {
+                    model: [{ name: "AUTO FOLLOW", label: "AUTO FOLLOW (Kurt)" }, { name: "Follow Target", label: "Follow Target (PX4)" },
+                            { name: "Hold", label: "Hold" }]
+                    AfButton {
+                        objectName: "follow_mode_" + index
+                        text: modelData.label
+                        fontSize: 11
+                        implicitHeight: 24
+                        chosen: mavlink.flightMode === modelData.name
+                        enabled: p.root.sim && mavlink.connected && !p.lockedNow && mavlink.flightMode !== modelData.name
+                                 && (modelData.name !== "Follow Target" || bridge.live)
+                                 && (modelData.name !== "AUTO FOLLOW" || mavlink.hasMode("AUTO FOLLOW"))
+                        tip: modelData.name === "Follow Target" ? "PX4 köprüsünün istek kanalından (MAV_CMD_DO_SET_MODE 1, 4, 8)"
+                                                                 : "px4-commander ile (pxh>'teki commander mode)"
+                        onClicked: p.root.askMode(modelData.name)
+                    }
+                }
+                Text {
+                    visible: !p.root.sim || bridge.answer !== ""
+                    height: 24
+                    verticalAlignment: Text.AlignVCenter
+                    text: !p.root.sim ? "gerçek uçuşta mod QGC'den seçilir" : "Follow Target: " + bridge.answer
+                    color: Theme.textMuted
+                    font.pixelSize: 11
+                }
+            }
+
+            // Takip modu: the four steps of Kurt's code, with the values of his auto_follow_status (design §4.9)
+            Heading { visible: p.slot === "takip_modu" && p.root.sim; text: "İÇİNDE NE OLUYOR (Kurt'un kodunun adımları; kodu değişmez)" }
+            Grid {
+                objectName: "follow_steps"
+                visible: p.slot === "takip_modu" && p.root.sim
+                columns: 2
+                spacing: 6
+                Repeater {
+                    model: p.slot === "takip_modu" && p.root.sim
+                           ? bridge.stepBoxesOf(p.info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
+                    Rectangle {
+                        objectName: "follow_step_" + modelData.key
+                        width: (column.width - 6) / 2
+                        height: stepColumn.implicitHeight + 10
+                        radius: 3
+                        color: "#2b2b2b"
+                        border.color: modelData.level === 0 ? "#3a3a3a" : Theme.levelColor(modelData.level)
+                        Column {
+                            id: stepColumn
+                            x: 6; y: 5
+                            width: parent.width - 12
+                            spacing: 1
+                            Text { text: modelData.title; color: Theme.textMuted; font.pixelSize: 10 }
+                            Text { text: modelData.head; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                            Repeater {
+                                model: modelData.lines
+                                Text { width: stepColumn.width; wrapMode: Text.WordWrap; text: modelData; color: Theme.textSecondary; font.pixelSize: 11 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Takip modu: the state machine (Kurt's names) and how often each change happened
+            Column {
+                id: machine
+                objectName: "follow_states"
+                visible: p.slot === "takip_modu" && p.root.sim
+                width: column.width
+                spacing: 3
+                readonly property int now: p.follow && p.follow.state_machine ? p.follow.state_machine.state : -1
+                readonly property var machine: p.follow && p.follow.state_machine ? p.follow.state_machine : ({})
+                Heading { text: "DURUM MAKİNESİ (kenarı renkli: şimdiki)" }
+                Row {
+                    spacing: 2
+                    Repeater {
+                        model: [0, 1, 2, 3]
+                        Row {
+                            spacing: 2
+                            Rectangle {
+                                objectName: "follow_state_" + modelData
+                                width: (column.width - 3 * 16 - 6) / 4
+                                height: 26
+                                radius: 3
+                                color: "#2b2b2b"
+                                border.width: machine.now === modelData ? 2 : 1
+                                border.color: machine.now === modelData ? p.stateColor(modelData) : "#474747"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: bridge.stateTextOf(modelData)
+                                    color: Theme.textPrimary
+                                    font.pixelSize: 11
+                                    font.bold: machine.now === modelData
+                                }
+                            }
+                            Text { visible: modelData < 3; text: "→"; color: Theme.textMuted; font.pixelSize: 12; width: 14; y: 4 }
+                        }
+                    }
+                }
+                Text {
+                    objectName: "follow_transitions"
+                    width: column.width
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 11
+                    color: Theme.textSecondary
+                    text: "bu açılışta: mod seçildi " + p.count("0>1") + " · yön yok (TAKİP→KAYIP_BEKLE) " + p.count("1>2")
+                          + " · yön döndü " + p.count("2>1") + " · Hold isteği " + p.count("2>3")
+                          + " · mod bırakıldı " + (p.count("1>0") + p.count("2>0") + p.count("3>0"))
+                }
+                Text {
+                    width: column.width
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 11
+                    color: Theme.textMuted
+                    text: p.follow ? "son geçerli yönden beri " + p.show(parent.machine.time_since_valid) + " sn · kayıp sayacı "
+                                     + p.show(parent.machine.lost_time) + " sn (AF_LOST_T'ye doğru) · Hold isteği " + p.show(parent.machine.hold_request_count)
+                                   : "durum: PX4 köprüsü çalışınca"
+                }
+            }
+
+            // Takip modu and Dron: the last 10 s of the speed request and the tilt (each sample of auto_follow_status)
+            Column {
+                visible: p.px4Side && p.root.sim
+                width: column.width
+                spacing: 2
+                Heading { text: "SON 10 SN: hız isteği (turuncu, m/sn) · eğim (beyaz, °) · bant: KAYIP_BEKLE / HOLD isteği" }
+                Canvas {
+                    id: graph
+                    objectName: "follow_graph"
+                    width: column.width
+                    height: 110
+                    renderStrategy: Canvas.Cooperative
+                    readonly property var data: p.root.followSeries
+                    onDataChanged: if (visible) requestPaint()
+                    onPaint: {
+                        var c = getContext("2d")
+                        c.reset()
+                        var w = width, h = height, top = 6, bottom = h - 16
+                        c.fillStyle = "#1e1e1e"; c.fillRect(0, 0, w, h)
+                        var d = data || ({}), t = d.t || [], sp = d.speed || [], ti = d.tilt || [], st = d.state || []
+                        function x(s) { return (s + 10) / 10 * (w - 60) + 30 }
+                        var spMax = 5, tiMax = 30, i
+                        for (i = 0; i < t.length; i++) {
+                            if (sp[i] !== null && sp[i] > spMax) spMax = Math.ceil(sp[i])
+                            if (ti[i] !== null && ti[i] > tiMax) tiMax = Math.ceil(ti[i] / 10) * 10
+                        }
+                        // the lost / hold stretches as bands
+                        for (i = 0; i + 1 < t.length; i++) {
+                            if (st[i] === 2 || st[i] === 3) {
+                                c.fillStyle = st[i] === 2 ? "rgba(222,133,0,0.35)" : "rgba(243,40,54,0.35)"
+                                c.fillRect(x(t[i]), top, Math.max(1, x(t[i + 1]) - x(t[i])), bottom - top)
+                            }
+                        }
+                        c.strokeStyle = "#3a3a3a"; c.lineWidth = 1
+                        c.beginPath(); c.moveTo(30, bottom); c.lineTo(w - 30, bottom); c.stroke()
+                        function line(values, max, colour) {
+                            c.strokeStyle = colour; c.lineWidth = 1.5; c.beginPath()
+                            var started = false
+                            for (var k = 0; k < t.length; k++) {
+                                if (values[k] === null || values[k] === undefined) { started = false; continue }
+                                var y = bottom - Math.max(0, Math.min(1, values[k] / max)) * (bottom - top)
+                                if (!started) { c.moveTo(x(t[k]), y); started = true } else c.lineTo(x(t[k]), y)
+                            }
+                            c.stroke()
+                        }
+                        line(ti, tiMax, "#e6e6e6")
+                        line(sp, spMax, "#e8833a")
+                        c.font = "10px Ubuntu"
+                        c.fillStyle = "#e8833a"; c.fillText(spMax + " m/sn", 0, top + 8)
+                        c.fillStyle = "#e6e6e6"; c.fillText(tiMax + "°", w - 26, top + 8)
+                        c.fillStyle = "#8c8c8c"; c.fillText("-10 sn", 22, h - 3); c.fillText("şimdi", w - 54, h - 3)
+                        if (t.length === 0) { c.fillStyle = "#8c8c8c"; c.fillText("veri yok: PX4 köprüsünün mesajı gelince çizilir", 40, h / 2) }
+                    }
+                }
             }
 
             Heading { text: "SEÇENEKLER" }
@@ -240,7 +457,10 @@ Panel {
                 width: column.width
                 wrapMode: Text.WordWrap
                 text: "Takas türü: " + p.swapText(p.hasCard ? p.card.swap : "")
-                      + (p.simSide ? " · seçenek betiğin kısa komutuyla değişir (Yardım: F1)" : " · seçenekler preset'le değişir (Pipeline → Preset ▾)")
+                      + (p.simSide ? " · seçenek betiğin kısa komutuyla değişir (Yardım: F1)"
+                         : p.slot === "dron" ? " · PX4 kilitli: yalnız izlenir"
+                         : p.slot === "takip_modu" ? " · mod anında (Mod), parametre canlı (pxh>'te param set), kodu derlemeyle"
+                         : " · seçenekler preset'le değişir (Pipeline → Preset ▾)")
                 color: Theme.textMuted
                 font.pixelSize: 11
             }
@@ -330,7 +550,7 @@ Panel {
                 }
             }
             Repeater {
-                model: p.orderedKeys(p.info.ayarlar, "ayarlar", p.slot === "algilayici" ? ["guven"] : [])
+                model: p.px4Side ? [] : p.orderedKeys(p.info.ayarlar, "ayarlar", p.slot === "algilayici" ? ["guven"] : [])
                 Column {
                     width: column.width
                     readonly property var def: p.hasCard && p.card.ayarlar ? p.card.ayarlar[modelData] : undefined
@@ -361,7 +581,8 @@ Panel {
                 property bool all: false
                 Text {
                     readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
-                    text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ") · canlı değer: PX4 köprüsü gelince"
+                    text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ")"
+                          + (p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
                     color: Theme.textMuted; font.pixelSize: 11
                 }
                 Repeater {
@@ -375,7 +596,14 @@ Panel {
                             textFormat: Text.StyledText
                             color: Theme.textPrimary; font.pixelSize: 12
                         }
-                        Text { text: "köprü gelince"; color: Theme.textMuted; font.pixelSize: 11 }
+                        Text {
+                            objectName: "px4_param_" + modelData.name
+                            readonly property var v: p.bridgeNow && p.info.ayarlar ? p.info.ayarlar[modelData.name] : undefined
+                            text: v !== undefined && v !== null ? p.show(v) : "—"
+                            color: v !== undefined && v !== null ? Theme.textPrimary : Theme.textMuted
+                            font.pixelSize: 12
+                            font.family: Theme.monoFont
+                        }
                     }
                 }
                 Text {
@@ -441,7 +669,7 @@ Panel {
                             font.pixelSize: 12
                         }
                         Text {
-                            text: p.metricValue(modelData, p.info.metrikler[modelData], parent.parent.def ? parent.parent.def.unit : pipeline.metricUnitOf(modelData))
+                            text: p.metricValue(modelData, p.info.metrikler[modelData], parent.parent.def ? parent.parent.def.unit : undefined)
                             color: Theme.textPrimary; font.pixelSize: 12; font.family: Theme.monoFont
                         }
                         Text {
@@ -464,7 +692,7 @@ Panel {
             }
             Line {
                 visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0
-                text: p.px4Side ? "PX4 köprüsü gelince (Kurt'un auto_follow_status'u)"
+                text: p.px4Side ? (p.root.sim ? "metrik yok: PX4 köprüsü çalışmıyor (sim_px4_kopru)" : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
                       : p.simSide ? (p.slot === "dunya_insan" || p.slot === "rota" ? "bu kutunun metriği yok" : "metrik yok: " + simBlocks.programOfSlot(p.slot) + " çalışmıyor")
                       : "zincir metrik bildirmiyor"
                 color: Theme.textMuted
