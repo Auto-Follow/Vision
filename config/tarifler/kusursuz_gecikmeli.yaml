@@ -1,0 +1,19 @@
+# Preset: kusursuz_gecikmeli — ground truth preset'i (kusursuz) + 130 ms gecikme, her 3 karede bir yön (saniyede 10):
+# g1'in kapalı döngü ölçütü, sim_yon_paylas --gecikme 130 --her 3 (Vision zincirinin ölçülen zamanlaması; K10).
+# Yalnız Gecikme / gürültü slotu kusursuz'dan ayrı. sim_kutu_paylas 8 değer yayınlamalı. Shadow mode'da başlar.
+ad: kusursuz_gecikmeli
+aciklama: "kusursuz + 130 ms gecikme, her 3 karede bir (g1'in ölçütü)"
+profil: sim
+kip: golge
+
+algilayici:
+  tur: kusursuz_kutu               # simin yayınladığı gerçek kutu (sim_kutu_paylas açık olmalı)
+  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim_yon_paylas --gorunen 0.5)
+hedef_secici: en_guvenli           # confidence'ı en yüksek kutu, kilitsiz (tek insan, K11)
+pikselden_yon: sim_gercek_yon      # simin gerçek yönü (m12 spec §16)
+
+bozucu:
+  gecikme_ms: 130                  # sim_yon_paylas --gecikme 130 [ms]
+  her: 3                           # sim_yon_paylas --her 3: üç kareden biri
+gonderici:
+  en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]

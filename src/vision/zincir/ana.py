@@ -42,6 +42,7 @@ from vision.zincir.tarif import (
     TarifError,
     ayar_kur,
     depo_koku,
+    tarif_aciklamalari,
     tarif_bul,
     tarif_listesi,
 )
@@ -253,10 +254,16 @@ def _ayristirici() -> argparse.ArgumentParser:
 
 
 def kullanim() -> str:
-    """The recipes and one line of usage, in Turkish."""
-    return (
-        f"Tarifler: {', '.join(tarif_listesi()) or '(yok)'}\n"
-        f"Kullanım: {KOMUT} <tarif>   (active mode için sonuna --etkin)"
+    """The recipes (presets) with their one-line aciklama and one line of usage, in Turkish."""
+    aciklamalar = tarif_aciklamalari()
+    genislik = max((len(ad) for ad in aciklamalar), default=0)
+    satirlar = [f"  {ad:<{genislik}}  {aciklama}".rstrip() for ad, aciklama in aciklamalar.items()]
+    return "\n".join(
+        [
+            f"Tarifler: {', '.join(tarif_listesi()) or '(yok)'}",
+            *satirlar,
+            f"Kullanım: {KOMUT} <tarif>   (active mode için sonuna --etkin)",
+        ]
     )
 
 

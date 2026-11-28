@@ -1,18 +1,22 @@
-# Tarif: kusursuz — simin kusursuz kutusu + confidence'ı en yüksek kutu + Ortatepe'nin m10 yönü.
-# sim-yon'un sonucunu tekrar eder (m12'nin ilk hedefi). Shadow mode'da başlar: PX4'e bir şey göndermez.
-# Active mode bilinçli adımdır: vision_zinciri kusursuz --etkin ya da vision_ayar kip etkin.
+# Preset: kusursuz — ground truth preset'i (açık bloklar tasarımı §1.1, m12 spec §17): sim_yon_paylas'ın beş işi
+# beş slotta. a İnsanı bul: simin gerçek kutusu · b Hedefi seç: confidence'ı en yüksek kutu, insanın en az yarısı
+# görüntüdeyse "hedef var" · c Pikselden yön: simin gerçek yönü · d Gecikme / gürültü: kapalı · e PX4'e gönder: AF_LOS.
+# sim_kutu_paylas 8 değer yayınlamalı (m06 deney/m06-acik-bloklar 43c06db656); 5 değerde Pikselden yön "no_data" der,
+# AF_LOS gitmez. Shadow mode'da başlar: PX4'e bir şey göndermez. Active mode bilinçli adımdır: vision_zinciri kusursuz
+# --etkin ya da vision_ayar kip etkin. 28.11'e dek bu dosyanın yönü m10'du: o preset artık kusursuz_kutu_m10.
 ad: kusursuz
+aciklama: "ground truth preset'i: ground truth kutusu + yönü (sim_yon_paylas'ın yaptığı)"
 profil: sim
 kip: golge
 
 algilayici:
-  tur: kusursuz_kutu               # simin yayınladığı gerçek kutu (sim-kutu açık olmalı)
-  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim_yon_paylas kuralı)
-hedef_secici: en_guvenli           # confidence'ı en yüksek kutu, kilitsiz (m11 gelene kadar)
-pikselden_yon: ortatepe_m10        # m10: pikselden_govde_dogrultusu + profilin kamerası
+  tur: kusursuz_kutu               # simin yayınladığı gerçek kutu (sim_kutu_paylas açık olmalı)
+  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim_yon_paylas --gorunen 0.5)
+hedef_secici: en_guvenli           # confidence'ı en yüksek kutu, kilitsiz (tek insan, K11)
+pikselden_yon: sim_gercek_yon      # simin gerçek yönü: sim_kutu_paylas'ın los_x, los_y, los_z'si (m12 spec §16)
 
 bozucu:
-  gecikme_ms: 0                    # sim-yon --gecikme gibi [ms]
-  her: 1                           # sim-yon --her gibi: 1 = her kare
+  gecikme_ms: 0                    # sim_yon_paylas --gecikme gibi [ms]
+  her: 1                           # sim_yon_paylas --her gibi: 1 = her kare
 gonderici:
   en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]

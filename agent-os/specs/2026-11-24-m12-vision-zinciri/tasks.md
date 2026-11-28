@@ -591,8 +591,8 @@ Kopyada yeni yerel dal `deney/m12-presetler` (vb'nin `deney/m12-acik-bloklar` uc
 #### Görev Grubu 12: Preset dosyaları, açıklama ve "ne değişir"
 **Bağımlılıklar:** Görev Grupları 7–11
 
-- [ ] 12.0 Preset'leri yaz (spec §17, §18)
-  - [ ] 12.1 2–8 odaklı test yaz (öneri `tests/test_zincir_presetler.py`)
+- [x] 12.0 Preset'leri yaz (spec §17, §18)
+  - [x] 12.1 2–8 odaklı test yaz (öneri `tests/test_zincir_presetler.py`)
     - Git'teki her preset yüklenir (`ayar_kur`), shadow mode'da başlar, slotlarının seçenekleri katalogda var
       (sim profilinde `only: pi` olmayan)
     - `kusursuz`'un 6 slotu beklenen: `gz` · `kusursuz_kutu` (0,5) · `en_guvenli` · `sim_gercek_yon` · gecikme 0 / her 1
@@ -602,11 +602,20 @@ Kopyada yeni yerel dal `deney/m12-presetler` (vb'nin `deney/m12-acik-bloklar` uc
     - `aciklama` her git preset'inde tek satır; `vision_zinciri` argümansız listesinde adın yanında
     - `tarif_farki`: `kusursuz` → `kusursuz_gecikmeli` tek satır `canli`; `kusursuz` → `coco_onnx` iki satır
       `yeniden_baslar`, dördü `ayni`; `en_eski_s` değişimi `tarif`
-  - [ ] 12.2 `config/tarifler/`: `kusursuz` (yön `sim_gercek_yon`), `kusursuz_gecikmeli`, `kusursuz_kutu_m10` (eski
+  - [x] 12.2 `config/tarifler/`: `kusursuz` (yön `sim_gercek_yon`), `kusursuz_gecikmeli`, `kusursuz_kutu_m10` (eski
     `kusursuz`); hepsine `aciklama`
-  - [ ] 12.3 Tarif şemasına `aciklama`; `vision_zinciri` listesinde açıklamalar
-  - [ ] 12.4 `tarif_farki` (öneri `vision/zincir/tarif_farki.py`): kataloğun `swap`'ıyla tür
-  - [ ] 12.5 Yalnız 12.1'in testleri, sonra bütün takım; ruff; m10 dosyaları `91cf65a` ile aynı
+  - [x] 12.3 Tarif şemasına `aciklama`; `vision_zinciri` listesinde açıklamalar
+  - [x] 12.4 `tarif_farki` (öneri `vision/zincir/tarif_farki.py`): kataloğun `swap`'ıyla tür
+  - [x] 12.5 Yalnız 12.1'in testleri, sonra bütün takım; ruff; m10 dosyaları `91cf65a` ile aynı
+
+  - Uygulandı (ps, 28.11): `kusursuz.yaml` yön `sim_gercek_yon`; yeni `kusursuz_gecikmeli.yaml` (130 ms, her 3) ve
+    `kusursuz_kutu_m10.yaml` (eski `kusursuz`); dokuz preset'e `aciklama`. Şemada `aciklama` (boş olmayan tek satır);
+    `tarif.tarif_aciklamalari()`; `vision_zinciri` argümansız: "Tarifler:" satırı aynı, altında her preset adıyla
+    açıklaması. `tarif_farki.py` (`TURLER`, `tarif_farki()`): slot sırasıyla şimdi / sonra metni (kataloğun seçenek ve
+    ayar adlarıyla), tür kataloğun `swap`'ından (`live` → canli, `recipe` → tarif, öbürü ve kartta olmayan ayar →
+    yeniden_baslar; seçenek değişince slotun `swap`'ı). `bozucu` seçeneği `only: sim` ama kapalıyken (0 / 1) her
+    profilde var: test bunu ayırır. 6 test öğesi (`tests/test_zincir_presetler.py`); takım 230 geçti, 2 atlandı;
+    ruff temiz; m10 dosyaları `91cf65a` ile aynı (`git diff --stat` boş).
   - [ ] 12.6 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 12 — presets`
 
 **Kabul Kriterleri:** 12.1'in testleri ve bütün eski testler geçer; `vision_zinciri kusursuz` aynen çalışır.

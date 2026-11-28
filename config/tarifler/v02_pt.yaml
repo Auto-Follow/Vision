@@ -3,6 +3,7 @@
 # aynı modelin .onnx'i için v02_onnx. .pt bir pickle'dır: güvenli yükleme açık, sha256 kayda girer.
 # Model dosyası depoda değil (kural 9): ~/auto-follow-modeller/ (H9 önerisi). Shadow mode'da başlar.
 ad: v02_pt
+aciklama: "Ortatepe'nin v0.2 modeli (.pt, Ultralytics + PyTorch) + m10 yönü"
 profil: sim
 kip: golge
 

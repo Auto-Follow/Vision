@@ -78,6 +78,10 @@ def _metinler(deger: Any) -> str | None:
     return None if all(isinstance(x, str) for x in deger) else "metin listesi olmalı"
 
 
+def _tek_satir(deger: Any) -> str | None:
+    return None if deger.strip() and "\n" not in deger else "boş olmayan tek bir satır olmalı"
+
+
 def _giris(deger: Any) -> str | None:
     """The network input [height, width] of a model: two positive multiples of 32 (YOLOv8)."""
     if (
@@ -145,6 +149,7 @@ TURLER: dict[str, dict[str, dict[str, tuple]]] = {
 
 SEMA: dict[str, Any] = {
     "ad": (METIN, None),
+    "aciklama": (METIN, _tek_satir),  # one Turkish line for the preset list (spec §18)
     "profil": (METIN, None),
     "kip": (METIN, _secenek(*KIPLER)),
     # the kinds: checked by TURLER after the merge
@@ -261,6 +266,17 @@ def tarif_klasoru() -> Path:
 def tarif_listesi() -> list[str]:
     """The names of the recipes in git (config/tarifler/*.yaml), sorted."""
     return sorted(p.stem for p in tarif_klasoru().glob("*.yaml"))
+
+
+def tarif_aciklamalari() -> dict[str, str]:
+    """name -> the one-line aciklama of every recipe in git ("" without one or if unreadable)."""
+    aciklamalar = {}
+    for ad in tarif_listesi():
+        try:
+            aciklamalar[ad] = dosya_oku(tarif_klasoru() / f"{ad}.yaml").get("aciklama", "")
+        except TarifError:
+            aciklamalar[ad] = ""
+    return aciklamalar
 
 
 def tarif_bul(ad_ya_da_yol: str) -> Path:

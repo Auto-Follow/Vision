@@ -1,0 +1,19 @@
+# Preset: kusursuz_kutu_m10 — simin gerçek kutusu + confidence'ı en yüksek kutu + Ortatepe'nin m10 yönü: m10'u tek başına
+# denemek (kutu kusursuz, yönü m10 bulur; fark m10'dan ya da kutunun ortasının insanın ortası olmamasından). 28.11'e dek
+# kusursuz preset'inin içeriğiydi (m12 spec §17). Shadow mode'da başlar: PX4'e bir şey göndermez.
+ad: kusursuz_kutu_m10
+aciklama: "ground truth kutusu + Ortatepe'nin m10 yönü (m10'u tek başına denemek)"
+profil: sim
+kip: golge
+
+algilayici:
+  tur: kusursuz_kutu               # simin yayınladığı gerçek kutu (sim_kutu_paylas açık olmalı)
+  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim_yon_paylas kuralı)
+hedef_secici: en_guvenli           # confidence'ı en yüksek kutu, kilitsiz (tek insan, K11)
+pikselden_yon: ortatepe_m10        # m10: pikselden_govde_dogrultusu + profilin kamerası
+
+bozucu:
+  gecikme_ms: 0                    # sim_yon_paylas --gecikme gibi [ms]
+  her: 1                           # sim_yon_paylas --her gibi: 1 = her kare
+gonderici:
+  en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]
