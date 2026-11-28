@@ -535,6 +535,117 @@ genelleşmiş hâli)
   kanalının cevapları; 14540'a 0 paket) + `af_los.csv`'nin `gonderildi` sütunu hep 0.
 - Sonuç `implementation/kayittan-oynatma-2811.md`.
 
+## Yeni blok şablonları ve preset'i kaydetmek (K12, 29.11.2026; tasarım §4.4, §4.7, §4.8, §4.10; yapım sırası 7)
+
+Kullanıcı bir slota kendi bloğunu kolayca yazıp takabilmeli (şablondan başla) ve değiştirdiği pipeline'ı preset olarak
+saklayabilmeli (Kaydet, Farklı kaydet, Geri al). Blok dosyasının sözleşmesi (§3, §14), `dene`, `blok` isteği,
+`tarif_farki` (§18) ve kendi blokların klasörü `~/auto_follow_bloklar/` (K12 A4) zaten var; bu bölüm eksik kalanı
+kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Varsayımlar"). Terimler K13.
+
+**27. Şablonlar** (`ornek_bloklar/sablonlar/<slot>.py`; değiştirilebilir üç slot: katalogda `dosya` seçeneği olanlar)
+- `algilayici.py` → `algila(resim, ayarlar)`, `hedef_secici.py` → `sec(kutular, onceki, ayarlar)`,
+  `pikselden_yon.py` → `piksel_to_yon(u, v, kamera, ayarlar)`. Dosya adı slotun kimliği (eşleme tablosu yok).
+- Her şablon kısa (≤ ~60 satır) ve **çalışır**: başında `YAZAN`, `NE_YAPAR`, `AYARLAR` örneği (§14); belge satırında
+  girdinin ve çıktının birimleri ve eksenleri (aşağıda); "bu hâliyle ne yapar" ve "nereyi değiştir". Açıklamalar
+  **Türkçe** (kullanıcının okuduğu metin; tasarım r8'deki şablon da Türkçe yorumlu); öbür kod İngilizce kalır.
+  - İnsanı bul: `resim` H × G × 3, `uint8`, RGB, salt okunur (simde 1296 × 2304); çıktı `(u0, v0, u1, v1,
+    confidence)` listesi [px, tam çözünürlük, u sağa, v aşağı; en az 1 px; resmin içinde; confidence 0–1], büyükten
+    küçüğe; insan yoksa `[]`. Ayrı süreçte çalışır, kare başına en çok 5 s. Bu hâliyle model değildir: zeminden
+    belirgin koyu piksellerin hepsini tek kutuya alır (resmin 1/4'ünde; kutu tam çözünürlüğe büyütülür).
+  - Hedefi seç: `kutular` aynı demetlerin listesi (boş olabilir), `onceki` bir önceki karede seçilen ya da `None`;
+    çıktı `kutular`'dan biri (aynı demet) ya da `None` ("bu karede hedef yok"). Bu hâliyle: `en_az_guven`'in altındaki
+    kutulara bakmaz; önceki varsa ortası ona en yakın kutu, yoksa confidence'ı en yüksek kutu.
+  - Pikselden yön: `u, v` kutunun ortası [px]; `kamera` sözlüğü `fx, fy, cx, cy, genislik, yukseklik` [px],
+    `egim_deg` [°, kameranın aşağı eğimi, aşağı artı]; çıktı gövde ekseninde (PX4 FRD: x ileri, y sağa, z aşağı)
+    **birim** yön `(x, y, z)` (zincir |n − 1| < 0,001'i düzeltir, fazlasını reddeder; gereksinim 3), dronun kendi
+    eğimi içinde değil; çözüm yoksa `None`. Bu hâliyle bozulmasız iğne deliği kamerası (`ornek_bloklar/yon_pinhole.py`
+    gibi) + `egim_duzeltme_deg` ayarı (kaydırıcı, varsayılan 0): simde m10'la aynı yönü verir.
+- Kabul: üç şablon `dene`'den `HAZIR` geçer; zincire takılınca bir şey üretir (İnsanı bul: gri zemindeki koyu
+  dikdörtgenin kutusu; Hedefi seç: "hedef var"; Pikselden yön: m10'la < 0,01° aynı yön); `ruff` temiz (testle).
+
+**28. Şablonu kendi klasörüne kopyalamak** (tasarım §4.8 adım 1, r8 "Şablondan başla")
+- Ayar kanalında `template` isteği (zincir çalışırken; arayüz böyle kullanır) ve terminalde
+  `vision_ayar sablon yon | secici | algilayici [ad]` (**zincir gerekmez**: dosya kopyalamak için zincire sormak
+  gereksiz; `vision_ayar`'ın blok sözcükleri `yon`, `secici`, `algilayici` ile aynı, kopyadan sonra aynı sözcükle
+  takılır: `vision_ayar yon <kopya>`; ayrı bir komut kurmak gerekmez). İkisi aynı işlevi çağırır (`sablon.py`).
+- Hedef `~/auto_follow_bloklar/` (A4, repo dışı; yoksa açılır). Ad verilmezse `<sözcük>_benim.py` (`yon_benim.py`
+  r8'deki ad, `secici_benim.py`, `algilayici_benim.py`); doluysa ilk boş `_2`, `_3` ... ve cevap yeni adı söyler.
+- **Var olan dosyanın üstüne asla yazılmaz:** ad verilmiş ve doluysa Türkçe ret + önerilen ad (`oneri`). Kopya
+  "yalnız yoksa aç" kipinde yazılır (aynı anda iki istek de birbirini ezmez).
+- Ad: harf, rakam, `_` (Python modül adı gibi; 1–60 harf; `.py` eklenebilir). Türkçe harf ya da `/` Türkçe ret +
+  önerilen düz ad.
+- Cevap: kopyanın tam yolu (`yol`), slot (`yuva`) ve dosyanın kartı (`kart`: `yazan`, `ne_yapar`, `ayarlar`;
+  dosya çalıştırılmadan okunur, §14). Zincir dosyayı açmaz; arayüz onu VS Code'da / dosya gezgininde açar.
+
+**29. Preset'in durumu: "değişti mi, ne değişti"** (tasarım §4.4 adım 4)
+- Zincir hangi preset'le açıldığını ve o andaki slotlarını (blok + ayarlar) başlangıçta saklar. Her durum paketinin ve
+  her cevabın `ayarlar`'ında `preset` (şema "Varsayımlar"da): adı, kaynağı (`git` "herkeste aynı" | `kendi`
+  "senin" | `dosya` (başka bir YAML yolu) | `deneme` (kayıttan oynatmada kartın slotlarından kurulan)), dosyası,
+  `degisti` ve değişen slotların satırları (`tarif_farki`: slot, Türkçe adı, `once` = preset'teki, `simdi` = çalışan,
+  `tur` = Geri al'da nasıl döner: `canli` | `yeniden_baslar`, değişen alanlar), Kaydet'in yapılıp yapılamayacağı ve
+  nedeni.
+- "Değişti" sayılan: İnsanı bul, Hedefi seç, Pikselden yön'ün bloğu (seçenek, dosya yolu, dosyanın sha256'sı, model
+  dosyası) ve canlı ayarları (görünen eşiği, confidence, dosyanın `AYARLAR` değerleri); Gecikme / gürültü
+  (`gecikme_ms`, `her`). Sayılmayan: kip (shadow / active: her koşuda bilinçli adım, preset'ler shadow'da başlar,
+  §17), kayıt klasörü, oynatmanın yeri ve hızı, süren karşılaştırma.
+- Hesap ucuz kalır: katalog bir kez okunur, satırlar yalnız durum değişince yeniden hesaplanır (saniyede 30 paket).
+
+**30. Farklı kaydet, Kaydet, Geri al** (tasarım §4.4, §4.7, §4.10 "geri dönüş hep var")
+- **Farklı kaydet** (`save_as`, `ad`, isteğe bağlı `ustune_yaz`, `aciklama`): şimdiki slotlar + ayarlar + kullanılan
+  blok ve model dosyalarının yolu ve sha256'sı → `~/auto_follow_kayitlar/tarifler/<ad>.yaml` (yoksa açılır).
+  - Ad: harf, rakam, `_`, `-`; 1–40 harf; harf ya da rakamla başlar. Türkçe harf → ret + önerilen düz ad.
+  - **Git'teki bir preset'in adı reddedilir** (büyük / küçük harf ayırmadan; aşağıda ad çakışması).
+  - Kendi preset'in varsa üstüne yazmak **istekte açıkça** `ustune_yaz: true` ister; yoksa Türkçe ret (`var: true`,
+    dosyanın tarihi).
+  - Dosya önce geçici adla yazılır, `vision_zinciri <ad>`'ın okuduğu gibi okunup denetlenir (`ayar_kur`), sonra yerine
+    konur (yeni dosya "yoksa" kipinde, üstüne yazma atomik); denetimden geçmeyen dosya bırakılmaz.
+  - Kaydedince zincirin preset'i bu olur (`kendi`, `degisti: false`); Geri al artık buraya döner.
+- **Kaydet** (`save`): yalnız kendi preset'in (`~/auto_follow_kayitlar/tarifler/`) üstüne. Git'teki preset'e yazmaz:
+  "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet" (aynısı
+  `dosya` ve `deneme` kaynaklarında). Değişiklik yoksa dosyaya dokunulmaz.
+- Kaydedilen dosya bir preset dosyasıdır (git'tekilerle aynı şema, aynı okuyucu): başında Türkçe yorum (kim / ne zaman /
+  hangi preset'ten, Vision commit'i), `ad`, `aciklama` (verilmezse: "<taban>'dan: <değişen slotlar>"), `profil`, `kip`
+  (taban preset'inki; kip "değişti" sayılmaz), taban preset dosyasının öbür üst anahtarları (ör. `kusursuz_kutu`,
+  `durum`, `komut`) olduğu gibi, beş slot bölümü şimdiki hâliyle. Kayıttan oynatmadan kaydedilen preset'te Kamera
+  slotu yazılmaz (profilinki: `gz`; tasarım §4.6 "preset'i kaydet, simde yeniden uç"). Yollar `~` ile.
+- Preset dosyasına iki yeni alan (§13'ün şemasına ek, "Varsayımlar"): dosya bloklarında (`tur: dosya`) `ayarlar`
+  (`AYARLAR` değerleri; açılınca dosyanın `AYARLAR`'ına göre denetlenir: bilinmeyen ad ya da sınır dışı → Türkçe hata)
+  ve `sha256`; model türlerinde `sha256`. Açılışta dosyanın sha256'sı farklıysa **uyarı** (terminal + olay),
+  reddedilmez: kendi bloğunu düzelten kullanıcı her düzeltmede yeniden kaydetmek zorunda kalmaz; kayıt (`tarif.yaml`)
+  zaten gerçek sha256'yı yazar.
+- **Geri al** (`revert`): son seçilen preset'e (başlangıçtaki ya da son kaydedilen) döner. Değişen her slot için:
+  blok preset'in kendi bloğuna döner (başlangıçta kurulan nesne saklanır; bir model takası onu kapattıysa preset'in
+  bölümünden yeniden kurulur: ayrı iş parçacığında, kareler sürerken, kare sınırında takılır), canlı ayarlar
+  preset'teki değerlere döner. Cevap her slotun nasıl döndüğünü söyler (`canli` | `yeniden_baslar`). Değişiklik yoksa
+  "değişiklik yok". Kip değişmez. Bir blok değişimi sürerken ret.
+- Kilit (`takas_kilidi: arm`, Pi): `template`, `presets`, `save`, `save_as` zinciri değiştirmez, kilitte de çalışır;
+  `revert` kilitlidir (bloğu değiştirir).
+- **Deneme kaydı:** bir blok takılınca (`blok`, Geri al) olay satırı slot, dosyanın tam yolu ve **tam sha256**'sı
+  (tasarım §4.4 "blok, dosya, sha256"; önceki satır yalnız `ad@sha12` taşıyordu); kaydetme ve Geri al da birer olay
+  (preset dosyasının yolu ve sha256'sı). Durumdaki dosya kartına (`file`) `sha256` (tam) eklenir. Koşunun başındaki
+  `tarif.yaml` preset'in tam kopyası ve blokların tam sha256'sı (değişmedi).
+
+**31. Preset listesi ve ad çakışması**
+- Liste: git'teki preset'ler (`config/tarifler/`, "herkeste aynı") + kendi kaydettiklerin
+  (`~/auto_follow_kayitlar/tarifler/`, "senin"). `vision_zinciri` argümansız ikisini ayrı gruplarda yazar; ayar
+  kanalında `presets` isteği aynı listeyi verir (ad, kaynak, Türkçe etiket, açıklama, yol, kendi dosyanın tarihi,
+  gizli mi).
+- Bir ad önce git'te, sonra kendi klasöründe aranır (`tarif_bul`); kendi preset'in her yerde bir preset adı gibi
+  kullanılır (`vision_zinciri <ad>`, `--taban`, `compare`'in seçenekleri, kartın tarifi).
+- **Ad çakışması: git önce gelir** (Claude kararı). Gerekçe: git'teki preset herkeste aynıdır; bir ad her makinede aynı
+  şeyi demeli (kayıtlar, karşılaştırmalar, Kurt'a giden ölçümler preset adını yazar; Ahmet'in makinesinde
+  `kusursuz` başka bir şey olmamalı). Farklı kaydet git adını zaten reddeder; çakışma ancak git'e sonradan aynı adlı
+  bir preset gelirse olur: o zaman listede kendi dosyan "gizli" işaretlidir, `vision_zinciri <ad>` uyarır ve kendi
+  dosyanın yoluyla açmayı söyler. Seçilmeyen: kendi önce (sessizce ekibin preset'inin yerine geçer), ikisini birden
+  reddetmek (git güncellemesi kullanıcının dosyasını kullanılmaz yapar).
+
+**32. Doğrulama** (Claude; simsiz, kayıttan: bi'nin 28.11 denemesi, salt okunur; sahte HOME; ayrı ayar / durum
+kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
+- Şablonu kopyala → bir satırını değiştir → `blok` isteğiyle tak → shadow mode'da farkı gör (durumun metrikleri,
+  `golge_fark_deg`, canlı karşılaştırma) → Farklı kaydet → zinciri o preset'le yeniden aç (aynı bloklar, aynı ayarlar;
+  kare kare iki koşunun yönleri aynı) → Geri al. Her adımın istek / cevap örneği Follow'da
+  `Deneme/yeni_blok/rapor.md`'ye ve `implementation/yeni-blok-2911.md`'ye.
+
 ## Visual Design
 
 **`planning/visuals/01-uc-katman-bloklar.png`**
@@ -596,6 +707,10 @@ genelleşmiş hâli)
   ekranı (m20, ar); uçuş karşılaştırması (kapalı döngü: k2'nin `karsilastir`'ı, m06); İnsanı bul'un canlı B'si (ikinci
   algılayıcı süreci, tasarım §5.4 üçüncü madde: sonra); gerçek uçuş kayıtlarının oynatması (ground truth yok; m25'ten
   sonra); Takip modu ve Dron kutularının "o uçuşta" değerleri (arayüz `px4.ulg`'den okur).
+- Yeni blok ve preset'i kaydetmekte bu spec'in dışında: arayüzün "Şablondan başla…", "Kendi .py dosyam…", "değişti"
+  rozeti ve Kaydet / Farklı kaydet / Geri al düğmeleri (m20 GG5D, ar3); dosyayı VS Code'da / dosya gezgininde açmak
+  (arayüz); bir dosyanın kartını zincire sormadan okumak (arayüz `baslik_oku`'nun kuralıyla okur); deneme kartına
+  (`sim_kayit`, m06) dosya bloğunun tam sha256'sını yazmak (m06'ya öneri: durumun `file.sha256`'sı).
 
 ## Varsayımlar
 
@@ -751,6 +866,60 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
     m20'de kesinleşir.
 - **Durum adresleri** (gereksinim 25): simde 5610 arayüz, 5614 `sim_kayit` (sk'nin seçimi, H23'e eklendi); portlar öneri,
   m20 / m03 kesinleştirir. Listenin **ilk** adresi arayüzündür (kayıttan oynatma yalnız ona yollar).
+
+- **Yeni blok ve preset'i kaydetmek** (gereksinim 27–31; H23 ile aynı yere taşınır; arayüz (m20, ar3) bu biçimi
+  okur). İstek zarfı bugünkü gibi (`{"komut": ..., ...}`, cevap `{"tamam", "mesaj", "ayarlar", ...}`); yeni istek adları
+  İngilizce (bt / ko'nun `play` ... `compare` üslubu), alanlar bugünkü istekler gibi Türkçe (`yuva`, `ad`, `yol`).
+  | istek | alanlar | cevabın ek alanları |
+  |---|---|---|
+  | `template` | `yuva` (`algilayici` \| `hedef_secici` \| `pikselden_yon`), isteğe bağlı `ad` | `yol`, `yuva`, `kart`; retle `oneri` |
+  | `save_as` | `ad`, isteğe bağlı `ustune_yaz` (bool), `aciklama` (tek satır) | `yol`, `sha256`; retle `var`, `oneri` |
+  | `save` | — | `yol`, `sha256` |
+  | `revert` | — | `geri_alinan` (satırlar: `slot`, `ad`, `tur`) |
+  | `presets` | — | `presetler` (liste) |
+  `vision_ayar` sözcükleri: `sablon yon|secici|algilayici [ad]` (zincirsiz), `farkli_kaydet <ad> [ustune_yaz]`,
+  `kaydet`, `geri_al`, `presetler`.
+  - Durumda ve cevaplarda `ayarlar.preset` (her pakette; sürüm 2 kalır: `ayarlar`'a ek anahtar, ko'nun `oynatma`'sı
+    gibi):
+    ```json
+    "preset": {"ad": "kusursuz", "kaynak": "git", "etiket": "herkeste aynı",
+      "yol": "/home/.../config/tarifler/kusursuz.yaml", "degisti": true,
+      "degisen": [{"slot": "pikselden_yon", "ad": "Pikselden yön", "once": "Simin gerçek yönü",
+                   "simdi": "Kendi .py dosyam: yon_benim.py, egim_duzeltme_deg 3", "tur": "yeniden_baslar",
+                   "degisen": ["secenek"]}],
+      "kaydet": false,
+      "kaydet_neden": "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet"}
+    ```
+    `kaynak`: `git` | `kendi` | `dosya` | `deneme`; `etiket`: "herkeste aynı" | "senin" | "dosya" | "denemenin
+    kartından". `degisen` yalnız `degisti` iken dolu (en çok 5 satır: Kamera ve PX4'e gönder değişmez); `tur`
+    Geri al'ın türü. `kaydet_neden` `kaydet: true` iken `null`.
+  - `presets`'in her öğesi: `{"ad", "kaynak": "git" | "kendi", "etiket", "aciklama", "yol", "zaman" (kendi dosyanın
+    tarihi, ISO; git'te `null`), "gizli" (git'te aynı adlı preset var: bool)}`; önce git'tekiler, sonra kendilerin
+    (adla sıralı).
+  - Kaydedilen preset (örnek, `~/auto_follow_kayitlar/tarifler/yon_denemesi.yaml`):
+    ```yaml
+    # Preset: yon_denemesi — senin preset'in (~/auto_follow_kayitlar/tarifler/); vision_zinciri yon_denemesi
+    # Kaydeden: vision_zinciri (Farklı kaydet), 2026-11-29 02:41:07; taban: kusursuz (herkeste aynı);
+    # Vision commit 1a2b3c4. Elle değiştirilebilir; okuyucu git'teki preset'lerinkiyle aynı.
+    ad: yon_denemesi
+    aciklama: "kusursuz'dan: Pikselden yön → yon_benim.py"
+    profil: sim
+    kip: golge
+    algilayici: {tur: kusursuz_kutu, gorunen_esigi: 0.5}
+    hedef_secici: {tur: en_guvenli}
+    pikselden_yon:
+      tur: dosya
+      yol: ~/auto_follow_bloklar/yon_benim.py
+      sha256: 5f0c...e1   # 64 hane
+      ayarlar: {egim_duzeltme_deg: 3.0}
+    bozucu: {gecikme_ms: 0, her: 1}
+    gonderici: {en_eski_s: 0.5}
+    ```
+  - Olay satırları (`olaylar.txt`, kaynak `vision`): `blok takıldı` · `pikselden_yon: /home/.../yon_benim.py sha256
+    <64 hane>` (yerleşike dönüşte `... (preset'in kendi bloğu)`); `preset kaydedildi` · `<yol> sha256 <64 hane>;
+    taban <ad> (<kaynak>)`; `geri alındı` · `<slot> (<tür>), ...`.
+  - Şablonların yeri (`ornek_bloklar/sablonlar/`), kopyanın adı (`<sözcük>_benim.py`) ve istek adları Claude'un
+    önerisi; arayüz yazılınca m20'de kesinleşir.
 
 Standartlarla çözülmemiş gerilimler (m05 karar verir):
 - `standards/global/error-handling.md` "eski veriyi tekrar gönderme" der; AF_LOS hedef yokken son geçerli yönü

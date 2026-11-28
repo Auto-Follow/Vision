@@ -817,6 +817,55 @@ bu grupların istek ve mesaj biçimini okur.
     Bulgular: 16.6 (düzeltildi), kaydın başında aynı `t_sim` (m06), coco'nun insan ve dron gölgesi kutuları.
     Ayrıntı `implementation/kayittan-oynatma-2811.md`.
 
+### Yeni blok şablonları ve preset'i kaydetmek (K12, 29.11; spec §27–§32; yapım sırası 7)
+
+Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sahte HOME ile (Ahmet'in
+`~/auto_follow_bloklar/`, `~/auto_follow_kayitlar/` klasörlerine yazılmaz). Arayüz tarafı m20 GG5D (ar3).
+
+#### Görev Grubu 21: Şablonlar ve şablonu kopyalamak
+**Bağımlılıklar:** Görev Grupları 5, 9
+
+- [ ] 21.0 spec §27, §28
+  - [ ] 21.1 Testler önce: üç şablon `dene`'den geçer; zincirde bir şey üretir (koyu dikdörtgenin kutusu, "hedef var",
+    m10'la < 0,01° aynı yön); kopya: varsayılan ad, doluysa `_2`, verilen ad doluysa ret + öneri, üstüne yazmaz, kötü
+    ad, `template` isteği ve `vision_ayar sablon` (zincirsiz)
+  - [ ] 21.2 `ornek_bloklar/sablonlar/{algilayici,hedef_secici,pikselden_yon}.py`, `vision/zincir/sablon.py`,
+    `template` isteği, `vision_ayar sablon`
+  - [ ] 21.3 Testler, ruff; commit `... Görev grubu 21 — block templates and copying one`
+
+#### Görev Grubu 22: Preset'in durumu ve kayıtta sha256
+**Bağımlılıklar:** Görev Grubu 21
+
+- [ ] 22.0 spec §29, §30'un preset dosyası alanları ve "Deneme kaydı"
+  - [ ] 22.1 Testler önce: açılışta `degisti: false`; `blok` → Pikselden yön satırı `yeniden_baslar`; `gecikme` →
+    Gecikme / gürültü `canli`; dosyanın `AYARLAR` değeri → `canli`; preset dosyasında dosya bloğunun `ayarlar` ve
+    `sha256`'sı (sınır dışı / bilinmeyen ad Türkçe hata, farklı sha256 uyarı); olay satırında tam sha256; durumun
+    `file.sha256`'sı; 8 KB sınırı
+  - [ ] 22.2 `vision/zincir/preset.py` (slotların şimdiki bölümleri, `PresetDurumu`), `ayarlar.preset`, tarif şeması,
+    blokların `ayarlar` / `sha256`'sı, `tarif_farki`'nın dosya ayarları
+  - [ ] 22.3 Testler, ruff; commit `... Görev grubu 22 — the state of the preset; sha256 in the record`
+
+#### Görev Grubu 23: Farklı kaydet, Kaydet, Geri al, preset listesi
+**Bağımlılıklar:** Görev Grubu 22
+
+- [ ] 23.0 spec §30, §31
+  - [ ] 23.1 Testler önce: Farklı kaydet (ad denetimi, git adı reddi, `ustune_yaz`, dosyanın içeriği, kaydet → yeniden
+    aç → aynı slotlar ve ayarlar), Kaydet (git'e ret, kendi preset'in üstüne, değişiklik yokken dokunmaz), Geri al
+    (blok, canlı ayar, dosyanın `AYARLAR`'ı, kapanmış algılayıcının yeniden kurulması), liste (iki grup, çakışmada git
+    önce, gizli), `vision_ayar` sözcükleri, kayıttan oynatmadan kaydetmek (Kamera yazılmaz)
+  - [ ] 23.2 `save_as`, `save`, `revert`, `presets`; `tarif_bul`'un sırası, `preset_listesi`, `vision_zinciri`'nin
+    listesi ve çakışma uyarısı
+  - [ ] 23.3 Testler, ruff; commit `... Görev grubu 23 — save as, save, revert and the list of presets`
+
+#### Görev Grubu 24: Kısa deneme (kayıttan, simsiz)
+**Bağımlılıklar:** Görev Grupları 21–23
+
+- [ ] 24.0 spec §32
+  - [ ] 24.1 Şablon → bir satır → `blok` → shadow mode'da fark → Farklı kaydet → o preset'le yeniden aç (kare kare
+    iki koşunun yönleri aynı) → Geri al; her adımın istek / cevabı
+  - [ ] 24.2 `implementation/yeni-blok-2911.md`; Follow'da `Deneme/yeni_blok/rapor.md`; commit
+    `... Görev grubu 24 — the short trial of a new block and a saved preset`
+
 ### Doğrulama
 
 #### Görev Grubu 6: Test gözden geçirme ve simde doğrulama
@@ -893,4 +942,5 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 6. Görev Grupları 7, 8, 9, 10, 11 (açık bloklar; 28.11, K12)
 7. Görev Grupları 12, 13, 14 (preset'ler ve ground truth preset'inin sınaması; yapım sırası 3)
 8. Görev Grupları 15–20 (kayıttan oynatma ve Karşılaştır; yapım sırası 5)
-9. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)
+9. Görev Grupları 21–24 (yeni blok şablonları ve preset'i kaydetmek; yapım sırası 7)
+10. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)
