@@ -21,6 +21,8 @@ class AppSettings : public QObject
 	Q_PROPERTY(int visionStatusPort READ visionStatusPort NOTIFY changed) // the Vision chain's status JSON
 	Q_PROPERTY(QString visionCommandAddress READ visionCommandAddress NOTIFY changed) // the chain's settings channel
 	Q_PROPERTY(int realVideoPort READ realVideoPort NOTIFY changed)      // real flight: H.264/RTP from the Pi
+	Q_PROPERTY(int bridgePort READ bridgePort NOTIFY changed)            // the PX4 bridge's message (sim)
+	Q_PROPERTY(QString bridgeRequestAddress READ bridgeRequestAddress NOTIFY changed) // the bridge's request channel
 	Q_PROPERTY(QString world READ world NOTIFY changed)                  // Gazebo world of the sim
 	Q_PROPERTY(QString droneModel READ droneModel NOTIFY changed)        // the drone's model name in Gazebo
 	Q_PROPERTY(QString terminal READ terminal NOTIFY changed)            // the terminal "Simi aç" opens (gnome-terminal)
@@ -38,6 +40,8 @@ public:
 	int visionStatusPort() const { return value("visionStatusPort").toInt(); }
 	QString visionCommandAddress() const { return value("visionCommandAddress").toString(); }
 	int realVideoPort() const { return value("realVideoPort").toInt(); }
+	int bridgePort() const { return value("bridgePort").toInt(); }
+	QString bridgeRequestAddress() const { return value("bridgeRequestAddress").toString(); }
 	QString world() const { return value("world").toString(); }
 	QString droneModel() const { return value("droneModel").toString(); }
 	QString terminal() const { return value("terminal").toString(); }

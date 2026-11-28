@@ -8,6 +8,26 @@ import "."
 Rectangle {
     id: s
     property var root
+    // the commands are PX4's own (px4-commander); PX4's own mode list (AVAILABLE_MODES) decides whether AUTO FOLLOW is
+    // offered. Follow Target has no commander word in PX4 v1.17 and the interface opens no MAVLink link (kararlar K12): it
+    // goes to the PX4 bridge's request channel (H27; m06 requirement 14), only while the bridge sends
+    readonly property var modes: [
+        { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
+          note: s.autoFollowAvailable ? "Kurt'un takip modu" : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
+        { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
+        { name: "Follow Target", command: "kopru follow_target", ready: s.root.sim && bridge.live,
+          note: s.root.sim && bridge.live ? "PX4 köprüsü üstünden (sim_px4_kopru)"
+                                          : "PX4 köprüsü çalışmıyor (sim_px4_kopru); QGC'nin mod listesinden seçilebilir" }
+    ]
+    function askMode(name) {
+        for (var i = 0; i < modes.length; i++) {
+            if (modes[i].name === name && modes[i].ready && mavlink.connected) {
+                confirm.command = modes[i].command
+                confirm.modeName = name
+                confirm.open()
+            }
+        }
+    }
     // the two halves of the strip do not overlap (checked by the 1366 × 768 test)
     readonly property bool fits: leftRow.x + leftRow.width + 8 <= rightRow.x
     // a plain flag, so that the mode menu's list is not rebuilt on every MAVLink summary (5 a second)
@@ -138,17 +158,7 @@ Rectangle {
                     contentItem: Column {
                         spacing: 0
                         Repeater {
-                            // the commands are PX4's own (px4-commander); Follow Target has no commander word in PX4
-                            // v1.17 and comes from the interface's sim link in task group 4 (karar.md §5a)
-                            // PX4's own mode list (AVAILABLE_MODES) decides whether AUTO FOLLOW is offered; Follow Target has
-                            // no commander word in PX4 v1.17 and the interface opens no MAVLink link (kararlar K12): it
-                            // waits for the PX4 bridge (H27), until then QGC's mode list
-                            model: [
-                                { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
-                                  note: s.autoFollowAvailable ? "Kurt'un takip modu" : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
-                                { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
-                                { name: "Follow Target", command: "", ready: false, note: "PX4 köprüsü gelince (H27); şimdilik QGC'nin mod listesinden" }
-                            ]
+                            model: s.modes
                             Rectangle {
                                 objectName: "mode_item_" + index
                                 width: 348
@@ -228,7 +238,8 @@ Rectangle {
         objectName: "confirm"
         property string command: "takeoff"
         property string modeName: ""
-        readonly property bool isMode: command.indexOf("mode") === 0
+        readonly property bool isMode: command.indexOf("mode") === 0 || viaBridge
+        readonly property bool viaBridge: command.indexOf("kopru") === 0
         x: Math.min(leftRow.width - 200, 520)
         y: s.height + 6
         width: 440
@@ -247,7 +258,9 @@ Rectangle {
             Text {
                 width: 410
                 wrapMode: Text.WordWrap
-                text: "Simdeki PX4'e gider; pxh> satırında commander " + confirm.command + " yazmakla aynıdır."
+                text: confirm.viaBridge ? "PX4 köprüsü (sim_px4_kopru) PX4'e MAV_CMD_DO_SET_MODE (1, 4, 8) yollar; QGC'nin mod listesinden "
+                                          + "Follow Target seçmekle aynıdır." + (bridge.waiting ? " · deneniyor…" : bridge.answer !== "" ? " · son cevap: " + bridge.answer : "")
+                                        : "Simdeki PX4'e gider; pxh> satırında commander " + confirm.command + " yazmakla aynıdır."
                 color: Theme.textSecondary
             }
             Text {
@@ -265,8 +278,12 @@ Rectangle {
                     text: confirm.isMode ? confirm.modeName : confirm.command === "takeoff" ? "Kalkış" : "İniş"
                     primary: true
                     onClicked: {
-                        px4.run(confirm.command)
-                        s.root.logEvent("Komut gönderildi: commander " + confirm.command, 1)
+                        if (confirm.viaBridge) {
+                            s.root.requestFollowTarget()
+                        } else {
+                            px4.run(confirm.command)
+                            s.root.logEvent("Komut gönderildi: commander " + confirm.command, 1)
+                        }
                         confirm.close()
                     }
                 }

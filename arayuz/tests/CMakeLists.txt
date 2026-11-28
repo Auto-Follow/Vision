@@ -1,5 +1,6 @@
 # Tests of the interface: QtTest units and off-screen scenarios (the program itself with --senaryo). No hardware, no
-# simulation, network only on 127.0.0.1 and on test ports (MAVLink 344xx, Vision status 356xx), never the real 14445/5610.
+# simulation, network only on 127.0.0.1 and on test ports (MAVLink 344xx, Vision status 356xx, PX4 bridge 366xx / 376xx),
+# never the real 14445/5610/5613/5612.
 
 find_package(Qt5 5.15 REQUIRED COMPONENTS Test)
 
@@ -26,6 +27,8 @@ af_unit_test(test_sim_control)
 af_unit_test(test_pipeline)
 # task group 5C: the SİM row live (/auto_follow/sim_durum)
 af_unit_test(test_sim_blocks)
+# task group 5B: the PX4 bridge's message, the Takip modu and Dron cards, the Follow Target request
+af_unit_test(test_px4_bridge)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -35,9 +38,12 @@ set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
 	math(EXPR mav "34445 + ${offset}")
 	math(EXPR vis "35610 + ${offset}")
+	math(EXPR brg "36613 + ${offset}")
+	math(EXPR req "37612 + ${offset}")
 	add_test(NAME ${name}
 		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
+			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
 			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true --zincir-komutu true
 			--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets ${ARGN})

@@ -315,6 +315,10 @@ ApplicationWindow {
     property var pipelineArrows: []
     property var simChips: []              // the SİM row and the position line (SimBlocks; sim only)
     property var positionInfo: ({})        // sim_konum_paylas's newest message (the top view draws its position)
+    property var followInfo: ({})          // the PX4 bridge's newest "takip_modu" (sim; empty: the bridge does not run)
+    property var droneInfo: ({})           // … and "dron"
+    property var followSeries: ({})        // the last 10 s for the Takip modu / Dron card's graph (only while one is open)
+    property var followTransitions: ({})   // how often each change of Kurt's state machine happened
     property var blockInfo: ({})
     property string blockFlow: ""          // "Giren: …\nÇıkan: …" of the selected block
     // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
@@ -325,17 +329,25 @@ ApplicationWindow {
     // a block's live values: the chain's slot, or a SİM box's message (m06 Adım 51)
     function infoOf(slot) {
         if (simBlocks.isSimSlotOf(slot)) return simBlocks.cardInfoOf(slot, sceneFacts())
+        if (slot === "takip_modu") return followInfo
+        if (slot === "dron") return droneInfo
         return vision.live ? vision.slotInfo(slot) : ({})
     }
     function flowOf(slot) {
         if (simBlocks.isSimSlotOf(slot)) return simBlocks.flowTextOf(slot, sceneFacts())
+        if (slot === "takip_modu" || slot === "dron") return sim ? bridge.flowTextOf(slot, slot === "takip_modu" ? followInfo : droneInfo) : ""
         return vision.live ? pipeline.flowTextOf(slot, vision.packet) : ""
     }
     function refreshPipeline() {
         var chain = processes.isRunning("vision_zinciri")
+        followInfo = sim ? bridge.messageOf("takip_modu") : ({})
+        droneInfo = sim ? bridge.messageOf("dron") : ({})
+        var px4Card = isShown("blocks") && (selectedBlock === "takip_modu" || selectedBlock === "dron")
+        followSeries = sim && px4Card ? bridge.series() : ({})
+        followTransitions = sim ? bridge.transitions() : ({})
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, vision.packet, catalog.cards, mavlink.connected, mavlink.flightMode,
-                                       tiltDeg, mavlink.altitude)
-        pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode)
+                                       tiltDeg, mavlink.altitude, followInfo, droneInfo)
+        pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode, followInfo)
         simChips = sim ? simBlocks.chipsOf(sceneFacts(), catalog.cards) : []
         positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
         blockInfo = infoOf(selectedBlock)
@@ -399,6 +411,18 @@ ApplicationWindow {
         function onFileChosen(path) { root.loadModel(path) }
         function onError(msg) { root.modelError = msg }
     }
+
+    // Follow Target through the PX4 bridge's request channel (H27; the interface opens no MAVLink link)
+    function requestFollowTarget() {
+        var ok = bridge.requestFollowTarget()
+        logEvent(ok ? "İstek: Follow Target (PX4 köprüsü, MAV_CMD_DO_SET_MODE 1, 4, 8)" : "Follow Target isteği gönderilemedi", ok ? 1 : 2)
+    }
+    Connections {
+        target: bridge
+        function onAnswered(result, text) { root.logEvent("PX4 köprüsü: " + text, result === "accepted" ? 1 : 2) }
+    }
+    // a mode from a card: the same confirmation as the strip's Mod ▾
+    function askMode(name) { strip.askMode(name) }
 
     function boxOf(slot) {
         for (var i = 0; i < pipelineBoxes.length; i++) { if (pipelineBoxes[i].slot === slot) return pipelineBoxes[i] }

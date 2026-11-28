@@ -1,7 +1,7 @@
 // The pipeline (open blocks, kararlar K12; spec requirement 6): eight boxes in a fixed order, Kamera → İnsanı bul →
 // Hedefi seç → Pikselden yön → Gecikme / gürültü → PX4'e gönder → Takip modu → Dron. The first six are the Vision
-// chain's slots (m12 requirement 11), read from its status version 2 ("yuvalar"); the last two are PX4's side, read from QGC's
-// forwarding until the PX4 bridge exists. This class only turns those numbers into the boxes' lines (Turkish, with a
+// chain's slots (m12 requirement 11), read from its status version 2 ("yuvalar"); the last two are PX4's side, read from the
+// PX4 bridge's message in the sim (m06 requirement 14) and from QGC's forwarding when it does not come (real flight). This class only turns those numbers into the boxes' lines (Turkish, with a
 // decimal comma), so that the rules are tested without a window; the panel draws them.
 //
 // A box: {order, slot, name, codeName, option, optionText, owner ("us" | "ortatepe" | "kurt" | "px4"), level (0 good,
@@ -24,6 +24,7 @@ struct PipelineInputs {
 	QString flightMode;
 	double tiltDeg{0};          // [deg] from level
 	double altitude{0};         // [m]
+	QVariantMap follow, drone;  // the PX4 bridge's newest "takip_modu" and "dron" (empty: the bridge does not run)
 };
 
 class Pipeline : public QObject
@@ -51,9 +52,9 @@ public:
 	// QML: the same with the window's values
 	Q_INVOKABLE QVariantList boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
 				       const QVariantMap &cards, bool px4Connected, const QString &flightMode, double tiltDeg,
-				       double altitude) const;
+				       double altitude, const QVariantMap &follow, const QVariantMap &drone) const;
 	Q_INVOKABLE QVariantList arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
-					bool px4Connected, const QString &flightMode) const;
+					bool px4Connected, const QString &flightMode, const QVariantMap &follow) const;
 	Q_INVOKABLE QString slotNameOf(const QString &slot) const { return slotName(slot); }
 	Q_INVOKABLE QString metricLabelOf(const QString &key) const { return metricLabel(key); }
 	Q_INVOKABLE QString metricUnitOf(const QString &key) const { return metricUnit(key); }

@@ -1,5 +1,7 @@
 #include "pipeline.h"
 
+#include "px4_bridge.h"
+
 #include <cmath>
 
 QString trNumber(double value, int digits)
@@ -119,6 +121,52 @@ QString metricsText(const QString &id, const QVariantMap &slot, bool sim)
 	return (sim ? mark : QStringLiteral("ground truth yok · ")) + parts.join(" · ");
 }
 
+// Takip modu and Dron from the PX4 bridge's message (m06 requirement 14): their live line and metrics
+void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
+{
+	const QVariantMap out = m.value("output").toMap(), metrics = m.value("metrikler").toMap();
+	const bool listener = out.value("source").toString() == "px4_listener";
+	const QString option = m.value("option").toString(), mode = out.value("mode").toString();
+	box["option"] = option;
+	box["level"] = levelOf(m.value("status").toString());
+	box["reason"] = m.value("reason");
+	box["groundTruth"] = m.value("gercek").toBool();
+
+	if (id == "takip_modu") {
+		const QVariantMap af = out.value("auto_follow").toMap(), guidance = af.value("guidance").toMap();
+		box["owner"] = option == "auto_follow" ? "kurt" : "px4";
+		box["optionText"] = mode.isEmpty() ? QStringLiteral("—") : mode;
+		const QVariantList cmd = guidance.value("vel_cmd").toList();
+		const QString speed = cmd.size() >= 2 ? trNumber(std::hypot(cmd[0].toDouble(), cmd[1].toDouble()), 1) : QStringLiteral("—");
+		box["live"] = option == "auto_follow" && !af.isEmpty()
+			      ? QStringLiteral("%1 · %2 m · hız isteği %3 m/sn").arg(Px4Bridge::stateText(af.value("state_machine").toMap().value("state").toInt()),
+					      has(guidance, "range_est") ? trNumber(guidance.value("range_est").toDouble(), 1) : QStringLiteral("—"), speed)
+			      : option == "auto_follow" ? QStringLiteral("Kurt'un konusu akışta yok")
+			      : QStringLiteral("Kurt'un modu açık değil (%1)").arg(mode.isEmpty() ? QStringLiteral("—") : mode);
+		QStringList parts;
+
+		if (has(metrics, "in_view_share")) { parts << "◆ yarısı görüntüde %" + trNumber(metrics.value("in_view_share").toDouble(), 1); }
+
+		if (has(metrics, "lost_count")) { parts << QStringLiteral("kayıp %1").arg(metrics.value("lost_count").toInt()); }
+
+		if (has(metrics, "tilt_max_deg")) { parts << "en büyük eğim " + trNumber(metrics.value("tilt_max_deg").toDouble(), 0) + "°"; }
+
+		box["metrics"] = parts.isEmpty() ? QStringLiteral("metrik yok") : parts.join(" · ");
+	} else {
+		box["owner"] = "px4";
+		box["optionText"] = QStringLiteral("PX4'ün kendisi");
+		box["live"] = QStringLiteral("eğim %1° · istenen %2 ↔ ölçülen %3 m/sn")
+			      .arg(has(out, "tilt_deg") ? trNumber(out.value("tilt_deg").toDouble(), 0) : QStringLiteral("—"),
+				   has(out, "speed_sp") ? trNumber(out.value("speed_sp").toDouble(), 1) : QStringLiteral("—"),
+				   has(out, "speed") ? trNumber(out.value("speed").toDouble(), 1) : QStringLiteral("—"));
+		box["metrics"] = QStringLiteral("hız farkı %1 m/sn · en büyük eğim %2°")
+				 .arg(has(metrics, "vel_err_median") ? trNumber(metrics.value("vel_err_median").toDouble(), 2) : QStringLiteral("—"),
+				      has(metrics, "tilt_max_deg") ? trNumber(metrics.value("tilt_max_deg").toDouble(), 0) : QStringLiteral("—"));
+	}
+
+	if (listener) { box["metrics"] = QStringLiteral("canlı akış yok: px4-listener, saniyede ~5 · ") + box["metrics"].toString(); }
+}
+
 QString ownerOf(const QString &id, const QString &option, const QString &name, const QVariantMap &card)
 {
 	for (const QVariant &v : card.value("options").toList()) {
@@ -203,6 +251,12 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 
 		if (card.contains("code_name")) { box["codeName"] = card.value("code_name"); }
 
+		if ((id == "takip_modu" && !in.follow.isEmpty()) || (id == "dron" && !in.drone.isEmpty())) {
+			bridgeBox(box, id, id == "takip_modu" ? in.follow : in.drone);
+			list << box;
+			continue;
+		}
+
 		if (id == "takip_modu" || id == "dron") {
 			box["owner"] = id == "takip_modu" && in.flightMode == "AUTO FOLLOW" ? "kurt" : "px4";
 			box["option"] = id == "takip_modu" ? in.flightMode : QString();
@@ -212,7 +266,10 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 			box["live"] = !in.px4Connected ? QStringLiteral("PX4 bilgisi yok")
 				      : id == "takip_modu" ? QStringLiteral("uçuş modu: %1").arg(in.flightMode)
 				      : QStringLiteral("eğim %1° · %2 m").arg(trNumber(in.tiltDeg, 0), trNumber(in.altitude, 1));
-			box["metrics"] = id == "takip_modu" ? QStringLiteral("iç durum: PX4 köprüsü gelince") : QStringLiteral("izlenir, değişmez");
+			// no bridge: QGC's standard messages only (design §5.6, road A); the inside after the flight from the ULog
+			box["metrics"] = id == "dron" ? QStringLiteral("izlenir, değişmez")
+					 : in.sim ? QStringLiteral("canlı akış yok: PX4 köprüsü çalışmıyor")
+					 : QStringLiteral("iç durum: uçuştan sonra ULog'dan");
 			box["groundTruth"] = false;
 			list << box;
 			continue;
@@ -275,12 +332,15 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	list << arrow("yön", flowing && hasDirection);
 	list << arrow(active ? "AF_LOS " + trNumber(sender.value("metrikler").toMap().value("msg_hz").toDouble(), 0) + "/sn"
 		      : (flowing ? "shadow: gitmez" : "AF_LOS"), flowing && active);
-	list << arrow("hız isteği", in.px4Connected);
+	const QVariantList cmd = in.follow.value("output").toMap().value("auto_follow").toMap().value("guidance").toMap().value("vel_cmd").toList();
+	list << (cmd.size() >= 2 ? arrow("hız isteği " + trNumber(std::hypot(cmd[0].toDouble(), cmd[1].toDouble()), 1) + " m/sn", true)
+		 : arrow("hız isteği", in.px4Connected));
 	return list;
 }
 
 QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, const QVariantMap &cards,
-			     bool px4Connected, const QString &flightMode, double tiltDeg, double altitude) const
+			     bool px4Connected, const QString &flightMode, double tiltDeg, double altitude, const QVariantMap &follow,
+			     const QVariantMap &drone) const
 {
 	PipelineInputs in;
 	in.sim = sim;
@@ -292,11 +352,13 @@ QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const
 	in.flightMode = flightMode;
 	in.tiltDeg = tiltDeg;
 	in.altitude = altitude;
+	in.follow = follow;
+	in.drone = drone;
 	return boxes(in);
 }
 
 QVariantList Pipeline::arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, bool px4Connected,
-			      const QString &flightMode) const
+			      const QString &flightMode, const QVariantMap &follow) const
 {
 	PipelineInputs in;
 	in.sim = sim;
@@ -305,6 +367,7 @@ QVariantList Pipeline::arrows(bool sim, bool chainRunning, bool statusLive, cons
 	in.packet = packet;
 	in.px4Connected = px4Connected;
 	in.flightMode = flightMode;
+	in.follow = follow;
 	return arrows(in);
 }
 

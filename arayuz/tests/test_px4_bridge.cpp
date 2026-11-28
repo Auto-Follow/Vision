@@ -1,0 +1,230 @@
+// Task group 5B (the Takip modu and Dron cards, 28.11): the PX4 bridge's message (m06 requirement 14, Adım 52a schema;
+// made-up messages in samples/kopru/, written by make_bridge_samples.py with Kurt's field names). The reader keeps the
+// newest message of each slot and forgets it after 1 s, keeps the last 10 s of samples and counts the state machine's
+// changes; Kurt's four steps become Turkish lines; the pipeline's boxes 7 and 8 come from the bridge when it runs; the
+// Follow Target request goes to the request channel and its answer is read (a fake bridge on a test port).
+#include "pipeline.h"
+#include "px4_bridge.h"
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QUdpSocket>
+#include <QtTest/QtTest>
+
+#include <cmath>
+
+namespace
+{
+QByteArray sample(const QString &name)
+{
+	QFile f(QStringLiteral(AF_TEST_DATA "/kopru/") + name);
+	return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed() : QByteArray();
+}
+
+QVariantMap sampleMap(const QString &name)
+{
+	return QJsonDocument::fromJson(sample(name)).object().toVariantMap();
+}
+
+QVariantMap box(const QVariantList &boxes, const QString &slot)
+{
+	for (const QVariant &b : boxes) {
+		if (b.toMap().value("slot").toString() == slot) { return b.toMap(); }
+	}
+
+	return QVariantMap();
+}
+}
+
+class TestPx4Bridge : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void keepsAndForgets();
+	void lastTenSecondsAndStateChanges();
+	void kurtsStepsInTurkish();
+	void pipelineBoxesFromTheBridge();
+	void flowDroneAndEstimate();
+	void followTargetRequest();
+};
+
+void TestPx4Bridge::keepsAndForgets()
+{
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	QVERIFY(bridge.take(sample("takip_modu.json"), 1000));
+	QVERIFY(bridge.take(sample("dron.json"), 1000));
+	QCOMPARE(bridge.received(), 2);
+	QCOMPARE(bridge.message("takip_modu", 1900).value("option").toString(), QString("auto_follow"));
+	QVERIFY(bridge.message("dron", 2100).isEmpty()); // 1 s without a message: the bridge does not run
+
+	QVERIFY(!bridge.take("not json", 1000));
+	QVERIFY(!bridge.take("{\"request\": \"mode\"}", 1000));
+	QVERIFY(!bridge.take("{\"slot\": \"dron\", \"x\": \"" + QByteArray(Px4Bridge::MAX_BYTES, 'a') + "\"}", 1000));
+	QCOMPARE(bridge.dropped(), 3);
+}
+
+void TestPx4Bridge::lastTenSecondsAndStateChanges()
+{
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	bridge.take(sample("takip_modu.json"), 1000);        // 152.28 … 152.36, TAKİP
+	bridge.take(sample("takip_modu_kayip.json"), 1100);  // 152.38 … 152.56: TAKİP, KAYIP_BEKLE 0.06 s, TAKİP
+	bridge.take(sample("takip_modu_kayip.json"), 1150);  // the same samples again: not counted twice
+	QVariantMap changes = bridge.transitions();
+	QCOMPARE(changes.value("1>2").toInt(), 1);
+	QCOMPARE(changes.value("2>1").toInt(), 1);
+
+	QVariantMap series = bridge.series();
+	const QVariantList t = series.value("t").toList(), state = series.value("state").toList();
+	QCOMPARE(t.size(), 15);
+	QCOMPARE(t.last().toDouble(), 0.0);                   // 0 = the newest sample
+	QVERIFY(qAbs(t.first().toDouble() + 0.28) < 1e-6);
+	QCOMPARE(state.at(7).toInt(), 2);
+	QCOMPARE(series.value("speed").toList().at(7).toDouble(), 0.0);
+
+	// PX4 opened again: its clock went back, the samples and the counts start anew
+	QJsonObject again = QJsonDocument::fromJson(sample("takip_modu.json")).object();
+	QJsonObject out = again.value("output").toObject();
+	QJsonObject s = out.value("series").toObject();
+	s["t"] = QJsonArray{3.0, 3.02};
+	s["speed_cmd"] = QJsonArray{0.0, 0.0};
+	s["tilt_deg"] = QJsonArray{0.0, 0.0};
+	s["state"] = QJsonArray{0, 1};
+	out["series"] = s;
+	again["output"] = out;
+	bridge.take(QJsonDocument(again).toJson(QJsonDocument::Compact), 1200);
+	QCOMPARE(bridge.series().value("t").toList().size(), 2);
+	QCOMPARE(bridge.transitions().value("0>1").toInt(), 1);
+	QVERIFY(!bridge.transitions().contains("1>2"));
+}
+
+void TestPx4Bridge::kurtsStepsInTurkish()
+{
+	const QVariantList steps = Px4Bridge::stepBoxes(sampleMap("takip_modu.json"), 12.84, 1.6);
+	QCOMPARE(steps.size(), 4);
+	const QStringList check = steps[0].toMap().value("lines").toStringList();
+	QCOMPARE(check.at(0), QString("son örnek: KABUL · gecikme 20 ms"));
+	QCOMPARE(check.at(1), QString("kabul 5 940 · ret 3 · \"hedef yok\" 67"));
+	QCOMPARE(check.at(2), QString("sıra no 3381 · yaş 16 ms · hedef var"));
+	QCOMPARE(steps[0].toMap().value("level").toInt(), 0);
+	QCOMPARE(steps[1].toMap().value("lines").toStringList().at(0), QString("aşağı bakış 33,0° · yükseklik farkı 8,3 m"));
+	QCOMPARE(steps[1].toMap().value("lines").toStringList().at(2), QString("nişan noktası AF_TGT_HGT 0,86 m"));
+	const QStringList filter = steps[2].toMap().value("lines").toStringList();
+	QCOMPARE(filter.at(0), QString("tahmini yer (41,2; 13,0) m (kuzey, doğu)"));
+	QCOMPARE(filter.at(1), QString("tahmini hedef hızı 1,6 m/sn · yeni ölçümle düzeltildi"));
+	QCOMPARE(filter.at(2), QString("◆ ground truth: 12,8 m · 1,6 m/sn"));
+	const QStringList guidance = steps[3].toMap().value("lines").toStringList();
+	QCOMPARE(guidance.at(0), QString("tahmini 12,7 m → istenen 11,4 m (fark +1,3 m)"));
+	QCOMPARE(guidance.at(1), QString("hız isteği 3,40 m/sn (sınır öncesi 3,62)"));
+	QCOMPARE(guidance.at(2), QString("burun dönüşü: serbest · burun yönü 7°"));
+
+	// target lost: "hedef yok" is not a fault, it is a warning; a refused sample says why
+	const QVariantList lost = Px4Bridge::stepBoxes(sampleMap("takip_modu_kayip_bekle.json"), -1, -1);
+	QVERIFY(lost[0].toMap().value("lines").toStringList().at(0).startsWith("son örnek: hedef yok"));
+	QCOMPARE(lost[0].toMap().value("level").toInt(), 2);
+	QCOMPARE(lost[2].toMap().value("lines").toStringList().at(2), QString("ground truth yok"));
+	QCOMPARE(Px4Bridge::checkText("CHECK_AGE"), QString("RET: yön eski (AF_DATA_TOUT)"));
+	QCOMPARE(Px4Bridge::stateText(2), QString("KAYIP_BEKLE"));
+	QCOMPARE(Px4Bridge::stepBoxes(QVariantMap(), -1, -1)[0].toMap().value("lines").toStringList().at(0),
+		 QString("PX4 köprüsünden mesaj yok"));
+}
+
+void TestPx4Bridge::pipelineBoxesFromTheBridge()
+{
+	PipelineInputs in;
+	in.px4Connected = true;
+	in.flightMode = "AUTO FOLLOW";
+	in.follow = sampleMap("takip_modu.json");
+	in.drone = sampleMap("dron.json");
+	QVariantList boxes = Pipeline::boxes(in);
+	const QVariantMap follow = box(boxes, "takip_modu"), drone = box(boxes, "dron");
+	QCOMPARE(follow.value("live").toString(), QString("TAKİP · 12,7 m · hız isteği 3,4 m/sn"));
+	QCOMPARE(follow.value("owner").toString(), QString("kurt"));
+	QCOMPARE(follow.value("metrics").toString(), QString("◆ yarısı görüntüde %98,7 · kayıp 26 · en büyük eğim 25°"));
+	QVERIFY(follow.value("groundTruth").toBool());
+	QCOMPARE(drone.value("live").toString(), QString("eğim 6° · istenen 3,4 ↔ ölçülen 3,3 m/sn"));
+	QCOMPARE(drone.value("metrics").toString(), QString("hız farkı 0,08 m/sn · en büyük eğim 25°"));
+	QCOMPARE(Pipeline::arrows(in).at(6).toMap().value("text").toString(), QString("hız isteği 3,4 m/sn"));
+
+	// road C: yellow and said
+	in.follow = sampleMap("takip_modu_c.json");
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("level").toInt(), 2);
+	QVERIFY(box(Pipeline::boxes(in), "takip_modu").value("metrics").toString().startsWith("canlı akış yok: px4-listener"));
+
+	// no bridge: QGC's flight mode; the inside is "not live" in the sim, "after the flight" in real flight
+	in.follow.clear();
+	in.drone.clear();
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("live").toString(), QString("uçuş modu: AUTO FOLLOW"));
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("metrics").toString(), QString("canlı akış yok: PX4 köprüsü çalışmıyor"));
+	in.sim = false;
+	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("metrics").toString(), QString("iç durum: uçuştan sonra ULog'dan"));
+}
+
+void TestPx4Bridge::flowDroneAndEstimate()
+{
+	QCOMPARE(Px4Bridge::flowText("takip_modu", sampleMap("takip_modu.json")),
+		 QString("Giren: AF_LOS sıra 3381, yaş 16 ms, hedef var\n"
+			 "Çıkan: hız isteği (3,38; 0,36) m/sn (kuzey, doğu) · burun yönü 7° · yükseklik 9,2 m"));
+	QCOMPARE(Px4Bridge::flowText("dron", sampleMap("dron.json")),
+		 QString("Giren: hız isteği (3,38; 0,36; 0,00) m/sn (kuzey, doğu, aşağı)\n"
+			 "Çıkan: ölçülen hız (3,29; 0,31; 0,01) m/sn · eğim 6,0° · açısal hız 12°/sn"));
+	QCOMPARE(Px4Bridge::flowText("dron", QVariantMap()), QString("Giren: —\nÇıkan: — (PX4 köprüsü çalışmıyor: sim_px4_kopru)"));
+	QCOMPARE(Px4Bridge::droneLines(sampleMap("dron.json")).at(0), QString("istenen 3,40 m/sn ↔ ölçülen 3,30 m/sn (fark 0,10)"));
+
+	// Kurt's estimate (NED north 41.2, east 13.0) in Gazebo's world: x east, y north; the local frame starts at (0, 0)
+	QVariantMap world = Px4Bridge::estimateInWorld(sampleMap("takip_modu.json"), sampleMap("dron.json"), 5, 12);
+	QVERIFY(qAbs(world.value("x").toDouble() - 13.0) < 1e-9 && qAbs(world.value("y").toDouble() - 41.2) < 1e-9);
+	QVERIFY(world.value("assumed").toBool());
+	// … unless the drone's local position says where it starts
+	QVariantMap drone = sampleMap("dron.json");
+	QVariantMap out = drone.value("output").toMap();
+	out["pos"] = QVariantList{10.0, 3.0};
+	drone["output"] = out;
+	world = Px4Bridge::estimateInWorld(sampleMap("takip_modu.json"), drone, 5, 12);
+	QVERIFY(qAbs(world.value("x").toDouble() - 15.0) < 1e-9 && qAbs(world.value("y").toDouble() - 43.2) < 1e-9);
+	QVERIFY(!world.value("assumed").toBool());
+}
+
+void TestPx4Bridge::followTargetRequest()
+{
+	QUdpSocket fake; // the bridge's request channel
+	QVERIFY(fake.bind(QHostAddress(QHostAddress::LocalHost), 0));
+	Px4Bridge bridge(0, QStringLiteral("127.0.0.1:%1").arg(fake.localPort()), 500);
+	QSignalSpy answered(&bridge, &Px4Bridge::answered);
+
+	auto answer = [&](const QByteArray & reply) {
+		QTRY_VERIFY_WITH_TIMEOUT(fake.hasPendingDatagrams(), 2000);
+		QByteArray request(int(fake.pendingDatagramSize()), 0);
+		QHostAddress from;
+		quint16 port = 0;
+		fake.readDatagram(request.data(), request.size(), &from, &port);
+		const QVariantMap r = QJsonDocument::fromJson(request).object().toVariantMap();
+		QCOMPARE(r.value("request").toString(), QString("mode"));
+		QCOMPARE(r.value("mode").toString(), QString("follow_target"));
+
+		if (!reply.isEmpty()) { fake.writeDatagram(reply, from, port); }
+	};
+
+	QVERIFY(bridge.requestFollowTarget());
+	QVERIFY(bridge.waiting());
+	answer("{\"request\": \"mode\", \"mode\": \"follow_target\", \"result\": \"accepted\", \"reason\": null, \"t_sim\": 12.0}");
+	QTRY_VERIFY_WITH_TIMEOUT(!bridge.waiting(), 2000);
+	QCOMPARE(bridge.answerResult(), QString("accepted"));
+	QCOMPARE(bridge.answer(), QString("PX4 kabul etti: Follow Target"));
+
+	QVERIFY(bridge.requestFollowTarget());
+	answer("{\"request\": \"mode\", \"mode\": \"follow_target\", \"result\": \"rejected\", \"reason\": \"PX4 modu reddetti\"}");
+	QTRY_COMPARE_WITH_TIMEOUT(bridge.answerResult(), QString("rejected"), 2000);
+	QCOMPARE(bridge.answer(), QString("PX4 reddetti: PX4 modu reddetti"));
+
+	QVERIFY(bridge.requestFollowTarget()); // no answer at all
+	answer(QByteArray());
+	QTRY_COMPARE_WITH_TIMEOUT(bridge.answerResult(), QString("timeout"), 2000);
+	QCOMPARE(bridge.answer(), QString("köprü cevap vermiyor"));
+	QCOMPARE(answered.count(), 3);
+}
+
+QTEST_GUILESS_MAIN(TestPx4Bridge)
+#include "test_px4_bridge.moc"

@@ -19,6 +19,7 @@
 #include "presets.h"
 #include "process_finder.h"
 #include "pipeline.h"
+#include "px4_bridge.h"
 #include "px4_command.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
@@ -85,6 +86,8 @@ int main(int argc, char **argv)
 		{"h264-port", "Kamerayı Gazebo topic'i yerine bu UDP portundaki H.264 yayınından al.", "port"},
 		{"mavlink-port", "QGC'nin MAVLink yönlendirmesinin geldiği UDP portu (ayarı ezer).", "port"},
 		{"durum-port", "Vision zincirinin durum paketlerinin geldiği UDP portu (ayarı ezer).", "port"},
+		{"kopru-port", "PX4 köprüsünün mesajlarının geldiği UDP portu (ayarı ezer).", "port"},
+		{"kopru-istek", "PX4 köprüsünün istek kanalı, <ip>:<port> (ayarı ezer).", "adres"},
 		{"autopilot", "Autopilot klasörü (ayarı ezer).", "klasör"},
 		{"px4-ornek", "Simdeki PX4'ün numarası (px4-commander --instance).", "n", "0"},
 		{"rota-klasoru", "İnsanın rota dosyaları (verilmezse Autopilot klasöründen).", "klasör"},
@@ -109,6 +112,7 @@ int main(int argc, char **argv)
 	QVariantMap overrides;
 	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
 		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"},
+		{"kopru-port", "bridgePort"}, {"kopru-istek", "bridgeRequestAddress"},
 		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}, {"zincir-komutu", "chainCommand"}};
 
 	for (const auto &o : optionToSetting) {
@@ -134,6 +138,7 @@ int main(int argc, char **argv)
 	SimBlocks simBlocks(gz); // the SİM row's live state (/auto_follow/sim_durum, m06 Adım 51)
 	MavlinkSource mavlink(settings.mavlinkPort());
 	VisionStatusSource vision(settings.visionStatusPort());
+	Px4Bridge bridge(settings.bridgePort(), settings.bridgeRequestAddress()); // PX4's inside in the sim (m06 Adım 52)
 	PortalFileChooser portal;
 	Metrics metrics;
 	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());
@@ -185,6 +190,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("simBlocks", &simBlocks);
 	context->setContextProperty("mavlink", &mavlink);
 	context->setContextProperty("vision", &vision);
+	context->setContextProperty("bridge", &bridge);
 	context->setContextProperty("portal", &portal);
 	context->setContextProperty("layoutStore", &layoutStore);
 	context->setContextProperty("settings", &settings);

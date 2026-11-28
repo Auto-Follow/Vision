@@ -1,0 +1,132 @@
+// What the PX4 bridge tells about PX4's inside, in the sim (open blocks, kararlar K12; m06 requirement 14, Adım 52a;
+// spec requirement 7 "Takip modu kartı"). sim_px4_kopru reads PX4's own ULog streamed over its one extra MAVLink link
+// and sends two slots on UDP 127.0.0.1:5613, ten a second each, one JSON datagram a slot, with the keys of the SİM boxes'
+// message (surum, program, t_sim, slot, option, name, status, reason, hz, ms, input, output, ayarlar, metrikler,
+// gercek): "takip_modu" (Kurt's auto_follow_status split into his mode's four steps and its state machine, every sample
+// since the last message in output.series, the PX4 parameters of the running mode) and "dron" (wanted and measured
+// speed, tilt, rate). Its request channel (UDP 127.0.0.1:5612) takes {"request": "mode", "mode": "follow_target"} and
+// answers the sender with PX4's COMMAND_ACK: the interface opens no MAVLink link (H27).
+//
+// This class keeps the newest message of each slot (1 s without one: the bridge does not run), the last 10 s of the
+// samples for the card's graph (PX4's clock; going back means PX4 started again: the samples start anew), how often
+// each change of the state machine happened, and turns Kurt's fields into the card's Turkish lines, so the rules are
+// tested without a window. Kurt's code is not touched: his field names are read as he wrote them. A few small datagrams
+// a second: read on the window thread. Assumption (m06 requirement 14; the schema moves with H23): update when that is
+// written.
+#pragma once
+
+#include <QHostAddress>
+#include <QMap>
+#include <QObject>
+#include <QStringList>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+#include <QVector>
+
+class QUdpSocket;
+
+class Px4Bridge : public QObject
+{
+	Q_OBJECT
+	Q_PROPERTY(bool live READ live NOTIFY changed)                   // a message of any slot in the last 1 s
+	Q_PROPERTY(bool portOpen READ portOpen CONSTANT)
+	Q_PROPERTY(int port READ port CONSTANT)
+	Q_PROPERTY(int received READ received NOTIFY changed)
+	Q_PROPERTY(int dropped READ dropped NOTIFY changed)              // not JSON, no slot or too big
+	Q_PROPERTY(bool waiting READ waiting NOTIFY requestChanged)      // a Follow Target request without an answer yet
+	Q_PROPERTY(QString answer READ answer NOTIFY requestChanged)     // the last answer, Turkish
+	Q_PROPERTY(QString answerResult READ answerResult NOTIFY requestChanged) // accepted, rejected, … , timeout
+
+public:
+	static constexpr int MAX_BYTES = 8192;   // the bridge keeps a datagram at most 8 KB (m06 Adım 52f)
+	static constexpr double STALE_MS = 1000; // [ms] the bridge sends ten a second
+	static constexpr double SERIES_S = 10;   // [s] of PX4's clock in the card's graph
+
+	// port: where the messages come (0 = none, tests); requestAddress "<ip>:<port>"; timeoutMs: an unanswered request
+	Px4Bridge(int port, const QString &requestAddress, int timeoutMs = 5000, QObject *parent = nullptr);
+
+	bool live() const;
+	bool portOpen() const { return _portOpen; }
+	int port() const { return _port; }
+	int received() const { return _received; }
+	int dropped() const { return _dropped; }
+	bool waiting() const { return _waiting; }
+	QString answer() const { return _answer; }
+	QString answerResult() const { return _answerResult; }
+
+	// one datagram (the socket, the tests); false when thrown away
+	bool take(const QByteArray &text, double nowMs);
+	// the newest message of a slot ("takip_modu", "dron"), empty when none came or it is older than STALE_MS
+	QVariantMap message(const QString &slot, double nowMs) const;
+	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
+	// the last SERIES_S seconds: {t: [s, 0 = the newest sample], speed: [m/s], tilt: [deg], state: [Kurt's state]}
+	Q_INVOKABLE QVariantMap series() const;
+	// how often each change of the state machine happened since PX4 opened: {"1>2": n, ...} (Kurt's numbers)
+	Q_INVOKABLE QVariantMap transitions() const { return _transitions; }
+
+	// asks the bridge to switch PX4 to Follow Target; false when nothing could be sent
+	Q_INVOKABLE bool requestFollowTarget();
+
+	// Kurt's states (AutoFollowStatus.msg STATE_*): 0 PASİF, 1 TAKİP, 2 KAYIP_BEKLE, 3 HOLD isteği
+	static QString stateText(int state);
+	// his check results (CHECK_*): "KABUL", "hedef yok", "RET: <why>"
+	static QString checkText(const QString &checkName);
+	// the card's four step boxes: [{key, title, head, lines: [..], level}]; truthRange [m] and truthSpeed [m/s] are the
+	// ground truth beside the filter (negative = not known)
+	static QVariantList stepBoxes(const QVariantMap &follow, double truthRange, double truthSpeed);
+	// "Giren: …\nÇıkan: …" of Takip modu and Dron
+	static QString flowText(const QString &slot, const QVariantMap &message);
+	// the Dron card's lines: wanted ↔ measured speed, tilt, rate
+	static QStringList droneLines(const QVariantMap &drone);
+	// the Turkish words of an answer {"result", "reason"}
+	static QString answerText(const QVariantMap &answer);
+	// Kurt's estimated target (target_est_ned, PX4's local NED [m]) in Gazebo's world (x east, y north [m]); the local
+	// frame starts at Gazebo's (0, 0) unless the drone's local position (output.pos) says where (spec "Varsayımlar")
+	static QVariantMap estimateInWorld(const QVariantMap &follow, const QVariantMap &drone, double droneX, double droneY);
+
+	Q_INVOKABLE QVariantList stepBoxesOf(const QVariantMap &follow, double truthRange, double truthSpeed) const
+	{
+		return stepBoxes(follow, truthRange, truthSpeed);
+	}
+	Q_INVOKABLE QString flowTextOf(const QString &slot, const QVariantMap &message) const { return flowText(slot, message); }
+	Q_INVOKABLE QStringList droneLinesOf(const QVariantMap &drone) const { return droneLines(drone); }
+	Q_INVOKABLE QString stateTextOf(int state) const { return stateText(state); }
+	Q_INVOKABLE QVariantMap estimateInWorldOf(const QVariantMap &follow, const QVariantMap &drone, double droneX,
+						  double droneY) const
+	{
+		return estimateInWorld(follow, drone, droneX, droneY);
+	}
+
+signals:
+	void changed();
+	void requestChanged();
+	void answered(const QString &result, const QString &text);
+
+private:
+	struct Kept {
+		QVariantMap message;
+		double atMs{0};
+	};
+
+	void read();
+	void readAnswers();
+	void keepSamples(const QVariantMap &series);
+
+	int _port;
+	QUdpSocket *_socket{nullptr}, *_requestSocket{nullptr};
+	bool _portOpen{false};
+	QHostAddress _requestHost;
+	quint16 _requestPort{0};
+	QMap<QString, Kept> _slots;
+	int _received{0}, _dropped{0};
+	QVector<double> _t, _speed, _tilt;
+	QVector<int> _state;
+	int _lastState{-1};
+	QVariantMap _transitions;
+	bool _dirty{false}, _wasLive{false};
+	QTimer _tick;
+	QTimer _answerTimer;
+	bool _waiting{false};
+	QString _answer, _answerResult;
+};
