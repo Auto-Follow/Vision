@@ -133,25 +133,24 @@ Panel {
         }
     }
 
-    // SİM row (sim only): the world and the person, the route, the ground truth, the recording; the position line; loop
+    // SİM row (sim only) and the position line: each one opens its own card (m06's catalogue); the loop line last
     Row {
         visible: p.root.sim
         anchors { left: parent.left; right: parent.right; top: grid.bottom; topMargin: 6 }
-        spacing: 14
+        spacing: 10
+        Text { text: "SİM"; color: Theme.textMuted; font.pixelSize: 11; font.bold: true }
         Repeater {
-            model: [
-                "SİM · Dünya: " + settings.world + (scene.personHeight > 0 ? " · insan " + Theme.num(scene.personHeight, 2) + " m" : ""),
-                "Rota: " + (scene.route !== "" ? scene.route + " " + scene.section + (scene.percent >= 0 ? " %" + scene.percent : "") : "yok"),
-                "Ground truth: " + (scene.boxLive ? "sim_kutu_paylas çalışıyor" : "yok (sim_kutu_paylas çalışmıyor)"),
-                "Kayıt: " + (processes.isRunning("sim_kayit") ? "sürüyor" : "yok"),
-                "Konum kaynağı → Follow Target" + (mavlink.flightMode === "Follow Target" ? "" : " (kullanılmıyor)"),
-                "↺ dron dönünce görüntü de döner"
-            ]
+            model: ["dunya_insan", "rota", "ground_truth", "kayit", "konum_kaynagi"]
             Text {
-                text: modelData
-                color: index === 4 && mavlink.flightMode !== "Follow Target" ? Theme.textMuted : Theme.textSecondary
+                objectName: "sim_" + modelData
+                text: (catalog.cards[modelData] ? catalog.cards[modelData].name : modelData) + ": " + p.root.simRowText(modelData)
+                color: modelData === "konum_kaynagi" && mavlink.flightMode !== "Follow Target" ? Theme.textMuted
+                       : chipArea.containsMouse ? Theme.textPrimary : Theme.textSecondary
                 font.pixelSize: 11
+                font.underline: chipArea.containsMouse
+                MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; onClicked: p.root.openBlock(modelData) }
             }
         }
+        Text { text: "↺ dron dönünce görüntü de döner"; color: Theme.textMuted; font.pixelSize: 11 }
     }
 }

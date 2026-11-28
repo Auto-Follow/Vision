@@ -17,24 +17,17 @@ Panel {
     readonly property var info: root.blockInfo                    // the slot of the newest status (5 a second)
     readonly property var box: root.boxOf(slot)
     readonly property bool px4Side: slot === "takip_modu" || slot === "dron"
+    readonly property bool simSide: card.row === "sim" || card.row === "konum"   // SİM row and the position line
+    // the option that runs: the chain says it for its slots; Takip modu's is PX4's flight mode
+    readonly property string currentOption: slot === "takip_modu" ? ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
+                                                                       "Hold": "hold" })[mavlink.flightMode] || ""
+                                            : (info.option || "")
     readonly property bool lockedNow: !root.sim && (mavlink.armed || !mavlink.connected)
 
-    heading: box ? box.order + " · " + box.name : "Blok"
-    subtitle: box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
+    heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
+    subtitle: !box && hasCard ? (card.code_name || "") + (simSide ? " · yalnız simde" : "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
     locked: lockedNow
     bodyMargin: 10
-
-    // texts when the catalogue has no card yet (m12's catalogue files come with its next group)
-    readonly property var builtinWhat: ({
-        kare_kaynagi: "Kameradan kareyi alır; yalnız en yeni kare işlenir.",
-        algilayici: "Kameranın her karesinde insanı arar, çevresine kutu çizer, kutuya confidence verir.",
-        hedef_secici: "Kutulardan takip edilecek tek kutuyu seçer ya da \"hedef yok\" der.",
-        pikselden_yon: "Seçilen kutunun ortasından dronun gövdesine göre yönü (ileri, sağ, aşağı) hesaplar.",
-        bozucu: "Yönü bilerek geciktirir ya da seyreltir (yalnız simde, deneme için); kapalıyken olduğu gibi geçirir.",
-        gonderici: "Yönü AF_LOS mesajıyla PX4'e verir; shadow mode'da göndermez, yalnız sayar.",
-        takip_modu: "PX4'ün içindeki takip modu: yönden hız isteği üretir (AUTO FOLLOW Kurt'un, Follow Target PX4'ün).",
-        dron: "PX4'ün uçuş denetimi: hız isteğini eğime ve motorlara çevirir. Değiştirilemez, yalnız izlenir."
-    })
 
     function show(v) {
         if (v === undefined || v === null) return "—"
@@ -44,6 +37,7 @@ Panel {
     }
     function metricValue(key, v, unit) {
         if (v === null || v === undefined) return "—"
+        if (unit === "-" || unit === undefined || unit === null) unit = pipeline.metricUnitOf(key) // a share: as %
         if (unit === "%") return "%" + Theme.num(v * 100, 1)
         if (unit === "°") return show(v) + "°"
         return show(v) + (unit ? " " + unit : "")
@@ -74,12 +68,14 @@ Panel {
                 font.bold: true
                 font.pixelSize: 12
             }
-            Line { text: p.hasCard ? p.card.what : (p.builtinWhat[p.slot] || ""); color: Theme.textSecondary }
+            Line { visible: p.hasCard; text: p.hasCard ? p.card.what : ""; color: Theme.textSecondary }
             Text {
+                objectName: "block_no_card"
                 visible: !p.hasCard
                 width: column.width
                 wrapMode: Text.WordWrap
-                text: "Katalog kartı yok (" + (catalog.problems.length > 0 ? catalog.problems[0] : "yükleniyor") + "): yalnız canlı değerler."
+                text: "Katalog kartı yok (" + (catalog.problems.length > 0 ? catalog.problems[0] : "yükleniyor")
+                      + "): yalnız canlı değerler. Kartlar Vision config/bloklar ve Autopilot tez/sim/bloklar'dan okunur (Ayarlar → Vision klasörü)."
                 color: Theme.textMuted
                 font.pixelSize: 11
             }
@@ -88,7 +84,12 @@ Panel {
             Line {
                 objectName: "block_flow"
                 text: vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
-                visible: !p.px4Side
+                visible: !p.px4Side && !p.simSide
+            }
+            Line {
+                visible: p.simSide
+                text: (p.hasCard && p.card.input ? "Giren: " + p.card.input.text : "") + (p.hasCard && p.card.output ? "\nÇıkan: " + p.card.output.text : "")
+                      + "\nŞimdi: " + p.root.simRowText(p.slot)
             }
             Line {
                 visible: p.px4Side
@@ -101,7 +102,7 @@ Panel {
             Repeater {
                 model: p.hasCard ? p.card.options || [] : []
                 Line {
-                    readonly property bool current: modelData.option === p.info.option
+                    readonly property bool current: modelData.option === p.currentOption
                     text: (current ? "● " : "○ ") + modelData.name + (modelData.only === "sim" ? " (yalnız sim)" : "")
                           + (modelData.owner ? " · " + modelData.owner : "") + (modelData.item ? " · " + modelData.item : "")
                     color: current ? Theme.textPrimary : Theme.textSecondary
@@ -127,7 +128,7 @@ Panel {
                 width: column.width
                 spacing: 2
                 readonly property real current: channel.settings.guven !== undefined ? channel.settings.guven
-                                              : (p.info.settings && p.info.settings.guven !== undefined ? p.info.settings.guven : 0.25)
+                                              : (p.info.ayarlar && p.info.ayarlar.guven !== undefined ? p.info.ayarlar.guven : 0.25)
                 Text {
                     text: "Confidence eşiği: " + Theme.num(confidence.value, 2) + " · canlı: hemen uygulanır"
                     color: Theme.textPrimary
@@ -153,14 +154,14 @@ Panel {
                 }
             }
             Repeater {
-                model: p.info.settings ? Object.keys(p.info.settings).filter(function (k) { return p.slot !== "algilayici" || k !== "guven" }) : []
+                model: p.info.ayarlar ? Object.keys(p.info.ayarlar).filter(function (k) { return p.slot !== "algilayici" || k !== "guven" }) : []
                 Line {
-                    readonly property var def: p.hasCard && p.card.settings ? p.card.settings[modelData] : undefined
-                    text: (def ? def.name : pipeline.settingLabelOf(modelData)) + ": " + p.show(p.info.settings[modelData])
+                    readonly property var def: p.hasCard && p.card.ayarlar ? p.card.ayarlar[modelData] : undefined
+                    text: (def ? def.name : pipeline.settingLabelOf(modelData)) + ": " + p.show(p.info.ayarlar[modelData])
                           + (def ? " (" + p.show(def.min) + "–" + p.show(def.max) + (def.swap === "live" ? ", canlı" : "") + ")" : "")
                 }
             }
-            Line { visible: !p.info.settings || Object.keys(p.info.settings).length === 0; text: "—"; color: Theme.textMuted }
+            Line { visible: !p.info.ayarlar || Object.keys(p.info.ayarlar).length === 0; text: "—"; color: Theme.textMuted }
 
             Heading { text: "DURUM" }
             Line {
@@ -169,8 +170,16 @@ Panel {
             }
 
             Heading { text: "KODUN YERİ VE SAHİBİ" }
+            // Takip modu: the running mode's PX4 parameters (their limits come from the build's parameters.json, later)
             Repeater {
-                model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.info.option }) : []
+                model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption && o.params }) : []
+                Line {
+                    text: "PX4 parametreleri (" + modelData.name + "):\n" + Object.keys(modelData.params).map(function (k) { return "· " + k + ": " + modelData.params[k] }).join("\n")
+                    font.pixelSize: 11
+                }
+            }
+            Repeater {
+                model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption }) : []
                 Line { text: (modelData.code || "—") + "\n" + (modelData.owner || "") + (modelData.item ? " · " + modelData.item : ""); font.pixelSize: 11 }
             }
             Line {
@@ -182,22 +191,22 @@ Panel {
 
             Heading { text: p.root.sim ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (ground truth yok)" }
             Repeater {
-                model: p.info.metrics ? Object.keys(p.info.metrics).filter(function (k) { return k !== "window_s" && k !== "frames" }) : []
+                model: p.info.metrikler ? Object.keys(p.info.metrikler).filter(function (k) { return k !== "window_s" && k !== "frames" }) : []
                 Column {
                     width: column.width
-                    readonly property var def: p.hasCard && p.card.metrics ? p.card.metrics[modelData] : undefined
+                    readonly property var def: p.hasCard && p.card.metrikler ? p.card.metrikler[modelData] : undefined
                     property bool open: false
                     Row {
                         spacing: 6
                         Text {
                             width: column.width * 0.55
                             elide: Text.ElideRight
-                            text: (parent.parent.def && parent.parent.def.ground_truth ? "◆ " : "") + (parent.parent.def ? parent.parent.def.name : pipeline.metricLabelOf(modelData))
-                            color: parent.parent.def && parent.parent.def.ground_truth ? "#c58cff" : Theme.textSecondary
+                            text: (parent.parent.def && parent.parent.def.gercek ? "◆ " : "") + (parent.parent.def ? parent.parent.def.name : pipeline.metricLabelOf(modelData))
+                            color: parent.parent.def && parent.parent.def.gercek ? "#c58cff" : Theme.textSecondary
                             font.pixelSize: 12
                         }
                         Text {
-                            text: p.metricValue(modelData, p.info.metrics[modelData], parent.parent.def ? parent.parent.def.unit : pipeline.metricUnitOf(modelData))
+                            text: p.metricValue(modelData, p.info.metrikler[modelData], parent.parent.def ? parent.parent.def.unit : pipeline.metricUnitOf(modelData))
                             color: Theme.textPrimary; font.pixelSize: 12; font.family: Theme.monoFont
                         }
                         Text {
@@ -219,7 +228,7 @@ Panel {
                 }
             }
             Line {
-                visible: !p.info.metrics
+                visible: !p.info.metrikler
                 text: p.px4Side ? "PX4 köprüsü gelince (Kurt'un auto_follow_status'u)" : "zincir metrik bildirmiyor"
                 color: Theme.textMuted
             }

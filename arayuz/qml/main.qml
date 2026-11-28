@@ -319,6 +319,16 @@ ApplicationWindow {
     }
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
     Timer { interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
+    // the SİM row's live words (m06's blocks; their cards come from Autopilot tez/sim/bloklar)
+    function simRowText(slot) {
+        if (slot === "dunya_insan") return settings.world + (scene.personHeight > 0 ? " · insan " + Theme.num(scene.personHeight, 2) + " m" : "")
+        if (slot === "rota") return scene.route !== "" ? scene.route + " " + scene.section + (scene.percent >= 0 ? " %" + scene.percent : "") : "yok"
+        if (slot === "ground_truth") return scene.boxLive ? "sim_kutu_paylas çalışıyor" : "yok (sim_kutu_paylas çalışmıyor)"
+        if (slot === "kayit") return processes.isRunning("sim_kayit") ? "sürüyor" : "yok"
+        if (slot === "konum_kaynagi") return (processes.isRunning("sim_konum_paylas") ? "sim_konum_paylas çalışıyor" : "yok")
+                                             + (mavlink.flightMode === "Follow Target" ? "" : " (Follow Target'ta kullanılır)")
+        return ""
+    }
     function boxOf(slot) {
         for (var i = 0; i < pipelineBoxes.length; i++) { if (pipelineBoxes[i].slot === slot) return pipelineBoxes[i] }
         return null

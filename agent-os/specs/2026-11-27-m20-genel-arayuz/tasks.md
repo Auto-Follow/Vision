@@ -583,4 +583,11 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - Blok ayrıntısında her metrik ve ayar okunur adıyla (katalogda varsa oradan, yoksa arayüzdeki eşleme; bilinmeyen
   anahtar alt çizgisiz yazılır) ve "Giren → Çıkan" cümle olarak ("Giren: kamera karesi 4812 (renkli, 2304×1296) →
   Çıkan: 2 kutu (u0, v0, u1, v1, confidence)"). Küçük kare önizlemeleri (tasarım r2) 5.4b'de.
+- **Alan adları (Ahmet, 28.11 ~03:08):** durum sürüm 2'de ve katalogda dört ad Türkçe: `yuvalar` (eski `slots`),
+  `metrikler`, `gercek` (üstteki `{box, direction}` ve yuvadaki bool), `ayarlar`; öbürleri İngilizce. Arayüzün okuyucusu,
+  pipeline modeli, kart, örnek paket ve örnek kart buna göre (m12 `deney/m12-presetler` `e75dbcc`, m06
+  `Autopilot-birlesim` `c506f08797`). Kartlardaki `row` (pipeline / sim / konum) tanınıyor.
+- Yerleşik kısa metinler kaldırıldı: kart yalnız katalogdan (vb'nin 6 + sy'nin 7 kartı hatasız okundu); kart yoksa bunu
+  söyler. SİM satırındaki beş kutu (Dünya ve insan, Rota, Ground truth, Kayıt, Konum kaynağı) tıklanınca kendi kartını
+  açar; Takip modunun kartında çalışan modun PX4 parametreleri (katalogdaki bir satırlık açıklamalarıyla).
 

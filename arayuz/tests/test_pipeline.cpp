@@ -127,10 +127,11 @@ void TestPipeline::catalogueThroughPython()
 	QVERIFY(loaded.count() == 1 || loaded.wait(10000));
 	const QVariantMap card = catalog.cards().value("algilayici").toMap();
 	QCOMPARE(card.value("name").toString(), QString("İnsanı bul"));
-	QCOMPARE(card.value("settings").toMap().value("guven").toMap().value("max").toDouble(), 0.95);
+	QCOMPARE(card.value("ayarlar").toMap().value("guven").toMap().value("max").toDouble(), 0.95);
 	QCOMPARE(card.value("options").toList().size(), 4);
 	QVERIFY(catalog.cards().contains("hedef_secici"));         // shown although it has an unknown key
 	QVERIFY(catalog.problems().join("\n").contains("bozuk.yaml: bilinmeyen anahtar 'renk'"));
+	QVERIFY(!catalog.problems().join("\n").contains("'row'"));  // the cards' row (pipeline, sim, konum) is known
 
 	PipelineInputs in;
 	in.chainRunning = in.statusLive = true;

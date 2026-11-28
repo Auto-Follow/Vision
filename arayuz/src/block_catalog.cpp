@@ -20,8 +20,8 @@ print(json.dumps(out, ensure_ascii=False))
 )";
 
 // the top-level keys of a card (m12 spec "Varsayımlar", block catalogue)
-const QStringList CARD_KEYS = {"slot", "order", "name", "code_name", "what", "input", "output", "swap", "options",
-			       "settings", "metrics"
+const QStringList CARD_KEYS = {"slot", "order", "row", "name", "code_name", "what", "input", "output", "swap", "options",
+			       "ayarlar", "metrikler"
 			      };
 }
 

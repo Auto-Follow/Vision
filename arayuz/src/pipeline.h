@@ -1,6 +1,6 @@
 // The pipeline (open blocks, kararlar K12; spec requirement 6): eight boxes in a fixed order, Kamera → İnsanı bul →
 // Hedefi seç → Pikselden yön → Gecikme / gürültü → PX4'e gönder → Takip modu → Dron. The first six are the Vision
-// chain's slots (m12 requirement 11), read from its status version 2; the last two are PX4's side, read from QGC's
+// chain's slots (m12 requirement 11), read from its status version 2 ("yuvalar"); the last two are PX4's side, read from QGC's
 // forwarding until the PX4 bridge exists. This class only turns those numbers into the boxes' lines (Turkish, with a
 // decimal comma), so that the rules are tested without a window; the panel draws them.
 //

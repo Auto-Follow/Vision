@@ -1,6 +1,7 @@
 # A sample block card in the m12 catalogue schema (spec "Varsayımlar"), for the interface's tests only.
 slot: algilayici
 order: 2
+row: pipeline
 name: İnsanı bul
 code_name: algılayıcı
 what: Kameranın her karesinde insanı arar; bulduğu her insanın çevresine bir kutu çizer ve kutuya 0–1 arası confidence verir.
@@ -9,14 +10,14 @@ output: {kind: kutular, text: "(u0, v0, u1, v1, confidence) listesi"}
 swap: restart
 options:
   - {option: kusursuz_kutu, name: "Ground truth kutusu", owner: "Ahmet + Claude", item: m06, code: "Vision src/vision/zincir/bloklar.py", only: sim}
-  - {option: opencv_onnx, name: "Model dosyası (.onnx)", owner: "Claude", item: m08, code: "Vision src/vision/algilama/onnx_opencv.py", settings: [guven]}
-  - {option: ultralytics_pt, name: "Model dosyası (.pt)", owner: "Claude", item: m08, code: "Vision src/vision/algilama/ultralytics_pt.py", settings: [guven]}
+  - {option: opencv_onnx, name: "Model dosyası (.onnx)", owner: "Claude", item: m08, code: "Vision src/vision/algilama/onnx_opencv.py", ayarlar: [guven]}
+  - {option: ultralytics_pt, name: "Model dosyası (.pt)", owner: "Claude", item: m08, code: "Vision src/vision/algilama/ultralytics_pt.py", ayarlar: [guven]}
   - {option: dosya, name: "Kendi .py dosyam", owner: "sen", item: m12, code: "~/auto_follow_bloklar/", function: "algila(resim)"}
-settings:
+ayarlar:
   guven: {name: "Confidence eşiği", default: 0.25, min: 0.05, max: 0.95, step: 0.05, unit: "", swap: live, what: "bu değerin altındaki kutular atılır"}
   gorunen_esigi: {name: "Görünen eşiği", default: 0.5, min: 0.05, max: 1.0, step: 0.05, unit: "", swap: live, what: "ground truth kutusunda insanın en az bu kadarı görünmeli"}
-metrics:
-  recall: {name: "Bulma oranı", how: "insanın en az yarısı görünürken ground truth kutusuyla IoU ≥ 0,3 kutu bulunan karelerin payı", unit: "%", ground_truth: true}
-  false_alarm: {name: "Yanlış alarm", how: "ground truth kutusuyla IoU < 0,1 olan kutusu olan karelerin payı", unit: "%", ground_truth: true}
-  iou_median: {name: "IoU (ortanca)", how: "bulunan karelerde en iyi IoU'nun ortancası (iki kutunun örtüşmesi, 0–1)", unit: "", ground_truth: true}
-  ms_median: {name: "Süre (ortanca)", how: "algılayıcının kare başına süresi", unit: "ms", ground_truth: false}
+metrikler:
+  recall: {name: "Bulma oranı", how: "insanın en az yarısı görünürken ground truth kutusuyla IoU ≥ 0,3 kutu bulunan karelerin payı", unit: "%", gercek: true}
+  false_alarm: {name: "Yanlış alarm", how: "ground truth kutusuyla IoU < 0,1 olan kutusu olan karelerin payı", unit: "%", gercek: true}
+  iou_median: {name: "IoU (ortanca)", how: "bulunan karelerde en iyi IoU'nun ortancası (iki kutunun örtüşmesi, 0–1)", unit: "", gercek: true}
+  ms_median: {name: "Süre (ortanca)", how: "algılayıcının kare başına süresi", unit: "ms", gercek: false}

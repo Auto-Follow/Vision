@@ -113,12 +113,12 @@ int VisionStatus::version() const
 
 QVariantList VisionStatus::slotList() const
 {
-	return _object.value("slots").toArray().toVariantList();
+	return _object.value("yuvalar").toArray().toVariantList();
 }
 
 QVariantMap VisionStatus::slotById(const QString &id) const
 {
-	for (const QJsonValue &v : _object.value("slots").toArray()) {
+	for (const QJsonValue &v : _object.value("yuvalar").toArray()) {
 		if (v.toObject().value("slot").toString() == id) { return v.toObject().toVariantMap(); }
 	}
 

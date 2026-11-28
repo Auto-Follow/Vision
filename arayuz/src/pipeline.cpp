@@ -16,7 +16,7 @@ QString percent(double share)
 
 QVariantMap slotOf(const QVariantMap &packet, const QString &id)
 {
-	for (const QVariant &v : packet.value("slots").toList()) {
+	for (const QVariant &v : packet.value("yuvalar").toList()) {
 		if (v.toMap().value("slot").toString() == id) { return v.toMap(); }
 	}
 
@@ -42,7 +42,7 @@ bool has(const QVariantMap &m, const QString &key)
 // what is on the box's live line, from the slot's own report (m12 requirement 12)
 QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &packet)
 {
-	const QVariantMap out = slot.value("output").toMap(), settings = slot.value("settings").toMap();
+	const QVariantMap out = slot.value("output").toMap(), settings = slot.value("ayarlar").toMap();
 	const double hz = slot.value("hz").toDouble(), ms = slot.value("ms").toDouble();
 
 	if (slot.value("status").toString() == "off") { return slot.value("reason").toString(); }
@@ -85,8 +85,8 @@ QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &
 // the metrics line: ◆ = against the ground truth (m12 requirement 15)
 QString metricsText(const QString &id, const QVariantMap &slot, bool sim)
 {
-	const QVariantMap m = slot.value("metrics").toMap();
-	const bool truth = slot.value("ground_truth").toBool();
+	const QVariantMap m = slot.value("metrikler").toMap();
+	const bool truth = slot.value("gercek").toBool();
 	const QString mark = truth ? QStringLiteral("◆ ") : QString();
 	QStringList parts;
 
@@ -191,7 +191,7 @@ QString Pipeline::optionText(const QString &slot, const QString &option, const Q
 QVariantList Pipeline::boxes(const PipelineInputs &in)
 {
 	QVariantList list;
-	const bool version2 = in.packet.value("surum").toInt() >= 2 && in.packet.contains("slots");
+	const bool version2 = in.packet.value("surum").toInt() >= 2 && in.packet.contains("yuvalar");
 	int order = 0;
 
 	for (const QString &id : slotIds()) {
@@ -241,7 +241,7 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 				box["level"] = levelOf(slot.value("status").toString());
 				box["live"] = liveText(id, slot, in.packet);
 				box["metrics"] = metricsText(id, slot, in.sim);
-				box["groundTruth"] = slot.value("ground_truth").toBool();
+				box["groundTruth"] = slot.value("gercek").toBool();
 				box["reason"] = slot.value("reason");
 				box["mode"] = slot.value("mode");
 			}
@@ -273,7 +273,7 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	list << arrow(flowing ? (chosen ? "1 kutu" : "hedef yok") : "seçilen kutu", flowing && chosen);
 	list << arrow("yön", flowing && hasDirection);
 	list << arrow("yön", flowing && hasDirection);
-	list << arrow(active ? "AF_LOS " + trNumber(sender.value("metrics").toMap().value("msg_hz").toDouble(), 0) + "/sn"
+	list << arrow(active ? "AF_LOS " + trNumber(sender.value("metrikler").toMap().value("msg_hz").toDouble(), 0) + "/sn"
 		      : (flowing ? "shadow: gitmez" : "AF_LOS"), flowing && active);
 	list << arrow("hız isteği", in.px4Connected);
 	return list;
