@@ -1,0 +1,100 @@
+# Blok kartı: 13 · Konum kaynağı (konum_kaynagi), konum hattı. Açık bloklar tasarımı (K12) §3, §6; m06 spec gereksinim 9.
+slot: konum_kaynagi
+order: 13
+row: konum
+name: Konum kaynağı
+code_name: konum paylaşımı
+what: >-
+  İnsanın konumunu, QGroundControl çalıştıran bir telefonun yaptığı gibi FOLLOW_TARGET mesajıyla PX4'e paylaşır;
+  Follow Target modu bu konumu izler. Simde konum telefonun GPS'i gibi birkaç metre hatalıdır ve yavaşça kayar.
+input: {kind: position, text: "insanın ground truth konumu (sim) ya da telefonun GPS'i (gerçek uçuş)"}
+output: {kind: message, text: "FOLLOW_TARGET: enlem, boylam, yükseklik, hız; saniyede 4 mesaj, saniyede 1 yeni konum"}
+swap: restart
+options:
+  - option: sim_konum_paylas
+    name: sim_konum_paylas (telefon gibi, hatalı)
+    owner: Ahmet + Claude
+    item: m06
+    code: >-
+      Autopilot tez/sim/konum_paylas.py (sim_konum_paylas); hata modeli dört ayarla (--hata, --dolasma, --guncelleme,
+      --hiz-gurultusu), gönderim 0,25 s'de bir (QGroundControl'ün saniyede 4 mesajı); aynı --tohum aynı hata dizisini
+      verir; canlı durumu /auto_follow/sim_durum'da (LiveState)
+    only: sim
+    ayarlar: [hata, dolasma, guncelleme, hiz_gurultusu]
+  - option: qgc_telefon
+    name: QGroundControl'lü telefon
+    owner: QGroundControl
+    item: m06
+    code: telefondaki QGroundControl'ün Follow Me konum paylaşımı (kodu bizde değil)
+    only: pi
+ayarlar:
+  hata:
+    name: Konum hatası
+    default: 3.0
+    min: 0.0
+    max: 10.0
+    step: 0.5
+    unit: m
+    swap: restart
+    what: >-
+      paylaşılan konumun ortalama hatası (sim_konum_paylas --hata; eksen başına σ = hata/√2); 0 = hatasız; betik
+      yeniden başlar. Betik üst sınır koymaz; 10 m kartın önerisi (bir telefonun GPS'i açık havada birkaç metre)
+  dolasma:
+    name: Hatanın dolaşma süresi
+    default: 60.0
+    min: 1.0
+    max: 600.0
+    step: 1.0
+    unit: s
+    swap: restart
+    what: >-
+      hata yavaşça değişir, yaklaşık bu kadar sonra başka bir hatadır (sim_konum_paylas --dolasma); kısa = hata hızlı
+      oynar, uzun = hep aynı yöne kaymış konum. Betik sıfırdan büyük her değeri alır; sınırlar kartın önerisi
+  guncelleme:
+    name: Yeni konum aralığı
+    default: 1.0
+    min: 0.25
+    max: 5.0
+    step: 0.25
+    unit: s
+    swap: restart
+    what: >-
+      telefonun yeni konum ölçme aralığı (sim_konum_paylas --guncelleme); arada aynı konum saniyede 4 kez gider, insan
+      yürüdükçe eskir. Betik sıfırdan büyük her değeri alır; sınırlar kartın önerisi
+  hiz_gurultusu:
+    name: Hız gürültüsü
+    default: 0.03
+    min: 0.0
+    max: 0.2
+    step: 0.01
+    unit: (m/s)/m
+    swap: restart
+    what: >-
+      bildirilen hızın gürültüsü, konum hatasının metresi başına (sim_konum_paylas --hiz-gurultusu); 3 m hatada 0,03 →
+      0,09 m/s. 0 = ground truth hızı. Betik üst sınır koymaz; sınır kartın önerisi
+metrikler:
+  pos_err_median_m:
+    name: Konum hatası (ortanca)
+    how: >-
+      her gönderilen mesajda paylaşılan konum ile o anki ground truth konumu (insanın ayakları) arasındaki yatay
+      uzaklık, son 30 sim-sn'nin ortancası; PX4'ün gördüğü hata: modelin hatası + konumun en çok bir "yeni konum
+      aralığı" kadar eskiliği
+    unit: m
+    gercek: true
+  pos_err_p95_m:
+    name: Konum hatası (p95)
+    how: aynı uzaklıkların yüzde 95'i bunun altında (son 30 sim-sn)
+    unit: m
+    gercek: true
+  model_err_median_m:
+    name: Modelin hatası (ortanca)
+    how: >-
+      telefonun yeni konum ölçtüğü anlarda hata modelinin verdiği hata (ölçülen ↔ ground truth konumu), son 30 sim-sn'nin
+      ortancası; hata ayarıyla karşılaştırmak için (ortancası yaklaşık 0,83 × hata)
+    unit: m
+    gercek: true
+  msg_hz:
+    name: Mesaj hızı
+    how: bir sim saniyesinde PX4'e giden FOLLOW_TARGET mesajı (son 30 sim-sn)
+    unit: 1/s
+    gercek: false

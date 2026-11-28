@@ -122,6 +122,8 @@ void SceneSource::posesArrived(const gz::msgs::Pose_V &msg)
 	const auto &q = drone->orientation();
 	const double yaw = std::atan2(2 * (q.w() * q.z() + q.x() * q.y()), 1 - 2 * (q.y() * q.y() + q.z() * q.z()));
 	_o.altitude = drone->position().z();
+	_o.droneX = drone->position().x();
+	_o.droneY = drone->position().y();
 	_o.yaw = yaw;
 	// tilt: the angle between the drone's up axis and the world's up axis
 	_o.tilt = std::acos(std::clamp(1 - 2 * (q.x() * q.x() + q.y() * q.y()), -1.0, 1.0)) * 180 / M_PI;

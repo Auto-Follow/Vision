@@ -24,6 +24,8 @@ af_unit_test(test_view)
 af_unit_test(test_sim_control)
 # task group 5: pipeline, catalogue, settings channel
 af_unit_test(test_pipeline)
+# task group 5C: the SİM row live (/auto_follow/sim_durum)
+af_unit_test(test_sim_blocks)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -109,7 +111,7 @@ set_tests_properties(scenario_pipeline PROPERTIES FIXTURES_REQUIRED clean_pipeli
 
 af_clean(clean_pipeline_small pipeline_small.ini)
 af_scenario(scenario_pipeline_small pipeline_small.json pipeline_small.ini 14 --kip sim --boyut 1366x768
-	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_pipeline_small PROPERTIES FIXTURES_REQUIRED clean_pipeline_small)
 
 # task group 5: presets and start, the model file check and request, active mode's confirmation
@@ -118,3 +120,9 @@ af_scenario(scenario_chain_controls chain_controls.json chain_controls.ini 15 --
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_controls PROPERTIES FIXTURES_REQUIRED clean_chain_controls)
 
+
+# task group 5C: the SİM row live from recorded /auto_follow/sim_durum messages (sk's trial), its cards
+af_clean(clean_sim_blocks sim_blocks.ini)
+af_scenario(scenario_sim_blocks sim_blocks.json sim_blocks.ini 16 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_sim_blocks PROPERTIES FIXTURES_REQUIRED clean_sim_blocks)

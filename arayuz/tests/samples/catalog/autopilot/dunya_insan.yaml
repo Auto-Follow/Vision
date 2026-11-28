@@ -1,0 +1,35 @@
+# Blok kartı: 9 · Dünya ve insan (dunya_insan), SİM satırı. Açık bloklar tasarımı (K12) §3; m06 spec gereksinim 2–5, 7.
+slot: dunya_insan
+order: 9
+row: sim
+name: Dünya ve insan
+code_name: dünya
+what: >-
+  Simin sahnesi: düz alan, zemin, kameralı dron (kamera 35° aşağı bakar) ve yalnız verilen komutlarla yürüyen tek
+  bir insan. İnsanın boyu sim açılırken seçilir; açık simde değişmez.
+input: {kind: none, text: "—"}
+output: {kind: scene, text: "kamera kareleri (2304×1296, 30 FPS), dronun ve insanın konumları (50/s)"}
+swap: sim_restart
+options:
+  - option: duz_alan
+    name: Düz alan (duz_alan)
+    owner: Ahmet + Claude
+    item: m06
+    code: >-
+      Autopilot tez/sim/worlds/duz_alan.sdf, tez/sim/models/insan/, tez/sim/models/x500_kamera_35/,
+      tez/sim/plugins/insan_hareket/ (InsanHareket eklentisi, boy InsanBoyu.hpp); make px4_sitl gz_x500_kamera_35_duz_alan
+    only: sim
+    ayarlar: [insan_boyu]
+ayarlar:
+  insan_boyu:
+    name: İnsanın boyu
+    default: 1.72
+    min: 1.5
+    max: 2.0
+    step: 0.01
+    unit: m
+    swap: sim_restart
+    what: >-
+      sim açılırken INSAN_BOYU ile seçilir (INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan); kutu, yön ve
+      kayıt bu boyla hesaplanır; aralık dışı değerde uyarı ve 1,72 m
+metrikler: {}

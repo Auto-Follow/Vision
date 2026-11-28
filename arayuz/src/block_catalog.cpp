@@ -6,14 +6,19 @@
 
 namespace
 {
-// prints {"<file>": <content> | {"__error__": "<why>"}} for the files given; -I: nothing of the current folder is loaded
+// prints {"<file>": <content> | {"__error__": "<why>"}} for the files given; -I: nothing of the current folder is loaded.
+// A JSON object loses the order of its keys in Qt (QJsonObject sorts them), so the order of a card's settings and
+// metrics as the file writes them goes along in "__order__" ({"ayarlar": [...], "metrikler": [...]}).
 const char *CONVERTER = R"(import json, sys
 import yaml
 out = {}
 for path in sys.argv[1:]:
     try:
         with open(path, encoding="utf-8") as f:
-            out[path] = yaml.safe_load(f)
+            data = yaml.safe_load(f)
+        if isinstance(data, dict):
+            data["__order__"] = {k: list(data[k]) for k in ("ayarlar", "metrikler") if isinstance(data.get(k), dict)}
+        out[path] = data
     except Exception as e:
         out[path] = {"__error__": str(e)}
 print(json.dumps(out, ensure_ascii=False))
@@ -21,7 +26,7 @@ print(json.dumps(out, ensure_ascii=False))
 
 // the top-level keys of a card (m12 spec "Varsayımlar", block catalogue)
 const QStringList CARD_KEYS = {"slot", "order", "row", "name", "code_name", "what", "input", "output", "swap", "options",
-			       "ayarlar", "metrikler"
+			       "ayarlar", "metrikler", "__order__"
 			      };
 }
 

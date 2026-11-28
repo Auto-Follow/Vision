@@ -105,7 +105,7 @@ Panel {
             onClicked: p.root.stopChain()
         }
     ]
-    implicitHeight: 36 + (twoRows ? 2 * boxHeight + 4 : boxHeight) + (root.sim ? 26 : 0) + 2 * bodyMargin
+    implicitHeight: 36 + (twoRows ? 2 * boxHeight + 4 : boxHeight) + (root.sim ? 30 : 0) + 2 * bodyMargin
 
     Grid {
         id: grid
@@ -214,24 +214,92 @@ Panel {
         }
     }
 
-    // SİM row (sim only) and the position line: each one opens its own card (m06's catalogue); the loop line last
-    Row {
-        visible: p.root.sim
-        anchors { left: parent.left; right: parent.right; top: grid.bottom; topMargin: 6 }
-        spacing: 10
-        Text { text: "SİM"; color: Theme.textMuted; font.pixelSize: 11; font.bold: true }
-        Repeater {
-            model: ["dunya_insan", "rota", "ground_truth", "kayit", "konum_kaynagi"]
+    // SİM row (sim only) and the position line (m06 Adım 51; spec requirement 6): every box is a chip — status dot,
+    // name, live summary (SimBlocks, five times a second); one click opens its card. The position line (Konum kaynağı →
+    // Follow Target) is faint unless the flight mode is Follow Target. The loop line last, when there is room.
+    component SimChip: Rectangle {
+        id: chip
+        property var c: null
+        property real maxWidth: 220
+        readonly property bool chosen: c !== null && p.root.isShown("blocks") && p.root.selectedBlock === c.slot
+        objectName: c ? "sim_" + c.slot : ""
+        height: 22
+        radius: 11
+        width: Math.min(chipRow.implicitWidth + 18, maxWidth)
+        color: chipArea.containsMouse ? "#333" : "#2b2b2b"
+        border.width: chosen ? 2 : 1
+        border.color: chosen ? Theme.accent : c && c.truthSource ? "#8a5fc0" : "#3a3a3a"
+        Row {
+            id: chipRow
+            x: 9
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+            Rectangle { y: 3; width: 8; height: 8; radius: 4; color: chip.c ? Theme.levelColor(chip.c.level) : Theme.grey }
             Text {
-                objectName: "sim_" + modelData
-                text: (catalog.cards[modelData] ? catalog.cards[modelData].name : modelData) + ": " + p.root.simRowText(modelData)
-                color: modelData === "konum_kaynagi" && mavlink.flightMode !== "Follow Target" ? Theme.textMuted
-                       : chipArea.containsMouse ? Theme.textPrimary : Theme.textSecondary
+                id: chipName
+                text: chip.c ? (chip.c.truthSource ? "◆ " : "") + chip.c.chipName : ""
+                color: chip.c && chip.c.truthSource ? "#c58cff" : Theme.textSecondary
                 font.pixelSize: 11
-                font.underline: chipArea.containsMouse
-                MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; onClicked: p.root.openBlock(modelData) }
+                font.bold: true
+            }
+            Text {
+                objectName: chip.c ? "sim_live_" + chip.c.slot : ""
+                width: Math.max(0, Math.min(implicitWidth, chip.maxWidth - 18 - 13 - chipName.implicitWidth - 5))
+                elide: Text.ElideRight
+                text: chip.c ? chip.c.live : ""
+                color: chip.c && chip.c.groundTruth ? "#c58cff" : Theme.textPrimary
+                font.pixelSize: 11
             }
         }
-        Text { text: "↺ dron dönünce görüntü de döner"; color: Theme.textMuted; font.pixelSize: 11 }
+        MouseArea {
+            id: chipArea
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: p.root.openBlock(chip.c.slot === "follow_target" ? "takip_modu" : chip.c.slot)
+        }
+        ToolTip.visible: chipArea.containsMouse && c !== null
+        ToolTip.delay: 400
+        ToolTip.text: c ? c.name + (c.order ? " · " + c.order : "") + "\n" + c.live + (c.metrics ? "\n" + c.metrics : "")
+                          + (c.reason && c.reason !== "" && c.live.indexOf(c.reason) < 0 ? "\n" + c.reason : "")
+                          + (c.program ? "\nkomut: " + c.program : "") : ""
+    }
+    Item {
+        id: simRow
+        visible: p.root.sim
+        anchors { left: parent.left; right: parent.right; top: grid.bottom; topMargin: 6 }
+        height: 22
+        readonly property var chips: p.root.simChips
+        readonly property bool showLoop: !p.twoRows
+        // six chips share what the labels leave
+        readonly property real chipMax: Math.max(110, (width - simLabel.implicitWidth - lineLabel.implicitWidth - arrowLabel.implicitWidth
+                                                       - (showLoop ? loopLabel.implicitWidth + 8 : 0) - 10 * 6) / 6)
+        function chipOf(slot) {
+            for (var i = 0; i < chips.length; i++) { if (chips[i].slot === slot) return chips[i] }
+            return null
+        }
+        Row {
+            spacing: 6
+            Text { id: simLabel; y: 4; text: "SİM"; color: Theme.textMuted; font.pixelSize: 11; font.bold: true }
+            Repeater {
+                model: ["dunya_insan", "rota", "ground_truth", "kayit"]
+                SimChip { c: simRow.chipOf(modelData); maxWidth: simRow.chipMax }
+            }
+            Text { id: lineLabel; y: 4; leftPadding: 6; text: "Konum hattı"; color: Theme.textMuted; font.pixelSize: 11 }
+            SimChip {
+                readonly property bool faint: c !== null && simRow.chipOf("follow_target") !== null && simRow.chipOf("follow_target").level === 1
+                c: simRow.chipOf("konum_kaynagi"); maxWidth: simRow.chipMax; opacity: faint ? 0.6 : 1
+            }
+            Text { id: arrowLabel; y: 3; text: "→"; color: Theme.textMuted; font.pixelSize: 12 }
+            SimChip {
+                c: simRow.chipOf("follow_target"); maxWidth: simRow.chipMax; opacity: c !== null && c.level === 1 ? 0.6 : 1
+            }
+            Text {
+                id: loopLabel
+                visible: simRow.showLoop
+                y: 4; leftPadding: 8
+                text: "↺ dron dönünce görüntü de döner"
+                color: Theme.textMuted; font.pixelSize: 11
+            }
+        }
     }
 }

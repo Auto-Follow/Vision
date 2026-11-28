@@ -22,6 +22,7 @@
 #include "px4_command.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
+#include "sim_blocks.h"
 #include "sim_control.h"
 #include "settings_channel.h"
 #include "sim_status.h"
@@ -130,6 +131,7 @@ int main(int argc, char **argv)
 			    parser.value("h264-port").toInt());
 	SimStatus simStatus(world, gz);
 	SceneSource scene(world, drone, "insan_izle", "insan", routeFolder, gz);
+	SimBlocks simBlocks(gz); // the SİM row's live state (/auto_follow/sim_durum, m06 Adım 51)
 	MavlinkSource mavlink(settings.mavlinkPort());
 	VisionStatusSource vision(settings.visionStatusPort());
 	PortalFileChooser portal;
@@ -180,6 +182,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("camera", &camera);
 	context->setContextProperty("simStatus", &simStatus);
 	context->setContextProperty("scene", &scene);
+	context->setContextProperty("simBlocks", &simBlocks);
 	context->setContextProperty("mavlink", &mavlink);
 	context->setContextProperty("vision", &vision);
 	context->setContextProperty("portal", &portal);

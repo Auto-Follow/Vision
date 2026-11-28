@@ -6,7 +6,8 @@
 // No YAML library is installed for C++ and no new package may be added: the files are turned into JSON by the system's
 // python3 with PyYAML (python3-yaml 6.0.1, already pinned in Autopilot tez/env/VERSIONS.md for the recorder), in a
 // process of its own, so the window never waits. A card with a key the schema does not know is still shown; the key is
-// reported (the m12 reader refuses it, the interface only warns).
+// reported (the m12 reader refuses it, the interface only warns). A card's "__order__" keeps the file's order of its
+// settings and metrics (a JSON object in Qt is sorted).
 #pragma once
 
 #include <QObject>

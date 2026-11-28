@@ -299,8 +299,8 @@ bul'a tıkla: solda kart, kamerada yeşil kutu ve mor kesik ground truth kutusu.
 **Bağımlılıklar:** Görev Grubu 5; m06'nın `/auto_follow/sim_durum`'u (sk, Autopilot `deney/m06-sim-kutulari`
 `f01675b9cd`, m06 gereksinim 13) ve SİM kartları (`tez/sim/bloklar/`)
 
-- [ ] 5C.0 SİM satırının beş kutusu ve konum hattı açık kutu olur (spec gereksinim 6 "SİM satırı ve konum hattı canlı")
-  - [ ] 5C.1 2–8 odaklı test yaz
+- [x] 5C.0 SİM satırının beş kutusu ve konum hattı açık kutu olur (spec gereksinim 6 "SİM satırı ve konum hattı canlı")
+  - [x] 5C.1 2–8 odaklı test yaz
     - Okuyucu: slot başına son mesaj; JSON olmayan, `slot`'suz ve 8 KB üstü mesaj atılır ve sayılır; 2 sn mesajsız
       slot "bilgi yok: `<betik>` çalışmıyor"; `status` → nokta (`off` "kapalı")
     - Çiplerin satırları sk'nin kaydettiği gerçek mesajlarla (`tests/samples/sim/`): Ground truth, Kayıt, Konum
@@ -310,11 +310,11 @@ bul'a tıkla: solda kart, kamerada yeşil kutu ve mor kesik ground truth kutusu.
     - gz: aynı konuya yayınlanan `StringMsg` okuyucuya gelir (kendi `GZ_PARTITION`'ında)
     - Senaryo: SİM satırı çipleri, Kayıt kartında dosyalar ve uyarı, Konum kaynağı kartı ve Üstten görünüm, mesaj
       kesilince "bilgi yok"; 1366 × 768'de taşma yok
-  - [ ] 5C.2 `SimBlocks` (okuyucu + çiplerin satırları, C++) ve gz aboneliği (`/auto_follow/sim_durum`)
-  - [ ] 5C.3 Pipeline'ın SİM satırı çip olur (nokta, ad, canlı özet; konum hattı → Follow Target); blok ayrıntısında
+  - [x] 5C.2 `SimBlocks` (okuyucu + çiplerin satırları, C++) ve gz aboneliği (`/auto_follow/sim_durum`)
+  - [x] 5C.3 Pipeline'ın SİM satırı çip olur (nokta, ad, canlı özet; konum hattı → Follow Target); blok ayrıntısında
     SİM kutularının giren → çıkan, ayarlar, metrikler, durum; Kayıt'ta dosyalar ve uyarılar
-  - [ ] 5C.4 Üstten görünümde paylaşılan ↔ ground truth konumu; Ground truth kartı açıkken kamerada ground truth kutusu
-  - [ ] 5C.5 Testler, grup sonu doğrulaması; commit `2026-11-27-m20-genel-arayuz: Görev grubu 5C — the SİM row live`
+  - [x] 5C.4 Üstten görünümde paylaşılan ↔ ground truth konumu; Ground truth kartı açıkken kamerada ground truth kutusu
+  - [x] 5C.5 Testler, grup sonu doğrulaması; commit `2026-11-27-m20-genel-arayuz: Görev grubu 5C — the SİM row live`
 
 **Kabul Kriterleri:**
 - 5C.1'deki testler geçer; sahte mesajlarla ekran dışı resimler (Follow `Deneme/arayuz_kod/25_…`); pipeline + blok
@@ -635,4 +635,33 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - Kare eşleme ve "En yeni kare" (5.4b, `9adadc6`); İnsanı bul kartında iki küçük önizleme (tasarım r2): "Giren: bu kare"
   ve "Modelin gördüğü" (model kartının giriş boyu, ölçeği ve gri kenarıyla; kutular modelin koordinatlarında). Kare,
   arayüzün görüntü sağlayıcısından (`image://kamera`), saniyede iki kez.
+
+### Görev Grubu 5C: SİM satırı canlı (28.11, ar2)
+- Okuyucu `SimBlocks` (`src/sim_blocks.*`): `/auto_follow/sim_durum`'a bir kez abone olur (gz-transport geri çağırması
+  yalnız metni kuyruğa koyar, pencere iş parçacığı saniyede 5 kez çözer); slot başına son mesaj ve geliş anı; JSON
+  olmayan, `slot`'suz, 8 KB üstü atılır ve sayılır. 2 sn mesajsız slot "bilgi yok: `<betik>` çalışmıyor"; `off` "kapalı:
+  <neden>", `no_data` "veri yok: <neden>". Dünya ve insan ile Rota'nın satırı sahneden (`SceneSource`).
+- Pipeline'ın SİM satırı çip oldu (nokta, kısa ad, canlı özet; Ground truth mor kenar ve ◆; konum hattı Follow Target
+  değilken soluk; Follow Target çipi Takip modu kartını açar). 1366 × 768'de çipler eşit pay alır, yazı kısalır,
+  "↺ dron dönünce…" yazısı iki sıralı pipeline'da gizlenir; üstüne gelince tam metin, metrikler, neden ve komut.
+- Blok ayrıntısı SİM kutularında: giren → çıkan (`SimBlocks::flowText`), ayarlar (kartın adı, birimi, sınırları, takas
+  türü; "ne? ▸" kartın açıklamasını açar), metrikler (birimi `pay` olan % olarak; "◆ ground truth'a göre" başlığı yalnız
+  ◆'lı metrik varsa), durum; Kayıt'ta dosyalar (✓ ad · MB / — yok), süre (sim ve duvar), RTF, klasör, uyarılar (sarı).
+- Katalog okuyucu YAML'daki ayar ve metrik sırasını `__order__` ile taşır (Qt'nin JSON nesnesi anahtarları sıralıyor);
+  kartta ayar ve metrikler dosyadaki sırayla (Vision kartlarında da).
+- Üstten görünüm: `sim_konum_paylas` çalışırken paylaşılan konum (turuncu) ve aynı mesajın ground truth konumu (mor
+  halka), arada kesik çizgi ve "paylaşılan konum ↔ ◆ ground truth 2,6 m" (dar panelde kısa yazı, 320 px'ten alçakta
+  yalnız işaret). Dronun dünya konumu için `SceneSource`'a `droneX`, `droneY`. Ground truth kartı açıkken kamerada
+  ground truth kutusu.
+- Senaryo sürücüsüne `sim_status` adımı (kaydedilmiş mesaj satırlarını Gazebo'nun vereceği gibi okuyucuya verir).
+- Testler: `test_sim_blocks` (7 işlev: okuyucu, 2 sn kuralı, çipler sk'nin kosu2 kaydından, kapalı / veri yok / uyarı,
+  giren → çıkan ve dosyalar, dronun ekseni, gz üstünden gelen mesaj), `scenario_sim_blocks` (çipler, Kayıt / Konum
+  kaynağı / Ground truth kartları, uyarı, "kapalı", 2 sn sonra "bilgi yok", gerçek kipte SİM satırı yok);
+  `scenario_pipeline_small` SİM mesajlarıyla 1366 × 768'de taşma yok. Örnekler `tests/samples/sim/` (sk'nin kaydından 3
+  dosya + uyarılı kayıt), SİM kartları `tests/samples/catalog/autopilot/` (m06 `f01675b9cd`'den kopya). 39 ctest geçti.
+- Resimler (Follow `Deneme/arayuz_kod/25–29_gg5c_*.jpg`) sahte gz sahnesiyle (`betikler/sahte_sim_sahnesi.py`: konumlar,
+  kutu, rota, üç SİM mesajı; kendi bölümünde). Kasmama (pipeline + SİM kartı açık, kamera 30 FPS, sahne ve SİM mesajları
+  akarken; yük ort. ~2,3–2,9): en kötü pencere gecikmesi 9,4 ms (kenar sürüklerken), kartlar açıkken 2,2–7,3 ms.
+- Simle deneme yapılmadı: m06 Adım 51 yalıtılmış simde zaten denendi (sk); arayüz aynı biçimi kaydedilmiş gerçek
+  mesajlarla ve gz üstünden okuyor.
 

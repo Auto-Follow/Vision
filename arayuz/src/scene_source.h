@@ -34,6 +34,8 @@ class SceneSource : public QObject
 	Q_PROPERTY(double droneSpeed READ droneSpeed NOTIFY changed)   // [m/s] over the ground, from the poses' sim time
 	Q_PROPERTY(double personSpeed READ personSpeed NOTIFY changed) // [m/s]
 	Q_PROPERTY(double droneYaw READ droneYaw NOTIFY changed)       // [rad] Gazebo ENU, from x to the left
+	Q_PROPERTY(double droneX READ droneX NOTIFY changed)           // [m] Gazebo's world, east
+	Q_PROPERTY(double droneY READ droneY NOTIFY changed)           // [m] Gazebo's world, north
 	Q_PROPERTY(double personHeight READ personHeight NOTIFY changed) // [m] /model/insan/boy, -1 = not told
 	Q_PROPERTY(int directionCommands READ directionCommands NOTIFY changed) // cmd_yon messages sent (tests, Ctrl+D)
 	Q_PROPERTY(bool boxLive READ boxLive NOTIFY changed)           // sim_kutu_paylas sent a box in the last 1 s
@@ -62,6 +64,8 @@ public:
 	double personSpeed() const { return _g.personSpeed; }
 	bool boxLive() const { return _g.boxLive; }
 	double droneYaw() const { return _g.yaw; }
+	double droneX() const { return _g.droneX; }
+	double droneY() const { return _g.droneY; }
 	double personHeight() const { return _g.personHeight; }
 	int directionCommands() const { return _directionCommands; }
 	QVariantList box() const { return _g.box; }
@@ -87,6 +91,7 @@ private:
 	struct State {
 		bool live{false}, droneSeen{false}, personSeen{false}, boxLive{false};
 		double ahead{0}, rightM{0}, distance{0}, angle{0}, altitude{0}, tilt{0}, droneSpeed{0}, personSpeed{0}, yaw{0};
+		double droneX{0}, droneY{0};
 		double personHeight{-1};
 		QVariantList box;
 		double lastBoxMs{0};

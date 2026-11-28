@@ -43,6 +43,7 @@ add_library(af_core STATIC
 	src/scenario_driver.cpp
 	src/scene_source.cpp
 	src/settings_channel.cpp
+	src/sim_blocks.cpp
 	src/sim_control.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp

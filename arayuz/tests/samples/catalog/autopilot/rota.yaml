@@ -1,0 +1,41 @@
+# Blok kartı: 10 · Rota (rota), SİM satırı. Açık bloklar tasarımı (K12) §3, §6; m06 spec gereksinim 5, 6.
+slot: rota
+order: 10
+row: sim
+name: Rota
+code_name: rota
+what: >-
+  İnsanın ne yapacağını söyler: bir rota dosyasının satırları (git, dön, bekle) bölüm bölüm, ya da klavyeyle anlık
+  komut. Rota yürürken başka bir rota ya da bölüm anında verilir; insan önce o bölümün başına koşar.
+input: {kind: command, text: "rota ve bölüm adı (sim_rota takip_testi donus) ya da hız komutu (cmd_vel)"}
+output: {kind: motion, text: "insanın yürüyüşü; /model/insan/bolum'da rota, bölüm ve yüzde"}
+# Canlı kısmı eklentinin /model/insan/bolum'u ("<rota> <bölüm> %<yüzde>", saniyede bir; "rota yok"), rota satırları
+# rota dosyalarından: Rota kutusunun /auto_follow/sim_durum'da ayrı bir mesajı yok (m06 spec gereksinim 13).
+swap: live
+options:
+  - option: model_testi
+    name: model_testi (kadraj içinde yürüme)
+    owner: Ahmet + Claude
+    item: m06
+    code: Autopilot tez/sim/models/insan/rotalar/model_testi.txt; sim_rota model_testi
+    only: sim
+  - option: takip_testi
+    name: takip_testi (takip denemesi)
+    owner: Ahmet + Claude
+    item: m06
+    code: Autopilot tez/sim/models/insan/rotalar/takip_testi.txt; sim_rota takip_testi
+    only: sim
+  - option: klavye
+    name: Klavye (Gazebo'nun Teleop'u)
+    owner: Gazebo
+    item: m06
+    code: Gazebo penceresinin Teleop aracı → /model/insan/cmd_vel (tez/sim/plugins/insan_hareket/InsanHareket.cpp)
+    only: sim
+  - option: dosya
+    name: Kendi rota dosyam
+    owner: dosyayı yazan
+    item: m06
+    code: tez/sim/models/insan/rotalar/<ad>.txt (aynı satır biçimi; dosyanın başındaki açıklama); sim_rota <ad>
+    only: sim
+ayarlar: {}
+metrikler: {}

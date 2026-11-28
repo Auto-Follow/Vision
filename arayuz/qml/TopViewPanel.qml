@@ -1,7 +1,9 @@
 // "Üstten görünüm": the drone at the bottom, its nose up; the ground the camera sees (from the height, the 35° tilt
 // and the camera's angles), 10 m / 20 m rings, the wanted distance, and the person (sim: Gazebo's pose; real flight:
 // the estimate, "tahmin"). Outside the view the person is marked at the edge. Drawn with Canvas (QtQuick.Shapes is not
-// installed), only when a number changed, at most 30 times a second (spec 10).
+// installed), only when a number changed, at most 30 times a second (spec 10). Sim: while sim_konum_paylas runs, the
+// position it shares (what Follow Target follows, orange) against the ground truth position (m06 Adım 51; design §2.1
+// "Konum kaynağı").
 import QtQuick 2.15
 import "."
 
@@ -21,8 +23,21 @@ Panel {
     readonly property bool personSeen: root.sim ? scene.personSeen && scene.droneSeen : root.estimate.valid
     readonly property real personAhead: root.sim ? scene.ahead : (root.estimate.valid ? root.estimate.ahead : 0)
     readonly property real personRight: root.sim ? scene.rightM : (root.estimate.valid ? root.estimate.right : 0)
+    // the position line (sim): the shared position and the ground truth position of the same message, in the drone's frame
+    readonly property var position: root.positionInfo
+    readonly property bool sharedSeen: root.sim && scene.droneSeen && position.status === "running" && position.output !== undefined
+                                       && position.output !== null && position.output.position !== undefined && position.input !== undefined
+                                       && position.input !== null && position.input.position !== undefined
+    readonly property var shared: sharedSeen ? simBlocks.droneFrame(position.output.position[0], position.output.position[1],
+                                                                    scene.droneX, scene.droneY, scene.droneYaw) : null
+    readonly property var truthAtShare: sharedSeen ? simBlocks.droneFrame(position.input.position[0], position.input.position[1],
+                                                                          scene.droneX, scene.droneY, scene.droneYaw) : null
+    readonly property real sharedError: sharedSeen ? Math.sqrt(Math.pow(position.output.position[0] - position.input.position[0], 2)
+                                                               + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
     readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
-                                    personSeen, root.sim, zoom, width, height].join(",")
+                                    personSeen, root.sim, zoom, width, height, sharedSeen,
+                                    shared ? Math.round(shared.ahead * 10) + ":" + Math.round(shared.right * 10) : "",
+                                    truthAtShare ? Math.round(truthAtShare.ahead * 10) + ":" + Math.round(truthAtShare.right * 10) : ""].join(",")
     // at most 30 repaints a second: dragging a border changes the size on every mouse move, and a Canvas paints on the
     // window thread
     onSignatureChanged: if (visible && !paintThrottle.running) paintThrottle.start()
@@ -109,6 +124,30 @@ Panel {
             } else {
                 c.fillStyle = "#8c8c8c"
                 c.fillText(p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
+            }
+
+            // the shared position (sim_konum_paylas, orange) and the ground truth position of the same moment (purple ring)
+            if (p.sharedSeen) {
+                function inside(q) { return [Math.max(8, Math.min(w - 8, q[0])), Math.max(8, Math.min(h - 8, q[1]))] }
+                var s = inside(point(p.shared.ahead, p.shared.right)), t = inside(point(p.truthAtShare.ahead, p.truthAtShare.right))
+                c.strokeStyle = "#e8833a"; c.lineWidth = 1.5; c.setLineDash([4, 3])
+                c.beginPath(); c.moveTo(t[0], t[1]); c.lineTo(s[0], s[1]); c.stroke(); c.setLineDash([])
+                c.strokeStyle = "#c58cff"; c.lineWidth = 2
+                c.beginPath(); c.arc(t[0], t[1], 10, 0, 2 * Math.PI); c.stroke()
+                c.fillStyle = "#e8833a"
+                c.beginPath(); c.moveTo(s[0], s[1] - 8); c.lineTo(s[0] + 7, s[1]); c.lineTo(s[0], s[1] + 8); c.lineTo(s[0] - 7, s[1]); c.closePath(); c.fill()
+                // the label beside the marker: the long words if they fit on its left (the rings' labels are on the right
+                // of the centre line), else the short ones on whichever side has room
+                var metres = Theme.num(p.sharedError, 1) + " m"
+                var labels = ["paylaşılan konum ↔ ◆ ground truth " + metres, "paylaşılan ↔ ◆ " + metres]
+                var lx = -1, label = labels[1]
+                for (var k = 0; k < labels.length && lx < 0; k++) {
+                    var lw = c.measureText(labels[k]).width
+                    if (s[0] - 14 - lw >= 8) { lx = s[0] - 14 - lw; label = labels[k] }
+                    else if (k === labels.length - 1) { lx = Math.min(s[0] + 14, w - lw - 8); label = labels[k] }
+                }
+                c.fillStyle = "#f0a86a"
+                if (h >= 320) c.fillText(label, lx, Math.min(h - 8, s[1] + 4))   // a small view keeps only the marks
             }
         }
     }

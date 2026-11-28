@@ -1,0 +1,65 @@
+# Blok kartı: 12 · Kayıt (kayit), SİM satırı. Açık bloklar tasarımı (K12) §3, §5.5, §6; m06 spec gereksinim 11.
+slot: kayit
+order: 12
+row: sim
+name: Kayıt
+code_name: kayıt
+what: >-
+  Denemenin bütün dosyalarını tek klasöre yazar: PX4'ün ULog'u, ground truth, kamera videosu, olaylar, Gazebo kaydı ve
+  deneme kartı; durunca özeti çıkarır. Video seçeneği bir sonraki kayıtta geçerli olur.
+input: {kind: sim, text: "açık sim ve PX4 (ULog, Gazebo konuları, GstCameraSystem'in H.264 yayını)"}
+output: {kind: files, text: "~/auto_follow_kayitlar/denemeler/<tarih>_<saat>_<ad>/ (px4.ulg, gercek_degerler.csv, kamera.mkv, olaylar.txt, deneme.yaml, ozet)"}
+swap: restart
+options:
+  - option: yayin
+    name: Video yayından (varsayılan)
+    owner: Ahmet + Claude
+    item: m06
+    code: >-
+      Autopilot tez/sim/kayit.py (sim_kayit --video yayin), tez/sim/kamera_kaydi.py; QGC'nin aldığı yayın, yeniden
+      kodlanmadan; karenin sim saati görüntüden 60 ms geç (kartta saat.yayin_gecikmesi_ms); canlı durumu
+      /auto_follow/sim_durum'da (RecordState)
+    only: sim
+  - option: 720p
+    name: Video 720p (simi yavaşlatır)
+    owner: Ahmet + Claude
+    item: m06
+    code: Autopilot tez/sim/kayit.py (sim_kayit --video 720p), tez/sim/kamera_kaydi.py; her kare yeniden kodlanır
+    only: sim
+  - option: 1080p
+    name: Video 1080p (simi yavaşlatır)
+    owner: Ahmet + Claude
+    item: m06
+    code: Autopilot tez/sim/kayit.py (sim_kayit --video 1080p), tez/sim/kamera_kaydi.py; her kare yeniden kodlanır
+    only: sim
+  - option: tam
+    name: Video tam boy (simi en çok yavaşlatır)
+    owner: Ahmet + Claude
+    item: m06
+    code: Autopilot tez/sim/kayit.py (sim_kayit --video tam), tez/sim/kamera_kaydi.py; her kare 2304×1296 yeniden kodlanır
+    only: sim
+  - option: yok
+    name: Videosuz
+    owner: Ahmet + Claude
+    item: m06
+    code: Autopilot tez/sim/kayit.py (sim_kayit --video yok)
+    only: sim
+ayarlar: {}
+metrikler:
+  size_mb:
+    name: Klasörün boyu
+    how: deneme klasöründeki dosyaların toplam boyu
+    unit: MB
+    gercek: false
+  duration_s:
+    name: Süre
+    how: kaydın sim saatiyle süresi (ilk ve son ground truth satırı arası)
+    unit: s
+    gercek: false
+  files_ok:
+    name: Dosyalar tamam
+    how: >-
+      ULog, gercek_degerler.csv, kamera.mkv (video varsa), olaylar.txt ve deneme.yaml'ın kaçı yazıldı (5 üzerinden;
+      videosuz 4); kayıt sürerken ULog PX4'ün klasöründedir, kart kayıt başlarken yazılır
+    unit: dosya
+    gercek: false

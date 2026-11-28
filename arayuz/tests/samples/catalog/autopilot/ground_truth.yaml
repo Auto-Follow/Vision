@@ -1,0 +1,66 @@
+# Blok kartı: 11 · Ground truth (ground_truth), SİM satırı. Açık bloklar tasarımı (K12) §2.1, §3, §6; m06 spec
+# gereksinim 8, 12. Bütün metriklerin dayandığı ölçü: simin bildiği ground truth kutusu, yönü, uzaklığı, görünen payı.
+slot: ground_truth
+order: 11
+row: sim
+name: Ground truth
+code_name: ground truth
+what: >-
+  Simin bildiği gerçeği her kamera karesinde yayınlar: insanın kameradaki kutusu, insanın ne kadarının görüntüde
+  olduğu ve kameradan insanın ortasına yön. Hatasız bir algılayıcının bulacağı kutu ve hatasız bir Pikselden yön'ün
+  vereceği yöndür; "hedef var" kararı (en az yarısı görüntüde) onu okuyanındır.
+input: {kind: scene, text: "dronun, kameranın ve insanın konumları (aynı karenin)"}
+output: {kind: ground_truth, text: "/model/insan/kutu: [u_min, v_min, u_max, v_max, görünen, los_x, los_y, los_z] ya da []"}
+swap: restart
+options:
+  - option: acik
+    name: Açık (sim_kutu_paylas)
+    owner: Ahmet + Claude
+    item: m06
+    code: >-
+      Autopilot tez/sim/kutu_paylas.py · Boxes, box_of (sim_kutu_paylas); hesap tez/sim/sim_ortak.py · seen_by_camera,
+      places_of_frame; kayıtta aynı hesap tez/sim/gercek_degerler.py (sim_kayit başlatır, gercek_degerler.csv); canlı
+      durumu /auto_follow/sim_durum'da (Boxes.live_state)
+    only: sim
+    ayarlar: [gorunen_esigi]
+  - option: kapali
+    name: Kapalı
+    owner: Ahmet + Claude
+    item: m06
+    code: sim_kutu_paylas çalışmıyor; Vision'ın ground truth seçenekleri "veri yok" der, metrikler ground truth'suz kalır
+ayarlar:
+  gorunen_esigi:
+    name: Görünen eşiği ("hedef var" kuralı)
+    default: 0.5
+    min: 0.0
+    max: 1.0
+    step: 0.05
+    unit: pay
+    swap: restart
+    what: >-
+      insanın en az bu kadarı görüntüdeyse "hedef var" (sim_kutu_paylas --gorunen; sim_yon_paylas --gorunen ve
+      Vision'ın algilayici.gorunen_esigi'yle aynı kural). Yayınlanan kutuyu değiştirmez: kutu ve görünen pay her karede
+      gider, karar okuyanın; kartta ve "hedef var payı"nda kural görünsün diye
+metrikler:
+  msg_hz:
+    name: Mesaj hızı
+    how: /model/insan/kutu'ya bir sim saniyesinde yayınlanan mesaj (kamera 30 FPS), son 30 sim-sn
+    unit: 1/s
+    gercek: false
+  frames_without_box:
+    name: Mesajsız kare
+    how: >-
+      camera_info'su gelip mesajı yayınlanmayan kare sayısı (insanın boyu ya da konumu henüz bilinmiyordu), son 30
+      sim-sn
+    unit: kare
+    gercek: false
+  empty_share:
+    name: Boş mesaj payı
+    how: insanın bir kısmı kameranın arkasındayken gelen boş ([]) mesajların payı, son 30 sim-sn
+    unit: pay
+    gercek: false
+  target_share:
+    name: Hedef var payı
+    how: insanın en az "görünen eşiği" kadarının görüntüde olduğu karelerin payı, son 30 sim-sn
+    unit: pay
+    gercek: false

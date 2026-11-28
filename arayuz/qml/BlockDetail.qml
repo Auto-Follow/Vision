@@ -17,7 +17,8 @@ Panel {
     readonly property var info: root.blockInfo                    // the slot of the newest status (5 a second)
     readonly property var box: root.boxOf(slot)
     readonly property bool px4Side: slot === "takip_modu" || slot === "dron"
-    readonly property bool simSide: card.row === "sim" || card.row === "konum"   // SİM row and the position line
+    // SİM row and the position line (m06's blocks; their live part is /auto_follow/sim_durum, m06 Adım 51)
+    readonly property bool simSide: card.row === "sim" || card.row === "konum" || simBlocks.isSimSlotOf(slot)
     // the option that runs: the chain says it for its slots; Takip modu's is PX4's flight mode
     readonly property string currentOption: slot === "takip_modu" ? ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
                                                                        "Hold": "hold" })[mavlink.flightMode] || ""
@@ -32,10 +33,22 @@ Panel {
     readonly property bool lockedNow: root.lockedNow
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
-    subtitle: !box && hasCard ? (card.code_name || "") + (simSide ? " · yalnız simde" : "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
+    subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
+              : !box && hasCard ? (card.code_name || "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
     locked: lockedNow
     bodyMargin: 10
 
+    // a card's settings or metrics in the catalogue file's order (then what the file does not name, ground truth first)
+    function orderedKeys(obj, kind, skip) {
+        if (!obj) return []
+        var order = hasCard && card.__order__ && card.__order__[kind] ? card.__order__[kind] : []
+        var defs = hasCard && card[kind] ? card[kind] : ({})
+        var keys = Object.keys(obj).filter(function (k) { return skip.indexOf(k) < 0 })
+        function rank(k) { var i = order.indexOf(k); return i >= 0 ? i : 1000 + (defs[k] && defs[k].gercek ? 0 : 500) }
+        return keys.sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0) })
+    }
+    readonly property bool anyTruthMetric: info.gercek === true || (hasCard && card.metrikler !== undefined
+                                           && Object.keys(card.metrikler).some(function (k) { return card.metrikler[k].gercek === true }))
     function show(v) {
         if (v === undefined || v === null) return "—"
         if (typeof v === "number") return Number.isInteger(v) ? String(v) : Theme.num(v, Math.abs(v) < 0.01 ? 4 : 2)
@@ -45,9 +58,23 @@ Panel {
     function metricValue(key, v, unit) {
         if (v === null || v === undefined) return "—"
         if (unit === "-" || unit === undefined || unit === null) unit = pipeline.metricUnitOf(key) // a share: as %
-        if (unit === "%") return "%" + Theme.num(v * 100, 1)
+        if (unit === "%" || unit === "pay") return "%" + Theme.num(v * 100, 1)                    // a share 0–1
         if (unit === "°") return show(v) + "°"
-        return show(v) + (unit ? " " + unit : "")
+        return show(v) + (unit ? " " + unitText(unit) : "")
+    }
+    // the catalogue's units as they are written in Turkish (s -> sn, 1/s -> /sn)
+    function unitText(unit) {
+        return ({ "s": "sn", "1/s": "/sn", "°/s": "°/sn", "m/s": "m/sn" })[unit] || unit
+    }
+    function settingValue(v, def) {
+        if (v === null || v === undefined) return "—"
+        if (def && def.unit === "pay" && typeof v === "number") return "%" + Theme.num(v * 100, 0)
+        return show(v) + (def && def.unit ? " " + unitText(def.unit) : "")
+    }
+    // what changing an option or a setting costs (design §3 "Değişince")
+    function swapText(swap) {
+        return ({ live: "canlı: hemen uygulanır", restart: simSide ? "betik yeniden başlar" : "yeniden başlar (~1–2 sn)",
+                  sim_restart: "sim yeniden açılır", build: "derleme (PX4)", recipe: "preset'le" })[swap] || "yeniden başlar (~1–2 sn)"
     }
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 11; font.bold: true; topPadding: 8; bottomPadding: 2 }
@@ -150,13 +177,42 @@ Panel {
             }
             Line {
                 objectName: "block_flow"
-                text: vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
-                visible: !p.px4Side && !p.simSide
+                text: p.simSide || vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
+                visible: !p.px4Side
             }
-            Line {
-                visible: p.simSide
-                text: (p.hasCard && p.card.input ? "Giren: " + p.card.input.text : "") + (p.hasCard && p.card.output ? "\nÇıkan: " + p.card.output.text : "")
-                      + "\nŞimdi: " + p.root.simRowText(p.slot)
+            // Kayıt: the record's files, how long, how fast, and its warnings (m06 Adım 51)
+            Column {
+                objectName: "record_files"
+                visible: p.slot === "kayit" && p.info.output !== undefined && p.info.output !== null
+                width: column.width
+                spacing: 1
+                readonly property var out: p.info.output || ({})
+                Heading { text: "DOSYALAR (" + (parent.out.recording ? "kayıt sürüyor" : "kayıt bitti") + ")" }
+                Repeater {
+                    model: p.slot === "kayit" ? simBlocks.recordFilesOf(p.info) : []
+                    Text {
+                        text: (modelData.present ? "✓ " : "— ") + modelData.name + (modelData.present ? " · " + Theme.num(modelData.mb, 2) + " MB" : " · yok")
+                        color: modelData.present ? Theme.textPrimary : Theme.textMuted
+                        font.pixelSize: 12
+                        font.family: Theme.monoFont
+                    }
+                }
+                Line {
+                    text: "süre " + (parent.out.duration_s !== undefined && parent.out.duration_s !== null ? simBlocks.clockTextOf(parent.out.duration_s) : "—")
+                          + " (sim saatiyle) · duvar saatiyle " + (parent.out.wall_s !== undefined && parent.out.wall_s !== null ? simBlocks.clockTextOf(parent.out.wall_s) : "—")
+                          + " · RTF " + (parent.out.rtf !== undefined && parent.out.rtf !== null ? Theme.num(parent.out.rtf, 2) : "—")
+                          + " · video " + (parent.out.video || "—")
+                    color: Theme.textSecondary
+                }
+                Line {
+                    text: "~/auto_follow_kayitlar/denemeler/" + (parent.out.folder || "") + "/"
+                    color: Theme.textMuted
+                    font.pixelSize: 11
+                }
+                Repeater {
+                    model: p.slot === "kayit" && p.info.warnings ? p.info.warnings : []
+                    Line { objectName: "record_warning_" + index; text: "⚠ " + modelData; color: Theme.warn }
+                }
             }
             Line {
                 visible: p.px4Side
@@ -183,8 +239,8 @@ Panel {
             Text {
                 width: column.width
                 wrapMode: Text.WordWrap
-                text: "Takas türü: " + (p.hasCard && p.card.swap === "live" ? "canlı" : "yeniden başlar (~1–2 sn)")
-                      + " · seçenekler preset'le değişir (Pipeline → Preset ▾)"
+                text: "Takas türü: " + p.swapText(p.hasCard ? p.card.swap : "")
+                      + (p.simSide ? " · seçenek betiğin kısa komutuyla değişir (Yardım: F1)" : " · seçenekler preset'le değişir (Pipeline → Preset ▾)")
                 color: Theme.textMuted
                 font.pixelSize: 11
             }
@@ -274,11 +330,27 @@ Panel {
                 }
             }
             Repeater {
-                model: p.info.ayarlar ? Object.keys(p.info.ayarlar).filter(function (k) { return p.slot !== "algilayici" || k !== "guven" }) : []
-                Line {
+                model: p.orderedKeys(p.info.ayarlar, "ayarlar", p.slot === "algilayici" ? ["guven"] : [])
+                Column {
+                    width: column.width
                     readonly property var def: p.hasCard && p.card.ayarlar ? p.card.ayarlar[modelData] : undefined
-                    text: (def ? def.name : pipeline.settingLabelOf(modelData)) + ": " + p.show(p.info.ayarlar[modelData])
-                          + (def ? " (" + p.show(def.min) + "–" + p.show(def.max) + (def.swap === "live" ? ", canlı" : "") + ")" : "")
+                    property bool open: false
+                    Line {
+                        objectName: "setting_" + modelData
+                        text: (parent.def ? parent.def.name : pipeline.settingLabelOf(modelData)) + ": " + p.settingValue(p.info.ayarlar[modelData], parent.def)
+                              + (parent.def ? " (" + p.settingValue(parent.def.min, parent.def) + "–" + p.settingValue(parent.def.max, parent.def)
+                                              + (parent.def.swap ? ", " + p.swapText(parent.def.swap).split(":")[0] : "") + ")" : "")
+                              + (parent.def && parent.def.what ? (parent.open ? "  ▾" : "  ne? ▸") : "")
+                        MouseArea { anchors.fill: parent; enabled: parent.parent.def !== undefined && parent.parent.def.what !== undefined; onClicked: parent.parent.open = !parent.parent.open }
+                    }
+                    Text {
+                        visible: parent.open
+                        width: column.width
+                        wrapMode: Text.WordWrap
+                        text: parent.def && parent.def.what ? parent.def.what : ""
+                        color: Theme.textMuted
+                        font.pixelSize: 11
+                    }
                 }
             }
             Column {
@@ -348,13 +420,13 @@ Panel {
             Line {
                 visible: !p.hasCard
                 text: p.px4Side ? (p.slot === "takip_modu" ? "Kurt'un dalı: src/modules/auto_follow/ (dokunulmaz)" : "PX4 v1.17 (kilitli)")
-                                : "Vision src/vision/zincir/ (katalog kartı gelince ayrıntı)"
+                                : p.simSide ? "Autopilot tez/sim/ (katalog kartı gelince ayrıntı)" : "Vision src/vision/zincir/ (katalog kartı gelince ayrıntı)"
                 font.pixelSize: 11
             }
 
-            Heading { text: p.root.sim ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (ground truth yok)" }
+            Heading { text: !p.root.sim ? "METRİKLER (ground truth yok)" : p.anyTruthMetric ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (son 30 sn)" }
             Repeater {
-                model: p.info.metrikler ? Object.keys(p.info.metrikler).filter(function (k) { return k !== "window_s" && k !== "frames" }) : []
+                model: p.orderedKeys(p.info.metrikler, "metrikler", ["window_s", "frames", "messages"])
                 Column {
                     width: column.width
                     readonly property var def: p.hasCard && p.card.metrikler ? p.card.metrikler[modelData] : undefined
@@ -391,8 +463,10 @@ Panel {
                 }
             }
             Line {
-                visible: !p.info.metrikler
-                text: p.px4Side ? "PX4 köprüsü gelince (Kurt'un auto_follow_status'u)" : "zincir metrik bildirmiyor"
+                visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0
+                text: p.px4Side ? "PX4 köprüsü gelince (Kurt'un auto_follow_status'u)"
+                      : p.simSide ? (p.slot === "dunya_insan" || p.slot === "rota" ? "bu kutunun metriği yok" : "metrik yok: " + simBlocks.programOfSlot(p.slot) + " çalışmıyor")
+                      : "zincir metrik bildirmiyor"
                 color: Theme.textMuted
             }
         }

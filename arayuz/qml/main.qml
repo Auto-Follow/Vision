@@ -313,28 +313,36 @@ ApplicationWindow {
     readonly property real tiltDeg: mavlink.attitudeSeen ? Math.acos(Math.cos(mavlink.roll) * Math.cos(mavlink.pitch)) * 180 / Math.PI : 0
     property var pipelineBoxes: []
     property var pipelineArrows: []
+    property var simChips: []              // the SİM row and the position line (SimBlocks; sim only)
+    property var positionInfo: ({})        // sim_konum_paylas's newest message (the top view draws its position)
     property var blockInfo: ({})
     property string blockFlow: ""          // "Giren: …\nÇıkan: …" of the selected block
+    // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
+    function sceneFacts() {
+        return { world: settings.world, personHeight: scene.personHeight, sceneLive: scene.live, route: scene.route,
+                 section: scene.section, percent: scene.percent, flightMode: mavlink.connected ? mavlink.flightMode : "" }
+    }
+    // a block's live values: the chain's slot, or a SİM box's message (m06 Adım 51)
+    function infoOf(slot) {
+        if (simBlocks.isSimSlotOf(slot)) return simBlocks.cardInfoOf(slot, sceneFacts())
+        return vision.live ? vision.slotInfo(slot) : ({})
+    }
+    function flowOf(slot) {
+        if (simBlocks.isSimSlotOf(slot)) return simBlocks.flowTextOf(slot, sceneFacts())
+        return vision.live ? pipeline.flowTextOf(slot, vision.packet) : ""
+    }
     function refreshPipeline() {
         var chain = processes.isRunning("vision_zinciri")
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, vision.packet, catalog.cards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude)
         pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode)
-        blockInfo = vision.live ? vision.slotInfo(selectedBlock) : ({})
-        blockFlow = vision.live ? pipeline.flowTextOf(selectedBlock, vision.packet) : ""
+        simChips = sim ? simBlocks.chipsOf(sceneFacts(), catalog.cards) : []
+        positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
+        blockInfo = infoOf(selectedBlock)
+        blockFlow = flowOf(selectedBlock)
     }
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
     Timer { interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
-    // the SİM row's live words (m06's blocks; their cards come from Autopilot tez/sim/bloklar)
-    function simRowText(slot) {
-        if (slot === "dunya_insan") return settings.world + (scene.personHeight > 0 ? " · insan " + Theme.num(scene.personHeight, 2) + " m" : "")
-        if (slot === "rota") return scene.route !== "" ? scene.route + " " + scene.section + (scene.percent >= 0 ? " %" + scene.percent : "") : "yok"
-        if (slot === "ground_truth") return scene.boxLive ? "sim_kutu_paylas çalışıyor" : "yok (sim_kutu_paylas çalışmıyor)"
-        if (slot === "kayit") return processes.isRunning("sim_kayit") ? "sürüyor" : "yok"
-        if (slot === "konum_kaynagi") return (processes.isRunning("sim_konum_paylas") ? "sim_konum_paylas çalışıyor" : "yok")
-                                             + (mavlink.flightMode === "Follow Target" ? "" : " (Follow Target'ta kullanılır)")
-        return ""
-    }
     // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
     readonly property bool chainRunning: processes.isRunning("vision_zinciri")
     readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run
@@ -394,12 +402,13 @@ ApplicationWindow {
 
     function boxOf(slot) {
         for (var i = 0; i < pipelineBoxes.length; i++) { if (pipelineBoxes[i].slot === slot) return pipelineBoxes[i] }
+        for (var j = 0; j < simChips.length; j++) { if (simChips[j].slot === slot) return simChips[j] }
         return null
     }
     function openBlock(slot) {
         selectedBlock = slot
-        blockInfo = vision.live ? vision.slotInfo(slot) : ({})
-        blockFlow = vision.live ? pipeline.flowTextOf(slot, vision.packet) : ""
+        blockInfo = infoOf(slot)
+        blockFlow = flowOf(slot)
         setPanelOpen("blocks", true)
     }
 

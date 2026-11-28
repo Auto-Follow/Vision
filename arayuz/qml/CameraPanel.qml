@@ -148,11 +148,12 @@ Panel {
         }
     }
 
-    // the ground truth box (sim_kutu_paylas), purple and dashed, under İnsanı bul's and Hedefi seç's output
+    // the ground truth box (sim_kutu_paylas), purple and dashed, under İnsanı bul's and Hedefi seç's output, and alone when
+    // the Ground truth block's card is open
     Canvas {
         id: truthBox
         objectName: "camera_truth_box"
-        visible: p.boxesOfBlock && p.root.sim && scene.boxLive && scene.box.length >= 4
+        visible: (p.boxesOfBlock || (p.blockView && p.blockSlot === "ground_truth")) && p.root.sim && scene.boxLive && scene.box.length >= 4
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
         readonly property rect r: visible ? geometry.boxInView(scene.box, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
@@ -193,8 +194,12 @@ Panel {
         Text {
             id: blockText
             anchors.centerIn: parent
-            text: "Kamerada: " + pipeline.slotNameOf(p.blockSlot) + " bloğunun çıktısı"
-                  + (p.boxesOfBlock && p.root.sim ? " · ◆ mor kesik: ground truth" : "")
+            readonly property bool simOnlyBox: simBlocks.isSimSlotOf(p.blockSlot) && p.blockSlot !== "ground_truth"
+            text: simOnlyBox ? "Kamerada: dronun görüntüsü · " + (p.root.boxOf(p.blockSlot) ? p.root.boxOf(p.blockSlot).name : p.blockSlot)
+                               + " kutusunun kamerada çizilecek çıktısı yok"
+                  : "Kamerada: " + (pipeline.slotNameOf(p.blockSlot) || (p.root.boxOf(p.blockSlot) ? p.root.boxOf(p.blockSlot).name : p.blockSlot))
+                    + " bloğunun çıktısı"
+                    + ((p.boxesOfBlock || p.blockSlot === "ground_truth") && p.root.sim ? " · ◆ mor kesik: ground truth" : "")
             color: Theme.textPrimary
             font.pixelSize: 12
         }

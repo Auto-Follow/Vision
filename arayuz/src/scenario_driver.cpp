@@ -303,6 +303,18 @@ void ScenarioDriver::step()
 			QUdpSocket socket;
 			socket.writeDatagram(f.readAll(), QHostAddress::LocalHost, quint16(port));
 		}
+	} else if (a.contains("sim_status")) {
+		// recorded SİM status messages (one JSON line each, m06 Adım 51) given to the interface as Gazebo would
+		QFile f(QDir(_scenarioDir).filePath(a.value("sim_status").toString()));
+		QObject *target = _engine->rootContext()->contextProperty("simBlocks").value<QObject *>();
+
+		if (!f.open(QIODevice::ReadOnly | QIODevice::Text) || !target) {
+			fail(QStringLiteral("sim_status: %1 açılamadı ya da simBlocks yok").arg(f.fileName()));
+		} else {
+			for (const QByteArray &line : f.readAll().split('\n')) {
+				if (!line.trimmed().isEmpty()) { QMetaObject::invokeMethod(target, "takeText", Q_ARG(QString, QString::fromUtf8(line))); }
+			}
+		}
 	} else if (a.contains("print")) {
 		printf("%s\n", qPrintable(a.value("print").toString()));
 	} else if (a.contains("quit")) {
