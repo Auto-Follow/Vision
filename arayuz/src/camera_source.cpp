@@ -56,7 +56,8 @@ CameraSource::~CameraSource()
 		gst_object_unref(_pipeline);
 	}
 
-	_node.reset(); // no more callbacks after this
+	_guard->close(); // no more gz callbacks after this (a running one has finished)
+	_node.reset();
 	_pending.stop();
 	_worker.join();
 }
@@ -68,7 +69,7 @@ void CameraSource::setImageListening(bool on)
 	if (!_node || on == _imageListening) { return; }
 
 	if (on) {
-		_imageListening = _node->Subscribe(_topic.toStdString(), &CameraSource::imageArrived, this);
+		_imageListening = _node->Subscribe(_topic.toStdString(), GzGuard::wrap(_guard, this, &CameraSource::imageArrived));
 	} else {
 		_node->Unsubscribe(_topic.toStdString()); // the full-size frames cost Gazebo time even when nobody draws them
 		_imageListening = false;
@@ -80,7 +81,7 @@ void CameraSource::setClockListening(bool on)
 	if (!_node || _clockTopic.isEmpty() || on == _clockListening) { return; }
 
 	if (on) {
-		_clockListening = _node->Subscribe(_clockTopic.toStdString(), &CameraSource::clockArrived, this);
+		_clockListening = _node->Subscribe(_clockTopic.toStdString(), GzGuard::wrap(_guard, this, &CameraSource::clockArrived));
 	} else {
 		_node->Unsubscribe(_clockTopic.toStdString());
 		_clockListening = false;

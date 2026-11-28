@@ -16,6 +16,8 @@
 // messages a second; never a wait on the window thread).
 #pragma once
 
+#include "gz_guard.h"
+
 #include <QByteArray>
 #include <QList>
 #include <QMutex>
@@ -55,6 +57,7 @@ public:
 
 	// listen: subscribe to the Gazebo topic (false in tests and with --gz-yok)
 	explicit SimBlocks(bool listen, QObject *parent = nullptr);
+	~SimBlocks() override;
 
 	int received() const { return _received; }
 	int dropped() const { return _dropped; }
@@ -115,6 +118,7 @@ private:
 	void drain();                                   // window thread, 5 a second
 
 	std::unique_ptr<gz::transport::Node> _node;
+	std::shared_ptr<GzGuard> _guard{std::make_shared<GzGuard>()}; // its callbacks go through it (gz_guard.h)
 	QMutex _lock;
 	QList<QByteArray> _queue;
 	int _queueDropped{0};

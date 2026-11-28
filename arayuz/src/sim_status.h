@@ -3,6 +3,7 @@
 // Pause / play / step go to Gazebo's world control service; the interface owns nothing and can be killed anytime.
 #pragma once
 
+#include "gz_guard.h"
 #include "status_summary.h"
 
 #include <QObject>
@@ -27,6 +28,7 @@ class SimStatus : public QObject
 
 public:
 	SimStatus(const QString &world, bool listen, QObject *parent = nullptr);
+	~SimStatus() override;
 	bool running() const { return _running; }
 	bool paused() const { return _paused; }
 	double speed() const { return _speed; }
@@ -48,6 +50,7 @@ private:
 
 	QString _world;
 	std::unique_ptr<gz::transport::Node> _node;
+	std::shared_ptr<GzGuard> _guard{std::make_shared<GzGuard>()}; // its callbacks go through it (gz_guard.h)
 	std::mutex _lock;
 	double _lastWall{0};               // [ms] steady clock of the newest stats (only for "is it alive")
 	double _lastSim{-1}, _lastReal{-1}; // [s] from the newest message

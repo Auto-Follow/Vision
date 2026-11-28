@@ -24,10 +24,10 @@ SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const
 
 	if (listen) {
 		_node = std::make_unique<gz::transport::Node>();
-		_node->Subscribe(("/world/" + world + "/pose/info").toStdString(), &SceneSource::posesArrived, this);
-		_node->Subscribe(("/model/" + personName + "/bolum").toStdString(), &SceneSource::sectionArrived, this);
-		_node->Subscribe(("/model/" + personName + "/kutu").toStdString(), &SceneSource::boxArrived, this);
-		_node->Subscribe(("/model/" + personName + "/boy").toStdString(), &SceneSource::heightArrived, this);
+		_node->Subscribe(("/world/" + world + "/pose/info").toStdString(), GzGuard::wrap(_guard, this, &SceneSource::posesArrived));
+		_node->Subscribe(("/model/" + personName + "/bolum").toStdString(), GzGuard::wrap(_guard, this, &SceneSource::sectionArrived));
+		_node->Subscribe(("/model/" + personName + "/kutu").toStdString(), GzGuard::wrap(_guard, this, &SceneSource::boxArrived));
+		_node->Subscribe(("/model/" + personName + "/boy").toStdString(), GzGuard::wrap(_guard, this, &SceneSource::heightArrived));
 		_directionPub = _node->Advertise<gz::msgs::CmdVel2D>(("/model/" + personName + "/cmd_yon").toStdString());
 		_routePub = _node->Advertise<gz::msgs::StringMsg>(("/model/" + personName + "/rota").toStdString());
 		_velocityPub = _node->Advertise<gz::msgs::Twist>(("/model/" + personName + "/cmd_vel").toStdString());
@@ -35,6 +35,17 @@ SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const
 
 	connect(&_timer, &QTimer::timeout, this, &SceneSource::refresh);
 	_timer.start(100); // 10 times a second is enough for numbers and a top view; poses come at ~60/s
+}
+
+SceneSource::~SceneSource()
+{
+	// gz callbacks first: they run on gz-transport's threads, even after the node unsubscribed (gz_guard.h), and use the
+	// other members: the "double free or corruption" on closing in the sim, 29.11
+	_guard->close();
+	_routePub = {};
+	_velocityPub = {};
+	_directionPub = {};
+	_node.reset();
 }
 
 QStringList SceneSource::sections(const QString &route) const

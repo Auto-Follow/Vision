@@ -11,7 +11,9 @@
 #include <QJsonObject>
 #include <QtTest/QtTest>
 
+#include <atomic>
 #include <cmath>
+#include <thread>
 
 #include <gz/transport/Node.hh>
 
@@ -68,6 +70,7 @@ private slots:
 	void flowTextsAndRecordFiles();
 	void positionsInTheDronesFrame();
 	void messagesThroughGazebo();
+	void destroyedWhileMessagesArrive();
 };
 
 void TestSimBlocks::initTestCase()
@@ -260,6 +263,35 @@ void TestSimBlocks::messagesThroughGazebo()
 	msg.set_data("not json");
 	publisher.Publish(msg);
 	QTRY_COMPARE_WITH_TIMEOUT(blocks.dropped(), 1, 5000);
+}
+
+// 29.11: the interface crashed on closing in the sim ("double free or corruption"): the gz node was the first member,
+// so it was destroyed last, after the lock and the queue its callback writes to. Messages keep coming while readers are
+// made and destroyed: no callback may touch a destroyed reader.
+void TestSimBlocks::destroyedWhileMessagesArrive()
+{
+	std::atomic<bool> stop{false};
+	std::atomic<int> sent{0};
+	std::thread sender([&] {
+		gz::transport::Node node;
+		auto publisher = node.Advertise<gz::msgs::StringMsg>(SimBlocks::TOPIC);
+		gz::msgs::StringMsg msg;
+		msg.set_data(lines("kosu.jsonl").at(1).toStdString());
+
+		while (!stop) {
+			publisher.Publish(msg);
+			sent++;
+		}
+	});
+
+	for (int i = 0; i < 150; i++) {
+		auto blocks = std::make_unique<SimBlocks>(true);
+		QTest::qWait(i % 10 == 0 ? 50 : 3);
+	}
+
+	stop = true;
+	sender.join();
+	QVERIFY(sent > 1000);
 }
 
 QTEST_GUILESS_MAIN(TestSimBlocks)

@@ -1,14 +1,20 @@
 // Task groups 2 and 3: what the interface subscribes to in Gazebo. The sim clock only while the world publishes
 // (m06 Adım 33: PX4 starts Gazebo only when no /world/*/clock is in the topic list, and a subscriber alone puts it
 // there); the camera's frames only while the camera panel is shown. Runs in a GZ_PARTITION of its own on 127.0.0.1,
-// so no other sim sees it.
+// so no other sim sees it. 29.11: the readers can be destroyed while Gazebo's messages keep coming (the crash on
+// closing in the sim).
 #include "camera_source.h"
+#include "scene_source.h"
+#include "sim_status.h"
 
 #include <QCoreApplication>
 #include <QtTest/QtTest>
 
 #include <algorithm>
+#include <atomic>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <gz/transport/Node.hh>
@@ -34,6 +40,7 @@ private slots:
 	void initTestCase();
 	void clockOnlyWhileTheWorldPublishes();
 	void imageOnlyWhileThePanelIsShown();
+	void readersDestroyedWhileMessagesArrive();
 };
 
 void TestGzTopics::initTestCase()
@@ -76,6 +83,46 @@ void TestGzTopics::imageOnlyWhileThePanelIsShown()
 		QTRY_VERIFY_WITH_TIMEOUT(listed(probe, IMAGE), 5000);
 	}
 	QTRY_VERIFY_WITH_TIMEOUT(!listed(probe, IMAGE), 5000); // the source is gone
+}
+
+// the poses (~60 a second in the sim) and the world's statistics keep coming while the scene and the sim status are
+// made and destroyed: their gz node goes first, no callback touches a destroyed reader
+void TestGzTopics::readersDestroyedWhileMessagesArrive()
+{
+	std::atomic<bool> stop{false};
+	std::atomic<int> sent{0};
+	std::thread sender([&] {
+		gz::transport::Node node;
+		auto poses = node.Advertise<gz::msgs::Pose_V>("/world/af_sinama/pose/info");
+		auto stats = node.Advertise<gz::msgs::WorldStatistics>("/world/af_sinama/stats");
+		gz::msgs::Pose_V v;
+
+		for (const char *name : {"x500_kamera_35_0", "insan_izle", "insan"}) {
+			auto *pose = v.add_pose();
+			pose->set_name(name);
+			pose->mutable_position()->set_x(3);
+			pose->mutable_orientation()->set_w(1);
+		}
+
+		gz::msgs::WorldStatistics s;
+		s.set_real_time_factor(1.0);
+
+		while (!stop) {
+			poses.Publish(v);
+			stats.Publish(s);
+			sent++;
+		}
+	});
+
+	for (int i = 0; i < 100; i++) {
+		auto scene = std::make_unique<SceneSource>("af_sinama", "x500_kamera_35", "insan_izle", "insan", QString(), true);
+		auto status = std::make_unique<SimStatus>("af_sinama", true);
+		QTest::qWait(i % 10 == 0 ? 50 : 3);
+	}
+
+	stop = true;
+	sender.join();
+	QVERIFY(sent > 1000);
 }
 
 QTEST_GUILESS_MAIN(TestGzTopics)

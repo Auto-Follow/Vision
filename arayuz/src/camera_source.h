@@ -11,6 +11,7 @@
 // sample picture, which the panel labels "ÖRNEK KARE · canlı değil".
 #pragma once
 
+#include "gz_guard.h"
 #include "frame_history.h"
 #include "newest_slot.h"
 
@@ -111,6 +112,7 @@ private:
 	QString _topic, _clockTopic;
 	bool _clockListening{false}, _imageListening{false}, _imageWanted{true};
 	std::unique_ptr<gz::transport::Node> _node;
+	std::shared_ptr<GzGuard> _guard{std::make_shared<GzGuard>()}; // its callbacks go through it (gz_guard.h)
 
 	// newest raw frame waiting for the worker (only one: an older one is dropped and counted)
 	NewestSlot<RawFrame> _pending;

@@ -112,11 +112,19 @@ SimBlocks::SimBlocks(bool listen, QObject *parent) : QObject(parent)
 {
 	if (listen) {
 		_node = std::make_unique<gz::transport::Node>();
-		_node->Subscribe(TOPIC, &SimBlocks::arrived, this);
+		_node->Subscribe(TOPIC, GzGuard::wrap(_guard, this, &SimBlocks::arrived));
 	}
 
 	connect(&_timer, &QTimer::timeout, this, &SimBlocks::drain);
 	_timer.start(200);
+}
+
+SimBlocks::~SimBlocks()
+{
+	// gz callbacks first: they run on gz-transport's threads, even after the node unsubscribed (gz_guard.h), and use the
+	// other members: the "double free or corruption" on closing in the sim, 29.11
+	_guard->close();
+	_node.reset();
 }
 
 void SimBlocks::arrived(const gz::msgs::StringMsg &msg)

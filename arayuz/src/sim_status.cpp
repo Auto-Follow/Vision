@@ -9,11 +9,19 @@ SimStatus::SimStatus(const QString &world, bool listen, QObject *parent) : QObje
 {
 	if (listen) {
 		_node = std::make_unique<gz::transport::Node>();
-		_node->Subscribe(("/world/" + world + "/stats").toStdString(), &SimStatus::statsArrived, this);
+		_node->Subscribe(("/world/" + world + "/stats").toStdString(), GzGuard::wrap(_guard, this, &SimStatus::statsArrived));
 	}
 
 	connect(&_timer, &QTimer::timeout, this, &SimStatus::refresh);
 	_timer.start(500);
+}
+
+SimStatus::~SimStatus()
+{
+	// gz callbacks first: they run on gz-transport's threads, even after the node unsubscribed (gz_guard.h), and use the
+	// other members: the "double free or corruption" on closing in the sim, 29.11
+	_guard->close();
+	_node.reset();
 }
 
 void SimStatus::statsArrived(const gz::msgs::WorldStatistics &msg)

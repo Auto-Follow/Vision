@@ -5,6 +5,8 @@
 // when the person is behind the camera) the share of the person inside the picture. Starting and stopping a route are the only things it sends, and only to the person, never to the drone.
 #pragma once
 
+#include "gz_guard.h"
+
 #include <QMutex>
 #include <QObject>
 #include <QStringList>
@@ -50,6 +52,7 @@ class SceneSource : public QObject
 public:
 	SceneSource(const QString &world, const QString &dronePrefix, const QString &personModel, const QString &personName,
 		     const QString &routeFolder, bool listen, QObject *parent = nullptr);
+	~SceneSource() override;
 
 	bool live() const { return _g.live; }
 	bool droneSeen() const { return _g.droneSeen; }
@@ -109,6 +112,7 @@ private:
 	QString _world, _dronePrefix, _personModel, _personName, _routeFolder;
 	QStringList _routes;
 	std::unique_ptr<gz::transport::Node> _node;
+	std::shared_ptr<GzGuard> _guard{std::make_shared<GzGuard>()}; // its callbacks go through it (gz_guard.h)
 	gz::transport::Node::Publisher _routePub, _velocityPub, _directionPub;
 	int _directionCommands{0};
 	QMutex _lock;
