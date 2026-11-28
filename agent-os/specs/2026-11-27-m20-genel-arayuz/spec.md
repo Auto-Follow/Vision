@@ -134,6 +134,25 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   yönlendirmesinin standart mesajlarından (uçuş modu, eğim, hız isteği, STATUSTEXT). Kartların sabit metinleri **blok
   kataloğundan** (Vision `config/bloklar/<slot>.yaml`, m12 gereksinim 13; PX4 ve SİM blokları Autopilot `tez/sim/bloklar/`,
   m06, öneri): arayüz iki klasörü kendisi okur; Vision klasörü ayarlarda (yeni ayar).
+- **SİM satırı ve konum hattı canlı** (28.11; m06 gereksinim 13, Adım 51; şema "Varsayımlar"da). Her kutu bir **çip**:
+  durum noktası + ad + canlı özet; tıklanınca kendi kartı (katalog `tez/sim/bloklar/<slot>.yaml` + canlı değerler).
+  - Ground truth, Kayıt, Konum kaynağı: gz konusu `/auto_follow/sim_durum`'dan (her betik kendi slotunu saniyede 2 kez
+    yollar). Arayüz bir kez abone olur, her slotun son mesajını ve geliş anını tutar. Nokta Vision'ınkiyle aynı kural
+    (`running` yeşil, `warning` sarı, `stopped` kırmızı, `no_data` gri, `off` gri "kapalı"); bir slottan **2 sn** mesaj
+    gelmezse gri "bilgi yok: `<betik>` çalışmıyor". Bozuk mesaj (JSON değil, `slot`'suz, 8 KB üstü) atılır ve sayılır.
+  - Dünya ve insan: dünyanın adı + insanın boyu (`/model/insan/boy`); konumlar gelmiyorsa gri "sim kapalı". Rota:
+    `/model/insan/bolum` (rota, bölüm, yüzde); yoksa gri "rota yok". Bu ikisinin ayrı durum mesajı yok (m06 kararı).
+  - Canlı özetler: Ground truth "görünen %100 · 12,8 m · hedef var"; Kayıt "02:41 · 13,6 MB" (uyarı varsa ilki, sarı);
+    Konum kaynağı "konum hatası ~2,7 m" (◆, son 30 sn ortanca) → "Follow Target · kullanılıyor / kullanılmıyor".
+  - Kartta (blok ayrıntısı): giren → çıkan (mesajın `input` / `output`'u okunur cümleyle), **ayarlar** (mesajın
+    `ayarlar`'ı, adı ve sınırları kartın `ayarlar`'ından), **metrikler** (mesajın `metrikler`'i, adı, birimi ve "nasıl
+    hesaplandı ▸" kartın `metrikler`'inden; birimi `pay` olan 0–1 sayılar % olarak), durum ve `reason`. **Kayıt**
+    kartında ayrıca dosya listesi (✓ ad · MB, yoksa —), süre (sim ve duvar saatiyle), RTF, klasör ve uyarılar (sarı,
+    her biri bir satır). Ground truth kartı açıkken kamerada ground truth kutusu (mor kesik).
+  - **Konum kaynağı Üstten görünümde:** mesaj gelirken paylaşılan konum (turuncu, `output.position`) ve ground truth
+    konumu (`input.position`; ikisi Gazebo dünyasında x doğu, y kuzey [m]) dronun eksenine çevrilip çizilir, aralarında
+    kesik çizgi ve "paylaşılan ↔ ground truth: 2,3 m".
+  - Gerçek uçuşta SİM satırı gizli; konu hiç gelmez.
 - Zincir çalışmıyorsa altı kutu gri "zincir çalışmıyor" ve başlıkta "Preset seç → Başlat".
 - 1366 × 768: kutular daralır, canlı satır kısalır; yine sığmazsa iki sıra (4 + 4). Yatay kaydırma çubuğu çıkmaz.
 - Gerçek uçuş kipinde (tasarım §4.11): aynı 8 kutu; SİM satırı ve Gecikme / gürültü gizli; metrikler "ground truth yok",
@@ -325,6 +344,16 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   slot: `slot`, `option`, `name`, `status`, `reason`, `hz`, `ms`, `input`, `output`, `settings`, `metrics`,
   `ground_truth`; ekler `model`, `file`, `mode`) ve `ground_truth` (`box`, `direction`); sürüm 1'in alanları aynen. Blok
   kataloğu `config/bloklar/<slot>.yaml` (anahtarlar İngilizce, metinler Türkçe). Şema m12 spec'inde (`e1dc8a6`); yeri H23.
+- **SİM kutularının durum mesajı** (m06 gereksinim 13, Adım 51, Autopilot `deney/m06-sim-kutulari` `f01675b9cd`;
+  H23 ile aynı yere taşınır). Konu `/auto_follow/sim_durum`, `gz.msgs.StringMsg`, `data` tek satır JSON (≤ 2 KB), bir
+  mesaj bir slot. Zarf `surum` (1), `program` (`sim_konum_paylas` | `sim_kutu_paylas` | `sim_kayit`), `t_sim` [s] ya da
+  `null`; gövde Vision sürüm 2'deki bir `yuvalar` öğesinin anahtarları (`slot`, `option`, `name`, `status`, `reason`,
+  `hz`, `ms`, `input`, `output`, `ayarlar`, `metrikler`, `gercek`); `kayit`'ta ek `warnings` (Türkçe liste). Slotlar:
+  `ground_truth` (`output {t, box [u_min, v_min, u_max, v_max] | null, visible, direction, right_deg, down_deg, range_m,
+  target}`), `kayit` (`output {recording, folder, video, duration_s, wall_s, files {ad: MB | null}, rtf}`),
+  `konum_kaynagi` (`input {t, position [x, y]}`, `output {position, speed, model_error_m}`; metrikler
+  `pos_err_median_m`, `pos_err_p95_m`). 2 sn mesaj yoksa betik çalışmıyor sayılır. Kod "assumption (m06 requirement 13;
+  moves with H23)" diye işaretlenir.
 - **Sim konuları** (sim profilinde değer; dünya `duz_alan`, model `x500_kamera_35_0`): kamera
   `/world/duz_alan/model/x500_kamera_35_0/link/camera_link/sensor/imager/image`, `/world/duz_alan/{clock,stats,control,
   pose/info}`, `/model/insan/{rota,bolum,cmd_yon,boy,kutu}`, rota kataloğu `/model/insan/rotalar` (Ö3).
@@ -352,7 +381,8 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 | `sim_kutu_paylas`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
 | Rota kataloğu (Ö3) | m06, A2 | önerildi; yokken Autopilot klasöründeki `rotalar/` |
 | Durum sürüm 2, blok kataloğu, canlı metrikler, "simin gerçek yönü" | Vision m12 (`deney/m12-acik-bloklar`) | şema yazıldı (`e1dc8a6`); kod sürüyor; yokken sahte durum paketleriyle |
-| PX4 köprüsü (Takip modu kartı, Follow Target isteği), SİM ve PX4 bloklarının kataloğu | m06 (Autopilot) | tasarımda; önce yarım günlük ULog akışı denemesi (tasarım §5.6) |
+| PX4 köprüsü (Takip modu kartı, Follow Target isteği), SİM ve PX4 bloklarının kataloğu | m06 (Autopilot) | katalog yazıldı (sy, `tez/sim/bloklar/`); deneme kapısı geçti (kp: "B, dört koşulla"); köprü yazılıyor (kb, `deney/m06-px4-kopru`) |
+| SİM kutularının durum mesajı (`/auto_follow/sim_durum`) | m06 Adım 51 (sk, `deney/m06-sim-kutulari` `f01675b9cd`) | yazıldı, yalıtılmış simde denendi; yerel dal |
 | Kurt'un AUTO FOLLOW'u | yerel `deney/m06-m15-birlesik` | var; uçtan uca doğrulamada |
 | QGC yönlendirmesi | QGC ayarı, H17 | bir kez açılır (kılavuz) |
 

@@ -7,7 +7,7 @@
 - Repo: H5'e bağlı. Bu dosya önerilen cevaba göre yazıldı: **Vision**, kod `arayuz/`, dal `ozellik/m20-genel-arayuz`.
   Autopilot cevabında yollar ve komutlar `planning/karar.md` §3'e göre değişir (`arayuz/` → `tez/arayuz/`, `derle.sh` →
   `kur.sh`, numara m06).
-- Toplam: 8 görev grubu, 58 alt görev (28.11: GG5 açık bloklara göre yeniden yazıldı, GG5B eklendi). Tahmini süre ~8,5 iş günü (GG1 1 · GG2 1 · GG3 1 · GG4 1,5 · GG5 1,5 · GG6 0,75
+- Toplam: 8 görev grubu, 58 alt görev (28.11: GG5 açık bloklara göre yeniden yazıldı, GG5B ve GG5C (SİM satırı canlı) eklendi). Tahmini süre ~8,5 iş günü (GG1 1 · GG2 1 · GG3 1 · GG4 1,5 · GG5 1,5 · GG6 0,75
   · GG7 0,75 · GG8 1).
 - Sıra yapım sırasının 5. adımıdır (K9): 3. adım (Vision zinciri) ve 4. adım (kayıt) asıl dallara girdikten sonra.
   Onay beklenirken GG1–GG4 ayrı bir yerel deney dalında hazırlanabilir (K9: "hazırlık paralel, asıl dala sırayla").
@@ -295,6 +295,40 @@ af_arayuz
 Görürsün: üstte 8 kutu. "Preset" → `coco_m10` → Başlat: altı Vision kutusu yeşil, oklarda "kare 30 FPS", "1 kutu". İnsanı
 bul'a tıkla: solda kart, kamerada yeşil kutu ve mor kesik ground truth kutusu. Confidence eşiğini %40'a çek: "canlı" yazar.
 
+#### Görev Grubu 5C: SİM satırı canlı (m06 Adım 51'in durum mesajı; 28.11, 5B'den önce yapıldı)
+**Bağımlılıklar:** Görev Grubu 5; m06'nın `/auto_follow/sim_durum`'u (sk, Autopilot `deney/m06-sim-kutulari`
+`f01675b9cd`, m06 gereksinim 13) ve SİM kartları (`tez/sim/bloklar/`)
+
+- [ ] 5C.0 SİM satırının beş kutusu ve konum hattı açık kutu olur (spec gereksinim 6 "SİM satırı ve konum hattı canlı")
+  - [ ] 5C.1 2–8 odaklı test yaz
+    - Okuyucu: slot başına son mesaj; JSON olmayan, `slot`'suz ve 8 KB üstü mesaj atılır ve sayılır; 2 sn mesajsız
+      slot "bilgi yok: `<betik>` çalışmıyor"; `status` → nokta (`off` "kapalı")
+    - Çiplerin satırları sk'nin kaydettiği gerçek mesajlarla (`tests/samples/sim/`): Ground truth, Kayıt, Konum
+      kaynağı; Dünya ve insan ile Rota sahneden; uyarılı kayıt sarı ve ilk uyarı
+    - Giren → çıkan cümleleri; Kayıt'ın dosya listesi (✓ ad · MB / —), süre, RTF
+    - Konum kaynağının paylaşılan ve ground truth konumu dronun eksenine (önünde / sağında [m])
+    - gz: aynı konuya yayınlanan `StringMsg` okuyucuya gelir (kendi `GZ_PARTITION`'ında)
+    - Senaryo: SİM satırı çipleri, Kayıt kartında dosyalar ve uyarı, Konum kaynağı kartı ve Üstten görünüm, mesaj
+      kesilince "bilgi yok"; 1366 × 768'de taşma yok
+  - [ ] 5C.2 `SimBlocks` (okuyucu + çiplerin satırları, C++) ve gz aboneliği (`/auto_follow/sim_durum`)
+  - [ ] 5C.3 Pipeline'ın SİM satırı çip olur (nokta, ad, canlı özet; konum hattı → Follow Target); blok ayrıntısında
+    SİM kutularının giren → çıkan, ayarlar, metrikler, durum; Kayıt'ta dosyalar ve uyarılar
+  - [ ] 5C.4 Üstten görünümde paylaşılan ↔ ground truth konumu; Ground truth kartı açıkken kamerada ground truth kutusu
+  - [ ] 5C.5 Testler, grup sonu doğrulaması; commit `2026-11-27-m20-genel-arayuz: Görev grubu 5C — the SİM row live`
+
+**Kabul Kriterleri:**
+- 5C.1'deki testler geçer; sahte mesajlarla ekran dışı resimler (Follow `Deneme/arayuz_kod/25_…`); pipeline + blok
+  ayrıntısı açıkken pencere gecikmesi < 20 ms.
+
+**Kendin dene** (sim açık, `sim_kutu_paylas`, `sim_konum_paylas` ve `sim_kayit` çalışırken; m06 Adım 51 asıl dala
+alındıktan sonra)
+```
+af_arayuz
+```
+Görürsün: pipeline'ın altında SİM satırında yeşil noktalı çipler ("Ground truth: görünen %100 · 12,8 m", "Kayıt: 00:17 ·
+13,6 MB"). Kayıt çipine tıkla: solda dosyalar ✓ ve MB'leri. `sim_kutu_paylas`'ı Ctrl+C ile durdur: çip 2 sn içinde gri
+"kapalı".
+
 #### Görev Grubu 5B: Takip modu kartı, kayıttan oynat, karşılaştır, yeni blok
 **Bağımlılıklar:** Görev Grubu 5; m06'nın PX4 köprüsü (Takip modu kartı, Follow Target), k2'nin kayıt klasörü (GG6),
 m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
@@ -428,7 +462,7 @@ Görürsün: Gazebo'da dron insanı izlemeyi sürdürür. Arayüzü yeniden aç 
 2. Görev Grubu 2 (veri, Durum)
 3. Görev Grubu 3 (kamera, sayılar)
 4. Görev Grubu 4 (sim denetimi)
-5. Görev Grubu 5 (pipeline, blok ayrıntısı, preset'ler; zincirin sürüm 2'si gelmediyse sahte paketlerle), sonra 5B
+5. Görev Grubu 5 (pipeline, blok ayrıntısı, preset'ler; zincirin sürüm 2'si gelmediyse sahte paketlerle), sonra 5C (SİM satırı), 5B
    (PX4 köprüsü ve kayıt klasörü gelince)
 6. Görev Grubu 6 (kayıt)
 7. Görev Grubu 7 (gerçek kip)
