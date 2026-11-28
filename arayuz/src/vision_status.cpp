@@ -125,3 +125,8 @@ QVariantMap VisionStatus::slotById(const QString &id) const
 	return QVariantMap();
 }
 
+double VisionStatus::frameTime() const
+{
+	return _object.value("t_kare").toDouble(-1);
+}
+

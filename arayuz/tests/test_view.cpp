@@ -1,6 +1,7 @@
 // Task group 3: the camera panel's sums. Badge from the visible share (1.0 / 0.7 / 0.3 -> KADRAJDA / KISMEN / KAYIP and
 // the edge), boxes from full-size pixels to the panel, the real flight estimate (9 m, 35° down, level, target point
 // 0.86 m -> 11.62 m on the ground), and the camera's newest-frame slot (of three fast frames only the last is drawn).
+#include "frame_history.h"
 #include "newest_slot.h"
 #include "view_geometry.h"
 
@@ -17,6 +18,7 @@ private slots:
 	void boxesScaleToThePanel();
 	void estimateOnFlatGround();
 	void newestFrameOnly();
+	void frameOfTheBoxes();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -99,6 +101,29 @@ void TestView::newestFrameOnly()
 	QVERIFY(!slot.put(4));                 // taken: nothing dropped
 	slot.stop();
 	QVERIFY(!slot.take(drawn));            // a stopped slot lets the worker end
+}
+
+void TestView::frameOfTheBoxes()
+{
+	// frames at 30 FPS from sim time 10 s; the chain's boxes belong to the frame of t_kare (design §5.2)
+	FrameHistory history;
+	QImage image(4, 4, QImage::Format_RGBX8888);
+
+	for (int i = 0; i <= 60; i++) {
+		image.fill(QColor(i, 0, 0));
+		history.push(10.0 + i / 30.0, image);
+	}
+
+	QVERIFY(history.size() <= 32);                     // only the last second is kept
+	FrameHistory::Match m = history.nearest(11.5);     // a frame 0,5 s back: still there
+	QVERIFY(m.matched);
+	QVERIFY(qAbs(m.stamp - 11.5) < 1.0 / 60);
+	QCOMPARE(qRed(m.image.pixel(0, 0)), 45);            // the very frame
+	m = history.nearest(10.2);                         // older than the kept second: the nearest, not a match
+	QVERIFY(!m.matched);
+	QVERIFY(m.gap > FrameHistory::MATCH_S);
+	history.push(0.5, image);                          // the sim started again: a new history
+	QCOMPARE(history.size(), 1);
 }
 
 QTEST_GUILESS_MAIN(TestView)

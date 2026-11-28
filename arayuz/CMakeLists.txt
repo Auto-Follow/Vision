@@ -27,6 +27,7 @@ add_library(af_core STATIC
 	src/block_catalog.cpp
 	src/camera_item.cpp
 	src/camera_source.cpp
+	src/frame_history.cpp
 	src/launcher.cpp
 	src/layout_store.cpp
 	src/mavlink_decoder.cpp

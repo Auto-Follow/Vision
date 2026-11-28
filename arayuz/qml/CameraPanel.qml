@@ -14,18 +14,27 @@ Panel {
     property var root
     property bool showGuides: false
     property bool showBoxes: false
+    property bool newestFrame: false   // "En yeni kare": no matching, the newest frame without the chain's boxes
+    // frame matching (design §5.2): while boxes of the chain are drawn, the frame they belong to is shown
+    readonly property bool wantsMatch: (showBoxes || boxesOfBlock) && vision.live && !newestFrame
+    onWantsMatchChanged: camera.setMatching(wantsMatch)
 
     // where the picture should come from, said when it does not come
     readonly property string sourceText: root.sim ? "Gazebo kamerası (" + settings.droneModel + ")"
                                                   : "Pi'den H.264, UDP " + settings.realVideoPort + " (aktarım m24'te)"
     heading: "Dronun kamerası"
     subtitle: camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
-                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS"
+                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS" + matchText
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
+    readonly property string matchText: camera.matching ? " · kutularla aynı an (" + Math.round(camera.matchGapMs) + " ms fark)" : ""
     bodyMargin: 8
 
     buttons: [
+        AfButton { objectName: "camera_newest"; text: "En yeni kare"; chosen: p.newestFrame; fontSize: 12; implicitHeight: 24
+                   visible: vision.live && (p.showBoxes || p.boxesOfBlock)
+                   tip: "Gecikmesiz en yeni kare, zincirin kutuları olmadan (kapalıyken kutular kendi karelerine çizilir: ~60 ms geride)"
+                   onClicked: p.newestFrame = !p.newestFrame },
         AfButton { objectName: "camera_guides"; text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 12; implicitHeight: 24
                    tip: "Yerdeki uzaklık yayları ve görüntünün ortası"; onClicked: p.showGuides = !p.showGuides },
         AfButton { objectName: "camera_boxes"; text: "Modelin gördüğü"; chosen: p.showBoxes; fontSize: 12; implicitHeight: 24
@@ -110,7 +119,7 @@ Panel {
     Item {
         id: boxes
         objectName: "camera_boxes_layer"
-        visible: p.showBoxes || p.boxesOfBlock
+        visible: (p.showBoxes || p.boxesOfBlock) && !p.newestFrame
         anchors.fill: parent
         Repeater {
             model: vision.live ? vision.boxes : []
@@ -217,7 +226,9 @@ Panel {
         visible: p.badgeState !== ""
         readonly property color tone: p.badgeState === "KADRAJDA" || p.badgeState === "ALGILANDI" ? Theme.good
                                       : p.badgeState === "KISMEN" ? Theme.warn : Theme.bad
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Math.max(10, p.area.y + 10) }
+        // top left of the picture: at the top middle it covered a person at the upper edge
+        x: p.area.x + 10
+        y: p.area.y + 10
         width: badgeText.implicitWidth + 28
         height: 30
         radius: 3
@@ -252,7 +263,8 @@ Panel {
     Rectangle {
         objectName: "camera_box_hint"
         visible: p.root.sim && !scene.boxLive && scene.live
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Math.max(10, p.area.y + 10) }
+        x: p.area.x + 10
+        y: p.area.y + 10
         width: hintText.implicitWidth + 20
         height: 26
         radius: 3
@@ -281,7 +293,7 @@ Panel {
     // "Hız ölçümü" (Ctrl+D): the interface's own numbers of the last half second, like a game engine's stats overlay
     Rectangle {
         visible: p.root.isShown("metrics")
-        anchors { left: parent.left; top: parent.top; margins: 10 }
+        anchors { right: parent.right; top: parent.top; margins: 10 }
         width: 300
         height: metricsColumn.implicitHeight + 16
         radius: 3

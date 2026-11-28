@@ -119,6 +119,7 @@ void CameraSource::imageArrived(const gz::msgs::Image &msg)
 	raw.height = int(msg.height());
 	raw.stride = msg.step() > 0 ? int(msg.step()) : 3 * raw.width;
 	raw.arrivalMs = arrival;
+	raw.stamp = msg.has_header() ? msg.header().stamp().sec() + msg.header().stamp().nsec() * 1e-9 : -1;
 
 	if (_pending.put(std::move(raw))) { _skipped++; } // the worker had not taken the previous one: dropped
 }
@@ -131,7 +132,7 @@ void CameraSource::work()
 	while (_pending.take(raw)) {
 		const std::string &buf = raw.data;
 		const int w = raw.width, h = raw.height, step = raw.stride;
-		const double arrival = raw.arrivalMs;
+		const double arrival = raw.arrivalMs, stamp = raw.stamp;
 
 		if (int(buf.size()) < step * h || w < 2 || h < 2) { continue; }
 
@@ -149,6 +150,11 @@ void CameraSource::work()
 				output[2] = uchar((a[2] + a[5] + b[2] + b[5]) >> 2);
 				output[3] = 255;
 			}
+		}
+
+		// frame matching: keep a quarter-size copy with its sim time (only while asked: it costs a little)
+		if (_matchingWanted.load() && stamp >= 0) {
+			_history.push(stamp, half.scaled(half.width() / 2, half.height() / 2, Qt::IgnoreAspectRatio, Qt::FastTransformation));
 		}
 
 		publishFrame(half, arrival);
@@ -173,8 +179,66 @@ void CameraSource::publishFrame(const QImage &image, double arrivalMs)
 
 CameraSource::Frame CameraSource::newest()
 {
+	const double asked = _matchTime.load();
+
+	if (_matchingWanted.load() && asked >= 0) {
+		const FrameHistory::Match m = _history.nearest(asked);
+
+		if (!m.image.isNull()) {
+			_matchGapMs.store(m.gap * 1000);
+			Frame f;
+			f.image = m.image;
+			f.arrivalMs = 0;                                     // not a new arrival: not counted by Metrics
+			f.order = (quint64(1) << 63) | quint64(m.stamp * 1e6); // changes with the shown frame
+			return f;
+		}
+	}
+
 	QMutexLocker lock(&_frameLock);
 	return _frame;
+}
+
+void CameraSource::setMatching(bool on)
+{
+	if (on == _matchingWanted.load()) { return; }
+
+	_matchingWanted.store(on);
+
+	if (!on) {
+		_history.clear();
+		_matchGapMs.store(-1);
+	}
+
+	{
+		QMutexLocker lock(&_frameLock);
+		_frame.order++; // the item draws again: the newest frame (or the matched one)
+	}
+	requestRedraw();
+}
+
+void CameraSource::requestRedraw()
+{
+	QMutexLocker lock(&_itemLock);
+
+	for (const auto &item : _items) {
+		if (item) { QMetaObject::invokeMethod(item.data(), "update", Qt::QueuedConnection); }
+	}
+}
+
+void CameraSource::setMatchTime(double simTime)
+{
+	_matchTime.store(simTime);
+
+	if (!_matchingWanted.load() || simTime < 0) { return; }
+
+	const FrameHistory::Match m = _history.nearest(simTime);
+
+	if (!m.image.isNull() && !m.matched && simTime != _lastMissedTime.load()) {
+		_lastMissedTime.store(simTime);
+		_matchMissed++;
+	}
+
+	requestRedraw();
 }
 
 void CameraSource::addItem(QQuickItem *item)

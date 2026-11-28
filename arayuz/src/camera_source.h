@@ -11,6 +11,7 @@
 // sample picture, which the panel labels "ÖRNEK KARE · canlı değil".
 #pragma once
 
+#include "frame_history.h"
 #include "newest_slot.h"
 
 #include <QImage>
@@ -44,6 +45,9 @@ class CameraSource : public QObject
 	Q_PROPERTY(double simDelayMs READ simDelayMs NOTIFY statusChanged) // [ms] sim clock at arrival - stamp
 	Q_PROPERTY(int skipped READ skipped NOTIFY statusChanged)            // frames replaced before they were shrunk
 	Q_PROPERTY(QString path READ path NOTIFY statusChanged)
+	Q_PROPERTY(bool matching READ matching NOTIFY statusChanged)         // drawing the frame the chain's boxes belong to
+	Q_PROPERTY(double matchGapMs READ matchGapMs NOTIFY statusChanged)   // [ms] asked time - shown frame, -1 = none
+	Q_PROPERTY(int matchMissed READ matchMissed NOTIFY statusChanged)    // asked times without a frame within 50 ms
 	Q_PROPERTY(bool hasSample READ hasSample CONSTANT)                     // a labelled sample frame (tests only)                // "gz" or "H.264 UDP <port> (<decoder>)"
 
 public:
@@ -51,6 +55,7 @@ public:
 		std::string data;
 		int width{0}, height{0}, stride{0};
 		double arrivalMs{0};
+		double stamp{-1};      // [s] sim time the camera took it (the message's header), -1 = not known
 	};
 	struct Frame {
 		QImage image;          // ready for the graphics card (RGBX8888)
@@ -71,7 +76,14 @@ public:
 	int skipped() const { return _skipped.load(); }
 	QString path() const { return _path; }
 	bool hasSample() const { return !_fallback.isNull(); }
+	bool matching() const { return _matchingWanted.load() && _history.size() > 0; }
+	double matchGapMs() const { return _matchGapMs.load(); }
+	int matchMissed() const { return _matchMissed.load(); }
 
+	// Frame matching (open blocks, design §5.2): while on, the last ~1 s of frames is kept at quarter size and the item
+	// draws the one nearest to the asked sim time (the status packet's t_kare) instead of the newest.
+	Q_INVOKABLE void setMatching(bool on);
+	void setMatchTime(double simTime);   // window thread, on every status packet
 	Frame newest();                       // thread safe, called from the render thread
 	void setClockListening(bool on);      // window thread: on while the world publishes, off when it stops
 	Q_INVOKABLE void setImageListening(bool on); // window thread: the camera panel is shown (spec 4: closed = no topic)
@@ -88,6 +100,7 @@ private:
 	void clockArrived(const gz::msgs::Clock &msg);
 	void work();                         // worker thread
 	void publishFrame(const QImage &image, double arrivalMs);
+	void requestRedraw();                // any thread: the items draw again
 	void updateStatus();               // window thread, twice a second
 	bool startH264(int port);           // builds and starts the GStreamer pipeline
 	static int h264Frame(GstAppSink *sink, void *src); // GStreamer thread: one decoded, shrunk frame
@@ -110,6 +123,12 @@ private:
 	QMutex _itemLock;
 	QList<QPointer<QQuickItem>> _items;
 
+	FrameHistory _history;
+	std::atomic<bool> _matchingWanted{false};
+	std::atomic<double> _matchTime{-1};      // [s] the sim time asked for
+	std::atomic<double> _matchGapMs{-1};
+	std::atomic<int> _matchMissed{0};
+	std::atomic<double> _lastMissedTime{-1};
 	std::atomic<double> _lastSimClock{-1};   // [s] newest sim clock seen
 	std::atomic<double> _lastArrival{0};       // [ms] steady clock of the newest frame
 	std::atomic<int> _received{0};

@@ -141,6 +141,8 @@ int main(int argc, char **argv)
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
 		     : QStringList{settings.visionDir() + "/config/bloklar", autopilot + "/tez/sim/bloklar"});
 
+	// frame matching: the chain's boxes belong to the frame of sim time t_kare (open blocks, design §5.2)
+	QObject::connect(&vision, &VisionStatusSource::frameChanged, &camera, [&] { camera.setMatchTime(vision.frameTime()); });
 	// the sim clock only while the world publishes (CameraSource header, m06 Adım 33)
 	QObject::connect(&simStatus, &SimStatus::changed, &camera, [&] { camera.setClockListening(simStatus.running()); });
 

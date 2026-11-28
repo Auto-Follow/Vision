@@ -49,6 +49,7 @@ public:
 	QString error() const { return _status.error(); }
 	QVariantMap packet() const { return _status.object().toVariantMap(); }
 	int version() const { return _status.version(); }
+	double frameTime() const { return _status.frameTime(); }
 	Q_INVOKABLE QVariantMap slotInfo(const QString &id) const { return _status.slotById(id); }
 
 	Q_INVOKABLE QString fieldText(const QString &path) const { return _status.text(path); }
