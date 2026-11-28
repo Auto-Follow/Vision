@@ -573,8 +573,8 @@ class Zincir:
         cevapla(True, mesaj, {"oynatma": k.oynatma_durumu()})
 
     def _karsilastir_iste(self, istek: dict[str, Any], cevapla: Cevap) -> None:
-        """compare (spec §24): on a record (a process of its own; the default); dur: true stops
-        the one running."""
+        """compare (spec §24, §24b): on a record (default; a process of its own) or live (the
+        cheap slots, tur: canli); dur: true stops the one running."""
         from vision.zincir.karsilastir import KarsilastirmaSureci
         from vision.zincir.tarif import TarifError
 
@@ -588,26 +588,37 @@ class Zincir:
             self.olay("karşılaştırma durduruldu", simdiki.tanim)
             cevapla(True, "karşılaştırma durduruldu", {"karsilastirma": simdiki.durum()})
             return
+        tur = istek.get("tur", "kayittan")
+        if tur == "canli" and suruyor and simdiki.tur == "canli" and istek.get("b") is None:
+            simdiki.durdur()
+            self.olay("karşılaştırma durduruldu", simdiki.tanim)
+            cevapla(True, "canlı karşılaştırma durdu", {"karsilastirma": simdiki.durum()})
+            return
         if suruyor:
             cevapla(False, "bir karşılaştırma zaten sürüyor (durdurmak için dur: true)")
             return
         try:
-            if istek.get("tur", "kayittan") != "kayittan":
-                raise ValueError("tur 'kayittan' olmalı")
-            deneme = istek.get("deneme")
-            if deneme is None and self.oynatma:
-                deneme = str(self.kaynak.deneme.klasor)
-            if not isinstance(deneme, str):
-                raise ValueError("deneme klasörü gerekli (kayıttan oynatmada o anki deneme)")
-            yeni = KarsilastirmaSureci.baslat(
-                deneme,
-                istek.get("yuva"),
-                istek.get("a"),
-                istek.get("b"),
-                istek.get("cikti"),
-                self.ayar["kayit"]["karsilastirma"],
-                istek.get("taban"),
-            )
+            if tur == "canli":
+                from vision.zincir.canli_karsilastirma import CanliKarsilastirma
+
+                yeni = CanliKarsilastirma.kur(self, istek.get("yuva"), istek.get("b"))
+            elif tur == "kayittan":
+                deneme = istek.get("deneme")
+                if deneme is None and self.oynatma:
+                    deneme = str(self.kaynak.deneme.klasor)
+                if not isinstance(deneme, str):
+                    raise ValueError("deneme klasörü gerekli (kayıttan oynatmada o anki deneme)")
+                yeni = KarsilastirmaSureci.baslat(
+                    deneme,
+                    istek.get("yuva"),
+                    istek.get("a"),
+                    istek.get("b"),
+                    istek.get("cikti"),
+                    self.ayar["kayit"]["karsilastirma"],
+                    istek.get("taban"),
+                )
+            else:
+                raise ValueError("tur 'kayittan' ya da 'canli' olmalı")
         except (TarifError, ValueError, OSError) as hata:
             cevapla(False, str(hata))
             return

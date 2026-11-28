@@ -774,11 +774,20 @@ bu grupların istek ve mesaj biçimini okur.
 #### Görev Grubu 19: Canlı shadow karşılaştırması (ucuz slotlar)
 **Bağımlılıklar:** Görev Grubu 17
 
-- [ ] 19.0 `compare {tur: canli}` (spec §24b)
-  - [ ] 19.1 2–6 test: `pikselden_yon` B (1° kayık `.py`) → fark ≈ 1°; `hedef_secici` B → aynı seçim payı; `bozucu` B →
+- [x] 19.0 `compare {tur: canli}` (spec §24b)
+  - [x] 19.1 2–6 test: `pikselden_yon` B (1° kayık `.py`) → fark ≈ 1°; `hedef_secici` B → aynı seçim payı; `bozucu` B →
     gönderim sayıları; `algilayici` / `gonderici` ret; `b: null` durdurur; B'nin hatası A'yı etkilemez
-  - [ ] 19.2 `vision/zincir/canli_karsilastirma.py`; durumda `karsilastirma`
-  - [ ] 19.3 Testler, ruff; commit `... Görev grubu 19 — live shadow comparison of the cheap slots`
+  - [x] 19.2 `vision/zincir/canli_karsilastirma.py`; durumda `karsilastirma`
+  - [x] 19.3 Testler, ruff; commit `... Görev grubu 19 — live shadow comparison of the cheap slots`
+  - Uygulandı (ko, 28.11 taslak, 29.11 commit): `canli_karsilastirma.py` (`CanliKarsilastirma.kur`: istek hemen
+    denetlenir, B bir iş parçacığında kurulur, `.py` önce ayrı süreçte sınanır; döngü B'yi hiç beklemez). Her karede
+    A'nın blokları bittikten sonra B aynı girdiyle: `hedef_secici` aynı kutulardan seçer, yönü A'nın yön bloğuyla;
+    `pikselden_yon` aynı seçilen kutudan; `bozucu` iki kopya kuyruk (A'nın ayarıyla ve B'ninkiyle) aynı kararlarla.
+    Son 30 s'nin metrikleri (spec §24b'nin adları + `b_errors`), son karenin iki çıktısı ve farkı durumun
+    `karsilastirma`'sında; atlamada pencere sıfırlanır. B'nin hatası o karede `null` ve sayılır, A'yı etkilemez.
+    İnsanı bul'un canlı B'si **sonra** (Türkçe ret: "kayıttan karşılaştır"). Dosya taslağında 1° kayık blok yerine
+    sabit yön `(1, 0, 0)` veren blok: beklenen fark m10'un o kutudaki yönünden hesaplanır (aynı sınama, kesin
+    değerle). 4 test (`tests/test_zincir_canli_karsilastirma.py`); takım 249 geçti, 2 atlandı; ruff temiz.
 
 #### Görev Grubu 20: Gerçek kayıtta doğrulama
 **Bağımlılıklar:** Görev Grupları 16–19
