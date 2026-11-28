@@ -336,8 +336,17 @@ m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
 - [ ] 5B.0 Tasarım §7.2'nin 4–7. adımları
   - [ ] 5B.1 2–8 odaklı test yaz (köprünün JSON'u, oynatma zaman çizgisi, karşılaştırma sonucunun okunması, şablonun
     kopyalanması; ayrıntı bu grup başlarken)
+    - Köprünün okuyucusu (28.11, m06 gereksinim 14): slot başına son mesaj, 1 sn mesajsız "köprü çalışmıyor", bozuk /
+      8 KB üstü atılır; `series`'ten son 10 sn (sim saati geri giderse sıfırlanır) ve durum geçişlerinin sayısı
+    - Dört adımın ve durumun Türkçe satırları (KABUL / RET nedeni, radyan → derece, sayaçlar), yol C'de "canlı akış yok"
+    - Pipeline'ın 7. ve 8. kutusu köprünün mesajından; köprü yokken bugünkü gibi QGC yönlendirmesinden
+    - Follow Target isteği: istek kanalına giden JSON, `accepted` / `rejected` cevabı, 5 sn cevapsız (sahte köprü)
+    - Senaryo: sahte köprü mesajlarıyla Takip modu kartı (adımlar, durum makinesi, grafik, parametre değerleri,
+      metrikler) ve Dron kartı; Mod ▾'de Follow Target köprü varken seçilebilir
   - [ ] 5B.2 Takip modu kartı (köprünün JSON'undan: dört adım, durum makinesi, son 10 sn grafik; ayarlar
     `parameters.json`'dan); Mod ▾'deki Follow Target köprü üstünden (H27)
+    - 28.11: köprünün şeması m06 Adım 52a'da; ayrıntı spec gereksinim 7 "Takip modu kartı" (28.11 eki). Dron kartı ve
+      Üstten görünümde modun tahmini de burada. `parameters.json`'un sınırları sonraya.
   - [ ] 5B.3 Kayıttan oynat (Kayıtlar'dan deneme seç, ▶ ❚❚, kare kare, zaman çizgisi)
   - [ ] 5B.4 Karşılaştır (kayıttan, açık döngü; canlı yalnız ucuz kutularda)
   - [ ] 5B.5 Yeni blok (şablon `~/auto_follow_bloklar/`, dosyanın kartı, sınama, shadow mode)

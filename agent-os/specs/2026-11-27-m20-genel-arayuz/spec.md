@@ -101,8 +101,11 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `commander takeoff` yazmakla aynıdır" der. QGC kapalıyken: "PX4 yer istasyonu olmadan kalkmaz: QGC'yi aç".
 - Mod ▾ (onaylı; etkin mod işaretli): AUTO FOLLOW = `px4-commander … mode ext1` (yalnız PX4'ün mod listesinde varsa),
   Hold = `mode auto:loiter`, Follow Target = **PX4 köprüsü** üstünden `MAV_CMD_DO_SET_MODE` (1, 4, 8) (K12: arayüz
-  MAVLink açmaz; köprü, airframe'in `.post`'undaki tek ek MAVLink bağlantısının sahibidir; **H27**). Köprü yokken Follow
-  Target menüde seçilemez: "PX4 köprüsü gelince; şimdilik QGC'nin mod listesinden".
+  MAVLink açmaz; köprü, airframe'in `.post`'undaki tek ek MAVLink bağlantısının sahibidir; **H27**). İstek köprünün istek
+  kanalına gider (UDP `127.0.0.1:5612`, `{"request": "mode", "mode": "follow_target"}`; m06 gereksinim 14); cevap
+  (`accepted` | `rejected` | `no_answer` | `no_link` | `unsupported` + Türkçe neden) Olaylar'a ve onay penceresine yazılır,
+  5 sn cevapsız → "köprü cevap vermiyor". Köprüden 1 sn'dir mesaj yokken Follow Target seçilemez: "PX4 köprüsü çalışmıyor
+  (`sim_px4_kopru`); QGC'nin mod listesinden seçilebilir".
 - Gazebo penceresini aç (Paneller menüsü): aynı partition'da `gz sim -g`; kapatmak simi durdurmaz.
 - Rota: katalog simin konusundan (Ö3; yoksa Autopilot klasöründeki `rotalar/`), rota seçimi, bölüme tıkla
   (`/model/insan/rota` ← "<rota> <bölüm>"), Baştan başlat, Durdur, ilerleme (`/model/insan/bolum`); insanın boyu bilgi
@@ -203,6 +206,31 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   dört adımı (denetle, geometri, süzgeç, yönlendirme; `auto_follow_status`'un alanları olduğu gibi), durum makinesi, son
   10 sn'nin hız isteği ve eğim grafiği, ayarlar (derlemenin `parameters.json`'undan: açıklama, birim, sınırlar). Kurt'un
   koduna dokunulmaz. Simde canlı değerler PX4 köprüsünden; köprü yokken "PX4 köprüsü gelince (H24, H27)".
+  **28.11 (köprünün şeması m06 gereksinim 14, Adım 52a):** canlı kısım köprünün `takip_modu` mesajından (UDP 5613,
+  saniyede 10; "Varsayımlar"):
+  - Dört adım kutusu köprünün eşlemesiyle (`output.auto_follow.check | geometry | filter | guidance`; adlar Kurt'un
+    mesajındaki gibi): 1 · denetle "yön geçerli mi?" (son örnek KABUL / RET ve nedeni `check_name`'den, gecikme, kabul /
+    ret / "hedef yok" sayaçları), 2 · geometri (aşağı bakış açısı [°], yükseklik farkı, ölçülen yer uzaklığı), 3 · süzgeç
+    (tahmini yer ve hız; yanında ground truth uzaklığı ve insanın hızı, sim), 4 · yönlendirme (tahmini ↔ istenen uzaklık,
+    sınır öncesi ve sonrası hız isteği, burun yönü donmuş mu). Kurt'un açıları radyandır, ekranda dereceye çevrilir.
+  - Durum makinesi: PASİF → TAKİP → KAYIP_BEKLE → HOLD isteği (Kurt'un adları); şimdiki durum yeşil kenarlı; her geçişin
+    bu açılışta kaç kez olduğu `output.series.state`'ten sayılır (saniyede 50 örnek: 0,06 sn'lik fren de sayılır).
+  - Son 10 sn grafiği: `output.series`'in (t, `speed_cmd`, `tilt_deg`, `state`) her örneği biriktirilir; hız isteği
+    (turuncu) ve eğim (beyaz) ayrı eksenlerle, KAYIP_BEKLE aralıkları turuncu bant; sim saati geri giderse (PX4 yeniden
+    açıldı) dizi sıfırlanır. En çok saniyede 10 kez çizilir.
+  - Ayarlar: o anki modun PX4 parametreleri kataloğun satırlarıyla, değerleri mesajın `ayarlar`'ından (ULog'un
+    parametreleri; `parameters.json`'un sınırları sonra).
+  - Metrikler mesajın `metrikler`'inden, kartın adlarıyla; kartta birimi `%` olan değer zaten yüzdedir (`in_view_share`
+    96,4), `-` / `pay` olan 0–1 paydır.
+  - Dron kartı (`dron` mesajı): istenen ↔ ölçülen yatay hız ve farkı, eğim, açısal hız, aynı 10 sn grafiği; metrikler
+    hız farkı (ortanca), en büyük eğim.
+  - Pipeline'ın 7. ve 8. kutusu köprü varken onun mesajından ("TAKİP · 11,8 m · hız isteği 1,4 m/sn"; "◆ yarısı
+    görüntüde %96,4 · kayıp 2"), ok "hız isteği 1,4 m/sn". **Köprüden 1 sn mesaj yoksa** kutular QGC yönlendirmesinin
+    standart mesajlarıyla (bugünkü gibi) ve kartta "canlı akış yok: PX4 köprüsü çalışmıyor (`sim_px4_kopru`)"; köprü
+    yol C'deyse (`output.source` `px4_listener`) sarı ve "canlı akış yok: px4-listener, saniyede ~5"; gerçek uçuşta
+    "iç durum: uçuştan sonra ULog'dan".
+  - Üstten görünümde modun tahmini (`target_est_ned`) turuncu çarpı, ground truth insanın yanında; aralarındaki fark
+    yazılır (tasarım r6).
 - Yapım sırası (A5): önce canlı pipeline + İnsanı bul kartı + preset'ler; sonra öbür kartlar; köprü gelince Takip modu
   kartı; sonra kayıttan oynat + karşılaştır; sonra yeni blok (tasarım §7.2).
 
@@ -337,7 +365,22 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   gerekince tutum, hız isteği, Follow Target'ın konularını) saniyede 10 JSON olarak arayüze yollar (öneri UDP 5613),
   arayüzün Follow Target isteğini `DO_SET_MODE` (1, 4, 8) olarak PX4'e iletir. PX4 UDP karşı adresini ilk gönderene
   bağladığı için (`mavlink_receiver.cpp:3203-3216`) bu bağlantıyı yalnız köprü kullanır (K11'deki "arayüze ayrı bağlantı"nın
-  yerine). Köprünün JSON şeması m06'da yazılınca bu spec ona uyar.
+  yerine). **Şema (m06 gereksinim 14, Adım 52a, Autopilot `deney/m06-px4-kopru` `19ad462fe4`; H23 ile aynı yere
+  taşınır):** UDP `127.0.0.1:5613`, bir datagram bir slot (`takip_modu`, `dron`), her biri saniyede 10, tek satır JSON
+  (≤ 4 KB; arayüz 8 KB üstünü atar), SİM kutularının mesajıyla aynı zarf ve anahtarlar (`program` `sim_px4_kopru`,
+  `t_sim` PX4'ün saati, `option` kataloğun seçeneği `auto_follow` | `follow_target` | `hold` | `yok`). `takip_modu`:
+  `input {los_seq, los_age, los_target}`, `output {source (ulog_akisi | px4_listener), mode, nav_state, armed,
+  auto_follow {state_name, check_name, check, geometry, filter, guidance, state_machine, other} | null, follow_target,
+  series {t, speed_cmd, tilt_deg, state}, last_request}`, `ayarlar` (PX4 parametreleri), `metrikler` (`in_view_share`
+  %, `lost_count`, `lost_max_s`, `range_err_m`, `tilt_max_deg`, `rate_max_dps`, `hold_count`). `dron`: `input {vel_sp}`,
+  `output {source, mode, nav_state, armed, vel, speed_sp, speed, tilt_deg, rate_dps}`, metrikler `vel_err_median`,
+  `tilt_max_deg`. Okuyan her slotun son mesajını tutar; 1 sn mesajsız slot "köprü çalışmıyor". İstek kanalı UDP
+  `127.0.0.1:5612` (yukarıda, gereksinim 5).
+- **PX4'ün yerel ekseni ile Gazebo'nun dünyası** (Üstten görünümde modun tahmini için). Kurt'un `target_est_ned`'i PX4'ün
+  yerel NED ekseninde (x kuzey, y doğu), başı dronun açıldığı yer; Gazebo'nun dünyası ENU (x doğu, y kuzey). Airframe
+  dronun yerini vermiyor (`PX4_GZ_MODEL_POSE` yok): dron modelin kendi yerinde, (0, 0)'da doğar. Varsayım: yerel eksenin
+  başı Gazebo'nun (0, 0)'ı; tahmin `x = doğu`, `y = kuzey` olarak dünyaya, oradan dronun eksenine çevrilir. Köprünün Dron
+  mesajı dronun yerel konumunu da taşırsa (`output.pos`) aradaki kayma ondan hesaplanır.
 - **Zincirin durumu ve ayar kanalı (H15).** m12 spec G8'deki alanlar ve istekler, UDP 5610 ve 5611, `127.0.0.1`;
   önerilen ekler: `kayit` isteği (Ö1), `golge_fark_deg` alanı (Ö2), `model` isteğinde `sinif` ve retta `siniflar` (Ö5).
   Bu spec, H15'in önerisiyle sözleşmenin kesinleştiği yerdir; m05 yazılınca ona taşınır. **Sürüm 2** (K12): `slots` (6
@@ -381,7 +424,7 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 | `sim_kutu_paylas`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
 | Rota kataloğu (Ö3) | m06, A2 | önerildi; yokken Autopilot klasöründeki `rotalar/` |
 | Durum sürüm 2, blok kataloğu, canlı metrikler, "simin gerçek yönü" | Vision m12 (`deney/m12-acik-bloklar`) | şema yazıldı (`e1dc8a6`); kod sürüyor; yokken sahte durum paketleriyle |
-| PX4 köprüsü (Takip modu kartı, Follow Target isteği), SİM ve PX4 bloklarının kataloğu | m06 (Autopilot) | katalog yazıldı (sy, `tez/sim/bloklar/`); deneme kapısı geçti (kp: "B, dört koşulla"); köprü yazılıyor (kb, `deney/m06-px4-kopru`) |
+| PX4 köprüsü (Takip modu kartı, Follow Target isteği), SİM ve PX4 bloklarının kataloğu | m06 (Autopilot) | katalog yazıldı (sy, `tez/sim/bloklar/`); deneme kapısı geçti (kp: "B, dört koşulla"); şema yazıldı (kb, 52a `19ad462fe4`), köprü yazılıyor (`deney/m06-px4-kopru`) |
 | SİM kutularının durum mesajı (`/auto_follow/sim_durum`) | m06 Adım 51 (sk, `deney/m06-sim-kutulari` `f01675b9cd`) | yazıldı, yalıtılmış simde denendi; yerel dal |
 | Kurt'un AUTO FOLLOW'u | yerel `deney/m06-m15-birlesik` | var; uçtan uca doğrulamada |
 | QGC yönlendirmesi | QGC ayarı, H17 | bir kez açılır (kılavuz) |
