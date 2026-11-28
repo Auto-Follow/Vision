@@ -132,7 +132,7 @@ def test_katalogdaki_metrik_adlari_uretilenlerle_ayni():
     for slot in SLOTLAR:
         uretilen, _ = m.slot(slot)
         assert set(uretilen) - {"window_s", "frames"} == set(METRIK_ADLARI[slot]), slot
-        assert set(katalog[slot]["metrics"]) == set(METRIK_ADLARI[slot]), slot
+        assert set(katalog[slot]["metrikler"]) == set(METRIK_ADLARI[slot]), slot
 
 
 class Kaynak:
@@ -187,15 +187,15 @@ def test_zincirde_metrikler_durum_paketinde(tmp_path):
         paket = durum_paketi(zincir)
     finally:
         zincir.kapat()
-    slotlar = {s["slot"]: s for s in paket["slots"]}
-    assert paket["ground_truth"] == {"box": True, "direction": True}
+    slotlar = {s["slot"]: s for s in paket["yuvalar"]}
+    assert paket["gercek"] == {"box": True, "direction": True}
     a = slotlar["algilayici"]
-    assert a["ground_truth"] is True and a["metrics"]["recall"] == 1.0
-    assert a["metrics"]["iou_median"] == pytest.approx(1.0, abs=1e-4)
-    y = slotlar["pikselden_yon"]["metrics"]
+    assert a["gercek"] is True and a["metrikler"]["recall"] == 1.0
+    assert a["metrikler"]["iou_median"] == pytest.approx(1.0, abs=1e-4)
+    y = slotlar["pikselden_yon"]["metrikler"]
     assert y["err_median_deg"] == pytest.approx(0.0, abs=1e-4)
     assert y["alone_median_deg"] == pytest.approx(0.0, abs=1e-4)
-    k = slotlar["kare_kaynagi"]["metrics"]
+    k = slotlar["kare_kaynagi"]["metrikler"]
     assert k["latency_ms"] == pytest.approx(30.0, abs=1.0)
-    assert slotlar["gonderici"]["metrics"]["shadow"] == 40
+    assert slotlar["gonderici"]["metrikler"]["shadow"] == 40
     assert time.monotonic()  # the packet was built without waiting

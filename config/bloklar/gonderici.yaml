@@ -17,8 +17,8 @@ options:
     owner: Ahmet + Claude
     item: m12
     code: Vision src/vision/zincir/gonderici.py · GolgeGonderici, MavlinkGonderici (simde UDP 14540, Pi'de seri hat)
-    settings: [en_eski_s]
-settings:
+    ayarlar: [en_eski_s]
+ayarlar:
   en_eski_s:
     name: En eski yön
     default: 0.5
@@ -28,39 +28,39 @@ settings:
     unit: s
     swap: recipe
     what: gecikmesi bundan büyük yön gönderilmez (Kurt'un modu da 0,5 sn'den eskisini reddeder); tarifte değişir
-metrics:
+metrikler:
   msg_hz:
     name: Mesaj hızı
     how: son 30 sn'de gönderilen (shadow mode'da sayılan) mesaj / s
     unit: 1/s
-    ground_truth: false
+    gercek: false
   sent:
     name: Gönderilen
     how: son 30 sn'de PX4'e gerçekten giden mesajlar (active mode)
     unit: mesaj
-    ground_truth: false
+    gercek: false
   shadow:
     name: Shadow mode'da sayılan
     how: son 30 sn'de shadow mode'da gönderilmiş gibi sayılan mesajlar
     unit: mesaj
-    ground_truth: false
+    gercek: false
   refused:
     name: Denetimde kalan
     how: son 30 sn'de gönderim öncesi denetimi geçemeyen yönler (sonlu değil, birim değil, eski kare)
     unit: mesaj
-    ground_truth: false
+    gercek: false
   old:
     name: Eski
     how: son 30 sn'de gecikmesi en eski yön sınırını aşan yönler
     unit: mesaj
-    ground_truth: false
+    gercek: false
   age_median_ms:
     name: Gecikme (ortanca)
     how: gönderilen mesajların gecikmesi (data[3]), ortanca
     unit: ms
-    ground_truth: false
+    gercek: false
   age_p95_ms:
     name: Gecikme (%95)
     how: aynı gecikme, %95'lik değer
     unit: ms
-    ground_truth: false
+    gercek: false

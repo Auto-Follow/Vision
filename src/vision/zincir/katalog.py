@@ -5,8 +5,9 @@ settings and their limits, its metrics and how they are worked out.
 
 The interface (m20) reads these files itself; the status message does not carry their texts. A
 test keeps them the same as the code (option names, setting names, limits, defaults, metric
-names). The keys are English (K13), the texts Turkish. The schema (assumption, H23: settled in
-m20's spec or in m03): the spec's "Varsayımlar".
+names). The keys are English (K13) but three, Turkish as in the status (Ahmet, 28.11): ayarlar
+(settings), metrikler (metrics) and gercek (a metric against the ground truth); the texts are
+Turkish. The schema (assumption, H23: settled in m20's spec or in m03): the spec's "Varsayımlar".
 
 The cards of other people's blocks (Yusuf Ortatepe's m10) are in these files: nothing is added to
 their files (tasarım §5.3, H26).
@@ -42,8 +43,8 @@ KART_ALANLARI: dict[str, tuple[tuple[type, ...], bool]] = {
     "output": ((dict,), True),
     "swap": ((str,), True),
     "options": ((list,), True),
-    "settings": ((dict,), True),
-    "metrics": ((dict,), True),
+    "ayarlar": ((dict,), True),
+    "metrikler": ((dict,), True),
 }
 UC_ALANLARI = {"kind": ((str,), True), "text": ((str,), True)}
 SECENEK_ALANLARI = {
@@ -53,7 +54,7 @@ SECENEK_ALANLARI = {
     "item": ((str,), True),
     "code": ((str,), True),
     "only": ((str,), False),
-    "settings": ((list,), False),
+    "ayarlar": ((list,), False),
     "function": ((str,), False),
     "params": ((dict,), False),
 }
@@ -71,7 +72,7 @@ METRIK_ALANLARI = {
     "name": ((str,), True),
     "how": ((str,), True),
     "unit": ((str,), True),
-    "ground_truth": ((bool,), True),
+    "gercek": ((bool,), True),
 }
 
 
@@ -124,19 +125,19 @@ def kart_oku(yol: Path) -> dict[str, Any]:
                     f"{dosya}: options[{i}].params: 'PX4 parametresi: Türkçe satır' olmalı, "
                     f"verilen: {ad!r}: {satir!r}"
                 )
-        for ad in secenek.get("settings", []):
-            if ad not in veri["settings"]:
-                raise KatalogError(f"{dosya}: options[{i}].settings: '{ad}' settings'te yok")
-    for ad, ayar in veri["settings"].items():
-        _denetle(dosya, f"settings.{ad}.", ayar, AYAR_ALANLARI)
+        for ad in secenek.get("ayarlar", []):
+            if ad not in veri["ayarlar"]:
+                raise KatalogError(f"{dosya}: options[{i}].ayarlar: '{ad}' ayarlar'da yok")
+    for ad, ayar in veri["ayarlar"].items():
+        _denetle(dosya, f"ayarlar.{ad}.", ayar, AYAR_ALANLARI)
         if ayar["swap"] not in AYAR_TAKASLARI:
             raise KatalogError(
-                f"{dosya}: settings.{ad}.swap şunlardan biri olmalı: {', '.join(AYAR_TAKASLARI)}"
+                f"{dosya}: ayarlar.{ad}.swap şunlardan biri olmalı: {', '.join(AYAR_TAKASLARI)}"
             )
         if not ayar["min"] <= ayar["default"] <= ayar["max"]:
-            raise KatalogError(f"{dosya}: settings.{ad}.default min ile max arasında olmalı")
-    for ad, metrik in veri["metrics"].items():
-        _denetle(dosya, f"metrics.{ad}.", metrik, METRIK_ALANLARI)
+            raise KatalogError(f"{dosya}: ayarlar.{ad}.default min ile max arasında olmalı")
+    for ad, metrik in veri["metrikler"].items():
+        _denetle(dosya, f"metrikler.{ad}.", metrik, METRIK_ALANLARI)
     if veri["slot"] != yol.stem:
         raise KatalogError(f"{dosya}: slot '{veri['slot']}' dosyanın adıyla aynı olmalı")
     return veri

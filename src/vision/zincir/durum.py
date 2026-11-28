@@ -4,7 +4,9 @@ profile's list (default 127.0.0.1:5610).
 
 The fields (assumption, H15: settled in m20's spec, then m05; to be updated when m03/m05 are
 written): see durum_paketi. Version 2 (the open blocks, K12; H23): every field of version 1 with
-the same meaning, and slots (the six slots of the pipeline, slotlar.py) and ground_truth.
+the same meaning, and yuvalar (the six slots of the pipeline, slotlar.py) and gercek (the ground
+truth the chain gets). Four field names are Turkish (Ahmet, 28.11): yuvalar, metrikler, gercek,
+ayarlar; the others are English.
 Directions are body FRD unit vectors, boxes [px], times [s] on the source's clock, durations [ms].
 surum is raised when a field changes its meaning or fields are added.
 """
@@ -20,7 +22,7 @@ from vision.zincir.tarif import adres_coz
 
 _log = logging.getLogger(__name__)
 
-SURUM = 2  # 2: slots and ground_truth (spec §12)
+SURUM = 2  # 2: yuvalar and gercek (spec §12)
 EN_COK_KUTU = 20
 EN_BUYUK_PAKET = 8192  # [bytes]
 
@@ -78,8 +80,8 @@ def durum_paketi(zincir: Any) -> dict[str, Any]:
         paket["golge_fark_deg"] = _yuvarla(golge.son_fark, 4)
         paket["golge_ortanca_deg"] = _yuvarla(golge.ortanca, 4)
         paket["golge_uyari"] = golge.uyari
-    paket["ground_truth"] = gercek_durumu(zincir)
-    paket["slots"] = slotlar(zincir)
+    paket["gercek"] = gercek_durumu(zincir)
+    paket["yuvalar"] = slotlar(zincir)
     return paket
 
 
@@ -94,14 +96,14 @@ def kirp(paket: dict[str, Any], adim: int) -> dict[str, Any]:
         paket["hata"] = (paket.get("hata") or "")[:200] or None
     if adim >= 3:
         yeni = []
-        for slot in paket.get("slots", []):
+        for slot in paket.get("yuvalar", []):
             slot = dict(slot)
             if isinstance(slot.get("model"), dict):
                 slot["model"] = {**slot["model"], "classes": []}
             if adim >= 4:
                 slot["input"] = slot["output"] = None
             yeni.append(slot)
-        paket["slots"] = yeni
+        paket["yuvalar"] = yeni
     return paket
 
 

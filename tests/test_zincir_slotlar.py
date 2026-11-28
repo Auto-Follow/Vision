@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG7: durum mesaji surum 2 (acik bloklar, K12): slotlar, ground_truth,
+"""Vision zinciri (m12) GG7: durum mesaji surum 2 (acik bloklar, K12): yuvalar, gercek,
 8 KB."""
 
 import json
@@ -102,7 +102,7 @@ def _zincir(tmp_path, ayar, algilayici=None):
 
 
 def _slot(paket, ad):
-    return next(s for s in paket["slots"] if s["slot"] == ad)
+    return next(s for s in paket["yuvalar"] if s["slot"] == ad)
 
 
 def test_surum_2_eski_alanlar_ve_slot_anahtarlari(tmp_path):
@@ -115,15 +115,15 @@ def test_surum_2_eski_alanlar_ve_slot_anahtarlari(tmp_path):
     for alan in SURUM_1:
         assert alan in paket, alan  # every field of version 1 is still there
     assert paket["surum"] == 2
-    assert [s["slot"] for s in paket["slots"]] == list(SLOTLAR) == [
+    assert [s["slot"] for s in paket["yuvalar"]] == list(SLOTLAR) == [
         "kare_kaynagi", "algilayici", "hedef_secici", "pikselden_yon", "bozucu", "gonderici",
     ]  # fmt: skip
-    for s in paket["slots"]:
+    for s in paket["yuvalar"]:
         assert set(SLOT_ANAHTARLARI) <= set(s), s["slot"]
         assert s["status"] in ("running", "warning", "no_data", "stopped", "off")
-        assert s["metrics"]["window_s"] == 30
+        assert s["metrikler"]["window_s"] == 30
     assert "model" in _slot(paket, "algilayici") and _slot(paket, "gonderici")["mode"] == "shadow"
-    assert paket["ground_truth"] == {"box": False, "direction": False}
+    assert paket["gercek"] == {"box": False, "direction": False}
 
 
 def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
@@ -150,9 +150,9 @@ def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
     assert abs(y["output"]["down_deg"] - 35.0) < 0.01 and abs(y["output"]["right_deg"]) < 0.01
     b = _slot(paket, "bozucu")
     assert b["option"] == "gecikme_her" and b["status"] == "off"
-    assert b["settings"] == {"gecikme_ms": 0.0, "her": 1}
+    assert b["ayarlar"] == {"gecikme_ms": 0.0, "her": 1}
     g = _slot(paket, "gonderici")
-    assert g["option"] == "af_los" and g["settings"] == {"en_eski_s": 0.5}
+    assert g["option"] == "af_los" and g["ayarlar"] == {"en_eski_s": 0.5}
     assert g["output"]["seq"] == 1 and g["output"]["target"] == 1
 
 
@@ -204,7 +204,7 @@ def test_en_kotu_durumda_paket_8_kb(tmp_path):
         alici.close()
     assert len(json.dumps(gelen, ensure_ascii=False, separators=(",", ":")).encode()) <= 8192
     assert len(gelen["kutular"]) == 5 and len(gelen["hata"]) == 200
-    assert len(gelen["slots"]) == 6
+    assert len(gelen["yuvalar"]) == 6
 
 
 def test_kusursuz_kutu_sekiz_degerli_mesaji_okur(tmp_path):
@@ -224,7 +224,7 @@ def test_pi_profilinde_ground_truth_yok(tmp_path):
         paket = durum_paketi(zincir)
     finally:
         zincir.kapat()
-    assert paket["ground_truth"] == {"box": False, "direction": False}
+    assert paket["gercek"] == {"box": False, "direction": False}
     assert _slot(paket, "bozucu")["status"] == "off"
     assert "kapalı" in _slot(paket, "bozucu")["reason"]
-    assert all(s["ground_truth"] is False for s in paket["slots"])
+    assert all(s["gercek"] is False for s in paket["yuvalar"])

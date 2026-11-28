@@ -29,25 +29,25 @@ options:
     item: m12
     code: "Vision src/vision/zincir/kaynaklar.py · Picamera2Kaynagi (Pi'de denenmedi: m23)"
     only: pi
-settings: {}
-metrics:
+ayarlar: {}
+metrikler:
   fps:
     name: FPS
     how: son 30 sn'de işlenen kare sayısı / geçen süre (kaynağın saati)
     unit: 1/s
-    ground_truth: false
+    gercek: false
   dropped:
     name: Atlanan kare
     how: son 30 sn'de, zincir bir kareyi işlerken gelip işlenmeden geçen kareler
     unit: kare
-    ground_truth: false
+    gercek: false
   latency_ms:
     name: Kameranın gecikmesi
     how: karenin zincire geldiği andaki sim saati − karenin çekildiği an (ortanca)
     unit: ms
-    ground_truth: false
+    gercek: false
   camera_same:
     name: Kamera değerleri doğru mu
     how: kaynağın camera_info'su (çözünürlük, fx, fy, cx, cy) ↔ kamera profili, 0,5 px içinde AYNI
     unit: "-"
-    ground_truth: true
+    gercek: true

@@ -40,8 +40,8 @@ def test_secenekler_ayarlar_sinirlar_kodla_ayni():
         secenekler = {s["option"] for s in kart["options"]}
         assert secenekler == KOD_SECENEKLERI[slot], slot
         sinirlar = AYAR_SINIRLARI.get(slot, {})
-        assert set(kart["settings"]) == set(sinirlar), slot
-        for ad, ayar in kart["settings"].items():
+        assert set(kart["ayarlar"]) == set(sinirlar), slot
+        for ad, ayar in kart["ayarlar"].items():
             assert (ayar["min"], ayar["max"]) == tuple(sinirlar[ad]), (slot, ad)
             assert ayar["default"] == KOD_VARSAYILANLARI[ad], (slot, ad)
 
@@ -76,8 +76,8 @@ def test_ortatepenin_karti_bizim_dosyamizda():
     [
         (lambda k: k.update(renk="mavi"), "renk bilinmeyen anahtar"),
         (lambda k: k.pop("what"), "what eksik"),
-        (lambda k: k["settings"]["guven"].update(default=2.0), "default min ile max arasında"),
-        (lambda k: k["options"][0].update(settings=["yok"]), "'yok' settings'te yok"),
+        (lambda k: k["ayarlar"]["guven"].update(default=2.0), "default min ile max arasında"),
+        (lambda k: k["options"][0].update(ayarlar=["yok"]), "'yok' ayarlar'da yok"),
         (lambda k: k.update(order="iki"), "order türü yanlış"),
     ],
 )
@@ -96,7 +96,7 @@ def test_m06_kartlarinin_ekleri_taninir(tmp_path):
     kart = yaml.safe_load((katalog_klasoru() / "algilayici.yaml").read_text(encoding="utf-8"))
     kart.update(slot="takip_modu", order=7, row="pipeline", swap="build")
     kart["options"][0]["params"] = {"AF_VEL_MAX": "yatay hız isteğinin üst sınırı"}
-    kart["settings"]["guven"]["swap"] = "sim_restart"
+    kart["ayarlar"]["guven"]["swap"] = "sim_restart"
     yol = tmp_path / "takip_modu.yaml"
     yol.write_text(yaml.safe_dump(kart, allow_unicode=True), encoding="utf-8")
     okunan = kart_oku(yol)

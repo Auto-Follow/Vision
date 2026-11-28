@@ -17,8 +17,8 @@ options:
     item: m12
     code: Vision src/vision/zincir/bozucu.py · Bozucu
     only: sim
-    settings: [gecikme_ms, her]
-settings:
+    ayarlar: [gecikme_ms, her]
+ayarlar:
   gecikme_ms:
     name: Gecikme
     default: 0
@@ -37,29 +37,29 @@ settings:
     unit: kare
     swap: live
     what: gönderilecek her N yönün yalnız biri gönderilir
-metrics:
+metrikler:
   delay_ms:
     name: İstenen gecikme
     how: ayarın o anki değeri
     unit: ms
-    ground_truth: false
+    gercek: false
   her:
     name: İstenen her N
     how: ayarın o anki değeri
     unit: kare
-    ground_truth: false
+    gercek: false
   age_median_ms:
     name: Ölçülen gecikme (ortanca)
     how: gönderilen yönlerin gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE), ortanca
     unit: ms
-    ground_truth: false
+    gercek: false
   age_p95_ms:
     name: Ölçülen gecikme (%95)
     how: aynı gecikme, %95'lik değer
     unit: ms
-    ground_truth: false
+    gercek: false
   skipped_share:
     name: Atlanan pay
     how: gönderilecek yönlerden her N yüzünden atılanların payı
     unit: "-"
-    ground_truth: false
+    gercek: false

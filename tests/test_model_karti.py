@@ -48,7 +48,7 @@ class TekKare:
 
 
 def _slot(paket, ad):
-    return next(s for s in paket["slots"] if s["slot"] == ad)
+    return next(s for s in paket["yuvalar"] if s["slot"] == ad)
 
 
 def _zincir(tmp_path, model):

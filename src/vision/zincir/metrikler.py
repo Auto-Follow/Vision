@@ -15,7 +15,7 @@ karar-ve-olcum.md), so that the live numbers and the ones from a record can be p
     direction error the angle between the direction of a frame said "target" and the true direction
 
 Without ground truth (the Pi; the box topic off; no true direction) the numbers that need it are
-None and the slot says ground_truth: false; the measurements (time, rate, confidence, delay) stay.
+None and the slot says gercek: false; the measurements (time, rate, confidence, delay) stay.
 The live metrics watch a run; the official numbers come from a record afterwards (k2's ozet, m8's
 offline comparison).
 """

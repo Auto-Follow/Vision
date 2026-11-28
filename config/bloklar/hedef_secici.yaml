@@ -22,20 +22,20 @@ options:
     item: m12
     code: kullanıcının dosyası (src/vision/zincir/bloklar.py · DosyaSecici)
     function: "sec(kutular, onceki) → kutu ya da None; AYARLAR varsa sec(kutular, onceki, ayarlar=...)"
-settings: {}
-metrics:
+ayarlar: {}
+metrikler:
   selected:
     name: Hedef var denen kare
     how: son 30 sn'de bir kutunun seçildiği kareler
     unit: kare
-    ground_truth: false
+    gercek: false
   right_person:
     name: Doğru kişi oranı
     how: seçilen kutunun gerçek kutuyla IoU'su ≥ 0,3 olan karelerin payı
     unit: "-"
-    ground_truth: true
+    gercek: true
   target_true:
     name: "Hedef var kararı doğru mu"
     how: hedef var denen karelerde insanın gerçekten en az yarısının resimde olduğu karelerin payı
     unit: "-"
-    ground_truth: true
+    gercek: true

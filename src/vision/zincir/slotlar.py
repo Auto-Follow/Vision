@@ -24,8 +24,8 @@ from vision.zincir.bozucu import GECIKME_ARALIGI, HER_ARALIGI
 
 SLOTLAR = ("kare_kaynagi", "algilayici", "hedef_secici", "pikselden_yon", "bozucu", "gonderici")
 SLOT_ANAHTARLARI = (
-    "slot", "option", "name", "status", "reason", "hz", "ms", "input", "output", "settings",
-    "metrics", "ground_truth",
+    "slot", "option", "name", "status", "reason", "hz", "ms", "input", "output", "ayarlar",
+    "metrikler", "gercek",
 )  # fmt: skip
 DURUMLAR = ("running", "warning", "no_data", "stopped", "off")
 METRIK_PENCERESI_S = 30.0  # [s, the source's clock] the window of the live metrics
@@ -117,9 +117,9 @@ def _slot(ad: str, option: str, name: str | None = None, **alanlar: Any) -> dict
         "ms": None,
         "input": None,
         "output": None,
-        "settings": {},
-        "metrics": {"window_s": METRIK_PENCERESI_S, "frames": 0},
-        "ground_truth": False,
+        "ayarlar": {},
+        "metrikler": {"window_s": METRIK_PENCERESI_S, "frames": 0},
+        "gercek": False,
     }
     slot.update(alanlar)
     return slot
@@ -168,7 +168,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
     for ad in ("gorunen_esigi", "guven"):
         if getattr(alg, ad, None) is not None:
             ayarlar[ad] = getattr(alg, ad)
-    algilayici["settings"] = ayarlar
+    algilayici["ayarlar"] = ayarlar
     if s is not None:
         algilayici["input"] = {"frame": s.kare.kare_no}
         algilayici["output"] = {"boxes": len(s.kutular)}
@@ -180,7 +180,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         getattr(zincir.secici, "ad", None),
         hz=hiz["hedef_secici"].deger(),
         ms=_yuvarla(sureler.get("sec_ms"), 3),
-        settings=_dosya_ayarlari(zincir.secici),
+        ayarlar=_dosya_ayarlari(zincir.secici),
     )
     if s is not None and hatali != "algilayici":
         secici["input"] = {"boxes": len(s.kutular)}
@@ -194,7 +194,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         getattr(yb, "ad", None),
         hz=hiz["pikselden_yon"].deger(),
         ms=_yuvarla(sureler.get("yon_ms"), 3),
-        settings=_dosya_ayarlari(yb),
+        ayarlar=_dosya_ayarlari(yb),
     )
     if s is not None and s.secilen is not None:
         u, v = s.secilen.orta
@@ -223,7 +223,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         "bozucu",
         TEK_SECENEK["bozucu"],
         hz=hiz["bozucu"].deger(),
-        settings={"gecikme_ms": bz.gecikme_ms, "her": bz.her},
+        ayarlar={"gecikme_ms": bz.gecikme_ms, "her": bz.her},
         output={"queued": bz.bekleyen},
     )
     if s is not None:
@@ -239,7 +239,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         "gonderici",
         TEK_SECENEK["gonderici"],
         hz=hiz["gonderici"].deger(),
-        settings={"en_eski_s": zincir.golge_gonderici.en_eski_s},
+        ayarlar={"en_eski_s": zincir.golge_gonderici.en_eski_s},
         mode="active" if zincir.kip == "etkin" else "shadow",
     )
     if s is not None:
@@ -269,7 +269,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         baglam = {"camera_same": zincir.kamera_ayni, "delay_ms": bz.gecikme_ms, "her": bz.her}
         for slot in hepsi:
             m, gercek = metrikler.slot(slot["slot"], **baglam)
-            slot["metrics"], slot["ground_truth"] = m, gercek
+            slot["metrikler"], slot["gercek"] = m, gercek
     gercek_var = gercek_durumu(zincir)
     if yon["reason"] is None and gercek_var["box"] and not gercek_var["direction"]:
         yon["reason"] = (

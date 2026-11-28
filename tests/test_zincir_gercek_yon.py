@@ -75,7 +75,7 @@ def _zincir(tmp_path, yonlu=True):
 
 
 def _slot(paket, ad):
-    return next(s for s in paket["slots"] if s["slot"] == ad)
+    return next(s for s in paket["yuvalar"] if s["slot"] == ad)
 
 
 def test_sekiz_degerli_mesajla_yon_ve_metrikler(tmp_path):
@@ -92,10 +92,10 @@ def test_sekiz_degerli_mesajla_yon_ve_metrikler(tmp_path):
     assert sonuc.yon_bu == pytest.approx(tuple(c / n for c in LOS), abs=1e-9)
     yon = _slot(paket, "pikselden_yon")
     assert yon["option"] == "sim_gercek_yon" and yon["status"] == "running"
-    assert yon["reason"] is None and yon["ground_truth"] is True
-    assert yon["metrics"]["alone_median_deg"] == pytest.approx(0.0, abs=1e-4)
-    assert yon["metrics"]["err_median_deg"] == pytest.approx(0.0, abs=1e-4)
-    assert paket["ground_truth"] == {"box": True, "direction": True}
+    assert yon["reason"] is None and yon["gercek"] is True
+    assert yon["metrikler"]["alone_median_deg"] == pytest.approx(0.0, abs=1e-4)
+    assert yon["metrikler"]["err_median_deg"] == pytest.approx(0.0, abs=1e-4)
+    assert paket["gercek"] == {"box": True, "direction": True}
 
 
 def test_bes_degerli_mesajda_veri_yok(tmp_path):
@@ -109,7 +109,7 @@ def test_bes_degerli_mesajda_veri_yok(tmp_path):
     assert sonuc.karar == "bekle" and sonuc.yon_bu is None
     yon = _slot(paket, "pikselden_yon")
     assert yon["status"] == "no_data" and "8 değer" in yon["reason"]
-    assert paket["ground_truth"] == {"box": True, "direction": False}
+    assert paket["gercek"] == {"box": True, "direction": False}
 
 
 def test_pi_profilinde_ret_simde_kurulur(tmp_path):

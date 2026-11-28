@@ -43,7 +43,7 @@ def _metin(slot: str, secenek: str, veri: dict[str, Any], kart: dict[str, Any]) 
     ekler = [Path(str(veri[k])).name for k in ("model", "yol") if k in veri]
     ekler += [
         f"{ayar['name'][:1].lower()}{ayar['name'][1:]} {_sayi(veri[k])}"
-        for k, ayar in kart["settings"].items()
+        for k, ayar in kart["ayarlar"].items()
         if k in veri and slot != "gonderici"
     ]
     return f"{ad}: {', '.join(ekler)}" if ekler else ad
@@ -67,7 +67,7 @@ def tarif_farki(
         else:
             # a setting not in the card (a model file, the drone's name ...) builds the block again
             turler = [
-                _AYAR_TURU.get(kart["settings"].get(k, {}).get("swap", "restart"), "yeniden_baslar")
+                _AYAR_TURU.get(kart["ayarlar"].get(k, {}).get("swap", "restart"), "yeniden_baslar")
                 for k in degisen
             ]
             tur = max(turler, key=TURLER.index)

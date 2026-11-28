@@ -159,10 +159,10 @@ def test_canli_ayar_istegi_ve_durumda_dosya_karti(tmp_path):
         assert tamam is False and "'yok' ayarı yok" in mesaj
         tamam, mesaj = _iste(zincir, {**istek, "yuva": "pikselden_yon"})
         assert tamam is False  # m10 has no file settings
-        slot = next(s for s in durum_paketi(zincir)["slots"] if s["slot"] == "hedef_secici")
+        slot = next(s for s in durum_paketi(zincir)["yuvalar"] if s["slot"] == "hedef_secici")
     finally:
         zincir.kapat()
-    assert slot["settings"] == {"en_az_guven": 0.1} and slot["option"] == "dosya"
+    assert slot["ayarlar"] == {"en_az_guven": 0.1} and slot["option"] == "dosya"
     assert slot["file"] == {
         "path": yol, "author": "Deneme Kişi",
         "what": "Confidence'ı en_az_guven'den büyük en büyük kutu.",
