@@ -647,12 +647,17 @@ gösterilmiş.
 #### Görev Grubu 14: Kapalı döngüde eşitlik (Kurt'un AUTO FOLLOW'u)
 **Bağımlılıklar:** Görev Grubu 13; `Autopilot-m15-deneme` derlemesi (salt okunur)
 
-- [ ] 14.0 `takip_testi`, `AF_VEL_MAX` 5, `AF_K_FF` 1 (spec §19)
-  - [ ] 14.1 (a) `sim_yon_paylas` ↔ `kusursuz --etkin`, (b) `sim_yon_paylas --gecikme 130 --her 3` ↔
+- [x] 14.0 `takip_testi`, `AF_VEL_MAX` 5, `AF_K_FF` 1 (spec §19)
+  - [x] 14.1 (a) `sim_yon_paylas` ↔ `kusursuz --etkin`, (b) `sim_yon_paylas --gecikme 130 --her 3` ↔
     `kusursuz_gecikmeli --etkin`; her biri ≥ 2 koşu, iç içe sıra, her koşu taze sim, iki yolda aynı süreçler
-  - [ ] 14.2 Hold anı, görüntüde %, kayıp geçişi, en büyük eğim, RTF ve yük (g1'in `ozet.py`'si); g1'in sayılarıyla
+  - [x] 14.2 Hold anı, görüntüde %, kayıp geçişi, en büyük eğim, RTF ve yük (g1'in `ozet.py`'si); g1'in sayılarıyla
     karşılaştırma
-  - [ ] 14.3 Sonuç `implementation/presetler-esitlik-2811.md`'ye; Follow'da `Deneme/presetler/rapor.md`
+  - [x] 14.3 Sonuç `implementation/presetler-esitlik-2811.md`'ye; Follow'da `Deneme/presetler/rapor.md`
+  - Uygulandı (ps, 28.11 03:24–04:32; `implementation/presetler-esitlik-2811.md`): (a) `sim_yon_paylas` 114,9 /
+    117,6 / 114,9 s, zincir `kusursuz` 77,0 / 88,5 / 77,0 s; denetim `sim_yon_paylas --gecikme 20` 88,5 / 77,8 s: fark
+    zincirin Kamera slotundaki ~20 ms'den. (b) `sim_yon_paylas` 69,9 / 34,6 s, zincir `kusursuz_gecikmeli` 35,0 /
+    34,7 s (g1 34,8–35,0): ani durma bıçak sırtı (kadraj dışı 0,90–1,26 s, `AF_LOST_T` 1 s). Uçarken kararlar dört
+    koşunun her karesinde aynı.
   - [ ] 14.4 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 14 — closed-loop equality with Kurt's mode`
 
 **Kabul Kriterleri:** (b)'de iki yolun Hold anları g1'inkiyle aynı bölgede (~35 s); (a) ve (b)'de iki yolun sayıları yan

@@ -58,3 +58,47 @@ ve durum mesajını yazdı. İki çift, aynı simde art arda:
 `05-presetler-acik-dongu.png`: üstte her karede yön farkı (hedef var denen kareler; log eksen, kesikli çizgi 0,01°'lik
 kabul ölçütü), altta iki yolun gönderirken gecikmesi (`data[3]`; `sim_yon_paylas` pozun zamanından, zincir karenin
 damgasından sayar).
+
+## GG14 — kapalı döngü (28.11 03:24–04:32)
+
+Kurt'un özgün AUTO FOLLOW'u, `AF_VEL_MAX` 5, `AF_K_FF` 1 (geri kalanı airframe ve modül varsayılanı), `takip_testi`; her
+koşu taze sim, mod Hold'a geçince koşu 3 s sonra biter. **İki yolda aynı süreçler** çalıştı (`sim_kutu_paylas`,
+`sim_yon_paylas`, zincir, kaydediciler); yalnız PX4'e hangisinin gittiği değişti, öbürü kaydediciye ya da shadow mode'a.
+Koşular iç içe sırayla, koşu başına kilit ve 30 s ara; ölçüler g1'in `ozet.py`'si (değiştirilmeden).
+
+| ayar | PX4'e giden | Hold anı, rota s (bölüm) | kayıp geçişi | PX4'te gecikme ms | RTF |
+|---|---|---|---|---|---|
+| (a) gecikmesiz | `sim_yon_paylas` | 114,9 (daire) · 117,6 (daire) · 114,9 (daire) | 14 · 16 · 15 | 20 | 0,99 |
+| (a) gecikmesiz | zincir `kusursuz` (active mode) | 77,0 (dönüş) · 88,5 (slalom) · 77,0 (dönüş) | 5 · 8 · 5 | 40 · 28 · 28 | 0,98 |
+| (a) denetim | `sim_yon_paylas --gecikme 20` | 88,5 (slalom) · 77,8 (slalom) | 8 · 6 | 32 | 0,98 |
+| (b) 130 ms, her 3 | `sim_yon_paylas` | 69,9 (dönüş) · 34,6 (ani durma) | 5 · 1 | 144 | 0,97 |
+| (b) 130 ms, her 3 | zincir `kusursuz_gecikmeli` | 35,0 (ani durma) · 34,7 (ani durma) | 1 · 1 | 144 | 0,96–0,97 |
+| g1 (27–28.11) | `sim_yon_paylas` 0 ms / 130 ms, her 3 | bitirdi · 115,0 · 156,8 / 34,8 · 34,8 · 35,0 | | 16–24 / 148–152 | 0,96–0,99 |
+
+- **Uçarken kararlar aynı:** zincirin uçurduğu dört koşuda yanında koşan `sim_yon_paylas`'la 3 596 / 3 938 / 778 / 767
+  karede "hedef var / yok" hepsinde aynı, yön farkı ≤ 4,8e-5°; `sim_yon_paylas`'ın uçurduğu koşularda zincirin shadow
+  kararı her karenin ground truth mesajıyla aynı (4 852 / 4 921 / 3 476 / 2 388 kare). İki yolun farkı yalnız zamanlama.
+- **(a):** zincir aynı kareyi 16–28 ms sonra gönderiyor (resmin taşınması, yüke göre), PX4'te gecikme 28–40 ms ↔ 20 ms.
+  Kurt'un modu bu farka duyarlı: üç koşunun üçünde zincir daha erken (77–88 s) Hold'a geçti, `sim_yon_paylas` üçünde de
+  daire bölümünde (115–118 s). **Denetim:** `sim_yon_paylas`'a 20 ms gecikme verilince (PX4'te 32 ms) o da zincir gibi
+  erken kaybetti (88,5 ve 77,8 s, slalom): (a)'daki fark yönden ya da "hedef var"dan değil, bu ~20 ms'den. Zincirin
+  gecikmesizdeki fazlası Kamera slotunun (resmin Gazebo'dan taşınması) payı; GG13'teki gerekçeyle bırakıldı.
+- **(b):** iki yolda da PX4'te 144 ms. Ani durmada insan kadrajdan 0,90–1,26 s çıkıyor, `AF_LOST_T` 1 s: modun "hedef
+  yok"u 1 s'yi bulursa Hold. Dört koşunun üçü g1 gibi ~35 s'de Hold; biri (`sim_yon_paylas`, 0,90 s) atlattı ve
+  dönüşte (69,9 s) kaybetti. Kadraj dışı süre "her 3"ün fazına bağlı; iki program fazı ayrı seçiyor. 130 ms ölçütü
+  bıçak sırtında: tek koşu yanıltır, en az 3 koşunun dağılımı okunmalı (K10).
+- Bütün koşularda yük (1 dk ortanca) 1,8–5,4 (sınır 6), RTF 0,96–0,99; geçersiz koşu çıkmadı (kilit bekleyen ve hiç
+  başlamamış bir ilk deneme `a_simyon_1_gecersiz1` olarak ayrıldı).
+
+![Kapalı döngü](06-presetler-kapali-dongu.png)
+
+`06-presetler-kapali-dongu.png`: her koşunun Hold anı; gri çizgiler g1'in aynı ayardaki koşuları.
+
+## Sonuç (A2)
+
+Ground truth preset'i kare kare `sim_yon_paylas`'ın aynısı (yön ve "hedef var / yok"; açık döngüde ve uçarken). Kapalı
+döngüde aynı sonucu 130 ms / her 3 ölçütünde veriyor (iki yol aynı bölgede, ikisi de bıçak sırtında); gecikmesizde
+vermiyor, çünkü zincir Kamera slotundan geçtiği için ~20 ms daha geç ve Kurt'un modu bu farka duyarlı (denetimle
+gösterildi). Öneri: A2 geçerli: `sim_yon_paylas` kıyas aracı olarak kalır (kameranın taşıma süresi olmayan tek yön
+kaynağı; g1'in ölçümleri ve Kurt'a giden belge onunla); 130 ms ölçütü için ikisi de kullanılabilir, gecikmesiz
+ölçümde hangisinin kullanıldığı yazılmalı.
