@@ -537,11 +537,13 @@ class Zincir:
             self._model_iste(istek.get("yol"), istek.get("sinif"), cevapla)
         elif komut in OYNATMA_ISTEKLERI:
             self._oynatma_iste(komut, istek, cevapla)
+        elif komut == "compare":
+            self._karsilastir_iste(istek, cevapla)
         else:
             cevapla(
                 False,
                 f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model, play, pause, "
-                "seek, speed)",
+                "seek, speed, compare)",
             )
 
     def _oynatma_iste(self, komut: str, istek: dict[str, Any], cevapla: Cevap) -> None:
@@ -569,6 +571,50 @@ class Zincir:
             cevapla(False, str(hata))
             return
         cevapla(True, mesaj, {"oynatma": k.oynatma_durumu()})
+
+    def _karsilastir_iste(self, istek: dict[str, Any], cevapla: Cevap) -> None:
+        """compare (spec §24): on a record (a process of its own; the default); dur: true stops
+        the one running."""
+        from vision.zincir.karsilastir import KarsilastirmaSureci
+        from vision.zincir.tarif import TarifError
+
+        simdiki = self.karsilastirma
+        suruyor = simdiki is not None and simdiki.suruyor
+        if istek.get("dur"):
+            if not suruyor:
+                cevapla(False, "süren bir karşılaştırma yok")
+                return
+            simdiki.durdur()
+            self.olay("karşılaştırma durduruldu", simdiki.tanim)
+            cevapla(True, "karşılaştırma durduruldu", {"karsilastirma": simdiki.durum()})
+            return
+        if suruyor:
+            cevapla(False, "bir karşılaştırma zaten sürüyor (durdurmak için dur: true)")
+            return
+        try:
+            if istek.get("tur", "kayittan") != "kayittan":
+                raise ValueError("tur 'kayittan' olmalı")
+            deneme = istek.get("deneme")
+            if deneme is None and self.oynatma:
+                deneme = str(self.kaynak.deneme.klasor)
+            if not isinstance(deneme, str):
+                raise ValueError("deneme klasörü gerekli (kayıttan oynatmada o anki deneme)")
+            yeni = KarsilastirmaSureci.baslat(
+                deneme,
+                istek.get("yuva"),
+                istek.get("a"),
+                istek.get("b"),
+                istek.get("cikti"),
+                self.ayar["kayit"]["karsilastirma"],
+                istek.get("taban"),
+            )
+        except (TarifError, ValueError, OSError) as hata:
+            cevapla(False, str(hata))
+            return
+        self.karsilastirma = yeni
+        self.yaz(f"Karşılaştırma başladı: {yeni.tanim}")
+        self.olay("karşılaştırma başladı", yeni.tanim)
+        cevapla(True, f"karşılaştırma başladı: {yeni.tanim}", {"karsilastirma": yeni.durum()})
 
     def _ayar_iste(self, ad: Any, deger: Any, cevapla: Cevap, yuva: Any = None) -> None:
         """A live setting: from the next frame on. With yuva (a slot) and a name that is not one

@@ -9,6 +9,7 @@ readme = "README.md"
 # Vision zinciri (m12); adlar alt cizgili (komut adlari karari, 27.11)
 vision_zinciri = "vision.zincir.ana:main"
 vision_ayar = "vision.zincir.ayar:main"
+vision_karsilastir = "vision.zincir.karsilastir:main"
 
 [build-system]
 requires = ["setuptools>=68"]

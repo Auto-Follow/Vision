@@ -746,8 +746,8 @@ bu grupların istek ve mesaj biçimini okur.
 #### Görev Grubu 18: Karşılaştır, kayıttan
 **Bağımlılıklar:** Görev Grubu 17
 
-- [ ] 18.0 `compare <slot> <A> <B>` (spec §24)
-  - [ ] 18.1 2–8 test
+- [x] 18.0 `compare <slot> <A> <B>` (spec §24)
+  - [x] 18.1 2–8 test
     - `secenek_coz`: preset adı, yerleşik tür, `.py` / `.onnx` / `.pt`, `kapali`, bilinmeyen → Türkçe ret
     - sahte denemede `kusursuz_kutu` ↔ bilinen karelerde kaçıran bir `.py` algılayıcı: `kareler.csv` satır sayısı,
       recall'lar, `b_kacirdi_a_buldu.csv` tam o kareler, bölüm bölüm
@@ -755,9 +755,21 @@ bu grupların istek ve mesaj biçimini okur.
     - aynı karşılaştırma iki kez: `kareler.csv` aynı
     - oynatan zincirde `compare` isteği: ayrı süreç, durumda ilerleme, bitince `ozet` ve klasör
     - Pikselden yön `sim_gercek_yon` iken yön metrikleri `null` + `yon_neden`; `taban` ile m10 yönünde sayılar var
-  - [ ] 18.2 `vision/zincir/kayit_metrikleri.py`, `vision/zincir/karsilastir.py` (komut `vision_karsilastir`); zincirde
+  - [x] 18.2 `vision/zincir/kayit_metrikleri.py`, `vision/zincir/karsilastir.py` (komut `vision_karsilastir`); zincirde
     süreç ve ilerleme
-  - [ ] 18.3 Testler, ruff; commit `... Görev grubu 18 — compare on a record`
+  - [x] 18.3 Testler, ruff; commit `... Görev grubu 18 — compare on a record`
+  - Uygulandı (ko, 28.11 taslak, 29.11 commit): `kayit_metrikleri.py` (p1'in `degerlendir.py` tanımları: en yakın
+    satır ≤ 11 ms, görünür ≥ 0,5, IoU ≥ 0,3 / 0,5, yanlış kutu IoU < 0,1, p1'in yüzdeliği; m8'in kırılımları
+    `uzaklik_m`, `gorunurluk`, `bakis` + `bolum`; canlı metriklerin adları `recall`, `false_alarm`, `iou_median`,
+    `err_median_deg`); `karsilastir.py` (`kos`: iki koşu kare kare, `oynatma_ayari(..., degisiklikler={slot: A|B},
+    taban=)`; yalnız istenen slot değişir; `metrikleri_yaz`; `KarsilastirmaSureci`: zincirin `compare` isteğinde ayrı
+    süreç, ilerleme `ilerleme.json`'dan durumun `karsilastirma`'sına; `vision_karsilastir <deneme> <slot> <A> <B>
+    [--cikti] [--taban]`, `pyproject.toml`'da giriş noktası). Bir koşunun Pikselden yön'ü `sim_gercek_yon` ise o
+    koşunun yön sayıları `null` + `yon_neden` (spec §24). `dongu.py`'de `compare` (kayıttan; `dur: true`; aynı anda
+    tek), `ayar.py`'de `karsilastir <slot> <A> <B> [taban=<preset>]`. 3 test (`tests/test_zincir_karsilastir.py`) +
+    1 öğe (`test_vision_ayar_oynatma_sozcukleri`): takım 245 geçti, 2 atlandı; ruff temiz; m10'un 16 dosyası `91cf65a`
+    ile aynı. `ozet.txt`'nin "görünürken hedef yok" satırı zincirin `yok` kararını sayar (p1'in `degerlendir.py`'si
+    saymıyordu: m8'in tablosunda hep 0; `kayit_metrikleri.py`'nin baş yorumu).
 
 #### Görev Grubu 19: Canlı shadow karşılaştırması (ucuz slotlar)
 **Bağımlılıklar:** Görev Grubu 17

@@ -14,7 +14,7 @@
     vision_ayar oynat | duraklat      a playback (spec §23): play, pause
     vision_ayar git <kare> | t=<s>    a playback: to a frame (its number in the video) or a time
     vision_ayar hiz gercek | kare     a playback: real time, or every frame
-    vision_ayar karsilastir <slot> <A> <B>    compare on the record (spec §24)
+    vision_ayar karsilastir <slot> <A> <B> [taban=<preset>]  compare on the record (spec §24)
     vision_ayar karsilastir <slot> <B> canli  live shadow comparison of a cheap slot (§24b)
     vision_ayar karsilastir dur       stops the comparison running
 
@@ -48,7 +48,8 @@ def _kullanim() -> str:
         f"Kullanım: {KOMUT} [gecikme <ms> | her <N> | gorunen <0..1> | guven <0,05..0,95> | "
         "kip etkin|golge | secici|yon|algilayici <dosya>|yerlesik | model <dosya> [sinif] | "
         "kayit <klasör>|varsayilan | oynat | duraklat | git <kare>|t=<s> | hiz gercek|kare | "
-        "karsilastir <slot> <A> <B> | karsilastir <slot> <B> canli | karsilastir dur]"
+        "karsilastir <slot> <A> <B> [taban=<preset>] | karsilastir <slot> <B> canli | "
+        "karsilastir dur]"
     )
 
 
@@ -57,6 +58,10 @@ def _karsilastir_istegi(argumanlar: list[str]) -> dict[str, Any]:
         return {"komut": "compare", "dur": True}
     if len(argumanlar) == 3 and argumanlar[2] == "canli":
         return {"komut": "compare", "tur": "canli", "yuva": argumanlar[0], "b": _yol(argumanlar[1])}
+    if len(argumanlar) == 4 and argumanlar[3].startswith("taban="):
+        istek = _karsilastir_istegi(argumanlar[:3])
+        istek["taban"] = _yol(argumanlar[3][len("taban=") :])
+        return istek
     if len(argumanlar) == 3:
         yuva, a, b = argumanlar
         return {"komut": "compare", "yuva": yuva, "a": _yol(a), "b": _yol(b)}

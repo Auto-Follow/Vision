@@ -162,5 +162,6 @@ def test_vision_ayar_oynatma_sozcukleri():
         "komut": "compare", "tur": "canli", "yuva": "pikselden_yon", "b": "sim_gercek_yon",
     }  # fmt: skip
     assert istek(["karsilastir", "dur"]) == {"komut": "compare", "dur": True}
+    assert istek(["karsilastir", "algilayici", "a", "b", "taban=coco_onnx"])["taban"] == "coco_onnx"
     with pytest.raises(ValueError):
         istek(["git", "bir"])
