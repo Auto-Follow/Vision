@@ -803,12 +803,19 @@ bu grupların istek ve mesaj biçimini okur.
 #### Görev Grubu 20: Gerçek kayıtta doğrulama
 **Bağımlılıklar:** Görev Grupları 16–19
 
-- [ ] 20.0 spec §26
-  - [ ] 20.1 m8'in 411 karesinin kayıtlarıyla `kayit_metrikleri` ↔ m8'in tablosu
-  - [ ] 20.2 bi'nin denemesinde oynatma (iki hız), `seek`; `kusursuz` ile ground truth eşlemesi
-  - [ ] 20.3 `compare algilayici coco_onnx v02_onnx`; `degerlendir.py` ile hücre hücre; süre
-  - [ ] 20.4 Oynatmada PX4'e 0 mesaj: `strace` + `af_los.csv`
-  - [ ] 20.5 `implementation/kayittan-oynatma-2811.md`; commit `... Görev grubu 20 — the trial on a real record`
+- [x] 20.0 spec §26
+  - [x] 20.1 m8'in 411 karesinin kayıtlarıyla `kayit_metrikleri` ↔ m8'in tablosu
+  - [x] 20.2 bi'nin denemesinde oynatma (iki hız), `seek`; `kusursuz` ile ground truth eşlemesi
+  - [x] 20.3 `compare algilayici coco_onnx v02_onnx`; `degerlendir.py` ile hücre hücre; süre
+  - [x] 20.4 Oynatmada PX4'e 0 mesaj: `strace` + `af_los.csv`
+  - [x] 20.5 `implementation/kayittan-oynatma-2811.md`; commit `... Görev grubu 20 — the trial on a real record`
+  - Uygulandı (ko, 29.11; sim açılmadı): m8'in 7 koşusunda 532 / 532 sayı aynı; bi'nin denemesinde gerçek komut ve
+    bütün istekler (`strace`: 14540'a 0, 5614'e 0 çağrı; karşılaştırma süreci hiç ağ çağrısı yapmadı; `gonderildi`
+    hep 0); `compare algilayici coco_onnx v02_onnx` 667 s, rota recall 0,993 / 0,950, `degerlendir.py` ile 90 / 90
+    aynı, yön `null` (taban `kusursuz`); `--taban coco_onnx` ile 504 s, algılama kare kare aynı, yön 0,27° / 0,30°,
+    152 / 152 aynı; kare kare 24,6 s, gerçek zaman 120,9 s (video 120,8 s), m10 ground truth kutusunda 0,145°.
+    Bulgular: 16.6 (düzeltildi), kaydın başında aynı `t_sim` (m06), coco'nun insan ve dron gölgesi kutuları.
+    Ayrıntı `implementation/kayittan-oynatma-2811.md`.
 
 ### Doğrulama
 
