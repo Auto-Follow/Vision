@@ -16,7 +16,7 @@ kare_kaynagi:
   goruntu_konusu: /world/{dunya}/model/{dron}/link/camera_link/sensor/imager/image
   bilgi_konusu: /world/{dunya}/model/{dron}/link/camera_link/sensor/imager/camera_info
   saat_konusu: /world/{dunya}/clock   # yalnız dünya yayınlarken dinlenir (Adım 33)
-izinli_kaynaklar: [gz, video]
+izinli_kaynaklar: [gz, video, kayittan]   # kayittan: bir deneme klasörünün oynatması (spec §20)
 
 kamera_profili: config/kamera/sitl.yaml   # m10'un (Ortatepe) profili: iç değerler Gazebo'yla aynı
 

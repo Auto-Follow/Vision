@@ -114,6 +114,13 @@ KAYNAK_ALANLARI: dict[str, dict[str, tuple]] = {
         "her_kare": (BOOL, None),
         "kare_hizi": ((*SAYI, type(None)), None),  # None: the file's own frame rate
     },
+    # playback of a trial folder (spec §20): its video on the sim clock of its frames
+    "kayittan": {
+        "klasor": (METIN, None),  # the trial folder (read only)
+        "hiz": (METIN, _secenek("gercek", "kare")),  # real time | every frame in order
+        "bitince": (METIN, _secenek("bekle", "cik")),  # after the last frame: wait | end the run
+        "duraklat": (BOOL, None),  # start paused on the first frame
+    },
 }
 # m08: the fields of the two model kinds (spec requirements 2, 3 and 6)
 _MODEL_ALANLARI: dict[str, tuple] = {
@@ -178,7 +185,11 @@ SEMA: dict[str, Any] = {
     "takas_kilidi": (METIN, _secenek(*TAKAS_KILITLERI)),
     "durum": {"adresler": (LISTE, _adresler)},
     "komut": {"adres": (METIN, _adres)},
-    "kayit": {"kok": (METIN, None), "klasor": ((*METIN, type(None)), None)},
+    "kayit": {
+        "kok": (METIN, None),
+        "klasor": ((*METIN, type(None)), None),
+        "karsilastirma": (METIN, None),  # the root of the comparisons on a record (spec §24)
+    },
     "golge": {
         "uyari_deg": (SAYI, _aralik(0.01, 90)),
         "pencere_s": (SAYI, _aralik(0.5, 600)),
@@ -204,13 +215,18 @@ VARSAYILAN: dict[str, Any] = {
     "takas_kilidi": "yok",
     "durum": {"adresler": ["127.0.0.1:5610"]},
     "komut": {"adres": "127.0.0.1:5611"},
-    "kayit": {"kok": "~/auto_follow_kayitlar/vision", "klasor": None},
+    "kayit": {
+        "kok": "~/auto_follow_kayitlar/vision",
+        "klasor": None,
+        "karsilastirma": "~/auto_follow_kayitlar/karsilastirmalar",
+    },
     "golge": {"uyari_deg": 1.0, "pencere_s": 10.0, "en_az": 10},
 }
 # Per kind, the values a section gets when the files do not give them.
 TUR_VARSAYILAN: dict[str, dict[str, dict[str, Any]]] = {
     "kare_kaynagi": {
         "video": {"her_kare": False, "kare_hizi": None},
+        "kayittan": {"hiz": "gercek", "bitince": "bekle", "duraklat": False},
         "picamera2": {"renk_sirasi": "RGB"},
     },
     "algilayici": {
@@ -234,9 +250,9 @@ TUR_VARSAYILAN: dict[str, dict[str, dict[str, Any]]] = {
 }
 ZORUNLU = ("ad", "profil", "kare_kaynagi", "algilayici", "kamera_profili", "mavlink.baglanti")
 # Fields that are paths: relative ones are relative to the repository root (see module docstring).
-YOLLAR = ("kamera_profili", "kayit.kok", "kayit.klasor")
+YOLLAR = ("kamera_profili", "kayit.kok", "kayit.klasor", "kayit.karsilastirma")
 TURLU_YOLLAR = {
-    "kare_kaynagi": ("dosya",),
+    "kare_kaynagi": ("dosya", "klasor"),
     "algilayici": ("yol", "model"),
     "hedef_secici": ("yol",),
     "pikselden_yon": ("yol",),
@@ -484,8 +500,23 @@ def profil_yolu(ad: str) -> Path:
 def ayar_kur(tarif_yolu: Path, komut_satiri: KomutSatiri | None = None) -> dict[str, Any]:
     """The final settings of a run: defaults < profile < recipe < command line, checked, with every
     path made absolute. Raises TarifError."""
+    return ayar_kur_veriden(dosya_oku(tarif_yolu), tarif_yolu, komut_satiri)
+
+
+def veri_denetle(veri: dict[str, Any], kaynak: Path) -> dict[str, Any]:
+    """A recipe made in code (the playback of a trial folder, spec §22) against the same schema as
+    a file; kaynak names it in the messages."""
+    veri = _kisa_bicim(veri)
+    _bolum_denetle(str(kaynak), "", veri, SEMA)
+    return veri
+
+
+def ayar_kur_veriden(
+    tarif: dict[str, Any], tarif_yolu: Path, komut_satiri: KomutSatiri | None = None
+) -> dict[str, Any]:
+    """ayar_kur for a recipe already read and checked (dosya_oku or veri_denetle)."""
     komut_satiri = komut_satiri or KomutSatiri()
-    tarif = dosya_oku(tarif_yolu)
+    tarif = dict(tarif)
     tarif.setdefault("ad", tarif_yolu.stem)
     profil_adi = komut_satiri.profil or tarif.get("profil") or "sim"
     profil_dosyasi = profil_yolu(profil_adi)

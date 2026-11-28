@@ -1,0 +1,189 @@
+"""Vision zinciri (m12) GG16: kayittan oynatma kaynagi, ground truth kayittan, denemenin
+preset'i (spec §20-§22). Sahte deneme klasoru: sahte_deneme.py."""
+
+import time
+
+import pytest
+import yaml
+from sahte_deneme import ARKADA, KAMERA, T0, N, esik_algilayici, sahte_deneme
+
+from vision.zincir import ana
+from vision.zincir.kayittan import (
+    DenemeError,
+    KayitGercek,
+    KayittanKaynagi,
+    deneme_oku,
+    oynatma_ayari,
+    secenek_coz,
+)
+from vision.zincir.tarif import TarifError
+
+
+def _kaynak(klasor, hiz="kare", bitince="cik", duraklat=False):
+    k = KayittanKaynagi(
+        {"klasor": str(klasor), "hiz": hiz, "bitince": bitince, "duraklat": duraklat}
+    )
+    k.ac()
+    return k
+
+
+def _hepsi(kaynak, sure_s=20.0, bekle=0.0):
+    kareler, son = [], time.monotonic() + sure_s
+    while not kaynak.bitti() and time.monotonic() < son:
+        kare = kaynak.al(0.05, True)
+        if kare is not None:
+            kareler.append(kare)
+            time.sleep(bekle)
+    return kareler
+
+
+def test_deneme_karti_ve_yayin_gecikmesi(tmp_path):
+    d = deneme_oku(sahte_deneme(tmp_path / "a"))
+    assert (d.toplam, d.yayin_gecikmesi_ms, d.gecikme_kaynagi) == (N, 60.0, "kart")
+    assert d.t_kare(3) == pytest.approx(T0 + 0.3) and d.kamera["fx"] == KAMERA["fx"]
+    assert d.px4_kaydi == ["px4.ulg"] and d.gercek_yolu is not None
+    d = deneme_oku(sahte_deneme(tmp_path / "b", gecikme_kartta=False))  # a card before sk's 51e
+    assert (d.yayin_gecikmesi_ms, d.gecikme_kaynagi) == (60.0, "yayin_varsayilani")
+    d = deneme_oku(sahte_deneme(tmp_path / "c", gecikme_kartta=False, video_boyutu="720p"))
+    assert (d.yayin_gecikmesi_ms, d.gecikme_kaynagi) == (0.0, "yok")
+    (tmp_path / "bos").mkdir()
+    with pytest.raises(DenemeError, match="kamera.mkv yok"):
+        deneme_oku(tmp_path / "bos")
+
+
+def test_kare_kare_her_kare_sirayla_ve_her_seferinde_ayni(tmp_path):
+    klasor = sahte_deneme(tmp_path)
+    kosular = []
+    for _ in range(2):
+        k = _kaynak(klasor)
+        try:
+            kareler = _hepsi(k)
+        finally:
+            k.kapat()
+        kosular.append([(x.kare_no, round(x.t_cekim, 6), x.resim.tobytes()) for x in kareler])
+        assert k.durum == "bitti" and k.atlanan == 0
+    assert kosular[0] == kosular[1]  # frame by frame: the same every time
+    assert [no for no, _, _ in kosular[0]] == list(range(1, N + 1))
+    assert [t for _, t, _ in kosular[0]] == [round(T0 + i / 10, 6) for i in range(N)]  # -60 ms
+    assert kareler[0].resim.shape == (KAMERA["yukseklik"], KAMERA["genislik"], 3)
+    assert "büyütüldü" in k.boyut_notu
+
+
+def test_atlama_duraklatma_oynatma_ve_bastan(tmp_path):
+    k = _kaynak(sahte_deneme(tmp_path), bitince="bekle", duraklat=True)
+    try:
+        ilk = k.al(2.0, True)
+        assert ilk.kare_no == 1 and k.durum == "duraklatildi"
+        assert k.al(0.3, True) is None  # paused: no more frames
+        assert k.git(kare_no=12) == 12 and k.sicrama_no == 1
+        kare = k.al(2.0, True)  # the frame after a jump comes once even while paused
+        assert (kare.kare_no, kare.t_cekim) == (13, pytest.approx(T0 + 1.2))
+        assert k.al(0.3, True) is None
+        assert k.git(t=T0 + 0.52) == 5  # the frame nearest to a sim time
+        assert k.al(2.0, True).kare_no == 6
+        with pytest.raises(ValueError, match="arasında"):
+            k.git(kare_no=N)
+        k.oynat()
+        kalan = _hepsi_bekle(k)
+        assert [x.kare_no for x in kalan] == list(range(7, N + 1)) and k.durum == "bitti"
+        k.oynat()  # at the end: from the start
+        assert k.al(2.0, True).kare_no == 1 and k.sicrama_no == 3
+    finally:
+        k.kapat()
+
+
+def _hepsi_bekle(k, sure_s=20.0):
+    kareler, son = [], time.monotonic() + sure_s
+    while k.durum != "bitti" and time.monotonic() < son:
+        kare = k.al(0.05, True)
+        if kare is not None:
+            kareler.append(kare)
+    return kareler
+
+
+def test_gercek_zaman_hizinda_yetisilemeyen_kare_atlanir(tmp_path):
+    klasor = sahte_deneme(tmp_path)
+    k = _kaynak(klasor, hiz="gercek")
+    t0 = time.monotonic()
+    try:
+        kareler = _hepsi(k, bekle=0.25)  # a slow chain: 4 frames a second of a 10 FPS video
+    finally:
+        k.kapat()
+    sure = time.monotonic() - t0
+    assert 1.7 <= sure <= 3.5  # 2 s of video in about 2 s
+    assert k.atlanan > 0 and len(kareler) < N
+    assert sum(x.atlanan for x in kareler) == k.atlanan
+
+
+def test_ground_truth_kayittan_en_yakin_satir(tmp_path):
+    g = KayitGercek(sahte_deneme(tmp_path) / "gercek_degerler.csv")
+    veri = g.bekle(T0 + 0.205)  # the row of T0 + 0.2, 5 ms away
+    assert len(veri) == 8 and veri[:4] == [1016.0, 300.0, 1416.0, 1000.0] and veri[4] == 1.0
+    assert g.bekle(T0 + ARKADA[0] / 10) == []  # behind the camera: no box (as the topic)
+    assert g.bekle(T0 - 5.0) is None and g.bekle(T0 + 0.21) is not None
+    assert g.bolum(T0 + 0.3) == ("takip_testi", "duz") and g.bolum(T0 + 1.3)[1] == "donus"
+    assert g.taze_mi() and g.yonlu_mu()
+
+
+def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
+    klasor = sahte_deneme(tmp_path / "a")  # sim_yon_paylas, no Vision chain in the card
+    ayar = oynatma_ayari(klasor)
+    assert (
+        ayar["oynatma"]["preset"] == "kusursuz"
+        and "sim_yon_paylas" in (ayar["oynatma"]["preset_kaynagi"])
+    )
+    assert ayar["algilayici"]["tur"] == "kusursuz_kutu"
+    assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon"
+    assert (ayar["kip"], ayar["kare_kaynagi"]["tur"]) == ("golge", "kayittan")
+    assert ayar["durum"]["adresler"] == ["127.0.0.1:5610"]  # not sim_kayit's 5614
+    assert ayar["kayit"]["klasor"].endswith("_kayittan_2026-11-28_02-11-31_sahte")
+    gecikmeli = sahte_deneme(
+        tmp_path / "b",
+        kart={"bloklar": {"yon_kaynagi": {"ad": "sim_yon_paylas", "argumanlar": [
+            "--gecikme", "130", "--her", "3"]}}},
+    )  # fmt: skip
+    assert oynatma_ayari(gecikmeli)["bozucu"] == {"gecikme_ms": 130.0, "her": 3}
+    yuvali = sahte_deneme(
+        tmp_path / "c",
+        kart={"bloklar": {"yuvalar": {
+            "algilayici": {"option": "kusursuz_kutu", "ayarlar": {"gorunen_esigi": 0.7}},
+            "hedef_secici": {"option": "en_guvenli"},
+            "pikselden_yon": {"option": "ortatepe_m10"},
+            "bozucu": {"option": "gecikme_her", "ayarlar": {"gecikme_ms": 20, "her": 1}},
+        }}},
+    )  # fmt: skip
+    ayar = oynatma_ayari(yuvali, degisiklikler={"hedef_secici": "en_guvenli"})
+    assert ayar["oynatma"]["preset"] == "kayittaki"
+    assert ayar["algilayici"]["gorunen_esigi"] == 0.7 and ayar["bozucu"]["gecikme_ms"] == 20
+    assert ayar["pikselden_yon"]["tur"] == "ortatepe_m10"
+    yol = esik_algilayici(tmp_path)
+    ayar = oynatma_ayari(klasor, degisiklikler={"algilayici": str(yol)})
+    assert ayar["algilayici"] == {
+        "tur": "dosya",
+        "yol": str(yol),
+        "deneme_s": 10.0,
+        "baslama_s": 20.0,
+    }
+    assert (
+        ayar["pikselden_yon"]["tur"] == "ortatepe_m10" and ayar["oynatma"]["notlar"]
+    )  # uses the box
+    assert ayar["oynatma"]["degisen"] == {
+        "algilayici": str(yol), "pikselden_yon": "ortatepe_m10 (kendiliğinden)",
+    }  # fmt: skip
+    ayar = oynatma_ayari(
+        klasor, degisiklikler={"algilayici": str(yol), "pikselden_yon": "sim_gercek_yon"}
+    )
+    assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon"
+    etkin = tmp_path / "etkin.yaml"  # a preset with the active kip: a playback stays in the shadow
+    etkin.write_text(yaml.safe_dump({"ad": "etkin", "profil": "sim", "kip": "etkin",
+                                     "algilayici": "kusursuz_kutu"}))  # fmt: skip
+    kartli = sahte_deneme(
+        tmp_path / "d", kart={"bloklar": {"vision_zinciri": {"tarif": str(etkin)}}}
+    )
+    ayar = oynatma_ayari(kartli)
+    assert ayar["kip"] == "golge" and ayar["oynatma"]["notlar"]
+    with pytest.raises(TarifError, match="değiştirilemez"):
+        secenek_coz("gonderici", "af_los")
+    assert ana.main([str(klasor), "--etkin"]) == 2
+    assert "PX4'e hiçbir şey gönderilmez" in capsys.readouterr().err
+    assert ana.main(["kusursuz", "--hiz", "kare"]) == 2  # playback flags with a preset

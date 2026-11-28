@@ -685,8 +685,8 @@ bu grupların istek ve mesaj biçimini okur.
 #### Görev Grubu 16: "Kayıttan" kaynağı, ground truth kayıttan, denemenin preset'i
 **Bağımlılıklar:** Görev Grupları 12, 15
 
-- [ ] 16.0 Deneme klasöründen oynatma (spec §20–§22)
-  - [ ] 16.1 2–8 test (öneri `tests/test_zincir_kayittan.py`; sahte deneme klasörü: 2 s'lik kısa video, CSV'ler, kart)
+- [x] 16.0 Deneme klasöründen oynatma (spec §20–§22)
+  - [x] 16.1 2–8 test (öneri `tests/test_zincir_kayittan.py`; sahte deneme klasörü: 2 s'lik kısa video, CSV'ler, kart)
     - kart okunur: yayın gecikmesi kartta / kartta yok + `yayin` → 60 / `720p` → 0; kare sayısı; klasörde video yoksa
       Türkçe hata
     - kare kare: her kare sırayla, `t = t_sim − 0,060`, iki koşu aynı; sonda `cik` ile biter
@@ -695,12 +695,21 @@ bu grupların istek ve mesaj biçimini okur.
     - ground truth kayıttan: en yakın satır ≤ 11 ms, boş kutu `[]`, 8 değer; aralık dışında `None`; bölüm
     - denemenin preset'i: kartın `tarif`'i / `yuvalar`'ı / `sim_yon_paylas` (+ `--gecikme`, `--her`) → `kusursuz`;
       `--yuva` ile tek slot; kip hep shadow; `--etkin` ret
-  - [ ] 16.2 `vision/zincir/kayittan.py`: `deneme_oku`, `KayittanKaynagi`, `KayitGercek`, `oynatma_ayari`,
+  - [x] 16.2 `vision/zincir/kayittan.py`: `deneme_oku`, `KayittanKaynagi`, `KayitGercek`, `oynatma_ayari`,
     `secenek_coz`; tarif şemasında `kare_kaynagi: kayittan`; `ana.py`'de deneme klasörü argümanı, `--hiz`, `--yuva`,
     `--duraklat`; zincirde atlamadan sonra sıfırlama
-  - [ ] 16.3 Kataloğa (`kare_kaynagi.yaml`) `kayittan` seçeneği; `sim` profilinin `izinli_kaynaklar`'ına
-  - [ ] 16.4 Testler, bütün takım, ruff; m10 dosyaları `91cf65a` ile aynı; commit
+  - [x] 16.3 Kataloğa (`kare_kaynagi.yaml`) `kayittan` seçeneği; `sim` profilinin `izinli_kaynaklar`'ına
+  - [x] 16.4 Testler, bütün takım, ruff; m10 dosyaları `91cf65a` ile aynı; commit
     `... Görev grubu 16 — playback source, ground truth from the record`
+  - Uygulandı (ko, 28.11): `kayittan.py` (`Deneme`, `deneme_oku`, `KayitGercek`, `KayittanKaynagi`, `oynatma_ayari`,
+    `secenek_coz`, `denemenin_preseti`); okuyucu iş parçacığı OpenCV'yi tek başına kullanır, atlama
+    `CAP_PROP_POS_FRAMES` ile; `tarif.py`'de `kare_kaynagi: kayittan` türü, `ayar_kur_veriden` / `veri_denetle` (kodda
+    kurulan tarif aynı şemayla) ve `kayit.karsilastirma` kökü (GG18 kullanır); `kaynaklar.KAYNAKLAR["kayittan"]`;
+    `ana.py`'de `DINLEYICILER` (kayıttan oynatmanın ground truth'u kayıttaki dosya), deneme klasörü argümanı, `--hiz`,
+    `--yuva`, `--duraklat` (`--etkin` ret, 2). Katalogda `kayittan` (`only: sim`), `sim` profilinin
+    `izinli_kaynaklar`'ında. Ek karar: İnsanı bul değişince ground truth yönü m10'a geçer (spec §22). 6 test
+    (`tests/test_zincir_kayittan.py`, sahte deneme `tests/sahte_deneme.py`: 20 kare FFV1, 1/8 boy); takım 237 geçti,
+    2 atlandı; ruff temiz; m10 dosyaları `91cf65a` ile aynı.
 
 #### Görev Grubu 17: Oynatma istekleri, durum, PX4'e 0 mesaj
 **Bağımlılıklar:** Görev Grubu 16

@@ -464,10 +464,18 @@ class VideoKaynagi:
             self._is.join(2.0)
 
 
+def _kayittan(ayar: dict[str, Any]) -> Any:
+    """The playback of a trial folder (kayittan.py; spec §20)."""
+    from vision.zincir.kayittan import KayittanKaynagi
+
+    return KayittanKaynagi(ayar)
+
+
 KAYNAKLAR: dict[str, Callable[[dict[str, Any]], Any]] = {
     "gz": GzKaynagi,
     "picamera2": Picamera2Kaynagi,
     "video": VideoKaynagi,
+    "kayittan": _kayittan,
 }
 
 

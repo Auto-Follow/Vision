@@ -425,6 +425,10 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   slotunun bölümü alınır: `coco_onnx`, `v02_onnx`, `kusursuz_gecikmeli` ...), slotun yerleşik türü (`kusursuz_kutu`,
   `en_guvenli`, `ortatepe_m10`, `sim_gercek_yon`), bir dosya (`.py` → `dosya`, `.onnx` → `opencv_onnx`, `.pt` →
   `ultralytics_pt`), Gecikme / gürültü için `kapali`. Kamera ve PX4'e gönder slotları değiştirilemez (Türkçe ret).
+- İnsanı bul değişir de Pikselden yön değişmez ve preset'in yönü `sim_gercek_yon` ise (ground truth preset'i) yön
+  kendiliğinden `ortatepe_m10` olur ve bunu bir not söyler: ground truth yönü kutuya bakmaz, yeni algılayıcının yön
+  hatası hep 0 görünürdü (m8'in ölçümü de m10'la). `--yuva pikselden_yon=sim_gercek_yon` ile geri alınır (Claude'un
+  kararı, ilk gerçek denemede görüldü).
 - **PX4'e gönder oynatmada HİÇBİR ŞEY GÖNDERMEZ** (tasarım §4.6 "Uçmadan bilinemeyen"): kip hep shadow mode
   (preset'in `kip: etkin`'i yok sayılır, terminalde yazar; `--etkin` kayıttan oynatmada Türkçe hatayla 2), `kip etkin`
   isteği reddedilir ("kayıttan oynatmada PX4'e hiçbir şey gönderilmez"), MAVLink bağlantısı hiç açılmaz (profil

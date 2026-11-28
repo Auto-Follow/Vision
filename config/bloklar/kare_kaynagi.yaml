@@ -8,7 +8,7 @@ code_name: kare kaynağı
 what: >-
   Kameranın karelerini zincire verir. Zincir geride kalmamak için yalnız en yeni kareyi işler; arada gelenler atlanır
   ve sayılır (kayıtlı videoda her kare seçeneği hiçbirini atlamaz).
-input: {kind: "-", text: "dışarıdan: Gazebo'nun kamera konusu, Pi kamerası ya da video dosyası"}
+input: {kind: "-", text: "dışarıdan: Gazebo'nun kamera konusu, Pi kamerası, video dosyası ya da bir denemenin kaydı"}
 output: {kind: frame, text: "kare: renkli resim (RGB), çekildiği an (kaynağın saati), kare numarası"}
 swap: restart
 options:
@@ -23,6 +23,14 @@ options:
     owner: Ahmet + Claude
     item: m12
     code: Vision src/vision/zincir/kaynaklar.py · VideoKaynagi (yanında kamera_kareler.csv varsa kare zamanları ondan)
+  - option: kayittan
+    name: Kayıttan oynat (deneme klasörü)
+    owner: Ahmet + Claude
+    item: m12
+    code: >-
+      Vision src/vision/zincir/kayittan.py · KayittanKaynagi (kamera.mkv + kamera_kareler.csv; karenin zamanı
+      t_sim − yayın gecikmesi; gerçek zaman hızında ya da kare kare; ground truth gercek_degerler.csv'den)
+    only: sim
   - option: picamera2
     name: Pi kamerası (Camera Module 3)
     owner: Ahmet + Claude

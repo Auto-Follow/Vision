@@ -3,10 +3,14 @@
     vision_zinciri                       the recipes in git and how to use the command
     vision_zinciri <tarif>               a recipe of config/tarifler/ by its name, or a YAML path
     vision_zinciri <tarif> --etkin       starts in the active kip (AF_LOS is sent to PX4)
+    vision_zinciri <deneme klasörü>      plays a flown trial again (spec §20-§23): the trial's
+                                         preset, nothing to PX4; --hiz kare, --yuva slot=secenek,
+                                         --duraklat
 
-Only three things can be given on the command line (everything else is in the recipe): --etkin,
---profil sim|pi and --kayit <klasör>. Exit codes: 0 done, 1 the run failed, 2 the recipe cannot be
-used. Without an installed entry point: ``python -m vision.zincir <tarif>`` from the src/ folder.
+Only three things can be given on the command line for a recipe (everything else is in the
+recipe): --etkin, --profil sim|pi and --kayit <klasör>; a playback takes --hiz, --yuva and
+--duraklat besides (never --etkin). Exit codes: 0 done, 1 the run failed, 2 the recipe or the trial
+cannot be used. Without an installed entry point: ``python -m vision.zincir <tarif>`` from src/.
 """
 
 import argparse
@@ -35,6 +39,7 @@ from vision.zincir.bloklar import (
 from vision.zincir.dongu import Zincir
 from vision.zincir.golge import GolgeKarsilastirma
 from vision.zincir.kayit import Kayit, KayitError, varsayilan_klasor, vision_commiti
+from vision.zincir.kayittan import deneme_mi, gercek_kur, oynatma_ayari
 from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
 from vision.zincir.sozlesmeler import sha256_dosya
 from vision.zincir.tarif import (
@@ -128,9 +133,21 @@ YONLER = {
 }
 
 
+# The ground truth of a source kind that brings its own (a playback: the record's file, spec §21);
+# the others listen to the perfect box topic of the profile, if it has one.
+DINLEYICILER = {"kayittan": gercek_kur}
+
+
+def dinleyici_kur(ayar: dict[str, Any]) -> Any:
+    kur = DINLEYICILER.get(ayar["kare_kaynagi"]["tur"])
+    if kur is not None:
+        return kur(ayar)
+    return None if ayar["kusursuz_kutu"] is None else KutuDinleyici()
+
+
 def zincir_kur(ayar: dict[str, Any]) -> Zincir:
     """The blocks of the settings, not yet started (the sources open in calistir)."""
-    dinleyici = None if ayar["kusursuz_kutu"] is None else KutuDinleyici()
+    dinleyici = dinleyici_kur(ayar)
     bloklari_dene(ayar)
     kaynak = kaynak_kur(ayar["kare_kaynagi"])
     try:
@@ -205,7 +222,7 @@ def calistir(ayar: dict[str, Any]) -> int:
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         if zincir.kutu_dinleyici is not None:
-            zincir.kutu_dinleyici.abone_ol(ayar["kusursuz_kutu"]["konu"])
+            zincir.kutu_dinleyici.abone_ol((ayar["kusursuz_kutu"] or {}).get("konu"))
         zincir.kaynak.ac()
         zincir.kayit = kayit_ac(ayar, zincir)
         zincir.yuz_ac()
@@ -250,7 +267,53 @@ def _ayristirici() -> argparse.ArgumentParser:
     )
     ayristirici.add_argument("--profil", help="tarifteki profilin yerine (sim | pi)")
     ayristirici.add_argument("--kayit", help="kayıt klasörü (4. adımın deneme klasörü)")
+    oynatma = ayristirici.add_argument_group("kayıttan oynatma (bir deneme klasörüyle)")
+    oynatma.add_argument(
+        "--hiz",
+        choices=("gercek", "kare"),
+        help="gercek: gerçek zaman hızında (varsayılan); kare: kare kare",
+    )
+    oynatma.add_argument(
+        "--yuva",
+        action="append",
+        metavar="SLOT=SECENEK",
+        help="bir slotu değiştir (ör. algilayici=v02_onnx); birden çok kez verilebilir",
+    )
+    oynatma.add_argument("--duraklat", action="store_true", help="ilk karede duraklatılmış başla")
     return ayristirici
+
+
+def _yuva_degisiklikleri(degerler: list[str] | None) -> dict[str, str]:
+    """--yuva slot=option, ... -> {slot: option}; TarifError (Turkish) for a malformed one."""
+    sonuc = {}
+    for deger in degerler or []:
+        slot, esit, secenek = deger.partition("=")
+        if not esit or not slot or not secenek:
+            raise TarifError(f"--yuva <slot>=<seçenek> biçiminde olmalı, verilen: {deger!r}")
+        sonuc[slot.strip()] = secenek.strip()
+    return sonuc
+
+
+def _oynatma_ayari(argumanlar: argparse.Namespace) -> dict[str, Any]:
+    """The settings of a playback of the trial folder given as the recipe (spec §20-§22)."""
+    if argumanlar.etkin:
+        raise TarifError("kayıttan oynatmada --etkin yok: PX4'e hiçbir şey gönderilmez")
+    ayar = oynatma_ayari(
+        argumanlar.tarif,
+        hiz=argumanlar.hiz or "gercek",
+        degisiklikler=_yuva_degisiklikleri(argumanlar.yuva),
+        duraklat=argumanlar.duraklat,
+        kayit=argumanlar.kayit,
+        profil=argumanlar.profil,
+    )
+    bilgi = ayar["oynatma"]
+    print(f"Kayıttan oynatma: {argumanlar.tarif}", flush=True)
+    print(f"Preset {bilgi['preset']}: {bilgi['preset_kaynagi']}", flush=True)
+    for slot, secenek in bilgi["degisen"].items():
+        print(f"Değişen slot: {slot} → {secenek}", flush=True)
+    for not_ in bilgi["notlar"]:
+        print(f"Not: {not_}", flush=True)
+    return ayar
 
 
 def kullanim() -> str:
@@ -290,10 +353,19 @@ def main(argv: list[str] | None = None) -> int:
         if argumanlar.tarif is None:
             print(kullanim(), flush=True)
             return 0
-        ayar = ayar_kur(
-            tarif_bul(argumanlar.tarif),
-            KomutSatiri(etkin=argumanlar.etkin, profil=argumanlar.profil, kayit=argumanlar.kayit),
-        )
+        if deneme_mi(argumanlar.tarif):
+            ayar = _oynatma_ayari(argumanlar)
+        elif argumanlar.hiz or argumanlar.yuva or argumanlar.duraklat:
+            raise TarifError(
+                "--hiz, --yuva ve --duraklat yalnız kayıttan oynatmada (bir deneme klasörüyle)"
+            )
+        else:
+            ayar = ayar_kur(
+                tarif_bul(argumanlar.tarif),
+                KomutSatiri(
+                    etkin=argumanlar.etkin, profil=argumanlar.profil, kayit=argumanlar.kayit
+                ),
+            )
         print(_ozet(ayar), flush=True)
         kod = calistir(ayar)
     except TarifError as hata:
