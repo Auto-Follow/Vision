@@ -49,6 +49,7 @@ class CameraSource : public QObject
 	Q_PROPERTY(bool matching READ matching NOTIFY statusChanged)         // drawing the frame the chain's boxes belong to
 	Q_PROPERTY(double matchGapMs READ matchGapMs NOTIFY statusChanged)   // [ms] asked time - shown frame, -1 = none
 	Q_PROPERTY(int matchMissed READ matchMissed NOTIFY statusChanged)    // asked times without a frame within 50 ms
+	Q_PROPERTY(bool replay READ replay NOTIFY statusChanged)              // a recorded video's frames are shown (spec 8b)
 	Q_PROPERTY(bool hasSample READ hasSample CONSTANT)                     // a labelled sample frame (tests only)                // "gz" or "H.264 UDP <port> (<decoder>)"
 
 public:
@@ -77,6 +78,12 @@ public:
 	int skipped() const { return _skipped.load(); }
 	QString path() const { return _path; }
 	bool hasSample() const { return !_fallback.isNull(); }
+	bool replay() const { return _replay.load(); }
+	// A playback (spec 8b, ReplayVideo): while on, the live camera's frames are not shown and the panel shows the
+	// recorded video's frames ("kayıttan: <label>"). Window thread.
+	Q_INVOKABLE void setReplay(bool on, const QString &label = QString());
+	// any thread: one decoded frame of the recorded video (already shrunk); width and height of the video itself
+	void showReplayFrame(const QImage &image, int width, int height);
 	bool matching() const { return _matchingWanted.load() && _history.size() > 0; }
 	double matchGapMs() const { return _matchGapMs.load(); }
 	int matchMissed() const { return _matchMissed.load(); }
@@ -106,6 +113,9 @@ private:
 	bool startH264(int port);           // builds and starts the GStreamer pipeline
 	static int h264Frame(GstAppSink *sink, void *src); // GStreamer thread: one decoded, shrunk frame
 
+	std::atomic<bool> _replay{false};
+	std::atomic<bool> _replayShown{false};
+	QString _livePath;
 	GstElement *_pipeline{nullptr};
 	bool _decoderFound{false};
 	QString _path{"gz"};

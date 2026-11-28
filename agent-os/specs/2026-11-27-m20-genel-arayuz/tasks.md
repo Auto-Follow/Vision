@@ -398,7 +398,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
 `285c3bb`; spec gereksinim 8b)
 
 - [ ] 6B.0 Uçulmuş bir denemeyi zincirde yeniden oynat, iki seçeneği aynı karelerde karşılaştır
-  - [ ] 6B.1 2–8 odaklı test yaz
+  - [ ] 6B.1 2–8 odaklı test yaz (29.11: `test_replay` yazıldı; senaryo sekme düzeniyle)
     - Deneme dosyalarından zaman çizgisi: bölümler (`olaylar.txt`), mod değişimleri, kayıp aralıkları (görünen < 0,5),
       `t` → o anın satırı (uçuş modu, dron hızı, eğim, uzaklık), kare ↔ zaman
     - `kamera.mkv`'nin istenen karesi (sahte, küçük H.264 MKV `tests/samples/denemeler/`): sırayla ve atlayarak doğru kare
@@ -407,7 +407,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
       ve bölüm bölüm oranlar, `yon` `null` → "uygulanmaz"; `b_kacirdi_a_buldu.csv`'den kırmızı işaretler
     - Senaryo: sahte oynatma durumuyla pipeline (Kamera "kayıttan", PX4 kutuları gri), zaman çizgisi, karşılaştırma tablosu;
       1366 × 768'de taşma yok
-  - [ ] 6B.2 `ReplayVideo` (GStreamer, ayrı iş parçacığı) ve kamera panelinin "kayıttan" hâli
+  - [x] 6B.2 `ReplayVideo` (GStreamer, ayrı iş parçacığı) ve kamera panelinin "kayıttan" hâli
   - [ ] 6B.3 `TrialTimeline` (dosyalar ayrı iş parçacığında) ve zaman çizgisi (▶ ❚❚ ▸| hız, bölümler, kayıplar, modlar,
     işaretler, "Oynatmayı bitir")
   - [ ] 6B.4 Pipeline ve kartlar oynatmada (Kamera kayıttan, PX4'e gönder gönderilmez, Takip modu / Dron o uçuşun kaydı)
@@ -790,3 +790,21 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   önceki karşılaştırma, başlatılan programın izlenmesi + sahte `sim_kayit`'e Ctrl+C, ad temizleme), `scenario_records`
   (Özeti aç, özetsizde önce `ozet`, Klasörü aç, Raporu aç, PlotJuggler'ın komutu, Karşılaştır → bitti → çıktı
   klasörü, Kayıt → ad → `sim_kayit deneme_a` → ■ → Ctrl+C → bitti, gerçek kipte Kayıt yok). 45/45 test.
+
+### Görev Grubu 6B (1/2): kayıttan oynatmanın arka ucu (29.11, ar3)
+
+- `src/replay_video.*` (`ReplayVideo`): denemenin `kamera.mkv`'si arayüzde çözülür (GStreamer; önce ayrıştırıcının
+  caps'inden boy ve FPS, sonra `decodebin ! videoscale ! yarım boy (1280 px üstü) ! videoconvert ! RGBA ! appsink`,
+  `max-buffers 2`, düşürmeden). İşçi iş parçacığı istenen kareyi çeker: sonraki 45 kareye kadar sırayla, ötesi ve
+  geri doğru (`FLUSH | ACCURATE`, kare süresinin içine 2 ms); karenin numarası PTS × FPS'ten. Pencere iş parçacığı
+  yalnız istenen numarayı yazar. Gerçek denemenin videosu (2304 × 1296, 4:4:4, 3 662 kare) bu bilgisayarda yarım boya
+  ~60 kare/sn çözüldü (`gst-launch`, ~2,4 çekirdek, yük altında).
+- `CameraSource`: oynatma kipi (`setReplay`, `showReplayFrame`): canlı kameranın kareleri gösterilmez, panel
+  "kayıttan: <deneme>"; duraklatılmışken de "canlı" (aynı kare kalır); boy videonun kendi boyu.
+- `src/trial_timeline.*` (`TrialTimeline`): `olaylar.txt` (bölümler, modlar), `gercek_degerler.csv` (görünen pay →
+  kayıplar ≥ 0,3 sn, hız, eğim, uzaklık), `kamera_kareler.csv` (kare ↔ sim zamanı) işçi iş parçacığında; bir anın
+  değerleri (`valuesAt`), kare ↔ zaman. Karşılaştırmanın klasöründen `metrikler.json` (tablo, bölüm bölüm, `null` yön
+  sayıları `null` kalır + neden) ve `b_kacirdi_a_buldu.csv` (işaretler, önceki / sonraki).
+- Sınama verisi: 48 karelik 64 × 36 H.264 4:4:4 MKV (2,7 KB; n. karenin parlaklığı 20 + 4n, çözülen karenin numarası
+  resimden okunur), ko'nun gerçek `metrikler.json`'u. `test_replay` (4 işlev). Arayüz kısmı (zaman çizgisi, kartlar,
+  Karşılaştır ekranı) 29.11 01:53'te Ahmet'in "sekmeli düzen" isteği yüzünden bekliyor (yerleşim iki kez yapılmasın).

@@ -31,6 +31,8 @@ af_unit_test(test_sim_blocks)
 af_unit_test(test_px4_bridge)
 # task group 6: the records (trial folders, comparisons, disk, programs started from the panel)
 af_unit_test(test_records)
+# task group 6B: playback of a trial (the recorded video's frames, the time line) and the comparison's result
+af_unit_test(test_replay)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of

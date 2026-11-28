@@ -97,6 +97,8 @@ void CameraSource::clockArrived(const gz::msgs::Clock &msg)
 // gz-transport thread: copy the bytes and hand them to the worker; never do image work here.
 void CameraSource::imageArrived(const gz::msgs::Image &msg)
 {
+	if (_replay.load()) { return; } // a playback shows the recorded video instead
+
 	const double arrival = nowMs();
 	_received++;
 	_lastArrival.store(arrival);
@@ -160,6 +162,35 @@ void CameraSource::work()
 
 		publishFrame(half, arrival);
 	}
+}
+
+void CameraSource::setReplay(bool on, const QString &label)
+{
+	if (on == _replay.load() && (!on || _path == "kayıttan: " + label)) { return; }
+
+	if (on && !_replay.load()) { _livePath = _path; }
+
+	_replay = on;
+	_replayShown = false;
+	_path = on ? "kayıttan: " + label : _livePath;
+	_lastArrival.store(0);
+	_lastW.store(0);
+	_lastH.store(0);
+	publishFrame(_fallback, 0); // nothing of the other source stays on the screen
+	updateStatus();
+}
+
+void CameraSource::showReplayFrame(const QImage &image, int width, int height)
+{
+	if (!_replay.load()) { return; }
+
+	const double arrival = nowMs();
+	_received++;
+	_lastArrival.store(arrival);
+	_lastW.store(width);
+	_lastH.store(height);
+	_replayShown = true;
+	publishFrame(image, arrival);
 }
 
 void CameraSource::publishFrame(const QImage &image, double arrivalMs)
@@ -257,13 +288,14 @@ void CameraSource::updateStatus()
 	_prevReceived = received;
 	_prevTime = now;
 
-	const bool isLive = _lastArrival.load() > 0 && now - _lastArrival.load() < 1500;
+	// a playback is "live" from its first frame on, also while paused (the same frame stays)
+	const bool isLive = _replay.load() ? _replayShown.load() : _lastArrival.load() > 0 && now - _lastArrival.load() < 1500;
 
 	if (_live && !isLive) { publishFrame(_fallback, 0); } // the stream stopped: dark (or the test sample)
 
 	_live = isLive;
 
-	if (_pipeline && isLive && !_decoderFound) { // which decoder decodebin chose (window thread, once)
+	if (_pipeline && isLive && !_decoderFound && !_replay.load()) { // which decoder decodebin chose (window thread, once)
 		GstIterator *it = gst_bin_iterate_recurse(GST_BIN(_pipeline));
 		GValue value = G_VALUE_INIT;
 
@@ -352,6 +384,11 @@ int CameraSource::h264Frame(GstAppSink *sink, void *k)
 	GstSample *sample = gst_app_sink_pull_sample(sink);
 
 	if (!sample) { return GST_FLOW_OK; }
+
+	if (src->_replay.load()) { // a playback shows the recorded video instead
+		gst_sample_unref(sample);
+		return GST_FLOW_OK;
+	}
 
 	const double arrival = nowMs();
 	GstVideoInfo appInfo;

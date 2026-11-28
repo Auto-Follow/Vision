@@ -1,0 +1,434 @@
+#include "trial_timeline.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+constexpr double LOSS_SHARE = 0.5;   // ground truth's "hedef var" rule (sim_yon_paylas, m06)
+constexpr double LOSS_MIN_S = 0.3;   // ozet's shortest loss (esikler.kayip_en_kisa_s)
+
+QStringList lines(const QString &path, bool *ok)
+{
+	QFile f(path);
+	*ok = f.open(QIODevice::ReadOnly);
+	return *ok ? QString::fromUtf8(f.readAll()).split('\n', Qt::SkipEmptyParts) : QStringList();
+}
+
+double cell(const QStringList &row, int i, double otherwise = NAN)
+{
+	if (i < 0 || i >= row.size() || row[i].isEmpty()) { return otherwise; }
+
+	bool ok = false;
+	const double x = row[i].toDouble(&ok);
+	return ok ? x : otherwise;
+}
+
+// the route's sections in the order the route walks them (m06 takip_testi); others after them, alphabetically
+const QStringList SECTION_ORDER = {"yerinde", "duz", "dur_kalk", "donus", "slalom", "daire", "geri"};
+}
+
+TrialTimeline::TrialTimeline(QObject *parent) : QObject(parent)
+{
+}
+
+TrialTimeline::~TrialTimeline()
+{
+	_generation++;
+	_compareGeneration++;
+
+	if (_worker.joinable()) { _worker.join(); }
+
+	if (_compareWorker.joinable()) { _compareWorker.join(); }
+}
+
+void TrialTimeline::load(const QString &folder)
+{
+	if (folder == _folder && (_ready || _worker.joinable())) { return; }
+
+	const int generation = ++_generation;
+	_folder = folder;
+	_ready = false;
+
+	if (_worker.joinable()) { _worker.join(); }
+
+	if (folder.isEmpty()) {
+		apply(Data());
+		return;
+	}
+
+	_worker = std::thread([this, folder, generation] {
+		const Data d = read(folder);
+
+		if (generation != _generation.load()) { return; }
+
+		QMetaObject::invokeMethod(this, [this, d, generation] {
+			if (generation == _generation.load()) { apply(d); }
+		}, Qt::QueuedConnection);
+	});
+}
+
+void TrialTimeline::apply(const Data &d)
+{
+	_problem = d.problem;
+	_tStart = d.tStart;
+	_tEnd = d.tEnd;
+	_sections = d.sections;
+	_losses = d.losses;
+	_modes = d.modes;
+	_frameTimes = d.frameTimes;
+	_t = d.t;
+	_visible = d.visible;
+	_speed = d.speed;
+	_tilt = d.tilt;
+	_range = d.range;
+	_rowSection = d.rowSection;
+	_ready = !d.folder.isEmpty();
+	emit loaded();
+}
+
+TrialTimeline::Data TrialTimeline::read(const QString &folder)
+{
+	Data d;
+	d.folder = folder;
+	QStringList problems;
+	bool ok = false;
+
+	// the video frames' sim times
+	const QStringList frames = lines(folder + "/kamera_kareler.csv", &ok);
+
+	if (!ok) { problems << QStringLiteral("kamera_kareler.csv yok"); }
+
+	if (!frames.isEmpty()) {
+		const QStringList head = frames[0].split(',');
+		const int iFrame = head.indexOf("kare_no"), iT = head.indexOf("t_sim");
+
+		for (int k = 1; k < frames.size(); k++) {
+			const QStringList row = frames[k].split(',');
+			const int n = int(cell(row, iFrame, -1));
+			const double t = cell(row, iT);
+
+			if (n < 0 || std::isnan(t)) { continue; }
+
+			if (n >= d.frameTimes.size()) { d.frameTimes.resize(n + 1); }
+
+			d.frameTimes[n] = t;
+		}
+	}
+
+	// ground truth
+	const QStringList truth = lines(folder + "/gercek_degerler.csv", &ok);
+
+	if (!ok) { problems << QStringLiteral("gercek_degerler.csv yok"); }
+
+	if (!truth.isEmpty()) {
+		const QStringList head = truth[0].split(',');
+		const int iT = head.indexOf("t"), iVis = head.indexOf("visible"), iSec = head.indexOf("section");
+		const int iSpeed = head.indexOf("drone_speed"), iRoll = head.indexOf("drone_roll"), iPitch = head.indexOf("drone_pitch");
+		const int iRange = head.indexOf("range");
+
+		for (int k = 1; k < truth.size(); k++) {
+			const QStringList row = truth[k].split(',');
+			const double t = cell(row, iT);
+
+			if (std::isnan(t)) { continue; }
+
+			d.t << t;
+			d.visible << cell(row, iVis);
+			d.speed << cell(row, iSpeed);
+			const double roll = cell(row, iRoll), pitch = cell(row, iPitch);
+			d.tilt << (std::isnan(roll) || std::isnan(pitch) ? NAN : std::acos(std::cos(roll) * std::cos(pitch)) * 180.0 / M_PI);
+			d.range << cell(row, iRange);
+			d.rowSection << (iSec >= 0 && iSec < row.size() ? row[iSec].trimmed() : QString());
+		}
+	}
+
+	d.tStart = !d.frameTimes.isEmpty() ? d.frameTimes.first() : !d.t.isEmpty() ? d.t.first() : 0;
+	d.tEnd = !d.frameTimes.isEmpty() ? d.frameTimes.last() : !d.t.isEmpty() ? d.t.last() : 0;
+
+	// losses: below half in view for at least 0.3 s
+	double lossStart = -1;
+
+	for (int k = 0; k <= d.t.size(); k++) {
+		const bool lost = k < d.t.size() && !std::isnan(d.visible[k]) && d.visible[k] < LOSS_SHARE;
+
+		if (lost && lossStart < 0) { lossStart = d.t[k]; }
+
+		if (!lost && lossStart >= 0) {
+			const double end = k < d.t.size() ? d.t[k] : d.t.last();
+
+			if (end - lossStart >= LOSS_MIN_S - 1e-6) { d.losses << QVariantMap{{"t0", lossStart}, {"t1", end}}; }
+
+			lossStart = -1;
+		}
+	}
+
+	// sections and modes from olaylar.txt (tab separated: t_sim, kaynak, olay, not)
+	static const QRegularExpression sectionLine(QStringLiteral("^rota: [^,]+, bölüm (\\S+)"));
+	const QStringList events = lines(folder + "/olaylar.txt", &ok);
+
+	if (!ok) { problems << QStringLiteral("olaylar.txt yok"); }
+
+	QVariantMap open;
+
+	auto closeSection = [&](double t) {
+		if (!open.isEmpty()) {
+			open["t1"] = t;
+			d.sections << open;
+			open.clear();
+		}
+	};
+
+	for (const QString &line : events) {
+		if (line.startsWith('#')) { continue; }
+
+		const QStringList f = line.split('\t');
+		bool numeric = false;
+		const double t = f.value(0).toDouble(&numeric);
+
+		if (!numeric || f.size() < 3) { continue; }
+
+		const QString what = f[2].trimmed();
+		const auto m = sectionLine.match(what);
+
+		if (m.hasMatch()) {
+			closeSection(t);
+			open = QVariantMap{{"name", m.captured(1)}, {"t0", t}};
+		} else if (what.startsWith("rota: bitti")) {
+			closeSection(t);
+		} else if (what.startsWith("mod: ")) {
+			d.modes << QVariantMap{{"t", t}, {"name", what.mid(5).trimmed()}};
+		}
+	}
+
+	closeSection(d.tEnd);
+
+	// no section lines: the ground truth's section column
+	if (d.sections.isEmpty()) {
+		for (int k = 0; k < d.rowSection.size(); k++) {
+			const QString s = d.rowSection[k];
+
+			if (!open.isEmpty() && open.value("name").toString() != s) { closeSection(d.t[k]); }
+
+			if (open.isEmpty() && !s.isEmpty()) { open = QVariantMap{{"name", s}, {"t0", d.t[k]}}; }
+		}
+
+		closeSection(d.t.isEmpty() ? 0 : d.t.last());
+	}
+
+	d.problem = problems.join(" · ");
+	return d;
+}
+
+int TrialTimeline::rowAt(double t) const
+{
+	if (_t.isEmpty()) { return -1; }
+
+	const auto it = std::lower_bound(_t.begin(), _t.end(), t);
+	int k = int(it - _t.begin());
+
+	if (k >= _t.size()) { return _t.size() - 1; }
+
+	if (k > 0 && t - _t[k - 1] < _t[k] - t) { k--; }
+
+	return k;
+}
+
+QVariantMap TrialTimeline::valuesAt(double t) const
+{
+	if (!_ready) { return {}; }
+
+	QVariantMap v;
+	QString mode;
+
+	for (const QVariant &m : _modes) {
+		if (m.toMap().value("t").toDouble() <= t) { mode = m.toMap().value("name").toString(); }
+	}
+
+	v["mode"] = mode;
+	QString section;
+
+	for (const QVariant &s : _sections) {
+		const QVariantMap x = s.toMap();
+
+		if (x.value("t0").toDouble() <= t && t < x.value("t1").toDouble()) { section = x.value("name").toString(); }
+	}
+
+	v["section"] = section;
+	const int k = rowAt(t);
+
+	if (k >= 0) {
+		auto put = [&](const char *key, double x) { v[key] = std::isnan(x) ? QVariant() : QVariant(x); };
+		put("speed", _speed[k]);
+		put("tiltDeg", _tilt[k]);
+		put("range", _range[k]);
+		put("visible", _visible[k]);
+		v["rowT"] = _t[k];
+	}
+
+	return v;
+}
+
+int TrialTimeline::frameAt(double t) const
+{
+	if (_frameTimes.isEmpty()) { return -1; }
+
+	const auto it = std::lower_bound(_frameTimes.begin(), _frameTimes.end(), t);
+	int k = int(it - _frameTimes.begin());
+
+	if (k >= _frameTimes.size()) { return _frameTimes.size() - 1; }
+
+	if (k > 0 && t - _frameTimes[k - 1] < _frameTimes[k] - t) { k--; }
+
+	return k;
+}
+
+double TrialTimeline::timeOf(int frame) const
+{
+	return frame >= 0 && frame < _frameTimes.size() ? _frameTimes[frame] : -1;
+}
+
+int TrialTimeline::markNear(int frame, int direction) const
+{
+	int best = -1;
+
+	for (const QVariant &m : _marks) {
+		const int f = m.toMap().value("frame").toInt();
+
+		if (direction > 0 && f > frame && (best < 0 || f < best)) { best = f; }
+
+		if (direction < 0 && f < frame && (best < 0 || f > best)) { best = f; }
+	}
+
+	return best;
+}
+
+void TrialTimeline::loadCompare(const QString &folder)
+{
+	if (folder == _compareFolder && !_compare.isEmpty()) { return; }
+
+	const int generation = ++_compareGeneration;
+	_compareFolder = folder;
+
+	if (_compareWorker.joinable()) { _compareWorker.join(); }
+
+	if (folder.isEmpty()) {
+		_compare.clear();
+		_marks.clear();
+		emit compareLoaded();
+		return;
+	}
+
+	_compareWorker = std::thread([this, folder, generation] {
+		QFile j(folder + "/metrikler.json"), c(folder + "/b_kacirdi_a_buldu.csv");
+		const QVariantMap compare = j.open(QIODevice::ReadOnly) ? compareFrom(j.readAll())
+					    : QVariantMap{{"problem", QStringLiteral("metrikler.json yok: %1").arg(folder)}};
+		const QVariantList marks = c.open(QIODevice::ReadOnly) ? marksFrom(c.readAll()) : QVariantList();
+
+		if (generation != _compareGeneration.load()) { return; }
+
+		QMetaObject::invokeMethod(this, [this, compare, marks, generation] {
+			if (generation != _compareGeneration.load()) { return; }
+
+			_compare = compare;
+			_marks = marks;
+			emit compareLoaded();
+		}, Qt::QueuedConnection);
+	});
+}
+
+QVariantMap TrialTimeline::compareFrom(const QByteArray &json)
+{
+	const QJsonDocument doc = QJsonDocument::fromJson(json);
+
+	if (!doc.isObject()) { return {{"problem", QStringLiteral("metrikler.json okunamadı")}}; }
+
+	const QVariantMap d = doc.object().toVariantMap();
+	const QVariantMap a = d.value("a").toMap(), b = d.value("b").toMap();
+	const QVariantMap ar = a.value("rota").toMap(), br = b.value("rota").toMap();
+	QVariantMap out;
+	out["slot"] = d.value("yuva");
+	out["a"] = a.value("secenek");
+	out["b"] = b.value("secenek");
+	out["frames"] = d.value("kareler");
+	out["routeName"] = ar.value("ad");
+	const QVariantMap summary = d.value("ozet").toMap();
+	out["missedByB"] = summary.value("b_kacirdi_a_buldu", -1);
+	out["missedByA"] = summary.value("a_kacirdi_b_buldu", -1);
+	const QString why = a.value("yon_neden").toString().isEmpty() ? b.value("yon_neden").toString() : a.value("yon_neden").toString();
+	out["why"] = why;
+	// the table: value per option, its unit ("%" for a 0-1 share), the difference B - A; null stays null
+	struct Row {
+		const char *key, *label, *unit;
+	};
+	const QList<Row> rows = {{"recall", "Bulma oranı (recall)", "%"}, {"false_alarm", "Yanlış alarm (insan yokken kutu)", "%"},
+		{"iou_median", "IoU (ortanca)", ""}, {"err_median_deg", "Yön hatası (ortanca)", "°"},
+		{"err_p95_deg", "Yön hatası (%95)", "°"}, {"visible_frames", "Görünen kare", ""}
+	};
+	QVariantList table;
+
+	for (const Row &r : rows) {
+		const QVariant va = ar.value(r.key), vb = br.value(r.key);
+		QVariantMap row{{"key", r.key}, {"label", QString::fromUtf8(r.label)}, {"unit", r.unit}, {"a", va}, {"b", vb}};
+		row["diff"] = va.isNull() || vb.isNull() || !va.isValid() || !vb.isValid() ? QVariant() : QVariant(vb.toDouble() - va.toDouble());
+		table << row;
+	}
+
+	const QVariant ma = ar.value("model_ms").toMap().value("ortanca"), mb = br.value("model_ms").toMap().value("ortanca");
+
+	if (ma.isValid() || mb.isValid()) {
+		table << QVariantMap{{"key", "model_ms"}, {"label", QStringLiteral("Süre (ortanca)")}, {"unit", "ms"}, {"a", ma}, {"b", mb},
+			{"diff", ma.isNull() || mb.isNull() || !ma.isValid() || !mb.isValid() ? QVariant() : QVariant(mb.toDouble() - ma.toDouble())}};
+	}
+
+	out["rows"] = table;
+	// section by section: recall of each option (the route's scope)
+	const QVariantMap sa = ar.value("kirilim").toMap().value("bolum").toMap(), sb = br.value("kirilim").toMap().value("bolum").toMap();
+	QStringList names = sa.keys();
+
+	for (const QString &n : sb.keys()) {
+		if (!names.contains(n)) { names << n; }
+	}
+
+	std::sort(names.begin(), names.end(), [](const QString & x, const QString & y) {
+		const int ix = SECTION_ORDER.indexOf(x), iy = SECTION_ORDER.indexOf(y);
+		return ix >= 0 && iy >= 0 ? ix < iy : ix >= 0 ? true : iy >= 0 ? false : x < y;
+	});
+	QVariantList sections;
+
+	for (const QString &n : names) {
+		const QVariantMap x = sa.value(n).toMap(), y = sb.value(n).toMap();
+		sections << QVariantMap{{"name", n}, {"a", x.value("algilama_orani")}, {"b", y.value("algilama_orani")},
+			{"frames", x.value("gorunur_kare", y.value("gorunur_kare"))}};
+	}
+
+	out["sections"] = sections;
+	return out;
+}
+
+QVariantList TrialTimeline::marksFrom(const QByteArray &csv)
+{
+	QVariantList out;
+	const QStringList rows = QString::fromUtf8(csv).split('\n', Qt::SkipEmptyParts);
+
+	if (rows.isEmpty()) { return out; }
+
+	const QStringList head = rows[0].split(',');
+	const int iFrame = head.indexOf("kare_no"), iT = head.indexOf("t"), iSec = head.indexOf("section");
+
+	for (int k = 1; k < rows.size(); k++) {
+		const QStringList row = rows[k].split(',');
+		const double frame = cell(row, iFrame, -1);
+
+		if (frame < 0) { continue; }
+
+		out << QVariantMap{{"frame", int(frame)}, {"t", cell(row, iT, -1)}, {"section", row.value(iSec)}};
+	}
+
+	return out;
+}

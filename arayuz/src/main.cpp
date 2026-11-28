@@ -22,6 +22,7 @@
 #include "px4_bridge.h"
 #include "px4_command.h"
 #include "records.h"
+#include "replay_video.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
 #include "sim_blocks.h"
@@ -29,6 +30,7 @@
 #include "settings_channel.h"
 #include "sim_status.h"
 #include "status_summary.h"
+#include "trial_timeline.h"
 #include "view_geometry.h"
 #include "vision_status_source.h"
 
@@ -163,6 +165,8 @@ int main(int argc, char **argv)
 	ModelCheck modelCheck;
 	Records records(settings.recordsDir(), parser.isSet("gazebo-kayitlari") ? parser.value("gazebo-kayitlari")
 			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9);
+	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
+	TrialTimeline timeline;             // the played trial's time line, the comparison's result
 	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
 		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
@@ -218,6 +222,8 @@ int main(int argc, char **argv)
 	context->setContextProperty("presets", &presets);
 	context->setContextProperty("modelCheck", &modelCheck);
 	context->setContextProperty("records", &records);
+	context->setContextProperty("replayVideo", &replayVideo);
+	context->setContextProperty("timeline", &timeline);
 	context->setContextProperty("appInfo", appInfo);
 	engine.addImageProvider("kamera", new CameraImageProvider(&camera)); // the engine owns it
 	engine.load(QUrl("qrc:/qml/main.qml"));

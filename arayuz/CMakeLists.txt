@@ -42,6 +42,7 @@ add_library(af_core STATIC
 	src/px4_bridge.cpp
 	src/px4_command.cpp
 	src/records.cpp
+	src/replay_video.cpp
 	src/scenario_driver.cpp
 	src/scene_source.cpp
 	src/settings_channel.cpp
@@ -49,6 +50,7 @@ add_library(af_core STATIC
 	src/sim_control.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp
+	src/trial_timeline.cpp
 	src/view_geometry.cpp
 	src/vision_status.cpp
 	src/vision_status_source.cpp
