@@ -441,22 +441,27 @@ Kopyada yeni yerel dal `deney/m12-acik-bloklar` (`75b80b6`'dan: m12 GG1–5 + m0
 doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapılabilir; GG6 yapılırken açık blokların alanları da
 ölçülür. Terimler `kararlar.md` K13 (slot, pipeline, metrikler, ground truth, shadow / active mode, confidence).
 
+**Alan adları (Ahmet, 28.11 ~03:08):** durum mesajı sürüm 2'de ve katalog dosyalarında dört alan Türkçe: `slots` →
+`yuvalar`, `metrics` → `metrikler`, `ground_truth` → `gercek`, `settings` → `ayarlar` (spec §12, "Varsayımlar"). Dal
+`deney/m12-presetler`'de (ps): önce spec, sonra kod + `config/bloklar/` + testler; 7–11. grupların metinleri yeni
+adlarla.
+
 #### Görev Grubu 7: Durum mesajı sürüm 2 (slotlar)
 **Bağımlılıklar:** Görev Grupları 1–5
 
 - [x] 7.0 Durum mesajına slot başına bilgi ekle (spec §12, şema "Varsayımlar")
   - [x] 7.1 2–8 odaklı test yaz (öneri `tests/test_zincir_slotlar.py`)
-    - Sürüm 1'in bütün alanları aynı adla var, `surum` 2; `slots` 6 öğe, sırası spec §11'deki gibi, her öğede şemanın
+    - Sürüm 1'in bütün alanları aynı adla var, `surum` 2; `yuvalar` 6 öğe, sırası spec §11'deki gibi, her öğede şemanın
       bütün anahtarları
     - Seçenek, ad, ayarlar ve `input` / `output` özetleri bir karede doğru (kusursuz kutu + en güvenli + m10; dosya bloğu)
     - Durum: bozucu kapalıyken `off`, gecikmeliyken `running`; 1 s hata kuralında hatalı slot `stopped`; hatalı karede
       `warning`; gönderici gölgede `mode: shadow`
     - En kötü durumda (20 kutu, 80 sınıflı model kartı, uzun hata) paket ≤ 8 KB; sınır aşılınca kırpma sırası
-    - Pi profilinde `ground_truth` `{"box": false, "direction": false}`
+    - Pi profilinde `gercek` `{"box": false, "direction": false}`
   - [x] 7.2 Slot özetini yaz (öneri `vision/zincir/slotlar.py`): sıra, seçenek tabloları, slot başına `status` / `reason`,
-    hız (son 2 s), `input` / `output`, `settings`; canlı ayarların sınırları tek tabloda (döngünün `ayar` isteği ve
+    hız (son 2 s), `input` / `output`, `ayarlar`; canlı ayarların sınırları tek tabloda (döngünün `ayar` isteği ve
     katalog testi aynı tabloyu kullanır)
-  - [x] 7.3 `durum.py`: `SURUM = 2`, `slots`, `ground_truth`, 8 KB kırpma sırası; `metrics` bu grupta yalnız
+  - [x] 7.3 `durum.py`: `SURUM = 2`, `yuvalar`, `gercek`, 8 KB kırpma sırası; `metrikler` bu grupta yalnız
     `{"window_s", "frames"}` (10. grup doldurur)
   - [x] 7.4 Kusursuz kutu ve gölge karşılaştırması mesajın ilk 5 değerini okusun ("en az 5", spec §16)
   - [x] 7.5 Yalnız 7.1'in testleri, sonra grup sonu doğrulaması; m10 dosyaları `91cf65a` ile aynı
@@ -500,7 +505,7 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
     - Üç satır dosya çalıştırılmadan okunur (okunurken yan etkisi olan dosya çalışmaz); satırsız dosya boş başlık
     - Bozuk `AYARLAR` (sözlük değil, sayı değil, varsayılan sınırın dışında) Türkçe nedenle ret
     - `AYARLAR`'lı seçici ve yön dosyası `ayarlar=` ile çağrılır; ayrı süreçteki sınama da; canlı `ayar` isteği
-      (`yuva`, `ad`, `deger`) kabul ve sınır dışı ret; durumda `file` ve `settings`
+      (`yuva`, `ad`, `deger`) kabul ve sınır dışı ret; durumda `file` ve `ayarlar`
     - Algılayıcı dosyası alt süreçte `ayarlar=` alır ve canlı değişim sonraki kareye geçer
   - [x] 9.2 Okuyucu (öneri `blok_dosyasi.baslik_oku`), dosya bloklarına `ayarlar=`, `ayar` isteğine `yuva`
   - [x] 9.3 `ornek_bloklar/` dosyalarına başlık satırları; `secici_en_buyuk.py`'ye örnek `AYARLAR`
@@ -527,7 +532,7 @@ doğrulama) başka belgelerde "GG6" diye anılıyor. 7–11 GG6'dan önce yapıl
       değerlere eşit (p1'in `degerlendir.py`'si ile aynı tanım)
     - Yön hatası takım içinde ve tek başına (m10 ile gerçek yön; eğimini unutan blokla ~35°)
     - Pencere 30 s: eski kareler düşer; gecikme / gürültü ve gönderici sayıları
-    - Ground truth yokken (Pi, konu yok, gerçek yön yok) ilgili sayılar `null`, `ground_truth: false`, ölçüler kalır
+    - Ground truth yokken (Pi, konu yok, gerçek yön yok) ilgili sayılar `null`, `gercek: false`, ölçüler kalır
     - Katalogdaki metrik adları üretilenlerle aynı (8.1'in testine bağlanır)
   - [x] 10.2 Metrik penceresi (öneri `vision/zincir/metrikler.py`): kare kaydı, en çok 0,5 s'de bir hesap
   - [x] 10.3 Döngüye bağla: karenin ground truth'u (kusursuz kutu dinleyicisi), seçili yön bloğunun "tek başına" çağrısı,
