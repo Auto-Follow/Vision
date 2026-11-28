@@ -15,6 +15,8 @@
   {"expect": "root.isShown('blocks') && root.selectedBlock === 'algilayici' && root.blockInfo.option === 'opencv_onnx'", "why": "kutuya tıklayınca blok ayrıntısı"},
   {"hover_item": "camera_boxes_layer"},
   {"hover_item": "confidence_slider"},
+  {"hover_item": "block_preview_in"}, {"hover_item": "block_preview_model"},
+  {"expect": "root.blockInfo.model.input[1] === 640", "why": "modelin gördüğü kare: model kartı okundu (640 × 384)"},
   {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"}, {"wait": 300},
   {"click_item": "box_pikselden_yon"}, {"wait": 400},
   {"expect": "root.selectedBlock === 'pikselden_yon' && root.blockInfo.option === 'ortatepe_m10'", "why": "Pikselden yön'ün ayrıntısı"},

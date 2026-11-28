@@ -55,6 +55,11 @@ void TestView::boxesScaleToThePanel()
 	const QRectF whole = ViewGeometry::boxInView({0, 0, 2304, 1296}, 2304, 1296, area);
 	QCOMPARE(whole, area);
 	QVERIFY(ViewGeometry::boxInView({1, 2}, 2304, 1296, area).isNull()); // malformed
+
+	// what the model saw: the 2304 x 1296 frame shrunk by 0.2778 into a 640 x 384 input, 12 px grey band on top
+	const QRectF inModel = ViewGeometry::toModelInput({1104.0, 498.0, 1168.0, 676.0, 0.91}, 0.2778, 0, 12);
+	QVERIFY(qAbs(inModel.x() - 306.69) < 0.01 && qAbs(inModel.y() - 150.34) < 0.01);
+	QVERIFY(qAbs(inModel.width() - 17.78) < 0.01 && qAbs(inModel.height() - 49.45) < 0.01);
 	QCOMPARE(ViewGeometry::edgeMargin({100, 300, 2200, 1000}, 2304, 1296), 100.0);
 	QCOMPARE(ViewGeometry::edgeMargin({-20, 300, 200, 1000}, 2304, 1296), -20.0);
 }

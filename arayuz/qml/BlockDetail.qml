@@ -81,6 +81,66 @@ Panel {
             }
 
             Heading { text: "GİREN → ÇIKAN (canlı)" }
+            // design r2: the frame that went in and what the model saw (its input size, scale and grey band from the model
+            // card, m08), twice a second; the frame is the one the boxes belong to while frame matching is on
+            property int previewTick: 0
+            Timer { interval: 500; repeat: true; running: p.visible && p.slot === "algilayici" && vision.live; onTriggered: column.previewTick++ }
+            Row {
+                visible: p.slot === "algilayici" && vision.live
+                spacing: 8
+                readonly property real w: (column.width - 8) / 2
+                readonly property var model: p.info.model || null
+                Column {
+                    spacing: 2
+                    Text { text: "Giren: bu kare"; color: Theme.textMuted; font.pixelSize: 11 }
+                    Image {
+                        objectName: "block_preview_in"
+                        width: parent.parent.w; height: width * 9 / 16
+                        fillMode: Image.PreserveAspectFit
+                        cache: false
+                        asynchronous: false
+                        source: "image://kamera/" + column.previewTick
+                    }
+                }
+                Column {
+                    spacing: 2
+                    readonly property var input: parent.model && parent.model.input ? parent.model.input : null   // [height, width]
+                    Text {
+                        text: parent.input ? "Modelin gördüğü: " + parent.input[1] + " × " + parent.input[0] + " (ölçek " + Theme.num(parent.parent.model.scale, 3) + ")"
+                                           : "Modelin gördüğü: giriş bilgisi yok"
+                        color: Theme.textMuted; font.pixelSize: 11
+                    }
+                    Rectangle {
+                        id: modelView
+                        objectName: "block_preview_model"
+                        readonly property var input: parent.input
+                        readonly property real k: input ? parent.parent.w / input[1] : 1        // model px -> preview px
+                        width: parent.parent.w
+                        height: input ? input[0] * k : width * 9 / 16
+                        color: "#727272"                                                     // the network's grey band
+                        clip: true
+                        Image {
+                            visible: modelView.input !== null
+                            readonly property var m: p.info.model || ({})
+                            x: m.offset ? m.offset[0] * modelView.k : 0
+                            y: m.offset ? m.offset[1] * modelView.k : 0
+                            width: p.root.frameW * (m.scale || 0) * modelView.k
+                            height: p.root.frameH * (m.scale || 0) * modelView.k
+                            cache: false
+                            source: "image://kamera/" + column.previewTick
+                        }
+                        Repeater {
+                            model: modelView.input ? vision.boxes : []
+                            Rectangle {
+                                readonly property var m: p.info.model || ({})
+                                readonly property rect r: geometry.toModelInput(modelData, m.scale || 0, m.offset ? m.offset[0] : 0, m.offset ? m.offset[1] : 0)
+                                x: r.x * modelView.k; y: r.y * modelView.k; width: r.width * modelView.k; height: r.height * modelView.k
+                                color: "transparent"; border.width: 1.5; border.color: "#ffd34d"
+                            }
+                        }
+                    }
+                }
+            }
             Line {
                 objectName: "block_flow"
                 text: vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"

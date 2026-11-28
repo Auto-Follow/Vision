@@ -7,6 +7,7 @@
 // af_arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
 #include "app_settings.h"
 #include "block_catalog.h"
+#include "camera_image_provider.h"
 #include "camera_item.h"
 #include "camera_source.h"
 #include "launcher.h"
@@ -197,6 +198,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("presets", &presets);
 	context->setContextProperty("modelCheck", &modelCheck);
 	context->setContextProperty("appInfo", appInfo);
+	engine.addImageProvider("kamera", new CameraImageProvider(&camera)); // the engine owns it
 	engine.load(QUrl("qrc:/qml/main.qml"));
 
 	if (engine.rootObjects().isEmpty()) { return 1; }

@@ -272,7 +272,7 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
     klasörü; Autopilot klasörü zaten ayarda)
   - [x] 5.3 Pipeline paneli: üstte, varsayılan açık (eski "Bloklar" yer tutucusunun yerine); 8 kutu, oklar, SİM satırı,
     konum hattı, döngü çizgisi; zincir yokken gri ve "Preset seç → Başlat"
-  - [x] 5.4 (kare eşleme, "modelin gördüğü kare", "En yeni kare" BEKLİYOR: 5.4b) Blok ayrıntısı + kamera katmanı: önce İnsanı bul (A5): ne yapar, giren / çıkan (canlı), seçenekler, ayarlar
+  - [x] 5.4 Blok ayrıntısı + kamera katmanı: önce İnsanı bul (A5): ne yapar, giren / çıkan (canlı), seçenekler, ayarlar
     (confidence eşiği canlı, `ayar` isteği), durum, kodun yeri ve sahibi, metrikler (◆, "nasıl hesaplandı ▸"); "modelin
     gördüğü kare"; kare eşleme ve "En yeni kare"
   - [x] 5.5 Öbür kartlar: Kamera, Hedefi seç, Pikselden yön (tek başına ↔ takım içinde), Gecikme / gürültü, PX4'e gönder
@@ -598,4 +598,7 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - PX4'e gönder kartında Shadow mode / Active mode (`kip` isteği); active onaylı; 14540'ta başka gönderici varsa önce onu
   durdurmayı önerir. İnsanı bul kartında "Model yükle…" (portal; ön denetim: uzantı ve ilk baytlar, `.hef` simde ret;
   `model` isteği). Sürükle-bırak, Son kullanılanlar ve "sınıf belirsiz"de sınıf seçimi BEKLİYOR.
+- Kare eşleme ve "En yeni kare" (5.4b, `9adadc6`); İnsanı bul kartında iki küçük önizleme (tasarım r2): "Giren: bu kare"
+  ve "Modelin gördüğü" (model kartının giriş boyu, ölçeği ve gri kenarıyla; kutular modelin koordinatlarında). Kare,
+  arayüzün görüntü sağlayıcısından (`image://kamera`), saniyede iki kez.
 

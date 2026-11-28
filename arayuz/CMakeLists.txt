@@ -25,6 +25,7 @@ set(AF_WARNINGS -Wall -Wextra -Werror)
 add_library(af_core STATIC
 	src/app_settings.cpp
 	src/block_catalog.cpp
+	src/camera_image_provider.cpp
 	src/camera_item.cpp
 	src/camera_source.cpp
 	src/frame_history.cpp

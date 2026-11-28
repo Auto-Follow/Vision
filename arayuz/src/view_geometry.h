@@ -35,6 +35,10 @@ public:
 	Q_INVOKABLE static QVariantMap estimate(const QVariantList &direction, double roll, double pitch, double altitude,
 						double targetHeight = TARGET_HEIGHT);
 
+	// a box in full-size pixels -> the model's input pixels ("modelin gördüğü kare": the frame shrunk by scale and moved
+	// by offset into the network's input, m08's model card)
+	Q_INVOKABLE static QRectF toModelInput(const QVariantList &box, double scale, double offsetX, double offsetY);
+
 	// the box's nearest distance to an edge of the picture [px], negative when it reaches beyond
 	Q_INVOKABLE static double edgeMargin(const QVariantList &box, double width, double height);
 };

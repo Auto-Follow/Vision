@@ -54,3 +54,12 @@ double ViewGeometry::edgeMargin(const QVariantList &box, double width, double he
 
 	return std::min({box[0].toDouble(), box[1].toDouble(), width - box[2].toDouble(), height - box[3].toDouble()});
 }
+
+QRectF ViewGeometry::toModelInput(const QVariantList &box, double scale, double offsetX, double offsetY)
+{
+	if (box.size() < 4 || scale <= 0) { return QRectF(); }
+
+	const double u0 = box[0].toDouble(), v0 = box[1].toDouble(), u1 = box[2].toDouble(), v1 = box[3].toDouble();
+	return QRectF(u0 * scale + offsetX, v0 * scale + offsetY, (u1 - u0) * scale, (v1 - v0) * scale);
+}
+
