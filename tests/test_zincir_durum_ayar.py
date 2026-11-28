@@ -353,3 +353,13 @@ def test_golge_karsilastirmasi_ve_uyari(tmp_path):
         zincir.kapat()
         alici.close()
     assert "golge_fark_deg" not in d
+
+
+def test_sim_profili_durumu_sim_kayita_da_yollar(tmp_path):
+    """GG15 (spec §25): in the sim the status goes to the interface (5610, first) and to sim_kayit
+    (5614: the Vision slots of the trial card); the pi profile is unchanged."""
+    yol = tmp_path / "t.yaml"
+    yol.write_text("ad: t\nprofil: sim\nalgilayici: kusursuz_kutu\n")
+    assert ayar_kur(yol)["durum"]["adresler"] == ["127.0.0.1:5610", "127.0.0.1:5614"]
+    yol.write_text("ad: t\nprofil: pi\nalgilayici: {tur: dosya, yol: /yok.py}\n")
+    assert ayar_kur(yol)["durum"]["adresler"] == ["127.0.0.1:5610"]

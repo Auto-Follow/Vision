@@ -673,11 +673,14 @@ bu grupların istek ve mesaj biçimini okur.
 #### Görev Grubu 15: Durum mesajının ikinci adresi (`sim_kayit`, 5614)
 **Bağımlılıklar:** Görev Grubu 7
 
-- [ ] 15.0 `sim` profiline 5614 (spec §25)
-  - [ ] 15.1 2 test: `sim` profilinin adresleri 5610 + 5614 (sırayla), `pi`'ninki yalnız 5610; paket iki adrese de gider
+- [x] 15.0 `sim` profiline 5614 (spec §25)
+  - [x] 15.1 2 test: `sim` profilinin adresleri 5610 + 5614 (sırayla), `pi`'ninki yalnız 5610; paket iki adrese de gider
     (bugünkü test zaten iki adresle)
-  - [ ] 15.2 `config/profil/sim.yaml` `durum.adresler`; açıklama satırı (ilk adres arayüzün)
-  - [ ] 15.3 Testler, ruff; commit `2026-11-24-m12-vision-zinciri: Görev grubu 15 — status also to sim_kayit (5614)`
+  - [x] 15.2 `config/profil/sim.yaml` `durum.adresler`; açıklama satırı (ilk adres arayüzün)
+  - [x] 15.3 Testler, ruff; commit `2026-11-24-m12-vision-zinciri: Görev grubu 15 — status also to sim_kayit (5614)`
+  - Uygulandı (ko, 28.11): kod değişmedi (durum zaten bir adres listesine gidiyor); `sim.yaml`'da iki adres, `pi.yaml`
+    aynı. Test `test_sim_profili_durumu_sim_kayita_da_yollar` (`tests/test_zincir_durum_ayar.py`; paketin iki adrese
+    de gittiğini bugünkü `test_durum_paketi_alanlari_ve_adresler` sınıyor). m10 dosyaları `91cf65a` ile aynı.
 
 #### Görev Grubu 16: "Kayıttan" kaynağı, ground truth kayıttan, denemenin preset'i
 **Bağımlılıklar:** Görev Grupları 12, 15

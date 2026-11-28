@@ -35,8 +35,8 @@ mavlink:
 
 takas_kilidi: yok                  # simde blok takası serbest
 
-durum:
-  adresler: ["127.0.0.1:5610"]     # durum JSON'u (arayüz m20 dinler)
+durum:                             # durum JSON'u; ilk adres arayüzün (m20), kayıttan oynatma yalnız ona yollar
+  adresler: ["127.0.0.1:5610", "127.0.0.1:5614"]   # 5614: sim_kayit (m06) Vision'ın slotlarını deneme kartına yazar
 komut:
   adres: 127.0.0.1:5611            # canlı ayar kanalı (vision_ayar)
 
