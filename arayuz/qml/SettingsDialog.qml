@@ -22,6 +22,10 @@ Popup {
     readonly property var fields: [
         { name: "autopilotDir", label: "Autopilot klasörü", path: true,
           note: "Simi açmak (make), px4-commander ve rota dosyaları buradan. Worktree de seçilebilir." },
+        { name: "visionDir", label: "Vision klasörü", path: true,
+          note: "Blok kartları (config/bloklar) ve preset'ler (config/tarifler) buradan; yerel kopya da seçilebilir. Yeniden açınca." },
+        { name: "chainCommand", label: "Zinciri başlatan komut", path: false,
+          note: "Preset'le çalıştırılır: <komut> <preset> (varsayılan vision_zinciri)." },
         { name: "qgcPath", label: "QGroundControl", path: true,
           note: "\"QGC'yi aç\" bunu çalıştırır. Önce ~/Applications, sonra ~/Desktop'ta aranır." },
         { name: "plotJugglerPath", label: "PlotJuggler", path: true, note: "Kayıtlar panelinin \"PlotJuggler'da aç\"ı." },

@@ -50,7 +50,8 @@ QVariant AppSettings::value(const QString &name) const
 
 bool AppSettings::needsRestart(const QString &name) const
 {
-	return name.endsWith("Port") || name == "visionCommandAddress" || name == "world" || name == "droneModel";
+	return name.endsWith("Port") || name == "visionCommandAddress" || name == "world" || name == "droneModel"
+	       || name == "visionDir"; // the catalogue and the presets are read when the interface opens
 }
 
 QString AppSettings::set(const QString &name, const QVariant &v)
@@ -74,6 +75,16 @@ QString AppSettings::set(const QString &name, const QVariant &v)
 		if (!isAutopilotDir(dir)) { return QStringLiteral("Bu klasörde PX4'ün Makefile'ı ya da tez/sim yok: %1").arg(dir); }
 
 		value = dir;
+	} else if (name == "visionDir") {
+		const QString dir = expandPath(v.toString().trimmed());
+
+		if (!QDir(dir + "/config").exists()) { return QStringLiteral("Bu klasörde config/ yok (Vision klasörü değil): %1").arg(dir); }
+
+		value = dir;
+	} else if (name == "chainCommand") {
+		if (v.toString().trimmed().isEmpty()) { return QStringLiteral("Komut boş olamaz."); }
+
+		value = v.toString().trimmed();
 	} else if (name == "qgcPath" || name == "plotJugglerPath") {
 		const QString path = expandPath(v.toString().trimmed());
 

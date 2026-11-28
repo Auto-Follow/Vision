@@ -87,6 +87,11 @@ void TestLayout::settingsRefuseWrongValues()
 	QVERIFY(!settings.set("autopilotDir", dir.path()).isEmpty()); // no Makefile, no tez/sim
 	QVERIFY(!settings.set("qgcPath", dir.filePath("yok.AppImage")).isEmpty());
 	QVERIFY(!settings.set("bilinmeyen", "1").isEmpty());
+	QVERIFY(!settings.set("visionDir", dir.path()).isEmpty());   // no config/: not a Vision folder
+	QDir(dir.path()).mkpath("vision/config");
+	QCOMPARE(settings.set("visionDir", dir.filePath("vision")), QString());
+	QVERIFY(settings.needsRestart("visionDir"));
+	QVERIFY(!settings.set("chainCommand", " ").isEmpty());
 
 	// a folder with PX4's Makefile and tez/sim is an Autopilot folder ("~/" is written out)
 	QDir(dir.path()).mkpath("ap/tez/sim");
