@@ -17,6 +17,8 @@
     vision_ayar karsilastir <slot> <A> <B> [taban=<preset>]  compare on the record (spec §24)
     vision_ayar karsilastir <slot> <B> canli  live shadow comparison of a cheap slot (§24b)
     vision_ayar karsilastir dur       stops the comparison running
+    vision_ayar sablon yon|secici|algilayici [ad]   copies the template of a slot into
+                                      ~/auto_follow_bloklar/ (spec §28; needs no chain)
 
 The answer is written in Turkish. Exit codes: 0 accepted, 1 refused, 2 no chain answered (15 s) or
 the command is not one of these. Without an installed entry point: ``python -m vision.zincir.ayar``
@@ -30,6 +32,7 @@ from typing import Any
 
 from vision.zincir.dongu import sayi
 from vision.zincir.komut import istek_gonder
+from vision.zincir.sablon import SOZCUKLER, SablonError, kopya_mesaji, sablon_kopyala
 from vision.zincir.tarif import VARSAYILAN
 
 KOMUT = "vision_ayar"
@@ -41,6 +44,8 @@ SAYISAL = {
     "guven": ("guven", float),
 }
 BLOKLAR = {"secici": "hedef_secici", "yon": "pikselden_yon", "algilayici": "algilayici"}
+# the words of "sablon": the block words and the slot ids
+SABLON_YUVALARI = {**{s: y for y, s in SOZCUKLER.items()}, **{y: y for y in SOZCUKLER}}
 
 
 def _kullanim() -> str:
@@ -49,8 +54,23 @@ def _kullanim() -> str:
         "kip etkin|golge | secici|yon|algilayici <dosya>|yerlesik | model <dosya> [sinif] | "
         "kayit <klasör>|varsayilan | oynat | duraklat | git <kare>|t=<s> | hiz gercek|kare | "
         "karsilastir <slot> <A> <B> [taban=<preset>] | karsilastir <slot> <B> canli | "
-        "karsilastir dur]"
+        "karsilastir dur | sablon yon|secici|algilayici [ad]]"
     )
+
+
+def sablon(argumanlar: list[str]) -> int:
+    """vision_ayar sablon <slot> [ad]: the copy is made here, without a chain (copying a file
+    needs none); returns the exit code."""
+    if len(argumanlar) not in (1, 2) or argumanlar[0] not in SABLON_YUVALARI:
+        print(f"HATA: Kullanım: {KOMUT} sablon yon|secici|algilayici [ad]", file=sys.stderr)
+        return 2
+    try:
+        sonuc = sablon_kopyala(SABLON_YUVALARI[argumanlar[0]], (argumanlar + [None])[1])
+    except SablonError as hata:
+        print(f"HATA: {hata}", flush=True)
+        return 1
+    print(f"Tamam: {kopya_mesaji(sonuc)}", flush=True)
+    return 0
 
 
 def _karsilastir_istegi(argumanlar: list[str]) -> dict[str, Any]:
@@ -155,6 +175,8 @@ def main(
 ) -> int:
     """The command vision_ayar; returns the exit code."""
     argumanlar = sys.argv[1:] if argv is None else argv
+    if argumanlar[:1] == ["sablon"]:
+        return sablon(argumanlar[1:])
     try:
         istek = istek_kur(argumanlar)
     except ValueError as hata:

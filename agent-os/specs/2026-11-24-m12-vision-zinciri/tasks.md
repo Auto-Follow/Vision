@@ -825,13 +825,18 @@ Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sa
 #### Görev Grubu 21: Şablonlar ve şablonu kopyalamak
 **Bağımlılıklar:** Görev Grupları 5, 9
 
-- [ ] 21.0 spec §27, §28
-  - [ ] 21.1 Testler önce: üç şablon `dene`'den geçer; zincirde bir şey üretir (koyu dikdörtgenin kutusu, "hedef var",
+- [x] 21.0 spec §27, §28
+  - [x] 21.1 Testler önce: üç şablon `dene`'den geçer; zincirde bir şey üretir (koyu dikdörtgenin kutusu, "hedef var",
     m10'la < 0,01° aynı yön); kopya: varsayılan ad, doluysa `_2`, verilen ad doluysa ret + öneri, üstüne yazmaz, kötü
     ad, `template` isteği ve `vision_ayar sablon` (zincirsiz)
-  - [ ] 21.2 `ornek_bloklar/sablonlar/{algilayici,hedef_secici,pikselden_yon}.py`, `vision/zincir/sablon.py`,
+  - [x] 21.2 `ornek_bloklar/sablonlar/{algilayici,hedef_secici,pikselden_yon}.py`, `vision/zincir/sablon.py`,
     `template` isteği, `vision_ayar sablon`
-  - [ ] 21.3 Testler, ruff; commit `... Görev grubu 21 — block templates and copying one`
+  - [x] 21.3 Testler, ruff; commit `... Görev grubu 21 — block templates and copying one`
+  - Uygulandı (y7, 29.11): 8 test (`tests/test_zincir_sablon.py`, sahte HOME); önce 2'si (istek ve `vision_ayar
+    sablon`) başarısızdı. Yön şablonu simin kamerasında m10'la 1e-14° aynı (bozulma yok), `egim_duzeltme_deg` 3 →
+    3,00°; seçici şablonu önce en güvenli, sonra en yakın kutu; algılayıcı şablonu 2304 × 1296 karede koyu
+    dikdörtgeni IoU > 0,95 buluyor, düz karede `[]`; üçü birden zincirde `gonder`. Takım 258 geçti, 2 atlandı; ruff
+    temiz.
 
 #### Görev Grubu 22: Preset'in durumu ve kayıtta sha256
 **Bağımlılıklar:** Görev Grubu 21

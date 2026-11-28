@@ -61,6 +61,8 @@ DURUM_ARALIGI_S = 1.0  # [s, wall] the status while no frame comes
 KILIT_MESAJI = "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz"
 OYNATMA_PX4 = "kayıttan oynatmada PX4'e hiçbir şey gönderilmez; shadow mode'da kalındı"
 OYNATMA_ISTEKLERI = ("play", "pause", "seek", "speed")  # spec §23 (bt's names)
+# requests that do not change what runs (spec §30): answered also under the swap lock (pi)
+DEGISTIRMEYEN_ISTEKLER = ("template", "presets", "save", "save_as")
 HIZ_METINLERI = {
     "gercek": "gerçek zaman hızında (yetişilemeyen kareler atlanır)",
     "kare": "kare kare (her kare işlenir; sonuç her seferinde aynı)",
@@ -516,6 +518,7 @@ class Zincir:
             return
         if (
             self._kilitli()
+            and komut not in DEGISTIRMEYEN_ISTEKLER
             and not (komut == "kip" and istek.get("kip") == "golge")
             and not (komut == "compare" and istek.get("dur"))
         ):
@@ -539,12 +542,31 @@ class Zincir:
             self._oynatma_iste(komut, istek, cevapla)
         elif komut == "compare":
             self._karsilastir_iste(istek, cevapla)
+        elif komut == "template":
+            self._sablon_iste(istek, cevapla)
         else:
             cevapla(
                 False,
                 f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model, play, pause, "
-                "seek, speed, compare)",
+                "seek, speed, compare, template)",
             )
+
+    def _sablon_iste(self, istek: dict[str, Any], cevapla: Cevap) -> None:
+        """template (spec §28): the template of a slot copied into ~/auto_follow_bloklar/ (never
+        over a file); the answer has the copy's path and its card. The chain itself does not
+        change: the copy is put in with a blok request."""
+        from vision.zincir.sablon import SablonError, kopya_mesaji, sablon_kopyala
+
+        ad = istek.get("ad")
+        if ad is not None and not isinstance(ad, str):
+            cevapla(False, f"ad bir metin olmalı, verilen: {ad!r}")
+            return
+        try:
+            sonuc = sablon_kopyala(istek.get("yuva"), ad)
+        except SablonError as hata:
+            cevapla(False, str(hata), {"oneri": hata.oneri} if hata.oneri else None)
+            return
+        cevapla(True, kopya_mesaji(sonuc), {k: sonuc[k] for k in ("yol", "yuva", "kart")})
 
     def _oynatma_iste(self, komut: str, istek: dict[str, Any], cevapla: Cevap) -> None:
         """play, pause, seek, speed of a playback (spec §23); the answer carries its position."""
