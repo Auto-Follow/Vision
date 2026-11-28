@@ -16,6 +16,8 @@
     <file>qml/Panel.qml</file>
     <file>qml/PanelsMenu.qml</file>
     <file>qml/PipelinePanel.qml</file>
+    <file>qml/RecordDialog.qml</file>
+    <file>qml/RecordsContent.qml</file>
     <file>qml/RouteContent.qml</file>
     <file>qml/SettingsDialog.qml</file>
     <file>qml/SimOpenDialog.qml</file>

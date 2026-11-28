@@ -360,8 +360,8 @@ m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
 #### Görev Grubu 6: Kayıt düğmesi ve Kayıtlar paneli
 **Bağımlılıklar:** Görev Grubu 2 (k2'nin komutları asıl dalda: 29.11 var, `842159e805`); spec gereksinim 8 (29.11 eki)
 
-- [ ] 6.0 Denemeyi kaydet, incele, karşılaştır
-  - [ ] 6.1 2–8 odaklı test yaz (29.11, ar3: `test_records` + `scenario_records`)
+- [x] 6.0 Denemeyi kaydet, incele, karşılaştır
+  - [x] 6.1 2–8 odaklı test yaz (29.11, ar3: `test_records` + `scenario_records`)
     - Deneme listesi (repo içindeki küçük sahte klasörlerle, `tests/samples/denemeler/`): tam klasör, `ozet.json`'suz,
       bozuk `deneme.yaml` → "—" ve neden, çökmez; yeni üstte; `aktif` bağı ayrı satır değil, o satır "kayıt sürüyor";
       okuma pencere iş parçacığında değil
@@ -372,13 +372,13 @@ m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
       `denemeler/aktif` bağından
     - Özeti aç / Klasörü aç / Raporu aç / Yan yana / PlotJuggler: ekran dışında hiçbir program açılmaz, kurulan komut
       Olaylar'da doğru
-  - [ ] 6.2 Kayıt düğmesi: ad penceresi (varsayılan preset'in adı), `sim_kayit <ad>` (`setsid`), süre sim saatiyle, ikinci
+  - [x] 6.2 Kayıt düğmesi: ad penceresi (varsayılan preset'in adı), `sim_kayit <ad>` (`setsid`), süre sim saatiyle, ikinci
     basış SIGINT; zincir çalışıyorsa `kayit` isteği (Ö1) ya da "zinciri yeniden başlat" uyarısı; gerçek kipte gizli
-  - [ ] 6.3 Kayıtlar paneli: liste ayrı iş parçacığında okunur, klasör değişince yenilenir; sütunlar spec gereksinim 8
-  - [ ] 6.4 Düğmeler: Özeti aç, Klasörü aç, Karşılaştır (geçen süre), Raporu aç, Yan yana videoyu aç, PlotJuggler'da aç
+  - [x] 6.3 Kayıtlar paneli: liste ayrı iş parçacığında okunur, klasör değişince yenilenir; sütunlar spec gereksinim 8
+  - [x] 6.4 Düğmeler: Özeti aç, Klasörü aç, Karşılaştır (geçen süre), Raporu aç, Yan yana videoyu aç, PlotJuggler'da aç
     (ayarlardaki AppImage, `-n -l plotjuggler_karsilastir.xml`) (reuse: k2'nin çıktı adları); açmak `xdg-open`
-  - [ ] 6.5 Disk uyarısı (5 dk'da bir, ayrı iş parçacığında); arayüz hiçbir şey silmez
-  - [ ] 6.6 Yalnız 6.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
+  - [x] 6.5 Disk uyarısı (5 dk'da bir, ayrı iş parçacığında); arayüz hiçbir şey silmez
+  - [x] 6.6 Yalnız 6.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 6 — record button and records panel`
 
 **Kabul Kriterleri:**
@@ -768,3 +768,25 @@ cd ~/Desktop/Follow/3_m06_Simulasyon/Deneme/arayuz_kod/betikler
 ```
 Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla: dört adım, durum makinesi, son 10 sn grafiği;
 "Follow Target (PX4)" → onay → Olaylar'da "PX4 kabul etti".
+
+### Görev Grubu 6: Kayıt düğmesi ve Kayıtlar paneli (29.11, ar3)
+
+- `src/records.*` (`Records`): liste, karşılaştırmalar, `aktif` bağı ve disk tek bir işçi iş parçacığında (`std::thread`;
+  bir okuma sürerken gelen istek arkasından bir kez); `deneme.yaml` sistemin `python3 -I` + PyYAML'ıyla tek süreçte
+  (bütün kartlar bir çağrıda), `ozet.json` Qt'nin JSON'uyla. Klasör izleyici (`QFileSystemWatcher`, 0,5 sn yatıştırma)
+  yeni klasörü ve `aktif` bağını kendiliğinden görür. Disk 5 dk'da bir; sabit bağ bir kez (`st_dev:st_ino`).
+- Panelin başlattığı programlar (`sim_kayit`, `ozet`, `karsilastir`) `Launcher`'la (`setsid`, ayrık) başlar; `Records`
+  pid'i 0,5 sn'de bir yoklar (ayrık süreç çocuğumuz değil: zombi olmaz), bitince günlüğün son 64 KB'ından sonuç
+  (`karsilastir`: `Yazıldı:` satırı; `HATA` / `Traceback` başarısız).
+- Kayıt düğmesi: kayıt `sim_kayit` süreci (süreç bulucu), `aktif` bağı ya da arayüzün başlattığı program sürerken
+  "sürüyor"; şeritteki saat SİM satırının Kayıt mesajının `duration_s`'i. Durdurmak önce süreç bulucunun `sim_kayit`'ine,
+  bulunamazsa arayüzün başlattığına SIGINT.
+- Ayarlara (yalnız ini ve komut satırı): `recordCommand`, `summaryCommand`, `compareCommand`, `recordsDir`; komut
+  satırında `--kayit-klasoru`, `--gazebo-kayitlari`, `--disk-siniri`, `--kayit-komutu`, `--ozet-komutu`,
+  `--karsilastir-komutu`. Senaryolar artık hep `samples/kayitlar`'ı okur (kullanıcının kayıtları hiç okunmaz) ve
+  sahte komutları (`samples/bin/sahte_*`) kullanır.
+- Seçim dosya yöneticisindeki gibi: tık bir satırı seçer, Ctrl+tık ya da kutu bir satır ekler.
+- Testler: `test_records` (7 işlev: liste ve sütunlar, işçi iş parçacığı, `aktif` ve yeni klasör, disk ve sabit bağ,
+  önceki karşılaştırma, başlatılan programın izlenmesi + sahte `sim_kayit`'e Ctrl+C, ad temizleme), `scenario_records`
+  (Özeti aç, özetsizde önce `ozet`, Klasörü aç, Raporu aç, PlotJuggler'ın komutu, Karşılaştır → bitti → çıktı
+  klasörü, Kayıt → ad → `sim_kayit deneme_a` → ■ → Ctrl+C → bitti, gerçek kipte Kayıt yok). 45/45 test.

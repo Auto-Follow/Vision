@@ -29,6 +29,8 @@ af_unit_test(test_pipeline)
 af_unit_test(test_sim_blocks)
 # task group 5B: the PX4 bridge's message, the Takip modu and Dron cards, the Follow Target request
 af_unit_test(test_px4_bridge)
+# task group 6: the records (trial folders, comparisons, disk, programs started from the panel)
+af_unit_test(test_records)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -46,7 +48,12 @@ function(af_scenario name file ini offset)
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
 			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true --zincir-komutu true
-			--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets ${ARGN})
+			--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets
+			--kayit-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar
+			--gazebo-kayitlari ${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar/gz_log
+			--kayit-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_kayit
+			--ozet-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_ozet
+			--karsilastir-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_karsilastir ${ARGN})
 	set_tests_properties(${name} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
@@ -138,3 +145,9 @@ af_clean(clean_follow_card follow_card.ini)
 af_scenario(scenario_follow_card follow_card.json follow_card.ini 17 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_follow_card PROPERTIES FIXTURES_REQUIRED clean_follow_card)
+
+# task group 6: the records panel from stand-in trial folders, the record button with a stand-in sim_kayit
+af_clean(clean_records records.ini)
+af_scenario(scenario_records records.json records.ini 18 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+set_tests_properties(scenario_records PROPERTIES FIXTURES_REQUIRED clean_records)

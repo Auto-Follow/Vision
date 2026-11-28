@@ -1,0 +1,208 @@
+// Task group 6: the Kayıtlar panel's data. The trial folders are small stand-ins in samples/kayitlar (the card and the
+// summary in m06 Adım 45's form, cut from a real trial); nothing of the user's own records is read.
+#include "launcher.h"
+#include "records.h"
+
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest/QtTest>
+
+#include <unistd.h>
+
+namespace
+{
+const QString SAMPLES = QStringLiteral(AF_TEST_DATA) + "/kayitlar";
+
+// copies samples/kayitlar into a fresh folder (the test may add a link or a big file)
+bool copyTree(const QString &from, const QString &to)
+{
+	QDir().mkpath(to);
+
+	for (const QFileInfo &f : QDir(from).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden)) {
+		const QString target = to + "/" + f.fileName();
+
+		if (f.isDir() ? !copyTree(f.absoluteFilePath(), target) : !QFile::copy(f.absoluteFilePath(), target)) { return false; }
+	}
+
+	return true;
+}
+
+bool waitLoaded(Records &r, int ms = 15000)
+{
+	QElapsedTimer t;
+	t.start();
+
+	while ((r.loading() || !r.loadedOnce()) && t.elapsed() < ms) { QTest::qWait(20); }
+
+	return !r.loading() && r.loadedOnce();
+}
+}
+
+class TestRecords : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	// the list: newest first, a full folder's columns, a missing summary and a broken card give "—" and a reason
+	void listsTheTrials()
+	{
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		const QVariantList t = r.trials();
+		QCOMPARE(t.size(), 4);
+		QCOMPARE(t[0].toMap().value("name").toString(), QString("tam_deneme"));
+		QCOMPARE(t[1].toMap().value("name").toString(), QString("ft_hizli"));
+		QCOMPARE(t[2].toMap().value("name").toString(), QString("ozetsiz"));
+		QCOMPARE(t[3].toMap().value("dir").toString(), QString("2026-11-26_10-00-00_bozuk"));
+		const QVariantMap full = t[0].toMap();
+		QCOMPARE(full.value("when").toString(), QString("28.11.2026 02:11"));
+		QCOMPARE(full.value("durationS").toDouble(), 2.0);
+		QCOMPARE(full.value("source").toString(), QString("sim_yon_paylas"));
+		QCOMPARE(full.value("preset").toString(), QString("coco_onnx"));
+		QCOMPARE(full.value("model").toString(), QString("yolov8s_384x640.onnx"));
+		QCOMPARE(full.value("follower").toString(), QString("Follow Target"));
+		QVERIFY(qAbs(full.value("halfInView").toDouble() - 74.63) < 0.01);
+		QCOMPARE(full.value("distance").toDouble(), 10.725);
+		QCOMPARE(full.value("drops").toInt(), 1);
+		QCOMPARE(full.value("dropsManual").toInt(), 1);
+		QVERIFY(full.value("hasVideo").toBool());
+		QVERIFY(full.value("hasSummaryText").toBool());
+		QCOMPARE(full.value("problem").toString(), QString());
+		// the duration from the card's sim clock
+		QVERIFY(qAbs(t[1].toMap().value("durationS").toDouble() - 189.6) < 1e-6);
+		QCOMPARE(t[1].toMap().value("drops").toInt(), 0);
+		QVERIFY(!t[1].toMap().value("hasVideo").toBool()); // the card names a video the folder does not have
+		const QVariantMap noSummary = t[2].toMap();
+		QCOMPARE(noSummary.value("halfInView").toDouble(), -1.0);
+		QCOMPARE(noSummary.value("drops").toInt(), -1);
+		QCOMPARE(noSummary.value("durationS").toDouble(), -1.0);
+		QCOMPARE(noSummary.value("model").toString(), QString("v0.2_384x640.onnx"));
+		const QVariantMap broken = t[3].toMap();
+		QCOMPARE(broken.value("name").toString(), QString("bozuk"));      // from the folder name
+		QCOMPARE(broken.value("when").toString(), QString("26.11.2026 10:00"));
+		QVERIFY(broken.value("problem").toString().startsWith("deneme.yaml bozuk"));
+		QCOMPARE(r.problem(), QString());
+	}
+
+	// the reading is never on the window thread: refresh() returns at once, the list comes later
+	void readsOnAWorkerThread()
+	{
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		QElapsedTimer t;
+		t.start();
+		r.refresh();
+		const qint64 call = t.elapsed();
+		QVERIFY(r.loading());
+		QVERIFY2(call < 20, qPrintable(QString("refresh() took %1 ms").arg(call)));
+		QVERIFY(waitLoaded(r));
+	}
+
+	// denemeler/aktif is not a row of its own: its row says "kayıt sürüyor"; a new folder appears without asking
+	void activeLinkAndNewFolders()
+	{
+		QTemporaryDir tmp;
+		QVERIFY(copyTree(SAMPLES, tmp.path()));
+		const QString root = tmp.path() + "/denemeler";
+		QVERIFY(QFile::link(root + "/2026-11-27_17-59-04_ft_hizli", root + "/aktif"));
+		Records r(tmp.path(), tmp.path() + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		QCOMPARE(r.trials().size(), 4);
+		QCOMPARE(r.activeFolder(), root + "/2026-11-27_17-59-04_ft_hizli");
+		QVERIFY(r.trials()[1].toMap().value("active").toBool());
+		QVERIFY(!r.trials()[0].toMap().value("active").toBool());
+		QSignalSpy changed(&r, &Records::changed);
+		QVERIFY(QDir().mkpath(root + "/2026-11-29_09-00-00_yeni"));
+		QTRY_VERIFY_WITH_TIMEOUT(r.trials().size() == 5, 10000);
+		QCOMPARE(r.trials()[0].toMap().value("problem").toString(), QString("deneme.yaml yok"));
+		QVERIFY(QFile::remove(root + "/aktif"));
+		QTRY_COMPARE_WITH_TIMEOUT(r.activeFolder(), QString(), 10000);
+	}
+
+	// the disk: trials + Gazebo's logs against the limit, a hard link counted once
+	void diskWarning()
+	{
+		QTemporaryDir tmp;
+		QVERIFY(copyTree(SAMPLES, tmp.path()));
+		const QString big = tmp.path() + "/gz_log/state.tlog";
+		QFile f(big);
+		QVERIFY(f.open(QIODevice::WriteOnly));
+		QVERIFY(f.write(QByteArray(200000, 'x')) == 200000);
+		f.close();
+		// the session's Gazebo log linked into a trial (sim_kayit does this): one file, counted once
+		QVERIFY(::link(QFile::encodeName(big).constData(),
+			       QFile::encodeName(tmp.path() + "/denemeler/2026-11-28_02-11-31_tam_deneme/state.tlog").constData()) == 0);
+		Records under(tmp.path(), tmp.path() + "/gz_log", 1e6);
+		QVERIFY(waitLoaded(under));
+		QTRY_VERIFY_WITH_TIMEOUT(under.trialBytes() >= 0, 10000);
+		QCOMPARE(under.gazeboBytes(), 0.0);  // the trial's link came first
+		QVERIFY(under.trialBytes() > 200000 && under.trialBytes() < 300000);
+		QVERIFY(!under.diskWarning());
+		Records over(tmp.path(), tmp.path() + "/gz_log", 150000);
+		QSignalSpy warned(&over, &Records::diskWarningStarted);
+		QTRY_VERIFY_WITH_TIMEOUT(over.trialBytes() >= 0, 10000);
+		QVERIFY(over.diskWarning());
+		QCOMPARE(warned.count(), 1);
+	}
+
+	// a comparison karsilastir wrote before: by the trial folders (53g) or the trials' names (before), either order
+	void earlierComparison()
+	{
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		const QString root = SAMPLES + "/denemeler/";
+		const QVariantMap c = r.comparisonOf({root + "2026-11-28_02-11-31_tam_deneme", root + "2026-11-27_17-59-04_ft_hizli"});
+		QVERIFY(c.value("html").toBool());
+		QVERIFY(c.value("plot").toBool());
+		QVERIFY(!c.value("pdf").toBool());
+		QVERIFY(!r.comparisonOf({root + "2026-11-27_17-59-04_ft_hizli", root + "2026-11-28_02-11-31_tam_deneme"}).isEmpty());
+		QVERIFY(r.comparisonOf({root + "2026-11-27_17-56-02_ozetsiz", root + "2026-11-28_02-11-31_tam_deneme"}).isEmpty());
+	}
+
+	// karsilastir's log names its folder; a program started here is watched until it ends
+	void watchesAStartedProgram()
+	{
+		QCOMPARE(Records::writtenFolder("a\nYazıldı: /x/karsilastirmalar/a__b/\n  zaman.png\n"), QString("/x/karsilastirmalar/a__b"));
+		QCOMPARE(Records::writtenFolder("HATA: iki ya da üç deneme verin\n"), QString());
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		const QString root = SAMPLES + "/denemeler/";
+		const qint64 pid = launcher.start("karsilastir", QStringLiteral(AF_TEST_DATA) + "/bin/sahte_karsilastir",
+						  {root + "2026-11-28_02-11-31_tam_deneme", root + "2026-11-27_17-59-04_ft_hizli"});
+		QVERIFY(pid > 0);
+		QSignalSpy done(&r, &Records::jobFinished);
+		r.watchJob("karsilastir", pid, launcher.lastLog(), {{"pair", "a"}});
+		QVERIFY(r.jobRunning("karsilastir"));
+		QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 10000);
+		QCOMPARE(done[0][0].toString(), QString("karsilastir"));
+		QVERIFY(done[0][1].toBool());
+		QCOMPARE(done[0][3].toMap().value("folder").toString(),
+			 SAMPLES + "/karsilastirmalar/2026-11-28_02-11-31_tam_deneme__2026-11-27_17-59-04_ft_hizli");
+		QCOMPARE(done[0][3].toMap().value("pair").toString(), QString("a"));
+		QVERIFY(!r.jobRunning("karsilastir"));
+		// the recorder stand-in waits for Ctrl+C like sim_kayit
+		const qint64 rec = launcher.start("sim_kayit", QStringLiteral(AF_TEST_DATA) + "/bin/sahte_sim_kayit", {"deneme_a"});
+		r.watchJob("sim_kayit", rec, launcher.lastLog());
+		QTest::qWait(600);
+		QVERIFY(r.jobRunning("sim_kayit"));
+		QVERIFY(r.interruptJob("sim_kayit"));
+		QTRY_COMPARE_WITH_TIMEOUT(done.count(), 2, 10000);
+		QFile log(done[1][3].toMap().value("log").toString());
+		QVERIFY(log.open(QIODevice::ReadOnly));
+		const QString text = QString::fromUtf8(log.readAll());
+		QVERIFY2(text.contains("sahte sim_kayit: deneme_a") && text.contains("kayıt durdu"), qPrintable(text));
+	}
+
+	void cleanName()
+	{
+		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));
+		QCOMPARE(Records::cleanName("ft-hizli_2"), QString("ft-hizli_2"));
+	}
+};
+
+QTEST_GUILESS_MAIN(TestRecords)
+#include "test_records.moc"

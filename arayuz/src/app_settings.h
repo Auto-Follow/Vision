@@ -28,6 +28,10 @@ class AppSettings : public QObject
 	Q_PROPERTY(QString terminal READ terminal NOTIFY changed)            // the terminal "Simi aç" opens (gnome-terminal)
 	Q_PROPERTY(QString visionDir READ visionDir NOTIFY changed)          // the Vision folder: its block catalogue, presets
 	Q_PROPERTY(QString chainCommand READ chainCommand NOTIFY changed)    // starts the chain with a preset (vision_zinciri)
+	Q_PROPERTY(QString recordCommand READ recordCommand NOTIFY changed)  // sim_kayit
+	Q_PROPERTY(QString summaryCommand READ summaryCommand NOTIFY changed) // ozet
+	Q_PROPERTY(QString compareCommand READ compareCommand NOTIFY changed) // karsilastir
+	Q_PROPERTY(QString recordsDir READ recordsDir NOTIFY changed)        // ~/auto_follow_kayitlar
 
 public:
 	// file: the ini file (empty = the default one); overrides: values from the command line, never saved
@@ -47,6 +51,10 @@ public:
 	QString terminal() const { return value("terminal").toString(); }
 	QString visionDir() const { return value("visionDir").toString(); }
 	QString chainCommand() const { return value("chainCommand").toString(); }
+	QString recordCommand() const { return value("recordCommand").toString(); }
+	QString summaryCommand() const { return value("summaryCommand").toString(); }
+	QString compareCommand() const { return value("compareCommand").toString(); }
+	QString recordsDir() const { return value("recordsDir").toString(); }
 
 	Q_INVOKABLE QVariant value(const QString &name) const;
 	Q_INVOKABLE QVariant defaultValue(const QString &name) const;

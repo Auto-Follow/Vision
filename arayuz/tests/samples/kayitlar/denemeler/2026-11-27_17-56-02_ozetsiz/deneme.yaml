@@ -1,0 +1,15 @@
+# Deneme kartı (sınama örneği: özet yok)
+deneme:
+  ad: ozetsiz
+  tarih: '2026-11-27'
+  baslangic_yerel: '17:56:02'
+  durum: bitti
+bloklar:
+  yon_kaynagi:
+    ad: vision_zinciri
+  vision_zinciri:
+    tarif: v02_onnx
+    model:
+      dosya: /home/kim/auto-follow-modeller/v0.2_384x640.onnx
+  takipci:
+    ad: AUTO FOLLOW

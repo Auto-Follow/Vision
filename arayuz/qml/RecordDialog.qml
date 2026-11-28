@@ -1,0 +1,57 @@
+// "● Kayıt" (spec 8): the trial's name, then sim_kayit <name> runs in a session of its own and writes the trial into
+// ~/auto_follow_kayitlar/denemeler/<date>_<time>_<name>/. Pressing "■" on the strip again stops it with Ctrl+C.
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import "."
+
+Popup {
+    id: d
+    objectName: "recordDialog"
+    property var root
+    parent: Overlay.overlay
+    x: (parent.width - width) / 2
+    y: Math.max(20, (parent.height - height) / 3)
+    width: 480
+    padding: 18
+    modal: true
+    background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
+
+    readonly property string clean: records.cleanName(nameField.text)
+    function ask(defaultName) { nameField.text = defaultName; open(); nameField.selectAll(); nameField.forceActiveFocus() }
+    function accept() { if (clean === "") return; close(); root.startRecording(clean) }
+
+    contentItem: Column {
+        spacing: 10
+        Text { text: "Denemeyi kaydet"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 16 }
+        Text {
+            width: d.availableWidth
+            wrapMode: Text.WordWrap
+            text: "PX4'ün kaydı (ULog), ground truth, kamera videosu ve olaylar tek klasöre yazılır. Durdurmak için şeritteki ■'e bas "
+                  + "(Ctrl+C ile aynı); özeti sim_kayit yazar. Arayüzü kapatmak kaydı durdurmaz."
+            color: Theme.textSecondary
+            font.pixelSize: 12
+        }
+        Text { text: "Denemenin adı"; color: Theme.textSecondary; font.pixelSize: 12 }
+        AfTextField {
+            id: nameField
+            objectName: "record_name"
+            width: d.availableWidth
+            refused: d.clean === ""
+            onAccepted: d.accept()
+        }
+        Text {
+            width: d.availableWidth
+            wrapMode: Text.WordWrap
+            text: "Klasör: " + settings.shortPath(records.root) + "/<tarih>_<saat>_" + (d.clean !== "" ? d.clean : "…")
+                  + (d.clean !== nameField.text.trim() && d.clean !== "" ? "   (yalnız harf, rakam, _ ve -)" : "")
+            color: Theme.textMuted
+            font.pixelSize: 12
+        }
+        Text { text: "Terminalde: sim_kayit " + d.clean; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12 }
+        Row {
+            spacing: 8
+            AfButton { objectName: "record_dialog_yes"; text: "● Kaydet"; danger: true; enabled: d.clean !== ""; onClicked: d.accept() }
+            AfButton { objectName: "record_dialog_no"; text: "Vazgeç"; onClicked: d.close() }
+        }
+    }
+}

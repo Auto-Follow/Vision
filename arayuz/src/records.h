@@ -1,0 +1,127 @@
+// The Kayıtlar panel's data (spec requirement 8, 29.11): the trial folders sim_kayit writes (m06 Adım 45,
+// ~/auto_follow_kayitlar/denemeler/<date>_<time>_<name>/) and the comparisons karsilastir writes
+// (~/auto_follow_kayitlar/karsilastirmalar/), the disk they use, and the programs the panel starts (ozet, karsilastir)
+// watched until they end. Everything is read on a worker thread: the window thread never opens a trial's file. The
+// interface deletes, moves and writes nothing in these folders.
+//
+// Assumption (m06 requirement 8 and Adım 53; moves with H23): the card deneme.yaml (read with the system's python3 +
+// PyYAML in a process of its own, as the block catalogue), the summary ozet.json, the link denemeler/aktif while a
+// recording runs, and karsilastir's "Yazıldı: <folder>/" line.
+#pragma once
+
+#include <QFileSystemWatcher>
+#include <QMap>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <atomic>
+#include <thread>
+
+class Records : public QObject
+{
+	Q_OBJECT
+	Q_PROPERTY(QVariantList trials READ trials NOTIFY changed)            // newest first, see trialRow()
+	Q_PROPERTY(QVariantList comparisons READ comparisons NOTIFY changed)  // [{dir, path, pdf, html, video, plot}]
+	Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+	Q_PROPERTY(bool loadedOnce READ loadedOnce NOTIFY changed)
+	Q_PROPERTY(QString root READ root CONSTANT)                           // the trial folders' folder
+	Q_PROPERTY(QString comparisonsRoot READ comparisonsRoot CONSTANT)
+	Q_PROPERTY(QString activeFolder READ activeFolder NOTIFY changed)     // where denemeler/aktif points, "" = none
+	Q_PROPERTY(QString problem READ problem NOTIFY changed)               // python3 / PyYAML missing (Turkish)
+	Q_PROPERTY(double trialBytes READ trialBytes NOTIFY diskChanged)      // [bytes] denemeler/ (-1 = not measured)
+	Q_PROPERTY(double gazeboBytes READ gazeboBytes NOTIFY diskChanged)    // [bytes] Gazebo's own logs
+	Q_PROPERTY(double diskLimit READ diskLimit CONSTANT)                  // [bytes] 20 GB
+	Q_PROPERTY(bool diskWarning READ diskWarning NOTIFY diskChanged)
+	Q_PROPERTY(QStringList jobs READ jobs NOTIFY jobsChanged)             // programs started here and still running
+
+public:
+	static constexpr double DEFAULT_LIMIT = 20e9; // m06 deneme_klasoru.STORAGE_WARNING
+	static constexpr int DISK_EVERY_MS = 5 * 60 * 1000;
+
+	// base: the records' folder (~/auto_follow_kayitlar); gazeboLogs: ~/.gz/sim/log
+	Records(const QString &base, const QString &gazeboLogs, double limitBytes = DEFAULT_LIMIT, QObject *parent = nullptr);
+	~Records() override;
+
+	QVariantList trials() const { return _trials; }
+	QVariantList comparisons() const { return _comparisons; }
+	bool loading() const { return _loading; }
+	bool loadedOnce() const { return _loadedOnce; }
+	QString root() const { return _root; }
+	QString comparisonsRoot() const { return _comparisonsRoot; }
+	QString activeFolder() const { return _activeFolder; }
+	QString problem() const { return _problem; }
+	double trialBytes() const { return _trialBytes; }
+	double gazeboBytes() const { return _gazeboBytes; }
+	double diskLimit() const { return _limit; }
+	bool diskWarning() const { return _trialBytes >= 0 && _trialBytes + qMax(0.0, _gazeboBytes) >= _limit; }
+	QStringList jobs() const { return _jobs.keys(); }
+
+	Q_INVOKABLE void refresh();            // the list (and the disk when it is due), on the worker thread
+	Q_INVOKABLE void measureDisk();
+	Q_INVOKABLE QVariantMap trial(const QString &folder) const; // a row of the list, {} = not in it
+	// The earlier comparison of these trial folders: karsilastir names its folder after the trial folders (m06 53g) or,
+	// before that, after the trials' names; {} when there is none.
+	Q_INVOKABLE QVariantMap comparisonOf(const QStringList &folders) const;
+	// A program started by the panel (Launcher's pid and log): jobFinished comes when the process is gone.
+	Q_INVOKABLE void watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra = {});
+	Q_INVOKABLE bool jobRunning(const QString &kind) const { return _jobs.contains(kind); }
+	Q_INVOKABLE double jobSeconds(const QString &kind) const;   // how long it runs [s], -1 = not running
+	Q_INVOKABLE bool interruptJob(const QString &kind);         // SIGINT (Ctrl+C) to a watched program
+	// A trial name as sim_kayit makes it into a folder name: letters, digits, "_" and "-"; others become "_".
+	Q_INVOKABLE static QString cleanName(const QString &name);
+
+	// --- the worker's pieces (public for the tests) ---
+	// one row: folder, dir, name, when, durationS, source, preset, model, follower, halfInView, distance, drops,
+	// dropsManual, hasVideo, hasSummary, hasSummaryText, state, problem, sizeBytes
+	static QVariantMap trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
+				    const QByteArray &summaryJson, const QStringList &files, double sizeBytes);
+	// deneme.yaml files -> {path: card | {"__error__": why}}; problem: why python3 could not read them at all
+	static QVariantMap readCards(const QStringList &paths, QString *problem);
+	// the size of a folder, every inode once (hard links: the session's Gazebo log in a trial is counted once)
+	static double folderBytes(const QString &dir, QSet<QString> *seen);
+	// karsilastir's "Yazıldı: <folder>/" line in a log; "" = not written
+	static QString writtenFolder(const QByteArray &log);
+
+signals:
+	void changed();
+	void loadingChanged();
+	void diskChanged();
+	void jobsChanged();
+	void diskWarningStarted();
+	void jobFinished(const QString &kind, bool ok, const QString &message, const QVariantMap &extra);
+
+private:
+	struct Result {
+		QVariantList trials, comparisons;
+		QString active, problem;
+		bool disk{false};
+		double trialBytes{-1}, gazeboBytes{-1};
+	};
+	struct Job {
+		qint64 pid{-1};
+		QString log;
+		QVariantMap extra;
+		qint64 startMs{0};
+	};
+	void startWorker(bool disk);
+	Result work(bool disk) const;      // worker thread
+	void apply(const Result &r);       // window thread
+	void checkJobs();
+
+	QString _base, _root, _comparisonsRoot, _gazeboLogs;
+	double _limit;
+	QVariantList _trials, _comparisons;
+	QString _activeFolder, _problem;
+	bool _loading{false}, _loadedOnce{false}, _again{false}, _againDisk{false}, _warned{false};
+	double _trialBytes{-1}, _gazeboBytes{-1};
+	std::thread _worker;
+	std::atomic<bool> _closing{false};
+	QFileSystemWatcher _watcher;
+	QTimer _settle;       // a burst of folder changes is read once
+	QTimer _diskTimer;
+	QTimer _jobTimer;
+	QMap<QString, Job> _jobs;
+};

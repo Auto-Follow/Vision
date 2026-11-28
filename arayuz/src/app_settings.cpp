@@ -41,6 +41,15 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "chainCommand") { return QStringLiteral("vision_zinciri"); } // the chain's short command (m12)
 
+	// the records' short commands (m06 Adım 45) and their folder (outside every repository)
+	if (name == "recordCommand") { return QStringLiteral("sim_kayit"); }
+
+	if (name == "summaryCommand") { return QStringLiteral("ozet"); }
+
+	if (name == "compareCommand") { return QStringLiteral("karsilastir"); }
+
+	if (name == "recordsDir") { return QDir::homePath() + "/auto_follow_kayitlar"; }
+
 	return QVariant();
 }
 
@@ -86,7 +95,7 @@ QString AppSettings::set(const QString &name, const QVariant &v)
 		if (!QDir(dir + "/config").exists()) { return QStringLiteral("Bu klasörde config/ yok (Vision klasörü değil): %1").arg(dir); }
 
 		value = dir;
-	} else if (name == "chainCommand") {
+	} else if (name == "chainCommand" || name == "recordCommand" || name == "summaryCommand" || name == "compareCommand") {
 		if (v.toString().trimmed().isEmpty()) { return QStringLiteral("Komut boş olamaz."); }
 
 		value = v.toString().trimmed();

@@ -21,6 +21,7 @@
 #include "pipeline.h"
 #include "px4_bridge.h"
 #include "px4_command.h"
+#include "records.h"
 #include "scenario_driver.h"
 #include "scene_source.h"
 #include "sim_blocks.h"
@@ -100,6 +101,12 @@ int main(int argc, char **argv)
 		{"katalog", "Blok kataloğunun klasörü (Vision ve Autopilot'unkiler yerine; yalnız sınama).", "klasör"},
 		{"terminal", "\"Simi aç\"ın açacağı terminal programı (ayarı ezer; sınamada sahte).", "program"},
 		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto_follow_kayitlar/arayuz/gunluk).", "klasör"},
+		{"kayit-klasoru", "Kayıtların klasörü: denemeler/, karsilastirmalar/ (ayarı ezer).", "klasör"},
+		{"gazebo-kayitlari", "Gazebo'nun kendi kayıtları (disk hesabı; verilmezse ~/.gz/sim/log).", "klasör"},
+		{"disk-siniri", "Kayıtların disk uyarısı [GB] (verilmezse 20).", "GB", "20"},
+		{"kayit-komutu", "Denemeyi kaydeden komut (ayarı ezer; sınamada sahte).", "komut"},
+		{"ozet-komutu", "Denemenin özetini yazan komut (ayarı ezer; sınamada sahte).", "komut"},
+		{"karsilastir-komutu", "Denemeleri karşılaştıran komut (ayarı ezer; sınamada sahte).", "komut"},
 	});
 	parser.process(app);
 
@@ -113,7 +120,9 @@ int main(int argc, char **argv)
 	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
 		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"},
 		{"kopru-port", "bridgePort"}, {"kopru-istek", "bridgeRequestAddress"},
-		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}, {"zincir-komutu", "chainCommand"}};
+		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}, {"zincir-komutu", "chainCommand"},
+		{"kayit-klasoru", "recordsDir"}, {"kayit-komutu", "recordCommand"}, {"ozet-komutu", "summaryCommand"},
+		{"karsilastir-komutu", "compareCommand"}};
 
 	for (const auto &o : optionToSetting) {
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
@@ -152,6 +161,8 @@ int main(int argc, char **argv)
 	BlockCatalog catalog;
 	PresetList presets;
 	ModelCheck modelCheck;
+	Records records(settings.recordsDir(), parser.isSet("gazebo-kayitlari") ? parser.value("gazebo-kayitlari")
+			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9);
 	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
 		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
@@ -206,6 +217,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("catalog", &catalog);
 	context->setContextProperty("presets", &presets);
 	context->setContextProperty("modelCheck", &modelCheck);
+	context->setContextProperty("records", &records);
 	context->setContextProperty("appInfo", appInfo);
 	engine.addImageProvider("kamera", new CameraImageProvider(&camera)); // the engine owns it
 	engine.load(QUrl("qrc:/qml/main.qml"));

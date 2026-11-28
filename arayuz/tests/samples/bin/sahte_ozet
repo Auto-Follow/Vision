@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stand-in for ozet in the interface's tests: writes nothing, says what it was given.
+echo "sahte ozet: $*"

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in for sim_kayit in the interface's tests: says what it was given, waits for Ctrl+C (SIGINT) like the real one.
+echo "sahte sim_kayit: $*"
+trap 'echo "sahte sim_kayit: Ctrl+C, kayıt durdu"; exit 0' INT
+while true; do sleep 0.2; done

@@ -187,14 +187,136 @@ ApplicationWindow {
     property bool watchSim: simStatus.running
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
 
-    // --- recording (the button and the clock only; sim_kayit is started in task group 6) --------------------------------
-    property bool recording: false
-    property int recordSeconds: 0
-    Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: root.recordSeconds++ }
+    // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
+    readonly property var replay: vision.live && vision.packet.oynatma ? vision.packet.oynatma : null
+    readonly property bool replaying: replay !== null
+    property var pendingReplay: null
+    // Kayıtlar → "Kayıttan oynat…": the chain opens with the trial folder, paused on its first frame, frame by frame
+    // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation
+    function askReplay(row) {
+        if (!row || !row.folder) return
+        if (chainRunning) {
+            pendingReplay = row
+            confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
+                              + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
+                              + (following && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, Kurt'un modu 1 sn sonra Hold ister." : ""),
+                              "Durdur ve oynat", "replay")
+            return
+        }
+        startReplay(row)
+    }
+    function startReplay(row) {
+        var args = [row.folder, "--duraklat", "--hiz", "kare"]
+        if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
+            logEvent("Oynatma başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + args.join(" ") + ")", 1); return
+        }
+        var pid = launcher.start("vision_zinciri", settings.chainCommand, args, settings.visionDir)
+        logEvent(pid > 0 ? "Kayıttan oynatma açılıyor: " + shortCommand(settings.chainCommand) + " " + args.join(" ") + " (PX4'e hiçbir şey gönderilmez)"
+                         : "Oynatma başlatılamadı: " + settings.chainCommand, pid > 0 ? 1 : 3)
+    }
+    Timer { id: replayRestart; interval: 500; repeat: true
+        onTriggered: if (!root.chainRunning && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
+
+    // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
+    // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
+    // at a folder, or while the program this interface started has not ended: found again after a reopening.
+    readonly property bool recording: sim && (processes.isRunning("sim_kayit") || records.activeFolder !== "" || records.jobs.indexOf("sim_kayit") >= 0)
+    property double recordStartSim: -1   // the sim time the interface first saw the recording (when no Kayıt message)
+    onRecordingChanged: {
+        recordStartSim = recording && simStatus.running ? simStatus.simTime : -1
+        if (!recording) recordStopCheck.stop()
+        records.refresh()
+    }
+    // the clock on the button: the Kayıt message's sim duration (m06 Adım 51), else since the interface saw it start
+    readonly property int recordSeconds: {
+        // simChips: re-read five times a second with the pipeline (messageOf itself is not a binding)
+        var out = simChips.length >= 0 && recording ? simBlocks.messageOf("kayit").output : undefined
+        if (out && out.duration_s !== undefined && out.duration_s !== null) return Math.floor(out.duration_s)
+        return recording && recordStartSim >= 0 && simStatus.running ? Math.max(0, Math.floor(simStatus.simTime - recordStartSim)) : 0
+    }
+    readonly property bool simUp: simStatus.running || processes.px4Running
+    RecordDialog { id: recordDialog; root: root }
     function toggleRecording() {
-        recording = !recording
-        if (recording) recordSeconds = 0
-        logEvent(recording ? "Kayıt düğmesi: sim_kayit 6. görev grubunda bağlanır (şimdilik yalnız saat)" : "Kayıt düğmesi bırakıldı", 1)
+        if (recording) { stopRecording(); return }
+        if (!simUp) { logEvent("Kayıt: önce simi aç (sim_kayit açık bir PX4'ü kaydeder)", 2); return }
+        recordDialog.ask(runningPreset !== "" && runningPreset.indexOf("/") < 0 ? runningPreset : "deneme")
+    }
+    function startRecording(name) {
+        var clean = records.cleanName(name)
+        if (clean === "") clean = "deneme"
+        var pid = launcher.start("sim_kayit", settings.recordCommand, [clean])
+        if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
+        records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
+        logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
+        chainRecordAsked = false
+        if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
+    }
+    // Ö1: the running chain writes its record into the trial folder, once the folder exists
+    property bool chainRecordAsked: false
+    readonly property string activeTrial: records.activeFolder
+    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && !chainRecordAsked && !replaying) {
+        chainRecordAsked = true
+        channel.request({ komut: "kayit", klasor: activeTrial })
+        logEvent("İstek: zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")", 1)
+    }
+    function stopRecording() {
+        var n = processes.interrupt("sim_kayit")
+        if (n === 0 && records.interruptJob("sim_kayit")) n = 1
+        logEvent(n > 0 ? "Kayıt durduruluyor: sim_kayit'e Ctrl+C (SIGINT); özeti sim_kayit yazar" : "Durdurulacak sim_kayit bulunamadı", n > 0 ? 1 : 2)
+        if (n > 0) recordStopCheck.restart()
+    }
+    Timer { id: recordStopCheck; interval: 20000; onTriggered: if (root.recording) root.logEvent("sim_kayit 20 sn'de bitmedi: günlüğüne bak (" + root.shortPath(launcher.logDir) + ")", 2) }
+    function shortCommand(c) { return c.indexOf("/") >= 0 ? c.substring(c.lastIndexOf("/") + 1) : c }
+
+    // opening a file or a folder with the desktop's own program; an off-screen run never opens one, it only says what
+    // it would have run (the tests read it from the events)
+    function openPath(path, what) {
+        if (!appInfo.windowed) { logEvent("Açılmadı (ekran dışı): xdg-open " + path, 1); return }
+        var pid = launcher.start("xdg-open", "xdg-open", [path])
+        logEvent(pid > 0 ? what + " açılıyor: " + shortPath(path) : what + " açılamadı: " + shortPath(path), pid > 0 ? 1 : 3)
+    }
+    function openPlotJuggler(folder) {
+        var args = ["-n", "-l", "plotjuggler_karsilastir.xml"]
+        if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (☰ Paneller → Ayarlar…)", 2); return }
+        if (!appInfo.windowed) { logEvent("Açılmadı (ekran dışı): cd " + folder + " ; " + settings.plotJugglerPath + " " + args.join(" "), 1); return }
+        var pid = launcher.start("plotjuggler", settings.plotJugglerPath, args, folder)
+        logEvent(pid > 0 ? "PlotJuggler açılıyor: " + shortPath(folder) : "PlotJuggler açılamadı", pid > 0 ? 1 : 3)
+    }
+    // Özeti aç: ozet.txt; without it ozet writes it first
+    function openSummary(row) {
+        if (row.hasSummaryText) { openPath(row.folder + "/ozet.txt", "Özet"); return }
+        if (records.jobRunning("ozet")) { logEvent("ozet zaten çalışıyor", 2); return }
+        var pid = launcher.start("ozet", settings.summaryCommand, [row.folder])
+        if (pid > 0) records.watchJob("ozet", pid, launcher.lastLog, { folder: row.folder })
+        logEvent(pid > 0 ? "Özet yazılıyor: " + shortCommand(settings.summaryCommand) + " " + row.folder : "ozet başlatılamadı", pid > 0 ? 1 : 3)
+    }
+    property var compareResult: ({})    // the newest karsilastir's {folders, folder}
+    function compareTrials(folders) {
+        if (folders.length < 2 || folders.length > 3) { logEvent("Karşılaştır: iki ya da üç deneme seç", 2); return }
+        if (records.jobRunning("karsilastir")) { logEvent("Bir karşılaştırma zaten sürüyor", 2); return }
+        var pid = launcher.start("karsilastir", settings.compareCommand, folders)
+        if (pid > 0) records.watchJob("karsilastir", pid, launcher.lastLog, { folders: folders })
+        logEvent(pid > 0 ? "Karşılaştırma başladı: " + shortCommand(settings.compareCommand) + " " + folders.join(" ") + " (günlük " + shortPath(launcher.lastLog) + ")"
+                         : "karsilastir başlatılamadı: " + settings.compareCommand, pid > 0 ? 1 : 3)
+    }
+    Connections {
+        target: records
+        function onJobFinished(kind, ok, message, extra) {
+            if (kind === "karsilastir") {
+                root.compareResult = ok ? { folders: extra.folders, folder: extra.folder } : ({})
+                root.logEvent(ok ? "Karşılaştırma bitti: " + root.shortPath(extra.folder) : message + " (günlük " + root.shortPath(extra.log) + ")", ok ? 0 : 3)
+            } else if (kind === "ozet") {
+                var row = records.trial(extra.folder)
+                root.logEvent(ok ? "Özet yazıldı: " + root.shortPath(extra.folder) : message, ok ? 1 : 3)
+                if (ok) root.openPath(extra.folder + "/ozet.txt", "Özet")
+            } else if (kind === "sim_kayit") {
+                root.logEvent("sim_kayit bitti (" + (ok ? "özeti yazdı" : message) + ")", ok ? 1 : 2)
+            }
+        }
+        function onDiskWarningStarted() {
+            root.logEvent("Disk: kayıtlar " + Theme.num((records.trialBytes + Math.max(0, records.gazeboBytes)) / 1e9, 1)
+                          + " GB, 20 GB'ı geçti (arayüz hiçbir şey silmez; eski denemeleri sen taşı ya da sil)", 2)
+        }
     }
 
     // --- status lamps: one list, used by the Durum group and its pop-up -------------------------------------------------
@@ -269,10 +391,15 @@ ApplicationWindow {
               : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (aktarım m24'te)",
                   level: sim && simStatus.running ? 2 : 1 })
         if (sim) {
-            var recording = processes.isRunning("sim_kayit")
-            k.push({ name: "Kayıt", level: recording ? 0 : 1,
-                     message: recording ? "sim_kayit sürüyor" + (processes.detailOf("sim_kayit") !== "" ? ": " + processes.detailOf("sim_kayit") : "") : "kayıt yok" })
+            k.push({ name: "Kayıt", level: root.recording ? 0 : 1,
+                     message: root.recording ? "sim_kayit sürüyor" + (root.activeTrial !== "" ? ": " + root.shortPath(root.activeTrial)
+                                                : processes.detailOf("sim_kayit") !== "" ? ": " + processes.detailOf("sim_kayit") : "") : "kayıt yok" })
         }
+        // the records' disk (spec 8): trials + Gazebo's own logs against 20 GB, measured every 5 min
+        var used = records.trialBytes >= 0 ? records.trialBytes + Math.max(0, records.gazeboBytes) : -1
+        k.push({ name: "Disk", shortName: "Disk dolu", level: used < 0 ? 1 : records.diskWarning ? 2 : 0,
+                 message: used < 0 ? "ölçülüyor" : "kayıtlar " + Theme.num(used / 1e9, 1) + " GB / " + Theme.num(records.diskLimit / 1e9, 0) + " GB"
+                                                   + (records.diskWarning ? " (eski denemeleri taşı ya da sil; arayüz silmez)" : "") })
         if (!sim) {
             k.push({ name: "Batarya", shortName: "Batarya %" + mavlink.battery, message: mavlink.battery >= 0 ? "%" + mavlink.battery : "—",
                      level: mavlink.battery < 0 ? 1 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0 })
@@ -303,6 +430,7 @@ ApplicationWindow {
             if (actionId === "closeSim") root.closeSim()
             else if (actionId === "closeGazebo") root.closeGazebo()
             else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
+            else if (actionId === "replay") { root.stopChain(); replayRestart.restart() }
             else if (actionId === "active") activeLater.start()
             else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("kurt_sender"); activeLater.start() }
         }

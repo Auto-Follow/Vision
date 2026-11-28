@@ -3,7 +3,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
-import Qt.labs.folderlistmodel 2.15
 import "."
 
 Rectangle {
@@ -67,40 +66,8 @@ Rectangle {
 
         RouteContent { root: dock.root }
 
-        // Kayıtlar: the trial folders (kararlar K5); open and compare come with k1's scripts (m17)
-        Item {
-            FolderListModel {
-                id: trials
-                folder: "file://" + appInfo.home + "/auto_follow_kayitlar/denemeler"
-                showFiles: false
-                sortReversed: true
-            }
-            RowLayout {
-                anchors.fill: parent
-                spacing: 10
-                ListView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    model: trials
-                    delegate: Text { text: "▸ " + fileName; color: Theme.textPrimary; font.pixelSize: 13; height: 22 }
-                    Text {
-                        visible: trials.count === 0
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        text: "Henüz kayıt yok: ~/auto_follow_kayitlar/denemeler/ boş ya da yok. Her deneme orada tek klasör olur "
-                              + "(deneme.yaml, px4.ulg, kamera.mkv, CSV'ler, ozet.json; kararlar K5)."
-                        color: Theme.textMuted
-                        font.pixelSize: 13
-                    }
-                }
-                Column {
-                    spacing: 6
-                    AfButton { text: "Klasörde göster"; enabled: false; tip: "m17: kayıt klasörü" }
-                    AfButton { text: "İki kaydı karşılaştır"; enabled: false; tip: "k1'in karsilastir.py betiği (m17)" }
-                }
-            }
-        }
+        // Kayıtlar: the trial folders (spec 8, task group 6)
+        RecordsContent { root: dock.root }
 
         // Olaylar: what happened, newest first
         ListView {

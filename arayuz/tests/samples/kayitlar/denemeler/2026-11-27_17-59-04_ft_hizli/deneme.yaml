@@ -1,0 +1,25 @@
+# Deneme kartı (sınama örneği)
+deneme:
+  ad: ft_hizli
+  tarih: '2026-11-27'
+  baslangic_yerel: '17:59:04'
+  amac: FLW_TGT_MAX_VEL 5
+  durum: bitti
+bloklar:
+  yon_kaynagi:
+    ad: sim_yon_paylas
+  vision_zinciri:
+    tarif: null
+    model:
+      dosya: null
+  takipci:
+    ad: Follow Target
+sim:
+  rota: takip_testi
+  insan_boyu_m: 1.72
+saat:
+  kayit_basi_sim_s: 20.0
+  kayit_sonu_sim_s: 209.6
+kayitlar:
+  video:
+    dosya: kamera.mkv

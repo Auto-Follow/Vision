@@ -1,0 +1,22 @@
+{
+ "deneme": "tam_deneme",
+ "genel": {
+  "sure_s": 2.0,
+  "en_az_yarisi_goruntude_yuzde": 74.6276889134032,
+  "uzaklik_ortanca_m": 10.725,
+  "kayip_sayisi": 16
+ },
+ "modlar": {
+  "takip_modu": "Follow Target",
+  "takipten_dusus": [
+   {
+    "t_sim_s": 178.34,
+    "t_rota_s": 102.46,
+    "kaynak": "ulog",
+    "mod": "Hold",
+    "not": "elle: yer istasyonu modu değiştirdi",
+    "bolum": "daire"
+   }
+  ]
+ }
+}

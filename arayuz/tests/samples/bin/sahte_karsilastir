@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stand-in for karsilastir in the interface's tests: the output folder's name as m06 Adım 53g makes it (the trial
+# folders' names), under karsilastirmalar/ next to the trials' folder; writes nothing.
+echo "sahte karsilastir: $*"
+sleep 1
+parts=()
+for d in "$@"; do parts+=("$(basename "$d")"); done
+root="$(dirname "$(dirname "$1")")/karsilastirmalar"
+name="$(printf '%s__' "${parts[@]}")"
+echo "Yazıldı: $root/${name%__}/"

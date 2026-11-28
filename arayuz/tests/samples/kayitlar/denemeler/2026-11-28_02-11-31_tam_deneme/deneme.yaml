@@ -1,0 +1,90 @@
+# Deneme kartı (sınama örneği; m06 Adım 45'in biçimi, bi'nin denemesinden kısaltıldı)
+deneme:
+  ad: tam_deneme
+  klasor: (sınama örneği)
+  tarih: '2026-11-28'
+  baslangic_yerel: 02:11:31
+  bitis_yerel: 02:13:35
+  yer: sim
+  kim: null
+  amac: 'sınama: tam bir deneme klasörü'
+  notlar: ''
+  isaretli: false
+  durum: bitti
+bloklar:
+  yon_kaynagi:
+    ad: sim_yon_paylas
+    program: (sınama)
+    argumanlar:
+    - --dron
+    - x500_kamera_35_11
+    - --baglanti
+    - udpin:127.0.0.1:24571
+  konum_kaynagi:
+    ad: sim_konum_paylas
+    program: (sınama)
+    argumanlar:
+    - --baglanti
+    - udpin:127.0.0.1:14041
+  vision_zinciri:
+    tarif: coco_onnx
+    model:
+      dosya: /home/kim/auto-follow-modeller/yolov8s_384x640.onnx
+      sha256: null
+    guven_esigi: 0.25
+  takipci:
+    ad: Follow Target
+    px4_parametreleri:
+      FLW_TGT_ALT_M: 0
+      FLW_TGT_DST: 11.4
+      FLW_TGT_FA: 180.0
+      FLW_TGT_HT: 9.0
+      FLW_TGT_MAX_VEL: 2.0
+      FLW_TGT_RS: 0.1
+      MIS_TAKEOFF_ALT: 9.0
+      MPC_XY_VEL_MAX: 12.0
+      SDLOG_MODE: 0
+      SDLOG_PROFILE: 131
+    varsayilandan_farkli: null
+yazilim:
+  autopilot:
+    dal: deney/m06-birlesim
+    commit: f8e2b5dac4
+    kirli: false
+  px4: v1.17.0
+  px4_ikili_ulogda: f8e2b5dac4
+  vision: null
+  tez_etiketi: null
+sim:
+  dunya: duz_alan
+  dron: x500_kamera_35_11
+  px4_ornegi: 11
+  px4_klasoru: (sınama)
+  rota: takip_testi
+  insan_boyu_m: 1.85
+  insan_boyu_kaynagi: /model/insan/boy (Gazebo'daki insan eklentisi)
+  kamera:
+    genislik: 2304
+    yukseklik: 1296
+    fx: 1773.925048828125
+    fy: 1773.9251518249512
+    cx: 1152.0
+    cy: 648.0
+  gazebo_bolumu: claude_bi
+  sim_hizi_ortalama: 0.983
+saat:
+  kayit_basi_sim_s: 66.0
+  kayit_sonu_sim_s: 68.0
+  rota_basi_sim_s: 66.2
+  rota_sonu_sim_s: 67.9
+kayitlar:
+  ulog:
+  - px4.ulg
+  - px4_2.ulg
+  video:
+    dosya: kamera.mkv
+    boyut: yayin
+    kare: 48
+    kopya_kare: 0
+    kare_hizi: 30
+  gazebo_kaydi: gazebo_kaydi.yaml

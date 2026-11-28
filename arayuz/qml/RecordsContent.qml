@@ -1,0 +1,211 @@
+// Kayıtlar (spec 8, task group 6): the trial folders sim_kayit wrote, newest first, read on a worker thread (Records).
+// A click selects one trial, Ctrl+click or the box adds one more (as in a file manager); the buttons act on the
+// selection. Opening uses the desktop's own programs; the interface deletes, moves and writes nothing in these folders.
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+import "."
+
+Item {
+    id: rc
+    property var root
+    property var selected: []          // trial folders, in the order they were selected
+    readonly property var first: selected.length > 0 ? records.trial(selected[0]) : ({})
+    readonly property int count: selected.length
+    // the comparison of the selected trials: the newest one made here, else one made before
+    readonly property var comparison: {
+        var r = rc.root.compareResult
+        if (r.folder && r.folders && r.folders.length === count && r.folders.every(function (f) { return rc.selected.indexOf(f) >= 0 })) {
+            var made = records.comparisonOf(r.folders)
+            return made.path ? made : { path: r.folder, pdf: true, html: true, video: true, plot: true }
+        }
+        return count >= 2 ? records.comparisonOf(selected) : ({})
+    }
+    readonly property bool comparing: records.jobs.indexOf("karsilastir") >= 0
+    property int tick: 0
+    Timer { interval: 1000; repeat: true; running: rc.comparing; onTriggered: rc.tick++ }
+
+    function isSelected(folder) { return selected.indexOf(folder) >= 0 }
+    function select(folder, add) {
+        var s = add ? selected.slice() : []
+        var i = s.indexOf(folder)
+        if (add && i >= 0) s.splice(i, 1); else if (i < 0) s.push(folder)
+        selected = s
+    }
+    // a vanished folder leaves the selection
+    Connections {
+        target: records
+        function onChanged() { rc.selected = rc.selected.filter(function (f) { return records.trial(f).folder !== undefined }) }
+    }
+    function num(x, digits, unit) { return x === undefined || x < 0 ? "—" : Theme.num(x, digits) + unit }
+    function duration(s) {
+        if (s === undefined || s < 0) return "—"
+        var m = Math.floor(s / 60)
+        return m + ":" + ("0" + Math.floor(s % 60)).slice(-2)
+    }
+    readonly property var columns: [
+        { title: "", w: 26 }, { title: "Ad", w: 190 }, { title: "Tarih", w: 118 }, { title: "Süre", w: 52 },
+        { title: "Yön kaynağı · model", w: 210 }, { title: "Takipçi", w: 110 }, { title: "Yarısı görüntüde", w: 112 },
+        { title: "Uzaklık", w: 70 }, { title: "Düşüş", w: 70 }, { title: "", w: 260 }
+    ]
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 4
+
+        // the buttons: what can be done with the selection
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            AfButton {
+                objectName: "rec_summary"; text: "Özeti aç"; enabled: rc.count === 1
+                tip: rc.first.hasSummaryText ? "ozet.txt" : "ozet.txt yok: önce ozet yazar, sonra açar"
+                onClicked: rc.root.openSummary(rc.first)
+            }
+            AfButton { objectName: "rec_folder"; text: "Klasörü aç"; enabled: rc.count === 1; onClicked: rc.root.openPath(rc.first.folder, "Klasör") }
+            AfButton {
+                objectName: "rec_replay"; text: "Kayıttan oynat…"; enabled: rc.count === 1 && rc.first.hasVideo === true
+                tip: rc.count === 1 && !rc.first.hasVideo ? "bu denemede kamera videosu yok" : "zincir bu denemenin kareleriyle uçmadan yeniden çalışır"
+                onClicked: rc.root.askReplay(rc.first)
+            }
+            AfButton {
+                objectName: "rec_compare"; text: rc.comparing ? "Karşılaştırılıyor… " + Math.floor(Math.max(0, records.jobSeconds("karsilastir") + rc.tick * 0)) + " sn"
+                                                               : "Karşılaştır" + (rc.count >= 2 ? " (" + rc.count + ")" : "")
+                enabled: rc.count >= 2 && rc.count <= 3 && !rc.comparing
+                tip: "iki ya da üç denemeyi seç (Ctrl+tık): karsilastir rapor, grafikler, yan yana video yazar"
+                onClicked: rc.root.compareTrials(rc.selected)
+            }
+            Rectangle { width: 1; height: 28; color: Theme.line }
+            AfButton {
+                objectName: "rec_report"; text: "Raporu aç"; enabled: rc.comparison.pdf === true || rc.comparison.html === true
+                onClicked: rc.root.openPath(rc.comparison.path + (rc.comparison.pdf ? "/rapor.pdf" : "/rapor.html"), "Rapor")
+            }
+            AfButton { objectName: "rec_video"; text: "Yan yana videoyu aç"; enabled: rc.comparison.video === true
+                       onClicked: rc.root.openPath(rc.comparison.path + "/yan_yana.mp4", "Yan yana video") }
+            AfButton { objectName: "rec_plot"; text: "PlotJuggler'da aç"; enabled: rc.comparison.plot === true
+                       onClicked: rc.root.openPlotJuggler(rc.comparison.path) }
+            Text {
+                height: 28
+                verticalAlignment: Text.AlignVCenter
+                text: rc.comparison.path ? "karşılaştırma: " + settings.shortPath(rc.comparison.path)
+                      : rc.count >= 2 ? "bu denemelerin karşılaştırması yok" : "seç: tık · birden çok: Ctrl+tık"
+                color: Theme.textMuted
+                font.pixelSize: 12
+                elide: Text.ElideMiddle
+                width: Math.min(implicitWidth, 420)
+            }
+        }
+
+        // the table
+        Flickable {
+            id: table
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentWidth: Math.max(width, header.width)
+            contentHeight: height
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.horizontal: ScrollBar { policy: header.width > table.width ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+
+            Row {
+                id: header
+                height: 20
+                Repeater {
+                    model: rc.columns
+                    Text { width: modelData.w; text: modelData.title; color: Theme.textMuted; font.pixelSize: 12; elide: Text.ElideRight }
+                }
+            }
+            ListView {
+                id: list
+                objectName: "records_list"
+                anchors { top: header.bottom; bottom: parent.bottom }
+                width: table.contentWidth
+                clip: true
+                model: records.trials
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { }
+                delegate: Rectangle {
+                    id: rowItem
+                    objectName: "record_row_" + index
+                    readonly property var t: modelData
+                    readonly property bool chosen: rc.isSelected(t.folder)
+                    width: list.width
+                    height: 24
+                    color: chosen ? Theme.accentDark : rowArea.containsMouse ? "#303030" : "transparent"
+                    MouseArea {
+                        id: rowArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: function (mouse) { rc.select(rowItem.t.folder, (mouse.modifiers & Qt.ControlModifier) !== 0) }
+                    }
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        Item {
+                            width: rc.columns[0].w; height: 24
+                            Rectangle {
+                                objectName: "record_check_" + index
+                                anchors.centerIn: parent
+                                width: 14; height: 14; radius: 2
+                                color: rowItem.chosen ? Theme.accent : "transparent"
+                                border.color: rowItem.chosen ? Theme.accent : Theme.line
+                                Text { anchors.centerIn: parent; text: rowItem.chosen ? "✓" : ""; color: "white"; font.pixelSize: 11 }
+                                MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: rc.select(rowItem.t.folder, true) }
+                            }
+                        }
+                        Text {
+                            width: rc.columns[1].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 13
+                            text: (rowItem.t.active ? "● " : "") + rowItem.t.name
+                            color: rowItem.t.active ? Theme.bad : Theme.textPrimary
+                            ToolTip.visible: nameTip.containsMouse; ToolTip.text: rowItem.t.dir + (rowItem.t.purpose ? "\n" + rowItem.t.purpose : "")
+                            MouseArea { id: nameTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                        }
+                        Text { width: rc.columns[2].w; text: rowItem.t.when; color: Theme.textSecondary; font.pixelSize: 13 }
+                        Text { width: rc.columns[3].w; text: rowItem.t.active ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 13 }
+                        Text {
+                            width: rc.columns[4].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 13; color: Theme.textPrimary
+                            text: (rowItem.t.source || "—") + (rowItem.t.preset ? " · " + rowItem.t.preset : "") + (rowItem.t.model ? " · " + rowItem.t.model : "")
+                        }
+                        Text { width: rc.columns[5].w; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 13 }
+                        Text { width: rc.columns[6].w; text: rowItem.t.halfInView < 0 ? "—" : "%" + Theme.num(rowItem.t.halfInView, 1); color: Theme.textPrimary; font.pixelSize: 13 }
+                        Text { width: rc.columns[7].w; text: rc.num(rowItem.t.distance, 1, " m"); color: Theme.textPrimary; font.pixelSize: 13 }
+                        Text {
+                            width: rc.columns[8].w; font.pixelSize: 13
+                            text: rowItem.t.drops < 0 ? "—" : rowItem.t.drops + (rowItem.t.dropsManual > 0 ? " (" + (rowItem.t.dropsManual === rowItem.t.drops ? "elle" : rowItem.t.dropsManual + " elle") + ")" : "")
+                            color: rowItem.t.drops > rowItem.t.dropsManual ? Theme.warn : Theme.textPrimary
+                        }
+                        Text {
+                            width: rc.columns[9].w; elide: Text.ElideRight; font.pixelSize: 12
+                            text: rowItem.t.active ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
+                                  : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""
+                            color: rowItem.t.problem !== "" ? Theme.warn : Theme.textMuted
+                        }
+                    }
+                }
+                Text {
+                    visible: records.loadedOnce && list.count === 0
+                    width: table.width
+                    wrapMode: Text.WordWrap
+                    text: "Henüz kayıt yok: " + settings.shortPath(records.root) + "/ boş ya da yok. Şeritteki ● Kayıt bir denemeyi "
+                          + "oraya tek klasör olarak yazar (deneme.yaml, px4.ulg, kamera.mkv, CSV'ler, ozet.json)."
+                    color: Theme.textMuted
+                    font.pixelSize: 13
+                }
+            }
+        }
+
+        // the disk, the reading, a problem
+        Text {
+            objectName: "records_disk"
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.pixelSize: 12
+            readonly property double used: records.trialBytes + Math.max(0, records.gazeboBytes)
+            text: (records.trialBytes < 0 ? "disk ölçülüyor…"
+                   : "kayıtlar " + Theme.num(records.trialBytes / 1e9, 2) + " GB · Gazebo kayıtları " + Theme.num(Math.max(0, records.gazeboBytes) / 1e9, 2)
+                     + " GB / " + Theme.num(records.diskLimit / 1e9, 0) + " GB" + (records.diskWarning ? " · sınır aşıldı: eski denemeleri taşı ya da sil (arayüz silmez)" : ""))
+                  + " · " + list.count + " deneme" + (records.loading ? " · okunuyor…" : "") + (records.problem !== "" ? " · " + records.problem : "")
+            color: records.diskWarning || records.problem !== "" ? Theme.warn : Theme.textMuted
+        }
+    }
+}

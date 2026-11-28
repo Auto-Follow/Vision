@@ -207,7 +207,8 @@ Rectangle {
                                        + ("0" + s.root.recordSeconds % 60).slice(-2)
                                     : "● Kayıt"
             danger: s.root.recording
-            tip: "Denemeyi kaydet (sim_kayit; 6. görev grubunda bağlanır)"
+            enabled: s.root.recording || s.root.simUp
+            tip: s.root.recording ? "Kaydı durdur (sim_kayit'e Ctrl+C)" : s.root.simUp ? "Denemeyi kaydet (sim_kayit <ad>)" : "Önce simi aç"
             onClicked: s.root.toggleRecording()
         }
         AfButton {

@@ -1,0 +1,461 @@
+#include "records.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QRegularExpression>
+
+#include <algorithm>
+#include <cerrno>
+#include <csignal>
+#include <sys/stat.h>
+
+namespace
+{
+// prints {"<file>": <card> | {"__error__": "<why>"}}; -I: nothing of the current folder is loaded (block_catalog.cpp)
+const char *CARD_READER = R"(import json, sys
+import yaml
+out = {}
+for path in sys.argv[1:]:
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        out[path] = data if isinstance(data, dict) else {"__error__": "deneme kartı bir eşleme değil"}
+    except Exception as e:
+        out[path] = {"__error__": str(e).splitlines()[0] if str(e) else type(e).__name__}
+print(json.dumps(out, ensure_ascii=False, default=str))
+)";
+
+QVariant at(const QVariantMap &map, const QString &path)
+{
+	QVariant v = map;
+
+	for (const QString &key : path.split('.')) {
+		if (v.type() != QVariant::Map) { return QVariant(); }
+
+		v = v.toMap().value(key);
+	}
+
+	return v;
+}
+
+double number(const QVariant &v, double otherwise = -1)
+{
+	bool ok = false;
+	const double x = v.toDouble(&ok);
+	return ok && v.isValid() && !v.isNull() && v.type() != QVariant::String ? x : otherwise;
+}
+
+QString text(const QVariant &v)
+{
+	return v.isNull() || !v.isValid() ? QString() : v.toString();
+}
+
+// "2026-11-28_02-11-31_bi_deneme" -> date "2026-11-28", time "02:11:31", name "bi_deneme"
+const QRegularExpression DIR_NAME(QStringLiteral("^(\\d{4}-\\d{2}-\\d{2})_(\\d{2})-(\\d{2})-(\\d{2})_(.+)$"));
+}
+
+Records::Records(const QString &base, const QString &gazeboLogs, double limitBytes, QObject *parent)
+	: QObject(parent), _base(base), _root(base + "/denemeler"), _comparisonsRoot(base + "/karsilastirmalar"),
+	  _gazeboLogs(gazeboLogs), _limit(limitBytes)
+{
+	// the folder may not exist yet: watch the records' folder too, and add the trials' folder when it appears
+	_settle.setSingleShot(true);
+	_settle.setInterval(500);
+	connect(&_settle, &QTimer::timeout, this, &Records::refresh);
+	connect(&_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { _settle.start(); });
+	_diskTimer.setInterval(DISK_EVERY_MS);
+	connect(&_diskTimer, &QTimer::timeout, this, &Records::measureDisk);
+	_diskTimer.start();
+	_jobTimer.setInterval(500);
+	connect(&_jobTimer, &QTimer::timeout, this, &Records::checkJobs);
+	refresh();
+	measureDisk();
+}
+
+Records::~Records()
+{
+	_closing = true;
+
+	if (_worker.joinable()) { _worker.join(); }
+}
+
+void Records::refresh()
+{
+	startWorker(false);
+}
+
+void Records::measureDisk()
+{
+	startWorker(true);
+}
+
+void Records::startWorker(bool disk)
+{
+	if (_loading) { // one reading at a time; the next one starts when it ends
+		_again = true;
+		_againDisk = _againDisk || disk;
+		return;
+	}
+
+	if (_worker.joinable()) { _worker.join(); } // it has ended (_loading is false)
+
+	_loading = true;
+	emit loadingChanged();
+	_worker = std::thread([this, disk] {
+		Result r = work(disk);
+
+		if (_closing) { return; }
+
+		QMetaObject::invokeMethod(this, [this, r] { apply(r); }, Qt::QueuedConnection);
+	});
+}
+
+Records::Result Records::work(bool disk) const
+{
+	Result r;
+	const QFileInfo active(_root + "/aktif");
+	r.active = active.isSymLink() && active.exists() ? QFileInfo(active.symLinkTarget()).absoluteFilePath() : QString();
+	const QFileInfoList dirs = QDir(_root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name | QDir::Reversed);
+	QStringList cardPaths;
+
+	for (const QFileInfo &d : dirs) {
+		if (QFile::exists(d.absoluteFilePath() + "/deneme.yaml")) { cardPaths << d.absoluteFilePath() + "/deneme.yaml"; }
+	}
+
+	const QVariantMap cards = cardPaths.isEmpty() ? QVariantMap() : readCards(cardPaths, &r.problem);
+
+	for (const QFileInfo &d : dirs) {
+		if (_closing) { return r; }
+
+		const QString folder = d.absoluteFilePath();
+		const QString cardPath = folder + "/deneme.yaml";
+		QVariantMap card;
+		QString cardError;
+
+		if (!QFile::exists(cardPath)) {
+			cardError = QStringLiteral("deneme.yaml yok");
+		} else if (!cards.contains(cardPath)) {
+			cardError = r.problem.isEmpty() ? QStringLiteral("deneme.yaml okunamadı") : r.problem;
+		} else {
+			card = cards.value(cardPath).toMap();
+
+			if (card.contains("__error__")) {
+				cardError = QStringLiteral("deneme.yaml bozuk: ") + card.value("__error__").toString();
+				card.clear();
+			}
+		}
+
+		QFile summary(folder + "/ozet.json");
+		QByteArray summaryJson;
+
+		if (summary.size() < 8 * 1024 * 1024 && summary.open(QIODevice::ReadOnly)) { summaryJson = summary.readAll(); }
+
+		const QStringList files = QDir(folder).entryList(QDir::Files);
+		double size = 0;
+
+		for (const QString &f : files) { size += QFileInfo(folder + "/" + f).size(); }
+
+		QVariantMap row = trialRow(folder, card, cardError, summaryJson, files, size);
+		row["active"] = folder == r.active;
+		r.trials << row;
+	}
+
+	const QFileInfoList outs = QDir(_comparisonsRoot).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+
+	for (const QFileInfo &d : outs) {
+		const QString p = d.absoluteFilePath();
+		r.comparisons << QVariantMap{{"dir", d.fileName()}, {"path", p}, {"pdf", QFile::exists(p + "/rapor.pdf")},
+			{"html", QFile::exists(p + "/rapor.html")}, {"video", QFile::exists(p + "/yan_yana.mp4")},
+			{"plot", QFile::exists(p + "/plotjuggler_karsilastir.xml")}};
+	}
+
+	if (disk) {
+		QSet<QString> seen;
+		r.disk = true;
+		r.trialBytes = folderBytes(_root, &seen);
+		r.gazeboBytes = folderBytes(_gazeboLogs, &seen);
+	}
+
+	return r;
+}
+
+void Records::apply(const Result &r)
+{
+	_trials = r.trials;
+	_comparisons = r.comparisons;
+	_activeFolder = r.active;
+	_problem = r.problem;
+	_loadedOnce = true;
+
+	// watch what exists now (the folders appear with the first recording)
+	for (const QString &d : {_base, _root, _comparisonsRoot}) {
+		if (QFileInfo(d).isDir() && !_watcher.directories().contains(d)) { _watcher.addPath(d); }
+	}
+
+	if (r.disk) {
+		const bool before = diskWarning();
+		_trialBytes = r.trialBytes;
+		_gazeboBytes = r.gazeboBytes;
+		emit diskChanged();
+
+		if (diskWarning() && !before && !_warned) {
+			_warned = true;
+			emit diskWarningStarted();
+		}
+	}
+
+	emit changed();
+	_loading = false;
+	emit loadingChanged();
+
+	if (_again) {
+		const bool disk = _againDisk;
+		_again = _againDisk = false;
+		startWorker(disk);
+	}
+}
+
+QVariantMap Records::trial(const QString &folder) const
+{
+	for (const QVariant &t : _trials) {
+		if (t.toMap().value("folder").toString() == folder) { return t.toMap(); }
+	}
+
+	return {};
+}
+
+QVariantMap Records::comparisonOf(const QStringList &folders) const
+{
+	QStringList byDir, byName;
+
+	for (const QString &f : folders) {
+		const QVariantMap row = trial(f);
+		byDir << QFileInfo(f).fileName();
+		byName << cleanName(row.value("name", QFileInfo(f).fileName()).toString());
+	}
+
+	QStringList dirsBack = byDir, namesBack = byName;
+	std::reverse(dirsBack.begin(), dirsBack.end());
+	std::reverse(namesBack.begin(), namesBack.end());
+
+	for (const QString &wanted : {byDir.join("__"), dirsBack.join("__"), byName.join("__"), namesBack.join("__")}) {
+		for (const QVariant &c : _comparisons) {
+			if (c.toMap().value("dir").toString() == wanted) { return c.toMap(); }
+		}
+	}
+
+	return {};
+}
+
+QString Records::cleanName(const QString &name)
+{
+	QString out;
+
+	for (const QChar c : name.trimmed()) {
+		out += (c.isLetterOrNumber() && c.unicode() < 128) || c == '_' || c == '-' ? c : QChar('_');
+	}
+
+	return out;
+}
+
+QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
+			      const QByteArray &summaryJson, const QStringList &files, double sizeBytes)
+{
+	QVariantMap row;
+	const QString dir = QFileInfo(folder).fileName();
+	const auto m = DIR_NAME.match(dir);
+	row["folder"] = folder;
+	row["dir"] = dir;
+	QString name = text(at(card, "deneme.ad"));
+
+	if (name.isEmpty()) { name = m.hasMatch() ? m.captured(5) : dir; }
+
+	row["name"] = name;
+	// when: the card's local date and time, else the folder name's
+	QString date = text(at(card, "deneme.tarih")), time = text(at(card, "deneme.baslangic_yerel"));
+
+	if (date.isEmpty() && m.hasMatch()) { date = m.captured(1); }
+
+	if (time.isEmpty() && m.hasMatch()) { time = m.captured(2) + ":" + m.captured(3) + ":" + m.captured(4); }
+
+	const QDate d = QDate::fromString(date, "yyyy-MM-dd");
+	row["when"] = (d.isValid() ? d.toString("dd.MM.yyyy") : date) + (time.isEmpty() ? QString() : " " + time.left(5));
+	row["state"] = text(at(card, "deneme.durum"));
+	row["purpose"] = text(at(card, "deneme.amac"));
+	row["source"] = text(at(card, "bloklar.yon_kaynagi.ad"));
+	row["preset"] = text(at(card, "bloklar.vision_zinciri.tarif"));
+	row["model"] = QFileInfo(text(at(card, "bloklar.vision_zinciri.model.dosya"))).fileName();
+	row["follower"] = text(at(card, "bloklar.takipci.ad"));
+	row["route"] = text(at(card, "sim.rota"));
+	row["personHeight"] = number(at(card, "sim.insan_boyu_m"));
+	const QString video = text(at(card, "kayitlar.video.dosya"));
+	row["video"] = video;
+	row["hasVideo"] = !video.isEmpty() && files.contains(video);
+	row["hasSummary"] = files.contains("ozet.json");
+	row["hasSummaryText"] = files.contains("ozet.txt");
+	row["sizeBytes"] = sizeBytes;
+	const double t0 = number(at(card, "saat.kayit_basi_sim_s")), t1 = number(at(card, "saat.kayit_sonu_sim_s"));
+	double duration = t0 >= 0 && t1 > t0 ? t1 - t0 : -1;
+	QStringList problems;
+
+	if (!cardError.isEmpty()) { problems << cardError; }
+
+	// the summary's three numbers (ozet.json, m06 ozet.py)
+	double half = -1, distance = -1;
+	int drops = -1, manual = 0;
+
+	if (!summaryJson.isEmpty()) {
+		QJsonParseError error;
+		const QJsonDocument doc = QJsonDocument::fromJson(summaryJson, &error);
+
+		if (!doc.isObject()) {
+			problems << QStringLiteral("ozet.json bozuk");
+		} else {
+			const QVariantMap s = doc.object().toVariantMap();
+			half = number(at(s, "genel.en_az_yarisi_goruntude_yuzde"));
+			distance = number(at(s, "genel.uzaklik_ortanca_m"));
+
+			if (duration < 0) { duration = number(at(s, "genel.sure_s")); }
+
+			const QVariant dropList = at(s, "modlar.takipten_dusus");
+
+			if (dropList.type() == QVariant::List) {
+				drops = dropList.toList().size();
+
+				for (const QVariant &x : dropList.toList()) {
+					if (x.toMap().value("not").toString().startsWith("elle")) { manual++; }
+				}
+			}
+		}
+	}
+
+	row["durationS"] = duration;
+	row["halfInView"] = half;
+	row["distance"] = distance;
+	row["drops"] = drops;
+	row["dropsManual"] = manual;
+	row["problem"] = problems.join(" · ");
+	return row;
+}
+
+QVariantMap Records::readCards(const QStringList &paths, QString *problem)
+{
+	QProcess p;
+	p.start("python3", QStringList{"-I", "-c", CARD_READER} + paths);
+
+	if (!p.waitForStarted(5000)) {
+		*problem = QStringLiteral("deneme kartları okunamadı: python3 çalıştırılamadı");
+		return {};
+	}
+
+	if (!p.waitForFinished(30000) || p.exitCode() != 0) {
+		p.kill();
+		p.waitForFinished(1000);
+		*problem = QStringLiteral("deneme kartları okunamadı (python3 / PyYAML): %1")
+			   .arg(QString::fromUtf8(p.readAllStandardError()).trimmed().section('\n', -1));
+		return {};
+	}
+
+	return QJsonDocument::fromJson(p.readAllStandardOutput()).object().toVariantMap();
+}
+
+double Records::folderBytes(const QString &dir, QSet<QString> *seen)
+{
+	double total = 0;
+	QDirIterator it(dir, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+
+	while (it.hasNext()) {
+		const QByteArray path = QFile::encodeName(it.next());
+		struct stat st;
+
+		if (lstat(path.constData(), &st) != 0) { continue; }
+
+		const QString inode = QString::number(st.st_dev) + ":" + QString::number(st.st_ino);
+
+		if (seen->contains(inode)) { continue; }
+
+		seen->insert(inode);
+		total += double(st.st_size);
+	}
+
+	return total;
+}
+
+QString Records::writtenFolder(const QByteArray &log)
+{
+	static const QRegularExpression written(QStringLiteral("^Yazıldı: (.+?)/?\\s*$"), QRegularExpression::MultilineOption);
+	QString found;
+	auto it = written.globalMatch(QString::fromUtf8(log));
+
+	while (it.hasNext()) { found = it.next().captured(1); }
+
+	return found;
+}
+
+void Records::watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra)
+{
+	if (pid <= 0) { return; }
+
+	_jobs[kind] = Job{pid, log, extra, QDateTime::currentMSecsSinceEpoch()};
+	emit jobsChanged();
+	_jobTimer.start();
+}
+
+double Records::jobSeconds(const QString &kind) const
+{
+	return _jobs.contains(kind) ? (QDateTime::currentMSecsSinceEpoch() - _jobs[kind].startMs) / 1000.0 : -1;
+}
+
+bool Records::interruptJob(const QString &kind)
+{
+	return _jobs.contains(kind) && ::kill(pid_t(_jobs[kind].pid), SIGINT) == 0;
+}
+
+void Records::checkJobs()
+{
+	for (const QString &kind : _jobs.keys()) {
+		const Job job = _jobs.value(kind);
+
+		// started with setsid and detached (Launcher): not our child, so no zombie; gone = ended
+		if (::kill(pid_t(job.pid), 0) == 0 || errno == EPERM) { continue; }
+
+		_jobs.remove(kind);
+		QFile f(job.log);
+		QByteArray tail;
+
+		if (f.open(QIODevice::ReadOnly)) {
+			if (f.size() > 64 * 1024) { f.seek(f.size() - 64 * 1024); }
+
+			tail = f.readAll();
+		}
+
+		QVariantMap extra = job.extra;
+		const QString lastLine = QString::fromUtf8(tail).trimmed().section('\n', -1).trimmed();
+		const QStringList errors = QString::fromUtf8(tail).split('\n').filter(QRegularExpression("^(HATA|Traceback)"));
+		bool ok = errors.isEmpty();
+		QString message;
+
+		if (kind == "karsilastir") {
+			const QString out = writtenFolder(tail);
+			extra["folder"] = out;
+			ok = ok && !out.isEmpty();
+			message = ok ? QStringLiteral("karşılaştırma yazıldı: %1").arg(out)
+				  : QStringLiteral("karşılaştırma bitmedi: %1").arg(errors.isEmpty() ? lastLine : errors.first());
+		} else {
+			message = ok ? QStringLiteral("%1 bitti").arg(kind) : QStringLiteral("%1: %2").arg(kind, errors.first());
+		}
+
+		extra["log"] = job.log;
+		emit jobsChanged();
+		emit jobFinished(kind, ok, message, extra);
+		refresh();
+	}
+
+	if (_jobs.isEmpty()) { _jobTimer.stop(); }
+}
