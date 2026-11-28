@@ -13,7 +13,7 @@ Popup {
     x: (parent.width - width) / 2
     y: Math.max(20, (parent.height - height) / 2)
     width: Math.min(780, parent.width - 40)
-    height: Math.min(700, parent.height - 40)   // fixed: the form scrolls when the window is small
+    height: Math.min(form.implicitHeight + 2 * padding + 4, parent.height - 40)   // the form scrolls when the window is small
     padding: 18
     modal: true
     background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
@@ -59,7 +59,7 @@ Popup {
         clip: true
         contentHeight: form.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ScrollBar { policy: form.implicitHeight > sd.availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         Column {
             id: form
             width: sd.availableWidth - 12
