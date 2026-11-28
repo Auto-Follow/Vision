@@ -22,6 +22,13 @@ Panel {
     readonly property string currentOption: slot === "takip_modu" ? ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
                                                                        "Hold": "hold" })[mavlink.flightMode] || ""
                                             : (info.option || "")
+    // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): name and one line from
+    // the catalogue; their values and limits come with the PX4 bridge (the build's parameters.json)
+    readonly property var px4Params: {
+        var opts = hasCard ? (card.options || []).filter(function (o) { return o.option === currentOption && o.params }) : []
+        if (opts.length === 0) return []
+        return Object.keys(opts[0].params).map(function (k) { return { name: k, what: opts[0].params[k] } })
+    }
     readonly property bool lockedNow: root.lockedNow
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
@@ -274,7 +281,40 @@ Panel {
                           + (def ? " (" + p.show(def.min) + "–" + p.show(def.max) + (def.swap === "live" ? ", canlı" : "") + ")" : "")
                 }
             }
-            Line { visible: !p.info.ayarlar || Object.keys(p.info.ayarlar).length === 0; text: "—"; color: Theme.textMuted }
+            Column {
+                objectName: "px4_params"
+                visible: p.px4Params.length > 0
+                width: column.width
+                spacing: 3
+                property bool all: false
+                Text {
+                    readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
+                    text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ") · canlı değer: PX4 köprüsü gelince"
+                    color: Theme.textMuted; font.pixelSize: 11
+                }
+                Repeater {
+                    model: parent.all ? p.px4Params : p.px4Params.slice(0, 8)
+                    Row {
+                        spacing: 8
+                        Text {
+                            width: column.width - 90
+                            wrapMode: Text.WordWrap
+                            text: "<b>" + modelData.name + "</b> — " + modelData.what
+                            textFormat: Text.StyledText
+                            color: Theme.textPrimary; font.pixelSize: 12
+                        }
+                        Text { text: "köprü gelince"; color: Theme.textMuted; font.pixelSize: 11 }
+                    }
+                }
+                Text {
+                    objectName: "px4_params_more"
+                    visible: p.px4Params.length > 8
+                    text: parent.all ? "daha az ▴" : "+" + (p.px4Params.length - 8) + " parametre daha ▸"
+                    color: Theme.accent; font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
+                }
+            }
+            Line { visible: (!p.info.ayarlar || Object.keys(p.info.ayarlar).length === 0) && p.px4Params.length === 0; text: "—"; color: Theme.textMuted }
 
             Heading { text: "DURUM" }
             Line {
@@ -283,17 +323,27 @@ Panel {
             }
 
             Heading { text: "KODUN YERİ VE SAHİBİ" }
-            // Takip modu: the running mode's PX4 parameters (their limits come from the build's parameters.json, later)
-            Repeater {
-                model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption && o.params }) : []
-                Line {
-                    text: "PX4 parametreleri (" + modelData.name + "):\n" + Object.keys(modelData.params).map(function (k) { return "· " + k + ": " + modelData.params[k] }).join("\n")
-                    font.pixelSize: 11
-                }
-            }
             Repeater {
                 model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption }) : []
-                Line { text: (modelData.code || "—") + "\n" + (modelData.owner || "") + (modelData.item ? " · " + modelData.item : ""); font.pixelSize: 11 }
+                Column {
+                    width: column.width
+                    property bool all: false
+                    Text {
+                        width: column.width
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: parent.all ? 100 : 2
+                        elide: Text.ElideRight
+                        text: modelData.code || "—"
+                        color: Theme.textPrimary; font.pixelSize: 11
+                        MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
+                    }
+                    Text {
+                        text: (modelData.owner || "") + (modelData.item ? " · " + modelData.item : "")
+                              + ((modelData.code || "").length > 140 ? (parent.all ? "  · daha az ▴" : "  · tamamı ▸") : "")
+                        color: Theme.textSecondary; font.pixelSize: 11
+                        MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
+                    }
+                }
             }
             Line {
                 visible: !p.hasCard
