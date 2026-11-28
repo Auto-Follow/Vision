@@ -628,12 +628,17 @@ Kopyada yeni yerel dal `deney/m12-presetler` (vb'nin `deney/m12-acik-bloklar` uc
 #### Görev Grubu 13: Açık döngüde eşitlik (ground truth preset'i ↔ `sim_yon_paylas`)
 **Bağımlılıklar:** Görev Grubu 12; m06'nın 8 değerli `sim_kutu_paylas`'ı (`Autopilot-birlesim`, salt okunur)
 
-- [ ] 13.0 Aynı rotada, aynı anda iki yol (spec §19)
-  - [ ] 13.1 Dron 9 m'de Hold; `model_testi` + `takip_testi` boyunca `sim_yon_paylas` → kaydedici ve zincir `kusursuz`
+- [x] 13.0 Aynı rotada, aynı anda iki yol (spec §19)
+  - [x] 13.1 Dron 9 m'de Hold; `model_testi` + `takip_testi` boyunca `sim_yon_paylas` → kaydedici ve zincir `kusursuz`
     shadow mode; `model_testi` boyunca `--gecikme 130 --her 3` ↔ `kusursuz_gecikmeli`
-  - [ ] 13.2 Kare başına (damgayla eşleme): yön farkı, "hedef var / yok" tablosu, gecikme ve gönderme anı farkı,
+  - [x] 13.2 Kare başına (damgayla eşleme): yön farkı, "hedef var / yok" tablosu, gecikme ve gönderme anı farkı,
     "her N"in seçtiği kareler; farkın nedeni (kare eşleme, damga, nişan noktası) bulunur, düzeltilir ya da gerekçelenir
-  - [ ] 13.3 Sonuç `implementation/presetler-esitlik-2811.md`
+  - [x] 13.3 Sonuç `implementation/presetler-esitlik-2811.md`
+  - Uygulandı (ps, 28.11 03:10–03:19; `implementation/presetler-esitlik-2811.md`): `kusursuz` ↔ `sim_yon_paylas`
+    9 321 karede "hedef var / yok" 9 321'inde aynı, yön farkı en çok 4,6e-5° (kaydın 6 basamağı); `kusursuz_gecikmeli`
+    ↔ `--gecikme 130 --her 3` 1 551 karede aynı, en çok 4,8e-5°. Fark: gecikmesizde zincir aynı kareyi ~28 ms sonra
+    gönderir (resmin kendisini bekler; `sim_yon_paylas` `camera_info`'dan öğrenir) — gerekçeyle bırakıldı; "her 3"ün
+    fazı iki programda ayrı.
   - [ ] 13.4 Commit: `2026-11-24-m12-vision-zinciri: Görev grubu 13 — open-loop equality of the ground truth preset`
 
 **Kabul Kriterleri:** yön farkı < 0,01° ve "hedef var / yok" aynı (tasarım §5.7); aksi durumda neden ölçülerek
