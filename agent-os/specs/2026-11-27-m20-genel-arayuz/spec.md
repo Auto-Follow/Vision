@@ -249,6 +249,80 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   aç (`-n -l plotjuggler_karsilastir.xml`).
 - Disk: `denemeler/` + `~/.gz/sim/log` 20 GB'ı geçince Durum sarı ve Olaylar'a not; arayüz hiçbir şey silmez.
 - Gerçek kipte Kayıt düğmesi gizli (yer istasyonu kaydı m24/m26).
+- **29.11 (ar3; k2'nin komutları asıl Autopilot dalında, m06 Adım 45 + 53):** okuma ve istekler:
+  - **Kayıt düğmesi:** basınca ad penceresi (varsayılan: zincir çalışıyorsa preset'in adı, değilse `deneme`; yalnız harf,
+    rakam, `_`, `-`); "Kaydet" → `sim_kayit <ad>` (`setsid`, günlük `gunluk/sim_kayit_<tarih>.log`). Kaydın sürdüğü
+    `denemeler/aktif` bağından ve süreç bulucunun `sim_kayit`'inden okunur (arayüz kapanıp açılınca da); şeritte süre
+    SİM satırının Kayıt mesajının `duration_s`'inden (sim saati), mesaj yoksa arayüzün gördüğü ilk sim anından. İkinci
+    basış `sim_kayit`'e SIGINT (Ctrl+C ile aynı; özeti `sim_kayit` yazar); 20 sn'de bitmezse Olaylar'a uyarı. Zincir
+    çalışıyorsa `aktif` bağı görününce bir kez `{"komut": "kayit", "klasor": "<deneme klasörü>"}` (Ö1); çalışmıyorsa
+    Olaylar'a "zincirin kaydı bu denemeye girmez". Sim kapalıyken düğme soluk ("önce simi aç").
+  - **Kayıtlar paneli:** liste ayrı iş parçacığında okunur (pencere iş parçacığı hiç dosya okumaz): her alt klasör bir
+    deneme (`aktif` bağı ayrı satır değil, o satır "kayıt sürüyor"); `deneme.yaml` sistemin `python3` + PyYAML'ıyla (ayrı
+    süreç, kataloğun yöntemi), `ozet.json` Qt'nin JSON'uyla. Sütunlar: ad, tarih ve saat (`deneme.tarih`,
+    `baslangic_yerel`), süre (`saat.kayit_sonu_sim_s − kayit_basi_sim_s`, yoksa `ozet.genel.sure_s`), yön kaynağı
+    (`bloklar.yon_kaynagi.ad`; zincirse preset `bloklar.vision_zinciri.tarif` ve modelin dosya adı), takipçi
+    (`bloklar.takipci.ad`), üç ölçüt (`ozet.genel.en_az_yarisi_goruntude_yuzde` %, `ozet.genel.uzaklik_ortanca_m`,
+    `ozet.modlar.takipten_dusus`), video var mı. Olmayan ya da bozuk alan "—", satır yine görünür; okunamayan
+    `deneme.yaml` satırın sonunda Türkçe neden. Yeni üstte (klasör adının tarih-saati). Klasör değişince
+    (QFileSystemWatcher) ve kayıt sürerken 5 sn'de bir yenilenir.
+  - **Düğmeler** (seçime göre etkin): Özeti aç (`ozet.txt`; yoksa önce `ozet <klasör>`, bitince açılır), Klasörü aç,
+    Kayıttan oynat… (bir seçili ve videolu; gereksinim 8b), Karşılaştır (2–3 seçili; `karsilastir <klasör1> <klasör2>
+    [<klasör3>]`, tam yollarla; sürerken geçen süre ve "rapor yazılıyor…", bitince günlükteki `Yazıldı: <klasör>/`
+    satırından çıktı klasörü), Raporu aç (`rapor.pdf`, yoksa `rapor.html`), Yan yana videoyu aç (`yan_yana.mp4`),
+    PlotJuggler'da aç (ayarlardaki AppImage, çalışma klasörü karşılaştırmanın klasörü, `-n -l
+    plotjuggler_karsilastir.xml`). Seçili iki-üç denemenin daha önceki karşılaştırması varsa (m06 53g: klasör adları
+    `<klasör1>__<klasör2>`; eski ad `<ad1>__<ad2>` de aranır) son üç düğme hemen etkin. Dosyalar ve klasörler masaüstünün
+    varsayılan programıyla (`xdg-open`, `setsid`); ekran dışı çalıştırmada hiçbir program açılmaz, yalnız komut Olaylar'a
+    yazılır (sınama komutun doğruluğunu bundan okur).
+  - **Disk:** 5 dk'da bir ve liste yenilenince ayrı iş parçacığında `denemeler/` + `~/.gz/sim/log` (sabit bağlar bir kez
+    sayılır, m06'nın `storage_warning`'i gibi); panelin altında "kayıtlar 3,4 GB · Gazebo kayıtları 0,1 GB / 20 GB";
+    20 GB'ı geçince Durum'da "Disk" kalemi sarı ve Olaylar'a bir not. Arayüz hiçbir dosyayı silmez, taşımaz, yazmaz
+    (deneme klasörleri yalnız okunur).
+
+**8b. Kayıttan oynat ve Karşılaştır ekranı (29.11, ar3; tasarım §4.5, §4.6, §5.4, §5.5; Vision m12 §20–§26, ko)**
+- **Başlatmak:** Kayıtlar'da bir deneme → "Kayıttan oynat…" (pipeline başlığında da). Çalışan zincir varsa önce
+  durdurulsun mu diye sorulur (onaylı SIGINT). Zincir `vision_zinciri <deneme klasörü> --duraklat --hiz kare`
+  (`setsid`, günlük) ile açılır: denemenin preset'iyle, ilk karede duraklatılmış; PX4'e hiçbir şey gitmez (zincir kipi hep
+  shadow, PX4'e gönder `off`). Arayüz bu sırada "oynatma kipi"ndedir: oynatmayı durumdaki `oynatma` alanından tanır
+  (kendi belleğinden değil; arayüz yeniden açılınca da oynatma görünür).
+- **Durum mesajının `oynatma` alanı** (ko): `deneme`, `klasor`, `durum` (`oynuyor` | `duraklatildi` | `bitti`), `hiz`
+  (`gercek` | `kare`), `kare_no` (0'dan, `kamera_kareler.csv`'nin sırası), `toplam`, `t`, `t_bas`, `t_son` (sim saati),
+  `yayin_gecikmesi_ms`, `gecikme_kaynagi`, `px4` (`kayittan`), `px4_kaydi` (ULog adları), `atlanan`, `not`, `preset`,
+  `preset_kaynagi`, `degisen`. Sürüm 1'in `kare_no`'su zincirin sayacıdır, kullanılmaz.
+- **İstekler** (ayar kanalı, UDP 5611): ▶ `{"komut": "play"}`, ⏸ `{"komut": "pause"}`, hız `{"komut": "speed", "hiz":
+  "gercek" | "kare"}`, zaman çizgisinde tıklama / sürükleme bırakılınca `{"komut": "seek", "t": <sim s>}`, işarete
+  tıklama `{"komut": "seek", "kare_no": n}`, ▸| kare `seek kare_no + 1`. Cevap "deneniyor…" → zincirin Türkçe cevabı
+  Olaylar'a.
+- **Kamera kutusu "kayıttan":** arayüz `kamera.mkv`'yi kendisi çözer (GStreamer, ayrı iş parçacığı: `filesrc ! matroskademux
+  ! h264parse ! decodebin`, yarım boy) ve durumdaki `oynatma.kare_no` karesini gösterir; zincirin kutuları o karenindir
+  (kare eşleme oynatmada kapalı). Kamera panelinin başlığında "kayıttan · <deneme> · kare 1 234 / 3 662 · sim 107,5 sn",
+  rozetler denemenin `gercek_degerler.csv`'sinden (görünen pay, o karenin zamanına en yakın satır). Pipeline'da Kamera
+  kutusu "kayıttan: kamera.mkv · kare n / toplam", İnsanı bul … Gecikme / gürültü yeniden çalışan (mavi kenar), PX4'e
+  gönder gri "gönderilmez (kayıttan oynatma)", Takip modu ve Dron gri "o uçuşun kaydı".
+- **Takip modu ve Dron "o uçuşun kaydı":** denemenin dosyalarından, `oynatma.t`'ye göre: uçuş modu `olaylar.txt`'nin
+  `mod:` satırlarından; dronun hızı, eğimi (yatış ve yunuslamadan), insana uzaklığı ve görünen payı `gercek_degerler.csv`'den
+  (o anın satırı). Kurt'un iç durumu (`auto_follow_status`) ULog'dadır: kartta "iç durum: px4.ulg'de → PlotJuggler'da
+  aç" (arayüz ULog çözmez; varsayım: ilk sürüm).
+- **Zaman çizgisi** (kameranın altında, oynatma kipinde): uzunluk `t_bas … t_son`, imleç `oynatma.t` (beyaz); rotanın
+  bölümleri (`olaylar.txt`'nin "rota: <rota>, bölüm <ad>" satırları; yoksa `gercek_degerler.csv`'nin `section`'ı), o
+  uçuştaki kayıp anları (turuncu: görünen pay 0,5'in altına indiği aralıklar), mod değişimleri (mavi), karşılaştırma
+  bittiyse "B'nin kaçırıp A'nın bulduğu kareler" (kırmızı, `b_kacirdi_a_buldu.csv`). Tıklama / sürükleme o ana gider;
+  kırmızı işarete tıklama o kareye; "◀ önceki farklı kare / sonraki ▶". ▶ ❚❚ ▸| kare, hız (gerçek zaman · kare kare),
+  "Oynatmayı bitir" (zincire SIGINT). Durum `bitti`yse ▶ baştan oynatır (`seek kare_no 0` + `play`).
+- **Karşılaştır** (blok kartında, İnsanı bul … Gecikme / gürültü): "A: şimdiki seçenek" ↔ "B: ▾" (kataloğun öbür
+  seçenekleri, git'teki preset adları, Model yükle'nin dosyası); kayıttan (oynatma sürerken; değilse Kayıtlar'dan
+  seçili deneme: `"deneme": "<klasör>"`) `{"komut": "compare", "yuva": <slot>, "a": .., "b": .., ["taban": <preset>]}`;
+  canlı (yalnız Hedefi seç, Pikselden yön, Gecikme / gürültü) `{"komut": "compare", "tur": "canli", "yuva": .., "b": ..}`;
+  durdur `{"komut": "compare", "dur": true}`. İlerleme durumdaki `karsilastirma`'dan (`evre` a / b / metrikler, `yuzde`,
+  `kalan_s`, `kare` / `toplam`): çubuk + "%42 · kalan ~3 dk 10 sn · B koşuyor". Bitince (`durum` `bitti`) sonuç tablosu:
+  bulma oranı (recall), yanlış alarm, IoU ortancası, yön hatası ortancası (`null` → "uygulanmaz" ve `yon_neden`, 0
+  gösterilmez), görünen kare; A, B, fark (B − A); altında bölüm bölüm bulma oranı (`<klasor>/metrikler.json`'un
+  `kirilim.bolum`'u, rota kapsamı) çubuklarla; "B'nin kaçırıp A'nın bulduğu kare: 125" → zaman çizgisinde kırmızı.
+  Kamera panelinde "A | B" düğmesi: aynı kare iki seçeneğin kutularıyla yan yana (`kareler.csv`'den). Canlı
+  karşılaştırmada kartta son karenin iki çıktısı ve `fark_deg`, son 30 sn'nin metrikleri. Aynı anda tek karşılaştırma
+  (zincir ikincisini reddeder; arayüz düğmeyi soluk yapar).
+- Kasmama: oynatma ve karşılaştırma sürerken pencere gecikmesi < 20 ms (çözme ve dosya okuma ayrı iş parçacığında).
 
 **9. Gerçek uçuş kipi**
 - Gizlenenler: Rota, Klavye, ▶ ❚❚ ▸\|, sim hızı, Simi aç/kapat, Gazebo penceresi, Kalkış / İniş / Mod, Kayıt.
@@ -269,6 +343,29 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Sınamalar: C++ birimleri QtTest ile, davranış ekran dışı senaryolarla (u1'in sürücüsü), ikisi `ctest`'te; donanımsız,
   simsiz, ağ yalnız `127.0.0.1`. Sim gereken denemeler yalıtılmış deneme simiyle (kendi `GZ_PARTITION`'ı, `GZ_IP=127.0.0.1`,
   kendi PX4 örneği, pencere yok).
+
+**11. Sağlık göstergeleri (29.11, ar3; Ahmet'in isteği: Mission Planner'ın Vibration, EKF Status ve "link quality"si)**
+- Telemetri bağlantı kalitesi (Mission Planner'daki gibi çubuk + %), Titreşim ve EKF durumu PX4'ün gerçek anlamlarıyla
+  (PX4 `VIBRATION` ve `ESTIMATOR_STATUS`'u ArduPilot'tan başka anlamla doldurur); veri yok / bayat durumları, her sayının
+  "nasıl hesaplandı ▸"sı. Hesap yöntemleri, eşikler, kaynaklar ve görünüm sa'nın araştırmasından
+  (`~/Desktop/Follow/3_m06_Simulasyon/Deneme/saglik_gostergeleri/rapor.md`, `spec_ek.md`, başvuru uygulaması); arayüz
+  başvuru uygulamasıyla aynı girdiye aynı sonucu verir (testle). Ayrıntı sa bitince buraya yazılır.
+
+**12. Yeni blok ve preset'i kaydetmek (29.11, ar3; tasarım §4.4, §4.7, §4.8; Vision m12, y7)**
+- Kartta "Şablondan başla…" (şablon `~/auto_follow_bloklar/`'a kopyalanır; kartta kopyanın yolu ve "Klasörü aç") ve
+  "Kendi .py dosyam…" (Ubuntu'nun dosya penceresi + sürükle-bırak; dosyanın kartı `YAZAN` / `NE_YAPAR` / `AYARLAR`
+  çalıştırılmadan okunur, `AYARLAR`'ın her sayısı kaydırıcı; zincirin sınaması geçmezse kutu kırmızı + Türkçe neden,
+  eski blok sürer). Pipeline başlığında preset "değişti" rozeti + Kaydet / Farklı kaydet / Geri al; preset listesinde
+  "herkeste aynı" (git) / "senin" (`~/auto_follow_kayitlar/tarifler/`) ayrımı; seçmeden önce "ne değişecek" (§4.7).
+  Model yükle'de sürükle-bırak ve Son kullanılanlar (8). İsteklerin biçimi y7'nin raporundan
+  (`Deneme/yeni_blok/rapor.md`); ayrıntı y7 bitince buraya yazılır.
+
+**13. Kurulum denetimi ve Rota (29.11, ar3; tasarım §6; m06 gereksinim 15, Adım 54, k6)**
+- Yardım → "Kurulum denetimi": m06'nın denetim komutunu (`--json`) ayrı oturumda çalıştırır, satırları ✓ / uyarı / HATA
+  ve "ne yapılmalı" ile gösterir; arayüz hiçbir şeyi düzeltmez. Rota kartında rotanın satırları, şu anki satır vurgulu;
+  "Kendi rota dosyam…" (dosya penceresi) ve rota denetiminin hataları satır numarasıyla. Kamera kartında "yayın" satırı
+  (GstCameraSystem: ~60 ms geç sim zamanı, yazılımla çözülen 4:4:4). Biçimler k6'nın raporundan
+  (`Deneme/kapali_kutular_m06/rapor.md`); ayrıntı k6 bitince buraya yazılır.
 
 ## Visual Design
 
@@ -414,6 +511,20 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   noktasının yerden yüksekliği 0,86 m (`AF_TGT_HGT` gibi).
 - **Kayıt klasörü** (k2): `~/auto_follow_kayitlar/denemeler/<YYYY-MM-DD>_<HH-MM-SS>_<ad>/`, kayıt sürerken
   `denemeler/aktif`; dosya adları ve `ozet.json` alanları k2'nin taslağındaki gibi; m17 kesinleştirir.
+- **Deneme klasörü ve karşılaştırma (29.11, m06 Adım 45 + 53; asıl Autopilot dalında).** Deneme kartı `deneme.yaml`
+  (`deneme {ad, tarih, baslangic_yerel, bitis_yerel, amac, durum}`, `bloklar {yon_kaynagi.ad, vision_zinciri {tarif,
+  model.dosya}, takipci.ad}`, `saat {kayit_basi_sim_s, kayit_sonu_sim_s}`, `kayitlar.video.dosya`), özet `ozet.json`
+  (`genel {sure_s, en_az_yarisi_goruntude_yuzde, uzaklik_ortanca_m}`, `modlar.takipten_dusus`), `olaylar.txt` (sekmeyle
+  ayrılmış `t_sim kaynak olay not`; `mod: <ad>`, `rota: <rota>, bölüm <ad>`), `gercek_degerler.csv` (`t`, `visible`,
+  `section`, `drone_speed`, `drone_roll`, `drone_pitch`, `range`), `kamera_kareler.csv` (`kare_no`, `t_sim`).
+  `karsilastir`'ın çıktısı `~/auto_follow_kayitlar/karsilastirmalar/<klasör1>__<klasör2>/` (53g; eskisi `<ad1>__<ad2>`):
+  `rapor.pdf` / `rapor.html`, `yan_yana.mp4`, `plotjuggler_karsilastir.xml`; günlüğün `Yazıldı: <klasör>/` satırı.
+- **Kayıttan oynatma ve Karşılaştır (Vision m12 §20–§26, ko; Vision `deney/m12-kayittan` `285c3bb`; H23 ile aynı yere
+  taşınır).** Zincir bir deneme klasörüyle açılır (`vision_zinciri <klasör> --duraklat --hiz kare [--taban <preset>]
+  [--yuva <slot>=<seçenek>]`); istekler `play`, `pause`, `seek {kare_no | t}`, `speed {hiz}`, `compare {yuva, a, b,
+  taban, deneme, tur, dur}`; durumda `oynatma` ve `karsilastirma` (gereksinim 8b). Karşılaştırmanın klasörü
+  `~/auto_follow_kayitlar/karsilastirmalar/<tarih>_<saat>_<slot>_<a>_<b>/`: `metrikler.json` (`a`, `b` → `rota`, `hepsi`;
+  `kirilim.bolum`), `kareler.csv`, `b_kacirdi_a_buldu.csv` (`kare_no, t, section, a_iou, b_iou`), `ozet.txt`.
 - **14540'ta tek gönderici.** Kurt'un modu sıra numarasının geri gitmesini reddeder ve eski sırayı 0,5 sn sessizlikten
   sonra unutur (m12 Varsayımlar); takas 1,5 sn'yi aşarsa mod Hold'a geçer.
 
@@ -423,7 +534,8 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 |---|---|---|
 | Yerin kararı | Hüseyin, H5 | bekliyor; spec iki cevaba hazır (`planning/karar.md` §3) |
 | Vision zinciri (`vision_zinciri`, `vision_ayar`, 5610/5611) | Vision m12 → m08 → m11 (s1'in taslakları) | taslak; pipeline (5. görev grubu) zincirsiz sahte durum paketleriyle yazılır, zincirle denenir |
-| `sim_kayit`, `ozet`, `karsilastir` | Autopilot `deney/m06-kayit` (k2) | yerel dal; 6. görev grubunun denemesi için asıl dala alınmış olmalı |
+| `sim_kayit`, `ozet`, `karsilastir` | Autopilot `deney/m06-kayit` (k2) → asıl dal `ozellik/m06-sim-v2` | 29.11: asıl dalda (`842159e805`), kısa komutlar kurulu; rd'nin 53g'si (çıktı klasörü) yolda |
+| Kayıttan oynatma, Karşılaştır (Vision zinciri) | Vision `deney/m12-kayittan` (ko, `285c3bb`) | yerel dal; arayüz istekleri ve durum alanlarını okur (gereksinim 8b) |
 | `sim_kutu_paylas`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
 | Rota kataloğu (Ö3) | m06, A2 | önerildi; yokken Autopilot klasöründeki `rotalar/` |
 | Durum sürüm 2, blok kataloğu, canlı metrikler, "simin gerçek yönü" | Vision m12 (`deney/m12-acik-bloklar`) | şema yazıldı (`e1dc8a6`); kod sürüyor; yokken sahte durum paketleriyle |

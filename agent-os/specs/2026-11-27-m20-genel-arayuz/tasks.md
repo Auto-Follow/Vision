@@ -349,29 +349,34 @@ m12'nin oynatma istekleri (`oynat`, `dur`, `git`)
     `parameters.json`'dan); Mod ▾'deki Follow Target köprü üstünden (H27)
     - 28.11: köprünün şeması m06 Adım 52a'da; ayrıntı spec gereksinim 7 "Takip modu kartı" (28.11 eki). Dron kartı ve
       Üstten görünümde modun tahmini de burada. `parameters.json`'un sınırları sonraya.
-  - [ ] 5B.3 Kayıttan oynat (Kayıtlar'dan deneme seç, ▶ ❚❚, kare kare, zaman çizgisi)
-  - [ ] 5B.4 Karşılaştır (kayıttan, açık döngü; canlı yalnız ucuz kutularda)
-  - [ ] 5B.5 Yeni blok (şablon `~/auto_follow_bloklar/`, dosyanın kartı, sınama, shadow mode)
+  - [ ] 5B.3 Kayıttan oynat → 29.11: Görev Grubu 6B
+  - [ ] 5B.4 Karşılaştır → 29.11: Görev Grubu 6B
+  - [ ] 5B.5 Yeni blok → 29.11: Görev Grubu 5D
   - [ ] 5B.6 Testler, grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 5B — follow mode card, replay, compare, new block`
 
 ### Kayıt
 
 #### Görev Grubu 6: Kayıt düğmesi ve Kayıtlar paneli
-**Bağımlılıklar:** Görev Grubu 2 (k2'nin komutları asıl dalda)
+**Bağımlılıklar:** Görev Grubu 2 (k2'nin komutları asıl dalda: 29.11 var, `842159e805`); spec gereksinim 8 (29.11 eki)
 
 - [ ] 6.0 Denemeyi kaydet, incele, karşılaştır
-  - [ ] 6.1 2–8 odaklı test yaz
-    - Deneme listesi (repo içindeki küçük sahte klasörlerle): tam klasör, `ozet.json`'suz, bozuk `deneme.yaml` → "—",
-      çökmez; yeni üstte
-    - Karşılaştır yalnız 2–3 seçiliyken etkin; komut `karsilastir <d1> <d2>`; çıktı klasörü `<ad1>__<ad2>`
-    - Disk uyarısı: sahte boyutlarla 20 GB eşiği (`denemeler/` + `~/.gz/sim/log`)
-    - Kayıt düğmesinin durumu `denemeler/aktif` bağından
-  - [ ] 6.2 Kayıt düğmesi: ad penceresi (varsayılan tarifin adı), `sim_kayit <ad>` (`setsid`), süre sim saatiyle, ikinci
+  - [ ] 6.1 2–8 odaklı test yaz (29.11, ar3: `test_records` + `scenario_records`)
+    - Deneme listesi (repo içindeki küçük sahte klasörlerle, `tests/samples/denemeler/`): tam klasör, `ozet.json`'suz,
+      bozuk `deneme.yaml` → "—" ve neden, çökmez; yeni üstte; `aktif` bağı ayrı satır değil, o satır "kayıt sürüyor";
+      okuma pencere iş parçacığında değil
+    - Karşılaştır yalnız 2–3 seçiliyken etkin; komut `karsilastir <klasör1> <klasör2>` (tam yollar); günlüğün
+      `Yazıldı:` satırından çıktı klasörü; daha önceki karşılaştırmanın klasörü (53g adı ve eski ad) bulunur
+    - Disk: sahte boyutlarla 20 GB eşiği (`denemeler/` + Gazebo kayıtları; sabit bağ bir kez)
+    - Kayıt düğmesi: ad penceresi → `sim_kayit <ad>` (sahte komut, günlükte argümanlar); ikinci basış SIGINT; durum
+      `denemeler/aktif` bağından
+    - Özeti aç / Klasörü aç / Raporu aç / Yan yana / PlotJuggler: ekran dışında hiçbir program açılmaz, kurulan komut
+      Olaylar'da doğru
+  - [ ] 6.2 Kayıt düğmesi: ad penceresi (varsayılan preset'in adı), `sim_kayit <ad>` (`setsid`), süre sim saatiyle, ikinci
     basış SIGINT; zincir çalışıyorsa `kayit` isteği (Ö1) ya da "zinciri yeniden başlat" uyarısı; gerçek kipte gizli
   - [ ] 6.3 Kayıtlar paneli: liste ayrı iş parçacığında okunur, klasör değişince yenilenir; sütunlar spec gereksinim 8
-  - [ ] 6.4 Düğmeler: Özeti aç, Klasörü aç (portal `OpenURI`), Karşılaştır (ilerleme), Raporu aç, Yan yana videoyu aç,
-    PlotJuggler'da aç (ayarlardaki AppImage, `-n -l plotjuggler_karsilastir.xml`) (reuse: k2'nin çıktı adları)
+  - [ ] 6.4 Düğmeler: Özeti aç, Klasörü aç, Karşılaştır (geçen süre), Raporu aç, Yan yana videoyu aç, PlotJuggler'da aç
+    (ayarlardaki AppImage, `-n -l plotjuggler_karsilastir.xml`) (reuse: k2'nin çıktı adları); açmak `xdg-open`
   - [ ] 6.5 Disk uyarısı (5 dk'da bir, ayrı iş parçacığında); arayüz hiçbir şey silmez
   - [ ] 6.6 Yalnız 6.1'deki testleri çalıştır, sonra grup sonu doğrulaması; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 6 — record button and records panel`
@@ -387,6 +392,46 @@ af_arayuz
 Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra Kayıt'a yeniden bas. Kayıtlar panelinde
 `deneme_a` görünür → "Özeti aç". Güven eşiğini değiştirip `deneme_b`'yi aynı biçimde kaydet. İkisini seç →
 "Karşılaştır" → bitince "Raporu aç" ve "Yan yana videoyu aç": iki deneme yan yana.
+
+#### Görev Grubu 6B: Kayıttan oynat ve Karşılaştır ekranı (29.11, ar3; 5B.3 ve 5B.4'ün yerine)
+**Bağımlılıklar:** Görev Grubu 6; Vision m12'nin oynatma ve karşılaştırma istekleri (ko, `deney/m12-kayittan`
+`285c3bb`; spec gereksinim 8b)
+
+- [ ] 6B.0 Uçulmuş bir denemeyi zincirde yeniden oynat, iki seçeneği aynı karelerde karşılaştır
+  - [ ] 6B.1 2–8 odaklı test yaz
+    - Deneme dosyalarından zaman çizgisi: bölümler (`olaylar.txt`), mod değişimleri, kayıp aralıkları (görünen < 0,5),
+      `t` → o anın satırı (uçuş modu, dron hızı, eğim, uzaklık), kare ↔ zaman
+    - `kamera.mkv`'nin istenen karesi (sahte, küçük H.264 MKV `tests/samples/denemeler/`): sırayla ve atlayarak doğru kare
+    - Oynatma istekleri: ▶ ❚❚ hız, zaman çizgisine tıklama → `seek t`, işarete tıklama → `seek kare_no` (sahte zincir)
+    - Karşılaştırma: `compare` isteğinin JSON'u; durumdaki ilerleme (yüzde, kalan süre); bitince `metrikler.json`'dan tablo
+      ve bölüm bölüm oranlar, `yon` `null` → "uygulanmaz"; `b_kacirdi_a_buldu.csv`'den kırmızı işaretler
+    - Senaryo: sahte oynatma durumuyla pipeline (Kamera "kayıttan", PX4 kutuları gri), zaman çizgisi, karşılaştırma tablosu;
+      1366 × 768'de taşma yok
+  - [ ] 6B.2 `ReplayVideo` (GStreamer, ayrı iş parçacığı) ve kamera panelinin "kayıttan" hâli
+  - [ ] 6B.3 `TrialTimeline` (dosyalar ayrı iş parçacığında) ve zaman çizgisi (▶ ❚❚ ▸| hız, bölümler, kayıplar, modlar,
+    işaretler, "Oynatmayı bitir")
+  - [ ] 6B.4 Pipeline ve kartlar oynatmada (Kamera kayıttan, PX4'e gönder gönderilmez, Takip modu / Dron o uçuşun kaydı)
+  - [ ] 6B.5 Karşılaştır (kartta A ↔ B, kayıttan ve canlı, ilerleme, sonuç tablosu, bölümler, A | B kare)
+  - [ ] 6B.6 Testler, grup sonu doğrulaması, kasmama (oynatma ve karşılaştırma sürerken); commit
+    `2026-11-27-m20-genel-arayuz: Görev grubu 6B — replay and compare`
+
+**Kabul Kriterleri:**
+- 6B.1'deki testler geçer. ko'nun zinciriyle (Vision `deney/m12-kayittan`) gerçek bir denemede: oynat, duraklat, sar,
+  kare kare; karşılaştırma ilerler ve tablo dolar; pencere gecikmesi < 20 ms.
+
+#### Görev Grubu 5D: Yeni blok ve preset'i kaydetmek (29.11, ar3; 5B.5 ve 5.6'nın kalanı; y7'nin biçimi gelince)
+- [ ] 5D.0 Spec gereksinim 12 (y7'nin raporundan): Şablondan başla, Kendi .py dosyam (portal + sürükle-bırak, dosyanın
+  kartı, `AYARLAR` kaydırıcı, sınama reddi kırmızı), preset "değişti" + Kaydet / Farklı kaydet / Geri al, "herkeste aynı"
+  / "senin", "ne değişecek"; Model yükle'de sürükle-bırak ve Son kullanılanlar. Testler y7'nin örnekleriyle.
+
+#### Görev Grubu 4B: Kurulum denetimi ve Rota (29.11, ar3; k6'nın biçimi gelince)
+- [ ] 4B.0 Spec gereksinim 13 (k6'nın raporundan): Yardım → Kurulum denetimi (`--json`, yalnız çalıştırır), Rota kartı
+  (satırlar, şu anki satır, kendi rota dosyası, rota denetiminin hataları), Kamera kartında "yayın" satırı. Testler
+  k6'nın kaydedilmiş JSON'uyla.
+
+#### Görev Grubu 9: Sağlık göstergeleri (29.11, ar3; sa'nın araştırması gelince; ÖNCELİKLİ)
+- [ ] 9.0 Spec gereksinim 11 (sa'nın `spec_ek.md`'sinden): telemetri bağlantı kalitesi, Titreşim, EKF durumu; başvuru
+  uygulamasıyla aynı girdi → aynı sonuç (test), yalıtılmış simde bilinen kayıpla uçtan uca, kasmama.
 
 ### Gerçek uçuş
 
