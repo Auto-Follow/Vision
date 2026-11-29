@@ -473,7 +473,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
   - [x] 10.1 Ölçüm: geciken her ölçüm adımında o arada çalışan işlerin adı (`Metrics`, uygulamanın `notify`'ı);
     senaryoda değerleri JS'siz okuyan `sample` adımı; ana zamanlayıcılara ad. Test: kasıtlı 30 ms'lik bir olay adıyla
     bulunur; `sample` bir özelliği ve iç içe bir eşlemeyi okur
-  - [ ] 10.1b Program başlatırken donma (14a'): `Launcher` ve Gazebo penceresi programın tam yolunu çatallamadan önce
+  - [x] 10.1b Program başlatırken donma (14a'): `Launcher` ve Gazebo penceresi programın tam yolunu çatallamadan önce
     bulur. Test: başka bir iş parçacığı `qgetenv("PATH")` döngüsündeyken 200 başlatma takılmadan biter (eski hâliyle
     ilk başlatmada takılır); commit
   - [ ] 10.2 Nedeni ölç (Sağlık açık, gerçek SITL; görünüm değişimi derlemeden hemen sonra), düzelt (14a), iç içe A/B
@@ -1011,3 +1011,22 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   kare işi en kötü 5,9 ms. Bekleyen: 5/sn'lik özet bütün `mavlink` bağlarını yeniden değerlendiriyor; `health`'i ayrı bir
   sinyale bölmek.
 
+### Görev Grubu 10: ar3'ün bekleyenleri (29.11 gece – 30.11, ar4)
+
+- **10.1 ölçüm katmanı** (`16f992a`): `Metrics` uygulamanın `notify`'ını sarar; 8 ms'den çok geciken her ölçüm adımı
+  için o aradaki en uzun olay (alıcının sınıfı / adı, olay türü), olayların toplamı ve sayısı yazılır; 4 ms'lik ve
+  uzun olaylar adıyla toplanır. Senaryonun `sample` adımı değerleri C++'ta okur (QML ifadesi derlenmez).
+- **10.1b `test_records`'un 21 dk takılması (29.11 21:14) — neden ve düzeltme (30.11).** Önceki oturumun dökümünde ctest
+  testi 60 sn'de "Timeout" saydı; ama `test_records` adlı bir süreç 21 dk sonra hâlâ vardı, üst süreci `systemd --user`
+  (yetim). Qt 5.15'in `startDetached`'ı yalın adı (`setsid`) çatallanan çocukta `QStandardPaths::findExecutable` ile
+  arar; o `qgetenv`'in kilidini alır. Kayıtlar'ın okuyucu iş parçacığı aynı anda `QProcess::start("python3")` ile aynı
+  aramayı yapıyorsa kilit çocukta sahipsiz kalır: çocuk (testin kopyası, ayrı oturumda) sonsuza dek bekler, çağıran onun
+  borusunu beklediği için pencere iş parçacığı donar. Testte `Records` kurulur kurulmaz `Launcher::start` çağrıldığı için
+  pencere dar ama gerçek. Kanıt (`SP/ar4/tr/repro`, ayrı küçük program): bir iş parçacığı `qgetenv` döngüsündeyken
+  `startDetached("setsid")` 5 / 5 koşuda İLK başlatmada takıldı (kalan sürecin `wchan`'ı `futex_do_wait`, üstü
+  `systemd --user`: 29.11'deki izin aynısı); `"/usr/bin/setsid"` ile 3 × 3 000 başlatmada takılma yok (en yavaş 3 ms).
+  Yükte `test_records` 160 kez yeniden koşuldu: 0 hata (pencere çok dar; 29.11'de yükte bir kez denk geldi).
+  Düzeltme: `programPath()` adı çatallamadan önce tam yola çevirir (`Launcher`'ın `setsid`'i, `Px4Command::openGazebo`'nun
+  `gz`'si; bulunamazsa başlatılmaz). Yeni test `startsWhileAnotherThreadReadsTheEnvironment`: `qgetenv` döngüsü sürerken
+  200 başlatma; düzeltmesiz kodla "1 / 200 başlatma 20 sn'de, 1 takılı" (takılan kopya öldürülür, yetim kalmaz), düzeltmeyle
+  geçer. 59 / 59.

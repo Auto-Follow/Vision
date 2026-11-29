@@ -29,3 +29,9 @@ signals:
 private:
 	QString _logDir, _lastLog;
 };
+
+// The full path of a program for QProcess::startDetached, found before the fork (empty when it is not on PATH). Qt
+// 5.15's startDetached looks a bare name up in the forked child (QStandardPaths::findExecutable takes qgetenv's lock):
+// when another thread holds that lock at the fork (Records' reader starting python3 does the same lookup), the child
+// waits for ever and so does the caller, which reads the child's start pipe: the window thread freezes.
+QString programPath(const QString &program);

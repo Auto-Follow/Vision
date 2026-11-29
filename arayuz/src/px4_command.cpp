@@ -1,5 +1,7 @@
 #include "px4_command.h"
 
+#include "launcher.h"
+
 #include <QFileInfo>
 
 Px4Command::Px4Command(const QString &clientDir, int sample, QObject *parent) : QObject(parent), _instance(sample)
@@ -62,5 +64,6 @@ void Px4Command::run(const QString &what)
 bool Px4Command::openGazebo()
 {
 	// joins the running sim of this GZ_PARTITION; closing it does not stop the sim
-	return QProcess::startDetached("gz", {"sim", "-g"});
+	const QString gz = programPath("gz");
+	return !gz.isEmpty() && QProcess::startDetached(gz, {"sim", "-g"});
 }

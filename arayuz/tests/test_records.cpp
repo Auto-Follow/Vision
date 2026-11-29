@@ -10,6 +10,9 @@
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <atomic>
+#include <signal.h>
+#include <thread>
 #include <unistd.h>
 
 namespace
@@ -38,6 +41,23 @@ bool waitLoaded(Records &r, int ms = 15000)
 	while ((r.loading() || !r.loadedOnce()) && t.elapsed() < ms) { QTest::qWait(20); }
 
 	return !r.loading() && r.loadedOnce();
+}
+
+// copies of this test program in another session: what a start stuck between Qt's fork and exec leaves behind
+int killStuckCopies()
+{
+	const QString self = QFileInfo("/proc/self/exe").symLinkTarget();
+	int killed = 0;
+
+	for (const QString &pid : QDir("/proc").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+		const pid_t p = pid_t(pid.toInt());
+
+		if (p <= 0 || p == getpid() || QFileInfo("/proc/" + pid + "/exe").symLinkTarget() != self) { continue; }
+
+		if (getsid(p) != getsid(0) && ::kill(p, SIGKILL) == 0) { killed++; }
+	}
+
+	return killed;
 }
 }
 
@@ -195,6 +215,37 @@ private slots:
 		QVERIFY(log.open(QIODevice::ReadOnly));
 		const QString text = QString::fromUtf8(log.readAll());
 		QVERIFY2(text.contains("sahte sim_kayit: deneme_a") && text.contains("kayıt durdu"), qPrintable(text));
+	}
+
+	// Qt 5.15 looked a bare program name up after the fork, under qgetenv's lock: with another thread inside qgetenv at
+	// that moment the start never returned (a run of this test hung 21 min on 29.11, the window thread would freeze the
+	// same way). Starts while a thread reads the environment all end; before the fix the first one hung.
+	void startsWhileAnotherThreadReadsTheEnvironment()
+	{
+		QTemporaryDir tmp;
+		std::atomic<bool> stop{false};
+		std::atomic<int> started{0};
+		std::thread reader([&stop] {
+			while (!stop && !qgetenv("PATH").isEmpty()) {}
+		});
+		std::thread starter([&started, &tmp] {
+			Launcher launcher(tmp.path());
+
+			for (int i = 0; i < 200; ++i) {
+				if (launcher.start("bos", "true") > 0) { started++; }
+			}
+		});
+		QElapsedTimer t;
+		t.start();
+
+		while (started < 200 && t.elapsed() < 20000) { QTest::qWait(20); }
+
+		const int done = started;
+		stop = true;
+		reader.join();
+		const int stuck = done < 200 ? killStuckCopies() : 0;
+		starter.join();
+		QVERIFY2(done == 200, qPrintable(QString("%1 / 200 starts in 20 s, %2 stuck").arg(done).arg(stuck)));
 	}
 
 	void cleanName()
