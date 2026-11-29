@@ -57,7 +57,7 @@ Panel {
     // Takip modu: the mode that flies, as the bridge names it (auto_follow, follow_target, hold, yok); Kurt's four steps
     // while his mode or no takip mode runs, PX4's own Follow Target topics while that flies
     readonly property string flying: slot === "takip_modu" && bridgeNow ? (info.option || "") : ""
-    readonly property bool kurtSteps: slot === "takip_modu" && root.sim && flying !== "follow_target" && flying !== "hold"
+    readonly property bool kurtSteps: slot === "takip_modu" && root.sim && !root.replaying && flying !== "follow_target" && flying !== "hold"
     readonly property var followTargetLines: flying === "follow_target" ? bridge.followTargetLinesOf(info) : []
     readonly property var followSteps: kurtSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
@@ -418,7 +418,7 @@ Panel {
             Column {
                 id: machine
                 objectName: "follow_states"
-                visible: p.slot === "takip_modu" && p.root.sim
+                visible: p.slot === "takip_modu" && p.root.sim && !p.replayPx4
                 width: column.width
                 spacing: 3
                 readonly property int now: p.follow && p.follow.state_machine ? p.follow.state_machine.state : -1
@@ -473,7 +473,7 @@ Panel {
 
             // Takip modu and Dron: the last 10 s of the speed request and the tilt (each sample of auto_follow_status)
             Column {
-                visible: p.px4Side && p.root.sim
+                visible: p.px4Side && p.root.sim && !p.replayPx4
                 width: column.width
                 spacing: 2
                 Heading {
@@ -627,8 +627,9 @@ Panel {
                 visible: p.slot === "algilayici"
                 width: column.width
                 spacing: 2
-                readonly property real current: channel.settings.guven !== undefined ? channel.settings.guven
-                                              : (p.info.ayarlar && p.info.ayarlar.guven !== undefined ? p.info.ayarlar.guven : 0.25)
+                // a ground truth box (the "kusursuz" preset) has no threshold: the chain says null
+                readonly property real current: channel.settings.guven !== undefined && channel.settings.guven !== null ? channel.settings.guven
+                                              : (p.info.ayarlar && p.info.ayarlar.guven !== undefined && p.info.ayarlar.guven !== null ? p.info.ayarlar.guven : 0.25)
                 Text {
                     text: "Confidence eşiği: " + Theme.num(confidence.value, 2) + " · canlı: hemen uygulanır"
                     color: Theme.textPrimary

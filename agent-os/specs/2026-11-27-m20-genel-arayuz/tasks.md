@@ -837,6 +837,16 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   `--ayar-adresi` seçeneği; senaryolar artık ayar kanalını gerçek 5611'e değil 386xx'e gönderir (önceden `model` / `kip`
   istekleri 5611'e gidiyordu; açık bir zincir onları alabilirdi).
 - Üst şeridin ❚❚ düğmesi "…" diye kesiliyordu (yedek yazı tipinin geniş glifi, 10 px kenar): kenar 4 px.
+- **Uçtan uca (29.11 20:14, ko'nun zinciri):** Vision `deney/m12-kayittan` `a08c1dc`'nin SP'deki kopyası (profil test
+  portlarına çevrildi, sahte HOME), bi'nin gerçek denemesi (3 662 kare, 2304 × 1296; dosyalar kalıcı kopyadan bağla).
+  Arayüz ekran dışında (`betikler/e2e_oynatma.sh`, senaryo `sim_senaryolari_ar3/e2e_oynatma.json`): ilk karede
+  duraklatılmış açıldı; gerçek zaman ▶ 15 sn: kare 445, gösterilen 445, atlanan 0; ❚❚; `seek t = 110` → kare 1309
+  (ko'nun ölçtüğüyle aynı); ▸| → 1310; Pikselden yön karşılaştırması (sim_gercek_yon ↔ ortatepe_m10) ~40 sn'de bitti,
+  tablo doldu (işaret 0: iki seçenek de aynı kutuyu kullanır). Pencere gecikmesi en kötü: oynatma 8,2 ms, sarma ve kare
+  kare 9,8 ms, karşılaştırma sürerken 18,7 ms (yük 4–10); resimler 54–58, ölçüm `olcum/olcum_gg6b_oynatma.json`.
+  Bulunan ve düzeltilen: ground truth preset'inde zincir `guven: null` söylüyor (kart uyarı veriyordu); oynatmada
+  Takip modu kartının canlı bölümleri (Kurt'un adımları, durum makinesi, grafik) gizli.
 - **Bekleyen:** kamera panelinde "A | B" (aynı kare iki seçeneğin kutularıyla yan yana, `kareler.csv`'den); canlı
-  karşılaştırmanın son karesi düz metin (JSON) gösteriliyor, biçimli gösterim ko'nun canlı çıktısı gerçek koşuda görülünce.
+  karşılaştırmanın son karesi düz metin (JSON) gösteriliyor, biçimli gösterim ko'nun canlı çıktısı gerçek koşuda görülünce;
+  Üstten görünüm oynatmada kayıttaki konumları çizmiyor (Gazebo'yu dinler; kayıtta `gercek_degerler.csv` var).
 
