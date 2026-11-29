@@ -952,4 +952,14 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
 - Testler: `test_pipeline` (preset grupları, gizli; dosya kartı ve ret nedeni), `scenario_new_block` (rozet, değişti,
   Kaydet / Farklı kaydet / Geri al istekleri, git preset'inde Kaydet soluk, şablon, olmayan dosya, Tak → cevapsız →
   kırmızı, son kullanılanlar). 56/56 test.
+- **Uçtan uca (29.11 21:03, y7'nin gerçek zinciri):** Vision `deney/m12-yeni-blok` `be3f09b`'nin SP kopyası (profil
+  test portlarına, Vision'ın `.venv`'i bağlı, sahte HOME), bi'nin denemesi kayıttan, git'teki `kusursuz` ile;
+  `betikler/e2e_yeni_blok.sh` + `sim_senaryolari_ar3/e2e_yeni_blok.json`, ilk koşuda bütün denetimler geçti: rozet
+  "kusursuz · herkeste aynı"; Şablondan başla → `~/auto_follow_bloklar/yon_benim.py`; Tak → "0,1 s'de sınandı",
+  "● değişti"; dosyanın kartı zincirin okuyucusuyla (YAZAN, NE_YAPAR, egim_duzeltme_deg −10…10, adım 0,5); kaydırıcı 3 →
+  durumda 3; Farklı kaydet `yon_denemesi` → "senin", değişti yok; −4 → değişti + Kaydet etkin, ipucunda "3 → −4 (canlı)";
+  Geri al → 3; aynı adla Farklı kaydet → "zaten var (21:03:30)" → "Üstüne yazılsın mı?" → üstüne yazıldı; yüklenirken
+  hata veren blok (`yon_bozuk.py`) → kırmızı "Takılmadı: RuntimeError: …", eski blok (`yon_benim.py`) sürdü.
+  Resimler 68–73. Bekleyen: tek okuyucu (`blockFile`) var: kendi dosyan okunurken çalışan dosyanın kaydırıcıları kartta
+  gizlenir (değer AYARLAR bölümünde görünür); Tak'tan sonra yeniden okunur.
 
