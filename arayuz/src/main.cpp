@@ -69,7 +69,7 @@ int main(int argc, char **argv)
 	if (offscreen) { qputenv("QT_QPA_PLATFORM", "offscreen"); } // a test never opens a window on the user's screen
 
 	QGuiApplication::setAttribute(Qt::AA_EnableHighDpiScaling, false);
-	QGuiApplication app(argc, argv);
+	TimedApplication app(argc, argv);
 	app.setApplicationName("Auto-Follow arayüzü");
 	app.setOrganizationName("Auto-Follow");
 	app.setDesktopFileName("auto-follow-arayuz"); // the menu entry written by derle.sh (its icon on Wayland)
@@ -239,6 +239,7 @@ int main(int argc, char **argv)
 
 	auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
 	metrics.attach(window);
+	app.metrics = &metrics;
 
 	ScenarioDriver driver(&engine, window, &metrics, parser.value("cikti"));
 
@@ -251,5 +252,7 @@ int main(int argc, char **argv)
 		driver.begin();
 	}
 
-	return app.exec();
+	const int code = app.exec();
+	app.metrics = nullptr; // destroyed before the application
+	return code;
 }

@@ -781,7 +781,7 @@ ApplicationWindow {
         blockFlow = flowOf(selectedBlock)
     }
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
-    Timer { interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
+    Timer { objectName: "pipeline_refresh"; interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
     // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
     readonly property bool chainRunning: processes.isRunning("vision_zinciri")
     readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run

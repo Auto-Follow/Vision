@@ -34,6 +34,7 @@ SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const
 	}
 
 	connect(&_timer, &QTimer::timeout, this, &SceneSource::refresh);
+	_timer.setObjectName(QStringLiteral("scene_refresh")); // named in the speed measurement
 	_timer.start(100); // 10 times a second is enough for numbers and a top view; poses come at ~60/s
 }
 

@@ -99,6 +99,7 @@ Px4Bridge::Px4Bridge(int port, const QString &requestAddress, int timeoutMs, QOb
 		_dirty = false;
 		_wasLive = nowLive;
 	});
+	_tick.setObjectName(QStringLiteral("bridge_tick")); // named in the speed measurement
 	_tick.start(200);
 }
 

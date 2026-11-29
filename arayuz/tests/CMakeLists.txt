@@ -35,6 +35,8 @@ af_unit_test(test_records)
 af_unit_test(test_replay)
 # task group 9: the health indicators against sa's reference implementation (samples/saglik) and pymavlink's frames
 af_unit_test(test_health)
+# task group 10: what made the window thread late, and a scenario's sample step without QML
+af_unit_test(test_measure)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of

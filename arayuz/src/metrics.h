@@ -3,9 +3,14 @@
 // frame (from the start of the scene graph sync until the frame is finished), and how long a new camera frame waited
 // from its arrival until it was in a finished frame. On the window thread a 5 ms timer notes how late it runs: when
 // the window thread is busy, the timer is late, and a click or a key would be late by the same amount.
+// What made a tick late is named (spec 14a): the application hands every event of the window thread to
+// eventDelivered (main.cpp's notify: two clock readings per event); a tick that is 8 ms late or more is written down with
+// the longest event since the tick before (its receiver and kind), the time of all events and their number. A late
+// tick whose events add up to much less than its lateness was not a job of this program (the thread did not run).
 #pragma once
 
 #include <QElapsedTimer>
+#include <QGuiApplication>
 #include <QJsonObject>
 #include <QMutex>
 #include <QObject>
@@ -51,6 +56,14 @@ public:
 	// numbers do not depend on whether something moved on the screen.
 	Q_INVOKABLE void drawContinuously(bool isOpen) { _continuous = isOpen; if (isOpen && _window) { _window->update(); } }
 
+	// Window thread: an event delivered at the top level, startMs its start, ms its duration. receiver is only read when
+	// alive is true (it may delete itself in its own event: a single-shot timer, a deferred delete).
+	void eventDelivered(QObject *receiver, bool alive, int eventType, double startMs, double ms);
+	// "QTimer mavlink_refresh (200 ms) · Timer", "QQmlTimer (200 ms) in ApplicationWindow_QMLTYPE_12 · Timer"
+	static QString describe(QObject *receiver, int eventType);
+	static constexpr double LATE_MS = 8.0;  // a tick this late is written down with what ran
+	static constexpr double SLOW_MS = 4.0;  // an event this long is written down
+
 signals:
 	void liveChanged();
 	void sectionChanged();
@@ -58,6 +71,15 @@ signals:
 private:
 	struct Series {
 		std::vector<double> frameGaps, work, camera, latency;
+	};
+	struct Late {
+		double atMs, lateMs, eventsMs, longestMs;
+		int events;
+		QString longest;
+	};
+	struct Slow {
+		double atMs, ms;
+		QString what;
 	};
 	struct Live {
 		double frameRate{0}, gapMedian{0}, gapWorst{0}, workMedian{0}, latencyWorst{0}, cameraMedian{0},
@@ -84,8 +106,29 @@ private:
 	double _lastTick{0};
 	double _liveStartCpu{0}, _liveStartMs{0};
 	std::atomic<bool> _continuous{false};
+	// since the previous tick (window thread only)
+	double _sinceEventsMs{0}, _sinceLongestMs{0};
+	int _sinceEvents{0};
+	QString _sinceLongest;
+	std::vector<Late> _lateTicks;   // during a part
+	std::vector<Slow> _slowEvents;  // during a part
 	QTimer _tickTimer, _liveTimer;
 	Live _live;
 };
 
 double cpuSeconds(); // [s] processor time used by this program so far
+
+// The interface's application: every event of the window thread is timed at the top level and handed to the speed
+// measurement, which names what made a measuring tick late (spec 14a). Two clock readings and a weak reference per
+// event; other threads are not touched.
+class TimedApplication : public QGuiApplication
+{
+public:
+	TimedApplication(int &argc, char **argv);
+	Metrics *metrics{nullptr};
+	bool notify(QObject *receiver, QEvent *event) override;
+
+private:
+	QThread *_windowThread;
+	int _depth{0};
+};

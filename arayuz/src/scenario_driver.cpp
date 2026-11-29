@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJSValue>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeySequence>
@@ -89,6 +90,69 @@ void countQmlWarnings(QtMsgType type, const QMessageLogContext &context, const Q
 void ScenarioDriver::watchQmlWarnings()
 {
 	previousHandler = qInstallMessageHandler(countQmlWarnings);
+}
+
+QVariant ScenarioDriver::readPath(const QString &path) const
+{
+	QVariant v;
+	const QStringList parts = path.split('.');
+
+	for (int i = 0; i < parts.size(); i++) {
+		QString part = parts[i], pick;
+		const int open = part.indexOf('[');
+
+		if (open > 0 && part.endsWith(']')) {
+			pick = part.mid(open + 1, part.size() - open - 2);
+			part = part.left(open);
+		}
+
+		if (i == 0) {
+			v = part == "root" ? QVariant::fromValue<QObject *>(_window) : _engine->rootContext()->contextProperty(part);
+		} else if (v.type() == QVariant::Map) {
+			v = v.toMap().value(part);
+		} else if (QObject *o = v.value<QObject *>()) {
+			v = o->property(part.toUtf8().constData());
+		} else {
+			return QVariant();
+		}
+
+		if (v.userType() == qMetaTypeId<QJSValue>()) { v = v.value<QJSValue>().toVariant(); }
+
+		if (!pick.isEmpty()) { // [key=value]: the first item of the list whose key has that value
+			const QString key = pick.section('=', 0, 0), wanted = pick.section('=', 1);
+			QVariant found;
+
+			for (const QVariant &item : v.toList()) {
+				if (item.toMap().value(key).toString() == wanted) { found = item; break; }
+			}
+
+			v = found;
+		}
+	}
+
+	return v;
+}
+
+QString ScenarioDriver::sampleText(const QVariant &value, int decimals)
+{
+	if (!value.isValid() || value.isNull()) { return QStringLiteral("-"); }
+
+	switch (value.userType()) {
+	case QMetaType::Bool:
+		return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
+
+	case QMetaType::Double:
+	case QMetaType::Float: {
+		const double x = value.toDouble();
+
+		if (decimals >= 0) { return QString::number(x, 'f', decimals); }
+
+		return x == std::floor(x) && std::abs(x) < 1e15 ? QString::number(qint64(x)) : QString::number(x, 'g', 8);
+	}
+
+	default:
+		return value.toString();
+	}
 }
 
 void ScenarioDriver::begin()
@@ -324,6 +388,15 @@ void ScenarioDriver::step()
 				if (!line.trimmed().isEmpty()) { QMetaObject::invokeMethod(target, "takeText", Q_ARG(QString, QString::fromUtf8(line))); }
 			}
 		}
+	} else if (a.contains("sample")) {
+		QStringList words{a.value("sample").toString()};
+
+		for (const QJsonValue &v : a.value("values").toArray()) {
+			const QJsonArray d = v.toArray();
+			words << d[0].toString() + '=' + sampleText(readPath(d[1].toString()), d.size() > 2 ? d[2].toInt() : -1);
+		}
+
+		printf("%s\n", qPrintable(words.join(' ')));
 	} else if (a.contains("print")) {
 		printf("%s\n", qPrintable(a.value("print").toString()));
 	} else if (a.contains("quit")) {

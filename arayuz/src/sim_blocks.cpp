@@ -116,6 +116,7 @@ SimBlocks::SimBlocks(bool listen, QObject *parent) : QObject(parent)
 	}
 
 	connect(&_timer, &QTimer::timeout, this, &SimBlocks::drain);
+	_timer.setObjectName(QStringLiteral("sim_blocks")); // named in the speed measurement
 	_timer.start(200);
 }
 

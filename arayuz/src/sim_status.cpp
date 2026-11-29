@@ -13,6 +13,7 @@ SimStatus::SimStatus(const QString &world, bool listen, QObject *parent) : QObje
 	}
 
 	connect(&_timer, &QTimer::timeout, this, &SimStatus::refresh);
+	_timer.setObjectName(QStringLiteral("sim_status")); // named in the speed measurement
 	_timer.start(500);
 }
 

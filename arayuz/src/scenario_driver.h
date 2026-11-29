@@ -11,7 +11,12 @@
 //              {"measure_start": "empty"}, {"measure_end": true}, {"measure_save": "olcum/x.json"},
 //              {"send_udp": "../data/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
 //              {"sim_status": "../samples/sim/kosu.jsonl"},
-//              {"print": "a note"}, {"quit": 0}]}
+//              {"print": "a note"}, {"quit": 0},
+//              {"sample": "SAGLIK", "values": [["t", "mavlink.health.t", 3], ["q", "mavlink.health.link.quality"],
+//                                              ["durum", "root.statusItems[name=Bağlantı].level"]]}]}
+// "sample" prints values read in C++ (properties, maps, lists; [key=value] picks a list's item), without compiling or
+// running QML: a measured run's own printing must not cost what it measures (spec 14a). "qml" compiles its expression
+// anew each time.
 // Relative file names are taken from the output folder (--cikti), except send_udp's and sim_status's: from the scenario's
 // folder.
 #pragma once
@@ -33,6 +38,11 @@ public:
 	bool load(const QString &file);
 	static void watchQmlWarnings(); // before the QML is loaded: QML warnings fail the scenario
 	void begin();
+
+	// "mavlink.health.link.quality", "root.statusItems[name=Bağlantı].level": a context property or root, then
+	// properties, map keys, a list's item; invalid when a part is missing
+	QVariant readPath(const QString &path) const;
+	static QString sampleText(const QVariant &value, int decimals);
 
 	// Visible items that stick out of the window (not counting the parts an ancestor clips), as "name x,y w×h".
 	static QStringList overflowing(QQuickWindow *window);

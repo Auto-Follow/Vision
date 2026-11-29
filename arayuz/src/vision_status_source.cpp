@@ -11,6 +11,7 @@ VisionStatusSource::VisionStatusSource(int port, QObject *parent) : QObject(pare
 	connect(_socket, &QUdpSocket::readyRead, this, &VisionStatusSource::read);
 	_prevMs = nowMs();
 	connect(&_timer, &QTimer::timeout, this, &VisionStatusSource::refresh);
+	_timer.setObjectName(QStringLiteral("vision_status")); // named in the speed measurement
 	_timer.start(500);
 }
 

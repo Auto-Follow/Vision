@@ -3,9 +3,16 @@
 #include "camera_source.h" // nowMs
 
 #include <QDateTime>
+#include <QEvent>
 #include <QFile>
+#include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QMetaEnum>
+#include <QPointer>
 #include <QSysInfo>
+#include <QThread>
+#include <QTimer>
 
 #include <sys/resource.h>
 
@@ -38,6 +45,8 @@ double maxOf(const std::vector<double> &v)
 Metrics::Metrics(QObject *parent) : QObject(parent)
 {
 	_tickTimer.setTimerType(Qt::PreciseTimer);
+	_tickTimer.setObjectName(QStringLiteral("metrics_tick"));
+	_liveTimer.setObjectName(QStringLiteral("metrics_live"));
 	connect(&_tickTimer, &QTimer::timeout, this, &Metrics::tick);
 	connect(&_liveTimer, &QTimer::timeout, this, &Metrics::updateLive);
 }
@@ -93,10 +102,66 @@ void Metrics::tick()
 	const double t = nowMs();
 	const double late = std::max(0.0, t - _lastTick - 5.0);
 	_lastTick = t;
+
+	// what ran since the previous tick (window thread only, like begin() and finish())
+	if (_partOpen && late >= LATE_MS && _lateTicks.size() < 5000) {
+		_lateTicks.push_back({t - _partStartMs, late, _sinceEventsMs, _sinceLongestMs, _sinceEvents, _sinceLongest});
+	}
+
+	_sinceEventsMs = 0;
+	_sinceLongestMs = 0;
+	_sinceEvents = 0;
+	_sinceLongest.clear();
 	QMutexLocker lock(&_lock);
 	_recent.latency.push_back(late);
 
 	if (_partOpen) { _partData.latency.push_back(late); }
+}
+
+QString Metrics::describe(QObject *receiver, int eventType)
+{
+	const char *kind = QMetaEnum::fromType<QEvent::Type>().valueToKey(eventType);
+	QString what = QString::fromLatin1(receiver->metaObject()->className());
+
+	if (!receiver->objectName().isEmpty()) { what += ' ' + receiver->objectName(); }
+
+	// a timer: its interval; a QML Timer also the QML object it is declared in
+	if (const auto *timer = qobject_cast<const QTimer *>(receiver)) {
+		what += QStringLiteral(" (%1 ms)").arg(timer->interval());
+	} else if (what.startsWith(QLatin1String("QQmlTimer"))) {
+		what += QStringLiteral(" (%1 ms)").arg(receiver->property("interval").toInt());
+	}
+
+	if (receiver->parent() && receiver->objectName().isEmpty()) {
+		what += QStringLiteral(" in ") + QString::fromLatin1(receiver->parent()->metaObject()->className());
+	}
+
+	return what + QStringLiteral(" · ") + (kind ? QString::fromLatin1(kind) : QString::number(eventType));
+}
+
+void Metrics::eventDelivered(QObject *receiver, bool alive, int eventType, double startMs, double ms)
+{
+	_sinceEventsMs += ms;
+	_sinceEvents++;
+	const bool longest = ms > _sinceLongestMs;
+	const bool slow = _partOpen && ms >= SLOW_MS && _slowEvents.size() < 20000;
+
+	if (!longest && !slow) { return; }
+
+	// named only when it is worth it: the short ones are "kısa işler"
+	QString what;
+
+	if (ms >= 1.0) {
+		what = alive ? describe(receiver, eventType)
+		       : QStringLiteral("(kendini silen nesne) · ") + QString::number(eventType);
+	}
+
+	if (longest) {
+		_sinceLongestMs = ms;
+		_sinceLongest = what;
+	}
+
+	if (slow) { _slowEvents.push_back({startMs - _partStartMs, ms, what}); }
 }
 
 void Metrics::updateLive()
@@ -145,6 +210,8 @@ void Metrics::begin(const QString &name)
 	_partStartMs = nowMs();
 	_partStartCpu = cpuSeconds();
 	_partName = name;
+	_lateTicks.clear();
+	_slowEvents.clear();
 	lock.unlock();
 	emit sectionChanged();
 }
@@ -180,6 +247,47 @@ void Metrics::finish()
 
 	o["aralik_16ms_ustu"] = over16; // frames later than one 60 Hz refresh
 	o["aralik_33ms_ustu"] = over33; // later than two refreshes: a visible hitch
+
+	// the ticks 8 ms late or more, the latest first, with what ran before them (spec 14a)
+	std::vector<Late> lates;
+	std::swap(lates, _lateTicks);
+	std::sort(lates.begin(), lates.end(), [](const Late &a, const Late &b) { return a.lateMs > b.lateMs; });
+	QJsonArray lateList;
+
+	for (size_t i = 0; i < lates.size() && i < 25; i++) {
+		const Late &l = lates[i];
+		lateList.append(QJsonObject{{"t_sn", l.atMs / 1000}, {"gecikme_ms", l.lateMs}, {"olaylar_ms", l.eventsMs},
+					    {"olay_sayisi", l.events}, {"en_uzun_ms", l.longestMs},
+					    {"en_uzun", l.longest.isEmpty() ? QStringLiteral("kısa işler (< 1 ms)") : l.longest}});
+	}
+
+	o["gec_kalan_adim_sayisi"] = int(lates.size());
+	o["gec_kalan_adimlar"] = lateList;
+	// the events of 4 ms or more, by what they were: how many, their total and the worst
+	std::vector<Slow> slows;
+	std::swap(slows, _slowEvents);
+	QHash<QString, QJsonObject> byName;
+
+	for (const Slow &s : slows) {
+		QJsonObject &x = byName[s.what];
+		x["is"] = s.what;
+		x["sayi"] = x.value("sayi").toInt() + 1;
+		x["toplam_ms"] = x.value("toplam_ms").toDouble() + s.ms;
+
+		if (s.ms > x.value("en_kotu_ms").toDouble()) {
+			x["en_kotu_ms"] = s.ms;
+			x["en_kotu_t_sn"] = s.atMs / 1000;
+		}
+	}
+
+	QList<QJsonObject> slowList = byName.values();
+	std::sort(slowList.begin(), slowList.end(),
+		  [](const QJsonObject &a, const QJsonObject &b) { return a.value("en_kotu_ms").toDouble() > b.value("en_kotu_ms").toDouble(); });
+	QJsonArray slowArray;
+
+	for (int i = 0; i < slowList.size() && i < 20; i++) { slowArray.append(slowList[i]); }
+
+	o["uzun_isler_4ms"] = slowArray;
 	_results[_partName] = o;
 	_partName.clear();
 	emit sectionChanged();
@@ -203,4 +311,23 @@ bool Metrics::save(const QString &file, const QVariantMap &extra)
 
 	f.write(QJsonDocument(all).toJson());
 	return true;
+}
+
+TimedApplication::TimedApplication(int &argc, char **argv) : QGuiApplication(argc, argv), _windowThread(QThread::currentThread())
+{
+}
+
+bool TimedApplication::notify(QObject *receiver, QEvent *event)
+{
+	if (!metrics || _depth > 0 || QThread::currentThread() != _windowThread) { return QGuiApplication::notify(receiver, event); }
+
+	const int type = event->type();
+	const QPointer<QObject> alive(receiver); // a single-shot timer deletes itself in its own event
+	_depth++;
+	const double start = nowMs();
+	const bool done = QGuiApplication::notify(receiver, event);
+	const double ms = nowMs() - start;
+	_depth--;
+	metrics->eventDelivered(alive.data(), !alive.isNull(), type, start, ms);
+	return done;
 }

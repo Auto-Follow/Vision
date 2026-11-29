@@ -12,6 +12,7 @@ MavlinkSource::MavlinkSource(int port, QObject *parent) : QObject(parent), _port
 	_reader.start();
 	_prevMs = nowMs();
 	connect(&_timer, &QTimer::timeout, this, &MavlinkSource::refresh);
+	_timer.setObjectName(QStringLiteral("mavlink_refresh")); // named in the speed measurement
 	_timer.start(200); // five summaries a second (spec 10)
 }
 

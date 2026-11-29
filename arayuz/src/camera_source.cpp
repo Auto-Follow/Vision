@@ -46,6 +46,7 @@ CameraSource::CameraSource(const QString &topic, const QString &clockTopic, cons
 
 	_prevTime = nowMs();
 	connect(&_timer, &QTimer::timeout, this, &CameraSource::updateStatus);
+	_timer.setObjectName(QStringLiteral("camera_status")); // named in the speed measurement
 	_timer.start(500);
 }
 
