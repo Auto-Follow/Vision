@@ -9,7 +9,7 @@ from test_zincir_durum_ayar import ORTA, SITL, Calistirici, KutuAlgilayici, _aya
 from vision.zincir.bloklar import OrtatepeM10Yon
 from vision.zincir.canli_karsilastirma import SONRA
 from vision.zincir.komut import istek_gonder
-from vision.zincir.sozlesmeler import aci_deg
+from vision.zincir.sozlesmeler import Kutu, aci_deg
 
 SABIT_YON = "def piksel_to_yon(u, v, kamera):\n    return (1.0, 0.0, 0.0)\n"
 EN_AZ_GUVENLI = (
@@ -94,3 +94,78 @@ def test_algilayici_ve_gonderici_reddedilir_b_hatasi_ayi_etkilemez(tmp_path):
         assert d["metrikler"]["b_errors"] >= d["metrikler"]["frames"] - 3
         assert d["son"]["b"] is None and "bozuk" in d["son"]["hata"]
         assert zincir.sayaclar["hata"] == 0 and zincir.son.karar == "gonder"
+
+
+# --- r3 O1 (GG25): live B is built from its section, with the section's AYARLAR values ----------
+
+
+class YarimGuvenli:
+    """One box of confidence 0.5 in every frame."""
+
+    ad = "yarim_guvenli"
+    kare_gerekli = False
+
+    def algila(self, kare):
+        return [Kutu(ORTA.u0, ORTA.v0, ORTA.u1, ORTA.v1, 0.5)]
+
+
+def _kendi_preseti(ev, secici_ayari, yon_ayari):
+    """The user's own preset 'benim' (as Farklı kaydet writes it): two templates with AYARLAR."""
+    import shutil
+
+    import yaml
+
+    from vision.zincir.tarif import depo_koku
+
+    sablonlar = depo_koku() / "ornek_bloklar" / "sablonlar"
+    secici, yon = ev / "secici_benim.py", ev / "yon_benim.py"
+    shutil.copy(sablonlar / "hedef_secici.py", secici)
+    shutil.copy(sablonlar / "pikselden_yon.py", yon)
+    klasor = ev / "auto_follow_kayitlar" / "tarifler"
+    klasor.mkdir(parents=True)
+    veri = {
+        "ad": "benim",
+        "profil": "sim",
+        "hedef_secici": {"tur": "dosya", "yol": str(secici), "ayarlar": secici_ayari},
+        "pikselden_yon": {"tur": "dosya", "yol": str(yon), "ayarlar": yon_ayari},
+    }
+    (klasor / "benim.yaml").write_text(yaml.safe_dump(veri))
+    return veri
+
+
+@pytest.fixture
+def ev(tmp_path, monkeypatch):
+    ev = tmp_path / "ev"
+    ev.mkdir()
+    monkeypatch.setenv("HOME", str(ev))
+    return ev
+
+
+def test_b_bolumun_ayarlariyla_zincirdeki_gibi_kurulur(tmp_path, ev):
+    from vision.zincir import ana
+
+    veri = _kendi_preseti(ev, {"en_az_guven": 0.8}, {"egim_duzeltme_deg": 5.0})
+    ayar = _ayar(tmp_path)
+    zincir = _zincir(tmp_path, ayar, YarimGuvenli())
+    zincirdeki = ana.YONLER["dosya"]({**ayar, "pikselden_yon": veri["pikselden_yon"]}, None)
+    with Calistirici(zincir):
+        # Hedefi seç: benim's selector looks only at boxes of confidence >= 0.8: no target here
+        assert _iste(ayar, komut="compare", tur="canli", yuva="hedef_secici", b="benim")["tamam"]
+        d = _bekle(zincir, lambda d: d["metrikler"]["frames"] >= 5)
+        assert d["son"]["a_kutu"] == 0 and d["son"]["b_kutu"] is None, d
+        assert _iste(ayar, komut="compare", dur=True)["tamam"]
+        # Pikselden yön: benim's block with egim_duzeltme_deg 5, as the chain builds it
+        assert _iste(ayar, komut="compare", tur="canli", yuva="pikselden_yon", b="benim")["tamam"]
+        d = _bekle(zincir, lambda d: d["metrikler"]["frames"] >= 5)
+        assert aci_deg(d["son"]["b"], zincirdeki.yon(ORTA)) < 1e-4, d
+
+
+def test_b_nin_sinir_disi_ayari_zincirdeki_gibi_reddedilir(tmp_path, ev):
+    _kendi_preseti(ev, {"en_az_guven": 1.5}, {"egim_duzeltme_deg": 0.0})
+    ayar = _ayar(tmp_path)
+    zincir = _zincir(tmp_path, ayar, YarimGuvenli())
+    with Calistirici(zincir):
+        assert _iste(ayar, komut="compare", tur="canli", yuva="hedef_secici", b="benim")["tamam"]
+        d = _bekle(zincir, lambda d: d["durum"] == "hata")
+        assert "en_az_guven 0 ile 1 arasında olmalı" in d["mesaj"], d
+        assert zincir.son.karar == "gonder"  # A untouched

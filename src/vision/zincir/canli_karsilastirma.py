@@ -19,7 +19,6 @@ import threading
 import time
 from typing import Any
 
-from vision.zincir.bloklar import DosyaSecici, DosyaYon, EnGuvenli, OrtatepeM10Yon, SimGercekYon
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.metrikler import gercek_yon, iou, yuzdelik
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, aci_deg
@@ -42,6 +41,23 @@ def _yuvarla(x: Any, basamak: int = 4) -> Any:
 
 def _ortanca(x: list[float]) -> float | None:
     return statistics.median(x) if x else None
+
+
+def blok_kur(zincir: Any, yuva: str, bolum: dict[str, Any]) -> Any:
+    """The block of a section of Hedefi seç or Pikselden yön built the way the chain builds the
+    block of that section (ana's tables): a file block with the section's AYARLAR values (a value
+    out of the file's limits: a Turkish ValueError, as in the chain)."""
+    from vision.zincir import ana
+
+    ayar = {**zincir.ayar, yuva: bolum}
+    tur = bolum.get("tur")
+    if yuva == "hedef_secici":
+        if tur not in ana.SECICILER:
+            raise ValueError(f"hedef seçici türü {tur!r} bilinmiyor")
+        return ana.SECICILER[tur](ayar)
+    if tur not in ana.YONLER:
+        raise ValueError(f"pikselden yön türü {tur!r} bilinmiyor")
+    return ana.YONLER[tur](ayar, zincir.kutu_dinleyici)
 
 
 class CanliKarsilastirma:
@@ -97,25 +113,20 @@ class CanliKarsilastirma:
         from vision.zincir.blok_dosyasi import dene
 
         try:
-            tur = bolum.get("tur")
-            if tur == "dosya":
-                durum, neden, _ = dene(self.yuva, bolum["yol"], zincir.kamera, zincir.blok_deneme_s)
-                if durum != "HAZIR":
-                    raise ValueError(neden)
-            if self.yuva == "hedef_secici":
-                blok: Any = EnGuvenli() if tur == "en_guvenli" else DosyaSecici(bolum["yol"])
-            elif self.yuva == "pikselden_yon":
-                if tur == "ortatepe_m10":
-                    blok = OrtatepeM10Yon(zincir.ayar["kamera_profili"])
-                elif tur == "sim_gercek_yon":
-                    if zincir.kutu_dinleyici is None:
-                        raise ValueError("simin gerçek yönü yok (ground truth gelmiyor)")
-                    bekleme = (zincir.ayar.get("kusursuz_kutu") or {}).get("bekleme_ms", 50)
-                    blok = SimGercekYon(zincir.kutu_dinleyici, bekleme / 1000)
-                else:
-                    blok = DosyaYon(bolum["yol"], zincir.kamera)
+            if self.yuva == "bozucu":
+                blok: Any = Bozucu(bolum.get("gecikme_ms", 0), bolum.get("her", 1))
             else:
-                blok = Bozucu(bolum.get("gecikme_ms", 0), bolum.get("her", 1))
+                if bolum.get("tur") == "dosya":  # tried with the section's AYARLAR, as the chain
+                    durum, neden, _ = dene(
+                        self.yuva,
+                        bolum["yol"],
+                        zincir.kamera,
+                        zincir.blok_deneme_s,
+                        bolum.get("ayarlar"),
+                    )
+                    if durum != "HAZIR":
+                        raise ValueError(neden)
+                blok = blok_kur(zincir, self.yuva, bolum)
         except Exception as hata:  # B cannot be used: A goes on untouched
             self.durum_adi, self.mesaj = "hata", f"B kullanılamıyor: {hata}"
             return
