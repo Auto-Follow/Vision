@@ -380,6 +380,8 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   ise k2'nin ölçümü 60 ms, öbür video yollarında (`720p`, `1080p`, `tam`: Gazebo'nun kendi damgası) 0; hangisinin
   kullanıldığı durumda ve terminalde yazar. Böylece karenin zamanı `gercek_degerler.csv`, `olaylar.txt` ve `px4.ulg`
   ile aynı eksendedir (simde hepsi sim saati).
+- Video kare listesinden (`kamera_kareler.csv`) önce biterse oynatma orada biter ve bunu söyler: durumun
+  `oynatma.not`'u ve terminal "video N. karede bitti (listede M kare)" (r3 D5).
 - `kopya = 1` kareler (videorate'in tekrarı) işlenmez, atlanan sayılır. Videonun boyu kartın kamerasından
   (`sim.kamera`) farklıysa (eski `720p` kayıtları) kare kamera boyuna büyütülür ve bir kez uyarı yazılır: kutular ve
   ground truth hep kameranın tam çözünürlüğündedir. Kamera denetimi (gereksinim 4) kartın `sim.kamera` değerleriyle.
@@ -414,10 +416,15 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   2. kartın `bloklar.yuvalar`'ı (sk, 51e; Vision'ın durum mesajından): seçenekler ve ayarları (`kusursuz_kutu` +
      `gorunen_esigi`, `en_guvenli`, `ortatepe_m10` / `sim_gercek_yon`, `gecikme_ms` / `her`); model dosyası kartın
      `bloklar.vision_zinciri.model.dosya`'sından, yoksa adındaki `dosya@sha12` ile `~/auto-follow-modeller/`'de aranır;
-     bulunamazsa Türkçe hata ("`--yuva algilayici=<seçenek>` ile seç");
+     kartın dosyası o uçuşun sha256'sını (`model.sha256`, yoksa adındaki `@sha12`) taşımıyorsa (uçuştan sonra aynı
+     adla yeniden yazılmış) doğru sha'lı dosya model klasöründe adla aranır (r3 D4); bulunamazsa Türkçe hata
+     ("`--yuva algilayici=<seçenek>` ile seç"); bölüme dosyanın `sha256`'sı yazılır;
   3. kartta Vision zinciri yoksa ve yön kaynağı `sim_yon_paylas` ise (bugünkü denemelerin çoğu) **ground truth
-     preset'i** `kusursuz`, `--gecikme` / `--her` argümanları Gecikme / gürültü'ye (tasarım §1.1: `sim_yon_paylas`'ın
-     yaptığı = `kusursuz`);
+     preset'i** `kusursuz`; `sim_yon_paylas`'ın kararı değiştiren üç argümanı oynatmaya geçer (tasarım §1.1:
+     `sim_yon_paylas`'ın yaptığı = `kusursuz`): `--gecikme` / `--her` Gecikme / gürültü'ye, `--gorunen` ("insanın en
+     az bu kadarı görüntüdeyse hedef var") İnsanı bul'un `gorunen_esigi`'ne (r3 O3; `--x v` ve `--x=v` biçimi). Biri
+     `kusursuz.yaml`'dakinden farklıysa preset bir dosyanın kendisi değildir (kaynak `deneme`) ve `preset_kaynagi`
+     farkı söyler ("... sim_yon_paylas'ın argümanlarıyla: görünen eşiği 0,3");
   4. hiçbiri yoksa `kusursuz`.
   Hangisinin seçildiği ve nedeni durumda (`oynatma.preset_kaynagi`) ve terminalde Türkçe.
 - **Tek slot değişebilir:** komut satırında `--yuva <slot>=<seçenek>` (birden çok kez verilebilir), çalışırken bugünkü
@@ -472,7 +479,12 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   ilerlemeyi gösterir. Sim kapalıyken de çalışır. m8'in `cevrimdisi.sh`'ının yaptığı (aynı videonun zincirle her
   algılayıcıyla işlenmesi + p1'in `degerlendir.py`'si) bunun ilk hâliydi; formüller aynıdır (`kayit_metrikleri.py`).
 - Karşılaştırılabilen slotlar: `algilayici`, `hedef_secici`, `pikselden_yon`, `bozucu` (Kamera ve PX4'e gönder değil).
-- Çıktı klasörü (varsayılan `~/auto_follow_kayitlar/karsilastirmalar/<tarih>_<saat>_<deneme>_<slot>_<A>_<B>/`):
+- Çıktı klasörü (varsayılan `~/auto_follow_kayitlar/karsilastirmalar/<tarih>_<saat>_<deneme>_<slot>_<A>_<B>/`;
+  `cikti` verilirse o klasör, ama içinde bir karşılaştırmanın dosyası (`a/`, `b/`, `kareler.csv`, `metrikler.json`,
+  `ilerleme.json`, `karsilastir.log`) varsa istek süreç başlamadan Türkçe reddedilir: eski sonuç yeninin yerine
+  gösterilmez, eski log silinmez (r3 O4; başka klasöre sessizce geçilmez: klasörü isteyen açıkça vermiştir). Göreli
+  yollar (`cikti`, `deneme`, `taban`, A / B dosyaları) zincirin çalıştığı klasöre göredir: karşılaştırma süreci o
+  klasörde çalışır (`python -P`: klasör `sys.path`'e girmez); durumdaki `klasor` mutlaktır (r3 D1)):
   - `a/`, `b/`: iki koşunun zincir kaydı (`tarif.yaml`, `algilama.csv`, `af_los.csv`, `olaylar.txt`);
   - `kareler.csv` (kare başına; ar'ın zaman çizgisi): `kare_no` (videodaki sıra), `t`, `route`, `section`, `visible`,
     ground truth kutusu (kırpılmış) ve yönü, ve her seçenek için (`a_`, `b_` önekli) `kutu_sayisi`, seçilen kutu,
@@ -482,7 +494,8 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
     olan bütün kareler) kapsamında: görünür kare, `recall` (IoU ≥ 0,3) ve IoU ≥ 0,5 oranı, kaçırma, `false_alarm`
     (yanlış kutulu karelerin payı), yanlış kutu / dk, IoU ortalaması ve ortancası, seçilen kutunun doğru insan oranı,
     yön hatası (ortalama, ortanca, p95, en çok; "hedef var" denen karelerde), görünürken "hedef yok" oranı, model ms
-    ortanca / p95; ve **bölüm bölüm** (`section`; m8'in `uzaklik_m`, `gorunurluk`, `bakis` kırılımları da);
+    ortanca / p95, gönderilen karar sayısı ve karar yaşı (`yas_ms` ortanca, p95: Gecikme / gürültü'nün açık döngüde
+    görünen tek etkisi; r3 D3); ve **bölüm bölüm** (`section`; m8'in `uzaklik_m`, `gorunurluk`, `bakis` kırılımları da);
   - **Yön metrikleri `sim_gercek_yon`'la uygulanmaz:** bir seçeneğin koşusunda Pikselden yön `sim_gercek_yon` ise (yön
     ground truth'tan, algılayıcının kutusunu kullanmıyor) yön hatasının bütün sayıları (`yon_hatasi_derece`,
     `err_median_deg`, `err_p95_deg`, kırılımların `yon_hatasi_*`'ı, `kareler.csv`'nin `*_yon_hata_deg`'i) `null`
@@ -492,7 +505,11 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
     truth preset'inin "takım içi" yönünün 0 olduğunu gösterirler, GG11'in sınaması).
   - `b_kacirdi_a_buldu.csv` (ve simetriği `a_kacirdi_b_buldu.csv`): kare listesi `kare_no, t, section, a_iou, b_iou`:
     `algilayici`'da "buldu" = IoU ≥ 0,3 kutu; öbür slotlarda = "hedef var" ve seçilen kutu doğru insan (IoU ≥ 0,3);
-  - `ozet.txt`: Türkçe tablo (insan okur).
+  - `ozet.txt`: Türkçe tablo (insan okur); Gecikme / gürültü karşılaştırmasında "açık döngü" notu (gecikme dronun
+    uçuşunu değiştiremez; yalnız kararın yaşında görünür).
+- Kare kare koşunun sonunda Gecikme / gürültü'de bekleyen kararlar kendi zamanlarında yazılır (kayıt bittikten
+  sonra saat kararların zamanına dek akar; canlıda da böyle gönderilirlerdi): son kareler "karar yok" sayılmaz
+  (r3 D3).
 - İlerleme (durumda `karsilastirma`): `evre` (`a`, `b`, `metrikler`), `yuzde`, `kalan_s` (işlenen kare hızından),
   `kare`, `toplam` (iki koşunun kare toplamı); bitince `ozet` (iki seçeneğin `recall`, `false_alarm`, `iou_median`,
   `err_median_deg`; `rota` kapsamı) ve `klasor`.
@@ -514,7 +531,21 @@ genelleşmiş hâli)
     gönderdiği kare), `a_age_median_ms`, `b_age_median_ms`.
   - B'nin süresi (`b_ms_median`) de yazar; bu slotlarda kare başına 1 ms'nin altında beklenir (tasarım §5.4).
 - B, A'yla aynı seçenek biçimini alır (gereksinim 22'nin `secenek_coz`'u; `.py` dosyası önce ayrı süreçte sınanır,
-  gereksinim 9). Hata veren B o karede `null` ve sayılır; A'yı hiç etkilemez.
+  gereksinim 9) ve zincirin kendi kurma yoluyla kurulur: bölümün `ayarlar`'ı (kendi preset'in, Farklı kaydet'in
+  bölümü) B'ye de geçer, sınır dışı değer zincirdeki gibi Türkçe hatayla reddedilir (r3 O1). Hata veren B o karede
+  `null` ve sayılır; A'yı hiç etkilemez.
+- **B, A'nın kararını hiç geciktirmez** (r3 O2): B, A'nın kararı Gecikme / gürültü'ye ve göndericiye geçtikten
+  (af_los satırı yazıldıktan) sonra çağrılır. Kullanıcının `.py` dosyası olan B kendi sürecinde çalışır (süresi
+  bilinmez): döngü girdiyi bekletmeden yollar ve cevabı bekletmeden alır; B bir önceki kareyle meşgulken gelen kare
+  B için atlanır (`b_skipped`); 1 s içinde cevap vermeyen B'nin süreci kapatılır (`durum: hata`, `mesaj` Türkçe).
+  Yerleşik B'ler (`en_guvenli`, `ortatepe_m10`, `sim_gercek_yon`, Gecikme / gürültü) aynı süreçte, A'nın kararından
+  sonra çalışır (kare başına < 1 ms). Ölçüt: A'nın karar yaşı ve işlenen kare sayısı B'li ve B'siz aynı.
+- `hedef_secici`'nin B'si yönünü A'nın yön bloğunun **kendi kopyasıyla** bulur (aynı bölümden kurulur; durum tutan
+  bir yön dosyasında B'nin kutusu A'nın durumuna karışmaz, r3 D8); B, A'yla aynı kutuyu seçtiyse A'nın yönü alınır.
+- A, slotta o an takılı olandır (r3 D7): A'nın bloğu ya da ayarı (Gecikme / gürültü'nün `gecikme_ms` / `her`'i,
+  dosyanın `AYARLAR` değerleri) karşılaştırma sürerken değişirse `a` adı güncellenir ve son 30 s'nin penceresi
+  sıfırlanır (sayılar hep o anki A'nın); `hedef_secici`'de A'nın yön bloğu başka bir bloğa geçerse karşılaştırma
+  durur (`durum: hata`, neden Türkçe: B'nin yön kopyası eski bloğundu; yeniden başlatılır).
 - İnsanı bul'un canlı B'si (ikinci algılayıcı süreci, her 3 karede, RTF < 0,99'da kendiliğinden durur) **sonra**:
   bu adımda yok; istek Türkçe ret ("İnsanı bul'un canlı karşılaştırması sonraki adımda; kayıttan karşılaştır").
 
@@ -613,11 +644,22 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
   "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet" (aynısı
   `dosya` ve `deneme` kaynaklarında). Değişiklik yoksa dosyaya dokunulmaz (cevap `tamam: true`, "değişiklik yok":
   bir metin editöründe değişmemiş dosyayı kaydetmek gibi). Açıklama dosyanınki kalır.
+  - **Dosya açıldıktan sonra değiştiyse** (elle düzenlendi; bir metin editörünün "dosya diskte değişti"si, r3 O5):
+    Kaydet onu ezmez. Zincir preset dosyasının açılıştaki sha256'sını saklar (`ayar_kur` sha256'yı dosyayı okumadan
+    önce alır: arada değişen dosya "değişmiş" görünür, sessizce ezilmez; kayıtta `dosyalar.tarif_sha256`); Kaydet'te
+    dosyanınki farklıysa (ya da dosya silinmişse) Türkçe ret, `degismis: true`, `zaman` (dosyanın tarihi) ve ne
+    yapılabileceği: dosyadaki hâli kullanmak için zinciri yeniden aç (`vision_zinciri <ad>`); zincirdeki hâli
+    saklamak için Farklı kaydet (başka ad); dosyanın üstüne yazmak için Kaydet'i `ustune_yaz: true` ile iste
+    (`vision_ayar kaydet ustune_yaz`). Kaydedilen dosyanın üst anahtarları ve açıklaması **açılıştaki** dosyadan
+    (zincirin çalıştırdığı preset), elle değişmiş hâlinden değil: açıklama dosyanın içeriğiyle çelişmez.
 - Kaydedilen dosya bir preset dosyasıdır (git'tekilerle aynı şema, aynı okuyucu): başında Türkçe yorum (kim / ne zaman /
   hangi preset'ten, Vision commit'i), `ad`, `aciklama` (verilmezse: "<taban>'dan: <değişen slotlar>"), `profil`, `kip`
   (taban preset'inki; kip "değişti" sayılmaz), taban preset dosyasının öbür üst anahtarları (ör. `kusursuz_kutu`,
-  `durum`, `komut`) olduğu gibi, beş slot bölümü şimdiki hâliyle. Kayıttan oynatmadan kaydedilen preset'te Kamera
-  slotu yazılmaz (profilinki: `gz`; tasarım §4.6 "preset'i kaydet, simde yeniden uç"). Yollar `~` ile.
+  `durum`, `komut`) olduğu gibi (zincir açılırken okunduğu hâliyle), beş slot bölümü şimdiki hâliyle. Kayıttan
+  oynatmada taban, oynatmanın kurulduğu preset dosyasıdır (`--yuva` ile değişmiş olsa da; kartın slotlarından ya da
+  `sim_yon_paylas`'ın argümanlarından kurulan preset'te `kusursuz.yaml`; r3 D2). Kayıttan oynatmadan kaydedilen
+  preset'te Kamera slotu yazılmaz (profilinki: `gz`; tasarım §4.6 "preset'i kaydet, simde yeniden uç"). Yollar `~`
+  ile.
 - Preset dosyasına iki yeni alan (§13'ün şemasına ek, "Varsayımlar"): dosya bloklarında (`tur: dosya`) `ayarlar`
   (`AYARLAR` değerleri; açılınca dosyanın `AYARLAR`'ına göre denetlenir: bilinmeyen ad ya da sınır dışı → Türkçe hata)
   ve `sha256`; model türlerinde `sha256`. Açılışta dosyanın sha256'sı farklıysa **uyarı** (terminal + olay),
@@ -831,7 +873,10 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   < 1e-5°). İlk 5 değer bugünküyle aynı: onları okuyanlar "en az 5 değer" kuralıyla bozulmaz (Vision zinciri bu spec'le
   öyle okur; tam 5 değer isteyen başka okuyucular m06'da güncellenir). Ayrıntı ve gerekçe:
   `~/Desktop/Follow/3_m06_Simulasyon/Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`.
-- **Kayıt sütunları**: p1 ve k1'den; 4. adım (m17) deneme klasörünü kurarken kesinleşir.
+- **Kayıt sütunları**: p1 ve k1'den; 4. adım (m17) deneme klasörünü kurarken kesinleşir. `af_los.csv`'nin son
+  sütunu `kare_no` (r3 D6, 30.11: kararın karesi, `algilama.csv`'nin `kare_no`'suyla aynı; aynı `t_kare`'li kareler
+  de doğru eşlenir); sütunu olmayan eski kayıtlar `t_kare` ile eşlenir. Sona eklendi: sütunları adıyla okuyanlar
+  (p1'in `degerlendir.py`'si) etkilenmez.
 - **Kayıttan oynatma ve Karşılaştır** (gereksinim 20–24b; H23 ile aynı yere taşınır; arayüz (m20, ar) bu biçimi okur).
   - Deneme klasörünün dosyaları ve sütunları m06'nın (`sim_kayit`, k2 45a–45n, sk 51e): `kamera_kareler.csv`
     `kare_no, t_sim, t_duvar, kopya`; `gercek_degerler.csv`'nin kullanılan sütunları `t, box_u_min, box_v_min,
@@ -873,6 +918,9 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
       "metrikler": {"window_s": 30, "frames": 412, "fark_median_deg": 0.06, "fark_p95_deg": 0.15, "fark_max_deg": 0.4,
                     "a_err_median_deg": 0.06, "b_err_median_deg": 0.0, "b_ms_median": 0.02}}
     ```
+    Canlıda `metrikler`'e iki sayaç (r3 O2, 30.11): `b_errors` (B'nin hata verdiği kare) ve `b_skipped` (B bir önceki
+    kareyle meşgulken gelip B'nin almadığı kare: `.py` B kendi sürecinde, A onu beklemez). B kullanılamaz olursa
+    (kurulamadı, 1 s cevap vermedi, A'nın yön bloğu değişti) `durum: hata` ve `mesaj` Türkçe neden.
   - Çıktı klasörünün dosyaları (gereksinim 24) ve `kareler.csv`'nin sütunları bu spec'in önerisi; arayüz yazılınca
     m20'de kesinleşir.
 - **Durum adresleri** (gereksinim 25): simde 5610 arayüz, 5614 `sim_kayit` (sk'nin seçimi, H23'e eklendi); portlar öneri,
@@ -885,12 +933,13 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   |---|---|---|
   | `template` | `yuva` (`algilayici` \| `hedef_secici` \| `pikselden_yon`), isteğe bağlı `ad` | `yol`, `yuva`, `kart`; retle `oneri` |
   | `save_as` | `ad`, isteğe bağlı `ustune_yaz` (bool), `aciklama` (tek satır) | `yol`, `sha256`; retle `var`, `oneri` |
-  | `save` | — | `yol`, `sha256` |
+  | `save` | isteğe bağlı `ustune_yaz` (bool: dosya açıldıktan sonra değişmişse de yaz) | `yol`, `sha256`; dosya açıldıktan sonra değiştiyse retle `degismis: true`, `zaman` |
   | `revert` | — | `geri_alinan` (satırlar: `slot`, `ad`, `tur`) |
   | `presets` | — | `presetler` (liste) |
   `vision_ayar` sözcükleri: `sablon yon|secici|algilayici [ad]` (zincirsiz), `farkli_kaydet <ad> [ustune_yaz]`,
-  `kaydet`, `geri_al`, `presetler` (zincirsiz). `save` değişiklik yokken `tamam: true`, "değişiklik yok", `yol` /
-  `sha256` yok. Retlerde `oneri` (boş bir ad), `save_as`'ta dosya varsa `var: true` ve `zaman` (dosyanın tarihi).
+  `kaydet [ustune_yaz]`, `geri_al`, `presetler` (zincirsiz). `save` değişiklik yokken `tamam: true`, "değişiklik
+  yok", `yol` / `sha256` yok. Retlerde `oneri` (boş bir ad), `save_as`'ta dosya varsa `var: true` ve `zaman`
+  (dosyanın tarihi); `save`'de dosya açıldıktan sonra değiştiyse `degismis: true` ve `zaman`.
   - Durumda ve cevaplarda `ayarlar.preset` (her pakette; sürüm 2 kalır: `ayarlar`'a ek anahtar, ko'nun `oynatma`'sı
     gibi):
     ```json
