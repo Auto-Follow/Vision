@@ -642,12 +642,14 @@ def _denemenin_preseti(
     tarif = dict(_git_tarifi("kusursuz") or {})
     yon_kaynagi = _al(kart, "bloklar", "yon_kaynagi") or {}
     if isinstance(yon_kaynagi, dict) and yon_kaynagi.get("ad") == "sim_yon_paylas":
+        dosyadaki = tarif.get("bozucu")
         tarif["bozucu"] = _sim_yon_paylas_bozucusu(yon_kaynagi.get("argumanlar"))
+        ayni = dosyadaki == tarif["bozucu"]  # else kusursuz with the card's disturber: no file
         return (
             tarif,
             "kusursuz",
             "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i",
-            None,  # kusursuz with the disturber of the card: not the file as it is
+            str(tarif_bul("kusursuz")) if ayni else None,
         )
     yol = str(tarif_bul("kusursuz"))
     neden = "kartta Vision zinciri de yön kaynağı da yok → ground truth preset'i"

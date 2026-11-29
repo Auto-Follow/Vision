@@ -16,7 +16,7 @@ from vision.zincir.kayittan import (
     oynatma_ayari,
     secenek_coz,
 )
-from vision.zincir.tarif import TarifError
+from vision.zincir.tarif import TarifError, tarif_bul
 
 
 def _kaynak(klasor, hiz="kare", bitince="cik", duraklat=False):
@@ -169,12 +169,15 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
     assert (ayar["kip"], ayar["kare_kaynagi"]["tur"]) == ("golge", "kayittan")
     assert ayar["durum"]["adresler"] == ["127.0.0.1:5610"]  # not sim_kayit's 5614
     assert ayar["kayit"]["klasor"].endswith("_kayittan_2026-11-28_02-11-31_sahte")
+    # the git preset as it is (sim_yon_paylas without --gecikme / --her): its file (spec §29)
+    assert ayar["oynatma"]["preset_yolu"] == str(tarif_bul("kusursuz"))
     gecikmeli = sahte_deneme(
         tmp_path / "b",
         kart={"bloklar": {"yon_kaynagi": {"ad": "sim_yon_paylas", "argumanlar": [
             "--gecikme", "130", "--her", "3"]}}},
     )  # fmt: skip
     assert oynatma_ayari(gecikmeli)["bozucu"] == {"gecikme_ms": 130.0, "her": 3}
+    assert oynatma_ayari(gecikmeli)["oynatma"]["preset_yolu"] is None  # not the file as it is
     yuvali = sahte_deneme(
         tmp_path / "c",
         kart={"bloklar": {"yuvalar": {
@@ -185,7 +188,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
         }}},
     )  # fmt: skip
     ayar = oynatma_ayari(yuvali, degisiklikler={"hedef_secici": "en_guvenli"})
-    assert ayar["oynatma"]["preset"] == "kayittaki"
+    assert ayar["oynatma"]["preset"] == "kayittaki" and ayar["oynatma"]["preset_yolu"] is None
     assert ayar["algilayici"]["gorunen_esigi"] == 0.7 and ayar["bozucu"]["gecikme_ms"] == 20
     assert ayar["pikselden_yon"]["tur"] == "ortatepe_m10"
     yol = esik_algilayici(tmp_path)

@@ -48,5 +48,8 @@ henüz commit'siz); iki koşunun sayıları aynı (yalnız duraklatılan kare ve
 
 - `vision_ayar presetler` zincirsiz (spec'te istek ve sözcük vardı; zincirsiz olması `sablon` gibi, listeyi okumak için
   zincire sormak gereksiz).
+- Kartında Vision zinciri olmayan, yön kaynağı gecikmesiz / `--her`'siz `sim_yon_paylas` olan bir deneme (bi'ninki gibi)
+  `--taban`'sız açılınca preset'i git'teki `kusursuz`'un kendisidir: kaynak `git` ("herkeste aynı"; ilk sürüm
+  `deneme` diyordu). Kartın gecikmesi varsa `deneme` kalır (dosyanın kendisi değil). Test eklendi.
 - Kaydedilen YAML'da `aciklama` 100 harfte kırılıyordu (geçerli YAML ama okunmuyor): satır sınırı kaldırıldı, deneme
   yeniden koşuldu.
