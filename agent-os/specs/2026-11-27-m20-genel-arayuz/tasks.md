@@ -463,7 +463,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
     RADIO_STATUS çözülür; soket tamponu 1 MB; `MavlinkSource.health` 5/sn
   - [x] 9.4 Üst şeritte gösterge + ayrıntı, Durum'da Bağlantı ve Sağlık; Uçuş'un alt yuvasında Sağlık sekmesi (üç kutu,
     yaş, "nasıl hesaplandı ▸")
-  - [ ] 9.5 Yalıtılmış simde sa'nın kayıplı aracıyla (%0 / %5 / %20 / %50) uçtan uca; resimler; kasmama; commit
+  - [x] 9.5 Yalıtılmış simde sa'nın kayıplı aracıyla (%0 / %5 / %20 / %50) uçtan uca; resimler; kasmama; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 9 — health: link quality, vibration, EKF
 
 ### Gerçek uçuş
@@ -974,4 +974,13 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
 - Sınama kopyaları: `samples/autopilot/tez/sim/kur.sh` ve `komutlar/sim_rota` k6'nın 29.11'de sahte HOME'la kaydettiği
   gerçek çıktıları basar (`denetim/*.json`; yollar `/home/kullanici`'ya çevrildi). `scenario_setup_route`. 58/58 test.
 - Bekleyen: Kamera kartında "yayın" satırı (rd'nin Adım 53'ü).
+- **Uçtan uca (29.11 20:51 ve 21:02, gerçek PX4 SITL):** instance 22, `claude_ar3`, ortak kilit; PX4'ün GCS bağlantısı
+  sa'nın kayıplı aracından (`kayipli_ara.py`, bilinen kayıp) arayüze (`betikler/saglik_e2e.sh`). Arayüzün gösterdiği yüzde
+  sa'nın başvuru uygulamasının aynı çerçevelerle verdiğiyle 330 / 330 (45 sn'lik evreler) ve 397 / 400 (90 sn'lik
+  evreler; kalan 3'ü ±1) aynı. 90 sn'lik evrelerin son 10 sn'sinde gerçek geçen orana fark: %5 0,0, %20 −0,1, %50 −0,4
+  puan (Ölçüt ±3: geçti); patlamada ortalama +1,2. 45 sn'lik evrelerde +2,2 / +5,0: Mission Planner'ın ~22 sn'lik belleği
+  önceki evreyi taşıyor (algoritmanın kendisi; başvuru da aynısını verdi).
+- Kasmama: Sağlık sekmesi açık, 156 475 çerçeve: pencere gecikmesi p99 1,1 ms, en kötü 20,2 ms (82 508 ölçümde bir kez);
+  kare işi en kötü 5,9 ms. Bekleyen: 5/sn'lik özet bütün `mavlink` bağlarını yeniden değerlendiriyor; `health`'i ayrı bir
+  sinyale bölmek.
 
