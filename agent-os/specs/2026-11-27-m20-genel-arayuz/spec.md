@@ -443,7 +443,47 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   (SİM satırının `rota` mesajı: `output.line`) vurgulu, hatalar / uyarılar satır numarasıyla, iş / bölüm / uzunluk /
   süre; son isteği reddedilmişse (`status: warning`) nedeni.
 - Kamera kartında "yayın" satırı (GstCameraSystem: ~60 ms geç sim zamanı, yazılımla çözülen 4:4:4): rd'nin Adım 53'ü
-  gelince (bekliyor).
+  gelince (bekliyor; 14c'de yapıldı).
+
+**14. ar3'ün bekleyenleri (29.11 gece, ar4; görev `Bloklar_Arastirmasi/ar4_gorev.md`)**
+- **14a. Kasmama düzeltmesi (öncelikli).** ar3'ün iki ölçümü sınırı aştı: Sağlık sekmesi açıkken gerçek SITL'de 82 508
+  ölçümde bir kez 20,2 ms; derlemeden sonraki ilk koşuda görünüm değişiminde bir kez 47 ms. Neden tahminle değil
+  ölçümle bulunur:
+  - Ölçüm, pencere iş parçacığında geciken her 5 ms'lik ölçüm adımı için o arada çalışan işleri adıyla yazar (en uzun
+    olay: alıcının sınıfı ve adı, olayın türü; olayların toplamı; sayısı). Böylece bir sıçramanın bir işten mi, çok
+    sayıda küçük işten mi, yoksa iş parçacığının hiç çalışmamasından mı (işletim sistemi) geldiği görülür. Ölçüm
+    katmanının kendisi olay başına iki saat okumasıdır; ölçülmeyen koşuda da aynı.
+  - **Ölçüm ölçüleni bozmaz:** senaryonun her saniye değer yazdırması QML ifadesi derleyip çalıştırmaz (eski `qml`
+    adımı her seferinde yeni bir `QQmlExpression` derliyordu); yeni `sample` adımı değerleri C++'ta özelliklerden okur.
+  - Bulunan nedene göre düzeltme (uygulama notunda sayılarıyla). Önceden düşünülenler: Sağlık özetini ayrı bir
+    `healthChanged` sinyaline ayırmak (5/sn'lik özet bütün `mavlink` bağlarını yeniden değerlendirmesin), QML'i
+    derleme sırasında önceden derlemek (Qt Quick Compiler: `qtquick_compiler_add_resources`, Qt 5.15.13'ün
+    `qtdeclarative5-dev` paketinde; yeni paket değil) ya da ilk görünümleri açılışta arka planda ısıtmak.
+  - Kanıt: aynı uzun koşular (Sağlık açık, gerçek SITL, ≥ 80 000 ölçüm; görünüm değişimi derlemeden hemen sonra), eski
+    ve yeni sürüm iç içe A/B, ikisinde de aynı (bozmayan) ölçüm; en kötü < 20 ms.
+- **14b. Oynatmada Üstten görünüm ve Sayılar kayıttan.** Bir deneme oynarken iki panel canlı Gazebo'yu değil kaydın o
+  anını çizer: `gercek_degerler.csv`'nin oynatmanın `t`'sine en yakın satırı (dronun ve insanın yeri, dronun yönü,
+  yüksekliği, eğimi, hızları, insanın hızı, yerdeki uzaklık, ground truth kutusu ve görünen pay, rota ve bölüm).
+  Sahne kaynağının aynı adlı özellikleriyle (ikinci bir sahne nesnesi, Gazebo'yu dinlemez), canlıdaki gibi saniyede
+  10 kez; panellerin alt başlığı "kayıttan · o uçuşun kaydı". Canlı kaynaklara bağlı parçalar (paylaşılan konum, modun
+  tahmini, hız isteği, RTF) oynatmada çizilmez ya da "kayıttan oynatmada yok" der. Oynatma bitince canlıya döner.
+- **14c. Kamera kartında "yayın" satırı** (tasarım §6; m06 Adım 53q, rd): QGC'ye giden ve kayda giren GstCameraSystem
+  yayınının (UDP 5600, H.264) bilgisi, yalnız bilgi:
+  - kayıt sürerken Kayıt kutusunun durum mesajından (`output.stream`: `delay_ms`, `frames`, `gazebo_frames`, `copies`;
+    `metrikler.missing_frames`; `output.video`) ve denemenin kayıt başında yazılan kartından (gecikmenin kaynağı);
+  - kayıttan oynatmada denemenin kartından (`saat.yayin_gecikmesi_ms` / `_kaynagi`, `kayitlar.video.kodlama`,
+    `kare`, `kopya_kare`, `kopya_notu`, `gazebo_karesi`, `eksik_kare`);
+  - ölçülmeyen şey "ölçülmüyor" diye yazılır, sayı uydurulmaz: yayında gecikme sabit 60 ms (k2'nin 27.11 ölçümü,
+    her denemede ölçülmez), kopya kare `null` → "kopya kare yok (ölçülmez)", asla "%0" ya da "0"; kayıt ve oynatma
+    yoksa "kayıt sürerken ölçülür".
+- **14d. Kamera panelinde "A | B".** Canlı karşılaştırma (ko'nun shadow biçimi: durumun `karsilastirma.son`'u) sürerken
+  kamera aynı kareyi iki kez yan yana gösterir: solda A'nın, sağda B'nin çıktısı (Hedefi seç: seçtiği kutu,
+  `a_kutu` / `b_kutu`; Pikselden yön: aynı kutunun ortasından iki yönün resimde gösterdiği nokta), üstte seçeneklerin
+  adı ve son karenin farkı (`fark_deg`, `iou`). Doku bir kez yüklenir, iki kez çizilir. Panelin başlığında "A | B"
+  düğmesi (karşılaştırma başlayınca açık; kapatılınca tek kare). Kasmama ölçülür.
+- **14e. Blok dosyalarının okuyucusu dosya başına.** "Kendi .py dosyam…" ile bir dosya okunurken çalışan dosya bloğunun
+  kaydırıcıları kartta kalır: okuyucu her dosyanın kartını kendi yolunda tutar (okunuyor / kart / hata), bir dosyanın
+  okunması öbürünün kartını silmez.
 
 ## Visual Design
 

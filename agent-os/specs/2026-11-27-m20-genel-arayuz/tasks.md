@@ -466,6 +466,30 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
   - [x] 9.5 Yalıtılmış simde sa'nın kayıplı aracıyla (%0 / %5 / %20 / %50) uçtan uca; resimler; kasmama; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 9 — health: link quality, vibration, EKF
 
+#### Görev Grubu 10: ar3'ün bekleyenleri (29.11 gece, ar4; spec gereksinim 14)
+**Bağımlılıklar:** Görev Grupları 1B, 4B, 5D, 6B, 9; m06 Adım 53q (rd, asıl dal); Vision `deney/m12-yeni-blok` `be3f09b`
+
+- [ ] 10.0 Kasmama düzeltmesi önce, sonra dört bekleyen
+  - [ ] 10.1 Ölçüm: geciken her ölçüm adımında o arada çalışan işlerin adı (`Metrics`, uygulamanın `notify`'ı);
+    senaryoda değerleri JS'siz okuyan `sample` adımı; ana zamanlayıcılara ad. Test: kasıtlı 30 ms'lik bir olay adıyla
+    bulunur; `sample` bir özelliği ve iç içe bir eşlemeyi okur
+  - [ ] 10.2 Nedeni ölç (Sağlık açık, gerçek SITL; görünüm değişimi derlemeden hemen sonra), düzelt (14a), iç içe A/B
+    ile kanıtla (≥ 80 000 ölçüm, en kötü < 20 ms); commit
+  - [ ] 10.3 Oynatmada Üstten görünüm ve Sayılar kayıttan (14b). Test: kaydın satırından sahne değerleri (ileri / sağ,
+    uzaklık, yükseklik, eğim, hızlar, kutu); senaryo: oynatmada iki panel kaydın değerini, bitince canlıyı gösterir
+  - [ ] 10.4 Kamera kartında "yayın" satırı (14c). Test: canlı Kayıt mesajı (yayin ve 720p), deneme kartı, kartsız;
+    "ölçülmüyor" yazıları, "%0" yok
+  - [ ] 10.5 Kamera panelinde "A | B" (14d). Test: canlı karşılaştırmanın `son`'uyla iki yarı, A / B kutuları ve yön
+    noktaları; düğme; kasmama ölçümü
+  - [ ] 10.6 Dosya başına blok kartı okuyucusu (14e). Test: çalışan dosya okunduktan sonra başka dosya okunurken
+    kaydırıcılar kalır
+  - [ ] 10.7 Uçtan uca (arka uçlar gerçek), resimler 77'den, grup sonu doğrulaması; commit'ler
+    `2026-11-27-m20-genel-arayuz: Görev grubu 10 — <ne>`
+
+**Kabul Kriterleri:**
+- 10.1–10.6'daki testler ve bütün takım geçer; kasmama ölçümleri (Sağlık açık gerçek SITL, görünüm değişimi derlemeden
+  sonra, oynatma, A | B) en kötü < 20 ms; sayılar ve koşullar aşağıdaki uygulama notunda.
+
 ### Gerçek uçuş
 
 #### Görev Grubu 7: Gerçek uçuş kipi ve kayıttan oynatmalı sınama
