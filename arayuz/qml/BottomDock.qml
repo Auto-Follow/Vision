@@ -15,8 +15,8 @@ Rectangle {
 
     readonly property var tabs: {
         var s = []
-        var names = { route: "Rota", records: "Kayıtlar", events: "Olaylar", keyboard: "Klavye" }
-        var order = ["route", "records", "events", "keyboard"]
+        var names = { route: "Rota", health: "Sağlık", records: "Kayıtlar", events: "Olaylar", keyboard: "Klavye" }
+        var order = ["route", "health", "records", "events", "keyboard"]
         for (var i = 0; i < order.length; i++) if (root.isShown(order[i])) s.push({ name: order[i], label: names[order[i]] })
         return s
     }
@@ -62,7 +62,7 @@ Rectangle {
 
     StackLayout {
         anchors { top: tabRow.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; topMargin: 6 }
-        currentIndex: ["route", "records", "events", "keyboard"].indexOf(dock.root.bottomTab)
+        currentIndex: ["route", "records", "events", "keyboard", "health"].indexOf(dock.root.bottomTab)
 
         RouteContent { root: dock.root }
 
@@ -84,5 +84,8 @@ Rectangle {
 
         // Klavye (sim): the person walked with W A S D (panel.md)
         KeyboardContent { root: dock.root }
+
+        // Sağlık (spec 11): vibration, EKF, the telemetry link
+        HealthContent { root: dock.root }
     }
 }

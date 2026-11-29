@@ -1,14 +1,18 @@
 // Reads MAVLink frames (v1, v2, signed v2), checks their checksum and keeps what the interface shows about PX4:
 // heartbeat (armed, custom_mode), the names of the flight modes (AVAILABLE_MODES), battery (SYS_STATUS), height
-// (GLOBAL_POSITION_INT), attitude (ATTITUDE), the telemetry radio (RADIO_STATUS) and PX4's text messages (STATUSTEXT).
+// (GLOBAL_POSITION_INT), attitude (ATTITUDE), the telemetry radio (RADIO_STATUS) and PX4's text messages (STATUSTEXT);
+// for the health indicators (spec 11) VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE and the link quality of every frame.
 // No socket, no thread and no clock of its own: the caller gives the time, so the tests run it on recorded bytes.
 // Assumption (update when m05/m24 is written): PX4 is system <any>, component 1, autopilot MAV_AUTOPILOT_PX4.
 #pragma once
+
+#include "health.h"
 
 #include <QByteArray>
 #include <QHash>
 #include <QList>
 #include <QString>
+#include <QVariantMap>
 
 class MavlinkDecoder
 {
@@ -44,6 +48,11 @@ public:
 	int radio() const { return _radio; }              // [%] RSSI of the telemetry radio, -1 = none
 	int radioErrors() const { return _radioErrors; }  // received packets with errors (RADIO_STATUS rxerrors)
 	quint64 frames() const { return _frames; }        // good frames of the messages decoded here
+	quint64 allFrames() const { return _allFrames; }  // every whole frame the link quality counted (spec 11)
+	const health::LinkQuality &link() const { return _link; }
+	// the health indicators at this moment (spec 11): link, vibration, ekf, radio; levels as "good" / "warn" / "bad" /
+	// "none"; ages in seconds. now: the same steady clock as feed() [ms]
+	QVariantMap health(double nowMs) const;
 	quint64 badChecksums() const { return _badCrc; }
 	QList<Mode> modes() const;                        // in PX4's order (mode_index)
 	QList<Text> takeTexts();                          // STATUSTEXTs since the last call
@@ -52,6 +61,7 @@ public:
 	static QString builtinModeName(quint32 customMode);
 
 private:
+	void frame(quint32 msgId, int sysId, int compId, int seq, const uchar *frame, int headerLen, int len, double nowMs);
 	void message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs);
 
 	double _lastHeartbeatMs{0};
@@ -64,4 +74,23 @@ private:
 	QHash<quint32, int> _modeIndex;    // custom_mode -> mode_index
 	QList<Text> _texts;
 	QHash<int, QString> _chunks;       // STATUSTEXT id -> text so far (long texts come in chunks)
+
+	// spec 11: every whole frame counts for the link quality BEFORE the decoder's own id filter (an id it does not know
+	// is still a received packet: QGC checked its CRC when it forwarded it)
+	health::LinkQuality _link;
+	health::QgcLoss _qgc;
+	quint64 _allFrames{0};
+	double _lastFrameMs{0};
+	struct Vibration {
+		double x{0}, y{0}, z{0};
+		std::array<quint32, 3> clipping{};
+		std::optional<std::array<quint32, 3>> previous;
+	};
+	std::optional<Vibration> _vibration;
+	std::optional<health::EkfFields> _ekf;
+	struct Radio { int rssi{255}, remrssi{255}, noise{255}, remnoise{255}, txbuf{0}, rxErrors{0}, fixed{0}; };
+	std::optional<Radio> _radioStatus;
+	double _vibrationMs{0}, _ekfMs{0}, _radioMs{0}, _clipWarningMs{0};
+	health::IntervalTracker _vibrationRate, _ekfRate, _radioRate;
+	int _landedState{0};               // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
 };

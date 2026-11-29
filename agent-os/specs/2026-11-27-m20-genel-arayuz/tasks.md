@@ -454,14 +454,14 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
 
 #### Görev Grubu 9: Sağlık göstergeleri (29.11, ar3; sa'nın araştırması gelince; ÖNCELİKLİ)
 - [ ] 9.0 Spec gereksinim 11: telemetri bağlantı kalitesi, Titreşim, EKF durumu
-  - [ ] 9.1 Testler: `test_health` (sa'nın `test_saglik_ref.py`'sinin durumları; Python başvuru uygulamasının ürettiği
+  - [x] 9.1 Testler: `test_health` (sa'nın `test_saglik_ref.py`'sinin durumları; Python başvuru uygulamasının ürettiği
     örnek dizilerde aynı yüzde / kayıp; çözücüde tanınmayan kimlikler, bozuk CRC, v1 RADIO_STATUS ayrı gönderen) ve bir
     senaryo (gösterge, Durum kalemleri, Sağlık sekmesi, veri yok / bayat)
-  - [ ] 9.2 `health.*`: `LinkQuality` (Mission Planner master), `QgcLoss`, titreşim / EKF / telsiz görünümleri,
+  - [x] 9.2 `health.*`: `LinkQuality` (Mission Planner master), `QgcLoss`, titreşim / EKF / telsiz görünümleri,
     `IntervalTracker`, bayatlık
-  - [ ] 9.3 Çözücü: her tam çerçeve kimlik süzgecinden önce sayılır; VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE,
+  - [x] 9.3 Çözücü: her tam çerçeve kimlik süzgecinden önce sayılır; VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE,
     RADIO_STATUS çözülür; soket tamponu 1 MB; `MavlinkSource.health` 5/sn
-  - [ ] 9.4 Üst şeritte gösterge + ayrıntı, Durum'da Bağlantı ve Sağlık; Uçuş'un alt yuvasında Sağlık sekmesi (üç kutu,
+  - [x] 9.4 Üst şeritte gösterge + ayrıntı, Durum'da Bağlantı ve Sağlık; Uçuş'un alt yuvasında Sağlık sekmesi (üç kutu,
     yaş, "nasıl hesaplandı ▸")
   - [ ] 9.5 Yalıtılmış simde sa'nın kayıplı aracıyla (%0 / %5 / %20 / %50) uçtan uca; resimler; kasmama; commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 9 — health: link quality, vibration, EKF
@@ -905,4 +905,29 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   durağan Uçuş 7,7–8,2 ms, Bloklar 13,2–15,4 ms. Derlemeden sonraki ilk koşuda tek bir 47 ms (QML'in ilk derleme
   önbelleği; sonraki koşularda yok). Ölçümler `olcum/olcum_gg1b_*.json`.
 - Resimler (gerçek arayüz): 59 Uçuş, 60 Bloklar, 61 Kayıtlar, 62 Kurulum, 63–64 küçük ekran (1366 × 768).
+
+### Görev Grubu 9: Sağlık göstergeleri (29.11 akşam, ar3; sa'nın araştırması, ana oturumun kararları)
+
+- `src/health.*`: sa'nın `saglik_ref.py`'sinin C++ karşılığı: `LinkQuality` (Mission Planner master; sayaçlar `float`,
+  maske `uint64`, 8 bit sıra farkı, 5 sn'de × 0,8, 64'lük geç paket penceresi, 10 sn zaman aşımı), `QgcLoss`,
+  `vibrationView`, `ekfView`, `radioView` / `sikDbm` (Python'un `round`'u gibi yarımda çifte: `nearbyint`),
+  `IntervalTracker`, `isStale`.
+- Çözücü: her tam çerçeve **kimlik süzgecinden önce** sayılır (kimliği tabloda olanın CRC'si tutmalı; olmayan QGC'nin
+  denetiminden geçmiş sayılır); bozuk CRC çerçeve sayılmaz. VIBRATION (241, 90), ESTIMATOR_STATUS (230, 163),
+  EXTENDED_SYS_STATE (245, 130) eklendi (CRC_EXTRA'lar PX4 v1.17'nin üretilen başlıklarından), RADIO_STATUS'un bütün
+  alanları; PX4'ün "clipping, not safe to fly" yazısı yakalanır. Soketin alım tamponu 1 MB. `MavlinkSource.health`
+  pencereye 5/sn (bağlantı, titreşim, EKF, telsiz; düzeyler, yaş, bayatlık; `t` = sabit saat).
+- Arayüz: üst şeritte Durum'un sağında `LinkIndicator` (3 çubuk + %, %0'da kırmızı çarpı, veri yokken gri "—"; üstüne
+  gelince ayrıntı, tıklayınca Sağlık); Durum'da **Bağlantı** ve **Sağlık** kalemleri ("Sağlık'ı aç"); Uçuş'un alt
+  yuvasında **Sağlık** sekmesi (`HealthContent.qml`: Titreşim, EKF durumu, Telemetri bağlantısı; her kutuda yaş ve
+  "nasıl hesaplandı ▸"; dar ekranda üçüncü kutu alta). Açılınca alt yuva 340 px'e (küçük ekranda 300) büyür.
+- Sınama: `test_health` (7 işlev): (1) sa'nın başvuru uygulamasının ürettiği 12 dizide (36 971 çerçeve: rastgele
+  %5 / %20 / %50 kayıp, geç ve tekrar paket, 256'dan uzun kesintiler, iki gönderen, sessizlik, PX4'ün yeniden açılması)
+  her denetim noktasında `lost` / `not_lost` (float, bit bit), boşluk sayısı, son sıra, yüzde (şimdi, +9,9 sn, +10,1 sn)
+  ve QGC'nin sayaçları **aynı**; 60 titreşim, 80 EKF, 256 telsiz, 10 aralık durumu aynı; (2) `test_saglik_ref.py`'nin
+  davranışları; (3) pymavlink'in yazdığı akışta (`samples/make_health_mavlink.py`) tanınmayan kimlikli çerçeveler araya
+  girince kayıp 0, yüzde 100; her 10. çerçeve düşünce 29 kayıp (sonuncusunun ardından çerçeve yok); bozuk CRC sayılmaz;
+  SiK'in v1 RADIO_STATUS'u ayrı gönderen. `scenario_health`. 54/54 test.
+- Resimler: 65 (Sağlık, 1920), 66 (1366 × 768), 67 (10 sn paket yok: %0 + çarpı, Durum'da "Bağlantı yok", değerler
+  bayat ve soluk).
 

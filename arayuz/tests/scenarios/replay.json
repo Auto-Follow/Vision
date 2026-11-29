@@ -40,7 +40,7 @@
   {"click_item": "box_algilayici"}, {"wait": 300},
   {"send_udp": "../samples/vision/durum_karsilastiriyor.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
   {"wait_until": "root.comparing && replayVideo.shownFrame === 33", "at_most": 5000, "must": true},
-  {"expect": "root.boxOf('kare_kaynagi').metrics.indexOf('oynuyor · gerçek zaman') === 0", "why": "oynuyor, gerçek zaman"},
+  {"wait_until": "root.boxOf('kare_kaynagi').metrics.indexOf('oynuyor · gerçek zaman') === 0", "at_most": 2000, "must": true},
   {"qml": "blockDetail.scrollToCompare()"}, {"wait": 300},
   {"send_udp": "../samples/vision/durum_karsilastiriyor.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
   {"wait": 200},

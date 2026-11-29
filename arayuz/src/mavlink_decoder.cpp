@@ -8,7 +8,7 @@ namespace
 {
 // message ids and CRC_EXTRA (MAVLink common.xml as built in PX4 v1.17: mavlink_msg_*.h)
 constexpr quint32 HEARTBEAT = 0, SYS_STATUS = 1, ATTITUDE = 30, GLOBAL_POSITION_INT = 33, RADIO_STATUS = 109,
-		  STATUSTEXT = 253, AVAILABLE_MODES = 435;
+		  ESTIMATOR_STATUS = 230, VIBRATION = 241, EXTENDED_SYS_STATE = 245, STATUSTEXT = 253, AVAILABLE_MODES = 435;
 
 int crcExtra(quint32 msgId)
 {
@@ -18,6 +18,9 @@ int crcExtra(quint32 msgId)
 	case ATTITUDE: return 39;
 	case GLOBAL_POSITION_INT: return 104;
 	case RADIO_STATUS: return 185;
+	case ESTIMATOR_STATUS: return 163;
+	case VIBRATION: return 90;
+	case EXTENDED_SYS_STATE: return 130;
 	case STATUSTEXT: return 83;
 	case AVAILABLE_MODES: return 134;
 	default: return -1;
@@ -74,12 +77,7 @@ void MavlinkDecoder::feed(const QByteArray &datagram, double nowMs)
 			if (i + total > n) { return; }
 
 			const quint32 msgId = p[i + 7] | (p[i + 8] << 8) | (quint32(p[i + 9]) << 16);
-
-			if (crcExtra(msgId) >= 0) {
-				if (checksumOk(p + i, 10, len, msgId)) { message(msgId, p[i + 5], p[i + 6], p + i + 10, len, nowMs); }
-				else { _badCrc++; }
-			}
-
+			frame(msgId, p[i + 5], p[i + 6], p[i + 4], p + i, 10, len, nowMs);
 			i += total;
 		} else if (p[i] == 0xFE && i + 8 <= n) { // MAVLink 1: 6 header bytes
 			const int len = p[i + 1];
@@ -88,17 +86,32 @@ void MavlinkDecoder::feed(const QByteArray &datagram, double nowMs)
 			if (i + total > n) { return; }
 
 			const quint32 msgId = p[i + 5];
-
-			if (crcExtra(msgId) >= 0) {
-				if (checksumOk(p + i, 6, len, msgId)) { message(msgId, p[i + 3], p[i + 4], p + i + 6, len, nowMs); }
-				else { _badCrc++; }
-			}
-
+			frame(msgId, p[i + 3], p[i + 4], p[i + 2], p + i, 6, len, nowMs);
 			i += total;
 		} else {
 			i++;
 		}
 	}
+}
+
+// One whole frame: the link quality counts it first (spec 11: an id the table does not know is still a received packet;
+// a known id must pass its checksum), then the messages the interface reads are decoded.
+void MavlinkDecoder::frame(quint32 msgId, int sysId, int compId, int seq, const uchar *frame, int headerLen, int len, double nowMs)
+{
+	const bool known = crcExtra(msgId) >= 0;
+	const bool good = !known || checksumOk(frame, headerLen, len, msgId);
+
+	if (!good) {
+		_badCrc++;
+		return;
+	}
+
+	_link.onPacket(sysId, compId, seq, nowMs / 1000.0);
+	_qgc.onPacket(sysId, compId, seq);
+	_allFrames++;
+	_lastFrameMs = nowMs;
+
+	if (known) { message(msgId, sysId, compId, frame + headerLen, len, nowMs); }
 }
 
 void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs)
@@ -146,9 +159,62 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 		break;
 
-	case RADIO_STATUS: // rxerrors u16, fixed u16, rssi u8 ...; rssi 255 = not known
+	case RADIO_STATUS: { // rxerrors u16, fixed u16, rssi, remrssi, txbuf, noise, remnoise u8; 255 = not known
 		_radioErrors = readLe<quint16>(full, 0);
 		_radio = full[4] == 255 ? -1 : int(full[4] * 100 / 254);
+		Radio r;
+		r.rxErrors = readLe<quint16>(full, 0);
+		r.fixed = readLe<quint16>(full, 2);
+		r.rssi = full[4];
+		r.remrssi = full[5];
+		r.txbuf = full[6];
+		r.noise = full[7];
+		r.remnoise = full[8];
+		_radioStatus = r;
+		_radioMs = nowMs;
+		_radioRate.onMessage(nowMs / 1000.0);
+		break;
+	}
+
+	case VIBRATION: { // time_usec, vibration_x/y/z (PX4: coning, gyro, accel), clipping_0/1/2
+		if (!fromAutopilot) { break; }
+
+		Vibration v;
+		v.x = readLe<float>(full, 8);
+		v.y = readLe<float>(full, 12);
+		v.z = readLe<float>(full, 16);
+		v.clipping = {readLe<quint32>(full, 20), readLe<quint32>(full, 24), readLe<quint32>(full, 28)};
+
+		if (_vibration) { v.previous = _vibration->clipping; }
+
+		_vibration = v;
+		_vibrationMs = nowMs;
+		_vibrationRate.onMessage(nowMs / 1000.0);
+		break;
+	}
+
+	case ESTIMATOR_STATUS: { // time_usec, 6 ratios, 2 accuracies (float), flags u16
+		if (!fromAutopilot) { break; }
+
+		health::EkfFields f;
+		f.vel = readLe<float>(full, 8);
+		f.posHoriz = readLe<float>(full, 12);
+		f.posVert = readLe<float>(full, 16);
+		f.mag = readLe<float>(full, 20);
+		f.hagl = readLe<float>(full, 24);
+		f.tas = readLe<float>(full, 28);
+		f.posHorizAccuracy = readLe<float>(full, 32);
+		f.posVertAccuracy = readLe<float>(full, 36);
+		f.flags = readLe<quint16>(full, 40);
+		_ekf = f;
+		_ekfMs = nowMs;
+		_ekfRate.onMessage(nowMs / 1000.0);
+		break;
+	}
+
+	case EXTENDED_SYS_STATE:
+		if (fromAutopilot) { _landedState = full[1]; }
+
 		break;
 
 	case STATUSTEXT: {
@@ -156,6 +222,9 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 		const int severity = full[0];
 		const QString part = fixedText(full, 1, 50);
+
+		// PX4's own clipping warning (VehicleIMU.cpp: "Accel N clipping, not safe to fly!"): the clipping turns red
+		if (part.contains(QLatin1String("clipping, not safe to fly"))) { _clipWarningMs = nowMs; }
 		const int id = readLe<quint16>(full, 51);
 
 		if (id == 0) {
@@ -248,4 +317,127 @@ QString MavlinkDecoder::builtinModeName(quint32 customMode)
 
 	default: return QStringLiteral("Mod %1/%2").arg(mainMode).arg(subMode);
 	}
+}
+
+QVariantMap MavlinkDecoder::health(double nowMs) const
+{
+	using namespace health;
+	const double now = nowMs / 1000.0;
+	auto level = [](Level l) { return levelName(l); };
+	auto opt = [](const std::optional<double> &v) { return v ? QVariant(*v) : QVariant(); };
+	auto optInt = [](const std::optional<int> &v) { return v ? QVariant(*v) : QVariant(); };
+	auto age = [nowMs](double atMs) { return (nowMs - atMs) / 1000.0; };
+	QVariantMap out;
+	out["t"] = now; // [s] steady clock (CLOCK_MONOTONIC): an end-to-end test lines it up with a relay's log
+
+	// the link: the autopilot's sender (its heartbeat: PX4, component 1); before it, the busiest sender
+	{
+		int sys = _sysId, comp = MAV_COMP_ID_AUTOPILOT1;
+		const Counters *c = _sysId != 0 ? _link.counters(sys, comp) : nullptr;
+		QVariantMap m;
+		const int q = c ? _link.quality(sys, comp, now) : -1;
+		m["seen"] = _allFrames > 0;
+		m["autopilot"] = c != nullptr;
+		m["quality"] = q;
+		m["bars"] = bars(q);
+		m["cross"] = cross(q);
+		m["lost"] = c ? double(c->lost) : 0.0;
+		m["received"] = c ? double(c->notLost) : 0.0;
+		m["gaps"] = c ? c->lostEvents : 0;
+		m["late"] = c ? c->latePackets : 0;
+		m["frames"] = double(c ? c->frames : 0);
+		m["allFrames"] = double(_allFrames);
+		m["lastAgo"] = c && !std::isnan(c->lastValid) ? now - c->lastValid : -1.0;
+		m["qgcPercent"] = _qgc.percent();
+		m["qgcLost"] = double(_qgc.lost);
+		m["qgcReceived"] = double(_qgc.received);
+		m["level"] = q < 0 ? "none" : bars(q) >= 3 ? "good" : bars(q) == 2 ? "warn" : "bad";
+		out["link"] = m;
+	}
+
+	const bool inAir = _landedState == 2 || _landedState == 3 || _landedState == 4 || (_landedState == 0 && _armed);
+	const bool accelError = _ekf && (_ekf->flags & 2048);
+	{
+		QVariantMap m;
+		m["seen"] = bool(_vibration);
+
+		if (_vibration) {
+			const VibrationView v = vibrationView(_vibration->x, _vibration->y, _vibration->z, _vibration->clipping, _vibration->previous,
+							      accelError, _clipWarningMs > 0 && nowMs - _clipWarningMs < 30000);
+			const double nominal = _vibrationRate.nominal(10.0);
+			m["age"] = age(_vibrationMs);
+			m["nominal"] = nominal;
+			m["stale"] = isStale(age(_vibrationMs), nominal);
+			m["coning"] = v.coning;
+			m["gyro"] = v.gyro;
+			m["accel"] = v.accel;
+			m["accelLevel"] = level(v.accelLevel);
+			QVariantList clip, inc;
+
+			for (size_t i = 0; i < 3; i++) {
+				clip << double(v.clipping[i]);
+				inc << (v.clippingIncrease[i] ? QVariant(double(*v.clippingIncrease[i])) : QVariant());
+			}
+
+			m["clipping"] = clip;
+			m["increase"] = inc;
+			m["clippingLevel"] = level(v.clippingLevel);
+			m["level"] = level(std::max(v.accelLevel, v.clippingLevel));
+		}
+
+		out["vibration"] = m;
+	}
+	{
+		QVariantMap m;
+		m["seen"] = bool(_ekf);
+		m["inAir"] = inAir;
+
+		if (_ekf) {
+			const EkfView e = ekfView(*_ekf, inAir);
+			const double nominal = _ekfRate.nominal(2.0);
+			m["age"] = age(_ekfMs);
+			m["nominal"] = nominal;
+			m["stale"] = isStale(age(_ekfMs), nominal);
+			QVariantList ratios;
+
+			for (const auto &r : e.ratios) { ratios << QVariantMap{{"field", r.field}, {"value", opt(r.value)}, {"level", level(r.level)}}; }
+
+			m["ratios"] = ratios;
+			QVariantList flags;
+
+			for (const QString &name : ekfFlagNames()) { flags << QVariantMap{{"name", name}, {"on", e.flagsOn.contains(name)}}; }
+
+			m["flags"] = flags;
+			m["problems"] = e.problems;
+			m["flagsLevel"] = level(e.flagsLevel);
+			m["level"] = level(e.level);
+			m["posHorizAccuracy"] = opt(e.posHorizAccuracy);
+			m["posVertAccuracy"] = opt(e.posVertAccuracy);
+		}
+
+		out["ekf"] = m;
+	}
+	{
+		QVariantMap m;
+		m["seen"] = bool(_radioStatus);
+
+		if (_radioStatus) {
+			const RadioView r = radioView(_radioStatus->rssi, _radioStatus->remrssi, _radioStatus->noise, _radioStatus->remnoise,
+						      _radioStatus->txbuf, _radioStatus->rxErrors, _radioStatus->fixed);
+			const double nominal = _radioRate.nominal(1.0);
+			m["age"] = age(_radioMs);
+			m["nominal"] = nominal;
+			m["stale"] = isStale(age(_radioMs), nominal);
+			m["localDbm"] = optInt(r.localDbm);
+			m["remoteDbm"] = optInt(r.remoteDbm);
+			m["localMargin"] = opt(r.localFadeMargin);
+			m["remoteMargin"] = opt(r.remoteFadeMargin);
+			m["txbuf"] = r.txbuf;
+			m["rxErrors"] = r.rxErrors;
+			m["fixed"] = r.fixed;
+		}
+
+		out["radio"] = m;
+	}
+	return out;
 }

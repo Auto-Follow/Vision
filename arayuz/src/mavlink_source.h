@@ -35,6 +35,7 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
 	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the autopilot
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
+	Q_PROPERTY(QVariantMap health READ health NOTIFY changed)      // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
 
 public:
 	explicit MavlinkSource(int port, QObject *parent = nullptr);
@@ -57,6 +58,7 @@ public:
 	double msgRate() const { return _msgRate; }
 	int sysId() const { return _summary.sysId(); }
 	QVariantList modes() const;
+	QVariantMap health() const { return _health; }
 
 	Q_INVOKABLE bool hasMode(const QString &name) const; // PX4's mode list has it and it can be selected
 
@@ -80,4 +82,5 @@ private:
 	QTimer _timer;
 	quint64 _prevFrames{0};
 	double _prevMs{0}, _msgRate{0};
+	QVariantMap _health;
 };

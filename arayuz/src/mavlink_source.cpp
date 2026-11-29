@@ -26,6 +26,8 @@ void MavlinkSource::startReading()
 {
 	_socket = new QUdpSocket();
 	const bool isOpen = _socket->bind(QHostAddress::LocalHost, quint16(_port));
+	// a datagram dropped here would count as a lost packet in our own link quality (spec 11): a big receive buffer
+	_socket->setSocketOption(QAbstractSocket::ReceiveBufferSizeSocketOption, 1 << 20);
 	{
 		QMutexLocker lock(&_lock);
 		_readerPortOpen = isOpen;
@@ -58,6 +60,7 @@ void MavlinkSource::refresh()
 	}
 	const double now = nowMs();
 	_connected = _summary.connected(now);
+	_health = _summary.health(now);
 	const double duration = (now - _prevMs) / 1000.0;
 	_msgRate = duration > 0 ? (_summary.frames() - _prevFrames) / duration : 0;
 	_prevFrames = _summary.frames();

@@ -84,6 +84,12 @@ Rectangle {
             root: s.root
         }
 
+        // the telemetry link quality, right of Durum, in both modes (spec 11)
+        LinkIndicator {
+            anchors.verticalCenter: parent.verticalCenter
+            root: s.root
+        }
+
         // ▶ ❚❚ ▸| : the simulation's own play / pause / step (Gazebo's world control), as in Unity
         Row {
             objectName: "simControls"

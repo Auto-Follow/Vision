@@ -43,7 +43,7 @@ ApplicationWindow {
         { name: "kurulum",  label: "Kurulum",  icon: "setup",    shortcut: "Ctrl+4" }
     ]
     // the panels of each view; the speed layer (Ctrl+D) belongs to none: it lies over the camera wherever it is
-    readonly property var viewPanels: ({ ucus: ["camera", "topView", "numbers", "route", "events", "keyboard"],
+    readonly property var viewPanels: ({ ucus: ["camera", "topView", "numbers", "route", "events", "keyboard", "health"],
                                          bloklar: ["pipeline", "blocks", "camera"],
                                          kayitlar: ["records"],
                                          kurulum: [] })
@@ -82,13 +82,14 @@ ApplicationWindow {
         { name: "records",  label: "Kayıtlar",               shortName: "Kayıtlar", simOnly: false, below: true },
         { name: "events",   label: "Olaylar",                shortName: "Olaylar",  simOnly: false, below: true },
         { name: "keyboard", label: "İnsanı klavyeyle yönet", shortName: "Klavye",   simOnly: true,  below: true },
+        { name: "health",   label: "Sağlık (titreşim, EKF, bağlantı)", shortName: "Sağlık", simOnly: false, below: true },
         { name: "metrics",  label: "Ölçüm katmanı (arayüzün kendi hızı)", shortName: "Ölçüm", simOnly: false, below: false }
     ]
     // spec 3 and 3b: open by default in its view; Olaylar, Klavye and the speed layer closed; the same in both modes
     // (sim-only panels are not shown in real flight whatever their state)
     readonly property var defaultOpen: ({ pipeline: true, camera: true, numbers: true, topView: true, route: true, blocks: true,
-                                          records: true, events: false, keyboard: false, metrics: false })
-    readonly property var bottomOrder: ["route", "records", "events", "keyboard"]
+                                          records: true, events: false, keyboard: false, health: false, metrics: false })
+    readonly property var bottomOrder: ["route", "health", "records", "events", "keyboard"]
     QtObject {
         id: openState
         property bool camera: true
@@ -100,6 +101,7 @@ ApplicationWindow {
         property bool records: false
         property bool events: false
         property bool keyboard: false
+        property bool health: false
         property bool metrics: false
     }
     property alias isOpen: openState              // the panels of the view on the screen (others: false)
@@ -132,7 +134,12 @@ ApplicationWindow {
         if (isShown(bottomTab)) return
         for (var i = 0; i < bottomOrder.length; i++) { if (isShown(bottomOrder[i])) { bottomTab = bottomOrder[i]; return } }
     }
-    readonly property bool bottomDockOpen: isShown("route") || isShown("records") || isShown("events") || isShown("keyboard")
+    readonly property bool bottomDockOpen: isShown("route") || isShown("records") || isShown("events") || isShown("keyboard") || isShown("health")
+    // Sağlık (spec 11): the link indicator, the Durum items and ☰ Paneller open it in front, tall enough for its three boxes
+    function openHealth() {
+        setPanelOpen("health", true)
+        if (bottomDock.height < 330) bottomDock.SplitView.preferredHeight = small ? 300 : 340
+    }
     readonly property bool rightDockOpen: isShown("topView") || isShown("numbers")
     readonly property bool middleOpen: isShown("camera") || bottomDockOpen
 
@@ -497,6 +504,16 @@ ApplicationWindow {
               : { name: "PX4", shortName: "PX4 bilgisi yok", level: 2,
                   message: (processes.px4Running ? "PX4 çalışıyor, QGC açık ama" : "QGC açık ama")
                            + " bilgi gelmiyor: QGC'de MAVLink yönlendirmesi kapalı ya da PX4 bağlı değil (localhost:" + mavlink.port + ")" })
+        // spec 11: the telemetry link (Mission Planner master's quality) and PX4's health (vibration, EKF)
+        var hl = mavlink.health.link || ({})
+        var hq = hl.quality !== undefined ? hl.quality : -1
+        var healthAction = { id: "health", text: "Sağlık'ı aç" }
+        k.push(hq < 0 ? { name: "Bağlantı", level: 1, action: healthAction, message: hl.seen ? "PX4'ün kalp atışı yok" : "QGC'den MAVLink gelmiyor" }
+              : { name: "Bağlantı", shortName: hq === 0 ? "Bağlantı yok" : "Bağlantı %" + hq, action: healthAction,
+                  level: hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,
+                  message: "%" + hq + " (Mission Planner yöntemi) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
+                           + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " (QGC yöntemi)" })
+        k.push(healthItem(healthAction))
         k.push({ name: "Uçuş modu", message: mavlink.connected ? mavlink.flightMode : "—", level: mavlink.connected ? 0 : 1 })
         var sender = processes.directionSender
         var visionText = vision.live ? "Vision durumu " + Theme.num(vision.frameRate, 0) + " paket/sn"
@@ -534,6 +551,31 @@ ApplicationWindow {
         return k
     }
     readonly property var statusHeadline: statusSummary.headline(statusItems)
+    // Durum's Sağlık item: the worst of vibration (accel, clipping) and the EKF; old or missing values give no colour
+    function healthItem(action) {
+        var v = mavlink.health.vibration || ({}), e = mavlink.health.ekf || ({})
+        var levelOf = function (n) { return n === "good" ? 0 : n === "warn" ? 2 : n === "bad" ? 3 : 1 }
+        var parts = [], level = -1
+        var names = { vel_ratio: "hız", pos_horiz_ratio: "yatay konum", pos_vert_ratio: "yükseklik", mag_ratio: "pusula", hagl_ratio: "yerden yükseklik" }
+        if (e.seen && !e.stale) {
+            var worstRatio = null
+            for (var i = 0; i < e.ratios.length; i++) {
+                var r = e.ratios[i]
+                if (r.value !== null && r.value !== undefined && r.field !== "tas_ratio" && (worstRatio === null || r.value > worstRatio.value)) worstRatio = r
+            }
+            if (e.problems.length > 0) parts.push("EKF: " + e.problems.join(", "))
+            else if (worstRatio !== null) parts.push("EKF: " + names[worstRatio.field] + " " + Theme.num(worstRatio.value, 2))
+            level = Math.max(level, levelOf(e.level))
+        }
+        if (v.seen && !v.stale) {
+            parts.push("titreşim: ivme " + Theme.num(v.accel, 1) + " m/s²" + (v.clippingLevel !== "good" ? ", clipping" : ""))
+            level = Math.max(level, levelOf(v.level))
+        }
+        if (level < 0)
+            return { name: "Sağlık", level: 1, action: action,
+                     message: !e.seen && !v.seen ? "veri yok (VIBRATION, ESTIMATOR_STATUS gelmedi)" : "bayat (son değerler eski)" }
+        return { name: "Sağlık", shortName: level >= 2 ? parts[0] : "Sağlık", level: level === 1 ? 0 : level, action: action, message: parts.join(" · ") }
+    }
     function statusItem(name) {
         for (var i = 0; i < statusItems.length; i++) { if (statusItems[i].name === name) return statusItems[i] }
         return null
@@ -544,6 +586,7 @@ ApplicationWindow {
     }
     function shortPath(path) { return path.indexOf(appInfo.home) === 0 ? "~" + path.substring(appInfo.home.length) : path }
     function statusAction(id) {
+        if (id === "health") { openHealth(); return }
         if (id === "qgc") openQgc()
         else if (id === "openSim") openSimDialog()
         else if (id === "closeSim") confirmDialog.ask("Sim kapatılsın mı?", "PX4'e Ctrl+C (SIGINT) gider: \"PX4 SITL\" penceresinde pxh>'te Ctrl+C'ye basmakla aynıdır. Gazebo da kapanır.", "Simi kapat", "closeSim")

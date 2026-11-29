@@ -33,6 +33,8 @@ af_unit_test(test_px4_bridge)
 af_unit_test(test_records)
 # task group 6B: playback of a trial (the recorded video's frames, the time line) and the comparison's result
 af_unit_test(test_replay)
+# task group 9: the health indicators against sa's reference implementation (samples/saglik) and pymavlink's frames
+af_unit_test(test_health)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -160,6 +162,10 @@ af_scenario(scenario_views_1 views_1.json views.ini 20 --kip sim --boyut 1920x10
 set_tests_properties(scenario_views_1 PROPERTIES FIXTURES_REQUIRED clean_views FIXTURES_SETUP views_1)
 af_scenario(scenario_views_2 views_2.json views.ini 21 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_views_2 PROPERTIES FIXTURES_REQUIRED views_1)
+# task group 9: health (the link quality in the strip, Durum's items, the Sağlık tab)
+af_clean(clean_health health.ini)
+af_scenario(scenario_health health.json health.ini 22 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_health PROPERTIES FIXTURES_REQUIRED clean_health)
 # task group 6B: playback (a made-up status with the "oynatma" field), the time line, the comparison's progress and result
 af_clean(clean_replay replay.ini)
 af_scenario(scenario_replay replay.json replay.ini 19 --kip sim --boyut 1920x1080)
