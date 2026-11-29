@@ -193,18 +193,21 @@ Item {
                     visible: hc.ekf.seen === true
                     spacing: 2
                     Repeater {
-                        model: hc.ekf.seen ? hc.ekf.ratios.slice(0, 5) : []
+                        // counts, not the arrays: the health summary is new five times a second and an array model
+                        // would build every bar and flag row again each time (spec 14a)
+                        model: hc.ekf.seen ? Math.min(5, hc.ekf.ratios.length) : 0
                         Bar {
+                            readonly property var ratio: hc.ekf.ratios[index] || ({})
                             readonly property var labels: ({ vel_ratio: "Hız", pos_horiz_ratio: "Yatay konum", pos_vert_ratio: "Yükseklik",
                                                              mag_ratio: "Pusula", hagl_ratio: "Yerden yükseklik" })
                             width: 56
-                            label: labels[modelData.field] || modelData.field
+                            label: labels[ratio.field] || ratio.field
                             unit: ""
-                            absent: !hc.has(modelData.value)
-                            valueText: absent ? "—" : Theme.num(modelData.value, 2)
-                            value: absent ? 0 : modelData.value
+                            absent: !hc.has(ratio.value)
+                            valueText: absent ? "—" : Theme.num(ratio.value, 2)
+                            value: absent ? 0 : ratio.value
                             max: 2
-                            fill: hc.ekf.stale ? Theme.grey : hc.levelColor(modelData.level)
+                            fill: hc.ekf.stale ? Theme.grey : hc.levelColor(ratio.level)
                             lines: [{ v: 0.5, color: Theme.warn, text: "0,5" }, { v: 1.0, color: Theme.bad, text: "1,0" }]
                         }
                     }
@@ -212,15 +215,16 @@ Item {
                         spacing: 0
                         leftPadding: 6
                         Repeater {
-                            model: hc.ekf.seen ? hc.ekf.flags : []
+                            model: hc.ekf.seen ? hc.ekf.flags.length : 0
                             Row {
+                                readonly property var flag: hc.ekf.flags[index] || ({})
                                 spacing: 5
-                                readonly property bool needed: ["attitude", "velocity_horiz", "velocity_vert", "pos_horiz_rel", "pos_horiz_abs", "pos_vert_abs"].indexOf(modelData.name) >= 0
-                                readonly property bool bad: (modelData.name === "gps_glitch" || modelData.name === "accel_error") ? modelData.on
-                                                            : (hc.ekf.inAir && ((needed && !modelData.on) || (modelData.name === "const_pos_mode" && modelData.on)))
-                                Rectangle { width: 7; height: 7; radius: 4; y: 4; color: hc.ekf.stale ? Theme.grey : parent.bad ? Theme.bad : modelData.on ? Theme.good : "#555" }
-                                Text { width: 112; text: modelData.name; color: Theme.textSecondary; font.pixelSize: 10; elide: Text.ElideRight }
-                                Text { text: modelData.on ? "On" : "Off"; color: parent.bad ? Theme.bad : Theme.textSecondary; font.pixelSize: 10 }
+                                readonly property bool needed: ["attitude", "velocity_horiz", "velocity_vert", "pos_horiz_rel", "pos_horiz_abs", "pos_vert_abs"].indexOf(flag.name) >= 0
+                                readonly property bool bad: (flag.name === "gps_glitch" || flag.name === "accel_error") ? flag.on
+                                                            : (hc.ekf.inAir && ((needed && !flag.on) || (flag.name === "const_pos_mode" && flag.on)))
+                                Rectangle { width: 7; height: 7; radius: 4; y: 4; color: hc.ekf.stale ? Theme.grey : parent.bad ? Theme.bad : flag.on ? Theme.good : "#555" }
+                                Text { width: 112; text: flag.name; color: Theme.textSecondary; font.pixelSize: 10; elide: Text.ElideRight }
+                                Text { text: flag.on ? "On" : "Off"; color: parent.bad ? Theme.bad : Theme.textSecondary; font.pixelSize: 10 }
                             }
                         }
                     }
@@ -285,22 +289,32 @@ Item {
                     columns: 2
                     columnSpacing: 12
                     rowSpacing: 1
-                    readonly property var rows: [
-                        ["Yakın geçmiş (Mission Planner yöntemi)", hc.link.quality === undefined || hc.link.quality < 0 ? "—" : "%" + hc.link.quality],
-                        ["Kayıp / gelen (azalan sayaçlar)", hc.link.received !== undefined ? Math.round(hc.link.lost) + " / " + Math.round(hc.link.received) : "—"],
-                        ["Bağlantı açıldığından beri kayıp (QGC yöntemi)", "%" + Theme.num(hc.link.qgcPercent || 0, 1)],
-                        ["Son paket", hc.link.lastAgo >= 0 ? Theme.num(hc.link.lastAgo, 1) + " sn önce" : "—"],
-                        ["Boşluk · geç gelen paket", (hc.link.gaps || 0) + " · " + (hc.link.late || 0)],
-                        ["Telsiz sinyali yerel / uzak", hc.radio.seen ? (hc.has(hc.radio.localDbm) ? hc.radio.localDbm : "—") + " / " + (hc.has(hc.radio.remoteDbm) ? hc.radio.remoteDbm : "—") + " dBm" : hc.root.sim ? "telsiz yok (sim)" : "RADIO_STATUS yok"],
-                        ["Pay (fade margin) yerel / uzak", hc.radio.seen ? (hc.has(hc.radio.localMargin) ? Theme.num(hc.radio.localMargin, 0) : "—") + " / " + (hc.has(hc.radio.remoteMargin) ? Theme.num(hc.radio.remoteMargin, 0) : "—") + " dB" : "—"],
-                        ["Tampon boş · hata · düzeltilen", hc.radio.seen ? "%" + hc.radio.txbuf + " · " + hc.radio.rxErrors + " · " + hc.radio.fixed : "—"]
+                    // the labels stay; one binding makes the eight values and only the value texts follow it (spec 14a)
+                    readonly property var labels: [
+                        "Yakın geçmiş (Mission Planner yöntemi)",
+                        "Kayıp / gelen (azalan sayaçlar)",
+                        "Bağlantı açıldığından beri kayıp (QGC yöntemi)",
+                        "Son paket",
+                        "Boşluk · geç gelen paket",
+                        "Telsiz sinyali yerel / uzak",
+                        "Pay (fade margin) yerel / uzak",
+                        "Tampon boş · hata · düzeltilen"
+                    ]
+                    readonly property var values: [
+                        hc.link.quality === undefined || hc.link.quality < 0 ? "—" : "%" + hc.link.quality,
+                        hc.link.received !== undefined ? Math.round(hc.link.lost) + " / " + Math.round(hc.link.received) : "—",
+                        "%" + Theme.num(hc.link.qgcPercent || 0, 1),
+                        hc.link.lastAgo >= 0 ? Theme.num(hc.link.lastAgo, 1) + " sn önce" : "—",
+                        (hc.link.gaps || 0) + " · " + (hc.link.late || 0),
+                        hc.radio.seen ? (hc.has(hc.radio.localDbm) ? hc.radio.localDbm : "—") + " / " + (hc.has(hc.radio.remoteDbm) ? hc.radio.remoteDbm : "—") + " dBm" : hc.root.sim ? "telsiz yok (sim)" : "RADIO_STATUS yok",
+                        hc.radio.seen ? (hc.has(hc.radio.localMargin) ? Theme.num(hc.radio.localMargin, 0) : "—") + " / " + (hc.has(hc.radio.remoteMargin) ? Theme.num(hc.radio.remoteMargin, 0) : "—") + " dB" : "—",
+                        hc.radio.seen ? "%" + hc.radio.txbuf + " · " + hc.radio.rxErrors + " · " + hc.radio.fixed : "—"
                     ]
                     Repeater {
-                        model: parent.rows.length * 2
+                        model: parent.labels.length * 2
                         Text {
-                            readonly property var r: parent.rows[Math.floor(index / 2)]
                             Layout.fillWidth: index % 2 === 0
-                            text: r[index % 2]
+                            text: index % 2 === 0 ? parent.labels[index / 2] : parent.values[(index - 1) / 2]
                             color: index % 2 === 0 ? Theme.textSecondary : Theme.textPrimary
                             font.pixelSize: 11
                             elide: Text.ElideRight

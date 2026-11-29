@@ -11,9 +11,9 @@ MavlinkSource::MavlinkSource(int port, QObject *parent) : QObject(parent), _port
 	connect(&_reader, &QThread::started, this, [this] { startReading(); }, Qt::DirectConnection);
 	_reader.start();
 	_prevMs = nowMs();
-	connect(&_timer, &QTimer::timeout, this, &MavlinkSource::refresh);
+	connect(&_timer, &QTimer::timeout, this, &MavlinkSource::tick);
 	_timer.setObjectName(QStringLiteral("mavlink_refresh")); // named in the speed measurement
-	_timer.start(200); // five summaries a second (spec 10)
+	_timer.start(100); // five summaries and five health summaries a second (spec 10, 14a)
 }
 
 MavlinkSource::~MavlinkSource()
@@ -49,6 +49,15 @@ void MavlinkSource::read()
 	}
 }
 
+void MavlinkSource::tick()
+{
+	// the name tells the speed measurement which of the two ran (it reads the name after the event)
+	_healthTurn = !_healthTurn;
+	_timer.setObjectName(_healthTurn ? QStringLiteral("mavlink_health") : QStringLiteral("mavlink_refresh"));
+
+	if (_healthTurn) { refreshHealth(); } else { refresh(); }
+}
+
 // Window thread: copy the summary; nothing here waits for the reader except a short lock.
 void MavlinkSource::refresh()
 {
@@ -61,7 +70,6 @@ void MavlinkSource::refresh()
 	}
 	const double now = nowMs();
 	_connected = _summary.connected(now);
-	_health = _summary.health(now);
 	const double duration = (now - _prevMs) / 1000.0;
 	_msgRate = duration > 0 ? (_summary.frames() - _prevFrames) / duration : 0;
 	_prevFrames = _summary.frames();
@@ -69,6 +77,18 @@ void MavlinkSource::refresh()
 	emit changed();
 
 	for (const auto &t : texts) { emit textArrived(t.severity, t.text); }
+}
+
+// Window thread: the health summary from a fresh copy (the telemetry getters keep the copy of refresh()).
+void MavlinkSource::refreshHealth()
+{
+	MavlinkDecoder snapshot;
+	{
+		QMutexLocker lock(&_lock);
+		snapshot = _decoder;
+	}
+	_health = snapshot.health(nowMs());
+	emit healthChanged();
 }
 
 QVariantList MavlinkSource::modes() const

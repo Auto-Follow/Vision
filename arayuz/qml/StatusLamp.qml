@@ -77,8 +77,11 @@ Rectangle {
                 font.pixelSize: 12
             }
             Repeater {
-                model: d.lampItems
+                // a count, not the array: the rows stay and only their texts change (the array is new on every change of
+                // the status, 5 to 25 times a second, and would build every row and its button again: spec 14a)
+                model: d.lampItems.length
                 Row {
+                    readonly property var entry: d.lampItems[index] || ({})
                     objectName: "status_row_" + index
                     spacing: 8
                     Rectangle {
@@ -86,29 +89,29 @@ Rectangle {
                         width: 9
                         height: 9
                         radius: 4.5
-                        color: Theme.levelColor(modelData.level)
+                        color: Theme.levelColor(entry.level)
                     }
                     Text {
                         width: 110
-                        text: modelData.name
+                        text: entry.name
                         color: Theme.textSecondary
                         font.pixelSize: 13
                     }
                     Text {
-                        width: modelData.action ? 300 : 410
-                        text: modelData.message
+                        width: entry.action ? 300 : 410
+                        text: entry.message
                         color: Theme.textPrimary
                         font.pixelSize: 13
-                        font.bold: modelData.level >= 2
+                        font.bold: entry.level >= 2
                         wrapMode: Text.WordWrap
                     }
                     AfButton {
-                        objectName: modelData.action ? "status_action_" + modelData.action.id : ""
-                        visible: modelData.action !== undefined
-                        text: modelData.action ? modelData.action.text : ""
+                        objectName: entry.action ? "status_action_" + entry.action.id : ""
+                        visible: entry.action !== undefined
+                        text: entry.action ? entry.action.text : ""
                         fontSize: 12
                         implicitHeight: 24
-                        onClicked: d.root.statusAction(modelData.action.id)
+                        onClicked: d.root.statusAction(entry.action.id)
                     }
                 }
             }

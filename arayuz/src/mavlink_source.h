@@ -2,7 +2,9 @@
 // message ("MAVLink forwarding", default localhost:14445; assumption H17, update when m05/m24 is written); it never
 // sends anything back, so it cannot command the drone through this path. The frames are decoded (MavlinkDecoder) on a
 // thread of their own: PX4 sends hundreds of messages a second and none of them may cost the window thread anything.
-// The window thread copies a summary five times a second; PX4's text messages (STATUSTEXT) come out as a signal.
+// The window thread copies a summary five times a second and makes the health summary five times a second, the two
+// in turn 100 ms apart (spec 14a: one event of the window thread never re-evaluates the bindings of both); PX4's text
+// messages (STATUSTEXT) come out as a signal.
 #pragma once
 
 #include "mavlink_decoder.h"
@@ -35,7 +37,7 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
 	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the autopilot
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
-	Q_PROPERTY(QVariantMap health READ health NOTIFY changed)      // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
+	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
 
 public:
 	explicit MavlinkSource(int port, QObject *parent = nullptr);
@@ -64,12 +66,15 @@ public:
 
 signals:
 	void changed();
+	void healthChanged();
 	void textArrived(int severity, const QString &text); // PX4's STATUSTEXT, on the window thread
 
 private:
 	void startReading();                // reader thread
 	void read();                        // reader thread
+	void tick();                        // window thread, every 100 ms: refresh and refreshHealth in turn
 	void refresh();                     // window thread
+	void refreshHealth();               // window thread
 
 	int _port;
 	QThread _reader;
@@ -80,6 +85,7 @@ private:
 	MavlinkDecoder _summary;            // copy for the window thread
 	bool _portOpen{false}, _connected{false};
 	QTimer _timer;
+	bool _healthTurn{false};
 	quint64 _prevFrames{0};
 	double _prevMs{0}, _msgRate{0};
 	QVariantMap _health;
