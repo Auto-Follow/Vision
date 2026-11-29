@@ -71,6 +71,27 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Olaylar: arayüzün gördüğü olaylar (süreç başladı / durdu / düştü, istek ve cevap, mod değişimi, PX4'ün `STATUSTEXT`'i,
   kayıt), simde sim saatiyle, gerçekte duvar saatiyle; son 500 satır.
 
+**3b. Görünümler: sekme düzeni A, QGC gibi (29.11, ar3; kararlar K14; Ahmet'in "fazla karmaşık" isteği; tasarım
+`Deneme/arayuz_kod/sekme_tasarimi.md`)**
+- Sol kenar çubuğu yerinde ve aynı görünüşte kalır; işi panel açıp kapamak değil, **görünüm seçmek**: **Uçuş · Bloklar ·
+  Kayıtlar · Kurulum** (QGC'nin Fly / Plan / Analyze Tools / Vehicle Setup + uygulama ayarları). Ctrl+1…4 görünüme gider,
+  Ctrl+Tab / Ctrl+Shift+Tab sıradaki / önceki; Ctrl+, Kurulum.
+- **Uçuş**: Dronun kamerası, Üstten görünüm, Sayılar, alt yuvada Rota / Olaylar / Klavye (Rota ve Klavye yalnız simde);
+  Sağlık (gereksinim 11) alt yuvada bir sekme olur. **Bloklar**: Pipeline (8 kutu + SİM satırı + Preset), Blok
+  ayrıntısı, Dronun kamerası (seçili bloğun çıktısı). **Kayıtlar**: Kayıtlar paneli tam boy. **Kurulum**: Ayarlar
+  (eskiden ayrı pencere; artık bu sayfada) + Kurulum denetimi (gereksinim 13). Hız ölçümü katmanı (Ctrl+D) görünümden
+  bağımsızdır.
+- Üst şerit (Durum, bağlantı kalitesi, sim düğmeleri, Kalkış / İniş / Mod, Kayıt, ☰ Paneller, Yardım) **her görünümde**.
+- **Açılışta hep Uçuş** (görünüm hatırlanmaz). Kip değişince görünüm kalır.
+- Panel aç/kapa yalnız **☰ Paneller** menüsünden (o görünümün panelleri) ve panel başlığındaki **×** ile. Bir panel başka
+  görünümdeyse onu açan iş o görünüme geçer (ör. bir SİM çipine tıklamak, "Kayıttan oynat" bitince Uçuş, Ayarlar…
+  Kurulum'a). Kayıttan oynatma başlayınca Uçuş'a geçilir (kamera ve zaman çizgisi orada).
+- Düzen (açık paneller, bölücüler, alt yuvanın önündeki sekme) **kip × görünüm** için ayrı hatırlanır; "Varsayılan
+  düzene dön" yalnız o kipin o görünümünü döndürür. Eski (görünümsüz) düzen anahtarları okunmaz: ilk açılışta varsayılan.
+- Görünümde olmayan panel çizilmez; kamera topic'i yalnız kameranın göründüğü görünümde dinlenir (Kayıtlar ve Kurulum'da
+  dinlenmez). Görünüm değiştirmek kasmaz: pencere gecikmesi < 20 ms (ölçülür).
+- 1366 × 768'de her görünüm taşmasız.
+
 **4. Kamera, Sayılar, Üstten görünüm**
 - Sim: kamera konusu gz-transport'tan; geri çağırma yalnız baytları kopyalar, ayrı işçi en yeni kareyi yarıya küçültür
   (eskiler atılır, sayılır), doku çizim iş parçacığında yüklenir; panel kapalıyken abonelik bırakılır. Seçenek: H.264 UDP

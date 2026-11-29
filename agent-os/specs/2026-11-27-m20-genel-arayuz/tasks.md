@@ -109,6 +109,28 @@ ctest --test-dir arayuz/build
 ```
 Görürsün: `100% tests passed`.
 
+#### Görev Grubu 1B: Görünümler — sekme düzeni A (29.11, ar3; spec gereksinim 3b, kararlar K14)
+**Bağımlılıklar:** Görev Grubu 1 (paneller ve düzen), 6B (zaman çizgisi kamera panelinde)
+
+- [ ] 1B.0 Sol çubukta Uçuş / Bloklar / Kayıtlar / Kurulum
+  - [ ] 1B.1 2–8 odaklı test yaz
+    - Açılışta Uçuş; Uçuş'ta kamera, Üstten, Sayılar, Rota açık; pipeline ve blok ayrıntısı görünmez
+    - Görünüm değiştirmek (çubuk, Ctrl+1…4, Ctrl+Tab): her görünümün panelleri; kip × görünüm düzeni ayrı hatırlanır,
+      yeniden açılışta gelir, görünüm hatırlanmaz; "Varsayılan düzene dön" yalnız o görünümü döndürür
+    - Başka görünümün panelini açan iş o görünüme geçer (`openBlock` → Bloklar; Ayarlar… → Kurulum; oynatma → Uçuş)
+    - ☰ Paneller yalnız o görünümün panellerini listeler; Kurulum'da Ayarlar sayfası (alan denetimi ve kayıt eskisi gibi)
+    - Kamera topic'i Kayıtlar ve Kurulum'da dinlenmez
+    - 1366 × 768'de dört görünüm taşmasız; görünüm değişiminde pencere gecikmesi < 20 ms (ölçüm)
+  - [ ] 1B.2 `main.qml`: görünüm, görünümün panelleri, düzen anahtarları kip × görünüm, kısayollar
+  - [ ] 1B.3 `SideBar.qml` görünüm çubuğu; Kurulum simgesi
+  - [ ] 1B.4 Kurulum sayfası: Ayarlar (pencereden sayfaya) + Kurulum denetiminin yeri (içi Görev Grubu 4B)
+  - [ ] 1B.5 ☰ Paneller o görünümün panelleri; eski senaryolar görünümle güncellenir
+  - [ ] 1B.6 Testler, grup sonu doğrulaması, kasmama, resimler (gerçek arayüz); commit
+    `2026-11-27-m20-genel-arayuz: Görev grubu 1B — views: Uçuş, Bloklar, Kayıtlar, Kurulum`
+
+**Kabul Kriterleri:** 1B.1'deki testler geçer; dört görünümün resmi (1920 × 1080 ve 1366 × 768); görünüm değişiminde
+pencere gecikmesi < 20 ms.
+
 ### Veri
 
 #### Görev Grubu 2: Veri kaynakları, süreç bulucu, Durum lamba grubu, Olaylar
