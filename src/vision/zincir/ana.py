@@ -1,6 +1,6 @@
 """The command vision_zinciri: runs the Vision chain of a trial recipe.
 
-    vision_zinciri                       the recipes in git and how to use the command
+    vision_zinciri                       the recipes in git, your own, and how to use the command
     vision_zinciri <tarif>               a recipe of config/tarifler/ by its name, or a YAML path
     vision_zinciri <tarif> --etkin       starts in the active kip (AF_LOS is sent to PX4)
     vision_zinciri <deneme klasörü>      plays a flown trial again (spec §20-§23): the trial's
@@ -44,10 +44,12 @@ from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
 from vision.zincir.preset import sha256_uyarilari
 from vision.zincir.sozlesmeler import sha256_dosya
 from vision.zincir.tarif import (
+    KENDI_TARIF_KLASORU,
     KomutSatiri,
     TarifError,
     ayar_kur,
     depo_koku,
+    kendi_tarif_klasoru,
     tarif_aciklamalari,
     tarif_bul,
     tarif_listesi,
@@ -331,16 +333,44 @@ def _oynatma_ayari(argumanlar: argparse.Namespace) -> dict[str, Any]:
 
 
 def kullanim() -> str:
-    """The recipes (presets) with their one-line aciklama and one line of usage, in Turkish."""
+    """The recipes (presets) with their one-line aciklama and one line of usage, in Turkish: git's
+    ("herkeste aynı"), then the user's own ("senin", spec §31)."""
+    from vision.zincir.preset import preset_listesi
+
     aciklamalar = tarif_aciklamalari()
-    genislik = max((len(ad) for ad in aciklamalar), default=0)
+    kendi = [p for p in preset_listesi() if p["kaynak"] == "kendi"]
+    genislik = max((len(ad) for ad in [*aciklamalar, *(p["ad"] for p in kendi)]), default=0)
     satirlar = [f"  {ad:<{genislik}}  {aciklama}".rstrip() for ad, aciklama in aciklamalar.items()]
+    if kendi:
+        satirlar.append(
+            f"Senin preset'lerin ({KENDI_TARIF_KLASORU}/): " + ", ".join(p["ad"] for p in kendi)
+        )
+        for p in kendi:
+            gizli = (
+                " (gizli: git'teki aynı adlı açılır; seninki dosya yoluyla)" if p["gizli"] else ""
+            )
+            satirlar.append(f"  {p['ad']:<{genislik}}  {p['aciklama']}{gizli}".rstrip())
     return "\n".join(
         [
-            f"Tarifler: {', '.join(tarif_listesi()) or '(yok)'}",
+            f"Tarifler: {', '.join(tarif_listesi()) or '(yok)'}   (herkeste aynı: git)",
             *satirlar,
             f"Kullanım: {KOMUT} <tarif>   (active mode için sonuna --etkin)",
         ]
+    )
+
+
+def ad_cakismasi(ad: str) -> str | None:
+    """A warning when a name opens git's preset but the user has one of that name too (spec §31:
+    git comes first); None otherwise."""
+    if "/" in ad or ad.endswith((".yaml", ".yml")) or ad not in tarif_listesi():
+        return None
+    kendi = kendi_tarif_klasoru() / f"{ad}.yaml"
+    if not kendi.is_file():
+        return None
+    yol = f"{KENDI_TARIF_KLASORU}/{ad}.yaml"
+    return (
+        f"'{ad}' adında senin de bir preset'in var ({yol}): git'teki açılıyor (herkeste aynı); "
+        f"seninkini açmak için: {KOMUT} {yol}"
     )
 
 
@@ -374,6 +404,9 @@ def main(argv: list[str] | None = None) -> int:
                 "--hiz, --yuva, --duraklat ve --taban yalnız kayıttan oynatmada (deneme klasörüyle)"
             )
         else:
+            uyari = ad_cakismasi(argumanlar.tarif)
+            if uyari is not None:
+                print(f"UYARI: {uyari}", flush=True)
             ayar = ayar_kur(
                 tarif_bul(argumanlar.tarif),
                 KomutSatiri(

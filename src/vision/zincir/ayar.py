@@ -19,6 +19,10 @@
     vision_ayar karsilastir dur       stops the comparison running
     vision_ayar sablon yon|secici|algilayici [ad]   copies the template of a slot into
                                       ~/auto_follow_bloklar/ (spec §28; needs no chain)
+    vision_ayar farkli_kaydet <ad> [ustune_yaz]   the slots now as your own preset (spec §30)
+    vision_ayar kaydet                over your own preset in use (never over git's)
+    vision_ayar geri_al               back to the preset chosen last
+    vision_ayar presetler             git's presets and yours (spec §31; needs no chain)
 
 The answer is written in Turkish. Exit codes: 0 accepted, 1 refused, 2 no chain answered (15 s) or
 the command is not one of these. Without an installed entry point: ``python -m vision.zincir.ayar``
@@ -54,8 +58,27 @@ def _kullanim() -> str:
         "kip etkin|golge | secici|yon|algilayici <dosya>|yerlesik | model <dosya> [sinif] | "
         "kayit <klasör>|varsayilan | oynat | duraklat | git <kare>|t=<s> | hiz gercek|kare | "
         "karsilastir <slot> <A> <B> [taban=<preset>] | karsilastir <slot> <B> canli | "
-        "karsilastir dur | sablon yon|secici|algilayici [ad]]"
+        "karsilastir dur | sablon yon|secici|algilayici [ad] | farkli_kaydet <ad> [ustune_yaz] | "
+        "kaydet | geri_al | presetler]"
     )
+
+
+def presetler() -> int:
+    """vision_ayar presetler: the list of git's presets and the user's own, without a chain."""
+    from vision.zincir.preset import preset_listesi
+
+    liste = preset_listesi()
+    for kaynak, baslik in (
+        ("git", "Herkeste aynı (git, config/tarifler/):"),
+        ("kendi", "Senin (~/auto_follow_kayitlar/tarifler/):"),
+    ):
+        grup = [p for p in liste if p["kaynak"] == kaynak]
+        print(baslik if grup else f"{baslik} (yok)", flush=True)
+        genislik = max((len(p["ad"]) for p in grup), default=0)
+        for p in grup:
+            gizli = " (gizli: git'te aynı adlı preset var)" if p["gizli"] else ""
+            print(f"  {p['ad']:<{genislik}}  {p['aciklama']}{gizli}".rstrip(), flush=True)
+    return 0
 
 
 def sablon(argumanlar: list[str]) -> int:
@@ -103,6 +126,15 @@ def istek_kur(argumanlar: list[str]) -> dict[str, Any]:
         return _karsilastir_istegi(argumanlar[1:])
     if argumanlar in (["oynat"], ["duraklat"]):
         return {"komut": "play" if argumanlar[0] == "oynat" else "pause"}
+    if argumanlar in (["kaydet"], ["geri_al"]):
+        return {"komut": "save" if argumanlar[0] == "kaydet" else "revert"}
+    if argumanlar[0] == "farkli_kaydet" and len(argumanlar) in (2, 3):
+        istek_ = {"komut": "save_as", "ad": argumanlar[1]}
+        if len(argumanlar) == 3:
+            if argumanlar[2] != "ustune_yaz":
+                raise ValueError(f"farkli_kaydet <ad> [ustune_yaz], verilen: {argumanlar[2]!r}")
+            istek_["ustune_yaz"] = True
+        return istek_
     if argumanlar[0] == "model" and len(argumanlar) in (2, 3):
         istek: dict[str, Any] = {
             "komut": "model",
@@ -161,6 +193,13 @@ def ayarlar_metni(ayarlar: dict[str, Any]) -> str:
         satirlar.append(f"  {ad}: {blok}")
     if ayarlar.get("kayit"):
         satirlar.append(f"  kayıt: {ayarlar['kayit']}")
+    p = ayarlar.get("preset")
+    if p:
+        degisen = ", ".join(s["ad"] for s in p.get("degisen") or [])
+        satirlar.append(
+            f"  preset: {p.get('ad')} ({p.get('etiket')})"
+            + (f", değişti: {degisen}" if degisen else ", değişmedi")
+        )
     o = ayarlar.get("oynatma")
     if o:
         satirlar.append(
@@ -177,6 +216,8 @@ def main(
     argumanlar = sys.argv[1:] if argv is None else argv
     if argumanlar[:1] == ["sablon"]:
         return sablon(argumanlar[1:])
+    if argumanlar == ["presetler"]:
+        return presetler()
     try:
         istek = istek_kur(argumanlar)
     except ValueError as hata:
@@ -198,6 +239,9 @@ def main(
         print(f"Tamam: {cevap.get('mesaj', '')}", flush=True)
         return 0
     print(f"HATA: {cevap.get('mesaj', '')}", flush=True)
+    oneri = cevap.get("oneri")
+    if isinstance(oneri, str) and oneri not in cevap.get("mesaj", ""):
+        print(f"Önerilen ad: {oneri}", flush=True)
     siniflar = cevap.get("siniflar")
     if isinstance(siniflar, list):  # Ö5: the classes to choose from (vision_ayar model <d> <no>)
         print("Sınıflar: " + ", ".join(f"{i} {ad}" for i, ad in enumerate(siniflar)), flush=True)

@@ -856,14 +856,16 @@ Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sa
 #### Görev Grubu 23: Farklı kaydet, Kaydet, Geri al, preset listesi
 **Bağımlılıklar:** Görev Grubu 22
 
-- [ ] 23.0 spec §30, §31
-  - [ ] 23.1 Testler önce: Farklı kaydet (ad denetimi, git adı reddi, `ustune_yaz`, dosyanın içeriği, kaydet → yeniden
+- [x] 23.0 spec §30, §31
+  - [x] 23.1 Testler önce: Farklı kaydet (ad denetimi, git adı reddi, `ustune_yaz`, dosyanın içeriği, kaydet → yeniden
     aç → aynı slotlar ve ayarlar), Kaydet (git'e ret, kendi preset'in üstüne, değişiklik yokken dokunmaz), Geri al
     (blok, canlı ayar, dosyanın `AYARLAR`'ı, kapanmış algılayıcının yeniden kurulması), liste (iki grup, çakışmada git
     önce, gizli), `vision_ayar` sözcükleri, kayıttan oynatmadan kaydetmek (Kamera yazılmaz)
-  - [ ] 23.2 `save_as`, `save`, `revert`, `presets`; `tarif_bul`'un sırası, `preset_listesi`, `vision_zinciri`'nin
+  - [x] 23.2 `save_as`, `save`, `revert`, `presets`; `tarif_bul`'un sırası, `preset_listesi`, `vision_zinciri`'nin
     listesi ve çakışma uyarısı
-  - [ ] 23.3 Testler, ruff; commit `... Görev grubu 23 — save as, save, revert and the list of presets`
+  - [x] 23.3 Testler, ruff; commit `... Görev grubu 23 — save as, save, revert and the list of presets`
+  - Sonuç (y7, 29.11): `tests/test_zincir_preset_kaydet.py` 10 test; takım 282 geçti, 2 atlandı (sahte HOME); ruff
+    temiz. `vision_ayar presetler` zincirsiz; Geri al'da algılayıcı yeniden kurulursa bütün slotlar birlikte döner.
 
 #### Görev Grubu 24: Kısa deneme (kayıttan, simsiz)
 **Bağımlılıklar:** Görev Grupları 21–23

@@ -605,10 +605,14 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
     dosyanın tarihi).
   - Dosya önce geçici adla yazılır, `vision_zinciri <ad>`'ın okuduğu gibi okunup denetlenir (`ayar_kur`), sonra yerine
     konur (yeni dosya "yoksa" kipinde, üstüne yazma atomik); denetimden geçmeyen dosya bırakılmaz.
-  - Kaydedince zincirin preset'i bu olur (`kendi`, `degisti: false`); Geri al artık buraya döner.
+  - Kaydedince zincirin preset'i bu olur (`kendi`, `degisti: false`); Geri al artık buraya döner (o anki bloklar
+    preset'in kendi blokları olur: `blok ... yerlesik` de onlara döner; artık kullanılmayan eski algılayıcı süreci
+    kapanır). Durum paketinin üstteki `tarif` alanı koşunun açıldığı preset'tir ve değişmez; şimdiki preset
+    `ayarlar.preset.ad`.
 - **Kaydet** (`save`): yalnız kendi preset'in (`~/auto_follow_kayitlar/tarifler/`) üstüne. Git'teki preset'e yazmaz:
   "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet" (aynısı
-  `dosya` ve `deneme` kaynaklarında). Değişiklik yoksa dosyaya dokunulmaz.
+  `dosya` ve `deneme` kaynaklarında). Değişiklik yoksa dosyaya dokunulmaz (cevap `tamam: true`, "değişiklik yok":
+  bir metin editöründe değişmemiş dosyayı kaydetmek gibi). Açıklama dosyanınki kalır.
 - Kaydedilen dosya bir preset dosyasıdır (git'tekilerle aynı şema, aynı okuyucu): başında Türkçe yorum (kim / ne zaman /
   hangi preset'ten, Vision commit'i), `ad`, `aciklama` (verilmezse: "<taban>'dan: <değişen slotlar>"), `profil`, `kip`
   (taban preset'inki; kip "değişti" sayılmaz), taban preset dosyasının öbür üst anahtarları (ör. `kusursuz_kutu`,
@@ -623,7 +627,8 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
   blok preset'in kendi bloğuna döner (başlangıçta kurulan nesne saklanır; bir model takası onu kapattıysa preset'in
   bölümünden yeniden kurulur: ayrı iş parçacığında, kareler sürerken, kare sınırında takılır), canlı ayarlar
   preset'teki değerlere döner. Cevap her slotun nasıl döndüğünü söyler (`canli` | `yeniden_baslar`). Değişiklik yoksa
-  "değişiklik yok". Kip değişmez. Bir blok değişimi sürerken ret.
+  "değişiklik yok". Kip değişmez. Bir blok değişimi sürerken ret. Algılayıcı yeniden kurulacaksa hepsi birlikte,
+  kurulunca döner; kurulamazsa hiçbir slot değişmez ("geri alınamadı: ...; bir şey değişmedi").
 - Kilit (`takas_kilidi: arm`, Pi): `template`, `presets`, `save`, `save_as` zinciri değiştirmez, kilitte de çalışır;
   `revert` kilitlidir (bloğu değiştirir).
 - **Deneme kaydı:** bir blok takılınca (`blok`, Geri al) olay satırı slot, dosyanın tam yolu ve **tam sha256**'sı
@@ -635,7 +640,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
 - Liste: git'teki preset'ler (`config/tarifler/`, "herkeste aynı") + kendi kaydettiklerin
   (`~/auto_follow_kayitlar/tarifler/`, "senin"). `vision_zinciri` argümansız ikisini ayrı gruplarda yazar; ayar
   kanalında `presets` isteği aynı listeyi verir (ad, kaynak, Türkçe etiket, açıklama, yol, kendi dosyanın tarihi,
-  gizli mi).
+  gizli mi); `vision_ayar presetler` de (zincirsiz: listeyi okumak için zincire sormak gereksiz, `sablon` gibi).
 - Bir ad önce git'te, sonra kendi klasöründe aranır (`tarif_bul`); kendi preset'in her yerde bir preset adı gibi
   kullanılır (`vision_zinciri <ad>`, `--taban`, `compare`'in seçenekleri, kartın tarifi).
 - **Ad çakışması: git önce gelir** (Claude kararı). Gerekçe: git'teki preset herkeste aynıdır; bir ad her makinede aynı
@@ -884,7 +889,8 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   | `revert` | — | `geri_alinan` (satırlar: `slot`, `ad`, `tur`) |
   | `presets` | — | `presetler` (liste) |
   `vision_ayar` sözcükleri: `sablon yon|secici|algilayici [ad]` (zincirsiz), `farkli_kaydet <ad> [ustune_yaz]`,
-  `kaydet`, `geri_al`, `presetler`.
+  `kaydet`, `geri_al`, `presetler` (zincirsiz). `save` değişiklik yokken `tamam: true`, "değişiklik yok", `yol` /
+  `sha256` yok. Retlerde `oneri` (boş bir ad), `save_as`'ta dosya varsa `var: true` ve `zaman` (dosyanın tarihi).
   - Durumda ve cevaplarda `ayarlar.preset` (her pakette; sürüm 2 kalır: `ayarlar`'a ek anahtar, ko'nun `oynatma`'sı
     gibi):
     ```json

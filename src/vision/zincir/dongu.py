@@ -47,7 +47,7 @@ from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError
 from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
 from vision.zincir.komut import KomutError, KomutKanali
 from vision.zincir.metrikler import GORUNUR_PAY, KareKaydi, Metrikler
-from vision.zincir.preset import PresetDurumu, bolumler
+from vision.zincir.preset import CANLI_ALANLAR, PresetDurumu, bolumler, kimlik
 from vision.zincir.slotlar import AYAR_SINIRLARI, HATA_ONEKLERI, SLOTLAR, Hiz
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
 from vision.zincir.tarif import TUR_VARSAYILAN
@@ -548,11 +548,22 @@ class Zincir:
             self._karsilastir_iste(istek, cevapla)
         elif komut == "template":
             self._sablon_iste(istek, cevapla)
+        elif komut in ("save", "save_as"):
+            self._kaydet_iste(komut, istek, cevapla)
+        elif komut == "revert":
+            self._geri_al_iste(cevapla)
+        elif komut == "presets":
+            from vision.zincir.preset import preset_listesi
+
+            liste = preset_listesi()
+            kendi = sum(1 for p in liste if p["kaynak"] == "kendi")
+            mesaj = f"{len(liste) - kendi} preset herkeste aynı (git), {kendi} senin"
+            cevapla(True, mesaj, {"presetler": liste})
         else:
             cevapla(
                 False,
                 f"bilinmeyen istek: {komut!r} (durum, ayar, kip, blok, kayit, model, play, pause, "
-                "seek, speed, compare, template)",
+                "seek, speed, compare, template, save, save_as, revert, presets)",
             )
 
     def _sablon_iste(self, istek: dict[str, Any], cevapla: Cevap) -> None:
@@ -571,6 +582,139 @@ class Zincir:
             cevapla(False, str(hata), {"oneri": hata.oneri} if hata.oneri else None)
             return
         cevapla(True, kopya_mesaji(sonuc), {k: sonuc[k] for k in ("yol", "yuva", "kart")})
+
+    # --- the preset: Farklı kaydet, Kaydet, Geri al (spec §30) -----------------------------------
+
+    def _kaydet_iste(self, komut: str, istek: dict[str, Any], cevapla: Cevap) -> None:
+        """save_as: the slots now as the user's own preset <ad> (never over a file without
+        ustune_yaz: true); save: over the user's own preset in use only (never over git's). The
+        chain's preset is then the saved one: Geri al comes back here."""
+        from vision.zincir.preset import PresetError, ad_denetle, kaydet_nedeni, preset_yaz
+        from vision.zincir.sablon import kisa_yol
+
+        p = self.preset
+        try:
+            if komut == "save":
+                neden = kaydet_nedeni(p.ad, p.kaynak, p.yol)
+                if neden is not None:
+                    cevapla(False, neden)
+                    return
+                if not p.satirlar(bolumler(self)):
+                    cevapla(True, f"değişiklik yok: {kisa_yol(p.yol or '')} değiştirilmedi")
+                    return
+                sonuc = preset_yaz(self, Path(str(p.yol)).stem, ustune_yaz=True, kaydet=True)
+            else:
+                ustune, aciklama = istek.get("ustune_yaz", False), istek.get("aciklama")
+                if not isinstance(ustune, bool):
+                    raise PresetError(f"ustune_yaz true ya da false olmalı, verilen: {ustune!r}")
+                if aciklama is not None and not isinstance(aciklama, str):
+                    raise PresetError(f"aciklama bir metin olmalı, verilen: {aciklama!r}")
+                ad = ad_denetle(istek.get("ad"))
+                sonuc = preset_yaz(self, ad, ustune_yaz=ustune, aciklama=aciklama)
+        except PresetError as hata:
+            cevapla(False, str(hata), hata.ek())
+            return
+        taban = self.preset
+        self.preset = PresetDurumu(sonuc["ad"], "kendi", sonuc["yol"], bolumler(self))
+        # the blocks now are the preset's own ("yerlesik" of a blok request, what Geri al takes)
+        eski = self.yerlesik
+        self.yerlesik = {y: getattr(self, oz) for y, oz in BLOK_OZNITELIKLERI.items()}
+        for yuva, blok in eski.items():
+            if blok is not self.yerlesik[yuva] and hasattr(blok, "kapat"):
+                blok.kapat()  # a detector process nothing uses any more
+        self.olay(
+            "preset kaydedildi",
+            f"{sonuc['yol']} sha256 {sonuc['sha256']}; taban {taban.ad} ({taban.kaynak})",
+        )
+        cevapla(
+            True,
+            f"preset kaydedildi: {kisa_yol(sonuc['yol'])} (açmak için: vision_zinciri "
+            f"{sonuc['ad']})",
+            {"yol": sonuc["yol"], "sha256": sonuc["sha256"]},
+        )
+
+    def _yerlesik_algilayici_var(self) -> bool:
+        """Whether the preset's own detector object can be put back (a model swap closes it)."""
+        yer = self.yerlesik["algilayici"]
+        if getattr(yer, "_kapandi", False):
+            return False
+        surec = getattr(yer, "surec", None)
+        if surec is not None and not surec.is_alive():
+            return False
+        ref = self.preset.bolumler["algilayici"]
+        from vision.zincir.preset import blok_bolumu
+
+        return kimlik(blok_bolumu("algilayici", yer)) == kimlik(ref)
+
+    def _geri_al_iste(self, cevapla: Cevap) -> None:
+        """revert: back to the preset chosen last (at the start, or saved last). A detector that a
+        model swap closed is built again from the preset's section in a thread (the frames go on)
+        and everything is taken back together at a frame boundary; else at once."""
+        if self._blok_isi is not None:
+            cevapla(False, "bir blok değişimi zaten sürüyor")
+            return
+        satirlar = self.preset.satirlar(bolumler(self))
+        if not satirlar:
+            cevapla(True, f"değişiklik yok: {self.preset.ad} zaten çalışıyor", {"geri_alinan": []})
+            return
+        if all(s["slot"] != "algilayici" for s in satirlar) or self._yerlesik_algilayici_var():
+            self._geri_al(None, cevapla)
+            return
+        bolum = dict(self.preset.bolumler["algilayici"])
+        boyut = (int(self.kamera["yukseklik"]), int(self.kamera["genislik"]))
+        is_bilgisi: dict[str, Any] = {
+            "blok": "algilayici", "cevapla": cevapla, "sonuc": None, "geri_al": True,
+        }  # fmt: skip
+
+        def calis() -> None:
+            try:
+                if bolum["tur"] not in (*MODEL_TURLERI, "dosya"):
+                    raise ValueError(f"'{bolum['tur']}' yeniden kurulamaz")
+                yeni = SurecAlgilayici(bolum, boyut)
+            except Exception as hata:  # never leave the swap slot taken: nothing changes
+                is_bilgisi["sonuc"] = (False, f"{type(hata).__name__}: {hata}", None)
+                return
+            is_bilgisi["sonuc"] = (True, "", yeni)
+
+        self._blok_isi = is_bilgisi
+        threading.Thread(target=calis, name="geri_al", daemon=True).start()
+
+    def _geri_al(self, algilayici: Any, cevapla: Cevap) -> None:
+        """Takes every changed slot back to the preset at this frame boundary; algilayici: the
+        preset's detector built again (None: its own object is put back)."""
+        ref = self.preset.bolumler
+        satirlar = self.preset.satirlar(bolumler(self))
+        if algilayici is not None:
+            eski = self.yerlesik["algilayici"]
+            self.yerlesik["algilayici"] = algilayici
+            if eski is not self.algilayici and hasattr(eski, "kapat"):
+                eski.kapat()
+        for satir in satirlar:
+            yuva, hedef = satir["slot"], ref[satir["slot"]]
+            if yuva == "bozucu":
+                self.bozucu.ayarla(gecikme_ms=hedef["gecikme_ms"], her=hedef["her"])
+                continue
+            blok = self.yerlesik[yuva]
+            if isinstance(hedef.get("ayarlar"), dict) and isinstance(
+                getattr(blok, "ayarlar", None), dict
+            ):
+                blok.ayarlar = dict(hedef["ayarlar"])  # the preset's AYARLAR values
+            for ad in CANLI_ALANLAR:
+                if ad != "ayarlar" and ad in hedef and hasattr(blok, ad):
+                    setattr(blok, ad, hedef[ad])
+            if blok is not getattr(self, BLOK_OZNITELIKLERI[yuva]):
+                self._blok_tak(yuva, blok)
+                self._blok_olayi(yuva, blok, yerlesik=True)
+        geri = [{"slot": s["slot"], "ad": s["ad"], "tur": s["tur"]} for s in satirlar]
+        metin = ", ".join(
+            f"{s['ad']} ({'canlı' if s['tur'] == 'canli' else 'yeniden başladı'})" for s in geri
+        )
+        self.olay(
+            "geri alındı",
+            ", ".join(f"{s['slot']} ({s['tur']})" for s in geri)
+            + f"; preset {self.preset.yol or self.preset.ad}",
+        )
+        cevapla(True, f"geri alındı (preset {self.preset.ad}): {metin}", {"geri_alinan": geri})
 
     def _oynatma_iste(self, komut: str, istek: dict[str, Any], cevapla: Cevap) -> None:
         """play, pause, seek, speed of a playback (spec §23); the answer carries its position."""
@@ -876,6 +1020,17 @@ class Zincir:
         if isi is None or isi["sonuc"] is None:
             return
         self._blok_isi = None
+        if isi.get("geri_al"):
+            tamam, mesaj, yeni = isi["sonuc"]
+            if tamam:
+                self._geri_al(yeni, isi["cevapla"])
+            else:
+                isi["cevapla"](
+                    False,
+                    f"geri alınamadı: preset'in algılayıcısı kurulamadı ({mesaj}); bir şey "
+                    "değişmedi",
+                )
+            return
         if isi.get("model"):
             tamam, mesaj, yeni, ek = isi["sonuc"]
             if tamam:

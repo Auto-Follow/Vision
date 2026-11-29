@@ -311,6 +311,20 @@ def tarif_listesi() -> list[str]:
     return sorted(p.stem for p in tarif_klasoru().glob("*.yaml"))
 
 
+# the user's own presets (Farklı kaydet, spec §30-§31): outside the repository, "~" at call time
+KENDI_TARIF_KLASORU = "~/auto_follow_kayitlar/tarifler"
+
+
+def kendi_tarif_klasoru() -> Path:
+    """~/auto_follow_kayitlar/tarifler/ ("~" expanded now: the tests give a HOME of their own)."""
+    return Path(os.path.expanduser(KENDI_TARIF_KLASORU))
+
+
+def kendi_tarif_listesi() -> list[str]:
+    """The names of the user's own presets, sorted (none when the folder is missing)."""
+    return sorted(p.stem for p in kendi_tarif_klasoru().glob("*.yaml"))
+
+
 def tarif_aciklamalari() -> dict[str, str]:
     """name -> the one-line aciklama of every recipe in git ("" without one or if unreadable)."""
     aciklamalar = {}
@@ -323,19 +337,24 @@ def tarif_aciklamalari() -> dict[str, str]:
 
 
 def tarif_bul(ad_ya_da_yol: str) -> Path:
-    """A recipe by its name in config/tarifler/, or by a path (it has a "/" or ends in .yaml / .yml;
-    relative to the current folder)."""
+    """A recipe by its name, first in config/tarifler/ (git, the same on every machine), then in
+    ~/auto_follow_kayitlar/tarifler/ (the user's own; spec §31: a name means the same thing
+    everywhere, so git comes first), or by a path (it has a "/" or ends in .yaml / .yml; relative
+    to the current folder)."""
     if "/" in ad_ya_da_yol or ad_ya_da_yol.endswith((".yaml", ".yml")):
         yol = Path(ad_ya_da_yol).expanduser()
         if not yol.is_file():
             raise TarifError(f"'{ad_ya_da_yol}' dosyası yok")
         return yol.resolve()
-    yol = tarif_klasoru() / f"{ad_ya_da_yol}.yaml"
-    if not yol.is_file():
-        raise TarifError(
-            f"'{ad_ya_da_yol}' adında tarif yok. Tarifler: {', '.join(tarif_listesi()) or '(yok)'}"
-        )
-    return yol
+    for klasor in (tarif_klasoru(), kendi_tarif_klasoru()):
+        yol = klasor / f"{ad_ya_da_yol}.yaml"
+        if yol.is_file():
+            return yol
+    kendi = kendi_tarif_listesi()
+    ek = f"; senin preset'lerin: {', '.join(kendi)}" if kendi else ""
+    raise TarifError(
+        f"'{ad_ya_da_yol}' adında tarif yok. Tarifler: {', '.join(tarif_listesi()) or '(yok)'}{ek}"
+    )
 
 
 def depo_yolu(deger: str) -> str:
