@@ -21,7 +21,8 @@
     <file>qml/RecordsContent.qml</file>
     <file>qml/ReplayBar.qml</file>
     <file>qml/RouteContent.qml</file>
-    <file>qml/SettingsDialog.qml</file>
+    <file>qml/SettingsContent.qml</file>
+    <file>qml/SetupPage.qml</file>
     <file>qml/SimOpenDialog.qml</file>
     <file>qml/SideBar.qml</file>
     <file>qml/StatusLamp.qml</file>
@@ -40,6 +41,7 @@
     <file>resources/icons/pipeline.svg</file>
     <file>resources/icons/records.svg</file>
     <file>resources/icons/route.svg</file>
+    <file>resources/icons/setup.svg</file>
     <file>resources/icons/topView.svg</file>
   </qresource>
 </RCC>

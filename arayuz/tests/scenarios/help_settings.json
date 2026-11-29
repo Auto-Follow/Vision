@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "GG1 · Yardım (F1) ve Ayarlar penceresi"},
+  {"print": "GG1 · Yardım (F1) ve Ayarlar (Kurulum görünümünde)"},
   {"wait": 800},
   {"key": "F1"}, {"wait": 300},
   {"expect": "help.opened", "why": "F1 Yardım'ı açar"},
@@ -7,12 +7,12 @@
   {"key": "Escape"}, {"wait": 300},
   {"expect": "!help.opened", "why": "Esc Yardım'ı kapatır"},
   {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_settings"}, {"wait": 300},
-  {"expect": "settingsDialog.opened", "why": "Paneller menüsünden Ayarlar açılır"},
+  {"expect": "root.view === 'kurulum' && setupPage.visible && !root.cameraWanted", "why": "Paneller menüsünden Ayarlar: Kurulum görünümü (kamera dinlenmez)"},
   {"hover_item": "setting_autopilotDir"}, {"hover_item": "setting_qgcPath"}, {"hover_item": "setting_realVideoPort"},
   {"expect": "settings.isOverridden('mavlinkPort')", "why": "sınamanın portu komut satırından (kaydedilmez)"},
   {"click_item": "setting_realVideoPort"}, {"key": "Ctrl+A"}, {"type": "99"}, {"key": "Return"}, {"wait": 200},
-  {"expect": "settingsDialog.errors['realVideoPort'] !== '' && settings.realVideoPort === 5600", "why": "yanlış port reddedildi, eskisi kaldı"},
+  {"expect": "setupPage.settingsForm.errors['realVideoPort'] !== '' && settings.realVideoPort === 5600", "why": "yanlış port reddedildi, eskisi kaldı"},
   {"click_item": "setting_realVideoPort"}, {"key": "Ctrl+A"}, {"type": "5602"}, {"key": "Return"}, {"wait": 200},
-  {"expect": "settingsDialog.errors['realVideoPort'] === '' && settings.realVideoPort === 5602", "why": "doğru port kaydedildi"},
+  {"expect": "setupPage.settingsForm.errors['realVideoPort'] === '' && settings.realVideoPort === 5602", "why": "doğru port kaydedildi"},
   {"quit": 0}
 ]}

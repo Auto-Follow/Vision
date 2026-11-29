@@ -1,22 +1,20 @@
-// "Ayarlar…" (under the Paneller menu, spec 1): the Autopilot folder, QGroundControl and PlotJuggler (found first in
-// ~/Applications and ~/Desktop), the ports and addresses the interface listens on, and the video source of the real
-// flight mode. A value is checked and saved when the field is left (Enter or Tab); a refused value keeps the old one.
+// Ayarlar, on the Kurulum page (spec 1, 3b; once a window under the Paneller menu): the Autopilot folder, QGroundControl
+// and PlotJuggler (found first in ~/Applications and ~/Desktop), the ports and addresses the interface listens on, and
+// the video source of the real flight mode. A value is checked and saved when the field is left (Enter or Tab); a
+// refused value keeps the old one.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
 
-Popup {
+Rectangle {
     id: sd
-    objectName: "settingsDialog"
+    objectName: "settings_content"
     property var root
-    parent: Overlay.overlay
-    x: (parent.width - width) / 2
-    y: Math.max(20, (parent.height - height) / 2)
-    width: Math.min(780, parent.width - 40)
-    height: Math.min(form.implicitHeight + 2 * padding + 4, parent.height - 40)   // the form scrolls when the window is small
-    padding: 18
-    modal: true
-    background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
+    color: Theme.card
+    radius: 4
+    border.color: "#303030"
+    readonly property int padding: 16
+    readonly property int labelW: Math.min(270, Math.round(form.width * 0.42))   // narrower on a small screen
 
     // name, label, note; "path" fields show "~/"
     readonly property var fields: [
@@ -57,16 +55,18 @@ Popup {
         }
     }
 
-    contentItem: Flickable {
+    Flickable {
+        id: flick
+        anchors { fill: parent; margins: sd.padding }
         clip: true
         contentHeight: form.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: form.implicitHeight > sd.availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+        ScrollBar.vertical: ScrollBar { policy: form.implicitHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         Column {
             id: form
-            width: sd.availableWidth - 12
+            width: flick.width - 12
             spacing: 6
-            Text { text: "Ayarlar"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
+            Text { text: "Ayarlar"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
@@ -85,7 +85,7 @@ Popup {
                     Row {
                         spacing: 10
                         Text {
-                            width: 270
+                            width: sd.labelW
                             height: 28
                             verticalAlignment: Text.AlignVCenter
                             text: modelData.label
@@ -95,7 +95,7 @@ Popup {
                         }
                         AfTextField {
                             objectName: "setting_" + modelData.name
-                            width: fieldRow.width - 280
+                            width: fieldRow.width - sd.labelW - 10
                             text: { sd.revision; return sd.shown(modelData.name, modelData.path) }
                             refused: fieldRow.reason !== ""
                             enabled: !settings.isOverridden(modelData.name)
@@ -103,8 +103,8 @@ Popup {
                         }
                     }
                     Text {
-                        x: 280
-                        width: fieldRow.width - 280
+                        x: sd.labelW + 10
+                        width: fieldRow.width - sd.labelW - 10
                         wrapMode: Text.WordWrap
                         text: fieldRow.reason !== "" ? fieldRow.reason
                               : settings.isOverridden(modelData.name) ? "Bu açılışta komut satırından verildi (kaydedilmez)."
@@ -123,7 +123,6 @@ Popup {
                 font.pixelSize: 11
                 font.family: Theme.monoFont
             }
-            AfButton { objectName: "settings_close"; text: "Kapat"; onClicked: sd.close() }
         }
     }
 }

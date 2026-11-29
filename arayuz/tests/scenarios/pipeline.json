@@ -1,7 +1,9 @@
 {"steps": [
   {"print": "GG5 · pipeline: 8 kutu sürüm 2 paketinden, kutuya tıkla → blok ayrıntısı, kamerada yalnız o bloğun çıktısı"},
   {"wait": 600},
-  {"expect": "root.isShown('pipeline') && !root.isShown('blocks')", "why": "pipeline varsayılan açık, blok ayrıntısı kapalı"},
+  {"expect": "!root.isShown('pipeline')", "why": "Uçuş'ta pipeline yok"},
+  {"click_item": "view_bloklar"}, {"wait": 300},
+  {"expect": "root.view === 'bloklar' && root.isShown('pipeline') && root.isShown('blocks') && root.isShown('camera') && !root.isShown('topView')", "why": "Bloklar: pipeline, blok ayrıntısı ve kamera"},
   {"expect": "root.pipelineBoxes.length === 8 && root.pipelineBoxes[1].live === 'zincir çalışmıyor'", "why": "zincir yokken kutular gri"},
   {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"},
   {"wait_until": "vision.live && vision.version === 2", "at_most": 2000, "must": true},
@@ -24,7 +26,7 @@
   {"no_overflow": true},
   {"click_item": "close_panel_blocks"}, {"wait": 200},
   {"click_item": "close_panel_pipeline"}, {"wait": 200},
-  {"expect": "!root.isShown('pipeline')", "why": "pipeline kapatılabilir; adı kenar çubuğunda"},
-  {"hover_item": "side_pipeline"},
+  {"expect": "!root.isShown('pipeline')", "why": "pipeline kapatılabilir; ☰ Paneller'den açılır"},
+  {"click_item": "panels"}, {"wait": 300}, {"hover_item": "menu_pipeline"}, {"absent_item": "menu_topView"}, {"key": "Escape"},
   {"quit": 0}
 ]}

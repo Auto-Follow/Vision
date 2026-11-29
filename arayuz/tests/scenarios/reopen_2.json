@@ -3,7 +3,7 @@
   {"wait": 800},
   {"expect": "root.mode === 'sim'", "why": "son kullanılan mod (sim) hatırlandı"},
   {"expect": "!root.isOpen.numbers", "why": "× ile kapatılan Sayılar yeniden açılışta kapalı geldi"},
-  {"hover_item": "side_numbers"},
+  {"hover_item": "view_ucus"},
   {"expect": "root.isOpen.events && root.bottomTab === 'events'", "why": "Olaylar açık ve önde geldi"},
   {"click_item": "mode_real"}, {"wait": 300},
   {"expect": "!root.isOpen.topView && root.isOpen.numbers", "why": "gerçek uçuşun düzeni de hatırlandı"},

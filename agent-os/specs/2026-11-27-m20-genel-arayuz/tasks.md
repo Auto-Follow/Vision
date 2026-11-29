@@ -112,8 +112,8 @@ Görürsün: `100% tests passed`.
 #### Görev Grubu 1B: Görünümler — sekme düzeni A (29.11, ar3; spec gereksinim 3b, kararlar K14)
 **Bağımlılıklar:** Görev Grubu 1 (paneller ve düzen), 6B (zaman çizgisi kamera panelinde)
 
-- [ ] 1B.0 Sol çubukta Uçuş / Bloklar / Kayıtlar / Kurulum
-  - [ ] 1B.1 2–8 odaklı test yaz
+- [x] 1B.0 Sol çubukta Uçuş / Bloklar / Kayıtlar / Kurulum
+  - [x] 1B.1 2–8 odaklı test yaz
     - Açılışta Uçuş; Uçuş'ta kamera, Üstten, Sayılar, Rota açık; pipeline ve blok ayrıntısı görünmez
     - Görünüm değiştirmek (çubuk, Ctrl+1…4, Ctrl+Tab): her görünümün panelleri; kip × görünüm düzeni ayrı hatırlanır,
       yeniden açılışta gelir, görünüm hatırlanmaz; "Varsayılan düzene dön" yalnız o görünümü döndürür
@@ -121,11 +121,11 @@ Görürsün: `100% tests passed`.
     - ☰ Paneller yalnız o görünümün panellerini listeler; Kurulum'da Ayarlar sayfası (alan denetimi ve kayıt eskisi gibi)
     - Kamera topic'i Kayıtlar ve Kurulum'da dinlenmez
     - 1366 × 768'de dört görünüm taşmasız; görünüm değişiminde pencere gecikmesi < 20 ms (ölçüm)
-  - [ ] 1B.2 `main.qml`: görünüm, görünümün panelleri, düzen anahtarları kip × görünüm, kısayollar
-  - [ ] 1B.3 `SideBar.qml` görünüm çubuğu; Kurulum simgesi
-  - [ ] 1B.4 Kurulum sayfası: Ayarlar (pencereden sayfaya) + Kurulum denetiminin yeri (içi Görev Grubu 4B)
-  - [ ] 1B.5 ☰ Paneller o görünümün panelleri; eski senaryolar görünümle güncellenir
-  - [ ] 1B.6 Testler, grup sonu doğrulaması, kasmama, resimler (gerçek arayüz); commit
+  - [x] 1B.2 `main.qml`: görünüm, görünümün panelleri, düzen anahtarları kip × görünüm, kısayollar
+  - [x] 1B.3 `SideBar.qml` görünüm çubuğu; Kurulum simgesi
+  - [x] 1B.4 Kurulum sayfası: Ayarlar (pencereden sayfaya) + Kurulum denetiminin yeri (içi Görev Grubu 4B)
+  - [x] 1B.5 ☰ Paneller o görünümün panelleri; eski senaryolar görünümle güncellenir
+  - [x] 1B.6 Testler, grup sonu doğrulaması, kasmama, resimler (gerçek arayüz); commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 1B — views: Uçuş, Bloklar, Kayıtlar, Kurulum`
 
 **Kabul Kriterleri:** 1B.1'deki testler geçer; dört görünümün resmi (1920 × 1080 ve 1366 × 768); görünüm değişiminde
@@ -871,4 +871,28 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
 - **Bekleyen:** kamera panelinde "A | B" (aynı kare iki seçeneğin kutularıyla yan yana, `kareler.csv`'den); canlı
   karşılaştırmanın son karesi düz metin (JSON) gösteriliyor, biçimli gösterim ko'nun canlı çıktısı gerçek koşuda görülünce;
   Üstten görünüm oynatmada kayıttaki konumları çizmiyor (Gazebo'yu dinler; kayıtta `gercek_degerler.csv` var).
+
+### Görev Grubu 1B: görünümler — sekme düzeni A (29.11 akşam, ar3; K14)
+
+- `main.qml`: `view` (açılışta hep `ucus`), `viewPanels` (Uçuş: kamera, Üstten, Sayılar, Rota, Olaylar, Klavye; Bloklar:
+  pipeline, blok ayrıntısı, kamera; Kayıtlar: Kayıtlar; Kurulum: panel yok, `SetupPage`), `isShown` görünüme bakar,
+  `setPanelOpen` başka görünümün panelini açarken o görünüme geçer (`openBlock`, SİM çipleri, oynatma → Uçuş, Ayarlar →
+  Kurulum). Düzen anahtarı `layout/<kip>/<görünüm>/…`; Sayılar'ın seçimi ve ölçüm katmanı kip başına (`layout/<kip>/…`).
+  "Varsayılan düzene dön" `resetLayout("<kip>/<görünüm>")`: yalnız o görünüm (Uçuş'ta Sayılar'ın dört göstergesi de).
+  Eski görünümsüz anahtarlar okunmaz (Ahmet'in düzeni bir kez varsayılana döner). Kısayollar Ctrl+1…4, Ctrl+Tab,
+  Ctrl+Shift+Tab, Ctrl+, (Kurulum).
+- `SideBar.qml` görünüm çubuğu (yeri ve görünüşü aynı; seçili görünüm mavi çizgi + açık zemin); yeni simge
+  `resources/icons/setup.svg`. Blok ayrıntısının varsayılan genişliği 470 → 560 px (Bloklar'da sağ yuva yok).
+- `SettingsDialog.qml` → `SettingsContent.qml` (pencere değil, Kurulum sayfasında kart; alanların davranışı aynı);
+  `SetupPage.qml`: solda Ayarlar, sağda Kurulum denetiminin yeri (içi 4B). Bulunan tuzak: sayfanın `settings` adlı
+  özelliği alt bileşende `AppSettings`'i gölgeliyordu (QML'in bağlam zinciri) → adı `settingsForm`.
+- ☰ Paneller yalnız o görünümün panellerini listeler; Yardım metni görünümleri anlatır.
+- Testler: `scenario_views_1` / `_2` (açılış Uçuş, çubuk, Ctrl+1…4, Ctrl+Tab ileri/geri, `openBlock` → Bloklar,
+  Kayıtlar ve Kurulum'da kamera dinlenmez, görünüm başına düzen, yeniden açılış, yalnız o görünümün varsayılanı); 13 eski
+  senaryo görünümle güncellendi (kenar çubuğunun panel düğmeleri yerine ☰ Paneller ya da `setView`). 51/51 test.
+- Kasmama (`betikler/olc_ar3.sh`; sahte kamera 30/sn, sahte sim sahnesi, sahte MAVLink + Vision; yük 2–3): görünüm
+  değiştirirken pencere gecikmesi en kötü 19,1 ve 16,5 ms (iki koşu); her değişim ayrı ölçülünce en kötü 17,7 ms;
+  durağan Uçuş 7,7–8,2 ms, Bloklar 13,2–15,4 ms. Derlemeden sonraki ilk koşuda tek bir 47 ms (QML'in ilk derleme
+  önbelleği; sonraki koşularda yok). Ölçümler `olcum/olcum_gg1b_*.json`.
+- Resimler (gerçek arayüz): 59 Uçuş, 60 Bloklar, 61 Kayıtlar, 62 Kurulum, 63–64 küçük ekran (1366 × 768).
 

@@ -34,7 +34,44 @@ ApplicationWindow {
         logEvent(sim ? "Mod: Simülasyon" : "Mod: Gerçek uçuş (sime özgü paneller ve düğmeler gizlendi)", 1)
     }
 
-    // --- panels: open or closed, per mode ------------------------------------------------------------------------------
+    // --- views (spec 3b, kararlar K14): QGC's Fly / Plan / Analyze Tools / Vehicle Setup in the side bar ---------------
+    // Every view shows its own panels; the top strip is in all of them. The opening is always Uçuş (not remembered).
+    readonly property var viewList: [
+        { name: "ucus",     label: "Uçuş",     icon: "topView",  shortcut: "Ctrl+1" },
+        { name: "bloklar",  label: "Bloklar",  icon: "pipeline", shortcut: "Ctrl+2" },
+        { name: "kayitlar", label: "Kayıtlar", icon: "records",  shortcut: "Ctrl+3" },
+        { name: "kurulum",  label: "Kurulum",  icon: "setup",    shortcut: "Ctrl+4" }
+    ]
+    // the panels of each view; the speed layer (Ctrl+D) belongs to none: it lies over the camera wherever it is
+    readonly property var viewPanels: ({ ucus: ["camera", "topView", "numbers", "route", "events", "keyboard"],
+                                         bloklar: ["pipeline", "blocks", "camera"],
+                                         kayitlar: ["records"],
+                                         kurulum: [] })
+    property string view: "ucus"
+    function inView(name) { return name === "metrics" || viewPanels[view].indexOf(name) >= 0 }
+    // the view a panel lives in (the camera: this one when it has it, else Uçuş)
+    function viewOf(name) {
+        if (inView(name)) return view
+        for (var i = 0; i < viewList.length; i++) { if (viewPanels[viewList[i].name].indexOf(name) >= 0) return viewList[i].name }
+        return view
+    }
+    function viewLabel(v) {
+        for (var i = 0; i < viewList.length; i++) { if (viewList[i].name === v) return viewList[i].label }
+        return v
+    }
+    function setView(v) {
+        if (v === view || viewPanels[v] === undefined) return
+        saveLayout()                            // the sizes of the view that is left
+        view = v
+        loadLayout()
+    }
+    function stepView(d) {
+        for (var i = 0; i < viewList.length; i++) {
+            if (viewList[i].name === view) { setView(viewList[(i + d + viewList.length) % viewList.length].name); return }
+        }
+    }
+
+    // --- panels: open or closed, per mode and view ---------------------------------------------------------------------
     readonly property var panelList: [
         { name: "camera",   label: "Dronun kamerası",        shortName: "Kamera",   simOnly: false, below: false },
         { name: "numbers",  label: "Sayılar",                shortName: "Sayılar",  simOnly: false, below: false },
@@ -47,10 +84,10 @@ ApplicationWindow {
         { name: "keyboard", label: "İnsanı klavyeyle yönet", shortName: "Klavye",   simOnly: true,  below: true },
         { name: "metrics",  label: "Ölçüm katmanı (arayüzün kendi hızı)", shortName: "Ölçüm", simOnly: false, below: false }
     ]
-    // spec 3: open by default camera, numbers, top view, route (sim only); closed the rest; the same in both modes
+    // spec 3 and 3b: open by default in its view; Olaylar, Klavye and the speed layer closed; the same in both modes
     // (sim-only panels are not shown in real flight whatever their state)
-    readonly property var defaultOpen: ({ pipeline: true, camera: true, numbers: true, topView: true, route: true, blocks: false,
-                                          records: false, events: false, keyboard: false, metrics: false })
+    readonly property var defaultOpen: ({ pipeline: true, camera: true, numbers: true, topView: true, route: true, blocks: true,
+                                          records: true, events: false, keyboard: false, metrics: false })
     readonly property var bottomOrder: ["route", "records", "events", "keyboard"]
     QtObject {
         id: openState
@@ -58,14 +95,14 @@ ApplicationWindow {
         property bool numbers: true
         property bool topView: true
         property bool route: true
-        property bool pipeline: true
+        property bool pipeline: false
         property bool blocks: false
         property bool records: false
         property bool events: false
         property bool keyboard: false
         property bool metrics: false
     }
-    property alias isOpen: openState
+    property alias isOpen: openState              // the panels of the view on the screen (others: false)
     property string bottomTab: "route"           // which tab of the bottom dock is in front
 
     function panelDef(name) {
@@ -74,10 +111,14 @@ ApplicationWindow {
     }
     function simOnly(name) { var d = panelDef(name); return d !== null && d.simOnly }
     function isBottomPanel(name) { var d = panelDef(name); return d !== null && d.below }
-    // a panel is on the screen when it is open and belongs to the mode (sim-only panels are hidden in real flight)
-    function isShown(name) { return openState[name] && (sim || !simOnly(name)) }
-    function key(name) { return "layout/" + mode + "/" + name }
+    // a panel is on the screen when it is open, belongs to this view and to the mode (sim-only panels: not in real flight)
+    function isShown(name) { return openState[name] && inView(name) && (sim || !simOnly(name)) }
+    // the layout of each mode and view; the speed layer and the chosen numbers of each mode only
+    function key(name) {
+        return name === "numbers" || name === "panel_metrics" ? "layout/" + mode + "/" + name : "layout/" + mode + "/" + view + "/" + name
+    }
     function setPanelOpen(name, open) {
+        if (open && !inView(name)) setView(viewOf(name))   // a panel of another view: go there
         openState[name] = open
         layoutStore.write(key("panel_" + name), open)
         if (open && isBottomPanel(name)) setBottomTab(name)
@@ -98,7 +139,7 @@ ApplicationWindow {
     // default sizes of the docks [px]; dragging a border changes them, "Varsayılan düzene dön" puts them back.
     // Small screens (1366 × 768) get narrower docks so that the camera keeps its room.
     readonly property bool small: width < 1600
-    readonly property int defBlocks: small ? 380 : 470
+    readonly property int defBlocks: small ? 420 : 560
     readonly property int defRight: small ? 330 : 430
     readonly property int defBottom: small ? 130 : 140
     readonly property int defNumbers: small ? 210 : 230
@@ -109,14 +150,15 @@ ApplicationWindow {
         bottomDock.SplitView.preferredHeight = defBottom
         numbersPanel.SplitView.preferredHeight = defNumbers
     }
+    function defaultBottomTab() { return view === "kayitlar" ? "records" : "route" }
     function resetToDefaultLayout() {
-        layoutStore.resetLayout(mode)
-        for (var name in defaultOpen) openState[name] = defaultOpen[name]
+        layoutStore.resetLayout(mode + "/" + view)          // only this view of this mode
+        for (var name in defaultOpen) if (name !== "metrics") openState[name] = inView(name) && defaultOpen[name]
         applyDefaultSizes()
-        bottomTab = "route"
+        bottomTab = defaultBottomTab()
         fixBottomTab()
-        numbersPanel.load()
-        logEvent("Varsayılan düzene dönüldü (" + (sim ? "simülasyon" : "gerçek uçuş") + ")", 1)
+        if (view === "ucus") { layoutStore.write(key("numbers"), ""); numbersPanel.load() }   // Sayılar's four again
+        logEvent("Varsayılan düzene dönüldü (" + viewLabel(view) + ", " + (sim ? "simülasyon" : "gerçek uçuş") + ")", 1)
     }
     function saveLayout() {
         if (mode === "") return
@@ -125,12 +167,12 @@ ApplicationWindow {
         layoutStore.write(key("right"), rightDock.saveState())
     }
     function loadLayout() {
-        for (var name in defaultOpen) openState[name] = isYes(layoutStore.read(key("panel_" + name)), defaultOpen[name])
+        for (var name in defaultOpen) openState[name] = inView(name) && isYes(layoutStore.read(key("panel_" + name)), defaultOpen[name])
         applyDefaultSizes()
         if (layoutStore.has(key("main"))) mainSplit.restoreState(layoutStore.read(key("main")))
         if (layoutStore.has(key("middle"))) middle.restoreState(layoutStore.read(key("middle")))
         if (layoutStore.has(key("right"))) rightDock.restoreState(layoutStore.read(key("right")))
-        bottomTab = layoutStore.read(key("bottomTab"), "route")
+        bottomTab = layoutStore.read(key("bottomTab"), defaultBottomTab())
         fixBottomTab()
         numbersPanel.load()
     }
@@ -231,6 +273,7 @@ ApplicationWindow {
             return
         }
         var t = records.trial(replayFolder)
+        setView("ucus")                       // the camera and the time line are there (spec 3b)
         timeline.load(replayFolder)
         replayVideo.open(replayFolder + "/" + (t.video ? t.video : "kamera.mkv"))
         camera.setReplay(true, replay.deneme || replayFolder.substring(replayFolder.lastIndexOf("/") + 1))
@@ -271,7 +314,7 @@ ApplicationWindow {
     function openUlog(folder) {
         var names = replay && replay.px4_kaydi && replay.px4_kaydi.length > 0 ? replay.px4_kaydi : ["px4.ulg"]
         var args = ["-n", "-d", folder + "/" + names[0]]
-        if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (☰ Paneller → Ayarlar…)", 2); return }
+        if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (Kurulum → Ayarlar)", 2); return }
         if (!appInfo.windowed) { logEvent("Açılmadı (ekran dışı): " + settings.plotJugglerPath + " " + args.join(" "), 1); return }
         var pid = launcher.start("plotjuggler", settings.plotJugglerPath, args, folder)
         logEvent(pid > 0 ? "PlotJuggler açılıyor: " + shortPath(args[2]) : "PlotJuggler açılamadı", pid > 0 ? 1 : 3)
@@ -357,7 +400,7 @@ ApplicationWindow {
     }
     function openPlotJuggler(folder) {
         var args = ["-n", "-l", "plotjuggler_karsilastir.xml"]
-        if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (☰ Paneller → Ayarlar…)", 2); return }
+        if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (Kurulum → Ayarlar)", 2); return }
         if (!appInfo.windowed) { logEvent("Açılmadı (ekran dışı): cd " + folder + " ; " + settings.plotJugglerPath + " " + args.join(" "), 1); return }
         var pid = launcher.start("plotjuggler", settings.plotJugglerPath, args, folder)
         logEvent(pid > 0 ? "PlotJuggler açılıyor: " + shortPath(folder) : "PlotJuggler açılamadı", pid > 0 ? 1 : 3)
@@ -762,7 +805,7 @@ ApplicationWindow {
     // QGroundControl, the file in the settings, in a session of its own (it stays when the interface closes)
     function openQgc() {
         if (!appInfo.windowed) { logEvent("QGC açılmadı: ekran dışı çalıştırma", 1); return }
-        if (settings.qgcPath === "") { logEvent("QGC'nin dosyası ayarlarda yok (☰ Paneller → Ayarlar…)", 2); return }
+        if (settings.qgcPath === "") { logEvent("QGC'nin dosyası ayarlarda yok (Kurulum → Ayarlar)", 2); return }
         var pid = launcher.start("qgc", settings.qgcPath, [])
         logEvent(pid > 0 ? "QGC açılıyor (günlük " + shortPath(launcher.lastLog) + ")" : "QGC açılamadı: " + settings.qgcPath, pid > 0 ? 1 : 3)
     }
@@ -770,7 +813,14 @@ ApplicationWindow {
     // --- shortcuts ----------------------------------------------------------------------------------------------------
     Shortcut { sequence: "Ctrl+D"; onActivated: root.setPanelOpen("metrics", !openState.metrics) }
     Shortcut { sequence: "F1"; onActivated: help.open() }
-    Shortcut { sequence: "Ctrl+,"; onActivated: settingsDialog.open() }
+    Shortcut { sequence: "Ctrl+,"; onActivated: root.setView("kurulum") }
+    // the views: Ctrl+1…4 (the side bar's order), Ctrl+Tab / Ctrl+Shift+Tab the next / previous one (as tabs elsewhere)
+    Shortcut { sequence: "Ctrl+1"; onActivated: root.setView("ucus") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: root.setView("bloklar") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: root.setView("kayitlar") }
+    Shortcut { sequence: "Ctrl+4"; onActivated: root.setView("kurulum") }
+    Shortcut { sequence: "Ctrl+Tab"; onActivated: root.stepView(1) }
+    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]; onActivated: root.stepView(-1) }
     Shortcut { sequence: "P"; enabled: root.sim; onActivated: simStatus.paused ? simStatus.resume() : simStatus.pause() }
     Shortcut { sequence: "N"; enabled: root.sim; onActivated: simStatus.step() }
 
@@ -894,17 +944,25 @@ ApplicationWindow {
 
     // nothing open at all: say where the panels are
     Text {
-        visible: !root.middleOpen && !root.rightDockOpen && !root.isShown("blocks") && !root.isShown("pipeline")
+        visible: root.view !== "kurulum" && !root.middleOpen && !root.rightDockOpen && !root.isShown("blocks") && !root.isShown("pipeline")
         anchors.centerIn: mainSplit
-        text: "Bütün paneller kapalı. Soldaki çubuktan ya da ☰ Paneller menüsünden açabilirsiniz."
+        text: "Bu görünümün bütün panelleri kapalı. ☰ Paneller menüsünden açabilirsiniz."
         color: Theme.textMuted
         font.pixelSize: 15
     }
 
+    // Kurulum: the settings (once a window) and the setup check, a page of their own (spec 3b, 13)
+    SetupPage {
+        id: setupPage
+        objectName: "setup_page"
+        root: root
+        visible: root.view === "kurulum"
+        anchors { left: sideBar.right; right: parent.right; top: strip.bottom; bottom: parent.bottom; margins: 8 }
+    }
+
     HelpDialog { id: help; root: root }
-    SettingsDialog { id: settingsDialog; root: root }
     function openHelp() { help.open() }
-    function openSettings() { settingsDialog.open() }
+    function openSettings() { setView("kurulum") }
     // Gazebo's own window ("gz sim -g") joins the running sim; never opened by an off-screen test run
     function openGazebo() {
         if (!appInfo.windowed) { logEvent("Gazebo penceresi açılmadı: ekran dışı çalıştırma (komut: gz sim -g)", 1); return }

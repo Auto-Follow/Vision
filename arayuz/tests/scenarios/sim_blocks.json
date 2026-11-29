@@ -1,6 +1,7 @@
 {"steps": [
   {"print": "GG5C · SİM satırı canlı: /auto_follow/sim_durum mesajlarıyla çipler, Kayıt ve Konum kaynağı kartları, mesaj kesilince 'bilgi yok'"},
   {"wait": 600},
+  {"qml": "root.setView('bloklar')"}, {"wait": 300},
   {"expect": "root.simChips.length === 6 && root.boxOf('ground_truth').live === 'bilgi yok: sim_kutu_paylas çalışmıyor'", "why": "mesaj yokken gri 'bilgi yok'"},
   {"expect": "root.boxOf('dunya_insan').live === 'sim kapalı (duz_alan)' && root.boxOf('rota').live === 'sim kapalı'", "why": "Gazebo yokken Dünya ve Rota 'sim kapalı'"},
   {"wait_until": "catalog.ready", "at_most": 10000, "must": true},

@@ -35,6 +35,8 @@
   {"click_item": "replay_track"}, {"wait": 100},
   {"expect": "root.findEvent('İstek: git: sim ')", "why": "zaman çizgisine tıklama: seek t"},
   {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}}, {"wait": 150},
+  {"expect": "root.view === 'ucus' && root.isShown('camera')", "why": "oynatma başlayınca Uçuş görünümü"},
+  {"qml": "root.setView('bloklar')"}, {"wait": 300},
   {"click_item": "box_algilayici"}, {"wait": 300},
   {"send_udp": "../samples/vision/durum_karsilastiriyor.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
   {"wait_until": "root.comparing && replayVideo.shownFrame === 33", "at_most": 5000, "must": true},

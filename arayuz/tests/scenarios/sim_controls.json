@@ -21,7 +21,7 @@
   {"click_item": "mode_item_0"}, {"wait": 300},
   {"hover_item": "confirm_yes"},
   {"click_item": "confirm_no"}, {"wait": 200},
-  {"click_item": "side_keyboard"}, {"wait": 200},
+  {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_keyboard"}, {"wait": 200}, {"key": "Escape"}, {"wait": 200},
   {"click_item": "keyboard_toggle"}, {"wait": 200},
   {"expect": "root.keyboardOn", "why": "klavye açıldı"},
   {"key_press": "W"}, {"wait": 1050},

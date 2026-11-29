@@ -58,8 +58,10 @@ Popup {
                 text: "Bu arayüz simde ve gerçek uçuşta aynıdır; üst şeritte modu seçin (gerçek uçuşta sime özgü paneller ve "
                       + "düğmeler gizlenir). Arayüz hiçbir programın sahibi değildir: kapansa ya da çökse de sim, PX4, Vision "
                       + "zinciri ve kayıt sürer. PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (QGC → Uygulama Ayarları → "
-                      + "MAVLink → \"MAVLink yönlendirme\", adres localhost:14445; bir kez açılır). Paneller soldaki çubuktan, "
-                      + "☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; düzen her mod için ayrı hatırlanır."
+                      + "MAVLink → \"MAVLink yönlendirme\", adres localhost:14445; bir kez açılır). Soldaki çubuk görünümü seçer "
+                      + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Sayılar, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
+                      + "Kurulum (Ayarlar ve Kurulum denetimi). Paneller ☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; "
+                      + "düzen her mod ve görünüm için ayrı hatırlanır."
             }
 
             Heading { text: "Durum lambası" }

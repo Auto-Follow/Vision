@@ -1,5 +1,6 @@
-// The side bar (QGC tool strip, VS Code activity bar): one click opens or closes a panel. Open panels have a blue
-// bar and a lighter tile; closed ones stay visible, dimmer, so that a closed panel is never lost (a4 §2.2).
+// The side bar picks the view (spec 3b, kararlar K14; QGC's Fly / Plan / Analyze Tools / Vehicle Setup): Uçuş, Bloklar,
+// Kayıtlar, Kurulum. Same place and look as before (the v2 design Ahmet liked): the current view has a blue bar and a
+// lighter tile. Panels open and close from ☰ Paneller and their ×.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -12,65 +13,46 @@ Rectangle {
 
     Column {
         anchors { top: parent.top; topMargin: 10; horizontalCenter: parent.horizontalCenter }
-        spacing: 4
+        spacing: 6
         Repeater {
-            // the first four are open by default, then a gap, then the ones that are closed by default
-            model: ["pipeline", "camera", "numbers", "topView", "route", "", "blocks", "records", "events", "keyboard"]
-            Item {
-                readonly property var def: {
-                    for (var i = 0; i < c.root.panelList.length; i++)
-                        if (c.root.panelList[i].name === modelData) return c.root.panelList[i]
-                    return null
-                }
-                readonly property bool shown: modelData === "" || c.root.sim || !def.simOnly
-                readonly property bool isOpenNow: def !== null && c.root.isOpen[modelData]
+            model: c.root.viewList
+            Rectangle {
+                objectName: "view_" + modelData.name
+                readonly property bool current: c.root.view === modelData.name
                 width: 56
-                height: !shown ? 0 : modelData === "" ? 14 : 50
-                visible: shown
-
+                height: 58
+                radius: 4
+                color: current ? (area.containsMouse ? "#33536b" : "#2a4357") : area.containsMouse ? "#2c2c2c" : "transparent"
                 Rectangle {
-                    visible: modelData === ""
-                    anchors.centerIn: parent
-                    width: 36
-                    height: 1
-                    color: Theme.line
+                    visible: parent.current
+                    x: -4
+                    width: 3
+                    height: parent.height
+                    radius: 1
+                    color: Theme.accent
                 }
-                Rectangle {
-                    objectName: "side_" + modelData
-                    visible: modelData !== ""
+                Image {
+                    anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+                    source: "qrc:/resources/icons/" + modelData.icon + ".svg"
+                    sourceSize: Qt.size(24, 24)
+                    opacity: parent.current ? 1 : 0.6
+                }
+                Text {
+                    anchors { bottom: parent.bottom; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
+                    text: modelData.label
+                    color: parent.current ? Theme.textPrimary : Theme.textMuted
+                    font.pixelSize: 12
+                    font.bold: parent.current
+                }
+                MouseArea {
+                    id: area
                     anchors.fill: parent
-                    radius: 4
-                    color: isOpenNow ? (area.containsMouse ? "#33536b" : "#2a4357") : area.containsMouse ? "#2c2c2c" : "transparent"
-                    Rectangle {
-                        visible: isOpenNow
-                        x: -4
-                        width: 3
-                        height: parent.height
-                        radius: 1
-                        color: Theme.accent
-                    }
-                    Image {
-                        anchors { top: parent.top; topMargin: 6; horizontalCenter: parent.horizontalCenter }
-                        source: modelData !== "" ? "qrc:/resources/icons/" + modelData + ".svg" : ""
-                        sourceSize: Qt.size(22, 22)
-                        opacity: isOpenNow ? 1 : 0.55
-                    }
-                    Text {
-                        anchors { bottom: parent.bottom; bottomMargin: 5; horizontalCenter: parent.horizontalCenter }
-                        text: def ? def.shortName : ""
-                        color: isOpenNow ? Theme.textPrimary : Theme.textMuted
-                        font.pixelSize: 11
-                    }
-                    MouseArea {
-                        id: area
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: c.root.setPanelOpen(modelData, !isOpenNow)
-                    }
-                    ToolTip.visible: area.containsMouse
-                    ToolTip.text: def ? (isOpenNow ? def.label + " (kapatmak için tıkla)" : def.label + " (açmak için tıkla)") : ""
-                    ToolTip.delay: 600
+                    hoverEnabled: true
+                    onClicked: c.root.setView(modelData.name)
                 }
+                ToolTip.visible: area.containsMouse
+                ToolTip.text: modelData.label + " (" + modelData.shortcut + ")"
+                ToolTip.delay: 600
             }
         }
     }

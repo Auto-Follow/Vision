@@ -1,6 +1,7 @@
 {"steps": [
   {"print": "GG5 · 1366 × 768: pipeline iki sıra (4 + 4), blok ayrıntısı açıkken taşma yok, kamera ≥ 480 px"},
   {"wait": 600},
+  {"qml": "root.setView('bloklar')"}, {"wait": 300},
   {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"},
   {"wait_until": "vision.live", "at_most": 2000, "must": true},
   {"sim_status": "../samples/sim/uyari.jsonl"}, {"sim_status": "../samples/sim/kosu.jsonl"},

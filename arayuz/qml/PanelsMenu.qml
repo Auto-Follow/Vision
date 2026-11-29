@@ -19,7 +19,7 @@ Popup {
             leftPadding: 8
             topPadding: 4
             bottomPadding: 6
-            text: "Paneller (tıkla: aç / kapat)"
+            text: "Paneller · " + m.root.viewLabel(m.root.view) + " (tıkla: aç / kapat)"
             color: Theme.textMuted
             font.pixelSize: 12
         }
@@ -27,7 +27,8 @@ Popup {
             model: m.root.panelList
             Rectangle {
                 objectName: "menu_" + modelData.name
-                visible: m.root.sim || !modelData.simOnly
+                // only this view's panels (spec 3b); sim-only ones not in real flight
+                visible: (m.root.sim || !modelData.simOnly) && m.root.inView(modelData.name)
                 width: 318
                 height: visible ? 30 : 0
                 radius: 3
@@ -86,8 +87,8 @@ Popup {
         Repeater {
             model: [
                 { name: "gazebo", message: "⧉  Gazebo penceresini aç", simOnly: true },
-                { name: "default", message: "↺  Varsayılan düzene dön", simOnly: false },
-                { name: "settings", message: "⚙  Ayarlar…", simOnly: false }
+                { name: "default", message: "↺  Varsayılan düzene dön (bu görünüm)", simOnly: false },
+                { name: "settings", message: "⚙  Ayarlar (Kurulum)", simOnly: false }
             ]
             Rectangle {
                 objectName: "menu_" + modelData.name

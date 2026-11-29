@@ -7,7 +7,7 @@
   {"expect": "camera.imageWanted()", "why": "simde kamera paneli açıkken kamera dinlenir"},
   {"click_item": "close_panel_camera"}, {"wait": 200},
   {"expect": "!camera.imageWanted()", "why": "kamera paneli kapanınca abonelik bırakıldı"},
-  {"click_item": "side_camera"}, {"wait": 200},
+  {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_camera"}, {"wait": 200}, {"key": "Escape"}, {"wait": 200},
   {"expect": "camera.imageWanted()", "why": "açılınca yeniden abone"},
   {"no_overflow": true},
   {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_default"}, {"wait": 300},

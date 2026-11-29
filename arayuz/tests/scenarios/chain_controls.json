@@ -1,6 +1,7 @@
 {"steps": [
   {"print": "GG5 · preset listesi ve Başlat (sahte komut), Model yükle'nin ön denetimi ve isteği, active mode onayı"},
   {"wait_until": "presets.ready && catalog.ready", "at_most": 10000, "must": true},
+  {"qml": "root.setView('bloklar')"}, {"wait": 300},
   {"expect": "presets.presets.length === 2", "why": "iki preset okundu"},
   {"click_item": "pipeline_presets"}, {"wait": 300},
   {"hover_item": "preset_coco_onnx"},

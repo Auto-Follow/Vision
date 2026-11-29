@@ -1,6 +1,7 @@
 {"steps": [
   {"print": "GG5B · Takip modu ve Dron kartları sahte PX4 köprüsü mesajlarıyla (m06 Adım 52a şeması): dört adım, durum makinesi, grafik, parametreler; Follow Target köprüden"},
   {"wait": 600},
+  {"qml": "root.setView('bloklar')"}, {"wait": 300},
   {"expect": "root.boxOf('takip_modu').metrics === 'canlı akış yok: PX4 köprüsü çalışmıyor'", "why": "köprü yokken 'canlı akış yok'"},
   {"expect": "!strip.modes[2].ready", "why": "köprü yokken Follow Target seçilemez"},
   {"wait_until": "catalog.ready", "at_most": 10000, "must": true},

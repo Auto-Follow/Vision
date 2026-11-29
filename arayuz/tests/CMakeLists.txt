@@ -154,6 +154,12 @@ af_clean(clean_records records.ini)
 af_scenario(scenario_records records.json records.ini 18 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 set_tests_properties(scenario_records PROPERTIES FIXTURES_REQUIRED clean_records)
+# task group 1B: the views (Uçuş, Bloklar, Kayıtlar, Kurulum); views_2 opens views_1's file again
+af_clean(clean_views views.ini)
+af_scenario(scenario_views_1 views_1.json views.ini 20 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_views_1 PROPERTIES FIXTURES_REQUIRED clean_views FIXTURES_SETUP views_1)
+af_scenario(scenario_views_2 views_2.json views.ini 21 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_views_2 PROPERTIES FIXTURES_REQUIRED views_1)
 # task group 6B: playback (a made-up status with the "oynatma" field), the time line, the comparison's progress and result
 af_clean(clean_replay replay.ini)
 af_scenario(scenario_replay replay.json replay.ini 19 --kip sim --boyut 1920x1080)
