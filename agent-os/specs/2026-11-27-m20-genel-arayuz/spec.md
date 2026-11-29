@@ -365,12 +365,53 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   simsiz, ağ yalnız `127.0.0.1`. Sim gereken denemeler yalıtılmış deneme simiyle (kendi `GZ_PARTITION`'ı, `GZ_IP=127.0.0.1`,
   kendi PX4 örneği, pencere yok).
 
-**11. Sağlık göstergeleri (29.11, ar3; Ahmet'in isteği: Mission Planner'ın Vibration, EKF Status ve "link quality"si)**
-- Telemetri bağlantı kalitesi (Mission Planner'daki gibi çubuk + %), Titreşim ve EKF durumu PX4'ün gerçek anlamlarıyla
-  (PX4 `VIBRATION` ve `ESTIMATOR_STATUS`'u ArduPilot'tan başka anlamla doldurur); veri yok / bayat durumları, her sayının
-  "nasıl hesaplandı ▸"sı. Hesap yöntemleri, eşikler, kaynaklar ve görünüm sa'nın araştırmasından
-  (`~/Desktop/Follow/3_m06_Simulasyon/Deneme/saglik_gostergeleri/rapor.md`, `spec_ek.md`, başvuru uygulaması); arayüz
-  başvuru uygulamasıyla aynı girdiye aynı sonucu verir (testle). Ayrıntı sa bitince buraya yazılır.
+**11. Sağlık göstergeleri (29.11, ar3; Ahmet: Mission Planner'ın Vibration, EKF Status ve HUD'daki bağlantı kalitesinin
+projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın araştırması `Deneme/saglik_gostergeleri/rapor.md`,
+`spec_ek.md`, başvuru uygulaması `kod/saglik_ref.py`; ana oturumun kararları 29.11 20:15)**
+- **Bağlantı kalitesi (üst şerit, iki kipte, Durum'un hemen sağında):** Mission Planner'ın HUD'undaki gösterge: 3 yeşil
+  çubuk (kalite > 20, > 50, > 80) + tam sayı yüzde (`%94`); 10 sn hiç paket gelmezse `%0` ve üstünde kırmızı çarpı;
+  QGC'den hiç MAVLink gelmediyse gri boş çubuklar ve `—`. Üstüne gelince ayrıntı (azalan sayaçlarla kayıp / gelen,
+  bağlantı açıldığından beri kayıp yüzdesi (QGC yöntemi), son paket kaç sn önce, boşluk ve geç paket sayısı, gerçekte
+  telsiz satırları); tıklayınca Uçuş'un alt yuvasında Sağlık sekmesi açılır. Durum'da **Bağlantı** kalemi: 3 çubuk
+  yeşil, 2 çubuk sarı, ≤ 1 çubuk ya da çarpı kırmızı, veri yok gri.
+- **Algoritma: Mission Planner master** (kararlı 1.3.83 değil; master gerçek orana ≤ 0,5 puan, 1.3.83 kayıpta düşük
+  gösteriyor). Gönderen (sysid, compid) başına: son sıra, 64 bitlik "alındı" maskesi, `lost`, `not_lost` (float), unutma
+  zamanı, son paket zamanı; ilk paket kayıp saymaz. Her **tam çerçevede** (v1 ya da v2; kimliği çözücünün tablosundaysa
+  CRC tutmalı, değilse de sayılır: QGC onu CRC'den geçirip iletti), alındığı monoton zamanla: önceki unutmadan bu yana
+  > 5 sn ise ikisi × 0,8. `delta = (seq − son) & 0xFF`; 0: tekrar; `256 − delta ≤ 64`, o numara maskede yok ve önceki
+  paketten < 1 sn: geç paket (`lost −= 1`, maskeye işle); değilse `lost += delta − 1`, maske `delta` kaydırılır
+  (≥ 64: sıfır), `delta ≤ 64` ise bit işlenir. Her çerçevede `not_lost += 1`. Yüzde otopilotun (HEARTBEAT'i
+  `MAV_AUTOPILOT_PX4`, compid 1): son paketten > 10 sn ise 0; değilse `(int)(not_lost / (not_lost + lost) · 100)`, en çok
+  100; paket yoksa "veri yok". **Sayaç çözücünün kimlik süzgecinden ÖNCE çalışır** (tanınmayan kimlikler kayıp sayılmaz).
+  8 bitlik sıra yüzünden 256'dan uzun kesinti 256'ya bölümünden kalan kadar sayılır ("nasıl hesaplandı"da yazar).
+- **Sağlık paneli** (Uçuş görünümünün alt yuvasında "Sağlık" sekmesi; başta kapalı; ☰ Paneller'de ve bağlantı
+  göstergesinden açılır): üç kutu yan yana:
+  - *Titreşim (PX4'ün ölçüleri):* **Coning** [rad²] (`vibration_x`, bilimsel gösterim), **Gyro titreşimi** [rad/s]
+    (`vibration_y`), **İvmeölçer titreşimi** [m/s²] (`vibration_z`). Renk ve çizgi yalnız ivmede: < 4,905 yeşil,
+    4,905–9,81 turuncu, ≥ 9,81 kırmızı (PX4 Flight Review); coning ve gyroda resmi sınır yok: renksiz, ölçek son 2 dk'nın
+    en büyüğü. Clipping: IMU 0/1/2'nin birikimli sayısı ve son VIBRATION'dan beri artışı (sayı küçülürse PX4 yeniden
+    açılmıştır: artış = yeni değer); artış varsa sarı, PX4'ün `Accel N clipping, not safe to fly!` STATUSTEXT'i ya da
+    ESTIMATOR_STATUS'ta `accel_error` bayrağı varsa kırmızı. X/Y/Z adları ve Mission Planner'ın 30/60 çizgileri yok.
+  - *EKF durumu:* Hız (`vel_ratio`), Yatay konum, Yükseklik, Pusula, Yerden yükseklik; ölçek 0–2, çizgiler 0,5 ve 1,0;
+    < 0,5 yeşil, 0,5–1,0 sarı, > 1,0 kırmızı (ölçüm reddedilir); NaN "kullanılmıyor" (0 gösterilmez); hava hızı gizli.
+    Bayraklar (Mission Planner'ın adları, On/Off): havadayken attitude, velocity_horiz, velocity_vert, pos_horiz_rel,
+    pos_horiz_abs, pos_vert_abs Off ise ya da const_pos_mode On ise kırmızı; gps_glitch ve accel_error On ise her zaman
+    kırmızı; bayrak yoksa "EKF çalışmıyor". Havada mı: `EXTENDED_SYS_STATE.landed_state` (yoksa HEARTBEAT'in armed biti).
+    Konum belirsizliği ±m.
+  - *Telemetri bağlantısı:* göstergenin büyüğü + ayrıntı; gerçekte `RADIO_STATUS` (SiK, 51/68, v1): sinyal yerel/uzak
+    [dBm] = ham / 1,9 − 127, [−120, 0]; pay [dB] = (rssi − noise) / 2; 255 = bilinmiyor; tampon %, hata, düzeltilen.
+    Simde "telsiz yok (sim)".
+- **Her değerin yaşı:** kutunun altında "MESAJ · n sn önce · bu bağlantıda m sn'de bir gelir" (m = son 9 gelişin
+  ortancası); yaş > max(3 · m, 3 sn) ise gri ve soluk, renk vermez; hiç gelmediyse "veri yok" ve neden.
+- **"nasıl hesaplandı ▸"** her kutuda (hangi mesajın hangi alanı, PX4'te nasıl hesaplandığı, eşiğin kaynağı).
+- **Durum'da Sağlık kalemi:** Titreşim (ivme, clipping) ve EKF'in en kötüsü ("EKF: pusula 0,71"); bayat ya da veri
+  yoksa gri.
+- **Veri yolu:** QGC'nin MAVLink yönlendirmesi (H17), simde de gerçekte de (PX4 köprüsü değil). Okuma ayrı iş
+  parçacığında (soket alım tamponu ≥ 1 MB), pencereye 5/sn özet. Hızı arayüz değiştirmez (VIBRATION ~10 sn, ESTIMATOR_STATUS
+  ~2 sn; yaş gösterilir).
+- **Sınama:** sa'nın başvuru uygulamasıyla aynı girdi → aynı sonuç (Python'un ürettiği örnek dizileri C++ testi okur),
+  `test_saglik_ref.py`'nin durumları C++'ta; tanınmayan kimlikli çerçeveler araya girince yüzde değişmez; yalıtılmış simde
+  sa'nın kayıplı aracıyla bilinen kayıpta uçtan uca; kasmama.
 
 **12. Yeni blok ve preset'i kaydetmek (29.11, ar3; tasarım §4.4, §4.7, §4.8; Vision m12, y7)**
 - Kartta "Şablondan başla…" (şablon `~/auto_follow_bloklar/`'a kopyalanır; kartta kopyanın yolu ve "Klasörü aç") ve

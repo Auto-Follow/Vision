@@ -453,8 +453,18 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
   k6'nın kaydedilmiş JSON'uyla.
 
 #### Görev Grubu 9: Sağlık göstergeleri (29.11, ar3; sa'nın araştırması gelince; ÖNCELİKLİ)
-- [ ] 9.0 Spec gereksinim 11 (sa'nın `spec_ek.md`'sinden): telemetri bağlantı kalitesi, Titreşim, EKF durumu; başvuru
-  uygulamasıyla aynı girdi → aynı sonuç (test), yalıtılmış simde bilinen kayıpla uçtan uca, kasmama.
+- [ ] 9.0 Spec gereksinim 11: telemetri bağlantı kalitesi, Titreşim, EKF durumu
+  - [ ] 9.1 Testler: `test_health` (sa'nın `test_saglik_ref.py`'sinin durumları; Python başvuru uygulamasının ürettiği
+    örnek dizilerde aynı yüzde / kayıp; çözücüde tanınmayan kimlikler, bozuk CRC, v1 RADIO_STATUS ayrı gönderen) ve bir
+    senaryo (gösterge, Durum kalemleri, Sağlık sekmesi, veri yok / bayat)
+  - [ ] 9.2 `health.*`: `LinkQuality` (Mission Planner master), `QgcLoss`, titreşim / EKF / telsiz görünümleri,
+    `IntervalTracker`, bayatlık
+  - [ ] 9.3 Çözücü: her tam çerçeve kimlik süzgecinden önce sayılır; VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE,
+    RADIO_STATUS çözülür; soket tamponu 1 MB; `MavlinkSource.health` 5/sn
+  - [ ] 9.4 Üst şeritte gösterge + ayrıntı, Durum'da Bağlantı ve Sağlık; Uçuş'un alt yuvasında Sağlık sekmesi (üç kutu,
+    yaş, "nasıl hesaplandı ▸")
+  - [ ] 9.5 Yalıtılmış simde sa'nın kayıplı aracıyla (%0 / %5 / %20 / %50) uçtan uca; resimler; kasmama; commit
+    `2026-11-27-m20-genel-arayuz: Görev grubu 9 — health: link quality, vibration, EKF
 
 ### Gerçek uçuş
 
