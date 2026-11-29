@@ -870,11 +870,15 @@ Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sa
 #### Görev Grubu 24: Kısa deneme (kayıttan, simsiz)
 **Bağımlılıklar:** Görev Grupları 21–23
 
-- [ ] 24.0 spec §32
-  - [ ] 24.1 Şablon → bir satır → `blok` → shadow mode'da fark → Farklı kaydet → o preset'le yeniden aç (kare kare
+- [x] 24.0 spec §32
+  - [x] 24.1 Şablon → bir satır → `blok` → shadow mode'da fark → Farklı kaydet → o preset'le yeniden aç (kare kare
     iki koşunun yönleri aynı) → Geri al; her adımın istek / cevabı
-  - [ ] 24.2 `implementation/yeni-blok-2911.md`; Follow'da `Deneme/yeni_blok/rapor.md`; commit
+  - [x] 24.2 `implementation/yeni-blok-2911.md`; Follow'da `Deneme/yeni_blok/rapor.md`; commit
     `... Görev grubu 24 — the short trial of a new block and a saved preset`
+  - Sonuç (y7, 29.11): `implementation/yeni-blok-2911.md`. Kayıttan (bi'nin denemesi), kendi kapılarıyla, sahte
+    HOME: bütün adımlar geçti; shadow mode farkı ortancası 0,15° → 1,95° (şablon +2°) → 2,92° (+3°, canlı); kaydet →
+    yeniden aç: 528 / 528 karede aynı yön; Geri al üç slotu döndürdü; değişmiş dosyada uyarı. Kaydedilen YAML'da satır
+    kırılması kaldırıldı.
 
 ### Doğrulama
 

@@ -378,7 +378,7 @@ def preset_yaz(
     durum = zincir.preset
     veri = preset_verisi(zincir, ad, aciklama, kaydet)
     metin = _baslik(ad, durum, kaydet) + yaml.safe_dump(
-        veri, allow_unicode=True, sort_keys=False, default_flow_style=None, width=100
+        veri, allow_unicode=True, sort_keys=False, default_flow_style=None, width=4096
     )
     bayt = metin.encode("utf-8")
     gecici = klasor / f".{ad}.yaml.yeni-{os.getpid()}"
