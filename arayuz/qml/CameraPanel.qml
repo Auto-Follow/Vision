@@ -33,7 +33,23 @@ Panel {
     readonly property string matchText: camera.matching ? " · kutularla aynı an (" + Math.round(camera.matchGapMs) + " ms fark)" : ""
     bodyMargin: 8
 
+    // a live comparison (ko's shadow form: the status's karsilastirma.son, Vision m12 §24b): "A | B" shows the same frame
+    // twice, A's output on the left and B's on the right (spec 14d). Hedefi seç: the box each chose; Pikselden yön: where
+    // each direction points in the picture, from the same chosen box. On when a comparison starts; × back to one frame.
+    readonly property var liveCompare: {
+        var c = root.comparison
+        return c !== null && c.tur === "canli" && root.comparing && (c.yuva === "hedef_secici" || c.yuva === "pikselden_yon") ? c : null
+    }
+    property bool splitWanted: true
+    onLiveCompareChanged: if (liveCompare === null) splitWanted = true   // the next comparison starts side by side again
+    readonly property bool split: liveCompare !== null && splitWanted && (camera.live || camera.hasSample)
+    readonly property var son: liveCompare !== null && liveCompare.son ? liveCompare.son : null
+
     buttons: [
+        AfButton { objectName: "camera_ab"; text: "A | B"; chosen: p.split; fontSize: 12; implicitHeight: 24
+                   visible: p.liveCompare !== null
+                   tip: "Canlı karşılaştırma: aynı kare iki kez, solda A'nın, sağda B'nin çıktısı"
+                   onClicked: p.splitWanted = !p.splitWanted },
         AfButton { objectName: "camera_newest"; text: "En yeni kare"; chosen: p.newestFrame; fontSize: 12; implicitHeight: 24
                    visible: vision.live && (p.showBoxes || p.boxesOfBlock)
                    tip: "Gecikmesiz en yeni kare, zincirin kutuları olmadan (kapalıyken kutular kendi karelerine çizilir: ~60 ms geride)"
@@ -46,6 +62,7 @@ Panel {
 
     CameraItem {
         id: video
+        split: p.split
         anchors { fill: parent; bottomMargin: replayBar.visible ? replayBar.height + 6 : 0 }
     }
 
@@ -58,8 +75,9 @@ Panel {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
     }
 
-    // the picture's place inside the item (black bars around it)
+    // the picture's place inside the item (black bars around it); split: the left copy, area2 the right one
     readonly property rect area: video.imageArea
+    readonly property rect area2: video.secondArea
 
     // no picture and no labelled sample: a dark area and where the picture should come from
     Text {
@@ -131,12 +149,14 @@ Panel {
     Item {
         id: boxes
         objectName: "camera_boxes_layer"
-        visible: (p.showBoxes || p.boxesOfBlock) && !p.newestFrame
+        visible: (p.showBoxes || p.boxesOfBlock) && !p.newestFrame && !p.split
         anchors.fill: parent
         Repeater {
-            model: vision.live ? vision.boxes : []
+            // a count, not the array: the boxes stay and move (the array is new with every status, 30 a second: spec 14a)
+            model: vision.live ? vision.boxes.length : 0
             Rectangle {
-                readonly property rect r: geometry.boxInView(modelData, p.root.frameW, p.root.frameH, p.area)
+                readonly property var b: vision.boxes[index] || []
+                readonly property rect r: geometry.boxInView(b, p.root.frameW, p.root.frameH, p.area)
                 objectName: "camera_box_" + index
                 x: r.x; y: r.y; width: r.width; height: r.height
                 color: "transparent"
@@ -145,7 +165,7 @@ Panel {
                 border.color: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === vision.selected ? Theme.good : "#ffd34d"
                 Text {
                     y: -18
-                    text: (index === vision.selected ? "seçilen · " : "") + "%" + Math.round(modelData[4] * 100)
+                    text: (index === vision.selected ? "seçilen · " : "") + "%" + Math.round(parent.b[4] * 100)
                     color: "white"; font.pixelSize: 11; font.bold: true
                     style: Text.Outline; styleColor: "black"
                 }
@@ -166,6 +186,7 @@ Panel {
         id: truthBox
         objectName: "camera_truth_box"
         visible: (p.boxesOfBlock || (p.blockView && p.blockSlot === "ground_truth")) && p.root.sim && scene.boxLive && scene.box.length >= 4
+                 && !p.split
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
         readonly property rect r: visible ? geometry.boxInView(scene.box, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
@@ -184,7 +205,7 @@ Panel {
     // Pikselden yön's input: the point it turned into a direction
     Text {
         objectName: "camera_uv_cross"
-        readonly property var uv: p.blockView && p.blockSlot === "pikselden_yon" && p.root.blockInfo.input ? p.root.blockInfo.input.uv : undefined
+        readonly property var uv: p.blockView && p.blockSlot === "pikselden_yon" && !p.split && p.root.blockInfo.input ? p.root.blockInfo.input.uv : undefined
         visible: uv !== undefined && uv !== null
         text: "+"
         color: Theme.good
@@ -194,6 +215,92 @@ Panel {
         x: visible ? p.area.x + uv[0] / p.root.frameW * p.area.width - width / 2 : 0
         y: visible ? p.area.y + uv[1] / p.root.frameH * p.area.height - height / 2 : 0
     }
+    // "A | B": each copy with its option's output; the last frame's difference over the gap
+    component Half: Item {
+        id: half
+        property string side
+        property rect area
+        property string option
+        property var box: null      // [u0, v0, u1, v1, confidence] full-size, or null
+        property var point: null    // {valid, u, v} full-size: where the direction points, or null
+        property bool chooser: false
+        property color tone
+        property real frameW: 1     // the full-size picture (an inline component does not see the panel's ids)
+        property real frameH: 1
+        anchors.fill: parent
+        Rectangle {
+            objectName: "camera_ab_label_" + half.side
+            x: half.area.x + 8; y: half.area.y + 8
+            width: labelText.implicitWidth + 16; height: 24; radius: 2
+            color: "#d0141414"; border.color: half.tone; border.width: 2
+            Text { id: labelText; anchors.centerIn: parent; text: half.side + " · " + half.option; color: "white"; font.pixelSize: 12; font.bold: true }
+        }
+        Rectangle {
+            readonly property rect r: half.box ? geometry.boxInView(half.box, half.frameW, half.frameH, half.area) : Qt.rect(0, 0, 0, 0)
+            objectName: "camera_ab_box_" + half.side
+            visible: half.box !== null
+            x: r.x; y: r.y; width: r.width; height: r.height
+            color: "transparent"; border.width: 2; border.color: half.chooser ? half.tone : "#c0ffffff"
+        }
+        Text {
+            objectName: "camera_ab_none_" + half.side
+            visible: half.chooser && half.box === null
+            x: half.area.x + 8; y: half.area.y + 38
+            text: "kutu seçmedi"
+            color: "white"; font.pixelSize: 12; style: Text.Outline; styleColor: "black"
+        }
+        Text {
+            objectName: "camera_ab_point_" + half.side
+            visible: half.point !== null && half.point.valid === true
+            text: "+"
+            color: half.tone; font.pixelSize: 34; font.bold: true
+            style: Text.Outline; styleColor: "black"
+            x: visible ? half.area.x + half.point.u / half.frameW * half.area.width - width / 2 : 0
+            y: visible ? half.area.y + half.point.v / half.frameH * half.area.height - height / 2 : 0
+        }
+    }
+    Item {
+        id: abLayer
+        objectName: "camera_ab_layer"
+        visible: p.split
+        anchors.fill: parent
+        readonly property bool chooser: p.liveCompare !== null && p.liveCompare.yuva === "hedef_secici"
+        readonly property var boxesNow: vision.live ? vision.boxes : []
+        function boxAt(i) { return i !== null && i !== undefined && i >= 0 && i < boxesNow.length ? boxesNow[i] : null }
+        function pointOf(d) { return d ? geometry.pixelOf(d, p.root.frameW, p.root.frameH, Theme.hfov, Theme.cameraTilt) : null }
+        Half {
+            side: "A"; area: p.area; option: p.liveCompare ? p.liveCompare.a : ""; tone: Theme.good; chooser: abLayer.chooser
+            frameW: p.root.frameW; frameH: p.root.frameH
+            box: !p.son ? null : abLayer.chooser ? abLayer.boxAt(p.son.a_kutu) : abLayer.boxAt(vision.selected)
+            point: abLayer.chooser || !p.son ? null : abLayer.pointOf(p.son.a)
+        }
+        Half {
+            side: "B"; area: p.area2; option: p.liveCompare ? p.liveCompare.b : ""; tone: "#5ab0ff"; chooser: abLayer.chooser
+            frameW: p.root.frameW; frameH: p.root.frameH
+            box: !p.son ? null : abLayer.chooser ? abLayer.boxAt(p.son.b_kutu) : abLayer.boxAt(vision.selected)
+            point: abLayer.chooser || !p.son ? null : abLayer.pointOf(p.son.b)
+        }
+        Rectangle {
+            objectName: "camera_ab_difference"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: p.area.y + p.area.height - height - 8
+            width: differenceText.implicitWidth + 16; height: 24; radius: 2
+            color: "#d0141414"; border.color: Theme.line
+            Text {
+                id: differenceText
+                objectName: "camera_ab_difference_text"
+                anchors.centerIn: parent
+                readonly property var s: p.son || ({})
+                function has(x) { return x !== undefined && x !== null }
+                text: !p.son ? "karşılaştırma başlıyor: B'nin ilk karesi bekleniyor"
+                      : "son kare: yön farkı " + (has(s.fark_deg) ? Theme.num(s.fark_deg, 1) + "°" : "—")
+                        + (abLayer.chooser ? " · IoU " + (has(s.iou) ? Theme.num(s.iou, 2) : "—") + (s.ayni ? " · aynı kutu" : " · farklı kutu") : "")
+                        + (has(s.hata) ? " · B'nin hatası: " + s.hata : "")
+                color: Theme.textPrimary; font.pixelSize: 12
+            }
+        }
+    }
+
     // what the camera shows now
     Rectangle {
         visible: p.blockView

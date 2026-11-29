@@ -18,21 +18,6 @@ except Exception as e:
 
 BlockFileReader::BlockFileReader(QObject *parent) : QObject(parent)
 {
-	connect(&_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, [this](int, QProcess::ExitStatus) {
-		_card = parse(_process.readAllStandardOutput(), &_error);
-
-		if (_card.isEmpty() && _error.isEmpty()) {
-			_error = QStringLiteral("dosyanın başı okunamadı: %1").arg(QString::fromUtf8(_process.readAllStandardError()).trimmed().right(300));
-		}
-
-		emit changed();
-	});
-	connect(&_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
-		if (e == QProcess::FailedToStart) {
-			_error = QStringLiteral("Python çalıştırılamadı: %1").arg(_process.program());
-			emit changed();
-		}
-	});
 }
 
 QString BlockFileReader::python(const QString &visionDir)
@@ -41,38 +26,101 @@ QString BlockFileReader::python(const QString &visionDir)
 	return QFileInfo(venv).isExecutable() ? venv : QStringLiteral("python3");
 }
 
+void BlockFileReader::bump()
+{
+	_revision++;
+	emit changed();
+}
+
 void BlockFileReader::read(const QString &file, const QString &visionDir)
 {
-	if (running()) {
-		_process.kill();
-		_process.waitForFinished(1000);
+	Entry &e = _files[file];
+
+	if (e.process) { // the same file again: the newer reading wins
+		e.process->disconnect(this);
+		e.process->kill();
+		e.process->waitForFinished(1000);
+		e.process->deleteLater();
+		e.process = nullptr;
 	}
 
 	_file = file;
-	_card.clear();
-	_error.clear();
+	e.card.clear();
+	e.error.clear();
 
 	if (!QFileInfo(file).isFile() || !file.endsWith(".py")) {
-		_error = QStringLiteral("bir .py dosyası değil: %1").arg(file);
-		emit changed();
+		e.error = QStringLiteral("bir .py dosyası değil: %1").arg(file);
+		bump();
 		return;
 	}
 
+	auto *process = new QProcess(this);
+	e.process = process;
 	QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
 	env.insert("PYTHONPATH", visionDir + "/src");
 	env.insert("PYTHONDONTWRITEBYTECODE", "1");
-	_process.setProcessEnvironment(env);
-	_process.setWorkingDirectory(visionDir);
-	_process.start(python(visionDir), {"-c", QString::fromUtf8(READER), file});
-	emit changed();
+	process->setProcessEnvironment(env);
+	process->setWorkingDirectory(visionDir);
+	connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+		[this, file, process](int, QProcess::ExitStatus) { finished(file, process); });
+	connect(process, &QProcess::errorOccurred, this, [this, file, process](QProcess::ProcessError error) {
+		if (error != QProcess::FailedToStart || !_files.contains(file) || _files[file].process != process) { return; }
+
+		Entry &failed = _files[file];
+		failed.error = QStringLiteral("Python çalıştırılamadı: %1").arg(process->program());
+		failed.process = nullptr;
+		process->deleteLater();
+		bump();
+	});
+	process->start(python(visionDir), {"-c", QString::fromUtf8(READER), file});
+	bump();
+}
+
+void BlockFileReader::finished(const QString &file, QProcess *process)
+{
+	if (!_files.contains(file) || _files[file].process != process) { return; }
+
+	Entry &e = _files[file];
+	e.card = parse(process->readAllStandardOutput(), &e.error);
+
+	if (e.card.isEmpty() && e.error.isEmpty()) {
+		e.error = QStringLiteral("dosyanın başı okunamadı: %1").arg(QString::fromUtf8(process->readAllStandardError()).trimmed().right(300));
+	}
+
+	e.process = nullptr;
+	process->deleteLater();
+	bump();
 }
 
 void BlockFileReader::clear()
 {
+	for (Entry &e : _files) {
+		if (e.process) {
+			e.process->disconnect(this);
+			e.process->kill();
+			e.process->waitForFinished(1000);
+			e.process->deleteLater();
+		}
+	}
+
+	_files.clear();
 	_file.clear();
-	_card.clear();
-	_error.clear();
-	emit changed();
+	bump();
+}
+
+QVariantMap BlockFileReader::cardOf(const QString &file) const
+{
+	return _files.value(file).card;
+}
+
+QString BlockFileReader::errorOf(const QString &file) const
+{
+	return _files.value(file).error;
+}
+
+bool BlockFileReader::readingOf(const QString &file) const
+{
+	return _files.contains(file) && _files[file].process != nullptr;
 }
 
 QVariantMap BlockFileReader::parse(const QByteArray &output, QString *error)

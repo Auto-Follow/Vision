@@ -48,6 +48,20 @@ QVariantMap ViewGeometry::estimate(const QVariantList &direction, double roll, d
 		{"bearing", std::atan2(right, ahead) * 180 / M_PI}, {"down", std::atan2(drop, ground) * 180 / M_PI}};
 }
 
+QVariantMap ViewGeometry::pixelOf(const QVariantList &direction, double width, double height, double hfovDeg, double tiltDeg)
+{
+	if (direction.size() != 3 || width <= 0 || height <= 0) { return {{"valid", false}}; }
+
+	const double x = direction[0].toDouble(), y = direction[1].toDouble(), z = direction[2].toDouble();
+	const double tilt = tiltDeg * M_PI / 180, f = (width / 2) / std::tan(hfovDeg / 2 * M_PI / 180); // [px]
+	const double forward = x * std::cos(tilt) + z * std::sin(tilt); // along the camera's axis
+	const double down = -x * std::sin(tilt) + z * std::cos(tilt);   // down in the picture
+
+	if (!(forward > 1e-6) || !std::isfinite(forward + down + y)) { return {{"valid", false}}; }
+
+	return {{"valid", true}, {"u", width / 2 + f * y / forward}, {"v", height / 2 + f * down / forward}};
+}
+
 double ViewGeometry::edgeMargin(const QVariantList &box, double width, double height)
 {
 	if (box.size() < 4) { return -1; }

@@ -14,10 +14,15 @@ Rectangle {
     property var info: ({})
     property bool locked: false
     readonly property var work: root.blockWork[slot] || ({})
-    readonly property bool mine: blockFile.file !== "" && blockFile.file === work.yol
-    // the card to show: the template's (from the chain's answer) or the chosen file's (read here)
-    readonly property var card: work.state === "template" && work.kart ? work.kart : mine ? blockFile.card : null
     readonly property string path: work.yol || ""
+    // the reader keeps each file's card on its own (spec 14e): reading the chosen file never hides the running one's
+    // sliders; revision makes these bindings follow the reader
+    readonly property bool mine: path !== "" && work.state !== "template"
+    readonly property bool reading: mine && (blockFile.revision, blockFile.readingOf(path))
+    readonly property string readError: mine ? (blockFile.revision, blockFile.errorOf(path)) : ""
+    readonly property var fileCard: mine ? (blockFile.revision, blockFile.cardOf(path)) : ({})
+    // the card to show: the template's (from the chain's answer) or the chosen file's (read here)
+    readonly property var card: work.state === "template" && work.kart ? work.kart : mine && fileCard.yazan !== undefined ? fileCard : null
     // the file block that runs now (status: its path, author, what; its AYARLAR values in the slot's settings)
     readonly property var runningFile: info && info.file ? info.file : null
     readonly property bool chainThere: root.chainRunning || vision.live
@@ -90,11 +95,11 @@ Rectangle {
                 text: "Dosyayı bir metin düzenleyicide değiştir (YAZAN'a adını yaz), kaydet, sonra \"Tak\"."
                 color: Theme.textMuted; font.pixelSize: 11
             }
-            Text { visible: nb.mine && blockFile.running; text: "dosyanın başı okunuyor (çalıştırılmadan)…"; color: Theme.textMuted; font.pixelSize: 11 }
+            Text { visible: nb.reading; text: "dosyanın başı okunuyor (çalıştırılmadan)…"; color: Theme.textMuted; font.pixelSize: 11 }
             Text {
-                visible: nb.mine && blockFile.error !== ""
+                visible: nb.readError !== ""
                 width: parent.width; wrapMode: Text.WordWrap
-                text: "Dosyanın başı okunamadı: " + blockFile.error
+                text: "Dosyanın başı okunamadı: " + nb.readError
                 color: Theme.bad; font.pixelSize: 12
             }
             Text {
@@ -118,7 +123,7 @@ Rectangle {
                     text: nb.work.state === "testing" ? "Sınanıyor…" : "Tak"
                     primary: nb.work.state !== "testing"
                     fontSize: 12; implicitHeight: 26
-                    enabled: nb.chainThere && !nb.locked && nb.work.state !== "testing" && (!nb.mine || blockFile.error === "")
+                    enabled: nb.chainThere && !nb.locked && nb.work.state !== "testing" && nb.readError === ""
                     tip: "Zincir dosyayı sınar; o arada eski blok çalışmayı sürdürür"
                     onClicked: nb.root.attachBlock(nb.slot, nb.path)
                 }
@@ -164,28 +169,34 @@ Rectangle {
                 color: Theme.textSecondary; font.pixelSize: 11
             }
             Repeater {
-                // the limits come from the running file's card (read once when it is the file read here)
-                model: nb.runningFile && blockFile.file === nb.runningFile.path && blockFile.card.ayarlar ? Object.keys(blockFile.card.ayarlar) : []
+                // the limits come from the running file's card (read once, kept while other files are read)
+                model: nb.runningSettings.length
                 Column {
                     width: parent.width
-                    readonly property var a: blockFile.card.ayarlar[modelData]
-                    readonly property real current: nb.info.ayarlar && nb.info.ayarlar[modelData] !== undefined ? nb.info.ayarlar[modelData] : a.varsayilan
-                    Text { text: modelData + ": " + Theme.num(slider.value, 2); color: Theme.textPrimary; font.pixelSize: 12 }
+                    readonly property string name: nb.runningSettings[index] || ""
+                    readonly property var a: nb.runningCard.ayarlar ? nb.runningCard.ayarlar[name] || ({}) : ({})
+                    readonly property real current: nb.info.ayarlar && nb.info.ayarlar[name] !== undefined ? nb.info.ayarlar[name] : a.varsayilan
+                    Text { text: parent.name + ": " + Theme.num(slider.value, 2); color: Theme.textPrimary; font.pixelSize: 12 }
                     AfSlider {
                         id: slider
-                        objectName: "block_setting_" + modelData
+                        objectName: "block_setting_" + parent.name
                         width: parent.width
                         from: parent.a.en_az; to: parent.a.en_cok; stepSize: parent.a.adim
                         value: parent.current
                         enabled: !nb.locked
-                        onPressedChanged: if (!pressed) nb.root.setBlockSetting(nb.slot, modelData, value)
+                        onPressedChanged: if (!pressed) nb.root.setBlockSetting(nb.slot, parent.name, value)
                     }
                 }
             }
         }
     }
     // the running file's card, for its sliders' limits: read once when it is not the file read last
-    onRunningFileChanged: if (runningFile && runningFile.path && blockFile.file !== runningFile.path && !blockFile.running
-                              && (work.state === undefined || work.state === "ok"))
-                              blockFile.read(runningFile.path, settings.visionDir)
+    readonly property string runningPath: runningFile && runningFile.path ? runningFile.path : ""
+    readonly property var runningCard: runningPath !== "" ? (blockFile.revision, blockFile.cardOf(runningPath)) : ({})
+    // the setting names as text: the window gives a new status five times a second, the sliders stay (spec 14a)
+    readonly property string runningSettingsText: runningCard.ayarlar ? Object.keys(runningCard.ayarlar).join("\n") : ""
+    readonly property var runningSettings: runningSettingsText === "" ? [] : runningSettingsText.split("\n")
+    onRunningPathChanged: if (runningPath !== "" && blockFile.cardOf(runningPath).yazan === undefined && !blockFile.readingOf(runningPath)
+                              && blockFile.errorOf(runningPath) === "")
+                              blockFile.read(runningPath, settings.visionDir)
 }

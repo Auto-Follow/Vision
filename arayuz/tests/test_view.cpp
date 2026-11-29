@@ -1,6 +1,7 @@
 // Task group 3: the camera panel's sums. Badge from the visible share (1.0 / 0.7 / 0.3 -> KADRAJDA / KISMEN / KAYIP and
 // the edge), boxes from full-size pixels to the panel, the real flight estimate (9 m, 35° down, level, target point
 // 0.86 m -> 11.62 m on the ground), and the camera's newest-frame slot (of three fast frames only the last is drawn).
+#include "camera_item.h"
 #include "frame_history.h"
 #include "newest_slot.h"
 #include "view_geometry.h"
@@ -19,6 +20,7 @@ private slots:
 	void estimateOnFlatGround();
 	void newestFrameOnly();
 	void frameOfTheBoxes();
+	void splitAndPixelOfADirection();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -135,6 +137,36 @@ void TestView::frameOfTheBoxes()
 	QVERIFY(m.gap > FrameHistory::MATCH_S);
 	history.push(0.5, image);                          // the sim started again: a new history
 	QCOMPARE(history.size(), 1);
+}
+
+// spec 14d: "A | B" puts the same picture twice side by side, the same size; a direction (body FRD) is marked where it
+// points in the picture with the guides' camera model (the chain's own: the sample status's direction lands on the
+// middle of its chosen box)
+void TestView::splitAndPixelOfADirection()
+{
+	const QRectF one = CameraItem::fitted(QSizeF(1200, 500), QSize(2304, 1296), false, false);
+	QVERIFY(std::abs(one.width() / one.height() - 2304.0 / 1296) < 1e-9);
+	QVERIFY(std::abs(one.height() - 500) < 1e-9);
+	const QRectF left = CameraItem::fitted(QSizeF(1200, 500), QSize(2304, 1296), true, false);
+	const QRectF right = CameraItem::fitted(QSizeF(1200, 500), QSize(2304, 1296), true, true);
+	QCOMPARE(left.size(), right.size());
+	QVERIFY(std::abs(left.width() - (1200 - CameraItem::SPLIT_GAP) / 2) < 1e-9); // the width decides
+	QVERIFY(right.left() >= left.right() + CameraItem::SPLIT_GAP - 1e-9);
+	QVERIFY(right.right() <= 1200 + 1e-9);
+	QVERIFY(CameraItem::fitted(QSizeF(1200, 500), QSize(), true, true).isEmpty());
+
+	// along the camera's axis (35° down): the middle of the picture
+	const double t = 35 * M_PI / 180;
+	QVariantMap m = ViewGeometry::pixelOf({std::cos(t), 0.0, std::sin(t)}, 2304, 1296, 66, 35);
+	QVERIFY(m.value("valid").toBool());
+	QVERIFY(std::abs(m.value("u").toDouble() - 1152) < 1e-6 && std::abs(m.value("v").toDouble() - 648) < 1e-6);
+	// the sample status's direction and its chosen box [1104, 498, 1168, 676]: its middle (1136, 587)
+	m = ViewGeometry::pixelOf({0.837, -0.008, 0.546}, 2304, 1296, 66, 35);
+	QVERIFY(std::abs(m.value("u").toDouble() - 1136) < 3 && std::abs(m.value("v").toDouble() - 587) < 4);
+	// to the right is right in the picture; behind the camera is not drawn
+	QVERIFY(ViewGeometry::pixelOf({0.8, 0.2, 0.55}, 2304, 1296, 66, 35).value("u").toDouble() > 1152);
+	QVERIFY(!ViewGeometry::pixelOf({-1.0, 0.0, -0.2}, 2304, 1296, 66, 35).value("valid").toBool());
+	QVERIFY(!ViewGeometry::pixelOf({1.0, 0.0}, 2304, 1296, 66, 35).value("valid").toBool());
 }
 
 QTEST_GUILESS_MAIN(TestView)

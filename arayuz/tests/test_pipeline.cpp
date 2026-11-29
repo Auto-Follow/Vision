@@ -50,6 +50,7 @@ private slots:
 	void presetsAndWhatChanges();
 	void modelFileCheck();
 	void presetSourcesAndBlockCard();
+	void blockCardsPerFile();
 };
 
 void TestPipeline::boxesFromVersion2()
@@ -314,6 +315,39 @@ void TestPipeline::presetSourcesAndBlockCard()
 	QCOMPARE(card.value("ayarlar").toMap().value("egim_duzeltme_deg").toMap().value("en_cok").toDouble(), 10.0);
 	QVERIFY(BlockFileReader::parse("{\"__error__\": \"yon.py: AYARLAR bir sözlük olmalı\"}", &error).isEmpty());
 	QCOMPARE(error, QString("yon.py: AYARLAR bir sözlük olmalı"));
+}
+
+// spec 14e: reading one's own file keeps the running file block's card (its sliders' limits): one card per file. The
+// chain's reader is a stand-in (samples/okuyucu: the card from the file's first line; "yavas" takes 1.5 s)
+void TestPipeline::blockCardsPerFile()
+{
+	const QString vision = QStringLiteral(AF_TEST_DATA) + "/okuyucu";
+	const QString running = vision + "/bloklar/calisan.py", other = vision + "/bloklar/yeni_yavas.py";
+	BlockFileReader reader;
+	reader.read(running, vision);
+	QVERIFY(reader.readingOf(running));
+	QTRY_VERIFY_WITH_TIMEOUT(!reader.readingOf(running), 10000);
+	QCOMPARE(reader.errorOf(running), QString());
+	QCOMPARE(reader.cardOf(running).value("ayarlar").toMap().value("kaydir").toMap().value("en_cok").toDouble(), 4.0);
+	const int revision = reader.revision();
+	reader.read(other, vision);
+	QVERIFY(reader.revision() > revision);
+	QCOMPARE(reader.file(), other);
+	QVERIFY(reader.running() && reader.readingOf(other) && !reader.readingOf(running));
+	// while the other file is read, the running one's card stays
+	QCOMPARE(reader.cardOf(running).value("yazan").toString(), QString("Ahmet"));
+	QVERIFY(reader.cardOf(running).value("ayarlar").toMap().contains("kaydir"));
+	QVERIFY(reader.cardOf(other).isEmpty());
+	QTRY_VERIFY_WITH_TIMEOUT(!reader.readingOf(other), 10000);
+	QCOMPARE(reader.card().value("ne_yapar").toString(), QString("yeni_secici"));
+	QVERIFY(reader.cardOf(running).value("ayarlar").toMap().contains("kaydir"));
+	// a wrong file: its own error, the others' cards stay
+	reader.read("/sinama/yok.py", vision);
+	QVERIFY(reader.error().startsWith("bir .py dosyası değil"));
+	QCOMPARE(reader.errorOf(running), QString());
+	QVERIFY(!reader.cardOf(other).isEmpty());
+	reader.clear();
+	QVERIFY(reader.cardOf(running).isEmpty() && reader.file().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestPipeline)

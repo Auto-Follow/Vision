@@ -181,3 +181,8 @@ set_tests_properties(scenario_health PROPERTIES FIXTURES_REQUIRED clean_health)
 af_clean(clean_replay replay.ini)
 af_scenario(scenario_replay replay.json replay.ini 19 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_replay PROPERTIES FIXTURES_REQUIRED clean_replay)
+# task group 10: a live comparison's "A | B" in the camera panel (made-up statuses with karsilastirma.son, a sample frame)
+af_clean(clean_compare_ab compare_ab.ini)
+af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
+	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+set_tests_properties(scenario_compare_ab PROPERTIES FIXTURES_REQUIRED clean_compare_ab)

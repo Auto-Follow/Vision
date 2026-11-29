@@ -41,6 +41,12 @@ public:
 	// by offset into the network's input, m08's model card)
 	Q_INVOKABLE static QRectF toModelInput(const QVariantList &box, double scale, double offsetX, double offsetY);
 
+	// direction [x, y, z] body FRD -> where it points in the picture of width x height [px] (camera hfov [deg],
+	// tilted tilt [deg] down, no roll; the same model as the guides' rings): {valid, u, v} in full-size pixels;
+	// valid false when it points behind the camera. A live comparison's "A | B" marks Pikselden yön's two outputs.
+	Q_INVOKABLE static QVariantMap pixelOf(const QVariantList &direction, double width, double height, double hfovDeg,
+					       double tiltDeg);
+
 	// the box's nearest distance to an edge of the picture [px], negative when it reaches beyond
 	Q_INVOKABLE static double edgeMargin(const QVariantList &box, double width, double height);
 };
