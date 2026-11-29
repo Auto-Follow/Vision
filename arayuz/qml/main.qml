@@ -426,6 +426,36 @@ ApplicationWindow {
         setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null })
         blockFile.read(path, settings.visionDir)
     }
+    // spec 13 (k6): "Kendi rota dosyam…": m06's route check first (sim_rota --denetle; errors by line number); only a
+    // route without errors goes to the person (its full path, as sim_rota sends an own file)
+    property string pendingOwnRoute: ""
+    function chooseOwnRoute() {
+        portalPurpose = "route"
+        portal.chooseFile("Rota dosyası seç", "Rota dosyası (.txt)", ["*.txt"])
+    }
+    function ownRouteChosen(path) {
+        pendingOwnRoute = path
+        logEvent("Rota denetleniyor: " + shortPath(path), 1)
+        setupCheck.checkRoute(settings.autopilotDir, path)
+    }
+    Connections {
+        target: setupCheck
+        function onRouteChecked(route, ok) {
+            if (route !== root.pendingOwnRoute) return
+            root.pendingOwnRoute = ""
+            var r = setupCheck.routeResult
+            if (!ok) {
+                root.logEvent("Rota gönderilmedi: " + (setupCheck.routeError !== "" ? setupCheck.routeError
+                              : (r.errors || []).map(function (e) { return "satır " + e.line + ": " + e.text }).join(" · ")), 2)
+                return
+            }
+            var sent = scene.startRoute(r.file || route)
+            root.logEvent(sent ? "Kendi rota dosyası başlatıldı: " + root.shortPath(r.file || route) : "Rota gönderilemedi (Gazebo dinlenmiyor)", sent ? 1 : 2)
+        }
+    }
+    // Kurulum: the setup check runs once when the view is first opened (it changes nothing), again with its button
+    onViewChanged: if (view === "kurulum" && !setupCheck.running && setupCheck.finishedAt === "" && setupCheck.error === "") setupCheck.run(settings.autopilotDir)
+
     // Model yükle's recent files (the five newest), as file windows remember them
     property var recentModels: []
     function rememberModel(path) {
@@ -808,6 +838,7 @@ ApplicationWindow {
         target: portal
         function onFileChosen(path) {
             if (root.portalPurpose.indexOf("block:") === 0) root.blockFileChosen(root.portalPurpose.substring(6), path)
+            else if (root.portalPurpose === "route") root.ownRouteChosen(path)
             else root.loadModel(path)
             root.portalPurpose = "model"
         }

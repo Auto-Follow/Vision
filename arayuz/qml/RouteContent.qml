@@ -58,6 +58,16 @@ Item {
                 tip: "sim_dur: insan durur"
                 onClicked: { scene.stopPerson(); r.root.logEvent("İnsan durduruldu", 1) }
             }
+            // an own route file (k6): checked first by m06's sim_rota --denetle, sent only without errors
+            AfButton {
+                objectName: "route_own"
+                text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Kendi rota dosyam…"
+                implicitHeight: 26
+                fontSize: 12
+                enabled: simStatus.running && !(setupCheck.routeRunning && r.root.pendingOwnRoute !== "")
+                tip: "Ubuntu'nun dosya penceresi; dosya önce satır satır denetlenir (sim_rota --denetle), hata yoksa insan onu yürür"
+                onClicked: r.root.chooseOwnRoute()
+            }
         }
 
         Row {
@@ -109,6 +119,19 @@ Item {
                 height: parent.height
                 color: Theme.good
             }
+        }
+        // the last own route that was refused: its errors with line numbers
+        Text {
+            objectName: "route_errors"
+            visible: setupCheck.routeResult.ok === false && setupCheck.routeResult.own === true
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            text: "Gönderilmedi (" + settings.shortPath(setupCheck.routeResult.file || "") + "): "
+                  + (setupCheck.routeResult.errors || []).map(function (e) { return "satır " + e.line + ": " + e.text }).join(" · ")
+            color: Theme.bad
+            font.pixelSize: 12
         }
     }
 }

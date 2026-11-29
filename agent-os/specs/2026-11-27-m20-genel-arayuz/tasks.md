@@ -448,7 +448,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
   / "senin", "ne değişecek"; Model yükle'de sürükle-bırak ve Son kullanılanlar. Testler y7'nin örnekleriyle.
 
 #### Görev Grubu 4B: Kurulum denetimi ve Rota (29.11, ar3; k6'nın biçimi gelince)
-- [ ] 4B.0 Spec gereksinim 13 (k6'nın raporundan): Yardım → Kurulum denetimi (`--json`, yalnız çalıştırır), Rota kartı
+- [x] 4B.0 (29.11 akşam; "yayın" satırı bekliyor) Spec gereksinim 13 (k6'nın raporundan): Yardım → Kurulum denetimi (`--json`, yalnız çalıştırır), Rota kartı
   (satırlar, şu anki satır, kendi rota dosyası, rota denetiminin hataları), Kamera kartında "yayın" satırı. Testler
   k6'nın kaydedilmiş JSON'uyla.
 
@@ -962,4 +962,16 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   hata veren blok (`yon_bozuk.py`) → kırmızı "Takılmadı: RuntimeError: …", eski blok (`yon_benim.py`) sürdü.
   Resimler 68–73. Bekleyen: tek okuyucu (`blockFile`) var: kendi dosyan okunurken çalışan dosyanın kaydırıcıları kartta
   gizlenir (değer AYARLAR bölümünde görünür); Tak'tan sonra yeniden okunur.
+
+### Görev Grubu 4B: Kurulum denetimi ve Rota (29.11 akşam, ar3; k6'nın biçimi, m06 Adım 54)
+
+- `src/setup_check.*` (`SetupCheck`): m06'nın iki denetimini ayrı süreçte çalıştırır ve JSON'unu verir (pencere
+  beklemez; çıkış 1 normal): `kur.sh --denetle --json`, `sim_rota --denetle <rota | tam yol> --json`.
+- Kurulum sayfasının sağ kartı: görünüm ilk açılınca bir kez, sonra "Yeniden denetle"; sayılar, depo (worktree turuncu),
+  grup başlıklı satırlar (✓ / uyarı / HATA), "ne yapılmalı" + seçilebilir komutlar + "Kopyala".
+- Uçuş'un Rota sekmesinde "Kendi rota dosyam…": önce denetim; HATA'lı dosya gönderilmez (satır numaralı neden sekmede ve
+  Olaylar'da); hatasız dosyanın tam yolu insana. Bloklar'daki Rota kartında rotanın satırları, yürünen satır vurgulu.
+- Sınama kopyaları: `samples/autopilot/tez/sim/kur.sh` ve `komutlar/sim_rota` k6'nın 29.11'de sahte HOME'la kaydettiği
+  gerçek çıktıları basar (`denetim/*.json`; yollar `/home/kullanici`'ya çevrildi). `scenario_setup_route`. 58/58 test.
+- Bekleyen: Kamera kartında "yayın" satırı (rd'nin Adım 53'ü).
 

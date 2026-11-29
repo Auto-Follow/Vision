@@ -222,6 +222,70 @@ Panel {
                 text: p.simSide || p.px4Side || vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
                 visible: !p.px4Side || p.bridgeNow
             }
+            // Rota (spec 13; k6): the route's lines from m06's route check (sim_rota --denetle; no sim needed), the line the
+            // person walks highlighted (the plugin's Rota message: output.line), errors and warnings by line number
+            Column {
+                id: routeLines
+                objectName: "route_lines"
+                visible: p.slot === "rota"
+                width: column.width
+                spacing: 1
+                readonly property var msg: p.slot === "rota" ? simBlocks.messageOf("rota") : ({})
+                readonly property var out: msg.output || ({})
+                // the route to check: an own file by its full path (the message's name), else the route's name
+                readonly property string wanted: msg.option === "dosya" && msg.name ? msg.name.replace("~", appInfo.home)
+                                                 : out.route ? out.route : scene.route
+                readonly property var res: setupCheck.route === wanted ? setupCheck.routeResult : ({})
+                onWantedChanged: if (visible && wanted !== "" && setupCheck.route !== wanted) setupCheck.checkRoute(settings.autopilotDir, wanted)
+                onVisibleChanged: if (visible && wanted !== "" && setupCheck.route !== wanted) setupCheck.checkRoute(settings.autopilotDir, wanted)
+                Heading { text: "ROTANIN SATIRLARI" + (routeLines.res.route ? " · " + routeLines.res.route + (routeLines.res.own ? " (kendi dosyan)" : "") : "") }
+                Line {
+                    visible: routeLines.wanted === ""
+                    text: "rota yok: insan bir rota yürümüyor (Uçuş → Rota'dan başlat)"
+                    color: Theme.textMuted
+                }
+                Line { visible: setupCheck.routeRunning && setupCheck.route === routeLines.wanted; text: "denetleniyor (sim_rota --denetle)…"; color: Theme.textMuted }
+                Line { visible: setupCheck.routeError !== "" && setupCheck.route === routeLines.wanted; text: setupCheck.routeError; color: Theme.bad }
+                Repeater {
+                    model: routeLines.res.errors || []
+                    Line { text: "HATA satır " + modelData.line + ": " + modelData.text; color: Theme.bad }
+                }
+                Repeater {
+                    model: routeLines.res.warnings || []
+                    Line { text: "uyarı satır " + modelData.line + ": " + modelData.text; color: Theme.warn }
+                }
+                Repeater {
+                    model: routeLines.res.jobs || []
+                    Rectangle {
+                        readonly property bool now: routeLines.out.line === modelData.line
+                        width: column.width
+                        height: 18
+                        color: now ? Theme.accentDark : "transparent"
+                        Text {
+                            x: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 8
+                            elide: Text.ElideRight
+                            text: (parent.now ? "▶ " : "  ") + String(modelData.line).padStart(3, " ") + "  " + modelData.text + "   [" + modelData.section + "]"
+                            color: parent.now ? "white" : Theme.textSecondary
+                            font.family: Theme.monoFont
+                            font.pixelSize: 12
+                        }
+                    }
+                }
+                Line {
+                    visible: routeLines.res.jobs !== undefined
+                    text: (routeLines.res.jobs || []).length + " iş · " + (routeLines.res.sections || []).length + " bölüm · "
+                          + Theme.num(routeLines.res.length_m || 0, 0) + " m · beklenen süre " + Math.floor((routeLines.res.duration_s || 0) / 60) + " dk "
+                          + Math.round((routeLines.res.duration_s || 0) % 60) + " sn"
+                    color: Theme.textMuted
+                }
+                Line {
+                    visible: routeLines.msg.status === "warning" && routeLines.msg.reason
+                    text: "Son rota isteği reddedildi: " + (routeLines.msg.reason || "")
+                    color: Theme.warn
+                }
+            }
             // Kayıt: the record's files, how long, how fast, and its warnings (m06 Adım 51)
             Column {
                 objectName: "record_files"
@@ -544,7 +608,7 @@ Panel {
             }
             Line {
                 visible: !p.hasCard
-                text: p.box ? "● " + p.box.optionText : "—"
+                text: p.box ? "● " + (p.box.optionText || p.box.option || "—") : "—"
             }
             // Yeni blok (spec 12; y7): start from the template or one's own .py file; its card is read without running it,
             // "Tak" sends it to the chain (tested there: the old block runs on until the answer; refused: red, the reason)

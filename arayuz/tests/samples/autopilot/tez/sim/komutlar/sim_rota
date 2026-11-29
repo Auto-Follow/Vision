@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stand-in for m06's sim_rota in the interface's tests: "--denetle <route> --json" prints a recorded route check
+# (k6's, 29.11): a name or file with "bozuk" in it has two errors (exit 1), "k6_deneme" is an own file, else takip_testi.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+[ "$1" = "--denetle" ] && [ "$3" = "--json" ] || { echo "sınama kopyası: yalnız --denetle <rota> --json" >&2; exit 2; }
+case "$2" in
+	*bozuk*) cat "$here/denetim/rota_k6_bozuk.json"; exit 1 ;;
+	*k6_deneme*) cat "$here/denetim/rota_k6_deneme.json" ;;
+	*) cat "$here/denetim/rota_takip_testi.json" ;;
+esac

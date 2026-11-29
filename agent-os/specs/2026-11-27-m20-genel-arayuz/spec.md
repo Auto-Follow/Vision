@@ -432,11 +432,18 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
     ayrı süreç).
 
 **13. Kurulum denetimi ve Rota (29.11, ar3; tasarım §6; m06 gereksinim 15, Adım 54, k6)**
-- Yardım → "Kurulum denetimi": m06'nın denetim komutunu (`--json`) ayrı oturumda çalıştırır, satırları ✓ / uyarı / HATA
-  ve "ne yapılmalı" ile gösterir; arayüz hiçbir şeyi düzeltmez. Rota kartında rotanın satırları, şu anki satır vurgulu;
-  "Kendi rota dosyam…" (dosya penceresi) ve rota denetiminin hataları satır numarasıyla. Kamera kartında "yayın" satırı
-  (GstCameraSystem: ~60 ms geç sim zamanı, yazılımla çözülen 4:4:4). Biçimler k6'nın raporundan
-  (`Deneme/kapali_kutular_m06/rapor.md`); ayrıntı k6 bitince buraya yazılır.
+- **Kurulum görünümünde "Kurulum denetimi"** (3b; eskiden Yardım altında düşünülmüştü): görünüm ilk açılınca bir kez
+  ve "Yeniden denetle" ile `bash <Autopilot>/tez/sim/kur.sh --denetle --json` ayrı süreçte (çıkış 1 = HATA bulundu,
+  normal): `repo {path, branch, commit, worktree, main}` (worktree ise turuncu), `checks[] {group, name, status ok |
+  warning | error, text, fix, details}` grup başlıklarıyla, `counts`; `fix`'in ilk satırı açıklama, gerisi komutlar
+  (seçilebilir + "Kopyala"). Arayüz hiçbir şeyi düzeltmez.
+- **Rota:** "Kendi rota dosyam…" (Uçuş'un Rota sekmesi; Ubuntu'nun dosya penceresi): önce `sim_rota --denetle <tam yol>
+  --json`; HATA varsa gönderilmez, hatalar satır numarasıyla (Rota sekmesinde kırmızı + Olaylar); yoksa tam yol
+  `/model/insan/rota`'ya. Bloklar'da Rota kartı: rotanın satırları (`jobs {line, text, section}`), insanın yürüdüğü satır
+  (SİM satırının `rota` mesajı: `output.line`) vurgulu, hatalar / uyarılar satır numarasıyla, iş / bölüm / uzunluk /
+  süre; son isteği reddedilmişse (`status: warning`) nedeni.
+- Kamera kartında "yayın" satırı (GstCameraSystem: ~60 ms geç sim zamanı, yazılımla çözülen 4:4:4): rd'nin Adım 53'ü
+  gelince (bekliyor).
 
 ## Visual Design
 

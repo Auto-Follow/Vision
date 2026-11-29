@@ -21,32 +21,144 @@ Item {
             Layout.preferredWidth: Math.max(520, Math.min(780, page.width * 0.48))
         }
         Rectangle {
+            id: checkCard
             objectName: "setup_check"
             Layout.fillWidth: true
             Layout.fillHeight: true
             color: Theme.card
             radius: 4
             border.color: "#303030"
+            readonly property var r: setupCheck.result
+            readonly property var groupNames: ({ px4: "PX4 derlemesi", baglar: "PX4'e bağlananlar (kur.sh)", eklentiler: "Gazebo eklentileri",
+                                                 kisa_komutlar: "Kısa komutlar (~/.local/bin)", python: "Python ortamı",
+                                                 gazebo_kaydi: "Gazebo oturum kaydı ve disk" })
+            // the checks in the order they came, a group heading where the group changes
+            readonly property var rows: {
+                var out = [], checks = r.checks || [], last = ""
+                for (var i = 0; i < checks.length; i++) {
+                    if (checks[i].group !== last) { out.push({ heading: groupNames[checks[i].group] || checks[i].group }); last = checks[i].group }
+                    out.push(checks[i])
+                }
+                return out
+            }
+            // the clipboard: a hidden text field copies what it holds
+            TextEdit { id: clip; visible: false }
+            function copy(text) { clip.text = text; clip.selectAll(); clip.copy(); page.root.logEvent("Panoya kopyalandı: " + text.split("\n")[0], 1) }
+
             Column {
-                x: 16; y: 16
+                id: head
+                x: 16; y: 14
                 width: parent.width - 32
                 spacing: 6
-                Text { text: "Kurulum denetimi"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
+                Row {
+                    spacing: 10
+                    Text { text: "Kurulum denetimi"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
+                    Text { anchors.baseline: parent.children[0].baseline; text: "m06'nın sim_kur --denetle'si · arayüz yalnız çalıştırır, hiçbir şeyi düzeltmez"; color: Theme.textMuted; font.pixelSize: 12 }
+                }
+                Row {
+                    spacing: 10
+                    AfButton {
+                        objectName: "setup_check_run"
+                        text: setupCheck.running ? "Denetleniyor…" : setupCheck.finishedAt === "" ? "Denetle" : "Yeniden denetle"
+                        enabled: !setupCheck.running
+                        fontSize: 12; implicitHeight: 26
+                        onClicked: setupCheck.run(settings.autopilotDir)
+                    }
+                    Text {
+                        objectName: "setup_check_counts"
+                        anchors.verticalCenter: parent.verticalCenter
+                        readonly property var c: checkCard.r.counts || ({})
+                        text: setupCheck.finishedAt === "" ? "" : setupCheck.finishedAt + " · " + (c.ok || 0) + " ✓ · " + (c.warning || 0) + " uyarı · " + (c.error || 0) + " HATA"
+                        color: (c.error || 0) > 0 ? Theme.bad : (c.warning || 0) > 0 ? Theme.warn : Theme.good
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                }
                 Text {
+                    visible: checkCard.r.repo !== undefined
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: "PX4'ün derlemesi, kur.sh'ın bağladıkları, Gazebo eklentileri, kısa komutlar, Python ortamı ve disk: "
-                          + "m06'nın sim_kur --denetle'si ✓ / uyarı / HATA satırlarıyla ve ne yapılması gerektiğiyle söyler. "
-                          + "Arayüz yalnız çalıştırır, hiçbir şeyi düzeltmez."
-                    color: Theme.textSecondary
+                    readonly property var repo: checkCard.r.repo || ({})
+                    text: "Depo: " + settings.shortPath(repo.path || "") + " · dal " + (repo.branch || "—") + " · " + (repo.commit || "")
+                          + (repo.worktree ? " · bu bir git worktree'si; asıl klon: " + settings.shortPath(repo.main || "") : "")
+                    color: repo.worktree ? Theme.warn : Theme.textSecondary
                     font.pixelSize: 12
                 }
                 Text {
+                    visible: setupCheck.error !== ""
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: "Bu bölüm bir sonraki görev grubunda (4B) dolar."
-                    color: Theme.textMuted
+                    text: setupCheck.error
+                    color: Theme.bad
                     font.pixelSize: 12
+                }
+            }
+            ListView {
+                objectName: "setup_check_list"
+                anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; margins: 16; topMargin: 8 }
+                clip: true
+                spacing: 3
+                model: parent.rows
+                ScrollBar.vertical: ScrollBar {}
+                delegate: Column {
+                    width: ListView.view.width - 12
+                    spacing: 2
+                    Text { visible: modelData.heading !== undefined; text: modelData.heading || ""; color: Theme.textMuted; font.pixelSize: 12; font.bold: true; topPadding: 6 }
+                    Row {
+                        visible: modelData.heading === undefined
+                        spacing: 8
+                        Rectangle {
+                            width: 50; height: 20; radius: 2
+                            color: modelData.status === "ok" ? "#173d22" : modelData.status === "warning" ? "#4a3311" : "#4d1a1e"
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.status === "ok" ? "✓" : modelData.status === "warning" ? "uyarı" : "HATA"
+                                color: modelData.status === "ok" ? Theme.good : modelData.status === "warning" ? Theme.warn : Theme.bad
+                                font.pixelSize: 12; font.bold: true
+                            }
+                        }
+                        Text {
+                            width: parent.parent.width - 60
+                            wrapMode: Text.WordWrap
+                            text: modelData.text || ""
+                            color: Theme.textPrimary
+                            font.pixelSize: 13
+                        }
+                    }
+                    // what to do: the first line says it, the rest are commands (selectable, and a copy button)
+                    Column {
+                        visible: modelData.fix !== undefined && modelData.fix.length > 0
+                        x: 58
+                        width: parent.width - 58
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: modelData.fix && modelData.fix.length > 0 ? "ne yapılmalı: " + modelData.fix[0] : ""
+                            color: Theme.textSecondary
+                            font.pixelSize: 12
+                        }
+                        Row {
+                            visible: modelData.fix !== undefined && modelData.fix.length > 1
+                            spacing: 8
+                            TextEdit {
+                                width: parent.parent.width - 90
+                                readOnly: true
+                                selectByMouse: true
+                                wrapMode: TextEdit.WrapAnywhere
+                                text: modelData.fix ? modelData.fix.slice(1).join("\n") : ""
+                                color: "#d9e6f2"
+                                selectionColor: Theme.accentDark
+                                font.family: Theme.monoFont
+                                font.pixelSize: 12
+                            }
+                            AfButton {
+                                text: "Kopyala"
+                                fontSize: 11; implicitHeight: 22
+                                onClicked: checkCard.copy(modelData.fix.slice(1).join("\n"))
+                            }
+                        }
+                    }
                 }
             }
         }
