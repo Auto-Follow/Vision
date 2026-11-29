@@ -841,14 +841,17 @@ Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sa
 #### Görev Grubu 22: Preset'in durumu ve kayıtta sha256
 **Bağımlılıklar:** Görev Grubu 21
 
-- [ ] 22.0 spec §29, §30'un preset dosyası alanları ve "Deneme kaydı"
-  - [ ] 22.1 Testler önce: açılışta `degisti: false`; `blok` → Pikselden yön satırı `yeniden_baslar`; `gecikme` →
+- [x] 22.0 spec §29, §30'un preset dosyası alanları ve "Deneme kaydı"
+  - [x] 22.1 Testler önce: açılışta `degisti: false`; `blok` → Pikselden yön satırı `yeniden_baslar`; `gecikme` →
     Gecikme / gürültü `canli`; dosyanın `AYARLAR` değeri → `canli`; preset dosyasında dosya bloğunun `ayarlar` ve
     `sha256`'sı (sınır dışı / bilinmeyen ad Türkçe hata, farklı sha256 uyarı); olay satırında tam sha256; durumun
     `file.sha256`'sı; 8 KB sınırı
-  - [ ] 22.2 `vision/zincir/preset.py` (slotların şimdiki bölümleri, `PresetDurumu`), `ayarlar.preset`, tarif şeması,
+  - [x] 22.2 `vision/zincir/preset.py` (slotların şimdiki bölümleri, `PresetDurumu`), `ayarlar.preset`, tarif şeması,
     blokların `ayarlar` / `sha256`'sı, `tarif_farki`'nın dosya ayarları
-  - [ ] 22.3 Testler, ruff; commit `... Görev grubu 22 — the state of the preset; sha256 in the record`
+  - [x] 22.3 Testler, ruff; commit `... Görev grubu 22 — the state of the preset; sha256 in the record`
+  - Sonuç (y7, 29.11): `tests/test_zincir_preset_durumu.py` 14 test; takım 272 geçti, 2 atlandı (sahte HOME); ruff
+    temiz. Oynatmanın preset dosyası `ayarlar.oynatma.preset_yolu` (kayittan.py) ile bilinir; `blok takıldı` olayı
+    slot + tam yol + tam sha256 yazar; durumun `file`'ında `sha256`.
 
 #### Görev Grubu 23: Farklı kaydet, Kaydet, Geri al, preset listesi
 **Bağımlılıklar:** Görev Grubu 22

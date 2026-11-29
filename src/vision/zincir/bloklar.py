@@ -20,10 +20,11 @@ import math
 import threading
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-from vision.zincir.blok_dosyasi import ayarli_cagri, baslik_oku, islev_al, varsayilan_ayarlar
-from vision.zincir.sozlesmeler import Kare, Kutu, Yon, blok_adi, yon_denetle
+from vision.zincir.blok_dosyasi import ayarlari_kur, ayarli_cagri, baslik_oku, islev_al
+from vision.zincir.sozlesmeler import Kare, Kutu, Yon, blok_adi, sha256_dosya, yon_denetle
 
 _log = logging.getLogger(__name__)
 
@@ -150,17 +151,24 @@ class EnGuvenli:
         return max(kutular, key=lambda k: k.guven, default=None)
 
 
+def dosya_kimligi(yol: str) -> tuple[str, str]:
+    """(full sha256, "<file>@<first 12 of it>") of a block file, hashed once (spec §30: the
+    preset's state and the record carry the full one)."""
+    sha = sha256_dosya(yol)
+    return sha, f"{Path(yol).name}@{sha[:12]}"
+
+
 class DosyaSecici:
     """A user's target selector file: sec(kutular, onceki) with boxes as 5-tuples; it must give back
-    one of them or None."""
+    one of them or None. ayarlar: the AYARLAR values of a preset (else the file's defaults)."""
 
-    def __init__(self, yol: str) -> None:
+    def __init__(self, yol: str, ayarlar: dict[str, Any] | None = None) -> None:
+        self.baslik = baslik_oku(yol)  # YAZAN, NE_YAPAR, AYARLAR (spec §14)
+        self.ayarlar = ayarlari_kur(self.baslik, ayarlar, yol)  # now (live: the setting channel)
         self._sec: Callable[..., Any] = islev_al(yol, "hedef_secici")  # type: ignore[assignment]
-        self.ad = blok_adi(yol)
+        self.sha256, self.ad = dosya_kimligi(yol)
         self.tur = "dosya"
         self.dosya = yol
-        self.baslik = baslik_oku(yol)  # YAZAN, NE_YAPAR, AYARLAR (spec §14)
-        self.ayarlar = varsayilan_ayarlar(self.baslik)  # the values now (live: the setting channel)
 
     def sec(self, kutular: list[Kutu], onceki: Kutu | None) -> Kutu | None:
         demetler = [k.demet() for k in kutular]
@@ -221,16 +229,19 @@ class OrtatepeM10Yon:
 
 
 class DosyaYon:
-    """A user's pixel to direction file: piksel_to_yon(u, v, kamera) at the middle of the box."""
+    """A user's pixel to direction file: piksel_to_yon(u, v, kamera) at the middle of the box.
+    ayarlar: the AYARLAR values of a preset (else the file's defaults)."""
 
-    def __init__(self, yol: str, kamera: dict[str, float]) -> None:
+    def __init__(
+        self, yol: str, kamera: dict[str, float], ayarlar: dict[str, Any] | None = None
+    ) -> None:
+        self.baslik = baslik_oku(yol)  # YAZAN, NE_YAPAR, AYARLAR (spec §14)
+        self.ayarlar = ayarlari_kur(self.baslik, ayarlar, yol)
         self._f: Callable[..., Any] = islev_al(yol, "pikselden_yon")  # type: ignore[assignment]
         self.kamera = dict(kamera)
-        self.ad = blok_adi(yol)
+        self.sha256, self.ad = dosya_kimligi(yol)
         self.tur = "dosya"
         self.dosya = yol
-        self.baslik = baslik_oku(yol)  # YAZAN, NE_YAPAR, AYARLAR (spec §14)
-        self.ayarlar = varsayilan_ayarlar(self.baslik)
 
     def yon(self, kutu: Kutu) -> Yon | None:
         u, v = kutu.orta

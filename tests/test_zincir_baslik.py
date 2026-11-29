@@ -11,7 +11,7 @@ from vision.zincir.blok_dosyasi import baslik_oku, dene
 from vision.zincir.bloklar import DosyaSecici, DosyaYon, EnGuvenli, OrtatepeM10Yon, kamera_sozlugu
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
-from vision.zincir.sozlesmeler import Kare, Kutu
+from vision.zincir.sozlesmeler import Kare, Kutu, sha256_dosya
 from vision.zincir.tarif import ayar_kur, depo_koku
 
 SITL = str(depo_koku() / "config" / "kamera" / "sitl.yaml")
@@ -166,6 +166,7 @@ def test_canli_ayar_istegi_ve_durumda_dosya_karti(tmp_path):
     assert slot["file"] == {
         "path": yol, "author": "Deneme Kişi",
         "what": "Confidence'ı en_az_guven'den büyük en büyük kutu.",
+        "sha256": sha256_dosya(yol),  # full (spec §30)
     }  # fmt: skip
     zincir.secici = EnGuvenli()  # nothing else: the file's settings go with its block
 

@@ -41,6 +41,7 @@ from vision.zincir.golge import GolgeKarsilastirma
 from vision.zincir.kayit import Kayit, KayitError, varsayilan_klasor, vision_commiti
 from vision.zincir.kayittan import deneme_mi, gercek_kur, oynatma_ayari
 from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
+from vision.zincir.preset import sha256_uyarilari
 from vision.zincir.sozlesmeler import sha256_dosya
 from vision.zincir.tarif import (
     KomutSatiri,
@@ -98,7 +99,9 @@ def bloklari_dene(ayar: dict[str, Any]) -> None:
         blok = ayar[bolum]
         if blok["tur"] != "dosya":
             continue
-        durum, neden, sure = dene(bolum, blok["yol"], kamera, blok.get("deneme_s", 10.0))
+        durum, neden, sure = dene(
+            bolum, blok["yol"], kamera, blok.get("deneme_s", 10.0), blok.get("ayarlar")
+        )
         print(
             f"Blok denemesi {bolum} ({Path(blok['yol']).name}): {durum} ({sure:.2f} s)", flush=True
         )
@@ -114,7 +117,9 @@ ALGILAYICILAR = {
 }
 SECICILER = {
     "en_guvenli": lambda ayar: EnGuvenli(),
-    "dosya": lambda ayar: DosyaSecici(ayar["hedef_secici"]["yol"]),
+    "dosya": lambda ayar: DosyaSecici(
+        ayar["hedef_secici"]["yol"], ayar["hedef_secici"].get("ayarlar")
+    ),
 }
 
 
@@ -128,7 +133,9 @@ YONLER = {
     "ortatepe_m10": lambda ayar, dinleyici: OrtatepeM10Yon(ayar["kamera_profili"]),
     "sim_gercek_yon": _sim_gercek_yon,
     "dosya": lambda ayar, dinleyici: DosyaYon(
-        ayar["pikselden_yon"]["yol"], kamera_sozlugu(ayar["kamera_profili"])
+        ayar["pikselden_yon"]["yol"],
+        kamera_sozlugu(ayar["kamera_profili"]),
+        ayar["pikselden_yon"].get("ayarlar"),
     ),
 }
 
@@ -233,6 +240,9 @@ def calistir(ayar: dict[str, Any]) -> int:
         )
         print(f"Kayıt: {zincir.kayit.klasor}", flush=True)
         zincir.olay("zincir başladı", f"tarif {ayar['ad']}, profil {ayar['profil']}")
+        for uyari in sha256_uyarilari(ayar, zincir):  # a warning, not a refusal (spec §30)
+            print(f"UYARI: {uyari}", flush=True)
+            zincir.olay("blok dosyası değişmiş", uyari)
         if zincir.istenen_kip == "golge":
             print("Shadow mode: PX4'e hiçbir şey gönderilmez; yalnız durum ve kayıt.", flush=True)
         zincir.baslat()

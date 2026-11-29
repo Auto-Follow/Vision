@@ -580,10 +580,16 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
 **29. Preset'in durumu: "değişti mi, ne değişti"** (tasarım §4.4 adım 4)
 - Zincir hangi preset'le açıldığını ve o andaki slotlarını (blok + ayarlar) başlangıçta saklar. Her durum paketinin ve
   her cevabın `ayarlar`'ında `preset` (şema "Varsayımlar"da): adı, kaynağı (`git` "herkeste aynı" | `kendi`
-  "senin" | `dosya` (başka bir YAML yolu) | `deneme` (kayıttan oynatmada kartın slotlarından kurulan)), dosyası,
-  `degisti` ve değişen slotların satırları (`tarif_farki`: slot, Türkçe adı, `once` = preset'teki, `simdi` = çalışan,
-  `tur` = Geri al'da nasıl döner: `canli` | `yeniden_baslar`, değişen alanlar), Kaydet'in yapılıp yapılamayacağı ve
-  nedeni.
+  "senin" | `dosya` (başka bir YAML yolu) | `deneme` "kayıttan oynatma": oynatmanın, bir dosyanın kendisi olmayan
+  preset'i (kartın slotlarından kurulan ya da `--yuva` ile değiştirilen); oynatmada değişiklik yoksa preset'in
+  dosyasının kaynağı), dosyası, `degisti` ve değişen slotların satırları (`tarif_farki`: slot, Türkçe adı, `once` =
+  preset'teki, `simdi` = çalışan, `tur` = Geri al'da nasıl döner: `canli` | `yeniden_baslar`, değişen alanlar;
+  dosyanın bir `AYARLAR` değeri `ayarlar.<ad>`, `canli`), Kaydet'in yapılıp yapılamayacağı ve nedeni (`kaydet` yalnız
+  kendi preset'in değiştiyse `true`; değişmediyse neden "değişiklik yok": arayüz Kaydet'i soluk gösterir, bir metin
+  editörü gibi).
+- Başlangıçtaki slotlar blokların kendisinden okunur (`preset.bolumler`: preset dosyasının bölümleriyle aynı biçim;
+  Farklı kaydet onları olduğu gibi yazar); ikisi de aynı işlevden geldiği için açılışta `degisti` her zaman `false`.
+  Preset dosyasındaki `sha256` dosyanınkinden farklıysa bu da "değişti" sayılmaz, uyarıdır (§30).
 - "Değişti" sayılan: İnsanı bul, Hedefi seç, Pikselden yön'ün bloğu (seçenek, dosya yolu, dosyanın sha256'sı, model
   dosyası) ve canlı ayarları (görünen eşiği, confidence, dosyanın `AYARLAR` değerleri); Gecikme / gürültü
   (`gecikme_ms`, `her`). Sayılmayan: kip (shadow / active: her koşuda bilinçli adım, preset'ler shadow'da başlar,
@@ -885,14 +891,18 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
     "preset": {"ad": "kusursuz", "kaynak": "git", "etiket": "herkeste aynı",
       "yol": "/home/.../config/tarifler/kusursuz.yaml", "degisti": true,
       "degisen": [{"slot": "pikselden_yon", "ad": "Pikselden yön", "once": "Simin gerçek yönü",
-                   "simdi": "Kendi .py dosyam: yon_benim.py, egim_duzeltme_deg 3", "tur": "yeniden_baslar",
+                   "simdi": "Kendi .py dosyam: yon_benim.py@5f0c1a2b3c4d, egim_duzeltme_deg 3",
+                   "tur": "yeniden_baslar",
                    "degisen": ["secenek"]}],
       "kaydet": false,
       "kaydet_neden": "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet"}
     ```
-    `kaynak`: `git` | `kendi` | `dosya` | `deneme`; `etiket`: "herkeste aynı" | "senin" | "dosya" | "denemenin
-    kartından". `degisen` yalnız `degisti` iken dolu (en çok 5 satır: Kamera ve PX4'e gönder değişmez); `tur`
-    Geri al'ın türü. `kaydet_neden` `kaydet: true` iken `null`.
+    `kaynak`: `git` | `kendi` | `dosya` | `deneme`; `etiket`: "herkeste aynı" | "senin" | "dosya" | "kayıttan
+    oynatma". `degisen` yalnız `degisti` iken dolu (en çok 4 satır: İnsanı bul, Hedefi seç, Pikselden yön, Gecikme /
+    gürültü; Kamera ve PX4'e gönder koşu sırasında değişmez); `tur` Geri al'ın türü; satırın `degisen`'i alan adları
+    (`secenek`: başka bir seçenek; `ayarlar.<ad>`: dosyanın bir `AYARLAR` değeri). Metinlerde dosyanın adı
+    `ad@sha256'nın ilk 12'si` (durumdaki blok adı gibi): aynı dosya düzeltilip yeniden takılınca da önce / şimdi
+    ayrı görünür. `kaydet_neden` `kaydet: true` iken `null`; kendi preset'in değişmemişken "değişiklik yok".
   - `presets`'in her öğesi: `{"ad", "kaynak": "git" | "kendi", "etiket", "aciklama", "yol", "zaman" (kendi dosyanın
     tarihi, ISO; git'te `null`), "gizli" (git'te aynı adlı preset var: bool)}`; önce git'tekiler, sonra kendilerin
     (adla sıralı).

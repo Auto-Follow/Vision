@@ -9,7 +9,8 @@ settings now and after, and how the change takes effect, from the catalogue's sw
     tarif           a setting that changes only with the recipe (the chain is started again)
 
 The interface (m20) shows these rows; the texts are Turkish, the keys of a row are code names
-(slot, ad, simdi, sonra, tur, degisen).
+(slot, ad, simdi, sonra, tur, degisen). The AYARLAR values of a block file (spec §30) are live:
+a changed one is "ayarlar.<name>" in degisen; the sha256 of a file builds the block again.
 """
 
 from pathlib import Path
@@ -40,26 +41,46 @@ def _metin(slot: str, secenek: str, veri: dict[str, Any], kart: dict[str, Any]) 
             return "kapalı"
         return f"{_sayi(veri.get('gecikme_ms', 0))} ms, her {veri.get('her', 1)} karede"
     ad = next((s["name"] for s in kart["options"] if s["option"] == secenek), secenek)
-    ekler = [Path(str(veri[k])).name for k in ("model", "yol") if k in veri]
+    sha = f"@{veri['sha256'][:12]}" if isinstance(veri.get("sha256"), str) else ""
+    ekler = [f"{Path(str(veri[k])).name}{sha}" for k in ("model", "yol") if k in veri]
     ekler += [
         f"{ayar['name'][:1].lower()}{ayar['name'][1:]} {_sayi(veri[k])}"
         for k, ayar in kart["ayarlar"].items()
         if k in veri and slot != "gonderici"
     ]
+    ekler += [f"{k} {_sayi(v)}" for k, v in (veri.get("ayarlar") or {}).items()]  # a file's
     return f"{ad}: {', '.join(ekler)}" if ekler else ad
 
 
+def _degisenler(eski: dict[str, Any], yeni: dict[str, Any]) -> list[str]:
+    """The changed fields of two sections of one option; a file's AYARLAR values one by one."""
+    degisen = []
+    for k in sorted(set(eski) | set(yeni)):
+        if eski.get(k) == yeni.get(k):
+            continue
+        if k == "ayarlar":
+            a, b = eski.get(k) or {}, yeni.get(k) or {}
+            degisen += [f"ayarlar.{n}" for n in sorted(set(a) | set(b)) if a.get(n) != b.get(n)]
+        else:
+            degisen.append(k)
+    return degisen
+
+
 def tarif_farki(
-    simdiki: dict[str, Any], yeni: dict[str, Any], katalog: dict[str, dict[str, Any]] | None = None
+    simdiki: dict[str, Any],
+    yeni: dict[str, Any],
+    katalog: dict[str, dict[str, Any]] | None = None,
+    yuvalar: tuple[str, ...] = SLOTLAR,
 ) -> list[dict[str, Any]]:
-    """The rows of the six slots, in the pipeline's order, between two settings (ayar_kur)."""
+    """The rows of the slots (default the six), in the pipeline's order, between two settings
+    (ayar_kur, or the sections of preset.bolumler)."""
     katalog = katalog or katalog_oku()
     satirlar = []
-    for slot in SLOTLAR:
+    for slot in yuvalar:
         kart = katalog[slot]
         s_simdi, v_simdi = _bolum(simdiki, slot)
         s_yeni, v_yeni = _bolum(yeni, slot)
-        degisen = sorted(k for k in set(v_simdi) | set(v_yeni) if v_simdi.get(k) != v_yeni.get(k))
+        degisen = _degisenler(v_simdi, v_yeni)
         if s_simdi != s_yeni:
             tur = "canli" if kart["swap"] == "live" else "yeniden_baslar"
         elif not degisen:
@@ -67,7 +88,11 @@ def tarif_farki(
         else:
             # a setting not in the card (a model file, the drone's name ...) builds the block again
             turler = [
-                _AYAR_TURU.get(kart["ayarlar"].get(k, {}).get("swap", "restart"), "yeniden_baslar")
+                "canli"
+                if k.startswith("ayarlar.")
+                else _AYAR_TURU.get(
+                    kart["ayarlar"].get(k, {}).get("swap", "restart"), "yeniden_baslar"
+                )
                 for k in degisen
             ]
             tur = max(turler, key=TURLER.index)

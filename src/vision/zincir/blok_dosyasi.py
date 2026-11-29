@@ -115,6 +115,31 @@ def varsayilan_ayarlar(baslik: dict[str, Any] | None) -> dict[str, float]:
     return {ad: t["varsayilan"] for ad, t in (baslik or {}).get("ayarlar", {}).items()}
 
 
+def ayarlari_kur(
+    baslik: dict[str, Any] | None, verilen: dict[str, Any] | None, dosya: str | Path
+) -> dict[str, float]:
+    """The values a block file starts with: its AYARLAR defaults with the values a preset gives
+    (spec §30). ValueError (Turkish) for a name the file's AYARLAR has not or a value out of its
+    limits."""
+    degerler = varsayilan_ayarlar(baslik)
+    tanimlar = (baslik or {}).get("ayarlar", {})
+    for ad, deger in (verilen or {}).items():
+        if ad not in tanimlar:
+            liste = ", ".join(tanimlar) or "yok"
+            raise ValueError(f"{Path(dosya).name}: AYARLAR'da {ad!r} yok (ayarları: {liste})")
+        tanim = tanimlar[ad]
+        sayi_mi = isinstance(deger, (int, float)) and not isinstance(deger, bool)
+        if not sayi_mi or not math.isfinite(deger):
+            raise ValueError(f"{Path(dosya).name}: {ad} bir sayı olmalı, verilen: {deger!r}")
+        if not tanim["en_az"] <= deger <= tanim["en_cok"]:
+            raise ValueError(
+                f"{Path(dosya).name}: {ad} {tanim['en_az']:g} ile {tanim['en_cok']:g} arasında "
+                f"olmalı, verilen: {deger!r}"
+            )
+        degerler[ad] = deger
+    return degerler
+
+
 def ayarli_cagri(baslik: dict[str, Any] | None, ayarlar: dict[str, float]) -> dict[str, Any]:
     """The keyword arguments of a call of a block file's function: ayarlar= only with AYARLAR."""
     return {"ayarlar": dict(ayarlar)} if baslik and baslik["ayarlar"] else {}
@@ -148,12 +173,15 @@ def islev_al(dosya: str | Path, tur: str) -> object:
 DENEME_KUTULARI = [(100.0, 100.0, 200.0, 400.0, 0.9), (1000.0, 500.0, 1100.0, 800.0, 0.5)]
 
 
-def _dene_cocuk(tur: str, dosya: str, kamera: dict[str, float], kuyruk: Any) -> None:
-    """In the child process: load the file, find its function, call it on the trial input, check
-    the answer with the chain's own checks."""
+def _dene_cocuk(
+    tur: str, dosya: str, kamera: dict[str, float], kuyruk: Any, ayarlar: dict | None = None
+) -> None:
+    """In the child process: load the file, find its function, call it on the trial input (with
+    the AYARLAR values a preset gives, else the defaults), check the answer with the chain's own
+    checks."""
     try:
         baslik = baslik_oku(dosya)  # a broken header line is refused before the file runs
-        ek = ayarli_cagri(baslik, varsayilan_ayarlar(baslik))
+        ek = ayarli_cagri(baslik, ayarlari_kur(baslik, ayarlar, dosya))
         islev = islev_al(dosya, tur)
         g, y = int(kamera["genislik"]), int(kamera["yukseklik"])
         if tur == "pikselden_yon":
@@ -176,14 +204,20 @@ def _dene_cocuk(tur: str, dosya: str, kamera: dict[str, float], kuyruk: Any) -> 
 
 
 def dene(
-    tur: str, dosya: str | Path, kamera: dict[str, float], sure_s: float = 10.0
+    tur: str,
+    dosya: str | Path,
+    kamera: dict[str, float],
+    sure_s: float = 10.0,
+    ayarlar: dict[str, Any] | None = None,
 ) -> tuple[str, str, float]:
     """Tries a block file in a separate process within sure_s: ("HAZIR" | "HATA", reason, seconds).
     A file that hangs, kills its process or answers wrongly never stops the caller (p1: a broken
     file in 0.04 s, an endless loop closed after its time)."""
     baglam = mp.get_context("spawn")
     kuyruk = baglam.Queue()
-    surec = baglam.Process(target=_dene_cocuk, args=(tur, str(dosya), dict(kamera), kuyruk))
+    surec = baglam.Process(
+        target=_dene_cocuk, args=(tur, str(dosya), dict(kamera), kuyruk, dict(ayarlar or {}))
+    )
     surec.daemon = True
     t0 = time.monotonic()
     surec.start()

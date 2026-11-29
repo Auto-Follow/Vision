@@ -47,6 +47,7 @@ from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError
 from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
 from vision.zincir.komut import KomutError, KomutKanali
 from vision.zincir.metrikler import GORUNUR_PAY, KareKaydi, Metrikler
+from vision.zincir.preset import PresetDurumu, bolumler
 from vision.zincir.slotlar import AYAR_SINIRLARI, HATA_ONEKLERI, SLOTLAR, Hiz
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, kutu_denetle
 from vision.zincir.tarif import TUR_VARSAYILAN
@@ -208,6 +209,8 @@ class Zincir:
         self._sicrama_no = 0
         self._bitti_yazildi = False
         self.karsilastirma: Any = None  # a comparison: on a record (a process) or live (§24)
+        # the preset it runs and its slots at the start: "changed?" (spec §29)
+        self.preset = PresetDurumu.kur(self)
 
     # --- one frame ------------------------------------------------------------------------------
 
@@ -457,6 +460,7 @@ class Zincir:
             },
             "kayit": None if self.kayit is None else str(self.kayit.klasor),
             "oynatma": self.kaynak.oynatma_durumu() if self.oynatma else None,
+            "preset": self.preset.durum(bolumler(self)),
         }
 
     def _model_bilgisi(self) -> dict[str, Any] | None:
@@ -727,6 +731,7 @@ class Zincir:
         if yol == "yerlesik":
             yeni = self.yerlesik[blok]
             self._blok_tak(blok, yeni)
+            self._blok_olayi(blok, yeni, yerlesik=True)
             cevapla(True, f"{BLOK_ADLARI[blok]} {yeni.ad} (yerleşik)")
             return
         if not isinstance(yol, str) or not yol.endswith(".py"):
@@ -883,7 +888,15 @@ class Zincir:
         tamam, mesaj, yeni = isi["sonuc"]
         if tamam:
             self._blok_tak(isi["blok"], yeni)
+            self._blok_olayi(isi["blok"], yeni, yerlesik=False)
         isi["cevapla"](tamam, mesaj)
+
+    def _blok_olayi(self, blok: str, yeni: Any, yerlesik: bool) -> None:
+        """The event of a block put in: the slot, the file's full path and full sha256 (tasarim
+        4.4: "blok, dosya, sha256"; spec §30), or the name of a built-in block."""
+        dosya, sha = getattr(yeni, "dosya", None), getattr(yeni, "sha256", None)
+        metin = f"{blok}: {dosya} sha256 {sha}" if dosya and sha else f"{blok}: {yeni.ad}"
+        self.olay("blok takıldı", metin + (" (preset'in kendi bloğu)" if yerlesik else ""))
 
     def _blok_tak(self, blok: str, yeni: Any) -> None:
         """Puts a block in; a chain stopped for failing blocks sends again (spec requirement 9)."""

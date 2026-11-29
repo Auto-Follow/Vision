@@ -99,6 +99,7 @@ def _dosya_karti(blok: Any) -> dict[str, Any] | None:
         "path": str(getattr(blok, "dosya", "")),
         "author": baslik.get("yazan"),
         "what": _kisa(baslik.get("ne_yapar")),
+        "sha256": getattr(blok, "sha256", None),  # full (spec §30: the record and the preset)
     }
 
 

@@ -82,6 +82,24 @@ def _tek_satir(deger: Any) -> str | None:
     return None if deger.strip() and "\n" not in deger else "boş olmayan tek bir satır olmalı"
 
 
+def _ayar_degerleri(deger: Any) -> str | None:
+    """The AYARLAR values of a block file in a recipe (spec §30): name -> number. Whether the names
+    and the limits are those of the file is checked when the block is built (the file's header)."""
+    for ad, sayi in deger.items():
+        if not isinstance(ad, str) or not ad.isidentifier():
+            return f"ayarın adı bir Python adı olmalı ({ad!r})"
+        if isinstance(sayi, bool) or not isinstance(sayi, (int, float)) or not math.isfinite(sayi):
+            return f"{ad} bir sayı olmalı ({sayi!r})"
+    return None
+
+
+def _sha256(deger: Any) -> str | None:
+    """The full sha256 of a file the recipe names: 64 hex digits."""
+    if len(deger) == 64 and all(c in "0123456789abcdef" for c in deger):
+        return None
+    return "64 haneli küçük harfli onaltılık sha256 olmalı"
+
+
 def _giris(deger: Any) -> str | None:
     """The network input [height, width] of a model: two positive multiples of 32 (YOLOv8)."""
     if (
@@ -93,7 +111,7 @@ def _giris(deger: Any) -> str | None:
     return "[yükseklik, genişlik] olmalı: 32'nin katı iki tam sayı (ör. [384, 640])"
 
 
-METIN, SAYI, TAM, BOOL, LISTE = (str,), (int, float), (int,), (bool,), (list,)
+METIN, SAYI, TAM, BOOL, LISTE, SOZLUK = (str,), (int, float), (int,), (bool,), (list,), (dict,)
 
 KAYNAK_ALANLARI: dict[str, dict[str, tuple]] = {
     "gz": {
@@ -129,11 +147,18 @@ _MODEL_ALANLARI: dict[str, tuple] = {
     "sinif": ((*TAM, type(None)), _aralik(0, 100000)),  # null: the class rule of yolo_cikti
     "is_parcacigi": (TAM, _aralik(1, 64)),  # threads of OpenCV / torch
     "baslama_s": (SAYI, _aralik(0.1, 300)),  # load + trial inference at most this long
+    "sha256": (METIN, _sha256),  # of the model file when the preset was saved (spec §30)
+}
+# a user's block file (spec §30): its path, its AYARLAR values, its sha256 when the preset was saved
+_DOSYA_ALANLARI: dict[str, tuple] = {
+    "yol": (METIN, None),
+    "ayarlar": (SOZLUK, _ayar_degerleri),
+    "sha256": (METIN, _sha256),
 }
 ALGILAYICI_ALANLARI: dict[str, dict[str, tuple]] = {
     "kusursuz_kutu": {"gorunen_esigi": (SAYI, _aralik(0.05, 1.0))},
     "dosya": {
-        "yol": (METIN, None),
+        **_DOSYA_ALANLARI,
         "deneme_s": (SAYI, _aralik(0.1, 120)),
         "baslama_s": (SAYI, _aralik(0.1, 300)),
     },
@@ -141,11 +166,11 @@ ALGILAYICI_ALANLARI: dict[str, dict[str, tuple]] = {
     "opencv_onnx": {**_MODEL_ALANLARI, "giris": ((list, type(None)), _giris)},
     "ultralytics_pt": {**_MODEL_ALANLARI, "imgsz": (TAM, _aralik(32, 4096))},
 }
-SECICI_ALANLARI: dict[str, dict[str, tuple]] = {"en_guvenli": {}, "dosya": {"yol": (METIN, None)}}
+SECICI_ALANLARI: dict[str, dict[str, tuple]] = {"en_guvenli": {}, "dosya": dict(_DOSYA_ALANLARI)}
 YON_ALANLARI: dict[str, dict[str, tuple]] = {
     "ortatepe_m10": {},
     "sim_gercek_yon": {},  # the true direction of the sim (open blocks, spec §16)
-    "dosya": {"yol": (METIN, None)},
+    "dosya": dict(_DOSYA_ALANLARI),
 }
 TURLER: dict[str, dict[str, dict[str, tuple]]] = {
     "kare_kaynagi": KAYNAK_ALANLARI,
@@ -248,6 +273,8 @@ TUR_VARSAYILAN: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
 }
+# fields of a kind a section may leave out (the others the files or the defaults must give)
+ISTEGE_BAGLI = ("ayarlar", "sha256")
 ZORUNLU = ("ad", "profil", "kare_kaynagi", "algilayici", "kamera_profili", "mavlink.baglanti")
 # Fields that are paths: relative ones are relative to the repository root (see module docstring).
 YOLLAR = ("kamera_profili", "kayit.kok", "kayit.klasor", "kayit.karsilastirma")
@@ -347,7 +374,9 @@ def _tur_adi(turler: tuple) -> str:
         if tur in (int, float):
             ad = "sayı" if float in turler else "tam sayı"
         else:
-            ad = {str: "metin", bool: "true/false", list: "liste"}.get(tur, "boş (null)")
+            ad = {str: "metin", bool: "true/false", list: "liste", dict: "sözlük"}.get(
+                tur, "boş (null)"
+            )
         if ad not in adlar:
             adlar.append(ad)
     return " ya da ".join(adlar)
@@ -539,7 +568,7 @@ def ayar_kur_veriden(
     for bolum, turler in TURLER.items():
         veri = ayar[bolum]
         ayar[bolum] = {**TUR_VARSAYILAN.get(bolum, {}).get(veri["tur"], {}), **veri}
-        gerekli = [k for k in turler[veri["tur"]] if k not in ayar[bolum]]
+        gerekli = [k for k in turler[veri["tur"]] if k not in ayar[bolum] and k not in ISTEGE_BAGLI]
         if gerekli:
             raise TarifError(
                 f"{tarif_yolu}: {bolum} ({veri['tur']}) için eksik: {', '.join(gerekli)}"

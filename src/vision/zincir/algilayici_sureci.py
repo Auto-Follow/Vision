@@ -27,7 +27,7 @@ from typing import Any
 import numpy as np
 
 from vision.algilama import ModelError
-from vision.zincir.blok_dosyasi import ayarli_cagri, baslik_oku, islev_al, varsayilan_ayarlar
+from vision.zincir.blok_dosyasi import ayarlari_kur, ayarli_cagri, baslik_oku, islev_al
 from vision.zincir.sozlesmeler import Kare, blok_adi, sha256_dosya
 
 EN_BUYUK_KARE = 3840 * 2160 * 3  # [bytes] the shared frame slot
@@ -54,7 +54,7 @@ class _DosyaAlgilayici:
         self._algila: Any = islev_al(ayar["yol"], "algilayici")
         self.ad = blok_adi(ayar["yol"])
         self.baslik = baslik_oku(ayar["yol"])
-        self.ayarlar = varsayilan_ayarlar(self.baslik)
+        self.ayarlar = ayarlari_kur(self.baslik, ayar.get("ayarlar"), ayar["yol"])
 
     def algila(self, resim: np.ndarray) -> list:
         kutular = self._algila(resim, **ayarli_cagri(self.baslik, self.ayarlar))
@@ -133,7 +133,15 @@ class SurecAlgilayici:
 
     def __init__(self, ayar: dict[str, Any], deneme_boyutu: tuple[int, int]) -> None:
         """ayar: the recipe's algilayici section; deneme_boyutu (H, W) [px]: the grey warm-up
-        frame. Raises AlgilayiciError when the child does not get ready within baslama_s."""
+        frame. Raises AlgilayiciError when the child does not get ready within baslama_s, and
+        ValueError (Turkish) for a user's file whose header or the preset's AYARLAR values cannot be
+        used (before any process starts)."""
+        self.tur = ayar.get("tur")
+        self.dosya = ayar.get("yol") or ayar.get("model")
+        # a user's file: its header lines (read without running it) and its settings now (the
+        # preset's AYARLAR values over the file's defaults, spec §30)
+        self.baslik = baslik_oku(self.dosya) if self.tur == "dosya" else None
+        self.ayarlar = ayarlari_kur(self.baslik, ayar.get("ayarlar"), self.dosya or "")
         self._bellek = SharedMemory(create=True, size=EN_BUYUK_KARE)
         baglam = mp.get_context("spawn")
         self._uc, cocuk_ucu = baglam.Pipe()
@@ -163,17 +171,13 @@ class SurecAlgilayici:
         # the model card of a model kind (classes, person class, input; m08 requirement 9)
         self.kart: dict[str, Any] | None = cevap[3] if len(cevap) > 3 else None
         self.ayar = dict(ayar)
-        self.tur = ayar.get("tur")
-        self.dosya = ayar.get("yol") or ayar.get("model")
-        # a user's file: its header lines (read without running it) and its settings now
-        self.baslik = baslik_oku(self.dosya) if self.tur == "dosya" else None
-        self.ayarlar = varsayilan_ayarlar(self.baslik)
         # the live threshold of a model kind (a user's file gives its own boxes: no threshold)
         self.guven: float | None = (
             float(ayar.get("guven") or VARSAYILAN_GUVEN) if self.tur in MODEL_TURLERI else None
         )
-        # the full sha256 of a model file, once (the status and the events carry it)
-        self.sha256 = sha256_dosya(self.dosya) if self.tur in MODEL_TURLERI else None
+        # the full sha256 of a model or a user's file, once (the status, the events and the
+        # preset's state carry it; spec §30)
+        self.sha256 = sha256_dosya(self.dosya) if self.dosya else None
 
     def algila(self, kare: Kare) -> list:
         """The boxes of the frame from the child (checked by the loop). Raises AlgilayiciError when

@@ -612,6 +612,14 @@ def _sim_yon_paylas_bozucusu(argumanlar: Any) -> dict[str, Any]:
 def denemenin_preseti(deneme: Deneme, taban: str | None = None) -> tuple[dict[str, Any], str, str]:
     """(the recipe, its name, why) the playback opens with: the base preset given, else the
     trial's (spec §22's order)."""
+    tarif, ad, neden, _ = _denemenin_preseti(deneme, taban)
+    return tarif, ad, neden
+
+
+def _denemenin_preseti(
+    deneme: Deneme, taban: str | None
+) -> tuple[dict[str, Any], str, str, str | None]:
+    """denemenin_preseti and the preset's file (None: the preset is made from the card)."""
     if taban is not None:
         tarif = _git_tarifi(taban)
         if tarif is None:
@@ -619,18 +627,18 @@ def denemenin_preseti(deneme: Deneme, taban: str | None = None) -> tuple[dict[st
                 f"taban preset {taban!r} yok: git'teki bir preset adı "
                 f"({', '.join(tarif_listesi())}) ya da bir YAML yolu"
             )
-        return tarif, Path(taban).stem, f"verilen taban: {taban}"
+        return tarif, Path(taban).stem, f"verilen taban: {taban}", str(tarif_bul(taban))
     kart = deneme.kart
     ad = _al(kart, "bloklar", "vision_zinciri", "tarif")
     if isinstance(ad, str) and ad:
         tarif = _git_tarifi(ad)
         if tarif is not None:
-            return tarif, Path(ad).stem, f"kartın tarifi: {ad}"
+            return tarif, Path(ad).stem, f"kartın tarifi: {ad}", str(tarif_bul(ad))
     yuvalardan = _yuvalardan(kart)
     if yuvalardan is not None:
         temel = dict(_git_tarifi("kusursuz") or {})
         temel.update(yuvalardan[0])
-        return temel, "kayittaki", yuvalardan[1]
+        return temel, "kayittaki", yuvalardan[1], None
     tarif = dict(_git_tarifi("kusursuz") or {})
     yon_kaynagi = _al(kart, "bloklar", "yon_kaynagi") or {}
     if isinstance(yon_kaynagi, dict) and yon_kaynagi.get("ad") == "sim_yon_paylas":
@@ -639,8 +647,11 @@ def denemenin_preseti(deneme: Deneme, taban: str | None = None) -> tuple[dict[st
             tarif,
             "kusursuz",
             "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i",
+            None,  # kusursuz with the disturber of the card: not the file as it is
         )
-    return tarif, "kusursuz", "kartta Vision zinciri de yön kaynağı da yok → ground truth preset'i"
+    yol = str(tarif_bul("kusursuz"))
+    neden = "kartta Vision zinciri de yön kaynağı da yok → ground truth preset'i"
+    return tarif, "kusursuz", neden, yol
 
 
 def secenek_coz(slot: str, deger: Any) -> dict[str, Any]:
@@ -708,7 +719,7 @@ def oynatma_ayari(
     from vision.zincir.tarif import KomutSatiri, ayar_kur_veriden, veri_denetle
 
     deneme = deneme_oku(klasor)
-    tarif, preset, neden = denemenin_preseti(deneme, taban)
+    tarif, preset, neden, preset_yolu = _denemenin_preseti(deneme, taban)
     tarif = dict(tarif)
     notlar = []
     if tarif.get("kip") == "etkin":
@@ -752,6 +763,7 @@ def oynatma_ayari(
         "deneme": str(deneme.klasor),
         "preset": preset,
         "preset_kaynagi": neden,
+        "preset_yolu": preset_yolu,  # its file (None: made from the card); spec §29
         "degisen": degisen,
         "notlar": notlar,
         "hazirlandi": datetime.datetime.now().isoformat(timespec="seconds"),
