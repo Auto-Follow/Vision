@@ -85,5 +85,6 @@ void SettingsChannel::read()
 		_message = answer.value("mesaj").toString();
 		emit waitingChanged();
 		emit answered(number, answer.value("tamam").toBool(), _message);
+		emit this->answer(number, answer.toVariantMap());
 	}
 }

@@ -26,6 +26,65 @@ Panel {
               + "bir kutuya tıkla: içi açılır, kamerada yalnız onun çıktısı"
     bodyMargin: 8
     buttons: [
+        // the preset that runs: its name, "herkeste aynı" / "senin" / ..., and "değişti" as an editor's title shows an
+        // unsaved file (spec 12; y7); hovering lists what changed
+        Rectangle {
+            objectName: "preset_badge"
+            readonly property var st: p.root.presetState
+            visible: st !== null
+            width: badgeRow.implicitWidth + 16
+            height: 24
+            radius: 3
+            color: badgeArea.containsMouse ? "#3a3a3a" : "#2e2e2e"
+            border.color: st && st.degisti ? Theme.warn : Theme.line
+            Row {
+                id: badgeRow
+                anchors.centerIn: parent
+                spacing: 6
+                Text { text: parent.parent.st ? parent.parent.st.ad : ""; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                Text { text: parent.parent.st ? parent.parent.st.etiket : ""; color: Theme.textMuted; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                Text {
+                    objectName: "preset_changed"
+                    visible: parent.parent.st !== null && parent.parent.st.degisti === true
+                    text: "● değişti"
+                    color: Theme.warn
+                    font.pixelSize: 11
+                    font.bold: true
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            MouseArea { id: badgeArea; anchors.fill: parent; hoverEnabled: true }
+            ToolTip.visible: badgeArea.containsMouse
+            ToolTip.text: !st ? "" : (st.degisti ? "Değişen:\n" + (st.degisen || []).map(function (d) {
+                                          return d.ad + ": " + d.once + " → " + d.simdi + (d.tur === "canli" ? " (Geri al: canlı)" : " (Geri al: yeniden başlar)") }).join("\n")
+                                      : "Preset dosyadaki gibi") + (st.yol ? "\n" + st.yol : "")
+        },
+        AfButton {
+            objectName: "preset_save"
+            visible: p.root.presetState !== null
+            text: "Kaydet"
+            fontSize: 12; implicitHeight: 24
+            enabled: p.root.presetState !== null && p.root.presetState.kaydet === true
+            tip: p.root.presetState && p.root.presetState.kaydet ? "Senin preset'inin üstüne yaz (Ctrl+S)" : (p.root.presetState ? p.root.presetState.kaydet_neden || "" : "")
+            onClicked: p.root.savePreset()
+        },
+        AfButton {
+            objectName: "preset_save_as"
+            visible: p.root.presetState !== null
+            text: "Farklı kaydet…"
+            fontSize: 12; implicitHeight: 24
+            tip: "Kendi adınla ~/auto_follow_kayitlar/tarifler/'e (Ctrl+Shift+S)"
+            onClicked: p.root.askSaveAs()
+        },
+        AfButton {
+            objectName: "preset_revert"
+            visible: p.root.presetState !== null
+            text: p.root.reverting ? "Geri alınıyor…" : "Geri al"
+            fontSize: 12; implicitHeight: 24
+            enabled: p.root.presetState !== null && p.root.presetState.degisti === true && !p.root.reverting && !p.root.lockedNow
+            tip: "Preset'in kaydedilmiş hâline dön (değişen bloklar; yeniden başlayanlarda yön ~1–2 sn gelmeyebilir)"
+            onClicked: p.root.revertPreset()
+        },
         AfButton {
             id: presetButton
             objectName: "pipeline_presets"
@@ -51,8 +110,18 @@ Panel {
                     Text { text: presets.presets.length + " preset" + (presets.problems.length > 0 ? " · " + presets.problems[0] : ""); color: Theme.textMuted; font.pixelSize: 11 }
                     Repeater {
                         model: presets.presets
+                        Column {
+                            // the two groups (spec 12): git's presets ("herkeste aynı"), then one's own ("senin")
+                            readonly property bool firstOfGroup: index === 0 || presets.presets[index - 1].source !== modelData.source
+                            Text {
+                                visible: parent.firstOfGroup
+                                topPadding: index === 0 ? 2 : 8
+                                text: modelData.source === "git" ? "Herkeste aynı (git)" : "Senin (~/auto_follow_kayitlar/tarifler/)"
+                                color: Theme.textSecondary; font.pixelSize: 11; font.bold: true
+                            }
                         Rectangle {
                             objectName: "preset_" + modelData.name
+                            opacity: modelData.hidden ? 0.5 : 1
                             width: 504; height: 36; radius: 3
                             color: presetArea.containsMouse || presetMenu.chosen === modelData ? "#3a3a3a" : "transparent"
                             Column {
@@ -62,9 +131,10 @@ Panel {
                                           + (modelData.profile === "pi" ? " (Pi)" : "") + " · " + (modelData.mode === "etkin" ? "active" : "shadow") + " mode'da başlar"
                                     color: Theme.textPrimary; font.pixelSize: 12; font.bold: p.root.runningPreset === modelData.name
                                 }
-                                Text { width: 490; elide: Text.ElideRight; text: modelData.description; color: Theme.textMuted; font.pixelSize: 11 }
+                                Text { width: 490; elide: Text.ElideRight; text: modelData.hidden ? "git'teki aynı adlı preset açılır (bu dosya: " + modelData.file + ")" : modelData.description; color: Theme.textMuted; font.pixelSize: 11 }
                             }
                             MouseArea { id: presetArea; anchors.fill: parent; hoverEnabled: true; onClicked: presetMenu.chosen = modelData }
+                        }
                         }
                     }
                     // what choosing it changes (design §4.7)

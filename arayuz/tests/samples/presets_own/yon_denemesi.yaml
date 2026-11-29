@@ -1,0 +1,10 @@
+# Preset: yon_denemesi — senin preset'in (~/auto_follow_kayitlar/tarifler/); sınama örneği (y7'nin denemesinden)
+ad: yon_denemesi
+aciklama: "kusursuz'dan: Pikselden yön → Kendi .py dosyam: yon_benim.py"
+profil: sim
+kip: golge
+algilayici: {tur: kusursuz_kutu, gorunen_esigi: 0.5}
+hedef_secici: {tur: en_guvenli}
+pikselden_yon: {tur: dosya, yol: ~/auto_follow_bloklar/yon_benim.py, ayarlar: {egim_duzeltme_deg: 3.0}}
+bozucu: {gecikme_ms: 0.0, her: 1}
+gonderici: {en_eski_s: 0.5}

@@ -3,6 +3,8 @@
 #include "block_catalog.h"
 
 #include <QDir>
+#include <QFileInfo>
+#include <QSet>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -16,7 +18,7 @@ PresetList::PresetList(QObject *parent) : QObject(parent)
 {
 	connect(&_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, [this](int code, QProcess::ExitStatus) {
 		_problems.clear();
-		_presets = code == 0 ? presetsFromJson(_process.readAllStandardOutput(), &_problems) : QVariantList();
+		_presets = code == 0 ? tagSources(presetsFromJson(_process.readAllStandardOutput(), &_problems), _gitFolder) : QVariantList();
 
 		if (code != 0) { _problems << QStringLiteral("preset'ler okunamadı (python3 / PyYAML)"); }
 
@@ -27,6 +29,7 @@ PresetList::PresetList(QObject *parent) : QObject(parent)
 
 void PresetList::load(const QStringList &folders)
 {
+	_gitFolder = folders.isEmpty() ? QString() : QDir(folders.first()).absolutePath();
 	QStringList files;
 
 	for (const QString &folder : folders) {
@@ -87,6 +90,34 @@ QVariantList PresetList::presetsFromJson(const QByteArray &json, QStringList *pr
 		return a.toMap().value("name").toString() < b.toMap().value("name").toString();
 	});
 	return list;
+}
+
+QVariantList PresetList::tagSources(const QVariantList &presets, const QString &gitFolder)
+{
+	QSet<QString> gitNames;
+	QVariantList git, own;
+
+	for (const QVariant &v : presets) {
+		QVariantMap p = v.toMap();
+		const bool inGit = !gitFolder.isEmpty() && QFileInfo(p.value("file").toString()).absolutePath() == gitFolder;
+		p["source"] = inGit ? "git" : "kendi";
+		p["label"] = inGit ? QStringLiteral("herkeste aynı") : QStringLiteral("senin");
+
+		if (inGit) {
+			gitNames << p.value("name").toString().toLower();
+			git << p;
+		} else {
+			own << p;
+		}
+	}
+
+	for (QVariant &v : own) {
+		QVariantMap p = v.toMap();
+		p["hidden"] = gitNames.contains(p.value("name").toString().toLower());
+		v = p;
+	}
+
+	return git + own;
 }
 
 QVariantList PresetList::changes(const QVariantMap &preset, const QVariantMap &packet)

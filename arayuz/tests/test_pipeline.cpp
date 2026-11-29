@@ -3,6 +3,7 @@
 // sends at most 5 requests a second, the last value surely; the answer's settings are shown; no answer: "zincir cevap
 // vermiyor").
 #include "block_catalog.h"
+#include "block_file.h"
 #include "model_check.h"
 #include "pipeline.h"
 #include "presets.h"
@@ -48,6 +49,7 @@ private slots:
 	void readableLabelsAndFlow();
 	void presetsAndWhatChanges();
 	void modelFileCheck();
+	void presetSourcesAndBlockCard();
 };
 
 void TestPipeline::boxesFromVersion2()
@@ -288,6 +290,30 @@ void TestPipeline::modelFileCheck()
 	QVERIFY(ModelCheck::check(dir + "model.hef", true).contains("yalnız Pi'de"));
 	QCOMPARE(ModelCheck::check(dir + "model.hef", false), QString());  // real flight (the Pi): Hailo's own
 	QVERIFY(ModelCheck::check(dir + "yok.onnx", true).contains("okunamıyor"));
+}
+
+// spec 12 (y7): git's presets first ("herkeste aynı"), then one's own ("senin"); an own one with a git name is hidden;
+// a block file's card from the chain's reader (its JSON line), or its Turkish reason
+void TestPipeline::presetSourcesAndBlockCard()
+{
+	const QVariantList list = PresetList::tagSources(
+	{QVariantMap{{"name", "yon"}, {"file", "/k/tarifler/yon.yaml"}}, QVariantMap{{"name", "kusursuz"}, {"file", "/g/config/tarifler/kusursuz.yaml"}},
+	 QVariantMap{{"name", "Kusursuz"}, {"file", "/k/tarifler/Kusursuz.yaml"}}}, "/g/config/tarifler");
+	QCOMPARE(list.size(), 3);
+	QCOMPARE(list[0].toMap().value("source").toString(), QString("git"));
+	QCOMPARE(list[0].toMap().value("label").toString(), QString("herkeste aynı"));
+	QCOMPARE(list[1].toMap().value("label").toString(), QString("senin"));
+	QVERIFY(!list[1].toMap().value("hidden").toBool());
+	QVERIFY(list[2].toMap().value("hidden").toBool()); // the name opens git's (case does not matter)
+
+	QString error;
+	const QVariantMap card = BlockFileReader::parse("warning: x\n{\"yazan\": \"Ahmet\", \"ne_yapar\": \"yön\", \"ayarlar\": "
+							"{\"egim_duzeltme_deg\": {\"varsayilan\": 0.0, \"en_az\": -10.0, \"en_cok\": 10.0, \"adim\": 0.5}}}\n", &error);
+	QVERIFY(error.isEmpty());
+	QCOMPARE(card.value("yazan").toString(), QString("Ahmet"));
+	QCOMPARE(card.value("ayarlar").toMap().value("egim_duzeltme_deg").toMap().value("en_cok").toDouble(), 10.0);
+	QVERIFY(BlockFileReader::parse("{\"__error__\": \"yon.py: AYARLAR bir sözlük olmalı\"}", &error).isEmpty());
+	QCOMPARE(error, QString("yon.py: AYARLAR bir sözlük olmalı"));
 }
 
 QTEST_GUILESS_MAIN(TestPipeline)

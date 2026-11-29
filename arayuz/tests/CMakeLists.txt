@@ -162,6 +162,11 @@ af_scenario(scenario_views_1 views_1.json views.ini 20 --kip sim --boyut 1920x10
 set_tests_properties(scenario_views_1 PROPERTIES FIXTURES_REQUIRED clean_views FIXTURES_SETUP views_1)
 af_scenario(scenario_views_2 views_2.json views.ini 21 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_views_2 PROPERTIES FIXTURES_REQUIRED views_1)
+# task group 5D: the preset's state and Kaydet / Farklı kaydet / Geri al, new blocks (git's presets and one's own)
+af_clean(clean_new_block new_block.ini)
+af_scenario(scenario_new_block new_block.json new_block.ini 23 --kip sim --boyut 1920x1080
+	--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets_own)
+set_tests_properties(scenario_new_block PROPERTIES FIXTURES_REQUIRED clean_new_block)
 # task group 9: health (the link quality in the strip, Durum's items, the Sağlık tab)
 af_clean(clean_health health.ini)
 af_scenario(scenario_health health.json health.ini 22 --kip sim --boyut 1920x1080)

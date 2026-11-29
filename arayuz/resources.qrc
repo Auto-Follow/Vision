@@ -14,6 +14,7 @@
     <file>qml/HelpDialog.qml</file>
     <file>qml/KeyboardContent.qml</file>
     <file>qml/LinkIndicator.qml</file>
+    <file>qml/NewBlockBox.qml</file>
     <file>qml/NoteText.qml</file>
     <file>qml/NumbersPanel.qml</file>
     <file>qml/Panel.qml</file>
@@ -23,6 +24,7 @@
     <file>qml/RecordsContent.qml</file>
     <file>qml/ReplayBar.qml</file>
     <file>qml/RouteContent.qml</file>
+    <file>qml/SaveAsDialog.qml</file>
     <file>qml/SettingsContent.qml</file>
     <file>qml/SetupPage.qml</file>
     <file>qml/SimOpenDialog.qml</file>

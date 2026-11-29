@@ -419,8 +419,17 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   çalıştırılmadan okunur, `AYARLAR`'ın her sayısı kaydırıcı; zincirin sınaması geçmezse kutu kırmızı + Türkçe neden,
   eski blok sürer). Pipeline başlığında preset "değişti" rozeti + Kaydet / Farklı kaydet / Geri al; preset listesinde
   "herkeste aynı" (git) / "senin" (`~/auto_follow_kayitlar/tarifler/`) ayrımı; seçmeden önce "ne değişecek" (§4.7).
-  Model yükle'de sürükle-bırak ve Son kullanılanlar (8). İsteklerin biçimi y7'nin raporundan
-  (`Deneme/yeni_blok/rapor.md`); ayrıntı y7 bitince buraya yazılır.
+  Model yükle'de sürükle-bırak ve Son kullanılanlar (5). İsteklerin biçimi y7'nin raporundan
+  (`Deneme/yeni_blok/rapor.md`; Vision m12 §27–32, `deney/m12-yeni-blok` be3f09b):
+  - istekler (ayar kanalı): `template` {yuva} → {yol, kart}; `blok` {blok, yol | "yerlesik"} (cevap sınama bitince,
+    0,1–10 sn); `ayar` {yuva, ad, deger}; `save` → {yol, sha256} ya da "değişiklik yok"; `save_as` {ad, ustune_yaz,
+    aciklama} → retlerde `oneri`, dosya varsa `var: true`, `zaman` (arayüz "Üstüne yazılsın mı?" sorar); `revert` →
+    {geri_alinan: [{slot, tur}]}; preset listesini arayüz dosyalardan okur (git'teki klasör + kendi klasörü).
+  - durum ve her cevap: `ayarlar.preset` {ad, kaynak git | kendi | dosya | deneme, etiket, yol, degisti, degisen (en çok
+    4: slot, ad, once, simdi, tur canli | yeniden_baslar), kaydet, kaydet_neden}; slotun `file` {path, author, what,
+    sha256} ve `ayarlar`.
+  - dosyanın kartı zincirin okuyucusuyla çalıştırılmadan: `vision.zincir.blok_dosyasi.baslik_oku` (Vision'ın `.venv`'i,
+    ayrı süreç).
 
 **13. Kurulum denetimi ve Rota (29.11, ar3; tasarım §6; m06 gereksinim 15, Adım 54, k6)**
 - Yardım → "Kurulum denetimi": m06'nın denetim komutunu (`--json`) ayrı oturumda çalıştırır, satırları ✓ / uyarı / HATA

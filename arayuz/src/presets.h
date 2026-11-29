@@ -25,6 +25,9 @@ public:
 	bool ready() const { return _ready; }
 
 	Q_INVOKABLE void load(const QStringList &folders);
+	// spec 12 (Vision m12 §31, y7): "git" (herkeste aynı) or "kendi" (senin); an own preset with the name of a git one is
+	// "hidden" (the name opens git's); git's first, then one's own, by name
+	static QVariantList tagSources(const QVariantList &presets, const QString &gitFolder);
 
 	// the presets from the converter's JSON; public for the tests
 	static QVariantList presetsFromJson(const QByteArray &json, QStringList *problems);
@@ -40,5 +43,6 @@ private:
 	QProcess _process;
 	QVariantList _presets;
 	QStringList _problems;
+	QString _gitFolder;     // the first folder: the presets in git ("herkeste aynı"); the others are one's own ("senin")
 	bool _ready{false};
 };

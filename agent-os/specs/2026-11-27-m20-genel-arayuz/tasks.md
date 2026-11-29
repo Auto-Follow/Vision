@@ -443,7 +443,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
   kare kare; karşılaştırma ilerler ve tablo dolar; pencere gecikmesi < 20 ms.
 
 #### Görev Grubu 5D: Yeni blok ve preset'i kaydetmek (29.11, ar3; 5B.5 ve 5.6'nın kalanı; y7'nin biçimi gelince)
-- [ ] 5D.0 Spec gereksinim 12 (y7'nin raporundan): Şablondan başla, Kendi .py dosyam (portal + sürükle-bırak, dosyanın
+- [x] 5D.0 Spec gereksinim 12 (y7'nin raporundan; 29.11 akşam, ar3; y7'nin gerçek zinciriyle uçtan uca: aşağıdaki not): Şablondan başla, Kendi .py dosyam (portal + sürükle-bırak, dosyanın
   kartı, `AYARLAR` kaydırıcı, sınama reddi kırmızı), preset "değişti" + Kaydet / Farklı kaydet / Geri al, "herkeste aynı"
   / "senin", "ne değişecek"; Model yükle'de sürükle-bırak ve Son kullanılanlar. Testler y7'nin örnekleriyle.
 
@@ -930,4 +930,26 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   SiK'in v1 RADIO_STATUS'u ayrı gönderen. `scenario_health`. 54/54 test.
 - Resimler: 65 (Sağlık, 1920), 66 (1366 × 768), 67 (10 sn paket yok: %0 + çarpı, Durum'da "Bağlantı yok", değerler
   bayat ve soluk).
+
+### Görev Grubu 5D: yeni blok ve preset'i kaydetmek (29.11 akşam, ar3; y7'nin biçimi: Vision `deney/m12-yeni-blok` be3f09b)
+
+- Pipeline başlığında preset rozeti (durumun `ayarlar.preset`'i: ad, "herkeste aynı" / "senin" / ..., `degisti` iken
+  turuncu "● değişti"; üstüne gelince değişen satırlar "önce → şimdi" ve Geri al'ın türü), **Kaydet** (`kaydet: true`
+  iken; soluksa nedeni ipucunda; Ctrl+S), **Farklı kaydet…** (`SaveAsDialog`: ad, açıklama; ret mesajı ve öneri pencerede
+  kalır; `var: true` → "Üstüne yazılsın mı?" → `ustune_yaz: true`; Ctrl+Shift+S), **Geri al** (`degisti` iken; cevap
+  gelene dek "Geri alınıyor…"; kilitte soluk).
+- Preset ▾ listesi iki grup: "Herkeste aynı (git)" ve "Senin (~/auto_follow_kayitlar/tarifler/)"; git'teki adla aynı
+  kendi dosyası soluk, "git'teki aynı adlı preset açılır" (`PresetList::tagSources`).
+- Kartta **YENİ BLOK** (İnsanı bul, Hedefi seç, Pikselden yön; `NewBlockBox.qml`): "Şablondan başla" (`template` →
+  kopyanın yolu, kartı, "Klasörü aç"), "Kendi .py dosyam…" (Ubuntu'nun dosya penceresi ya da kutuya sürükle-bırak;
+  dosyanın başı zincirin kendi okuyucusuyla çalıştırılmadan okunur: `BlockFileReader`, Vision'ın `.venv`'i, ayrı süreç),
+  "Tak" (`blok`; cevap gelene dek "Sınanıyor…", ret kırmızı + zincirin Türkçe nedeni + "eski blok çalışmayı sürdürüyor"),
+  "Preset'in kendi bloğuna dön" (`yol: yerlesik`); çalışan dosya bloğunun `AYARLAR`'ı kaydırıcı (sınırlar dosyanın
+  kartından, değer durumdan; bırakınca `ayar`).
+- Model yükle: kutuya sürükle-bırak ve **Son kullanılanlar** (en yeni 5, düzen dosyasında).
+- Altyapı: `SettingsChannel::answer` (cevabın bütün alanları); cevabı beklenen isteklerin türü (`chainKinds`); cevap
+  hiç gelmezse (15 sn) bekleyen düğmeler bırakılır.
+- Testler: `test_pipeline` (preset grupları, gizli; dosya kartı ve ret nedeni), `scenario_new_block` (rozet, değişti,
+  Kaydet / Farklı kaydet / Geri al istekleri, git preset'inde Kaydet soluk, şablon, olmayan dosya, Tak → cevapsız →
+  kırmızı, son kullanılanlar). 56/56 test.
 

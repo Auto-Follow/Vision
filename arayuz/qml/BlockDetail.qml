@@ -546,6 +546,17 @@ Panel {
                 visible: !p.hasCard
                 text: p.box ? "● " + p.box.optionText : "—"
             }
+            // Yeni blok (spec 12; y7): start from the template or one's own .py file; its card is read without running it,
+            // "Tak" sends it to the chain (tested there: the old block runs on until the answer; refused: red, the reason)
+            NewBlockBox {
+                objectName: "new_block"
+                visible: p.slot === "algilayici" || p.slot === "hedef_secici" || p.slot === "pikselden_yon"
+                width: column.width
+                root: p.root
+                slot: p.slot
+                info: p.info
+                locked: p.lockedNow
+            }
             // Karşılaştır (spec 8b): A = the running option, B = another; recorded or live
             CompareBox {
                 id: compareBox
@@ -569,16 +580,46 @@ Panel {
                 font.pixelSize: 11
             }
             // İnsanı bul: another model file (Ubuntu's file window; the first bytes checked here, the rest by the chain)
-            Row {
+            // ... or dropped here from the file manager; the five newest are kept (as file windows remember them)
+            Rectangle {
+                objectName: "model_drop"
                 visible: p.slot === "algilayici"
-                spacing: 8
-                topPadding: 4
-                AfButton {
-                    objectName: "model_load"
-                    text: "Model yükle…"
-                    enabled: !p.lockedNow && vision.live
-                    tip: ".onnx ya da .pt (simde); Ubuntu'nun dosya penceresi açılır"
-                    onClicked: portal.chooseFile("Model dosyası seç", "Model (.onnx, .pt)", ["*.onnx", "*.pt"])
+                width: column.width
+                height: modelRow.implicitHeight + 12
+                radius: 3
+                color: modelDrop.containsDrag ? "#24384a" : "transparent"
+                border.color: modelDrop.containsDrag ? Theme.accent : "transparent"
+                DropArea {
+                    id: modelDrop
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    onDropped: function (drop) { if (drop.hasUrls && !p.lockedNow) p.root.loadModel(decodeURIComponent(String(drop.urls[0]).replace("file://", ""))) }
+                }
+                Flow {
+                    id: modelRow
+                    x: 4; y: 6
+                    width: parent.width - 8
+                    spacing: 8
+                    AfButton {
+                        objectName: "model_load"
+                        text: "Model yükle…"
+                        enabled: !p.lockedNow && vision.live
+                        tip: ".onnx ya da .pt (simde); Ubuntu'nun dosya penceresi açılır ya da dosyayı buraya sürükle"
+                        onClicked: { p.root.portalPurpose = "model"; portal.chooseFile("Model dosyası seç", "Model (.onnx, .pt)", ["*.onnx", "*.pt"]) }
+                    }
+                    Text { visible: p.root.recentModels.length > 0; text: "Son kullanılanlar:"; color: Theme.textMuted; font.pixelSize: 11; height: 28; verticalAlignment: Text.AlignVCenter }
+                    Repeater {
+                        model: p.root.recentModels
+                        AfButton {
+                            objectName: "model_recent_" + index
+                            text: modelData.substring(modelData.lastIndexOf("/") + 1)
+                            fontSize: 11; implicitHeight: 24
+                            enabled: !p.lockedNow && vision.live
+                            tip: modelData
+                            onClicked: p.root.loadModel(modelData)
+                        }
+                    }
+                    Text { text: "ya da dosyayı buraya sürükle"; color: Theme.textMuted; font.pixelSize: 11; height: 28; verticalAlignment: Text.AlignVCenter }
                 }
             }
             Text {

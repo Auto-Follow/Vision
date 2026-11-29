@@ -7,6 +7,7 @@
 // af_arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
 #include "app_settings.h"
 #include "block_catalog.h"
+#include "block_file.h"
 #include "camera_image_provider.h"
 #include "camera_item.h"
 #include "camera_source.h"
@@ -164,6 +165,7 @@ int main(int argc, char **argv)
 	BlockCatalog catalog;
 	PresetList presets;
 	ModelCheck modelCheck;
+	BlockFileReader blockFile;          // "Kendi .py dosyam…": the header read without running (spec 12)
 	Records records(settings.recordsDir(), parser.isSet("gazebo-kayitlari") ? parser.value("gazebo-kayitlari")
 			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9);
 	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
@@ -222,6 +224,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("catalog", &catalog);
 	context->setContextProperty("presets", &presets);
 	context->setContextProperty("modelCheck", &modelCheck);
+	context->setContextProperty("blockFile", &blockFile);
 	context->setContextProperty("records", &records);
 	context->setContextProperty("replayVideo", &replayVideo);
 	context->setContextProperty("timeline", &timeline);

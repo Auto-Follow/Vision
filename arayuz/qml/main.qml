@@ -190,6 +190,8 @@ ApplicationWindow {
         setMode(m === "real" ? "real" : "sim")
         camera.setImageListening(cameraWanted)
         px4.setTarget(px4TargetFolder, px4TargetInstance)
+        var recent = layoutStore.read("recentModels", "")
+        recentModels = recent === "" || recent === undefined ? [] : String(recent).split("\n")
         logEvent("Arayüz açıldı", 1)
         if (portal.portalAvailable()) logEvent(portal.status, 1)
         else logEvent(portal.status, 2)
@@ -289,17 +291,35 @@ ApplicationWindow {
     onReplayFrameChanged: if (replayFrame >= 0) replayVideo.show(replayFrame)
     // the playback's requests (Vision m12 §21, ko): the chain answers in Turkish, the answer goes to Olaylar
     property var chainRequests: ({})      // request number -> what it was, for the answer's line in Olaylar
-    function askChain(fields, what) {
+    property var chainKinds: ({})         // request number -> {kind, ...}: answers whose fields the interface reads
+    function askChain(fields, what, kind) {
         var n = channel.request(fields)
         var m = chainRequests
         m[n] = what
         chainRequests = m
+        if (kind) { var k = chainKinds; k[n] = kind; chainKinds = k }
         logEvent("İstek: " + what, 1)
         return n
     }
     Connections {
         target: channel
+        function onAnswer(number, fields) {
+            var kind = root.chainKinds[number]
+            if (kind === undefined) return
+            var k = root.chainKinds
+            delete k[number]
+            root.chainKinds = k
+            root.chainAnswer(kind, fields)
+        }
         function onAnswered(number, ok, message) {
+            // no answer at all (the channel's timeout): what waited for the answer stops waiting
+            if (!ok && message === "zincir cevap vermiyor" && root.chainKinds[number] !== undefined) {
+                var kind = root.chainKinds[number]
+                var k = root.chainKinds
+                delete k[number]
+                root.chainKinds = k
+                root.chainAnswer(kind, { tamam: false, mesaj: message })
+            }
             if (root.chainRequests[number] === undefined) return
             root.logEvent("Zincir (" + root.chainRequests[number] + "): " + message, ok ? 1 : 2)
             var m = root.chainRequests
@@ -347,6 +367,73 @@ ApplicationWindow {
     }
     function stopCompare() { askChain({ komut: "compare", dur: true }, "karşılaştırmayı durdur") }
 
+    // --- spec 12: new blocks and the preset (Vision m12 §27–32, y7) ---------------------------------------------------
+    // the preset's state: in every status packet and every answer (ayarlar.preset): name, label, changed, what changed,
+    // whether Kaydet can write and why not
+    readonly property var presetState: vision.live && vision.packet.ayarlar && vision.packet.ayarlar.preset ? vision.packet.ayarlar.preset
+                                       : channel.settings.preset ? channel.settings.preset : null
+    property bool reverting: false
+    property var saveAsAnswer: ({})       // the last save_as answer: tamam, mesaj, var, zaman, oneri
+    property var blockWork: ({})          // slot -> {state: "template" | "testing" | "ok" | "refused", yol, kart, mesaj}
+    function setBlockWork(slot, fields) {
+        var w = Object.assign({}, blockWork)
+        w[slot] = Object.assign({}, w[slot] || {}, fields)
+        blockWork = w
+    }
+    function savePreset() { askChain({ komut: "save" }, "Kaydet (preset)", { kind: "save" }) }
+    function savePresetAs(name, description, overwrite) {
+        var f = { komut: "save_as", ad: name, ustune_yaz: overwrite === true }
+        if (description !== "") f.aciklama = description
+        saveAsAnswer = {}
+        askChain(f, "Farklı kaydet: " + name + (overwrite ? " (üstüne yaz)" : ""), { kind: "save_as", name: name, description: description })
+    }
+    function revertPreset() {
+        reverting = true
+        askChain({ komut: "revert" }, "Geri al (preset)", { kind: "revert" })
+    }
+    function startFromTemplate(slot) {
+        setBlockWork(slot, { state: "template", mesaj: "şablon kopyalanıyor…", yol: "", kart: null })
+        askChain({ komut: "template", yuva: slot }, "Şablondan başla: " + pipeline.slotNameOf(slot), { kind: "template", slot: slot })
+    }
+    function attachBlock(slot, path) {
+        setBlockWork(slot, { state: "testing", mesaj: "sınanıyor… (eski blok sürüyor)", yol: path })
+        askChain({ komut: "blok", blok: slot, yol: path }, "Tak: " + pipeline.slotNameOf(slot) + " ← " + shortPath(path), { kind: "blok", slot: slot })
+    }
+    function setBlockSetting(slot, name, value) {
+        askChain({ komut: "ayar", yuva: slot, ad: name, deger: value }, pipeline.slotNameOf(slot) + " " + name + " " + Theme.num(value, 2))
+    }
+    function chainAnswer(kind, a) {
+        if (kind.kind === "revert") reverting = false
+        else if (kind.kind === "save_as") {
+            saveAsAnswer = a
+            if (a.var === true)
+                confirmDialog.ask(kind.name + " zaten var", kind.name + " zaten var (" + (a.zaman || "") + "). Üstüne yazılsın mı?",
+                                  "Üstüne yaz", "saveAsOverwrite", { name: kind.name, description: kind.description })
+        } else if (kind.kind === "template") {
+            setBlockWork(kind.slot, a.tamam ? { state: "template", yol: a.yol || "", kart: a.kart || null, mesaj: a.mesaj }
+                                            : { state: "refused", mesaj: a.mesaj, yol: "" })
+        } else if (kind.kind === "blok") {
+            setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
+        }
+    }
+    // "Kendi .py dosyam…" and a dropped file: its header is read without running it, then "Tak" sends it
+    property string portalPurpose: "model"
+    function chooseBlockFile(slot) {
+        portalPurpose = "block:" + slot
+        portal.chooseFile(pipeline.slotNameOf(slot) + " için blok dosyası seç", "Python blok dosyası (.py)", ["*.py"])
+    }
+    function blockFileChosen(slot, path) {
+        setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null })
+        blockFile.read(path, settings.visionDir)
+    }
+    // Model yükle's recent files (the five newest), as file windows remember them
+    property var recentModels: []
+    function rememberModel(path) {
+        var list = [path].concat(recentModels.filter(function (p) { return p !== path })).slice(0, 5)
+        recentModels = list
+        layoutStore.write("recentModels", list.join("\n"))
+    }
+
     // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
     // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
     // at a folder, or while the program this interface started has not ended: found again after a reopening.
@@ -366,6 +453,13 @@ ApplicationWindow {
     }
     readonly property bool simUp: simStatus.running || processes.px4Running
     RecordDialog { id: recordDialog; root: root }
+    SaveAsDialog { id: saveAsDialog; root: root }
+    function askSaveAs() {
+        if (presetState === null) return
+        saveAsDialog.ask(presetState.kaynak === "kendi" ? presetState.ad : presetState.ad + "_benim")
+    }
+    Shortcut { sequence: "Ctrl+S"; enabled: root.presetState !== null && root.presetState.kaydet === true; onActivated: root.savePreset() }
+    Shortcut { sequence: "Ctrl+Shift+S"; enabled: root.presetState !== null; onActivated: root.askSaveAs() }
     function toggleRecording() {
         if (recording) { stopRecording(); return }
         if (!simUp) { logEvent("Kayıt: önce simi aç (sim_kayit açık bir PX4'ü kaydeder)", 2); return }
@@ -599,6 +693,7 @@ ApplicationWindow {
             else if (actionId === "closeGazebo") root.closeGazebo()
             else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
             else if (actionId === "replay") { root.stopChain(); replayRestart.restart() }
+            else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
             else if (actionId === "active") activeLater.start()
             else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("kurt_sender"); activeLater.start() }
         }
@@ -705,12 +800,17 @@ ApplicationWindow {
     function loadModel(path) {
         modelError = modelCheck.check(path, sim)
         if (modelError !== "") { logEvent("Model reddedildi: " + modelError, 2); return }
+        rememberModel(path)
         channel.request({ komut: "model", yol: path })
         logEvent("İstek: model " + path, 1)
     }
     Connections {
         target: portal
-        function onFileChosen(path) { root.loadModel(path) }
+        function onFileChosen(path) {
+            if (root.portalPurpose.indexOf("block:") === 0) root.blockFileChosen(root.portalPurpose.substring(6), path)
+            else root.loadModel(path)
+            root.portalPurpose = "model"
+        }
         function onError(msg) { root.modelError = msg }
     }
 

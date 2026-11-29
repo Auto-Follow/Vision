@@ -1,0 +1,6 @@
+# Preset: kusursuz — senin dosyan, ama git'te aynı adlı bir preset var: o ad git'tekini açar (sınama örneği)
+ad: kusursuz
+aciklama: "eski bir kopyam"
+profil: sim
+kip: golge
+algilayici: {tur: kusursuz_kutu}

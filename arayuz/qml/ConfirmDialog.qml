@@ -12,7 +12,8 @@ Popup {
     property string yesText
     property string actionId
     signal accepted(string actionId)
-    function ask(t, body, yes, id) { title = t; text = body; yesText = yes; actionId = id; open() }
+    property var extra: null            // what the action needs (e.g. the preset name to write over)
+    function ask(t, body, yes, id, more) { title = t; text = body; yesText = yes; actionId = id; extra = more === undefined ? null : more; open() }
 
     parent: Overlay.overlay
     x: (parent.width - width) / 2

@@ -38,6 +38,7 @@ public:
 
 signals:
 	void answered(int number, bool ok, const QString &message);
+	void answer(int number, const QVariantMap &fields); // the whole answer (save_as: var, oneri; template: yol, kart ...)
 	void waitingChanged();
 
 private:
