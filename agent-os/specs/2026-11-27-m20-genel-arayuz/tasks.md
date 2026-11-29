@@ -470,9 +470,12 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
 **Bağımlılıklar:** Görev Grupları 1B, 4B, 5D, 6B, 9; m06 Adım 53q (rd, asıl dal); Vision `deney/m12-yeni-blok` `be3f09b`
 
 - [ ] 10.0 Kasmama düzeltmesi önce, sonra dört bekleyen
-  - [ ] 10.1 Ölçüm: geciken her ölçüm adımında o arada çalışan işlerin adı (`Metrics`, uygulamanın `notify`'ı);
+  - [x] 10.1 Ölçüm: geciken her ölçüm adımında o arada çalışan işlerin adı (`Metrics`, uygulamanın `notify`'ı);
     senaryoda değerleri JS'siz okuyan `sample` adımı; ana zamanlayıcılara ad. Test: kasıtlı 30 ms'lik bir olay adıyla
     bulunur; `sample` bir özelliği ve iç içe bir eşlemeyi okur
+  - [ ] 10.1b Program başlatırken donma (14a'): `Launcher` ve Gazebo penceresi programın tam yolunu çatallamadan önce
+    bulur. Test: başka bir iş parçacığı `qgetenv("PATH")` döngüsündeyken 200 başlatma takılmadan biter (eski hâliyle
+    ilk başlatmada takılır); commit
   - [ ] 10.2 Nedeni ölç (Sağlık açık, gerçek SITL; görünüm değişimi derlemeden hemen sonra), düzelt (14a), iç içe A/B
     ile kanıtla (≥ 80 000 ölçüm, en kötü < 20 ms); commit
   - [ ] 10.3 Oynatmada Üstten görünüm ve Sayılar kayıttan (14b). Test: kaydın satırından sahne değerleri (ileri / sağ,

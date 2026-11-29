@@ -461,6 +461,13 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
     `qtdeclarative5-dev` paketinde; yeni paket değil) ya da ilk görünümleri açılışta arka planda ısıtmak.
   - Kanıt: aynı uzun koşular (Sağlık açık, gerçek SITL, ≥ 80 000 ölçüm; görünüm değişimi derlemeden hemen sonra), eski
     ve yeni sürüm iç içe A/B, ikisinde de aynı (bozmayan) ölçüm; en kötü < 20 ms.
+- **14a'. Program başlatırken pencere donmaz (30.11, ar4; 29.11'de bir `test_records` koşusu 21 dk takıldı).** Qt
+  5.15'in `QProcess::startDetached`'ı yalın bir program adını (`setsid`, `gz`) çatallandıktan (fork) SONRA çocukta
+  PATH'te arar (`QStandardPaths::findExecutable` → `qgetenv`'in kilidi). O anda başka bir iş parçacığı bu kilidi
+  tutuyorsa (Kayıtlar'ın okuyucusu `python3`'ü başlatırken aynı aramayı yapar) çocuk sonsuza dek bekler; çağıran da
+  çocuğun "başladım" borusunu beklediği için pencere iş parçacığı DONAR (kasma değil, donma). Düzeltme: program adı
+  çatallamadan önce, çağıranın iş parçacığında tam yola çevrilir (`Launcher`'ın `setsid`'i, Gazebo penceresinin `gz`'si);
+  bulunamazsa başlatılmaz. Kanıt: başka bir iş parçacığı `qgetenv` döngüsündeyken çok sayıda başlatma takılmadan biter.
 - **14b. Oynatmada Üstten görünüm ve Sayılar kayıttan.** Bir deneme oynarken iki panel canlı Gazebo'yu değil kaydın o
   anını çizer: `gercek_degerler.csv`'nin oynatmanın `t`'sine en yakın satırı (dronun ve insanın yeri, dronun yönü,
   yüksekliği, eğimi, hızları, insanın hızı, yerdeki uzaklık, ground truth kutusu ve görünen pay, rota ve bölüm).
