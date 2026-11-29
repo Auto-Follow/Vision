@@ -321,6 +321,22 @@ Panel {
                     Line { objectName: "record_warning_" + index; text: "⚠ " + p.recordWarnings[index]; color: Theme.warn }
                 }
             }
+            // Kamera: the stream GstCameraSystem sends to QGC and the record keeps (design §6, m06 Adım 53q; spec 14c)
+            Column {
+                objectName: "camera_stream"
+                visible: p.slot === "kare_kaynagi" && p.root.streamLines.length > 0
+                width: column.width
+                spacing: 1
+                Heading { text: "YAYIN (QGC'ye giden ve kayda giren görüntü; yalnız bilgi)" }
+                Repeater {
+                    model: p.root.streamLines.length
+                    Line {
+                        objectName: "stream_line_" + index
+                        text: p.root.streamLines[index] || ""
+                        color: index === 0 ? Theme.textPrimary : Theme.textSecondary
+                    }
+                }
+            }
             // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
             Text {
                 objectName: "px4_source"

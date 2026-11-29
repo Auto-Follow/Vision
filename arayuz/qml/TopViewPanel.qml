@@ -12,21 +12,27 @@ Panel {
     property var root
     property real zoom: 1.0      // + / − zoom
     heading: "Üstten görünüm"
-    subtitle: root.sim ? "dron altta, burnu yukarı" + (modeEstimateSeen ? " · modun tahmini ↔ ground truth" : "")
-                       : "dron altta, burnu yukarı · insan: tahmin"
+    subtitle: fromRecord ? "dron altta, burnu yukarı · kayıttan · o uçuşun kaydı"
+              : root.sim ? "dron altta, burnu yukarı" + (modeEstimateSeen ? " · modun tahmini ↔ ground truth" : "")
+                         : "dron altta, burnu yukarı · insan: tahmin"
     buttons: [
         AfButton { text: "+"; implicitWidth: 26; implicitHeight: 24; onClicked: p.zoom = Math.min(3, p.zoom * 1.25) },
         AfButton { text: "−"; implicitWidth: 26; implicitHeight: 24; onClicked: p.zoom = Math.max(0.4, p.zoom / 1.25) }
     ]
 
-    readonly property real altitude: root.sim ? (scene.droneSeen ? scene.droneHeight : 9) : (mavlink.connected ? mavlink.altitude : 9)
+    // a playback draws the recording's moment (root.sceneNow: the trial's ground truth, spec 14b); the live parts below
+    // (shared position, the mode's estimate, the speed request) are not drawn then: they are not in the recording
+    readonly property bool fromRecord: root.sceneFromRecord
+    readonly property var sc: root.sceneNow
+    readonly property bool truth: root.sim || fromRecord
+    readonly property real altitude: truth ? (sc.droneSeen ? sc.droneHeight : 9) : (mavlink.connected ? mavlink.altitude : 9)
     // real flight: the estimate (the chain's direction turned level with PX4's attitude, flat ground; root.estimate)
-    readonly property bool personSeen: root.sim ? scene.personSeen && scene.droneSeen : root.estimate.valid
-    readonly property real personAhead: root.sim ? scene.ahead : (root.estimate.valid ? root.estimate.ahead : 0)
-    readonly property real personRight: root.sim ? scene.rightM : (root.estimate.valid ? root.estimate.right : 0)
+    readonly property bool personSeen: truth ? sc.personSeen && sc.droneSeen : root.estimate.valid
+    readonly property real personAhead: truth ? sc.ahead : (root.estimate.valid ? root.estimate.ahead : 0)
+    readonly property real personRight: truth ? sc.rightM : (root.estimate.valid ? root.estimate.right : 0)
     // the position line (sim): the shared position and the ground truth position of the same message, in the drone's frame
     readonly property var position: root.positionInfo
-    readonly property bool sharedSeen: root.sim && scene.droneSeen && position.status === "running" && position.output !== undefined
+    readonly property bool sharedSeen: root.sim && !fromRecord && scene.droneSeen && position.status === "running" && position.output !== undefined
                                        && position.output !== null && position.output.position !== undefined && position.input !== undefined
                                        && position.input !== null && position.input.position !== undefined
     readonly property var shared: sharedSeen ? simBlocks.droneFrame(position.output.position[0], position.output.position[1],
@@ -38,7 +44,7 @@ Panel {
     // the flying mode's estimate of the person against the ground truth (design §4.9, r6), from the PX4 bridge: Kurt's
     // (target_est_ned) while AUTO FOLLOW flies, PX4's Follow Target estimator's (pos_est) while that flies
     readonly property var followMsg: root.followInfo
-    readonly property var modeEstimate: root.sim && scene.droneSeen && followMsg.output !== undefined && followMsg.output !== null
+    readonly property var modeEstimate: root.sim && !fromRecord && scene.droneSeen && followMsg.output !== undefined && followMsg.output !== null
                                         ? bridge.modeEstimateOf(followMsg, root.droneInfo, scene.droneX, scene.droneY) : ({})
     readonly property bool modeEstimateSeen: modeEstimate.x !== undefined
     readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, scene.droneX, scene.droneY,
@@ -52,7 +58,7 @@ Panel {
     readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
                                     modePoint ? Math.round(modePoint.ahead * 10) + ":" + Math.round(modePoint.right * 10) : "",
                                     commandPoint ? Math.round(commandPoint.ahead * 10) + ":" + Math.round(commandPoint.right * 10) : "",
-                                    personSeen, root.sim, zoom, width, height, sharedSeen,
+                                    personSeen, root.sim, fromRecord, zoom, width, height, sharedSeen,
                                     shared ? Math.round(shared.ahead * 10) + ":" + Math.round(shared.right * 10) : "",
                                     truthAtShare ? Math.round(truthAtShare.ahead * 10) + ":" + Math.round(truthAtShare.right * 10) : ""].join(",")
     // at most 30 repaints a second: dragging a border changes the size on every mouse move, and a Canvas paints on the
@@ -140,7 +146,8 @@ Panel {
                 c.fillText(personText, Math.max(8, Math.min(n[0] + 12, w - c.measureText(personText).width - 8)), Math.max(n[1] - 8, 14))
             } else {
                 c.fillStyle = "#8c8c8c"
-                c.fillText(p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
+                c.fillText(p.fromRecord ? "insan görünmüyor (kayıtta dron ya da insan yok)"
+                           : p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
             }
 
             // Kurt's speed request: an orange arrow from the drone, as long as 2 s of flight at that speed

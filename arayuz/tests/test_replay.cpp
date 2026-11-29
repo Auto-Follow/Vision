@@ -2,6 +2,7 @@
 // H.264 MKV (64 × 36, 4:4:4 like the sim's stream) whose frame n is grey 20 + 4n (so a decoded frame tells its number), the
 // CSVs and olaylar.txt in m06's form; the comparison's metrikler.json is ko's real one (Vision m12 GG18, run 1).
 #include "camera_source.h"
+#include "recorded_scene.h"
 #include "replay_video.h"
 #include "trial_timeline.h"
 
@@ -136,6 +137,80 @@ private slots:
 	}
 
 	// a comparison: the table, null direction numbers stay null with the reason, sections in the route's order, marks
+	// spec 14b: the playback's scene from the trial's ground truth, as the live scene says it (the stand-in's rows: the
+	// drone at 9.2 m facing east, the person 8 m ahead and 4.12 m to the right)
+	void sceneOfTheRecording()
+	{
+		const TrialTimeline::Data d = TrialTimeline::read(TRIAL);
+		QCOMPARE(d.scene.size(), d.t.size());
+		const TrialTimeline::SceneRow row = d.scene[76]; // t = 67.52
+		QCOMPARE(row.t, 67.52);
+		const RecordedScene::Values v = RecordedScene::valuesOf(row);
+		QVERIFY(v.live && v.droneSeen && v.personSeen);
+		QVERIFY(std::abs(v.ahead - 8.0) < 1e-9);
+		QVERIFY(std::abs(v.rightM - 4.12) < 1e-9);
+		QVERIFY(std::abs(v.distance - std::hypot(8.0, 4.12)) < 1e-9);
+		QVERIFY(std::abs(v.angle - std::atan2(4.12, 8.0) * 180 / M_PI) < 1e-9);
+		QCOMPARE(v.altitude, 9.2);
+		QVERIFY(std::abs(v.tilt - std::acos(std::cos(0.1) * std::cos(-0.05)) * 180 / M_PI) < 1e-9);
+		QCOMPARE(v.droneSpeed, 2.52);
+		QCOMPARE(v.personSpeed, 1.5);
+		QCOMPARE(v.personHeight, 1.72);
+		QVERIFY(v.boxLive);
+		QCOMPARE(v.box, (QVariantList{1500.0, 700.0, 1640.0, 1050.0, 1.0}));
+		QCOMPARE(v.routeText, QString("takip_testi duz %40"));
+		QCOMPARE(v.percent, 40);
+		// facing north (yaw 90°, Gazebo: from east to the left) with the person 3 m east: 3 m to the right, none ahead;
+		// no box (behind the camera), no route
+		TrialTimeline::SceneRow north;
+		north.t = 1;
+		north.droneX = 10;
+		north.droneY = 0;
+		north.droneZ = 5;
+		north.droneYaw = M_PI / 2;
+		north.personX = 13;
+		north.personY = 0;
+		const RecordedScene::Values n = RecordedScene::valuesOf(north);
+		QVERIFY(std::abs(n.ahead) < 1e-9);
+		QVERIFY(std::abs(n.rightM - 3) < 1e-9);
+		QVERIFY(std::abs(n.angle - 90) < 1e-9);
+		QVERIFY(!n.boxLive && n.box.isEmpty());
+		QCOMPARE(n.percent, -1);
+		QCOMPARE(n.routeText, QString("rota yok"));
+		// no drone in the row: nothing is drawn
+		QVERIFY(!RecordedScene::valuesOf(TrialTimeline::SceneRow()).live);
+	}
+
+	// the object the panels read: the row nearest to the playback's time, at most ten changes a second; -1 ends it
+	void recordedSceneFollowsThePlayback()
+	{
+		TrialTimeline timeline;
+		RecordedScene scene(&timeline);
+		QSignalSpy changed(&scene, &RecordedScene::changed);
+		scene.setTime(67.515);
+		QTest::qWait(250);
+		QVERIFY(!scene.live()); // no trial yet
+		timeline.load(TRIAL);
+		QTRY_VERIFY_WITH_TIMEOUT(timeline.ready(), 10000);
+		QTRY_VERIFY_WITH_TIMEOUT(scene.live(), 1000);
+		QCOMPARE(scene.rowTime(), 67.52);
+		QVERIFY(std::abs(scene.ahead() - 8.0) < 1e-9);
+		QCOMPARE(scene.section(), QString("duz"));
+		const int before = changed.count();
+		QTest::qWait(500); // the same time: no change
+		QCOMPARE(changed.count(), before);
+		for (int i = 0; i < 20; i++) { // a time every 10 ms: still at most one change per 100 ms
+			scene.setTime(66.0 + 0.02 * i);
+			QTest::qWait(10);
+		}
+		QTest::qWait(150);
+		QVERIFY(changed.count() - before <= 4);
+		QCOMPARE(scene.rowTime(), 66.38);
+		scene.setTime(-1);
+		QTRY_VERIFY_WITH_TIMEOUT(!scene.live(), 1000);
+		QCOMPARE(scene.rowTime(), -1.0);
+	}
+
 	void readsAComparison()
 	{
 		QFile f(COMPARE + "/metrikler.json");

@@ -71,6 +71,7 @@ private slots:
 	void positionsInTheDronesFrame();
 	void messagesThroughGazebo();
 	void destroyedWhileMessagesArrive();
+	void streamLinesOfTheKamera();
 };
 
 void TestSimBlocks::initTestCase()
@@ -292,6 +293,65 @@ void TestSimBlocks::destroyedWhileMessagesArrive()
 	stop = true;
 	sender.join();
 	QVERIFY(sent > 1000);
+}
+
+// spec 14c: the Kamera card's "yayın" lines. Live: the Kayıt box's message in m06 Adım 53q's form (output.stream,
+// metrikler.missing_frames); a playback: rd's real card (kanit_rd/sim/2026-11-29_01-14-59_rd_a/deneme.yaml). Nothing that is
+// not measured becomes 0 or %0.
+void TestSimBlocks::streamLinesOfTheKamera()
+{
+	const QString source = QStringLiteral("k2'nin 27.11 ölçümü (aynı yayın yolu): 412 yayın karesi en benzer Gazebo karesiyle "
+					      "eşlendi, ortanca 60 ms, %90'ı 48-68 ms; her denemede ölçülmez");
+	auto noZero = [](const QStringList &lines) {
+		for (const QString &l : lines) {
+			if (l.contains("%0") || l.contains("kopya kare 0")) { return false; }
+		}
+		return true;
+	};
+	const QVariantMap recording{{"output", QVariantMap{{"recording", true}, {"video", "yayin"},
+							{"stream", QVariantMap{{"delay_ms", 60.0}, {"frames", 300}, {"gazebo_frames", 302},
+									       {"copies", QVariant()}}}}},
+				    {"metrikler", QVariantMap{{"missing_frames", 2}}}};
+	const QStringList live = SimBlocks::streamLines(recording, {{"delayMs", 60.0}, {"delaySource", source}}, false);
+	QCOMPARE(live, (QStringList{"yayın · canlı kayıt · video yayin (QGC'ye giden UDP 5600 H.264 yayını)",
+				   "gecikme: 60 ms, sabit (her denemede ölçülmez; k2'nin 27.11 ölçümü (aynı yayın yolu))",
+				   "kodlama: kayıt bitince karta yazılır", "kare 300 · Gazebo'nun karesi 302 · eksik 2",
+				   "kopya kare yok (ölçülmez: GstCameraSystem kare tekrarlamaz)"}));
+	QVERIFY(noZero(live));
+	// 720p: Gazebo's own stamp, copies counted; a measured 0 is a 0
+	const QVariantMap hd{{"output", QVariantMap{{"recording", true}, {"video", "720p"},
+						 {"stream", QVariantMap{{"delay_ms", 0.0}, {"frames", 290}, {"gazebo_frames", 300}, {"copies", 10}}}}},
+			     {"metrikler", QVariantMap{{"missing_frames", 0}}}};
+	const QStringList hdLines = SimBlocks::streamLines(hd, {}, false);
+	QCOMPARE(hdLines[1], QString("gecikme: 0 ms (Gazebo'nun damgası)"));
+	QCOMPARE(hdLines[3], QString("kare 290 · Gazebo'nun karesi 300 · eksik 0"));
+	QCOMPARE(hdLines[4], QString("kopya kare 10 (geç gelen Gazebo karesinin yerine bir öncekinin kopyası)"));
+	// the gazebo count not known yet: said so
+	QVariantMap early = recording;
+	QVariantMap out = early["output"].toMap(), st = out["stream"].toMap();
+	st["gazebo_frames"] = QVariant();
+	out["stream"] = st;
+	early["output"] = out;
+	early["metrikler"] = QVariantMap{{"missing_frames", QVariant()}};
+	QCOMPARE(SimBlocks::streamLines(early, {}, false)[3], QString("kare 300 · Gazebo'nun karesi ölçülmedi · eksik ölçülmedi"));
+	// a playback: the played trial's card
+	const QVariantMap card{{"delayMs", 60.0}, {"delaySource", source}, {"size", "yayin"},
+			       {"codec", "h264 High 4:4:4 Predictive, yuv444p, 2304×1296"}, {"frames", 5581}, {"copies", QVariant()},
+			       {"copiesNote", "yayında kopya kare yok"}, {"gazeboFrames", 5581}, {"missing", 0}};
+	const QStringList replay = SimBlocks::streamLines(recording, card, true); // a recording of now is not the played one
+	QCOMPARE(replay[0], QString("yayın · o uçuşun kaydı · video yayin (QGC'ye giden UDP 5600 H.264 yayını)"));
+	QCOMPARE(replay[2], QString("kodlama: h264 High 4:4:4 Predictive, yuv444p, 2304×1296"));
+	QCOMPARE(replay[3], QString("kare 5581 · Gazebo'nun karesi 5581 · eksik 0"));
+	QCOMPARE(replay[4], QString("kopya kare yok (ölçülmez: GstCameraSystem kare tekrarlamaz)"));
+	// an old card (before Adım 53: kopya_kare 0 for the stream, no delay, no codec): still not "0"
+	const QStringList old = SimBlocks::streamLines({}, {{"size", "yayin"}, {"frames", 48}, {"copies", 0}}, true);
+	QCOMPARE(old[1], QString("gecikme: kartta yok"));
+	QCOMPARE(old[2], QString("kodlama: kartta yok"));
+	QCOMPARE(old[3], QString("kare 48 · Gazebo'nun karesi ölçülmedi · eksik ölçülmedi"));
+	QVERIFY(noZero(old));
+	// nothing records, nothing plays
+	QCOMPARE(SimBlocks::streamLines({}, {}, false), QStringList{"yayın: kayıt sürerken ölçülür (Kayıt kutusu çalışmıyor)"});
+	QCOMPARE(SimBlocks::streamLines({}, {}, true).size(), 1);
 }
 
 QTEST_GUILESS_MAIN(TestSimBlocks)

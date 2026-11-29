@@ -241,6 +241,13 @@ ApplicationWindow {
     // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
     readonly property var replay: vision.live && vision.packet.oynatma ? vision.packet.oynatma : null
     readonly property bool replaying: replay !== null
+    // spec 14b: while a trial plays, Üstten görünüm and Sayılar draw the recording's moment (gercek_degerler.csv), not
+    // the live Gazebo; when the playback ends, the live scene again
+    readonly property real replayTime: replay !== null && replay.t !== undefined && replay.t !== null ? replay.t : -1
+    onReplayTimeChanged: recordedScene.setTime(replaying ? replayTime : -1)
+    onReplayingChanged: recordedScene.setTime(replaying ? replayTime : -1)
+    readonly property bool sceneFromRecord: replaying && timeline.ready && recordedScene.live
+    readonly property var sceneNow: sceneFromRecord ? recordedScene : scene
     property var pendingReplay: null
     // Kayıtlar → "Kayıttan oynat…": the chain opens with the trial folder, paused on its first frame, frame by frame
     // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation
@@ -741,6 +748,7 @@ ApplicationWindow {
     property var followSeries: ({})        // the last 10 s for the Takip modu / Dron card's graph (only while one is open)
     property var followTransitions: ({})   // how often each change of Kurt's state machine happened
     property var blockInfo: ({})
+    property var streamLines: []           // the Kamera card's "yayın" lines (spec 14c; only while that card is open)
     property string blockFlow: ""          // "Giren: …\nÇıkan: …" of the selected block
     // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
     function sceneFacts() {
@@ -779,6 +787,19 @@ ApplicationWindow {
         positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
         blockInfo = infoOf(selectedBlock)
         blockFlow = flowOf(selectedBlock)
+        streamLines = isShown("blocks") && selectedBlock === "kare_kaynagi"
+                      ? simBlocks.streamLinesOf(sim ? simBlocks.messageOf("kayit") : ({}), streamTrial(), replaying) : []
+    }
+    // the trial whose card tells the stream (spec 14c): the played one, or the one being recorded; an old card has no
+    // delay written, the playback's state says the one it used
+    function streamTrial() {
+        var folder = replaying ? (replay.klasor || "") : recording ? activeTrial : ""
+        var s = folder !== "" ? (records.trial(folder).stream || ({})) : ({})
+        if (replaying && s.delayMs === undefined && replay.yayin_gecikmesi_ms !== undefined && replay.yayin_gecikmesi_ms !== null) {
+            s.delayMs = replay.yayin_gecikmesi_ms
+            s.delaySource = "oynatmanın durumu (" + (replay.gecikme_kaynagi || "—") + ")"
+        }
+        return s
     }
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
     Timer { objectName: "pipeline_refresh"; interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
@@ -1096,6 +1117,7 @@ ApplicationWindow {
             onResizingChanged: if (!resizing) root.saveLayout()
 
             TopViewPanel {
+                id: topViewPanel
                 objectName: "panel_topView"
                 visible: root.isShown("topView")
                 root: root

@@ -16,7 +16,7 @@ Panel {
     readonly property var catalog: [
         { id: "ground", name: "Yerdeki uzaklık" }, { id: "camera", name: "Kameraya uzaklık" },
         { id: "bearing", name: "Sağ-sol açısı" }, { id: "down", name: "Aşağı bakış açısı" },
-        { id: "visible", name: root.sim ? "Görünen kısım" : "Confidence" }, { id: "margin", name: "Kenar boşluğu" },
+        { id: "visible", name: p.sim ? "Görünen kısım" : "Confidence" }, { id: "margin", name: "Kenar boşluğu" },
         { id: "personSpeed", name: "İnsanın hızı" }, { id: "droneSpeed", name: "Dronun hızı" },
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun yüksekliği" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
@@ -25,7 +25,8 @@ Panel {
     readonly property var shown: selected.filter(function (id) { return id !== "simSpeed" || root.sim })
 
     heading: "Sayılar"
-    subtitle: shown.length + " gösterge · " + (root.sim ? "ground truth (simin bildiği)" : "algılamadan tahmin")
+    subtitle: shown.length + " gösterge · " + (fromRecord ? "kayıttan · o uçuşun kaydı (ground truth)"
+                                                : root.sim ? "ground truth (simin bildiği)" : "algılamadan tahmin")
     buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 12; implicitHeight: 24; chosen: editor.opened
                           tip: "Göstergeleri seç ve sırala (düzenle birlikte hatırlanır)"; onClicked: editor.opened ? editor.close() : editor.open() } ]
 
@@ -54,12 +55,14 @@ Panel {
     property double now: Date.now()
     Timer { interval: 1000; running: p.visible; repeat: true; onTriggered: p.now = Date.now() }
 
-    // the inputs of the numbers (sim: truth; real: estimate)
+    // the inputs of the numbers (sim: truth; real: estimate); a playback: the recording's truth (spec 14b)
     readonly property var est: root.estimate
-    readonly property bool sim: root.sim
-    readonly property real ground: sim ? (scene.personSeen && scene.droneSeen ? scene.groundDistance : -1) : (est.valid ? est.ground : -1)
-    readonly property real drop: (sim ? scene.droneHeight : mavlink.altitude) - 0.86
-    readonly property var simBox: sim && scene.boxLive && scene.box.length >= 4 ? scene.box : null
+    readonly property bool fromRecord: root.sceneFromRecord
+    readonly property var sc: root.sceneNow
+    readonly property bool sim: root.sim || fromRecord
+    readonly property real ground: sim ? (sc.personSeen && sc.droneSeen ? sc.groundDistance : -1) : (est.valid ? est.ground : -1)
+    readonly property real drop: (sim ? sc.droneHeight : mavlink.altitude) - 0.86
+    readonly property var simBox: sim && sc.boxLive && sc.box.length >= 4 ? sc.box : null
     readonly property var realBox: !sim && vision.live && vision.selected >= 0 && vision.selected < vision.boxes.length ? vision.boxes[vision.selected] : null
     function tahmin(name) { return sim ? name : name + " (tahmin)" }
     function signed(v, digits) { return (v > 0 ? "+" : "") + Theme.num(v, digits) }
@@ -77,8 +80,8 @@ Panel {
             return { name: tahmin("Kameraya uzaklık"), value: cam >= 0 ? Theme.num(cam, 1) : "—", unit: cam >= 0 ? "m" : "",
                      below: "kameradan hedef noktasına düz çizgi", bar: cam >= 0 ? cam / 30 : -1 }
         case "bearing":
-            var has = sim ? scene.personSeen && scene.droneSeen : est.valid
-            var a = sim ? scene.bearing : (est.valid ? est.bearing : 0)
+            var has = sim ? sc.personSeen && sc.droneSeen : est.valid
+            var a = sim ? sc.bearing : (est.valid ? est.bearing : 0)
             return { name: tahmin("Sağ-sol açısı"), value: has ? Math.abs(Math.round(a)) + "°" : "—",
                      unit: !has ? "" : Math.round(a) === 0 ? "ortada" : a > 0 ? "sağda" : "solda",
                      below: "dronun baktığı yöne göre", bar: has ? 0.5 + a / Theme.hfov : -1 }
@@ -95,7 +98,7 @@ Panel {
             return { name: "Görünen kısım", value: b ? "%" + Math.round(b.visible * 100) : "—", unit: "",
                      below: b ? (b.state === "KADRAJDA" ? "insanın tamamı görüntüde" : b.state === "KISMEN" ? "bir kısmı görüntüde"
                                  : "kayıp" + (b.edge !== "" ? " (" + b.edge + ")" : ""))
-                              : (scene.live ? "sim_kutu_paylas çalışmıyor" : "Gazebo dinlenmiyor"),
+                              : fromRecord ? "kayıtta yok" : (sc.live ? "sim_kutu_paylas çalışmıyor" : "Gazebo dinlenmiyor"),
                      bar: b ? b.visible : -1, filled: true, barColor: b && b.visible >= 0.5 ? Theme.good : Theme.bad }
         case "margin":
             var box = sim ? simBox : realBox
@@ -105,30 +108,31 @@ Panel {
                                        : m < 0 ? "kutu görüntünün dışına taşıyor" : "kutunun en yakın kenara uzaklığı (tam boy)",
                      bar: m !== null ? Math.max(0, m) / 400 : -1 }
         case "personSpeed":
-            return { name: "İnsanın hızı", value: sim && scene.personSeen ? Theme.num(scene.personSpeed, 1) : "—",
-                     unit: sim && scene.personSeen ? "m/sn" : "", below: sim ? "yerde, sim saatiyle" : "bilinmiyor (gerçek uçuşta ölçülmüyor)",
-                     bar: sim && scene.personSeen ? scene.personSpeed / 4 : -1 }
+            return { name: "İnsanın hızı", value: sim && sc.personSeen ? Theme.num(sc.personSpeed, 1) : "—",
+                     unit: sim && sc.personSeen ? "m/sn" : "", below: sim ? "yerde, sim saatiyle" : "bilinmiyor (gerçek uçuşta ölçülmüyor)",
+                     bar: sim && sc.personSeen ? sc.personSpeed / 4 : -1 }
         case "droneSpeed":
-            var v = sim ? (scene.droneSeen ? scene.droneSpeed : -1) : (mavlink.connected ? mavlink.groundSpeed : -1)
+            var v = sim ? (sc.droneSeen ? sc.droneSpeed : -1) : (mavlink.connected ? mavlink.groundSpeed : -1)
             return { name: "Dronun hızı", value: v >= 0 ? Theme.num(v, 1) : "—", unit: v >= 0 ? "m/sn" : "",
-                     below: sim ? "yerde, Gazebo'nun konumlarından" : "PX4'ün yer hızı", bar: v >= 0 ? v / 8 : -1 }
+                     below: fromRecord ? "yerde, kaydın konumlarından" : sim ? "yerde, Gazebo'nun konumlarından" : "PX4'ün yer hızı", bar: v >= 0 ? v / 8 : -1 }
         case "droneTilt":
-            var t = sim ? (scene.droneSeen ? scene.droneTilt : -1)
+            var t = sim ? (sc.droneSeen ? sc.droneTilt : -1)
                         : (mavlink.attitudeSeen ? Math.acos(Math.cos(mavlink.roll) * Math.cos(mavlink.pitch)) * 180 / Math.PI : -1)
             return { name: "Dronun eğimi", value: t >= 0 ? Math.round(t) + "°" : "—", unit: "",
                      below: "yataydan (yatış ve yunuslama birlikte)", bar: t >= 0 ? t / 35 : -1 }
         case "height":
-            var hgt = sim ? (scene.droneSeen ? scene.droneHeight : -1) : (mavlink.connected ? mavlink.altitude : -1)
+            var hgt = sim ? (sc.droneSeen ? sc.droneHeight : -1) : (mavlink.connected ? mavlink.altitude : -1)
             return { name: "Dronun yüksekliği", value: hgt >= 0 ? Theme.num(hgt, 1) : "—", unit: hgt >= 0 ? "m" : "",
-                     below: sim ? "yerden (Gazebo)" : "kalkış yerinden (PX4)", bar: hgt >= 0 ? hgt / 20 : -1 }
+                     below: fromRecord ? "yerden (kayıt)" : sim ? "yerden (Gazebo)" : "kalkış yerinden (PX4)", bar: hgt >= 0 ? hgt / 20 : -1 }
         case "lastLoss":
             return { name: "Son kayıp", value: root.lastLossMs === 0 ? "yok" : Math.round((p.now - root.lastLossMs) / 1000) + " sn",
                      unit: root.lastLossMs === 0 ? "" : "önce", below: "bu açılışta " + root.lossCount + " kez" }
         case "lossCount":
             return { name: "Kayıp sayısı", value: String(root.lossCount), unit: "kez", below: "arayüz açıldığından beri" }
         case "simSpeed":
-            var s = simStatus.speedAverage
-            return { name: "RTF (sim hızı)", value: s >= 0 ? Theme.num(s, 2) : "—", unit: "", below: "son 10 sn; 1 = gerçek zaman hızı",
+            var s = fromRecord ? -1 : simStatus.speedAverage
+            return { name: "RTF (sim hızı)", value: s >= 0 ? Theme.num(s, 2) : "—", unit: "",
+                     below: fromRecord ? "kayıttan oynatmada yok (canlı simin hızı)" : "son 10 sn; 1 = gerçek zaman hızı",
                      bar: s >= 0 ? s : -1, filled: true, barColor: s >= 0.95 ? Theme.good : Theme.warn }
         }
         return { name: id, value: "—", unit: "", below: "" }

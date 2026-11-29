@@ -89,6 +89,11 @@ public:
 	// a point of Gazebo's world (x east, y north [m]) in the drone's frame: {ahead, right} [m]
 	static QVariantMap toDroneFrame(double x, double y, double droneX, double droneY, double droneYaw);
 	static QString clockText(double seconds);         // 161 -> "02:41"
+	// the Kamera card's "yayın" lines (design §6, m06 Adım 53q; spec 14c): the stream GstCameraSystem sends to QGC and
+	// the record keeps. Live: the Kayıt box's message (output.video, output.stream, metrikler.missing_frames) and the
+	// active trial's card; a playback: the played trial's card (Records' row "stream"). What is not measured says so,
+	// never "0" or "%0"; with neither: "kayıt sürerken ölçülür".
+	static QStringList streamLines(const QVariantMap &recordMessage, const QVariantMap &trialStream, bool replaying);
 
 	// QML: the same with the window's values; scene = {world, personHeight, sceneLive, route, section, percent,
 	// flightMode}
@@ -100,6 +105,10 @@ public:
 	Q_INVOKABLE QString programOfSlot(const QString &slot) const { return programOf(slot); }
 	Q_INVOKABLE QString clockTextOf(double seconds) const { return clockText(seconds); }
 	Q_INVOKABLE QVariantList recordFilesOf(const QVariantMap &message) const { return recordFiles(message); }
+	Q_INVOKABLE QStringList streamLinesOf(const QVariantMap &recordMessage, const QVariantMap &trialStream, bool replaying) const
+	{
+		return streamLines(recordMessage, trialStream, replaying);
+	}
 	Q_INVOKABLE QVariantMap droneFrame(double x, double y, double droneX, double droneY, double droneYaw) const
 	{
 		return toDroneFrame(x, y, droneX, droneY, droneYaw);

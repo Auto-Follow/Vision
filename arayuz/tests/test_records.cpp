@@ -74,6 +74,11 @@ private slots:
 		const QVariantList t = r.trials();
 		QCOMPARE(t.size(), 4);
 		QCOMPARE(t[0].toMap().value("name").toString(), QString("tam_deneme"));
+		// the camera stream as the card says it (spec 14c): an old card's copies stay as written, no delay key
+		const QVariantMap stream = t[0].toMap().value("stream").toMap();
+		QCOMPARE(stream.value("size").toString(), QString("yayin"));
+		QCOMPARE(stream.value("frames").toInt(), 48);
+		QVERIFY(!stream.contains("delayMs") && !stream.contains("codec"));
 		QCOMPARE(t[1].toMap().value("name").toString(), QString("ft_hizli"));
 		QCOMPARE(t[2].toMap().value("name").toString(), QString("ozetsiz"));
 		QCOMPARE(t[3].toMap().value("dir").toString(), QString("2026-11-26_10-00-00_bozuk"));

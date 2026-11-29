@@ -15,6 +15,7 @@
 #include <QVector>
 
 #include <atomic>
+#include <cmath>
 #include <thread>
 
 class TrialTimeline : public QObject
@@ -58,6 +59,18 @@ public:
 	Q_INVOKABLE double timeOf(int frame) const;          // its sim time, -1 = none
 	Q_INVOKABLE int markNear(int frame, int direction) const; // the next (+1) / previous (-1) mark's frame, -1 = none
 
+	// one row of gercek_degerler.csv as the playback's top view and numbers need it (spec 14b; m06's columns: Gazebo's
+	// world, x east, y north, z up [m], yaw from x to the left [rad]); NAN = empty in the file
+	struct SceneRow {
+		double t{NAN};
+		double personX{NAN}, personY{NAN}, personSpeed{NAN}, personHeight{NAN};
+		double droneX{NAN}, droneY{NAN}, droneZ{NAN}, droneRoll{NAN}, dronePitch{NAN}, droneYaw{NAN}, droneSpeed{NAN};
+		double boxUMin{NAN}, boxVMin{NAN}, boxUMax{NAN}, boxVMax{NAN}, visible{NAN};
+		QString route, section, progress;
+	};
+	// the row nearest to t (sim time); false before a trial is loaded or when it has no ground truth
+	bool sceneAt(double t, SceneRow *row) const;
+
 	// --- the worker's pieces (public for the tests) ---
 	struct Data {
 		QString folder, problem;
@@ -66,6 +79,7 @@ public:
 		QVector<double> frameTimes;                       // [s] by kare_no
 		QVector<double> t, visible, speed, tilt, range;   // gercek_degerler.csv's rows
 		QStringList rowSection;
+		QVector<SceneRow> scene;                          // the same rows, for the playback's scene
 	};
 	static Data read(const QString &folder);
 	// metrikler.json -> {a, b, slot, rows: [{key, label, a, b, diff, unit}], sections: [{name, a, b, frames}],
@@ -88,6 +102,7 @@ private:
 	QVariantMap _compare;
 	QVector<double> _frameTimes, _t, _visible, _speed, _tilt, _range;
 	QStringList _rowSection;
+	QVector<SceneRow> _scene;
 	std::thread _worker, _compareWorker;
 	std::atomic<int> _generation{0}, _compareGeneration{0};
 };

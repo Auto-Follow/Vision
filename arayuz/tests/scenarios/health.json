@@ -5,7 +5,7 @@
   {"hover_item": "link_quality"},
   {"send_udp": "../samples/mavlink/health_mixed.bin", "port_expr": "mavlink.port"},
   {"send_udp": "../samples/mavlink/health_radio_v1.bin", "port_expr": "mavlink.port"},
-  {"wait_until": "mavlink.health.link.quality === 100 && mavlink.health.ekf.seen", "at_most": 3000, "must": true},
+  {"wait_until": "mavlink.health.link.quality === 100 && mavlink.health.ekf.seen && mavlink.health.link.allFrames === 304", "at_most": 3000, "must": true},
   {"expect": "mavlink.health.link.allFrames === 304 && mavlink.health.link.lost === 0", "why": "tanınmayan kimlikli çerçeveler de sayıldı, kayıp yok"},
   {"expect": "root.statusItem('Bağlantı').level === 0 && root.statusItem('Bağlantı').message.indexOf('%100') === 0", "why": "Durum'da Bağlantı yeşil"},
   {"expect": "root.statusItem('Sağlık').level === 2 && root.statusItem('Sağlık').shortName === 'EKF: pusula 0,71'", "why": "Sağlık: en kötüsü öne (pusula 0,71 sarı)"},

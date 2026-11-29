@@ -22,6 +22,7 @@
 #include "pipeline.h"
 #include "px4_bridge.h"
 #include "px4_command.h"
+#include "recorded_scene.h"
 #include "records.h"
 #include "replay_video.h"
 #include "scenario_driver.h"
@@ -172,6 +173,7 @@ int main(int argc, char **argv)
 			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9);
 	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
 	TrialTimeline timeline;             // the played trial's time line, the comparison's result
+	RecordedScene recordedScene(&timeline); // the played trial's scene for the top view and the numbers (spec 14b)
 	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
 		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
@@ -231,6 +233,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("records", &records);
 	context->setContextProperty("replayVideo", &replayVideo);
 	context->setContextProperty("timeline", &timeline);
+	context->setContextProperty("recordedScene", &recordedScene);
 	context->setContextProperty("appInfo", appInfo);
 	engine.addImageProvider("kamera", new CameraImageProvider(&camera)); // the engine owns it
 	engine.load(QUrl("qrc:/qml/main.qml"));

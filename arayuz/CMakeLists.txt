@@ -43,6 +43,7 @@ add_library(af_core STATIC
 	src/process_finder.cpp
 	src/px4_bridge.cpp
 	src/px4_command.cpp
+	src/recorded_scene.cpp
 	src/records.cpp
 	src/replay_video.cpp
 	src/scenario_driver.cpp

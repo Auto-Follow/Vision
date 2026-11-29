@@ -300,6 +300,23 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["hasSummary"] = files.contains("ozet.json");
 	row["hasSummaryText"] = files.contains("ozet.txt");
 	row["sizeBytes"] = sizeBytes;
+	// the camera stream as the card says it (m06 Adım 53q; spec 14c): null stays null ("not measured", never 0)
+	QVariantMap stream;
+	auto keep = [&](const char *key, const QString &path) {
+		const QVariant v = at(card, path);
+
+		if (v.isValid()) { stream[key] = v; }
+	};
+	keep("delayMs", "saat.yayin_gecikmesi_ms");
+	keep("delaySource", "saat.yayin_gecikmesi_kaynagi");
+	keep("size", "kayitlar.video.boyut");
+	keep("codec", "kayitlar.video.kodlama");
+	keep("frames", "kayitlar.video.kare");
+	keep("copies", "kayitlar.video.kopya_kare");
+	keep("copiesNote", "kayitlar.video.kopya_notu");
+	keep("gazeboFrames", "kayitlar.video.gazebo_karesi");
+	keep("missing", "kayitlar.video.eksik_kare");
+	row["stream"] = stream;
 	const double t0 = number(at(card, "saat.kayit_basi_sim_s")), t1 = number(at(card, "saat.kayit_sonu_sim_s"));
 	double duration = t0 >= 0 && t1 > t0 ? t1 - t0 : -1;
 	QStringList problems;

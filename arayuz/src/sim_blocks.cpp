@@ -443,3 +443,58 @@ QString SimBlocks::flowTextOf(const QString &slot, const QVariantMap &scene) con
 {
 	return flowText(slot, inputsFrom(scene, QVariantMap(), nowMs()));
 }
+
+QStringList SimBlocks::streamLines(const QVariantMap &recordMessage, const QVariantMap &trialStream, bool replaying)
+{
+	const QVariantMap out = recordMessage.value("output").toMap();
+	const QVariantMap live = out.value("stream").toMap();
+	const bool recording = !replaying && out.value("recording").toBool() && !live.isEmpty();
+
+	if (!recording && !(replaying && !trialStream.isEmpty())) {
+		return {replaying ? QStringLiteral("yayın: bu denemenin kartında yayın bilgisi yok (Adım 53'ten eski kayıt)")
+				  : QStringLiteral("yayın: kayıt sürerken ölçülür (Kayıt kutusu çalışmıyor)")};
+	}
+
+	auto has = [](const QVariant &v) { return v.isValid() && !v.isNull() && v.toString() != ""; };
+	auto count = [&](const QVariant &v) { return has(v) ? QString::number(qint64(std::llround(v.toDouble()))) : QStringLiteral("ölçülmedi"); };
+	const QString size = recording ? out.value("video").toString() : trialStream.value("size").toString();
+	const bool stream = size == "yayin";
+	QStringList lines;
+	lines << (recording ? QStringLiteral("yayın · canlı kayıt · video %1").arg(size.isEmpty() ? "—" : size)
+			    : QStringLiteral("yayın · o uçuşun kaydı · video %1").arg(size.isEmpty() ? "—" : size))
+		     + (stream ? QStringLiteral(" (QGC'ye giden UDP 5600 H.264 yayını)") : QString());
+
+	// the delay of the frame's sim time: yayin a fixed 60 ms (k2's measurement), the other sizes Gazebo's own stamp
+	const QVariant delay = recording ? live.value("delay_ms") : trialStream.value("delayMs");
+	QString source = trialStream.value("delaySource").toString();
+
+	if (!has(delay)) {
+		lines << QStringLiteral("gecikme: kartta yok");
+	} else if (stream) {
+		lines << QStringLiteral("gecikme: %1 ms, sabit (her denemede ölçülmez%2)")
+			     .arg(qint64(std::llround(delay.toDouble())))
+			     .arg(source.isEmpty() ? QStringLiteral("; k2'nin 27.11 ölçümü") : "; " + source.section(':', 0, 0));
+	} else {
+		lines << QStringLiteral("gecikme: %1 ms (Gazebo'nun damgası)").arg(qint64(std::llround(delay.toDouble())));
+	}
+
+	const QVariant codec = trialStream.value("codec");
+	lines << (has(codec) ? QStringLiteral("kodlama: %1").arg(codec.toString())
+			     : recording ? QStringLiteral("kodlama: kayıt bitince karta yazılır") : QStringLiteral("kodlama: kartta yok"));
+
+	const QVariant frames = recording ? live.value("frames") : trialStream.value("frames");
+	const QVariant gazebo = recording ? live.value("gazebo_frames") : trialStream.value("gazeboFrames");
+	const QVariant missing = recording ? recordMessage.value("metrikler").toMap().value("missing_frames") : trialStream.value("missing");
+	lines << QStringLiteral("kare %1 · Gazebo'nun karesi %2 · eksik %3").arg(count(frames), count(gazebo), count(missing));
+
+	// copies: the stream never repeats a frame and they are not counted there (not "0")
+	const QVariant copies = recording ? live.value("copies") : trialStream.value("copies");
+
+	if (stream || !has(copies)) {
+		lines << QStringLiteral("kopya kare yok (ölçülmez: GstCameraSystem kare tekrarlamaz)");
+	} else {
+		lines << QStringLiteral("kopya kare %1 (geç gelen Gazebo karesinin yerine bir öncekinin kopyası)").arg(count(copies));
+	}
+
+	return lines;
+}

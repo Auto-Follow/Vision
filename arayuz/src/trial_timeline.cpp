@@ -88,6 +88,7 @@ void TrialTimeline::apply(const Data &d)
 	_tilt = d.tilt;
 	_range = d.range;
 	_rowSection = d.rowSection;
+	_scene = d.scene;
 	_ready = !d.folder.isEmpty();
 	emit loaded();
 }
@@ -131,6 +132,12 @@ TrialTimeline::Data TrialTimeline::read(const QString &folder)
 		const int iT = head.indexOf("t"), iVis = head.indexOf("visible"), iSec = head.indexOf("section");
 		const int iSpeed = head.indexOf("drone_speed"), iRoll = head.indexOf("drone_roll"), iPitch = head.indexOf("drone_pitch");
 		const int iRange = head.indexOf("range");
+		const int iPx = head.indexOf("person_x"), iPy = head.indexOf("person_y"), iPs = head.indexOf("person_speed");
+		const int iPh = head.indexOf("person_height"), iDx = head.indexOf("drone_x"), iDy = head.indexOf("drone_y");
+		const int iDz = head.indexOf("drone_z"), iYaw = head.indexOf("drone_yaw");
+		const int iU0 = head.indexOf("box_u_min"), iV0 = head.indexOf("box_v_min"), iU1 = head.indexOf("box_u_max");
+		const int iV1 = head.indexOf("box_v_max"), iRoute = head.indexOf("route"), iProgress = head.indexOf("progress");
+		auto text = [](const QStringList &row, int i) { return i >= 0 && i < row.size() ? row[i].trimmed() : QString(); };
 
 		for (int k = 1; k < truth.size(); k++) {
 			const QStringList row = truth[k].split(',');
@@ -144,7 +151,29 @@ TrialTimeline::Data TrialTimeline::read(const QString &folder)
 			const double roll = cell(row, iRoll), pitch = cell(row, iPitch);
 			d.tilt << (std::isnan(roll) || std::isnan(pitch) ? NAN : std::acos(std::cos(roll) * std::cos(pitch)) * 180.0 / M_PI);
 			d.range << cell(row, iRange);
-			d.rowSection << (iSec >= 0 && iSec < row.size() ? row[iSec].trimmed() : QString());
+			d.rowSection << text(row, iSec);
+			SceneRow r;
+			r.t = t;
+			r.personX = cell(row, iPx);
+			r.personY = cell(row, iPy);
+			r.personSpeed = cell(row, iPs);
+			r.personHeight = cell(row, iPh);
+			r.droneX = cell(row, iDx);
+			r.droneY = cell(row, iDy);
+			r.droneZ = cell(row, iDz);
+			r.droneRoll = roll;
+			r.dronePitch = pitch;
+			r.droneYaw = cell(row, iYaw);
+			r.droneSpeed = d.speed.last();
+			r.boxUMin = cell(row, iU0);
+			r.boxVMin = cell(row, iV0);
+			r.boxUMax = cell(row, iU1);
+			r.boxVMax = cell(row, iV1);
+			r.visible = d.visible.last();
+			r.route = text(row, iRoute);
+			r.section = d.rowSection.last();
+			r.progress = text(row, iProgress);
+			d.scene << r;
 		}
 	}
 
@@ -272,6 +301,16 @@ QVariantMap TrialTimeline::valuesAt(double t) const
 	}
 
 	return v;
+}
+
+bool TrialTimeline::sceneAt(double t, SceneRow *row) const
+{
+	const int k = _ready ? rowAt(t) : -1;
+
+	if (k < 0 || k >= _scene.size()) { return false; }
+
+	*row = _scene[k];
+	return true;
 }
 
 int TrialTimeline::frameAt(double t) const
