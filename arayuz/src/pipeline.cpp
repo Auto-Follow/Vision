@@ -353,6 +353,87 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	return list;
 }
 
+QVariantList Pipeline::replayBoxes(const QVariantList &boxes, const QVariantMap &replay, const QVariantMap &values)
+{
+	if (replay.isEmpty()) { return boxes; }
+
+	const int frame = replay.value("kare_no").toInt(), total = replay.value("toplam").toInt();
+	const QString state = replay.value("durum").toString();
+	const QString stateText = state == "oynuyor" ? QStringLiteral("oynuyor") : state == "bitti" ? QStringLiteral("bitti")
+				  : QStringLiteral("duraklatıldı");
+	const QString speedText = replay.value("hiz").toString() == "gercek" ? QStringLiteral("gerçek zaman") : QStringLiteral("kare kare");
+	const bool haveValues = !values.isEmpty();
+	auto number = [&values](const char *key, int digits) {
+		const QVariant v = values.value(key);
+		return v.isValid() && !v.isNull() ? trNumber(v.toDouble(), digits) : QStringLiteral("—");
+	};
+	const QString mode = values.value("mode").toString();
+	QVariantList out;
+
+	for (const QVariant &item : boxes) {
+		QVariantMap box = item.toMap();
+		const QString id = box.value("slot").toString();
+		box["replay"] = true;
+
+		if (id == "kare_kaynagi") {
+			box["optionText"] = QStringLiteral("kayıttan: ") + replay.value("deneme").toString();
+			box["live"] = QStringLiteral("kayıttan: kamera.mkv · kare %1 / %2").arg(frame + 1).arg(total);
+			const int skipped = replay.value("atlanan").toInt();
+			box["metrics"] = stateText + " · " + speedText + (skipped > 0 ? QStringLiteral(" · atlanan %1").arg(skipped) : QString());
+			box["level"] = 0;
+		} else if (id == "gonderici") {
+			box["level"] = 1;
+			box["live"] = QStringLiteral("gönderilmez (kayıttan oynatma)");
+			box["metrics"] = QStringLiteral("PX4'e hiçbir şey gitmez");
+		} else if (id == "takip_modu") {
+			box["owner"] = mode == "AUTO FOLLOW" ? "kurt" : "px4";
+			box["option"] = mode;
+			box["optionText"] = mode.isEmpty() ? QStringLiteral("—") : mode;
+			box["level"] = 1;
+			box["live"] = haveValues ? QStringLiteral("o uçuşun kaydı · uzaklık %1 m · görünen %2")
+				      .arg(number("range", 1), values.value("visible").isNull() ? QStringLiteral("—")
+					   : percent(values.value("visible").toDouble()))
+				      : QStringLiteral("o uçuşun kaydı · deneme okunuyor");
+			box["metrics"] = QStringLiteral("iç durum: px4.ulg'de (PlotJuggler)");
+			box["groundTruth"] = false;
+		} else if (id == "dron") {
+			box["owner"] = "px4";
+			box["optionText"] = QStringLiteral("PX4'ün kendisi");
+			box["level"] = 1;
+			box["live"] = haveValues ? QStringLiteral("o uçuşun kaydı · hız %1 m/sn · eğim %2°").arg(number("speed", 1), number("tiltDeg", 0))
+				      : QStringLiteral("o uçuşun kaydı · deneme okunuyor");
+			box["metrics"] = QStringLiteral("gercek_degerler.csv'nin o anki satırı");
+			box["groundTruth"] = false;
+		} else {
+			box["rerun"] = true;   // the chain's own blocks run again on the recorded frames
+		}
+
+		out << box;
+	}
+
+	return out;
+}
+
+QVariantList Pipeline::replayArrows(const QVariantList &arrows, const QVariantMap &replay)
+{
+	if (replay.isEmpty()) { return arrows; }
+
+	QVariantList out = arrows;
+
+	if (out.size() >= 7) {
+		out[5] = QVariantMap{{"text", QStringLiteral("kayıttan: gitmez")}, {"flowing", false}};
+		out[6] = QVariantMap{{"text", QStringLiteral("o uçuşun kaydı")}, {"flowing", false}};
+	}
+
+	if (!out.isEmpty()) {
+		QVariantMap first = out[0].toMap();
+		first["text"] = QStringLiteral("kare %1").arg(replay.value("kare_no").toInt() + 1);
+		out[0] = first;
+	}
+
+	return out;
+}
+
 QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, const QVariantMap &cards,
 			     bool px4Connected, const QString &flightMode, double tiltDeg, double altitude, const QVariantMap &follow,
 			     const QVariantMap &drone) const

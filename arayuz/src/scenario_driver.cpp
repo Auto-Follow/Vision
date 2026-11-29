@@ -300,8 +300,17 @@ void ScenarioDriver::step()
 		if (!f.open(QIODevice::ReadOnly) || port <= 0) {
 			fail(QStringLiteral("send_udp: %1 açılamadı ya da port yok").arg(f.fileName()));
 		} else {
+			QByteArray bytes = f.readAll();
+			// "replace": {"@KAYIT@": "<QML expression>"}: a status that names a folder of the test's samples
+			const QJsonObject replace = a.value("replace").toObject();
+
+			for (auto it = replace.constBegin(); it != replace.constEnd(); ++it) {
+				QQmlExpression value(qmlContext(_window), _window, it.value().toString());
+				bytes.replace(it.key().toUtf8(), value.evaluate().toString().toUtf8());
+			}
+
 			QUdpSocket socket;
-			socket.writeDatagram(f.readAll(), QHostAddress::LocalHost, quint16(port));
+			socket.writeDatagram(bytes, QHostAddress::LocalHost, quint16(port));
 		}
 	} else if (a.contains("sim_status")) {
 		// recorded SİM status messages (one JSON line each, m06 Adım 51) given to the interface as Gazebo would

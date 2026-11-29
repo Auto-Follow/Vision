@@ -6,6 +6,7 @@
     <file>qml/AfTextField.qml</file>
     <file>qml/BlockDetail.qml</file>
     <file>qml/BottomDock.qml</file>
+    <file>qml/CompareBox.qml</file>
     <file>qml/CameraPanel.qml</file>
     <file>qml/ConfirmDialog.qml</file>
     <file>qml/Gauge.qml</file>
@@ -18,6 +19,7 @@
     <file>qml/PipelinePanel.qml</file>
     <file>qml/RecordDialog.qml</file>
     <file>qml/RecordsContent.qml</file>
+    <file>qml/ReplayBar.qml</file>
     <file>qml/RouteContent.qml</file>
     <file>qml/SettingsDialog.qml</file>
     <file>qml/SimOpenDialog.qml</file>

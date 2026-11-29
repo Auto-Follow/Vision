@@ -10,6 +10,8 @@ Item {
     id: rc
     property var root
     property var selected: []          // trial folders, in the order they were selected
+    // one trial chosen: a recorded comparison in a block's card runs on it (spec 8b)
+    onSelectedChanged: rc.root.chosenTrial = selected.length === 1 ? selected[0] : ""
     readonly property var first: selected.length > 0 ? records.trial(selected[0]) : ({})
     readonly property int count: selected.length
     // the comparison of the selected trials: the newest one made here, else one made before

@@ -217,6 +217,86 @@ ApplicationWindow {
     Timer { id: replayRestart; interval: 500; repeat: true
         onTriggered: if (!root.chainRunning && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
 
+    // while the chain plays a trial: the interface decodes its kamera.mkv itself and shows the status's frame; the time
+    // line and the Takip modu / Dron boxes read the trial's own files (TrialTimeline, worker thread)
+    readonly property string replayFolder: replaying ? (replay.klasor || "") : ""
+    readonly property int replayFrame: replaying && replay.kare_no !== undefined ? replay.kare_no : -1
+    property var replayValues: ({})       // that moment of the flight (o uçuşun kaydı), five times a second
+    onReplayFolderChanged: {
+        if (replayFolder === "") {
+            camera.setReplay(false)
+            replayVideo.close()
+            timeline.load("")
+            replayValues = {}
+            return
+        }
+        var t = records.trial(replayFolder)
+        timeline.load(replayFolder)
+        replayVideo.open(replayFolder + "/" + (t.video ? t.video : "kamera.mkv"))
+        camera.setReplay(true, replay.deneme || replayFolder.substring(replayFolder.lastIndexOf("/") + 1))
+        logEvent("Kayıttan oynatma: " + (replay.deneme || shortPath(replayFolder)) + " (PX4'e hiçbir şey gönderilmez)", 1)
+    }
+    onReplayFrameChanged: if (replayFrame >= 0) replayVideo.show(replayFrame)
+    // the playback's requests (Vision m12 §21, ko): the chain answers in Turkish, the answer goes to Olaylar
+    property var chainRequests: ({})      // request number -> what it was, for the answer's line in Olaylar
+    function askChain(fields, what) {
+        var n = channel.request(fields)
+        var m = chainRequests
+        m[n] = what
+        chainRequests = m
+        logEvent("İstek: " + what, 1)
+        return n
+    }
+    Connections {
+        target: channel
+        function onAnswered(number, ok, message) {
+            if (root.chainRequests[number] === undefined) return
+            root.logEvent("Zincir (" + root.chainRequests[number] + "): " + message, ok ? 1 : 2)
+            var m = root.chainRequests
+            delete m[number]
+            root.chainRequests = m
+        }
+    }
+    function replayPlay() {
+        if (replay && replay.durum === "bitti") askChain({ komut: "seek", kare_no: 0 }, "baştan")
+        askChain({ komut: "play" }, "oynat")
+    }
+    function replayPause() { askChain({ komut: "pause" }, "duraklat") }
+    function replaySpeed(real) { askChain({ komut: "speed", hiz: real ? "gercek" : "kare" }, real ? "gerçek zaman" : "kare kare") }
+    function replaySeekTime(t) { askChain({ komut: "seek", t: Math.round(t * 1000) / 1000 }, "git: sim " + Theme.num(t, 1) + " sn") }
+    function replaySeekFrame(n) { if (n >= 0) askChain({ komut: "seek", kare_no: n }, "git: kare " + (n + 1)) }
+    function replayStep() { if (replayFrame >= 0 && replayFrame + 1 < replay.toplam) replaySeekFrame(replayFrame + 1) }
+    function endReplay() { stopChain() }
+    // the flight's own ULog (Kurt's auto_follow_status is in it): PlotJuggler opens it
+    function openUlog(folder) {
+        var names = replay && replay.px4_kaydi && replay.px4_kaydi.length > 0 ? replay.px4_kaydi : ["px4.ulg"]
+        var args = ["-n", "-d", folder + "/" + names[0]]
+        if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (☰ Paneller → Ayarlar…)", 2); return }
+        if (!appInfo.windowed) { logEvent("Açılmadı (ekran dışı): " + settings.plotJugglerPath + " " + args.join(" "), 1); return }
+        var pid = launcher.start("plotjuggler", settings.plotJugglerPath, args, folder)
+        logEvent(pid > 0 ? "PlotJuggler açılıyor: " + shortPath(args[2]) : "PlotJuggler açılamadı", pid > 0 ? 1 : 3)
+    }
+
+    // --- comparing two options on the same frames (spec 8b; Vision m12 §24–§26, ko) ---------------------------------
+    // the chain's "karsilastirma" status: evre a / b / metrikler, yuzde, kalan_s; durum "bitti" with its folder; live:
+    // son (the newest frame's two outputs) and metrikler (the last 30 s)
+    readonly property var comparison: vision.live && vision.packet.karsilastirma ? vision.packet.karsilastirma : null
+    readonly property bool comparing: comparison !== null && comparison.durum !== "bitti" && comparison.durum !== "durdu"
+                                      && comparison.durum !== "hata"
+    readonly property string comparisonFolder: comparison !== null && comparison.durum === "bitti" && comparison.klasor ? comparison.klasor : ""
+    onComparisonFolderChanged: if (comparisonFolder !== "") {
+        timeline.loadCompare(comparisonFolder)
+        logEvent("Karşılaştırma bitti: " + shortPath(comparisonFolder), 0)
+    }
+    // the trial a recorded comparison runs on when nothing plays: the one chosen in Kayıtlar
+    property string chosenTrial: ""
+    function startCompare(slot, a, b, live) {
+        var f = live ? { komut: "compare", tur: "canli", yuva: slot, b: b } : { komut: "compare", yuva: slot, a: a, b: b }
+        if (!live && !replaying) f.deneme = chosenTrial
+        askChain(f, (live ? "canlı karşılaştırma " : "karşılaştırma ") + pipeline.slotNameOf(slot) + ": " + (live ? "" : a + " ↔ ") + b)
+    }
+    function stopCompare() { askChain({ komut: "compare", dur: true }, "karşılaştırmayı durdur") }
+
     // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
     // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
     // at a folder, or while the program this interface started has not ended: found again after a reopening.
@@ -332,7 +412,9 @@ ApplicationWindow {
     readonly property real frameW: camera.live && camera.frameWidth > 0 ? camera.frameWidth : 2304
     readonly property real frameH: camera.live && camera.frameHeight > 0 ? camera.frameHeight : 1296
     // sim: KADRAJDA / KISMEN / KAYIP from sim_kutu_paylas (spec 4); null while it does not run
-    readonly property var simBadge: sim && scene.boxLive ? geometry.badge(scene.box, frameW, frameH) : null
+    // a playback: the recorded visible share at that moment (gercek_degerler.csv)
+    readonly property var simBadge: replaying ? (replayValues.visible !== undefined && replayValues.visible !== null ? geometry.badgeOfShare(replayValues.visible) : null)
+                                    : sim && scene.boxLive ? geometry.badge(scene.box, frameW, frameH) : null
     // real flight "(tahmin)": the chain's direction + PX4's attitude and height, flat ground (ViewGeometry)
     readonly property var estimate: !sim && vision.live && vision.targetSeen && mavlink.connected
                                     ? geometry.estimate(vision.direction, mavlink.roll, mavlink.pitch, mavlink.altitude) : { valid: false }
@@ -468,14 +550,20 @@ ApplicationWindow {
     }
     function refreshPipeline() {
         var chain = processes.isRunning("vision_zinciri")
-        followInfo = sim ? bridge.messageOf("takip_modu") : ({})
-        droneInfo = sim ? bridge.messageOf("dron") : ({})
+        // a playback shows the recorded flight, never the bridge's live one (a sim may run at the same time)
+        followInfo = sim && !replaying ? bridge.messageOf("takip_modu") : ({})
+        droneInfo = sim && !replaying ? bridge.messageOf("dron") : ({})
+        replayValues = replaying && timeline.ready ? timeline.valuesAt(replay.t) : ({})
         var px4Card = isShown("blocks") && (selectedBlock === "takip_modu" || selectedBlock === "dron")
         followSeries = sim && px4Card ? bridge.series() : ({})
         followTransitions = sim ? bridge.transitions() : ({})
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, vision.packet, catalog.cards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo)
         pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode, followInfo)
+        if (replaying) {
+            pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)
+            pipelineArrows = pipeline.arrowsInReplay(pipelineArrows, replay)
+        }
         simChips = sim ? simBlocks.chipsOf(sceneFacts(), catalog.cards) : []
         positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
         blockInfo = infoOf(selectedBlock)

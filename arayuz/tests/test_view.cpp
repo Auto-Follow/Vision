@@ -43,6 +43,12 @@ void TestView::badgeFromVisibleShare()
 	QCOMPARE(b.value("state").toString(), QString("KAYIP"));
 	QCOMPARE(b.value("edge").toString(), QString("arka"));
 
+	// a playback: the recorded share, the same thresholds, no edge (spec 8b)
+	QCOMPARE(ViewGeometry::badgeOfShare(0.995).value("state").toString(), QString("KADRAJDA"));
+	QCOMPARE(ViewGeometry::badgeOfShare(0.6).value("state").toString(), QString("KISMEN"));
+	QCOMPARE(ViewGeometry::badgeOfShare(0.2).value("state").toString(), QString("KAYIP"));
+	QCOMPARE(ViewGeometry::badgeOfShare(0.2).value("edge").toString(), QString());
+
 	QCOMPARE(ViewGeometry::badge({0, 0, 1, 1, 0.5}, w, h).value("state").toString(), QString("KISMEN")); // the limit
 }
 

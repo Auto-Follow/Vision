@@ -1,6 +1,6 @@
 # Tests of the interface: QtTest units and off-screen scenarios (the program itself with --senaryo). No hardware, no
-# simulation, network only on 127.0.0.1 and on test ports (MAVLink 344xx, Vision status 356xx, PX4 bridge 366xx / 376xx),
-# never the real 14445/5610/5613/5612.
+# simulation, network only on 127.0.0.1 and on test ports (MAVLink 344xx, Vision status 356xx, PX4 bridge 366xx / 376xx,
+# the chain's settings channel 386xx), never the real 14445/5610/5613/5612/5611.
 
 find_package(Qt5 5.15 REQUIRED COMPONENTS Test)
 
@@ -44,10 +44,11 @@ function(af_scenario name file ini offset)
 	math(EXPR vis "35610 + ${offset}")
 	math(EXPR brg "36613 + ${offset}")
 	math(EXPR req "37612 + ${offset}")
+	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
 		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
-			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req}
+			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
 			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true --zincir-komutu true
 			--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets
@@ -153,3 +154,7 @@ af_clean(clean_records records.ini)
 af_scenario(scenario_records records.json records.ini 18 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 set_tests_properties(scenario_records PROPERTIES FIXTURES_REQUIRED clean_records)
+# task group 6B: playback (a made-up status with the "oynatma" field), the time line, the comparison's progress and result
+af_clean(clean_replay replay.ini)
+af_scenario(scenario_replay replay.json replay.ini 19 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_replay PROPERTIES FIXTURES_REQUIRED clean_replay)

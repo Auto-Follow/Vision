@@ -26,6 +26,8 @@ public:
 	// box: [u_min, v_min, u_max, v_max, visible] (sim_kutu_paylas, not cut to the picture) or [] (behind the camera).
 	// Returns {state: "KADRAJDA" | "KISMEN" | "KAYIP", edge: "sol" | "sağ" | "üst" | "alt" | "arka" | "", visible}.
 	Q_INVOKABLE static QVariantMap badge(const QVariantList &box, double width, double height);
+	// the same badge from a recorded visible share (a playback, spec 8b: gercek_degerler.csv; the edge is not known)
+	Q_INVOKABLE static QVariantMap badgeOfShare(double visible);
 
 	// [u0, v0, u1, v1, ...] in a picture of srcWidth x srcHeight -> the rectangle on area (the picture's place)
 	Q_INVOKABLE static QRectF boxInView(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area);

@@ -23,7 +23,10 @@ Panel {
     readonly property string sourceText: root.sim ? "Gazebo kamerası (" + settings.droneModel + ")"
                                                   : "Pi'den H.264, UDP " + settings.realVideoPort + " (aktarım m24'te)"
     heading: "Dronun kamerası"
-    subtitle: camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
+    subtitle: root.replaying ? "kayıttan · " + (root.replay.deneme || "") + " · kare " + (root.replayFrame + 1).toLocaleString(Qt.locale("tr_TR"), "f", 0)
+                               + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
+                               + Theme.num(root.replay.t || 0, 1) + " sn" + (replayVideo.error !== "" ? " · " + replayVideo.error : "")
+            : camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
                             + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS" + matchText
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
@@ -43,7 +46,16 @@ Panel {
 
     CameraItem {
         id: video
-        anchors.fill: parent
+        anchors { fill: parent; bottomMargin: replayBar.visible ? replayBar.height + 6 : 0 }
+    }
+
+    // a playback's time line under the picture (spec 8b; in the Uçuş view, as Mission Planner plays a log in DATA)
+    ReplayBar {
+        id: replayBar
+        objectName: "replay_bar"
+        root: p.root
+        visible: p.root.replaying
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
     }
 
     // the picture's place inside the item (black bars around it)
@@ -185,7 +197,7 @@ Panel {
     // what the camera shows now
     Rectangle {
         visible: p.blockView
-        anchors { left: parent.left; bottom: parent.bottom; margins: 10; bottomMargin: 44 }
+        anchors { left: parent.left; bottom: video.bottom; margins: 10; bottomMargin: 44 }
         width: blockText.implicitWidth + 16
         height: 22
         radius: 2
@@ -220,9 +232,9 @@ Panel {
     }
 
     // the badge
-    readonly property string badgeState: root.sim ? (root.simBadge ? root.simBadge.state : "")
+    readonly property string badgeState: root.sim || root.replaying ? (root.simBadge ? root.simBadge.state : "")
                                                   : (vision.live ? (vision.targetSeen ? "ALGILANDI" : "YOK") : "")
-    readonly property string badgeEdge: root.sim && root.simBadge ? root.simBadge.edge : ""
+    readonly property string badgeEdge: (root.sim || root.replaying) && root.simBadge ? root.simBadge.edge : ""
     readonly property var edgeWords: ({ "sol": "← solda çıktı", "sağ": "sağda çıktı →", "üst": "↑ üstte çıktı",
                                         "alt": "↓ altta çıktı", "arka": "kameranın arkasında" })
     Rectangle {
@@ -267,7 +279,7 @@ Panel {
     // sim_kutu_paylas does not run: no badge, and say how it would come (spec 3.6)
     Rectangle {
         objectName: "camera_box_hint"
-        visible: p.root.sim && !scene.boxLive && scene.live
+        visible: p.root.sim && !p.root.replaying && !scene.boxLive && scene.live
         x: p.area.x + 10
         y: p.area.y + 10
         width: hintText.implicitWidth + 20
@@ -280,7 +292,7 @@ Panel {
 
     // bottom right: how old the picture is and how fast the window draws
     Rectangle {
-        anchors { right: parent.right; bottom: parent.bottom; margins: 10 }
+        anchors { right: parent.right; bottom: video.bottom; margins: 10 }
         width: latency.implicitWidth + 16
         height: 22
         radius: 2

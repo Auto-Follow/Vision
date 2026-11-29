@@ -398,7 +398,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
 `285c3bb`; spec gereksinim 8b)
 
 - [ ] 6B.0 Uçulmuş bir denemeyi zincirde yeniden oynat, iki seçeneği aynı karelerde karşılaştır
-  - [ ] 6B.1 2–8 odaklı test yaz (29.11: `test_replay` yazıldı; senaryo sekme düzeniyle)
+  - [x] 6B.1 2–8 odaklı test yaz (29.11: `test_replay`; 29.11 akşam: `test_pipeline` oynatma kutuları, `scenario_replay`)
     - Deneme dosyalarından zaman çizgisi: bölümler (`olaylar.txt`), mod değişimleri, kayıp aralıkları (görünen < 0,5),
       `t` → o anın satırı (uçuş modu, dron hızı, eğim, uzaklık), kare ↔ zaman
     - `kamera.mkv`'nin istenen karesi (sahte, küçük H.264 MKV `tests/samples/denemeler/`): sırayla ve atlayarak doğru kare
@@ -408,10 +408,11 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
     - Senaryo: sahte oynatma durumuyla pipeline (Kamera "kayıttan", PX4 kutuları gri), zaman çizgisi, karşılaştırma tablosu;
       1366 × 768'de taşma yok
   - [x] 6B.2 `ReplayVideo` (GStreamer, ayrı iş parçacığı) ve kamera panelinin "kayıttan" hâli
-  - [ ] 6B.3 `TrialTimeline` (dosyalar ayrı iş parçacığında) ve zaman çizgisi (▶ ❚❚ ▸| hız, bölümler, kayıplar, modlar,
+  - [x] 6B.3 `TrialTimeline` (dosyalar ayrı iş parçacığında) ve zaman çizgisi (▶ ❚❚ ▸| hız, bölümler, kayıplar, modlar,
     işaretler, "Oynatmayı bitir")
-  - [ ] 6B.4 Pipeline ve kartlar oynatmada (Kamera kayıttan, PX4'e gönder gönderilmez, Takip modu / Dron o uçuşun kaydı)
-  - [ ] 6B.5 Karşılaştır (kartta A ↔ B, kayıttan ve canlı, ilerleme, sonuç tablosu, bölümler, A | B kare)
+  - [x] 6B.4 Pipeline ve kartlar oynatmada (Kamera kayıttan, PX4'e gönder gönderilmez, Takip modu / Dron o uçuşun kaydı)
+  - [x] 6B.5 Karşılaştır (kartta A ↔ B, kayıttan ve canlı, ilerleme, sonuç tablosu, bölümler) — "A | B" yan yana kare
+    bekliyor (aşağıdaki notta)
   - [ ] 6B.6 Testler, grup sonu doğrulaması, kasmama (oynatma ve karşılaştırma sürerken); commit
     `2026-11-27-m20-genel-arayuz: Görev grubu 6B — replay and compare`
 
@@ -808,3 +809,34 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
 - Sınama verisi: 48 karelik 64 × 36 H.264 4:4:4 MKV (2,7 KB; n. karenin parlaklığı 20 + 4n, çözülen karenin numarası
   resimden okunur), ko'nun gerçek `metrikler.json`'u. `test_replay` (4 işlev). Arayüz kısmı (zaman çizgisi, kartlar,
   Karşılaştır ekranı) 29.11 01:53'te Ahmet'in "sekmeli düzen" isteği yüzünden bekliyor (yerleşim iki kez yapılmasın).
+
+### Görev Grubu 6B (2/2): zaman çizgisi, oynatmada kutular ve kartlar, Karşılaştır (29.11 akşam, ar3)
+
+- Yerleşim Ahmet'in seçtiği sekme düzenine (K14, Seçenek A) uyacak biçimde: zaman çizgisi **kamera panelinin içinde**,
+  görüntünün altında (`ReplayBar.qml`; kamera Uçuş görünümünde), Karşılaştır **blok kartında** (`CompareBox.qml`; kart
+  Bloklar görünümünde). İkisi de panele bağlı, görünüme değil: A yerleşimi gelince yerleri değişmez.
+- `main.qml`: oynatma durumdaki `oynatma` alanından; klasör değişince `TrialTimeline.load`, `ReplayVideo.open`
+  (`deneme.yaml`'ın `kayitlar.video.dosya`'sı, yoksa `kamera.mkv`), `CameraSource.setReplay`; `kare_no` değişince
+  `ReplayVideo.show`. Oynatma bitince (durum gelmez) kamera canlıya döner. İstekler (`play`, `pause`, `speed`, `seek t`,
+  `seek kare_no`) `askChain` ile: Olaylar'a "İstek: …", zincirin cevabı "Zincir (…): …". Oynatmada köprünün canlı
+  `takip_modu` / `dron`'u kullanılmaz (aynı anda sim açık olabilir); rozet kaydın görünen payından (`badgeOfShare`).
+- `Pipeline::replayBoxes` / `replayArrows`: Kamera "kayıttan: kamera.mkv · kare n / toplam" (+ oynuyor/duraklatıldı,
+  gerçek zaman/kare kare, atlanan), zincirin kutuları üstte mavi çizgi ("yeniden işliyor"), PX4'e gönder gri
+  "gönderilmez (kayıttan oynatma)", Takip modu / Dron gri "o uçuşun kaydı" (mod `olaylar.txt`'den; hız, eğim, uzaklık,
+  görünen pay `gercek_degerler.csv`'nin o anki satırından). Kart: "O UÇUŞUN KAYDI" + "PlotJuggler'da aç" (ULog, `-d`);
+  mod düğmeleri oynatmada gizli.
+- Zaman çizgisi: ▶ / ❚❚ (bittiyse baştan), ▸| (bir kare), Gerçek zaman | Kare kare, bölümler, kayıplar (turuncu),
+  modlar (mavi), karşılaştırma işaretleri (kırmızı; tıklayınca o kare), "◀ önceki fark / sonraki fark ▶", tıklama /
+  sürükleme bırakılınca `seek t`, "Oynatmayı bitir" (SIGINT).
+- Karşılaştır: A = çalışan seçenek, B = kataloğun öbür seçenekleri + zincirin kendi türleri (ko'nun listesi); "Kayıttan
+  karşılaştır" (oynayan deneme, yoksa Kayıtlar'da tek seçili deneme: `"deneme"`), "Canlı karşılaştır" (yalnız Hedefi seç,
+  Pikselden yön, Gecikme / gürültü), Durdur; ilerleme çubuğu (yüzde, kalan süre, evre); bitince `metrikler.json`'dan
+  tablo (A, B, B − A; daha iyi yeşil, kötü turuncu; `null` → "uygulanmaz" + neden), bölüm bölüm çubuklar, "B'nin kaçırıp
+  A'nın bulduğu kare" (zaman çizgisinde kırmızı). Yeni karşılaştırma sürerken eski sonuç "Önceki sonuç" başlığıyla kalır.
+- Sınama altyapısı: senaryoların `send_udp`'sine `"replace"` (örnek durumdaki `@KAYIT@` → sınama klasörü) ve
+  `--ayar-adresi` seçeneği; senaryolar artık ayar kanalını gerçek 5611'e değil 386xx'e gönderir (önceden `model` / `kip`
+  istekleri 5611'e gidiyordu; açık bir zincir onları alabilirdi).
+- Üst şeridin ❚❚ düğmesi "…" diye kesiliyordu (yedek yazı tipinin geniş glifi, 10 px kenar): kenar 4 px.
+- **Bekleyen:** kamera panelinde "A | B" (aynı kare iki seçeneğin kutularıyla yan yana, `kareler.csv`'den); canlı
+  karşılaştırmanın son karesi düz metin (JSON) gösteriliyor, biçimli gösterim ko'nun canlı çıktısı gerçek koşuda görülünce.
+

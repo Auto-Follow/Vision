@@ -17,6 +17,9 @@ Panel {
     readonly property var info: root.blockInfo                    // the slot of the newest status (5 a second)
     readonly property var box: root.boxOf(slot)
     readonly property bool px4Side: slot === "takip_modu" || slot === "dron"
+    // a playback: Takip modu and Dron show the flight's record at that moment (spec 8b), not a live stream
+    readonly property bool replayPx4: px4Side && root.replaying
+    readonly property bool compareSlot: slot === "algilayici" || slot === "hedef_secici" || slot === "pikselden_yon" || slot === "bozucu"
     // SİM row and the position line (m06's blocks; their live part is /auto_follow/sim_durum, m06 Adım 51)
     readonly property bool simSide: card.row === "sim" || card.row === "konum" || simBlocks.isSimSlotOf(slot)
     // Takip modu and Dron: the PX4 bridge's message (sim, m06 Adım 52); without it QGC's forwarding
@@ -114,6 +117,7 @@ Panel {
 
     // the scenarios' pictures of a long card (Takip modu): its lower part
     function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
+    function scrollToCompare() { scrollTo(compareBox.y - 8) }
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 11; font.bold: true; topPadding: 8; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 12 }
@@ -260,14 +264,37 @@ Panel {
                 width: column.width
                 wrapMode: Text.WordWrap
                 font.pixelSize: 11
-                color: p.bridgeNow && !p.listenerOnly ? Theme.good : Theme.warn
-                text: p.bridgeNow ? (p.listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
+                color: p.replayPx4 ? Theme.accent : p.bridgeNow && !p.listenerOnly ? Theme.good : Theme.warn
+                text: p.replayPx4 ? "kayıttan oynatma · o uçuşun kaydı (denemenin dosyaları: olaylar.txt, gercek_degerler.csv)"
+                      : p.bridgeNow ? (p.listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
                                                     : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
                       : p.root.sim ? "canlı akış yok: PX4 köprüsü çalışmıyor (sim_px4_kopru) · uçuş modu ve eğim QGC'den"
                       : "gerçek uçuş: uçuş modu, hız isteği, eğim canlı (QGC'den); iç durum uçuştan sonra ULog'dan"
             }
+            // a playback: that moment of the recorded flight; Kurt's inside is in the ULog (PlotJuggler opens it)
+            Column {
+                objectName: "replay_record"
+                visible: p.replayPx4
+                width: column.width
+                spacing: 1
+                readonly property var v: p.root.replayValues
+                function n(x, d, unit) { return x === undefined || x === null ? "—" : Theme.num(x, d) + unit }
+                Heading { text: "O UÇUŞUN KAYDI · sim " + Theme.num(p.root.replay ? p.root.replay.t || 0 : 0, 1) + " sn" }
+                Line { text: p.slot === "takip_modu" ? "uçuş modu: " + (parent.v.mode || "—") + (parent.v.section ? " · bölüm " + parent.v.section : "")
+                                                     : "hız " + parent.n(parent.v.speed, 1, " m/sn") + " · eğim " + parent.n(parent.v.tiltDeg, 0, "°") }
+                Line { text: "insana uzaklık " + parent.n(parent.v.range, 1, " m") + " · görünen pay "
+                             + (parent.v.visible === undefined || parent.v.visible === null ? "—" : "%" + Math.round(parent.v.visible * 100)) }
+                Line { visible: !timeline.ready; text: timeline.problem !== "" ? timeline.problem : "deneme okunuyor…"; color: Theme.textMuted }
+                Row {
+                    spacing: 8
+                    topPadding: 4
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "iç durum (auto_follow_status): px4.ulg'de"; color: Theme.textSecondary; font.pixelSize: 12 }
+                    AfButton { objectName: "replay_ulog"; text: "PlotJuggler'da aç"; fontSize: 11; implicitHeight: 24
+                               onClicked: p.root.openUlog(p.root.replayFolder) }
+                }
+            }
             Line {
-                visible: p.px4Side && !p.bridgeNow
+                visible: p.px4Side && !p.bridgeNow && !p.replayPx4
                 text: p.slot === "takip_modu"
                       ? "uçuş modu: " + (mavlink.connected ? mavlink.flightMode : "—")
                       : "eğim " + Theme.num(root.tiltDeg, 1) + "° · yükseklik " + Theme.num(mavlink.altitude, 1) + " m · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/sn"
@@ -281,7 +308,7 @@ Panel {
             // Takip modu: the mode (AUTO FOLLOW and Hold with px4-commander, Follow Target through the PX4 bridge)
             Flow {
                 objectName: "follow_mode_row"
-                visible: p.slot === "takip_modu"
+                visible: p.slot === "takip_modu" && !p.replayPx4
                 width: column.width
                 spacing: 6
                 topPadding: 4
@@ -518,6 +545,17 @@ Panel {
             Line {
                 visible: !p.hasCard
                 text: p.box ? "● " + p.box.optionText : "—"
+            }
+            // Karşılaştır (spec 8b): A = the running option, B = another; recorded or live
+            CompareBox {
+                id: compareBox
+                objectName: "compare_box"
+                visible: p.compareSlot
+                width: column.width
+                root: p.root
+                slot: p.slot
+                currentOption: p.currentOption
+                card: p.card
             }
             Text {
                 width: column.width

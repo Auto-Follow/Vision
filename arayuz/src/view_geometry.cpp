@@ -63,3 +63,8 @@ QRectF ViewGeometry::toModelInput(const QVariantList &box, double scale, double 
 	return QRectF(u0 * scale + offsetX, v0 * scale + offsetY, (u1 - u0) * scale, (v1 - v0) * scale);
 }
 
+QVariantMap ViewGeometry::badgeOfShare(double visible)
+{
+	const QString state = visible >= FULL_SEEN ? "KADRAJDA" : visible >= PARTLY_SEEN ? "KISMEN" : "KAYIP";
+	return {{"state", state}, {"edge", QString()}, {"visible", visible}};
+}

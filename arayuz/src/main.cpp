@@ -91,6 +91,7 @@ int main(int argc, char **argv)
 		{"durum-port", "Vision zincirinin durum paketlerinin geldiği UDP portu (ayarı ezer).", "port"},
 		{"kopru-port", "PX4 köprüsünün mesajlarının geldiği UDP portu (ayarı ezer).", "port"},
 		{"kopru-istek", "PX4 köprüsünün istek kanalı, <ip>:<port> (ayarı ezer).", "adres"},
+		{"ayar-adresi", "Vision zincirinin ayar kanalı, <ip>:<port> (ayarı ezer; sınamada gerçek 5611'e gitmez).", "adres"},
 		{"autopilot", "Autopilot klasörü (ayarı ezer).", "klasör"},
 		{"px4-ornek", "Simdeki PX4'ün numarası (px4-commander --instance).", "n", "0"},
 		{"rota-klasoru", "İnsanın rota dosyaları (verilmezse Autopilot klasöründen).", "klasör"},
@@ -121,7 +122,7 @@ int main(int argc, char **argv)
 	QVariantMap overrides;
 	const QList<QPair<QString, QString>> optionToSetting = {{"dunya", "world"}, {"dron", "droneModel"},
 		{"mavlink-port", "mavlinkPort"}, {"durum-port", "visionStatusPort"}, {"autopilot", "autopilotDir"},
-		{"kopru-port", "bridgePort"}, {"kopru-istek", "bridgeRequestAddress"},
+		{"kopru-port", "bridgePort"}, {"kopru-istek", "bridgeRequestAddress"}, {"ayar-adresi", "visionCommandAddress"},
 		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}, {"zincir-komutu", "chainCommand"},
 		{"kayit-klasoru", "recordsDir"}, {"kayit-komutu", "recordCommand"}, {"ozet-komutu", "summaryCommand"},
 		{"karsilastir-komutu", "compareCommand"}};

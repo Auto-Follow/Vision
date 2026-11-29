@@ -60,6 +60,20 @@ public:
 	Q_INVOKABLE QString metricUnitOf(const QString &key) const { return metricUnit(key); }
 	Q_INVOKABLE QString settingLabelOf(const QString &key) const { return settingLabel(key); }
 	Q_INVOKABLE QString flowTextOf(const QString &slot, const QVariantMap &packet) const { return flowText(slot, packet); }
+
+	// A playback (spec 8b): the chain re-runs a trial's frames. Kamera says which frame of kamera.mkv, the chain's
+	// blocks are marked as re-running, PX4'e gönder sends nothing, Takip modu and Dron show the flight's record at
+	// that moment (values: TrialTimeline::valuesAt — mode, section, speed, tiltDeg, range, visible).
+	static QVariantList replayBoxes(const QVariantList &boxes, const QVariantMap &replay, const QVariantMap &values);
+	static QVariantList replayArrows(const QVariantList &arrows, const QVariantMap &replay);
+	Q_INVOKABLE QVariantList boxesInReplay(const QVariantList &boxes, const QVariantMap &replay, const QVariantMap &values) const
+	{
+		return replayBoxes(boxes, replay, values);
+	}
+	Q_INVOKABLE QVariantList arrowsInReplay(const QVariantList &arrows, const QVariantMap &replay) const
+	{
+		return replayArrows(arrows, replay);
+	}
 };
 
 // Turkish number with a decimal comma ("17,8")

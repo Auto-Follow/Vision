@@ -21,7 +21,8 @@ Panel {
     readonly property var ownerColors: ({ us: "#3A9BDC", ortatepe: "#e8c34a", kurt: "#e8833a", px4: "#8c8c8c" })
 
     heading: "Pipeline"
-    subtitle: (p.root.chainRunning ? "zincir çalışıyor · " + (p.root.chainActive ? "active mode: yön PX4'e gidiyor · " : "shadow mode · ") : "zincir çalışmıyor · ")
+    subtitle: p.root.replaying ? "kayıttan oynatma: " + (p.root.replay.deneme || "") + " · zincir kayıtlı kareleri yeniden işliyor (üstü mavi çizgili kutular) · PX4'e hiçbir şey gitmez"
+            : (p.root.chainRunning ? "zincir çalışıyor · " + (p.root.chainActive ? "active mode: yön PX4'e gidiyor · " : "shadow mode · ") : "zincir çalışmıyor · ")
               + "bir kutuya tıkla: içi açılır, kamerada yalnız onun çıktısı"
     bodyMargin: 8
     buttons: [
@@ -132,6 +133,8 @@ Panel {
                     readonly property var b: parent.b
                     // the owner's colour at the left edge (blue us, yellow Ortatepe, orange Kurt, grey PX4)
                     Rectangle { width: 4; height: parent.height; radius: 2; color: parent.b ? p.ownerColors[parent.b.owner] || "#8c8c8c" : "transparent" }
+                    // a playback: the chain's own blocks run again on the recorded frames (spec 8b)
+                    Rectangle { visible: parent.b !== undefined && parent.b !== null && parent.b.rerun === true; x: 4; width: parent.width - 8; height: 2; color: Theme.accent }
                     Column {
                         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 6; topMargin: 5 }
                         spacing: 1

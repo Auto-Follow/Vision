@@ -105,6 +105,8 @@ Rectangle {
                 objectName: "sim_pause"
                 text: "❚❚"
                 implicitWidth: 38
+                leftPadding: 4    // the glyph comes from a wider fallback font: it was cut to "…" with 10 px sides
+                rightPadding: 4
                 chosen: simStatus.paused
                 enabled: simStatus.running
                 tip: "Simi duraklat (P)"

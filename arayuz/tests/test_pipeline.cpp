@@ -41,6 +41,7 @@ private slots:
 	void boxesFromVersion2();
 	void boxesWithoutAChain();
 	void arrowsShowWhatFlows();
+	void boxesInAPlayback();
 	void catalogueThroughPython();
 	void sliderRequestsAreLimited();
 	void unansweredRequest();
@@ -121,6 +122,39 @@ void TestPipeline::arrowsShowWhatFlows()
 
 	in.statusLive = false;
 	QVERIFY(!Pipeline::arrows(in)[0].toMap().value("flowing").toBool());
+}
+
+// spec 8b: Kamera says which frame of kamera.mkv, PX4'e gönder sends nothing, Takip modu and Dron are the flight's record
+void TestPipeline::boxesInAPlayback()
+{
+	PipelineInputs in;
+	in.chainRunning = in.statusLive = true;
+	in.packet = samplePacket("durum_v2.json");
+	const QVariantMap replay{{"deneme", "tam_deneme"}, {"kare_no", 20}, {"toplam", 48}, {"durum", "oynuyor"}, {"hiz", "gercek"},
+		{"atlanan", 3}};
+	const QVariantMap values{{"mode", "AUTO FOLLOW"}, {"section", "duz"}, {"speed", 1.42}, {"tiltDeg", 6.4}, {"range", 12.61},
+		{"visible", 1.0}};
+	const QVariantList boxes = Pipeline::replayBoxes(Pipeline::boxes(in), replay, values);
+	QCOMPARE(box(boxes, "kare_kaynagi").value("live").toString(), QString("kayıttan: kamera.mkv · kare 21 / 48"));
+	QCOMPARE(box(boxes, "kare_kaynagi").value("metrics").toString(), QString("oynuyor · gerçek zaman · atlanan 3"));
+	QVERIFY(box(boxes, "algilayici").value("rerun").toBool());
+	QVERIFY(!box(boxes, "gonderici").contains("rerun"));
+	QCOMPARE(box(boxes, "gonderici").value("live").toString(), QString("gönderilmez (kayıttan oynatma)"));
+	QCOMPARE(box(boxes, "gonderici").value("level").toInt(), 1);
+	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("kurt"));
+	QCOMPARE(box(boxes, "takip_modu").value("live").toString(), QString("o uçuşun kaydı · uzaklık 12,6 m · görünen %100"));
+	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("o uçuşun kaydı · hız 1,4 m/sn · eğim 6°"));
+	// the trial not read yet: no made-up numbers
+	QCOMPARE(box(Pipeline::replayBoxes(Pipeline::boxes(in), replay, {}), "dron").value("live").toString(),
+		 QString("o uçuşun kaydı · deneme okunuyor"));
+	// no playback: nothing changes
+	QCOMPARE(Pipeline::replayBoxes(Pipeline::boxes(in), {}, values), Pipeline::boxes(in));
+
+	const QVariantList arrows = Pipeline::replayArrows(Pipeline::arrows(in), replay);
+	QCOMPARE(arrows[0].toMap().value("text").toString(), QString("kare 21"));
+	QCOMPARE(arrows[5].toMap().value("text").toString(), QString("kayıttan: gitmez"));
+	QVERIFY(!arrows[5].toMap().value("flowing").toBool());
+	QCOMPARE(arrows[6].toMap().value("text").toString(), QString("o uçuşun kaydı"));
 }
 
 void TestPipeline::catalogueThroughPython()
