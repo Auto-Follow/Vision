@@ -120,6 +120,13 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   uyarı + onaylı "Gazebo'yu kapat".
 - Kalkış / İniş (onaylı): çalışan PX4'ün klasöründeki `px4-commander --instance <n> takeoff | land`; onay "pxh> satırında
   `commander takeoff` yazmakla aynıdır" der. QGC kapalıyken: "PX4 yer istasyonu olmadan kalkmaz: QGC'yi aç".
+  **30.11 (r4 O1, O2):** hiçbir istek sessizce atılmaz. İstemci çalışırken gelen istek sıraya girer ve önceki bitince
+  gider (pxh>'te olduğu gibi; en çok 4, dolunca Olaylar'da söylenir). Olaylar'a her istek ("İstek: commander land"),
+  sıraya girişi ve istemcinin sonucu ("px4-commander bitti: Tamam", "… Hata (255): PX4 server not running" sarı) yazılır.
+  İstemcinin "Tamam"ı PX4'ün kabulü değildir (`commander` reddedilen komutta da 0 döner): kabul ya da red mod /
+  motorlardan ve PX4'ün `STATUSTEXT`'inden ("PX4: …") görülür. Sim duraklatılmışken PX4'ün saati durur ve
+  `commander takeoff` sim sürene dek bitmez: onay penceresi "Sim duraklatılmış: komut sim sürünce işlenir", bir komut
+  beklerken "önceki komut bitmedi: bu komut sıraya girer" der.
 - Mod ▾ (onaylı; etkin mod işaretli): AUTO FOLLOW = `px4-commander … mode ext1` (yalnız PX4'ün mod listesinde varsa),
   Hold = `mode auto:loiter`, Follow Target = **PX4 köprüsü** üstünden `MAV_CMD_DO_SET_MODE` (1, 4, 8) (K12: arayüz
   MAVLink açmaz; köprü, airframe'in `.post`'undaki tek ek MAVLink bağlantısının sahibidir; **H27**). İstek köprünün istek
@@ -207,6 +214,12 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   yeniden başlatan değişiklik onay ister ve "önce Hold, sonra uygula" seçeneği verir.
 - **Confidence eşiği:** kaydırıcı 0,05–0,95, adım 0,05, varsayılan 0,25, canlı; sürüklerken en çok 5 istek/sn, bırakınca
   son değer kesin gider; görünen değer zincirin cevabındaki ayardır. Dosya bloklarının `AYARLAR`'ı da kaydırıcı olur.
+  **30.11 (r5 G):** "zincirin cevabı" durum paketinin `ayarlar`'ıdır (her pakette taze: zincir değişince de doğru); ayar
+  kanalının son cevabı yalnız "deneniyor…" ve ret yazısı için kullanılır, zincir durunca ya da yeniden başlayınca
+  silinir. Preset rozeti ve Kaydet / Farklı kaydet / Geri al da yalnız durum paketinden (zincir yokken görünmez).
+- **Kare eşlemede ground truth (30.11, r5 B4, B5):** eşleme açıkken mor ground truth kutusu da gösterilen karenin
+  damgasına en yakın kutudur (sahne kaynağı kutuları damgasıyla son ~1 sn tutar), en yeni kutu değil; Pikselden yön
+  kartında da kare eşleme açıktır (artı ve yön noktaları zincirin karesine).
 - **Shadow / active mode** (PX4'e gönder kartında): active'e geçiş onaylı (AUTO FOLLOW'dayken "takas takibi ~1,5 sn
   keser, Hold'a geçebilir"); 14540'a aynı anda tek gönderici: arayüz ikincisini başlatmaz (`sim_yon_paylas` çalışıyorsa
   önce onu durdurmayı önerir). Shadow'da `golge_fark_deg`'in son 10 sn ortancası 1°'yi aşarsa sarı uyarı (K1).
@@ -293,7 +306,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     satırından çıktı klasörü), Raporu aç (`rapor.pdf`, yoksa `rapor.html`), Yan yana videoyu aç (`yan_yana.mp4`),
     PlotJuggler'da aç (ayarlardaki AppImage, çalışma klasörü karşılaştırmanın klasörü, `-n -l
     plotjuggler_karsilastir.xml`). Seçili iki-üç denemenin daha önceki karşılaştırması varsa (m06 53g: klasör adları
-    `<klasör1>__<klasör2>`; eski ad `<ad1>__<ad2>` de aranır) son üç düğme hemen etkin. Dosyalar ve klasörler masaüstünün
+    `<klasör1>__<klasör2>`, uzun adda m06'nın kısaltması `<her klasörün ilk 19 harfi __ ile>_<sha1'in ilk 10'u>`) son üç
+    düğme hemen etkin; düğme yalnız dosyası (`rapor.pdf` / `rapor.html`, `yan_yana.mp4`,
+    `plotjuggler_karsilastir.xml`) varken etkin. **30.11 (r5 C1, C2):** eski ad `<ad1>__<ad2>` ARANMAZ: deneme adları
+    benzersiz değil (sim_kayit'in varsayılanı "deneme"), başka iki denemenin raporunu açtırırdı. Dosyalar ve klasörler masaüstünün
     varsayılan programıyla (`xdg-open`, `setsid`); ekran dışı çalıştırmada hiçbir program açılmaz, yalnız komut Olaylar'a
     yazılır (sınama komutun doğruluğunu bundan okur).
   - **Disk:** 5 dk'da bir ve liste yenilenince ayrı iş parçacığında `denemeler/` + `~/.gz/sim/log` (sabit bağlar bir kez
@@ -324,7 +340,12 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - **Takip modu ve Dron "o uçuşun kaydı":** denemenin dosyalarından, `oynatma.t`'ye göre: uçuş modu `olaylar.txt`'nin
   `mod:` satırlarından; dronun hızı, eğimi (yatış ve yunuslamadan), insana uzaklığı ve görünen payı `gercek_degerler.csv`'den
   (o anın satırı). Kurt'un iç durumu (`auto_follow_status`) ULog'dadır: kartta "iç durum: px4.ulg'de → PlotJuggler'da
-  aç" (arayüz ULog çözmez; varsayım: ilk sürüm).
+  aç" (arayüz ULog çözmez; varsayım: ilk sürüm). **30.11 (r5 E):** sim_kayit takip sırasında PX4'ün kaydedicisini
+  yeniden başlatabilir (`px4_kaydi` birden çok ULog); açılan ULog oynatmanın anını içeren: `olaylar.txt`'nin kaydedici
+  satırlarının ("PX4 kaydedicisi yeniden başlatıldı") zamanları sırayla `px4_kaydi`'nin ikinci, üçüncü… dosyasının
+  başıdır; kartta hangi dosya olduğu yazar.
+- **Oynatmada ground truth kutusu (30.11, r5 B1):** kamera panelindeki mor kesik kutu oynatmada kaydın o anının kutusu
+  (`gercek_degerler.csv`, `sceneNow`), canlı simin değil; kutu çizilmiyorsa "mor kesik: ground truth" yazısı da yok.
 - **Zaman çizgisi** (kameranın altında, oynatma kipinde): uzunluk `t_bas … t_son`, imleç `oynatma.t` (beyaz); rotanın
   bölümleri (`olaylar.txt`'nin "rota: <rota>, bölüm <ad>" satırları; yoksa `gercek_degerler.csv`'nin `section`'ı), o
   uçuştaki kayıp anları (turuncu: görünen pay 0,5'in altına indiği aralıklar), mod değişimleri (mavi), karşılaştırma
@@ -342,13 +363,21 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `kirilim.bolum`'u, rota kapsamı) çubuklarla; "B'nin kaçırıp A'nın bulduğu kare: 125" → zaman çizgisinde kırmızı.
   Kamera panelinde "A | B" düğmesi: aynı kare iki seçeneğin kutularıyla yan yana (`kareler.csv`'den). Canlı
   karşılaştırmada kartta son karenin iki çıktısı ve `fark_deg`, son 30 sn'nin metrikleri. Aynı anda tek karşılaştırma
-  (zincir ikincisini reddeder; arayüz düğmeyi soluk yapar).
+  (zincir ikincisini reddeder; arayüz düğmeyi soluk yapar). **30.11 (r5 A, rg):** kayıttan karşılaştırmanın sonucu bir
+  denemenindir (`metrikler.json`'un `deneme`'si): sonuç tablosu ve kırmızı işaretler yalnız o deneme oynarken ya da
+  Kayıtlar'da seçiliyken görünür; başka deneme oynarken işaret çizilmez, kartta "bu sonuç <deneme>'nin" yazar.
+  Durdurulan karşılaştırmanın durumu zincirde `durduruldu`. Tabloda zincirin yeni satırları da: "Gönderilen karar"
+  (`gonderilen_karar`, kare) ve "Karar yaşı (ortanca)" (`karar_yasi_ms.ortanca`, ms); canlı karşılaştırmanın
+  `b_skipped`'i "B'nin atladığı kare".
 - Kasmama: oynatma ve karşılaştırma sürerken pencere gecikmesi < 20 ms (çözme ve dosya okuma ayrı iş parçacığında).
 
 **9. Gerçek uçuş kipi**
 - Gizlenenler: Rota, Klavye, ▶ ❚❚ ▸\|, sim hızı, Simi aç/kapat, Gazebo penceresi, Kalkış / İniş / Mod, Kayıt.
 - Eklenenler: Durum'da Batarya (kalan % ve PX4'ün uyarı düzeyi) ve Telsiz (`RADIO_STATUS`: sinyal, kayıp paket);
-  uzaklık, açı ve Üstten görünüm "(tahmin)" etiketli.
+  uzaklık, açı ve Üstten görünüm "(tahmin)" etiketli. **30.11 (r4 O3):** PX4'ün uyarı düzeyi `BATTERY_STATUS`'un
+  `charge_state`'i (düşük sarı; kritik, acil, arızalı, sağlıksız kırmızı); gelmezse arayüzün eşikleri (%20 kırmızı,
+  %35 sarı). MAVLink bağlantısı yokken (kalp atışı 3 sn yok) Batarya ve Telsiz gri ve "son değer %64 · n sn önce": son
+  değer iyi görünmez.
 - Kaynaklar: PX4 bilgisi QGC yönlendirmesinden (simdekiyle aynı); görüntü ve Vision durumu ayarlardaki kaynaktan
   (Varsayımlar: m24, m05).
 - Arayüz drona hiçbir şey göndermez: uçuş komutu yok (H6), sim bağlantısı yok, MAVLink yolu tek yönlü.
@@ -422,7 +451,9 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   Model yükle'de sürükle-bırak ve Son kullanılanlar (5). İsteklerin biçimi y7'nin raporundan
   (`Deneme/yeni_blok/rapor.md`; Vision m12 §27–32, `deney/m12-yeni-blok` be3f09b):
   - istekler (ayar kanalı): `template` {yuva} → {yol, kart}; `blok` {blok, yol | "yerlesik"} (cevap sınama bitince,
-    0,1–10 sn); `ayar` {yuva, ad, deger}; `save` → {yol, sha256} ya da "değişiklik yok"; `save_as` {ad, ustune_yaz,
+    0,1–10 sn); `ayar` {yuva, ad, deger}; `save` {ustune_yaz} → {yol, sha256} ya da "değişiklik yok"; dosya zincir
+    açtıktan sonra elle değiştiyse ret `degismis: true`, `zaman` → arayüz "dosya sen açtıktan sonra elle değişmiş
+    (<zaman>): üstüne yazılsın mı?" sorar, evet `{komut: save, ustune_yaz: true}` (30.11, rg); `save_as` {ad, ustune_yaz,
     aciklama} → retlerde `oneri`, dosya varsa `var: true`, `zaman` (arayüz "Üstüne yazılsın mı?" sorar); `revert` →
     {geri_alinan: [{slot, tur}]}; preset listesini arayüz dosyalardan okur (git'teki klasör + kendi klasörü).
   - durum ve her cevap: `ayarlar.preset` {ad, kaynak git | kendi | dosya | deneme, etiket, yol, degisti, degisen (en çok

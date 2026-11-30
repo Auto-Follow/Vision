@@ -495,6 +495,63 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
 - 10.1–10.6'daki testler ve bütün takım geçer; kasmama ölçümleri (Sağlık açık gerçek SITL, görünüm değişimi derlemeden
   sonra, oynatma, A | B) en kötü < 20 ms; sayılar ve koşullar aşağıdaki uygulama notunda.
 
+#### Görev Grubu 11: İki bağımsız incelemenin bulguları (r4, r5) ve Vision zincirinin değişikliği (rg) (30.11, rh)
+**Bağımlılıklar:** Görev Grubu 10 (`ba1b12d`); incelemeler `Deneme/inceleme_arayuz_3011/rapor_r4.md` (dron ve sim
+tarafı) ve `rapor_r5.md` (görüntü, kayıt, dosya), ikisi de `71e433f`'i inceledi; Vision zincirinin r3 düzeltmesi (rg,
+`deney/m12-r3-duzeltme` `ff7ba6e`, `inceleme_vision_2911/duzeltme_rapor.md` "Arayüze etkisi"). Dal
+`deney/m20-r45-duzeltme` (worktree `Vision-m20-r45`); ar4'ün `ba1b12d`'den sonraki commit'leri bitince cherry-pick.
+Her bulgu: önce test (ya da r5'in senaryo sürücüsüyle senaryo), testin eski kodda KALDIĞI gösterilir, sonra düzeltme.
+r4'ün ve r5'in adları çakışıyor (ikisinde de "D1"): bu grupta `r4-D1`, `r5-D1` diye yazılır.
+
+- [ ] 11.0 Bulguları düzelt (öncelik sırası)
+  - [ ] 11.1 **r4 O1 + O2 (PX4'e giden komut):** `Px4Command` hiçbir isteği sessizce atmaz: istemci çalışırken gelen
+    istek sıraya girer (pxh>'te olduğu gibi biri bitince öbürü; en çok 4, dolunca söylenir); her istek, sıraya girişi ve
+    istemcinin sonucu ("bitti: Tamam" / "Hata (n): …" / "çalıştırılamadı") Olaylar'a (hata sarı); "Tamam" PX4'ün kabulü
+    değildir (PX4 reddederse 0 döner): kabul ya da red Durum'daki mod / motorlardan ve Olaylar'daki "PX4: …"
+    satırından. Onay penceresi sim duraklatılmışken "komut sim sürünce işlenir", komut beklerken "sıraya girer" der.
+    O2 düzeltmeden önce yalıtılmış gerçek SITL'de doğrulanır (❚❚ → Kalkış → İniş → ▶), düzeltmeden sonra aynısı.
+    Test: `test_px4_command` (sahte istemci: hata kodu ve çıktısı, uyuyan istemcide ikinci ve üçüncü istek sırayla,
+    izinsiz sözcük, dolu sıra, istemci yok)
+  - [ ] 11.2 **r4 O3 (gerçek kipte Batarya ve Telsiz):** MAVLink bağlantısı yokken iki kalem gri, "son değer %64 · n sn
+    önce"; Batarya'ya PX4'ün uyarı düzeyi (`BATTERY_STATUS.charge_state`: düşük sarı, kritik / acil / arızalı kırmızı;
+    gelmezse arayüzün kendi eşikleri). Test: `test_mavlink` (BATTERY_STATUS), `scenario_real_mode` (sessizlikten sonra
+    düzey gri)
+  - [ ] 11.3 **r5 A (eski karşılaştırma başka denemede):** karşılaştırmanın sonucu ve işaretleri bir denemeye aittir
+    (`metrikler.json`'un `deneme`'si); başka deneme oynarken ya da seçiliyken gösterilmez ("bu sonuç <deneme>'nin"),
+    yeni denemenin yüklenmesi eski işaretleri siler. Test: `test_replay` + `scenario_replay`
+  - [ ] 11.4 **r5 B1 (oynatmada mor kutu canlıdan):** oynatmada ground truth kutusu kaydın o anından (`sceneNow`); kutu
+    çizilmiyorsa "mor kesik" yazısı da yok. Test: senaryo (`camera_truth_box` kaydın kutusunun yerinde)
+  - [ ] 11.5 **r5 B4 + B5 (kare eşlemede ground truth kutusu ve yön noktaları):** sahne kaynağı kutuyu damgasıyla son ~1 sn
+    tutar; kare eşleme açıkken mor kutu gösterilen karenin damgasına en yakın kutu; Pikselden yön kartında da eşleme.
+    Test: `test_view` (damgalı kutular, eşlenen damga → eski kutu)
+  - [ ] 11.6 **r5 G (confidence ve preset eski cevaptan):** kaydırıcı ve preset rozeti zincirin durum paketinden (her
+    pakette taze); ayar kanalının son cevabı yalnız "deneniyor…" ve ret için, zincir durunca / yeniden başlayınca silinir.
+    Test: senaryo (cevap 0,5 → yeni zincir 0,30 → kaydırıcı 0,30)
+  - [ ] 11.7 **r5 E (PlotJuggler'a yanlış ULog):** oynatmanın anını içeren ULog (`olaylar.txt`'nin kayıt başı /
+    "PX4 kaydedicisi yeniden başlatıldı" zamanları sırayla `px4_kaydi`'ye). Test: `test_replay` (iki ULog'lu deneme)
+  - [ ] 11.8 **r5 C1 + C2 (Raporu aç başka çiftin raporu):** önceki karşılaştırma yalnız klasör adlarıyla (ve m06'nın
+    uzun adlarda kısalttığı `…_<sha1[:10]>` adıyla) aranır, deneme adıyla aranmaz; bulunamayınca düğmeler dosyaların
+    gerçekten varlığına bakar. Spec 8'in kuralı düzelir. Test: `test_records` (aynı adlı iki deneme + `deneme__deneme`;
+    uzun adlar)
+  - [ ] 11.9 **rg'nin notları:** (1) durdurulan karşılaştırma `"durduruldu"`; (2) Kaydet'in retinde `degismis: true` →
+    "dosya açtıktan sonra elle değişmiş (<zaman>): üstüne yazılsın mı?" → `{komut: save, ustune_yaz: true}`;
+    (3) karşılaştırma tablosunda "Gönderilen karar" ve "Karar yaşı (ortanca)"; (4) canlı karşılaştırmada `b_skipped`
+    ("B'nin atladığı kare"); (5) `oynatma.not` (denetle). Test: `test_replay`, `scenario_new_block`, senaryo
+  - [ ] 11.10 **Düşükler ve şüpheler:** r4-D1 (mod listesi unutulmuyor, `ext1`), D2 (50 / 100 karakterlik
+    STATUSTEXT), D3 (iki otopilot), D4 (başarısız Simi aç'tan sonra "bizim sim"), D5 (Simi kapat'ın onay metni), D6
+    (RTF 0,00), D7 (`notify`'da veri yarışı); r5 L, PR, P, K, KA, T, S, N, AY; r5-D1 (ar4 `1fc7ec4`'te: doğrula);
+    şüpheler V, R, M, Y önce doğrulanır (kanıtlanırsa düzeltilir, kanıtlanmazsa gerekçesiyle "bulgu değil"). Her biri
+    testiyle; yetişmeyenler gerekçesiyle "bekleyen"
+  - [ ] 11.11 ctest hepsi, `-Werror`; kasmama eski ↔ yeni (Sağlık açık, oynatma, görünüm değişimi; kilitle, her
+    ölçümde `uptime`); r5'in kanıt senaryoları ve r4'ün kanıt programı yeni kodla (eski ↔ yeni); görsel değişikliklerin
+    ekran dışı resimleri; commit'ler `2026-11-27-m20-genel-arayuz: Görev grubu 11 — <ne> (r4 O1)`
+
+**Kabul Kriterleri:**
+- Her düzeltilen bulgunun testi eski kodda kalır, yeni kodda geçer; bütün takım geçer; kasmama ölçümlerinde en kötü
+  < 20 ms (ya da kalanın nedeni); r4'ün PX4 komutu düzeltmeleri gerçek SITL'de görülür; r5'in "temiz bulunanlar"ı ve
+  r4'ünkiler bozulmaz. Sayılar, sapmalar ve kalanlar aşağıdaki uygulama notunda ve
+  `Deneme/inceleme_arayuz_3011/duzeltme_rapor.md`'de.
+
 ### Gerçek uçuş
 
 #### Görev Grubu 7: Gerçek uçuş kipi ve kayıttan oynatmalı sınama
