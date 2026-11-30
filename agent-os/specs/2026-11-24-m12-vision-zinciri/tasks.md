@@ -946,7 +946,7 @@ Her bulgu için önce eski kodda başarısız olan test, sonra düzeltme; birbir
     adla aranır; yoksa Türkçe ret ("`--yuva algilayici=<dosya>` ile seç"), bölüme `sha256` yazılır. Test: aynı adla
     yeniden yazılmış model.
 - [ ] 25.12 **D5** (düşük) — kare listesinden kısa video sessizce "bitti"
-  - Düzeltme: okuma listeden önce biterse durumun `oynatma.not`'u ve terminal "video N. karede bitti (listede M)".
+  - Düzeltme: okuma listeden önce biterse durumun `oynatma.not`'u ve terminal "video N karede bitti (listede M)".
     Test: 20 karelik video, 30 satırlık liste.
 - [ ] 25.13 **D6** (düşük) — aynı `t_kare`'li kareler son karenin kararını alıyordu
   - Düzeltme: `af_los.csv`'ye en sona `kare_no` sütunu; `kayit_metrikleri` kararı onunla eşler (sütunsuz eski

@@ -155,7 +155,7 @@ def _bir_kosu(ayar: dict[str, Any], ilerleme: Ilerleme, evre: str) -> dict[str, 
         while not zincir.kaynak.bitti():
             if zincir.adim(0.05) is not None:
                 ilerleme.adim(evre)
-        zincir.kayit_sonu()  # the disturber's waiting decisions at their own time (r3 D3)
+        zincir.oynatma_sonu()  # the disturber's waiting decisions at their time (r3 D3), D5
     finally:
         zincir.kapat()
     return {"bloklar": ana.blok_bilgisi(zincir), "ozet": zincir.ozet()}

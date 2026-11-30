@@ -381,7 +381,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   kullanıldığı durumda ve terminalde yazar. Böylece karenin zamanı `gercek_degerler.csv`, `olaylar.txt` ve `px4.ulg`
   ile aynı eksendedir (simde hepsi sim saati).
 - Video kare listesinden (`kamera_kareler.csv`) önce biterse oynatma orada biter ve bunu söyler: durumun
-  `oynatma.not`'u ve terminal "video N. karede bitti (listede M kare)" (r3 D5).
+  `oynatma.not`'u ve terminal "video N karede bitti (listede M kare)" (r3 D5).
 - `kopya = 1` kareler (videorate'in tekrarı) işlenmez, atlanan sayılır. Videonun boyu kartın kamerasından
   (`sim.kamera`) farklıysa (eski `720p` kayıtları) kare kamera boyuna büyütülür ve bir kez uyarı yazılır: kutular ve
   ground truth hep kameranın tam çözünürlüğündedir. Kamera denetimi (gereksinim 4) kartın `sim.kamera` değerleriyle.

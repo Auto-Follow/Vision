@@ -281,3 +281,34 @@ def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):
     tarif, _, neden = denemenin_preseti(deneme)
     assert tarif["algilayici"]["model"] == str(klasor / model.name)
     assert tarif["algilayici"]["sha256"] == ucusta and "değişmiş" in neden
+
+
+def test_kare_listesinden_kisa_video_bunu_soyler(tmp_path):
+    """r3 D5 (GG25): a video shorter than its kamera_kareler.csv (a recording cut short): the
+    playback ends where the video ends and says so (status's oynatma.not)."""
+    import csv
+
+    klasor = sahte_deneme(tmp_path, n=20)
+    yol = klasor / "kamera_kareler.csv"
+    satirlar = list(csv.DictReader(yol.open()))
+    for i in range(20, 30):  # 10 more rows than the video has frames
+        satirlar.append({"kare_no": str(i), "t_sim": f"{T0 + i / 10 + 0.06:.3f}",
+                         "t_duvar": "0", "kopya": "0"})  # fmt: skip
+    with yol.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(satirlar[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(satirlar)
+    k = KayittanKaynagi({"klasor": str(klasor), "hiz": "kare", "bitince": "cik", "duraklat": False})
+    k.ac()
+    alinan = []
+    try:
+        son = time.monotonic() + 20
+        while not k.bitti() and time.monotonic() < son:
+            kare = k.al(0.5, True)
+            if kare is not None:
+                alinan.append(kare.kare_no - 1)
+    finally:
+        k.kapat()
+    o = k.oynatma_durumu()
+    assert len(alinan) == 20 and o["durum"] == "bitti"
+    assert "video 20 karede bitti (listede 30 kare" in (o["not"] or ""), o

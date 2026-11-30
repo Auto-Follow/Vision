@@ -1293,7 +1293,7 @@ class Zincir:
                 self.yaz(olay)
                 self.olay("karşılaştırma", olay)
         if self.oynatma:
-            self._oynatma_bakimi()
+            self.oynatma_sonu()
         if time.monotonic() - self._son_durum >= DURUM_ARALIGI_S:
             self._durum_gonder()
         if self.kamera_ayni is None and self.kaynak.kamera_bilgisi is not None:
@@ -1301,18 +1301,26 @@ class Zincir:
         if time.monotonic() - self._ekran >= EKRAN_ARALIGI_S:
             self._ekran_satiri()
 
-    def _oynatma_bakimi(self) -> None:
-        """One line when the record has been played to its end (the run waits for a request)."""
+    def oynatma_sonu(self) -> None:
+        """When the record has been played to its end, once (between frames, and after the last
+        frame of a run that ends with it): the disturber's waiting decisions, a video shorter than
+        its list, one line (the run waits for a request, or ends)."""
         if self.kaynak.durum != "bitti" or self._bitti_yazildi:
             return
         self._bitti_yazildi = True
         self.kayit_sonu()
+        kisa = self.kaynak.kisa_video_notu()  # the video ended before its list (r3 D5)
+        if kisa is not None:
+            self.yaz(f"UYARI: {kisa}")
         if self.kaynak.bitince == "bekle":
             self.yaz(
                 f"Kayıt bitti ({self.kaynak.deneme.toplam} kare): baştan oynatmak ya da bir kareye "
                 "gitmek için vision_ayar oynat / git; kapatmak için Ctrl+C."
             )
-        self.olay("kayıt bitti", f"{self.sayaclar['islenen']} kare işlendi")
+        self.olay(
+            "kayıt bitti",
+            f"{self.sayaclar['islenen']} kare işlendi" + (f"; {kisa}" if kisa else ""),
+        )
 
     def _kamera_denetle(self, bilgi: tuple[int, int, float, float, float, float]) -> None:
         """camera_info of the source vs the camera profile: the same picture size and fx, fy, cx,
@@ -1376,7 +1384,8 @@ class Zincir:
         """Loops until KeyboardInterrupt (Ctrl+C, kill -TERM: ana.py) or the end of the source."""
         while not self.kaynak.bitti():
             self.adim()
-        self.kayit_sonu()  # a record played to its end (bitince: cik)
+        if self.oynatma:
+            self.oynatma_sonu()  # a record played to its end (bitince: cik)
 
     def kapat(self) -> None:
         """Closes the source, the box listener, the link and the records (every step even if one

@@ -283,6 +283,7 @@ class KayittanKaynagi:
         self.gelen = 0
         self.atlanan = 0
         self.boyut_notu: str | None = None
+        self.video_sonu: int | None = None  # frames in the video when it is shorter than its list
         self._is: threading.Thread | None = None
 
     # --- the reader --------------------------------------------------------------------------
@@ -337,6 +338,7 @@ class KayittanKaynagi:
                     self._sonraki = i + 1
                     if not tamam:
                         self._sonraki = self.deneme.toplam  # the video is shorter than its list
+                        self.video_sonu = i  # said in the status and on the terminal (r3 D5)
                         continue
                     if self.deneme.kopyalar[i]:
                         continue  # a repeated frame of the stream: not worked, counted
@@ -507,8 +509,18 @@ class KayittanKaynagi:
             "px4_kaydi": d.px4_kaydi,
             "gercek": d.gercek_yolu is not None,
             "atlanan": self.atlanan,
-            "not": self.boyut_notu,
+            "not": "; ".join(n for n in (self.boyut_notu, self.kisa_video_notu()) if n) or None,
         }
+
+    def kisa_video_notu(self) -> str | None:
+        """A Turkish line when the video has ended before its list of frames (r3 D5)."""
+        if self.video_sonu is None:
+            return None
+        toplam = self.deneme.toplam
+        return (
+            f"video {self.video_sonu} karede bitti (listede {toplam} kare; son "
+            f"{toplam - self.video_sonu} kare videoda yok)"
+        )
 
     def bak(self) -> None:
         pass
