@@ -1085,6 +1085,19 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
     }
 
+    // GG11 (ar4's stutter in Bloklar's first show): Qt makes a text's shaders ready the first time such a text is drawn.
+    // The outlined labels over the camera first come with Bloklar; with an empty shader cache (the first start, or a new
+    // kernel or graphics driver) their two shaders took 8-9 ms there and the window thread waited 14-18 ms for that frame.
+    // One outlined dot under the top strip has both made ready in the window's first frame. Its two colours must differ
+    // (with one colour Qt draws the outline only, one shader); both are the page's colour to the eye.
+    Text {
+        objectName: "outline_warm_up"
+        z: -1
+        text: "."
+        color: Theme.page
+        style: Text.Outline; styleColor: Qt.darker(Theme.page, 1.03)
+    }
+
     SideBar {
         id: sideBar
         root: root

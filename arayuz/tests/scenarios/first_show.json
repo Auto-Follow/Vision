@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "GG11 · Bloklar ilk kez gösterilirken yeni shader hazırlanmaz (Qt'nin günlüğü okunur: tests/CMakeLists.txt)"},
+  {"wait": 800},
+  {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"},
+  {"wait_until": "vision.live && vision.boxes.length === 2", "at_most": 3000, "must": true},
+  {"wait": 200},
+  {"qml": "console.log('ILK_GOSTERIM_BASLADI')"},
+  {"click_item": "view_bloklar"}, {"wait": 300},
+  {"expect": "root.selectedBlock === 'algilayici' && cameraPanel.boxesOfBlock", "why": "ilk gösterim İnsanı bul'un kartıyla: kameradaki kutular çerçeveli yazılı"},
+  {"hover_item": "camera_box_0"},
+  {"click_item": "view_kayitlar"}, {"wait": 300}, {"click_item": "view_kurulum"}, {"wait": 300},
+  {"click_item": "view_ucus"}, {"wait": 300},
+  {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"}, {"wait": 200},
+  {"click_item": "view_bloklar"}, {"wait": 300},
+  {"click_item": "box_pikselden_yon"}, {"wait": 300},
+  {"hover_item": "camera_uv_cross"},
+  {"quit": 0}
+]}

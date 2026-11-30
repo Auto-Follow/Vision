@@ -192,6 +192,14 @@ set_tests_properties(scenario_real_battery PROPERTIES FIXTURES_REQUIRED clean_re
 af_clean(clean_review_replay review_replay.ini)
 af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_review_replay)
+# task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
+# none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
+af_clean(clean_first_show first_show.ini)
+af_scenario(scenario_first_show first_show.json first_show.ini 28 --kip sim --boyut 1920x1080
+	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+set_tests_properties(scenario_first_show PROPERTIES FIXTURES_REQUIRED clean_first_show
+	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1;QT_LOGGING_RULES=qt.scenegraph.time.compilation=true"
+	FAIL_REGULAR_EXPRESSION "ILK_GOSTERIM_BASLADI.*material shaders prepared")
 af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
