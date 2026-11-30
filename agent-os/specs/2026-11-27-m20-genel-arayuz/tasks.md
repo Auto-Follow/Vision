@@ -1094,3 +1094,20 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   ayrı tutar (`cardOf`, `readingOf`, `errorOf`, `revision`); NewBlockBox çalışan dosyanın kaydırıcılarını onun kartından
   alır, seçilen dosyanınkini kendi yolundan. `test_pipeline` +1 (zincirin okuyucusunun yerine 1,5 sn'lik sınama
   okuyucusu: öbür dosya okunurken çalışanın kartı duruyor).
+- **10.7 Uçtan uca ve gerçek zamanlı oynatmada kasma (30.11 akşam).** ko'nun ve y7'nin zinciri (Vision
+  `deney/m12-yeni-blok` `be3f09b`'nin SP kopyası, sim profili test portlarına) bi'nin gerçek denemesini oynatırken
+  (3 662 kare, 30 durum/sn, 5,2 KB'lık durum): Üstten görünüm ve Sayılar kaydın satırını gösterdi (t 66,78 / 109,99 /
+  125,13'te arayüzün önde, sağ, yer uzaklığı, yükseklik, eğim, hızları CSV'den ayrıca hesaplananla ve m06'nın
+  `ground_distance` sütunuyla 3 basamak aynı); Kamera kartının yayın satırı eski kartla "kartta yok / ölçülmedi /
+  kopya kare yok (ölçülmez)" yazdı; `secici_en_buyuk.py` Tak'la çalışırken şablon dosyası okunurken kaydırıcısı kaldı;
+  Pikselden yön canlı karşılaştırmasında (A: denemenin `sim_gercek_yon`'u, B: `yon_egimsiz.py`) A | B açıldı, fark
+  34–37°. Resimler 77–81.
+  - Gerçek zamanlı oynatmada pencere gecikmesi eski kodda da yüksekti (`4b1d15a`: 39,5 / 15,1 ms, işlemci ~%94):
+    her durum paketi (30/sn) `vision.packet`'i okuyan 4 bağı (oynatma, karşılaştırma, preset, tarif) yeniden
+    değerlendiriyor, her okuma 5 KB'lık bütün paketi iki kez çeviriyordu (QJsonObject → QVariantMap → JS). Düzeltme:
+    `VisionStatusSource`'un küçük parçaları (`replayPart`, `comparisonPart`, `presetPart`, `recipe`); `refreshPipeline`
+    paketi bir kez okur, katalog bir JS nesnesi olarak tutulur (`catalogCards`). Ölçüm (25 sn oynatma, iç içe, yük
+    4,9–16 — öbür ajanların simleri): soket olayı ≥ 4 ms 164 / 220 → 30 / 29; `pipeline_refresh` ≥ 4 ms 88 / 91
+    (toplam 777 / 631 ms) → 66 / 52 (472 / 286 ms); en kötü 42,6 / 33,3 → 25,7 / 8,95 ms; p99 6,8 / 5,7 → 5,8 / 4,2 ms.
+    Yük 10–16'da tek tük 20 ms'yi aşan olay kalıyor (en uzunu `pipeline_refresh`); bekleyen: kataloğu C++'ta tutmak,
+    Bloklar görünmüyorken pipeline'ı seyrek güncellemek.

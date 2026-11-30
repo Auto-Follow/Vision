@@ -239,7 +239,7 @@ ApplicationWindow {
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
 
     // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
-    readonly property var replay: vision.live && vision.packet.oynatma ? vision.packet.oynatma : null
+    readonly property var replay: vision.live && vision.replayPart ? vision.replayPart : null
     readonly property bool replaying: replay !== null
     // spec 14b: while a trial plays, Üstten görünüm and Sayılar draw the recording's moment (gercek_degerler.csv), not
     // the live Gazebo; when the playback ends, the live scene again
@@ -357,7 +357,7 @@ ApplicationWindow {
     // --- comparing two options on the same frames (spec 8b; Vision m12 §24–§26, ko) ---------------------------------
     // the chain's "karsilastirma" status: evre a / b / metrikler, yuzde, kalan_s; durum "bitti" with its folder; live:
     // son (the newest frame's two outputs) and metrikler (the last 30 s)
-    readonly property var comparison: vision.live && vision.packet.karsilastirma ? vision.packet.karsilastirma : null
+    readonly property var comparison: vision.live && vision.comparisonPart ? vision.comparisonPart : null
     readonly property bool comparing: comparison !== null && comparison.durum !== "bitti" && comparison.durum !== "durdu"
                                       && comparison.durum !== "hata"
     readonly property string comparisonFolder: comparison !== null && comparison.durum === "bitti" && comparison.klasor ? comparison.klasor : ""
@@ -377,7 +377,7 @@ ApplicationWindow {
     // --- spec 12: new blocks and the preset (Vision m12 §27–32, y7) ---------------------------------------------------
     // the preset's state: in every status packet and every answer (ayarlar.preset): name, label, changed, what changed,
     // whether Kaydet can write and why not
-    readonly property var presetState: vision.live && vision.packet.ayarlar && vision.packet.ayarlar.preset ? vision.packet.ayarlar.preset
+    readonly property var presetState: vision.live && vision.presetPart ? vision.presetPart
                                        : channel.settings.preset ? channel.settings.preset : null
     property bool reverting: false
     property var saveAsAnswer: ({})       // the last save_as answer: tamam, mesaj, var, zaman, oneri
@@ -762,11 +762,14 @@ ApplicationWindow {
         if (slot === "dron") return droneInfo
         return vision.live ? vision.slotInfo(slot) : ({})
     }
-    function flowOf(slot) {
+    function flowOf(slot, packet) {
         if (simBlocks.isSimSlotOf(slot)) return simBlocks.flowTextOf(slot, sceneFacts())
         if (slot === "takip_modu" || slot === "dron") return sim ? bridge.flowTextOf(slot, slot === "takip_modu" ? followInfo : droneInfo) : ""
-        return vision.live ? pipeline.flowTextOf(slot, vision.packet) : ""
+        return vision.live ? pipeline.flowTextOf(slot, packet !== undefined ? packet : vision.packet) : ""
     }
+    // the block catalogue as a JS object, made when the catalogue changes (spec 14a: the refresh below passed catalog.cards
+    // twice, five times a second, each read converting the whole catalogue)
+    readonly property var catalogCards: catalog.cards
     function refreshPipeline() {
         var chain = processes.isRunning("vision_zinciri")
         // a playback shows the recorded flight, never the bridge's live one (a sim may run at the same time)
@@ -776,17 +779,18 @@ ApplicationWindow {
         var px4Card = isShown("blocks") && (selectedBlock === "takip_modu" || selectedBlock === "dron")
         followSeries = sim && px4Card ? bridge.series() : ({})
         followTransitions = sim ? bridge.transitions() : ({})
-        pipelineBoxes = pipeline.boxes(sim, chain, vision.live, vision.packet, catalog.cards, mavlink.connected, mavlink.flightMode,
+        var packet = vision.packet   // once: each read converts the whole datagram
+        pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo)
-        pipelineArrows = pipeline.arrows(sim, chain, vision.live, vision.packet, mavlink.connected, mavlink.flightMode, followInfo)
+        pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo)
         if (replaying) {
             pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)
             pipelineArrows = pipeline.arrowsInReplay(pipelineArrows, replay)
         }
-        simChips = sim ? simBlocks.chipsOf(sceneFacts(), catalog.cards) : []
+        simChips = sim ? simBlocks.chipsOf(sceneFacts(), catalogCards) : []
         positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
         blockInfo = infoOf(selectedBlock)
-        blockFlow = flowOf(selectedBlock)
+        blockFlow = flowOf(selectedBlock, packet)
         streamLines = isShown("blocks") && selectedBlock === "kare_kaynagi"
                       ? simBlocks.streamLinesOf(sim ? simBlocks.messageOf("kayit") : ({}), streamTrial(), replaying) : []
     }
@@ -806,7 +810,7 @@ ApplicationWindow {
     // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
     readonly property bool chainRunning: processes.isRunning("vision_zinciri")
     readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run
-    readonly property string runningPreset: chainRunning ? (vision.packet.tarif || processes.detailOf("vision_zinciri")) : ""
+    readonly property string runningPreset: chainRunning ? (vision.recipe || processes.detailOf("vision_zinciri")) : ""
     readonly property bool chainActive: vision.live && vision.fieldText("kip") === "etkin"
     property string modelError: ""
     property var pendingPreset: null

@@ -7,6 +7,8 @@
 
 #include "vision_status.h"
 
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -30,6 +32,12 @@ class VisionStatusSource : public QObject
 	Q_PROPERTY(QVariantList direction READ direction NOTIFY frameChanged)    // [x, y, z] or empty
 	Q_PROPERTY(QString error READ error NOTIFY frameChanged)
 	Q_PROPERTY(QVariantMap packet READ packet NOTIFY frameChanged)       // the whole newest datagram
+	// parts of the newest datagram for the window's bindings (spec 14a): reading the whole datagram converts all of it
+	// (5 KB in a playback, 30 a second, several bindings); null when the datagram has no such part
+	Q_PROPERTY(QVariant replayPart READ replayPart NOTIFY frameChanged)         // "oynatma" (a playback, Vision m12 §20)
+	Q_PROPERTY(QVariant comparisonPart READ comparisonPart NOTIFY frameChanged) // "karsilastirma" (§24)
+	Q_PROPERTY(QVariant presetPart READ presetPart NOTIFY frameChanged)         // "ayarlar.preset" (§30)
+	Q_PROPERTY(QString recipe READ recipe NOTIFY frameChanged)                  // "tarif": the preset that runs
 	Q_PROPERTY(int version READ version NOTIFY frameChanged)             // "surum" of the newest datagram
 
 public:
@@ -48,6 +56,11 @@ public:
 	QVariantList direction() const { return _status.direction(); }
 	QString error() const { return _status.error(); }
 	QVariantMap packet() const { return _status.object().toVariantMap(); }
+	QVariant replayPart() const { return part(_status.object().value("oynatma")); }
+	QVariant comparisonPart() const { return part(_status.object().value("karsilastirma")); }
+	QVariant presetPart() const { return part(_status.object().value("ayarlar").toObject().value("preset")); }
+	QString recipe() const { return _status.object().value("tarif").toString(); }
+	static QVariant part(const QJsonValue &v) { return v.isObject() ? QVariant(v.toObject().toVariantMap()) : QVariant(); }
 	int version() const { return _status.version(); }
 	double frameTime() const { return _status.frameTime(); }
 	Q_INVOKABLE QVariantMap slotInfo(const QString &id) const { return _status.slotById(id); }
