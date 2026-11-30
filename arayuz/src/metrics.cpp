@@ -319,7 +319,8 @@ TimedApplication::TimedApplication(int &argc, char **argv) : QGuiApplication(arg
 
 bool TimedApplication::notify(QObject *receiver, QEvent *event)
 {
-	if (!metrics || _depth > 0 || QThread::currentThread() != _windowThread) { return QGuiApplication::notify(receiver, event); }
+	// the thread first: _depth and metrics are the window thread's own (r4 D7: other threads must not read them)
+	if (QThread::currentThread() != _windowThread || !metrics || _depth > 0) { return QGuiApplication::notify(receiver, event); }
 
 	const int type = event->type();
 	const QPointer<QObject> alive(receiver); // a single-shot timer deletes itself in its own event

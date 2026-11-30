@@ -45,6 +45,7 @@ double SimOpen::parseHeight(const QString &text)
 OrphanWatch::Action OrphanWatch::update(double nowMs, bool px4Running, bool gazeboRunning)
 {
 	if (px4Running || gazeboRunning) { _seenSinceOpened = true; }
+	else if (_own && !_seenSinceOpened && nowMs - _openedMs >= OPEN_WAIT_MS) { _own = false; }
 
 	if (px4Running || !gazeboRunning) {
 		// the sim we opened came and is gone: the next one is not ours unless opened here again
@@ -113,6 +114,11 @@ QString SimControl::commandError(const QString &folder, const QString &heightTex
 	QString why;
 	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), &why);
 	return why;
+}
+
+void SimControl::openedByUs()
+{
+	_watch.openedByUs(nowMs());
 }
 
 int SimControl::watchOrphan(bool px4Running, bool gazeboRunning)

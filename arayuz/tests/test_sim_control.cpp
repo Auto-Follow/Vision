@@ -5,6 +5,7 @@
 #include "process_finder.h"
 #include "scene_source.h"
 #include "sim_control.h"
+#include "sim_status.h"
 
 #include <QDir>
 #include <QFile>
@@ -24,6 +25,9 @@ private slots:
 	void orphanOfSomeoneElsesSim();
 	void keyboardDirections();
 	void modesAndRoutes();
+	void speedOfANewSim();
+	void anOpeningThatNeverCame();
+	void closingASimOpenedElsewhere();
 };
 
 void TestSimControl::openCommand()
@@ -129,6 +133,64 @@ void TestSimControl::modesAndRoutes()
 	QCOMPARE(FlightModes::commanderWords("Follow Target"), QString()); // not px4-commander (PX4 bridge, H27)
 	QCOMPARE(SceneSource::routeRequest("takip_testi", "duz"), QString("takip_testi duz"));
 	QCOMPARE(SceneSource::routeRequest("takip_testi", ""), QString("takip_testi"));
+}
+
+// r4 D4: "Simi aç" opened a terminal but make failed: no sim for an hour, then Ahmet opens one in his own terminal.
+// Its PX4 ends: only a warning after 10 s, never a Ctrl+C to his Gazebo after 5 s
+void TestSimControl::anOpeningThatNeverCame()
+{
+	OrphanWatch w;
+	w.openedByUs(0);
+	QCOMPARE(w.update(60000, false, false), OrphanWatch::None);
+	QVERIFY(w.own());                                         // a minute: PX4 may still be building
+	QCOMPARE(w.update(OrphanWatch::OPEN_WAIT_MS + 1000, false, false), OrphanWatch::None);
+	QVERIFY(!w.own());                                        // old code: ours for ever
+	QCOMPARE(w.update(3600000, true, true), OrphanWatch::None);
+	QCOMPARE(w.update(3601000, false, true), OrphanWatch::None);
+	QCOMPARE(w.update(3606500, false, true), OrphanWatch::None); // old code: Interrupt here
+	QCOMPARE(w.update(3611500, false, true), OrphanWatch::Warn);
+}
+
+// r4 D5: "Simi kapat" on a sim opened elsewhere: the confirmation says Gazebo closes too, so it does
+void TestSimControl::closingASimOpenedElsewhere()
+{
+	OrphanWatch w;
+	QCOMPARE(w.update(0, true, true), OrphanWatch::None);
+	QVERIFY(!w.own());
+	w.closingByUs();
+	QCOMPARE(w.update(1000, false, true), OrphanWatch::None);  // PX4 gone
+	QCOMPARE(w.update(6500, false, true), OrphanWatch::Interrupt);
+	QCOMPARE(w.update(12000, false, true), OrphanWatch::Terminate);
+	QCOMPARE(w.update(13000, false, false), OrphanWatch::None);
+	QVERIFY(!w.own());                                       // gone: the next sim is not ours
+}
+
+// r4 D6: a sim closed and opened again starts its real time at 0: the speed is the new sim's at once, not 0 until the
+// new sim is older than the old one was
+void TestSimControl::speedOfANewSim()
+{
+	SimStatus s("af_sinama_yok", false);
+	auto feed = [&](double sim, double real) {
+		gz::msgs::WorldStatistics m;
+		m.mutable_sim_time()->set_sec(int(sim));
+		m.mutable_sim_time()->set_nsec(int((sim - int(sim)) * 1e9));
+		m.mutable_real_time()->set_sec(int(real));
+		m.mutable_real_time()->set_nsec(int((real - int(real)) * 1e9));
+		s.statsArrived(m);
+		s.refresh();
+	};
+	feed(299, 299);
+	feed(300, 300);
+	QCOMPARE(s.speed(), 1.0);
+	QTest::qWait(2100);                       // no stats for 2 s: the sim is gone
+	s.refresh();
+	QVERIFY(!s.running());
+	QCOMPARE(s.speed(), 0.0);
+	feed(1, 1);                               // a new sim
+	feed(2, 2);
+	feed(3, 3);
+	QVERIFY(s.running());
+	QCOMPARE(s.speed(), 1.0);                 // old code: 0 for the next 300 s
 }
 
 QTEST_GUILESS_MAIN(TestSimControl)

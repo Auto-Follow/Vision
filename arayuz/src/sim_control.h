@@ -34,11 +34,22 @@ class OrphanWatch
 public:
 	enum Action { None = 0, Warn = 1, Interrupt = 2, Terminate = 3 };
 	static constexpr double OWN_WAIT_MS = 5000, TERM_WAIT_MS = 5000, OTHER_WAIT_MS = 10000;
+	// r4 D4: a "Simi aç" whose sim never came (make failed, no terminal) is not ours for ever: after 3 min the next sim
+	// seen is someone else's again
+	static constexpr double OPEN_WAIT_MS = 180000;
 
-	void openedByUs()
+	void openedByUs(double nowMs = 0)
 	{
 		_own = true;
 		_seenSinceOpened = false; // it takes PX4 some seconds to appear: until then the sim is still ours
+		_openedMs = nowMs;
+	}
+	// r4 D5: "Simi kapat" on a sim opened elsewhere: the user asked for the whole sim, so its Gazebo is closed after PX4
+	// as in a sim opened here (PX4 leaves the Gazebo it started running)
+	void closingByUs()
+	{
+		_own = true;
+		_seenSinceOpened = true;
 	}
 	bool own() const { return _own; }
 	// once a second: is PX4 there, is a Gazebo (server or window) of this partition there
@@ -46,7 +57,7 @@ public:
 
 private:
 	bool _own{false}, _seenSinceOpened{false}, _warned{false}, _termSent{false};
-	double _px4GoneMs{-1}, _interruptMs{-1};
+	double _px4GoneMs{-1}, _interruptMs{-1}, _openedMs{0};
 };
 
 class KeyDrive
@@ -80,7 +91,8 @@ public:
 	{
 		return SimOpen::terminalArguments(folder, line);
 	}
-	Q_INVOKABLE void openedByUs() { _watch.openedByUs(); }
+	Q_INVOKABLE void openedByUs();
+	Q_INVOKABLE void closingByUs() { _watch.closingByUs(); }
 	Q_INVOKABLE bool ownSim() const { return _watch.own(); }
 	Q_INVOKABLE int watchOrphan(bool px4Running, bool gazeboRunning); // OrphanWatch::Action, at the steady clock
 	Q_INVOKABLE QVariantMap keyCommand(bool w, bool a, bool s, bool d, bool shift, double droneYaw) const

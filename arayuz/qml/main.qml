@@ -952,7 +952,7 @@ ApplicationWindow {
     function closeSim() {
         var n = processes.interrupt("px4")
         logEvent(n > 0 ? "Simi kapat: PX4'e Ctrl+C (SIGINT) gönderildi" : "Simi kapat: bu bölümde çalışan PX4 bulunamadı", n > 0 ? 1 : 2)
-        if (n > 0) closeCheck.restart()
+        if (n > 0) { simControl.closingByUs(); closeCheck.restart() }   // its Gazebo follows 5 s after PX4 (r4 D5)
     }
     Timer { id: closeCheck; interval: 10000; onTriggered: if (processes.px4Running) root.logEvent("PX4 10 sn içinde kapanmadı: \"PX4 SITL\" penceresindeki pxh>'e bakın", 2) }
     function closeGazebo() {

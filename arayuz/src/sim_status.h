@@ -40,13 +40,15 @@ public:
 	Q_INVOKABLE void resume() { control(false, 0); }
 	Q_INVOKABLE void step() { control(true, 1); }
 
+	// public for the tests: one stats message (gz-transport's thread) and the window thread's copy (500 ms timer)
+	void statsArrived(const gz::msgs::WorldStatistics &msg);
+	void refresh();
+
 signals:
 	void changed();
 
 private:
-	void statsArrived(const gz::msgs::WorldStatistics &msg);
 	void control(bool pause, int stepCount);
-	void refresh();
 
 	QString _world;
 	std::unique_ptr<gz::transport::Node> _node;
