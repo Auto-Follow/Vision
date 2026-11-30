@@ -894,7 +894,7 @@ Her bulgu için önce eski kodda başarısız olan test, sonra düzeltme; birbir
 (`2026-11-24-m12-vision-zinciri: Görev grubu 25 — <ne>`). Durum mesajının ve isteklerin var olan alanları değişmez
 (m20 okuyor); eklenen alanlar "Varsayımlar"da.
 
-- [ ] 25.1 **O2** (orta) — canlı B, A'nın kararını geciktiriyor (spec §24b "A'yı hiç etkilemez")
+- [x] 25.1 **O2** (orta) — canlı B, A'nın kararını geciktiriyor (spec §24b "A'yı hiç etkilemez")
   - Düzeltme: B, A'nın kararı gönderildikten (ve af_los satırı yazıldıktan) sonra çağrılır. Kullanıcının `.py`
     dosyası olan B kendi sürecinde çalışır: döngü girdiyi bekletmeden yollar, cevabı bekletmeden alır; B meşgulken
     gelen kare B için atlanır (`b_skipped`); B 1 s içinde cevap vermezse süreci kapatılır (`durum: hata`, Türkçe
@@ -902,58 +902,99 @@ Her bulgu için önce eski kodda başarısız olan test, sonra düzeltme; birbir
     kararından sonra (kare başına < 1 ms).
   - Test: gerçek zaman hızında oynatma, kare aralığından yavaş bir B (uyuyan ve işlemciyi meşgul eden iki dosya):
     A'nın karar yaşı ve işlenen kare sayısı B'siz koşuyla aynı (eski kodda yaş + B'nin süresi); takılan B kapatılır.
-- [ ] 25.2 **O1** (orta) — canlı B'nin dosya bloğu bölümün `ayarlar`'ı olmadan kuruluyordu
+- [x] 25.2 **O1** (orta) — canlı B'nin dosya bloğu bölümün `ayarlar`'ı olmadan kuruluyordu
   - Düzeltme: B, zincirin kendi kurma yoluyla kurulur (`ana.SECICILER` / `ana.YONLER`, dosyada `DosyaSecici` /
     `DosyaYon` + `ayarlar`); `.py` sınaması da `ayarlar` ile (sınır dışı değer zincirdeki gibi Türkçe ret).
   - Test: B = `ayarlar`'lı kendi preset'in; B'nin seçimi / yönü zincirdeki aynı bloğunkiyle aynı; sınır dışı değer ret.
-- [ ] 25.3 **D8** (şüphe, önce doğrulanır) — canlı Hedefi seç'in B'si A'nın yön bloğunun aynı nesnesini çağırıyordu
+- [x] 25.3 **D8** (şüphe, önce doğrulanır) — canlı Hedefi seç'in B'si A'nın yön bloğunun aynı nesnesini çağırıyordu
   - Doğrulama testi: A'nın yön bloğu durum tutan bir dosya; B başka kutu seçince A'nın yönü değişiyor mu.
   - Düzeltme (kanıtlanırsa): B'nin yönü, A'nın yön bloğunun aynı bölümden kurulan kendi kopyasıyla; B, A'yla aynı
     kutuyu seçtiyse A'nın yönü kullanılır (yeniden çağrı yok). A'nın yön bloğu değişirse karşılaştırma durur (neden
     Türkçe); yalnız `AYARLAR` değerleri değişirse kopyaya geçer.
-- [ ] 25.4 **D7** (düşük) — canlı Gecikme / gürültü karşılaştırmasının "A"sı başlangıçtaki ayarda kalıyordu
+- [x] 25.4 **D7** (düşük) — canlı Gecikme / gürültü karşılaştırmasının "A"sı başlangıçtaki ayarda kalıyordu
   - Düzeltme: A (slottaki) her karede izlenir: ayarı ya da bloğu değişince adı güncellenir, 30 s'lik pencere sıfırlanır;
     Gecikme / gürültü'de A'nın kopya kuyruğu yeni ayarı alır. Test: karşılaştırma sürerken `gecikme` isteği.
-- [ ] 25.5 **O3** (orta) — `sim_yon_paylas --gorunen` oynatmaya geçmiyordu
+- [x] 25.5 **O3** (orta) — `sim_yon_paylas --gorunen` oynatmaya geçmiyordu
   - Düzeltme: `--gorunen` (ve `--x=v` biçimi) → `algilayici.gorunen_esigi`; dosyadakinden farklıysa preset `deneme`
     kaynaklı ve `preset_kaynagi` farkı söyler. Spec §22 madde 3. Test: `--gorunen 0.3` → eşik 0,3, kaynak `deneme`.
-- [ ] 25.6 **O4** (orta) — var olan çıktı klasörüne `compare`
+- [x] 25.6 **O4** (orta) — var olan çıktı klasörüne `compare`
   - Düzeltme: `baslat` süreci başlatmadan önce klasörde karşılaştırma dosyası (`a/`, `b/`, `kareler.csv`,
     `metrikler.json`, `ilerleme.json`, `karsilastir.log`) varsa Türkçe ret (yeni klasöre sessizce geçmez: istenen
     klasör açıkça verilmiştir; `cikti` verilmezse zaten yeni klasör açılır); log "yalnız yoksa" (`x`) açılır;
     `ilerleme.json` sürecin kimliğini (pid) taşır, durum yalnız kendi sürecininkini okur.
   - Test: aynı `cikti`'ya ikinci istek → ret, ilk log ve sonuç yerinde, durum eski sonucu yeni gibi göstermez.
-- [ ] 25.7 **D1** (düşük) — göreli yollu `compare`
+- [x] 25.7 **D1** (düşük) — göreli yollu `compare`
   - Düzeltme: çocuk süreç zincirin klasöründe çalışır (`python -P -m ...`: o klasör `sys.path`'e girmez); `klasor`
     mutlak (arayüz kendi klasöründen okur). Test: göreli `cikti` ve `deneme` ile istek.
-- [ ] 25.8 **O5** (orta) — Kaydet, açıldıktan sonra elle değişen kendi preset'ini sessizce eziyordu
+- [x] 25.8 **O5** (orta) — Kaydet, açıldıktan sonra elle değişen kendi preset'ini sessizce eziyordu
   - Düzeltme: zincir preset dosyasının açılıştaki sha256'sını ve üst anahtarlarını saklar (`ayar_kur` önce sha256'yı
     alır, sonra okur). Kaydet'te dosya değişmişse Türkçe ret (`degismis: true`, `zaman`) ve seçenekler: dosyadaki hâli
     için zinciri yeniden aç, zincirdekini başka adla için Farklı kaydet, üstüne yazmak için Kaydet + `ustune_yaz: true`.
     Kaydedilen dosyanın üst anahtarları ve açıklaması açılıştaki dosyadan (zincirin çalıştırdığı), elle değişen
     dosyadan değil: açıklama içerikle çelişmez.
   - Test: dosyayı elle değiştir → Kaydet ret, dosya elle yazılan hâliyle; `ustune_yaz` ile yazar, açıklama açılıştaki.
-- [ ] 25.9 **D2** (düşük) — değiştirilmiş oynatma preset'inden Farklı kaydet tabanın üst anahtarlarını düşürüyordu
+- [x] 25.9 **D2** (düşük) — değiştirilmiş oynatma preset'inden Farklı kaydet tabanın üst anahtarlarını düşürüyordu
   - Düzeltme: oynatmanın taban dosyası (`oynatma.taban_yolu`: preset dosyası, kartın slotlarında / `sim_yon_paylas`
     argümanlarında `kusursuz.yaml`) üst anahtarları verir. Test: varsayılan olmayan `gonderici`'li taban + `--yuva`.
-- [ ] 25.10 **D3** (düşük) — kayıttan Gecikme / gürültü karşılaştırması
+- [x] 25.10 **D3** (düşük) — kayıttan Gecikme / gürültü karşılaştırması
   - Düzeltme: kare kare koşunun sonunda kuyrukta bekleyen kararlar kendi zamanlarında yazılır (kayıt bittikten sonra
     saat akar; açık döngü); `metrikler.json` / `ozet.txt`'e karar yaşı (ortanca, p95) ve gönderilen karar sayısı;
     Gecikme / gürültü'de `ozet.txt` "açık döngü" notu. Test: `kapali ↔ 300 ms`: sondaki kareler kaçırılmış sayılmaz,
     B'nin yaşı 300 ms.
-- [ ] 25.11 **D4** (düşük) — kartın model dosyası sha256 denetimsiz kullanılıyordu
+- [x] 25.11 **D4** (düşük) — kartın model dosyası sha256 denetimsiz kullanılıyordu
   - Düzeltme: kartın `model.sha256`'sı (yoksa slot adındaki `@sha12`) tutmazsa doğru sha'lı dosya model klasöründe
     adla aranır; yoksa Türkçe ret ("`--yuva algilayici=<dosya>` ile seç"), bölüme `sha256` yazılır. Test: aynı adla
     yeniden yazılmış model.
-- [ ] 25.12 **D5** (düşük) — kare listesinden kısa video sessizce "bitti"
+- [x] 25.12 **D5** (düşük) — kare listesinden kısa video sessizce "bitti"
   - Düzeltme: okuma listeden önce biterse durumun `oynatma.not`'u ve terminal "video N karede bitti (listede M)".
     Test: 20 karelik video, 30 satırlık liste.
-- [ ] 25.13 **D6** (düşük) — aynı `t_kare`'li kareler son karenin kararını alıyordu
+- [x] 25.13 **D6** (düşük) — aynı `t_kare`'li kareler son karenin kararını alıyordu
   - Düzeltme: `af_los.csv`'ye en sona `kare_no` sütunu; `kayit_metrikleri` kararı onunla eşler (sütunsuz eski
     kayıtlarda `t_kare` ile). Test: aynı zamanlı iki kare, kararları `gonder` ve `yok`.
-- [ ] 25.14 Kanıt ve belge: r3'ün k1–k14'ü düzeltilmiş kodla (kopyaları `SP/rg/`'de), bi'nin gerçek denemesinde
+- [x] 25.14 Kanıt ve belge: r3'ün k1–k14'ü düzeltilmiş kodla (kopyaları `SP/rg/`'de), bi'nin gerçek denemesinde
   kayıttan oynatma + karşılaştırma (ko'nun sayılarıyla), Follow'da `duzeltme_rapor.md`; bütün takım, ruff; m10'un 16
   dosyası `91cf65a` ile aynı.
+- Uygulandı (rg, 30.11; dal `deney/m12-r3-duzeltme`, sahte HOME). Her bulguda test önce yazıldı ve eski kodda kaldı:
+  - O1 `bf951db`: B `canli_karsilastirma.blok_kur` ile (`ana.SECICILER` / `ana.YONLER`), `dene` `ayarlar`'la. Testler
+    `test_b_bolumun_ayarlariyla_zincirdeki_gibi_kurulur` (eski: B 0,5 confidence'lı kutuyu seçti),
+    `test_b_nin_sinir_disi_ayari_zincirdeki_gibi_reddedilir` (eski: 1,5 kabul edildi). O2'den önce commit edildi: O2'nin
+    B süreci bu kurma yolunu kullanıyor.
+  - O2 `9ce767b`: `dongu.kare_isle` B'yi A'nın kararından (`_gonderimler` / af_los) sonra çağırır; `.py` B
+    `_BSureci`'nde (spawn, SIGINT yok sayılır, nice +5, `Pipe`; cevap beklenmez, meşgulken `b_skipped`, 1 s'de cevap
+    yoksa öldürülür, kapatma döngüyü bekletmez). Testler `test_yavas_b_ayin_karar_yasini_ve_karelerini_degistirmez`
+    (uyuyan / meşgul 150 ms B; eski: 20 karenin 15'i), `test_takilan_b_kapatilir_a_surer` (eski: zincir durdu). Ölçüm
+    (gerçek zaman, 40 kare, 10 FPS): eski kodda A'nın karar yaşı ortancası B'siz 1,2 ms, 80 ms'lik B'yle 82,3 ms,
+    150 ms'lik uyuyan / meşgul B'yle 162 / 159 ms ve 28 / 40 kare; yeni kodda dördünde 0,7 ms, 40 / 40.
+  - D8 `59bfbfd`: şüphe doğrulandı (sayan bir A yön dosyası 96. karede 116 kez çağrılmıştı). B'nin yönü A'nın yön
+    bloğunun aynı bölümden kurulan kopyasıyla; aynı kutuda A'nın yönü; A'nın yön bloğu değişirse `hata` + neden.
+    Test `test_hedef_secici_b_a_nin_yon_blogunun_durumuna_karismaz`.
+  - D7 `0d7aca3`: `a_kimligi` / `_a_izle`: A'nın bölümü (canlı ayarlarıyla) değişince ad, pencere, A'nın kopya kuyruğu.
+    Test `test_bozucu_a_degisince_karsilastirma_yeni_a_yi_izler` (eski: "gecikme 0 ms", yaş 0,49 ms).
+  - O3 `f89a96c`: `SIM_YON_PAYLAS_ARGUMANLARI` (`--gecikme`, `--her`, `--gorunen`; `--x=v`). Test
+    `test_sim_yon_paylas_gorunen_oynatmaya_gecer` (eski: 0,5).
+  - O4 + D1 `232d6db` (ikisi `baslat`'ın başında): `onceki_karsilastirma` reddi, log `x`, `ilerleme.json`'da `pid`;
+    çocuk `python -P -m ...` zincirin klasöründe, `klasor` mutlak. Testler
+    `test_var_olan_cikti_klasoru_reddedilir_eski_sonuc_yeni_gibi_gorunmez`, `test_compare_goreli_yollar_zincirin_klasorune_gore`.
+  - O5 + D2 `7568500` (ikisi `PresetDurumu.taban`'ı paylaşır): `ayar_kur` `dosyalar.tarif_sha256`'yı okumadan önce
+    alır; `PresetDurumu.taban` / `dosya_sha256` / `degismis()`; Kaydet reddi `degismis: true`, `save` + `ustune_yaz`,
+    `vision_ayar kaydet ustune_yaz`; oynatmada `oynatma.taban_yolu`. Testler `test_kaydet_elle_degisen_dosyayi_ezmez`,
+    `test_oynatmadan_farkli_kaydet_tabanin_ust_anahtarlari_kalir` (eski: `gonderici` 0,5).
+  - D3 `e3b9ff2`: `Zincir.kayit_sonu` (kuyruk kendi zamanlarında), `kayit_metrikleri` `gonderilen_karar`,
+    `karar_yasi_ms`; `ozet.txt` satırları ve "açık döngü" notu. Test
+    `test_bozucu_karsilastirmasi_son_kararlar_ve_karar_yasi` (eski: 17 / 20 satır).
+  - D4 `df13c58`: `_ucustaki_model` (kartın sha256'sı, yoksa `@sha12`; model klasöründe adla; yoksa Türkçe ret).
+    Test `test_kartin_modeli_ucustaki_sha256_ile_denetlenir`.
+  - D5 `ba85b86`: `video_sonu`, `kisa_video_notu`, `Zincir.oynatma_sonu` (oynatmanın sonu tek yerde). Test
+    `test_kare_listesinden_kisa_video_bunu_soyler`.
+  - D6 `649fc81`: `AF_LOS_SUTUNLARI`'nın sonuna `kare_no`; eşleme onunla (sütunsuz kayıtta `t_kare`). Test
+    `test_ayni_zamanli_kareler_kendi_kararini_alir`. m06'nın `deneme_klasoru.LOS_COLUMNS`'ı (yalnız sahte deneme
+    üretiyor) sona `kare_no` almalı; m06'nın okuyucuları sütunları adla okuyor (kırılmaz); m20 `af_los.csv` okumuyor.
+  - Takım 298 geçti, 2 atlandı (başlangıç 282 / 2; modeller sahte HOME'da varken 299 / 1: ONNX'in gerçek model testi
+    de koşar); ruff temiz; m10'un 16 dosyası `91cf65a` ile aynı. r3'ün k1–k14'ü yeni kodla doğru sonucu veriyor
+    (k1, k10, k14 yeni yapıya uyarlanmış kopyalarla). bi'nin denemesi: kare kare 3 662 / 0 atlanan, recall 1,0; taban
+    `kusursuz_kutu_m10` ile yön hatası 0,1447° / p95 0,3687°; gerçek zaman 121,0 s; PX4'e 0 (`gonderildi` hep 0);
+    `compare algilayici coco_onnx v02_onnx` 565 s, rota recall 0,993 / 0,950, B'nin kaçırıp A'nın bulduğu 125, tersi
+    15: ko'nun sayılarıyla aynı. Ayrıntı Follow'da `Deneme/inceleme_vision_2911/duzeltme_rapor.md`.
 
 ### Doğrulama
 
