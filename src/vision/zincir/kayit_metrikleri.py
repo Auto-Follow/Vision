@@ -151,9 +151,12 @@ def _yon(satir: dict[str, str]) -> tuple[float, float, float] | None:
 
 
 def kare_sonuclari(kosu: Path, gercek: Gercek) -> list[dict[str, Any]]:
-    """One row per frame of a run (algilama.csv), with its decision (af_los.csv, by the frame's
-    time: one row per frame) and its truth row."""
-    kararlar = {r["t_kare"]: r for r in csv_oku(kosu / "af_los.csv")}
+    """One row per frame of a run (algilama.csv), with its decision (af_los.csv: one row per
+    frame, by the frame's kare_no; a record without that column by the frame's time) and its
+    truth row."""
+    af_los = csv_oku(kosu / "af_los.csv")
+    anahtar = "kare_no" if af_los and af_los[0].get("kare_no") else "t_kare"  # r3 D6
+    kararlar = {r[anahtar]: r for r in af_los}
     sonuc = []
     for r in csv_oku(kosu / "algilama.csv"):
         t = float(r["t_kare"])
@@ -166,7 +169,7 @@ def kare_sonuclari(kosu: Path, gercek: Gercek) -> list[dict[str, Any]]:
         secilen = None
         if r["secilen"] != "-1":
             secilen = tuple(float(r[c]) for c in ("u_min", "v_min", "u_max", "v_max"))
-        karar = kararlar.get(r["t_kare"], {})
+        karar = kararlar.get(r[anahtar], {})
         hedef = karar.get("karar") == "gonder" and karar.get("hedef") == "1"
         gonderildi = karar.get("karar") in ("gonder", "yok") and bool(karar.get("t_gonderim"))
         yon = _yon(karar) if karar else None

@@ -30,9 +30,11 @@ ALGILAMA_SUTUNLARI = [
     "kare_no", "t_kare", "t_bitti", "t_duvar_gelis", "t_duvar_bitti", "model_ms", "atlanan",
     "kutu_sayisi", "secilen", "guven", "u_min", "v_min", "u_max", "v_max", "kutular", "hata",
 ]  # fmt: skip
+# kare_no (last: the readers that read the columns by name are not touched): the decision's frame,
+# as algilama.csv's; frames with the same t_kare are told apart by it (r3 D6)
 AF_LOS_SUTUNLARI = [
     "seq", "t_kare", "t_gonderim", "t_duvar_gonderim", "los_x", "los_y", "los_z", "yas_ms",
-    "hedef", "karar", "gonderildi", "duvar_gecikme_ms", "sec_ms", "yon_ms",
+    "hedef", "karar", "gonderildi", "duvar_gecikme_ms", "sec_ms", "yon_ms", "kare_no",
 ]  # fmt: skip
 ZINCIR_DOSYALARI = ("tarif.yaml", "algilama.csv", "af_los.csv")
 OLAYLAR = "olaylar.txt"
@@ -213,4 +215,5 @@ def af_los_satiri(
         "duvar_gecikme_ms": _sayi(duvar_gecikme, 1),
         "sec_ms": _sayi(sonuc.sureler.get("sec_ms"), 3),
         "yon_ms": _sayi(sonuc.sureler.get("yon_ms"), 3),
+        "kare_no": sonuc.kare.kare_no,
     }

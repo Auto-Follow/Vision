@@ -246,3 +246,32 @@ def test_bozucu_karsilastirmasi_son_kararlar_ve_karar_yasi(tmp_path):
     assert bb["karar_yasi_ms"]["ortanca"] == pytest.approx(300.0, abs=1.0)
     ozet = (cikti / "ozet.txt").read_text()
     assert "Karar yaşı ortanca ms" in ozet and "açık döngü" in ozet
+
+
+def test_ayni_zamanli_kareler_kendi_kararini_alir(tmp_path):
+    """r3 D6 (GG25): af_los.csv carries the frame's kare_no (its last column): frames with the
+    same t_kare (bi's trial: three frames at one sim time) each get their own decision."""
+    from vision.zincir.kayit import AF_LOS_SUTUNLARI
+
+    assert AF_LOS_SUTUNLARI[-1] == "kare_no"  # added last: readers by name are not touched
+    kutu = {"secilen": "0", "u_min": "10", "v_min": "10", "u_max": "50", "v_max": "90",
+            "guven": "0.9", "kutular": "10.0 10.0 50.0 90.0 0.900", "model_ms": "5"}  # fmt: skip
+    yon = {"los_x": 1, "los_y": 0, "los_z": 0}
+    with (tmp_path / "algilama.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["kare_no", "t_kare", *kutu], lineterminator="\n")
+        w.writeheader()
+        w.writerow({"kare_no": 11, "t_kare": "67.1000", **kutu})
+        w.writerow({"kare_no": 12, "t_kare": "67.1000", **kutu, "secilen": "-1", "kutular": ""})
+    with (tmp_path / "af_los.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["t_kare", "karar", "hedef", *yon, "kare_no"])
+        w.writeheader()
+        w.writerow({"t_kare": "67.1000", "karar": "gonder", "hedef": 1, **yon, "kare_no": 11})
+        w.writerow({"t_kare": "67.1000", "karar": "yok", "hedef": 0, **yon, "kare_no": 12})
+    with (tmp_path / "gercek.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["t", "box_u_min", "box_v_min", "box_u_max", "box_v_max", "visible"])
+        w.writerow([67.1, 10, 10, 50, 90, 1.0])
+    k = km.kare_sonuclari(tmp_path, km.Gercek(tmp_path / "gercek.csv"))
+    assert [(x["kare_no"], x["karar"], x["hedef"]) for x in k] == [
+        (10, "gonder", True), (11, "yok", False),
+    ]  # fmt: skip
