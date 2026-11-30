@@ -272,6 +272,17 @@ Rectangle {
                                         : "Simdeki PX4'e gider; pxh> satırında commander " + confirm.command + " yazmakla aynıdır."
                 color: Theme.textSecondary
             }
+            // r4 O2: in a paused sim PX4's clock stands (lockstep): commander waits until the sim runs; a command
+            // pressed meanwhile waits for the one before it
+            Text {
+                objectName: "confirm_wait"
+                visible: !confirm.viaBridge && (simStatus.paused || px4.running)
+                width: 410
+                wrapMode: Text.WordWrap
+                text: (simStatus.paused ? "Sim duraklatılmış: PX4'ün saati durur, komut sim sürünce işlenir. " : "")
+                      + (px4.running ? "Önceki komut (" + px4.current + ") daha bitmedi: bu komut sıraya girer, o bitince gider." : "")
+                color: Theme.warn
+            }
             Text {
                 objectName: "confirm_no_qgc"
                 visible: confirm.command === "takeoff" && !processes.qgcRunning
@@ -290,8 +301,7 @@ Rectangle {
                         if (confirm.viaBridge) {
                             s.root.requestFollowTarget()
                         } else {
-                            px4.run(confirm.command)
-                            s.root.logEvent("Komut gönderildi: commander " + confirm.command, 1)
+                            px4.run(confirm.command)   // the request and the client's answer go to Olaylar (r4 O1)
                         }
                         confirm.close()
                     }

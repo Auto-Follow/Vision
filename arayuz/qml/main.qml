@@ -235,6 +235,19 @@ ApplicationWindow {
         target: processes
         function onEvent(text, kind) { root.logEvent(text, kind) }
     }
+    // the take-off / landing / mode client (r4 O1): every request, its waiting and the client's answer. The client's
+    // "Tamam" is not PX4's acceptance (commander returns 0 for a refused command too): after a take-off the motors
+    // must start within 5 s, otherwise PX4 refused it and its reason is in the "PX4: …" line
+    Connections {
+        target: px4
+        function onReport(text, kind) { root.logEvent(text, kind) }
+        function onFinished(what, ok) { if (what === "takeoff" && ok && !mavlink.armed) takeoffWatch.restart() }
+    }
+    Timer {
+        id: takeoffWatch
+        interval: 5000
+        onTriggered: if (!mavlink.armed) root.logEvent("Kalkış: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir (nedeni 'PX4: …' satırında)", 2)
+    }
     property bool watchSim: simStatus.running
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
 
