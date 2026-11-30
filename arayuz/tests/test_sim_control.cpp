@@ -145,6 +145,15 @@ void TestSimControl::anOpeningThatNeverCame()
 	QVERIFY(w.own());                                         // a minute: PX4 may still be building
 	QCOMPARE(w.update(OrphanWatch::OPEN_WAIT_MS + 1000, false, false), OrphanWatch::None);
 	QVERIFY(!w.own());                                        // old code: ours for ever
+	OrphanWatch jump;                                         // the same with no look in between (r4's k6)
+	jump.openedByUs(0);
+	QCOMPARE(jump.update(60000, false, false), OrphanWatch::None);
+	QCOMPARE(jump.update(3600000, true, true), OrphanWatch::None);
+	QVERIFY(!jump.own());
+	OrphanWatch slow;                                         // a long build: PX4 after 8 min is still ours
+	slow.openedByUs(0);
+	QCOMPARE(slow.update(480000, true, true), OrphanWatch::None);
+	QVERIFY(slow.own());
 	QCOMPARE(w.update(3600000, true, true), OrphanWatch::None);
 	QCOMPARE(w.update(3601000, false, true), OrphanWatch::None);
 	QCOMPARE(w.update(3606500, false, true), OrphanWatch::None); // old code: Interrupt here

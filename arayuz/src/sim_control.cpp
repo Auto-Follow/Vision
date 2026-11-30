@@ -44,8 +44,10 @@ double SimOpen::parseHeight(const QString &text)
 
 OrphanWatch::Action OrphanWatch::update(double nowMs, bool px4Running, bool gazeboRunning)
 {
+	// checked before "seen": the first sight of a sim long after the opening is not the opening's sim
+	if (_own && !_seenSinceOpened && nowMs - _openedMs >= OPEN_WAIT_MS) { _own = false; }
+
 	if (px4Running || gazeboRunning) { _seenSinceOpened = true; }
-	else if (_own && !_seenSinceOpened && nowMs - _openedMs >= OPEN_WAIT_MS) { _own = false; }
 
 	if (px4Running || !gazeboRunning) {
 		// the sim we opened came and is gone: the next one is not ours unless opened here again

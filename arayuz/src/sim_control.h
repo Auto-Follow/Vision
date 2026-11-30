@@ -34,9 +34,9 @@ class OrphanWatch
 public:
 	enum Action { None = 0, Warn = 1, Interrupt = 2, Terminate = 3 };
 	static constexpr double OWN_WAIT_MS = 5000, TERM_WAIT_MS = 5000, OTHER_WAIT_MS = 10000;
-	// r4 D4: a "Simi aç" whose sim never came (make failed, no terminal) is not ours for ever: after 3 min the next sim
-	// seen is someone else's again
-	static constexpr double OPEN_WAIT_MS = 180000;
+	// r4 D4: a "Simi aç" whose sim never came (make failed, no terminal) is not ours for ever: a sim first seen more than
+	// 15 min later (a PX4 built from nothing takes ~5-10 min) is someone else's
+	static constexpr double OPEN_WAIT_MS = 900000;
 
 	void openedByUs(double nowMs = 0)
 	{
