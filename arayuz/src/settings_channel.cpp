@@ -83,8 +83,18 @@ void SettingsChannel::read()
 		if (answer.contains("ayarlar")) { _settings = answer.value("ayarlar").toObject().toVariantMap(); }
 
 		_message = answer.value("mesaj").toString();
+		emit lastAnswerChanged();
 		emit waitingChanged();
 		emit answered(number, answer.value("tamam").toBool(), _message);
 		emit this->answer(number, answer.toVariantMap());
 	}
+}
+
+void SettingsChannel::forget()
+{
+	if (_settings.isEmpty() && _message.isEmpty()) { return; }
+
+	_settings.clear();
+	_message.clear();
+	emit lastAnswerChanged();
 }

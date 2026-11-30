@@ -750,12 +750,20 @@ Panel {
             Heading { text: "AYARLAR" }
             // İnsanı bul: the confidence threshold, live (m12 requirement 8; at most 5 requests a second)
             Column {
+                id: confidenceBox
                 visible: p.slot === "algilayici"
                 width: column.width
                 spacing: 2
-                // a ground truth box (the "kusursuz" preset) has no threshold: the chain says null
-                readonly property real current: channel.settings.guven !== undefined && channel.settings.guven !== null ? channel.settings.guven
-                                              : (p.info.ayarlar && p.info.ayarlar.guven !== undefined && p.info.ayarlar.guven !== null ? p.info.ayarlar.guven : 0.25)
+                // r5 G: what runs is the status packet's setting (fresh in every packet, also after the chain changed); the
+                // channel's answer only bridges the moment between letting the slider go and the next packet showing it.
+                // A ground truth box (the "kusursuz" preset) has no threshold: the chain says null
+                property bool answerFresh: false
+                Connections { target: channel; function onAnswered() { confidenceBox.answerFresh = true; confidenceAnswer.restart() } }
+                Timer { id: confidenceAnswer; interval: 1500; onTriggered: confidenceBox.answerFresh = false }
+                readonly property bool packetHas: p.info.ayarlar !== undefined && p.info.ayarlar !== null && p.info.ayarlar.guven !== undefined
+                                                  && p.info.ayarlar.guven !== null
+                readonly property real current: answerFresh && channel.settings.guven !== undefined && channel.settings.guven !== null ? channel.settings.guven
+                                              : packetHas ? p.info.ayarlar.guven : 0.25
                 Text {
                     text: "Confidence eşiği: " + Theme.num(confidence.value, 2) + " · canlı: hemen uygulanır"
                     color: Theme.textPrimary
@@ -767,7 +775,7 @@ Panel {
                     width: parent.width
                     from: 0.05; to: 0.95; stepSize: 0.05
                     enabled: !p.lockedNow && vision.live
-                    Binding on value { value: confidence.parent.current; when: !confidence.pressed } // the chain's answer
+                    Binding on value { value: confidenceBox.current; when: !confidence.pressed } // what the chain runs
                     onMoved: channel.setLive("guven", value)
                     onPressedChanged: if (!pressed) channel.commit("guven", value)
                 }

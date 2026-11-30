@@ -16,8 +16,8 @@ class QUdpSocket;
 class SettingsChannel : public QObject
 {
 	Q_OBJECT
-	Q_PROPERTY(QVariantMap settings READ settings NOTIFY answered)   // the chain's settings in its last answer
-	Q_PROPERTY(QString message READ message NOTIFY answered)         // its last answer, Turkish
+	Q_PROPERTY(QVariantMap settings READ settings NOTIFY lastAnswerChanged) // the chain's settings in its last answer
+	Q_PROPERTY(QString message READ message NOTIFY lastAnswerChanged)       // its last answer, Turkish
 	Q_PROPERTY(bool waiting READ waiting NOTIFY waitingChanged)       // a request without an answer yet
 	Q_PROPERTY(int sent READ sent NOTIFY waitingChanged)
 
@@ -35,11 +35,14 @@ public:
 	Q_INVOKABLE int request(const QVariantMap &fields);              // the request's number
 	Q_INVOKABLE void setLive(const QString &name, double value);     // a slider moves
 	Q_INVOKABLE void commit(const QString &name, double value);      // a slider is let go
+	// the chain stopped or another one started: its last answer is no longer what runs (r5 G)
+	Q_INVOKABLE void forget();
 
 signals:
 	void answered(int number, bool ok, const QString &message);
 	void answer(int number, const QVariantMap &fields); // the whole answer (save_as: var, oneri; template: yol, kart ...)
 	void waitingChanged();
+	void lastAnswerChanged();
 
 private:
 	void read();

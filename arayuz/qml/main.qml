@@ -224,8 +224,11 @@ ApplicationWindow {
     property bool watchArmed: mavlink.armed
     onWatchArmedChanged: if (mavlink.connected) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
     property bool watchVision: vision.live
-    onWatchVisionChanged: logEvent(watchVision ? "Vision zincirinden durum geliyor (port " + vision.port + ")"
-                                     : "Vision zincirinden durum gelmiyor", watchVision ? 0 : 1)
+    onWatchVisionChanged: {
+        if (!watchVision) channel.forget()   // r5 G: a stopped chain's last answer is not what runs
+        logEvent(watchVision ? "Vision zincirinden durum geliyor (port " + vision.port + ")" : "Vision zincirinden durum gelmiyor", watchVision ? 0 : 1)
+    }
+    onRunningPresetChanged: channel.forget()  // another chain started
     // PX4's own messages (STATUSTEXT) and what the process finder sees start and stop
     Connections {
         target: mavlink
@@ -395,8 +398,8 @@ ApplicationWindow {
     // --- spec 12: new blocks and the preset (Vision m12 §27–32, y7) ---------------------------------------------------
     // the preset's state: in every status packet and every answer (ayarlar.preset): name, label, changed, what changed,
     // whether Kaydet can write and why not
-    readonly property var presetState: vision.live && vision.presetPart ? vision.presetPart
-                                       : channel.settings.preset ? channel.settings.preset : null
+    // r5 G: only from the status packets (an old answer of another chain is not what runs)
+    readonly property var presetState: vision.live && vision.presetPart ? vision.presetPart : null
     property bool reverting: false
     property var saveAsAnswer: ({})       // the last save_as answer: tamam, mesaj, var, zaman, oneri
     property var blockWork: ({})          // slot -> {state: "template" | "testing" | "ok" | "refused", yol, kart, mesaj}
