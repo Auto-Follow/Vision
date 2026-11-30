@@ -62,9 +62,11 @@ public:
 	Q_INVOKABLE void refresh();            // the list (and the disk when it is due), on the worker thread
 	Q_INVOKABLE void measureDisk();
 	Q_INVOKABLE QVariantMap trial(const QString &folder) const; // a row of the list, {} = not in it
-	// The earlier comparison of these trial folders: karsilastir names its folder after the trial folders (m06 53g) or,
-	// before that, after the trials' names; {} when there is none.
+	// The earlier comparison of these trial folders: karsilastir names its folder after the trial folders (m06 53g,
+	// shortened with a hash when long); {} when there is none. Never by the trials' names (r5 C1).
 	Q_INVOKABLE QVariantMap comparisonOf(const QStringList &folders) const;
+	Q_INVOKABLE QVariantMap comparisonAt(const QString &path) const;  // the listed comparison in that folder, {} = none
+	static QString comparisonDirName(const QStringList &dirs);        // karsilastir.py's output_name
 	// A program started by the panel (Launcher's pid and log): jobFinished comes when the process is gone.
 	Q_INVOKABLE void watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra = {});
 	Q_INVOKABLE bool jobRunning(const QString &kind) const { return _jobs.contains(kind); }

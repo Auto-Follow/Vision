@@ -1,5 +1,6 @@
 #include "records.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
@@ -227,27 +228,58 @@ QVariantMap Records::trial(const QString &folder) const
 		if (t.toMap().value("folder").toString() == folder) { return t.toMap(); }
 	}
 
+	// r5 Y: the chain gives the trial's folder resolved (through a link to another disk): the same trial by its folder
+	// name (<date>_<time>_<name>, unique in denemeler/)
+	const QString dir = QFileInfo(QDir::cleanPath(folder)).fileName();
+
+	for (const QVariant &t : _trials) {
+		if (!dir.isEmpty() && t.toMap().value("dir").toString() == dir) { return t.toMap(); }
+	}
+
 	return {};
+}
+
+// m06's karsilastir.py output_name (Adım 53g): the trial folders' names joined with "__"; over 200 bytes the first
+// 19 characters of each and the first 10 hex digits of the whole name's sha1
+QString Records::comparisonDirName(const QStringList &dirs)
+{
+	const QString name = dirs.join("__");
+
+	if (name.toUtf8().size() <= 200) { return name; }
+
+	QStringList cut;
+
+	for (const QString &d : dirs) { cut << d.left(19); }
+
+	return cut.join("__") + "_" + QString::fromLatin1(QCryptographicHash::hash(name.toUtf8(), QCryptographicHash::Sha1).toHex().left(10));
 }
 
 QVariantMap Records::comparisonOf(const QStringList &folders) const
 {
-	QStringList byDir, byName;
+	// only by the trial folders (r5 C1): trial NAMES are not unique (sim_kayit's default "deneme"), and the old
+	// <name1>__<name2> folders would open another pair's report
+	QStringList dirs;
 
-	for (const QString &f : folders) {
-		const QVariantMap row = trial(f);
-		byDir << QFileInfo(f).fileName();
-		byName << cleanName(row.value("name", QFileInfo(f).fileName()).toString());
-	}
+	for (const QString &f : folders) { dirs << QFileInfo(QDir::cleanPath(f)).fileName(); }
 
-	QStringList dirsBack = byDir, namesBack = byName;
-	std::reverse(dirsBack.begin(), dirsBack.end());
-	std::reverse(namesBack.begin(), namesBack.end());
+	QStringList back = dirs;
+	std::reverse(back.begin(), back.end());
 
-	for (const QString &wanted : {byDir.join("__"), dirsBack.join("__"), byName.join("__"), namesBack.join("__")}) {
+	for (const QString &wanted : {comparisonDirName(dirs), comparisonDirName(back)}) {
 		for (const QVariant &c : _comparisons) {
 			if (c.toMap().value("dir").toString() == wanted) { return c.toMap(); }
 		}
+	}
+
+	return {};
+}
+
+QVariantMap Records::comparisonAt(const QString &path) const
+{
+	const QString wanted = QDir::cleanPath(path);
+
+	for (const QVariant &c : _comparisons) {
+		if (QDir::cleanPath(c.toMap().value("path").toString()) == wanted) { return c.toMap(); }
 	}
 
 	return {};
@@ -260,6 +292,9 @@ QString Records::cleanName(const QString &name)
 	for (const QChar c : name.trimmed()) {
 		out += (c.isLetterOrNumber() && c.unicode() < 128) || c == '_' || c == '-' ? c : QChar('_');
 	}
+
+	// r5 KA: a leading "-" is an option to sim_kayit's argument reader ("-hizli" = -h: help, no recording)
+	if (out.startsWith('-')) { out[0] = '_'; }
 
 	return out;
 }
@@ -454,7 +489,7 @@ void Records::checkJobs()
 
 		QVariantMap extra = job.extra;
 		const QString lastLine = QString::fromUtf8(tail).trimmed().section('\n', -1).trimmed();
-		const QStringList errors = QString::fromUtf8(tail).split('\n').filter(QRegularExpression("^(HATA|Traceback)"));
+		const QStringList errors = QString::fromUtf8(tail).split('\n').filter(QRegularExpression("^(HATA|Traceback|usage: )|^\\S+: error: "));  // argparse's refusal too (r5 KA)
 		bool ok = errors.isEmpty();
 		QString message;
 

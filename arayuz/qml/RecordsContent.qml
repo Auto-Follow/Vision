@@ -15,13 +15,15 @@ Item {
     readonly property var first: selected.length > 0 ? records.trial(selected[0]) : ({})
     readonly property int count: selected.length
     // the comparison of the selected trials: the newest one made here, else one made before
+    // (r5 C2) the buttons only for files that are there: the listed folder's own pdf / html / video / plot flags
     readonly property var comparison: {
         var r = rc.root.compareResult
+        var listed = records.comparisons          // the list's changes re-evaluate this
         if (r.folder && r.folders && r.folders.length === count && r.folders.every(function (f) { return rc.selected.indexOf(f) >= 0 })) {
-            var made = records.comparisonOf(r.folders)
-            return made.path ? made : { path: r.folder, pdf: true, html: true, video: true, plot: true }
+            var made = records.comparisonAt(r.folder)
+            return made.path ? made : { path: r.folder, pdf: false, html: false, video: false, plot: false }
         }
-        return count >= 2 ? records.comparisonOf(selected) : ({})
+        return count >= 2 && listed.length >= 0 ? records.comparisonOf(selected) : ({})
     }
     readonly property bool comparing: records.jobs.indexOf("karsilastir") >= 0
     property int tick: 0

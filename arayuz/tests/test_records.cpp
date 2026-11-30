@@ -187,6 +187,56 @@ private slots:
 		QVERIFY(r.comparisonOf({root + "2026-11-27_17-56-02_ozetsiz", root + "2026-11-28_02-11-31_tam_deneme"}).isEmpty());
 	}
 
+	// r5 C1, C2: an earlier comparison only by the trial FOLDERS. Two new trials named "deneme" (sim_kayit's default)
+	// and an old "deneme__deneme" of two other trials: not theirs. Three long folder names: karsilastir shortens the
+	// comparison's folder with a hash (m06 output_name): found.
+	void earlierComparisonOnlyByFolders()
+	{
+		QTemporaryDir tmp;
+		QVERIFY(copyTree(SAMPLES, tmp.path()));
+		const QString root = tmp.path() + "/denemeler/";
+		auto trial = [&](const QString &dir, const QString &name) {
+			QVERIFY(QDir().mkpath(root + dir));
+			QFile card(root + dir + "/deneme.yaml");
+			QVERIFY(card.open(QIODevice::WriteOnly));
+			card.write(QStringLiteral("deneme:\n  ad: %1\n  durum: bitti\n").arg(name).toUtf8());
+		};
+		trial("2026-11-30_10-00-00_deneme", "deneme");
+		trial("2026-11-30_11-00-00_deneme", "deneme");
+		const QString old = tmp.path() + "/karsilastirmalar/deneme__deneme";
+		QVERIFY(QDir().mkpath(old));
+		QFile pdf(old + "/rapor.pdf");
+		QVERIFY(pdf.open(QIODevice::WriteOnly));
+		pdf.close();
+		QStringList longs;
+
+		for (int i = 1; i <= 3; i++) {
+			longs << QStringLiteral("2026-11-29_0%1-00-00_cok_uzun_bir_deneme_adi_takip_testi_slalom_hizli_gece_%1").arg(i);
+			trial(longs.last(), longs.last().mid(20));
+		}
+
+		// karsilastir.py's output_name for these three (Python's hashlib, computed once by hand)
+		QVERIFY(QDir().mkpath(tmp.path() + "/karsilastirmalar/2026-11-29_01-00-00__2026-11-29_02-00-00__2026-11-29_03-00-00_e49e27a47c"));
+		Records r(tmp.path(), tmp.path() + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		QTRY_COMPARE_WITH_TIMEOUT(r.trial(root + "2026-11-30_10-00-00_deneme").value("name").toString(), QString("deneme"), 10000);
+		QVERIFY2(r.comparisonOf({root + "2026-11-30_10-00-00_deneme", root + "2026-11-30_11-00-00_deneme"}).isEmpty(),
+			 "two new trials named 'deneme' got the old deneme__deneme of two other trials");
+		const QVariantMap c = r.comparisonOf({root + longs[0], root + longs[1], root + longs[2]});
+		QVERIFY2(c.value("dir").toString().endsWith("_e49e27a47c"), "karsilastir's shortened folder name not found");
+		QVERIFY(!c.value("pdf").toBool() && !c.value("html").toBool()); // an empty folder: no button for a missing file
+	}
+
+	// r5 Y: the chain gives a trial's folder resolved (~/auto_follow_kayitlar a link to another disk): still that trial
+	void trialByAnotherPath()
+	{
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		QCOMPARE(r.trial("/mnt/disk2/auto_follow_kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme").value("name").toString(),
+			 QString("tam_deneme"));   // old code: {}
+		QVERIFY(r.trial("/mnt/disk2/denemeler/2026-11-30_00-00-00_yok").isEmpty());
+	}
+
 	// karsilastir's log names its folder; a program started here is watched until it ends
 	void watchesAStartedProgram()
 	{
@@ -257,6 +307,9 @@ private slots:
 	{
 		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));
 		QCOMPARE(Records::cleanName("ft-hizli_2"), QString("ft-hizli_2"));
+		// r5 KA: a leading "-" would make sim_kayit read the name as its own option (-h: help, no recording)
+		QCOMPARE(Records::cleanName("-hizli"), QString("_hizli"));
+		QCOMPARE(Records::cleanName("--x"), QString("_-x"));
 	}
 };
 
