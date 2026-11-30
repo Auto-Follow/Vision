@@ -596,17 +596,32 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
     return tarif, "kartın yuvalar'ı (o uçuşta Vision zincirinin slotları)"
 
 
-def _sim_yon_paylas_bozucusu(argumanlar: Any) -> dict[str, Any]:
-    """--gecikme and --her of sim_yon_paylas' arguments in the card."""
-    bozucu: dict[str, Any] = {"gecikme_ms": 0, "her": 1}
+# the arguments of sim_yon_paylas that change its decision (Autopilot tez/sim/yon_paylas.py) and
+# their defaults there: the ground truth preset does the same with these values (spec §22 item 3)
+SIM_YON_PAYLAS_ARGUMANLARI = {
+    "--gecikme": ("gecikme_ms", float, 0.0),  # [ms] every message held back that long
+    "--her": ("her", int, 1),  # one message of every N frames
+    "--gorunen": ("gorunen_esigi", float, 0.5),  # "target" when this share of the person is seen
+}
+
+
+def _sim_yon_paylas_argumanlari(argumanlar: Any) -> dict[str, Any]:
+    """--gecikme, --her and --gorunen of sim_yon_paylas' arguments in the card (`--x v` or
+    `--x=v`, the last one counts, as argparse); sim_yon_paylas' defaults for the others."""
+    degerler = {
+        anahtar: varsayilan for anahtar, _, varsayilan in SIM_YON_PAYLAS_ARGUMANLARI.values()
+    }
     liste = [str(a) for a in argumanlar] if isinstance(argumanlar, list) else []
-    for bayrak, anahtar, tur in (("--gecikme", "gecikme_ms", float), ("--her", "her", int)):
-        if bayrak in liste and liste.index(bayrak) + 1 < len(liste):
-            try:
-                bozucu[anahtar] = tur(liste[liste.index(bayrak) + 1])
-            except ValueError:
-                pass
-    return bozucu
+    for i, arguman in enumerate(liste):
+        bayrak, esit, deger = arguman.partition("=")
+        if bayrak not in SIM_YON_PAYLAS_ARGUMANLARI or (not esit and i + 1 >= len(liste)):
+            continue
+        anahtar, tur, _ = SIM_YON_PAYLAS_ARGUMANLARI[bayrak]
+        try:
+            degerler[anahtar] = tur(deger if esit else liste[i + 1])
+        except ValueError:
+            pass  # sim_yon_paylas itself would have refused it: its default ran
+    return degerler
 
 
 def denemenin_preseti(deneme: Deneme, taban: str | None = None) -> tuple[dict[str, Any], str, str]:
@@ -642,15 +657,19 @@ def _denemenin_preseti(
     tarif = dict(_git_tarifi("kusursuz") or {})
     yon_kaynagi = _al(kart, "bloklar", "yon_kaynagi") or {}
     if isinstance(yon_kaynagi, dict) and yon_kaynagi.get("ad") == "sim_yon_paylas":
-        dosyadaki = tarif.get("bozucu")
-        tarif["bozucu"] = _sim_yon_paylas_bozucusu(yon_kaynagi.get("argumanlar"))
-        ayni = dosyadaki == tarif["bozucu"]  # else kusursuz with the card's disturber: no file
-        return (
-            tarif,
-            "kusursuz",
-            "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i",
-            str(tarif_bul("kusursuz")) if ayni else None,
-        )
+        arg = _sim_yon_paylas_argumanlari(yon_kaynagi.get("argumanlar"))
+        bozucu = {"gecikme_ms": arg["gecikme_ms"], "her": arg["her"]}
+        algilayici = {**(tarif.get("algilayici") or {}), "gorunen_esigi": arg["gorunen_esigi"]}
+        farklar = []  # what differs from git's kusursuz.yaml (then the preset is no file as it is)
+        if bozucu != tarif.get("bozucu"):
+            farklar.append(f"gecikme {arg['gecikme_ms']:g} ms, her {arg['her']}")
+        if algilayici != tarif.get("algilayici"):
+            farklar.append(f"görünen eşiği {arg['gorunen_esigi']:g}".replace(".", ","))
+        tarif["bozucu"], tarif["algilayici"] = bozucu, algilayici
+        neden = "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i"
+        if farklar:
+            neden += f", sim_yon_paylas'ın argümanlarıyla: {'; '.join(farklar)}"
+        return tarif, "kusursuz", neden, None if farklar else str(tarif_bul("kusursuz"))
     yol = str(tarif_bul("kusursuz"))
     neden = "kartta Vision zinciri de yön kaynağı da yok → ground truth preset'i"
     return tarif, "kusursuz", neden, yol

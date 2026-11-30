@@ -221,3 +221,24 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
     assert ana.main([str(klasor), "--etkin"]) == 2
     assert "PX4'e hiçbir şey gönderilmez" in capsys.readouterr().err
     assert ana.main(["kusursuz", "--hiz", "kare"]) == 2  # playback flags with a preset
+
+
+def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
+    """r3 O3 (GG25): sim_yon_paylas' --gorunen (the share of the person that makes "target") is
+    the ground truth preset's gorunen_esigi; another value is no longer the git file as it is."""
+    from vision.zincir.preset import preset_kaynagi
+
+    for ad, argumanlar, esik, bozucu in (
+        ("a", ["--dron", "x", "--gorunen", "0.3"], 0.3, {"gecikme_ms": 0, "her": 1}),
+        ("b", ["--gorunen=0.9", "--gecikme", "80"], 0.9, {"gecikme_ms": 80.0, "her": 1}),
+    ):
+        klasor = sahte_deneme(
+            tmp_path / ad, kart={"bloklar": {"yon_kaynagi": {"ad": "sim_yon_paylas",
+                                                              "argumanlar": argumanlar}}},
+        )  # fmt: skip
+        ayar = oynatma_ayari(klasor)
+        assert ayar["algilayici"]["gorunen_esigi"] == esik
+        assert ayar["bozucu"] == bozucu
+        assert ayar["oynatma"]["preset_yolu"] is None  # not git's kusursuz.yaml as it is
+        assert preset_kaynagi(ayar)[1] == "deneme"
+        assert f"görünen eşiği {str(esik).replace('.', ',')}" in ayar["oynatma"]["preset_kaynagi"]
