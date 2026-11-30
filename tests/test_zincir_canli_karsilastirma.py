@@ -257,3 +257,41 @@ def test_b_nin_sinir_disi_ayari_zincirdeki_gibi_reddedilir(tmp_path, ev):
         d = _bekle(zincir, lambda d: d["durum"] == "hata")
         assert "en_az_guven 0 ile 1 arasında olmalı" in d["mesaj"], d
         assert zincir.son.karar == "gonder"  # A untouched
+
+
+# --- r3 D8 (GG25): Hedefi seç's B finds its direction with its own copy of A's block ------------
+
+DURUMLU_YON = (  # keeps the count of its calls: the n-th call's direction is turned by 0.01 n deg
+    "import math\nCAGRI = [0]\n\n\ndef piksel_to_yon(u, v, kamera):\n    CAGRI[0] += 1\n"
+    "    a = math.radians(0.01 * CAGRI[0])\n    return (math.cos(a), math.sin(a), 0.0)\n"
+)
+
+
+def _cagri_sayisi(yon):
+    """The call of DURUMLU_YON that gave this direction."""
+    import math
+
+    return round(math.degrees(math.atan2(yon[1], yon[0])) / 0.01)
+
+
+def test_hedef_secici_b_a_nin_yon_blogunun_durumuna_karismaz(tmp_path):
+    from vision.zincir.bloklar import DosyaYon, kamera_sozlugu
+
+    ayar = _ayar(tmp_path)
+    yon, secici = tmp_path / "durumlu_yon.py", tmp_path / "en_az.py"
+    yon.write_text(DURUMLU_YON)
+    secici.write_text(EN_AZ_GUVENLI)
+    zincir = _zincir(tmp_path, ayar, KutuAlgilayici(n=3))
+    zincir.yon_blogu = DosyaYon(str(yon), kamera_sozlugu(SITL))  # A: a block that keeps a state
+    with Calistirici(zincir):
+        assert _iste(ayar, komut="compare", tur="canli", yuva="hedef_secici", b=str(secici))[
+            "tamam"
+        ]
+        d = _bekle(zincir, lambda d: d["metrikler"]["frames"] >= 20)
+        s = zincir.son
+        # A's block was called once a frame, by A alone: B's box never went into A's state
+        assert _cagri_sayisi(s.yon_bu) == s.kare.kare_no, (s.kare.kare_no, s.yon_bu)
+        assert d["son"]["b_kutu"] == 0 and d["son"]["b"] is not None  # B's copy gave a direction
+        zincir.yon_blogu = OrtatepeM10Yon(SITL)  # another block in A's slot: the copy is stale
+        d = _bekle(zincir, lambda d: d["durum"] == "hata")
+        assert "Pikselden yön bloğu değişti" in d["mesaj"], d

@@ -4,7 +4,9 @@ very same input as option A (the block in the slot); B's output never goes to PX
 status: the two outputs of the last frame, their difference and the numbers of the last 30 s.
 vz's golge_fark_deg (m10 on the true box) is the special case of Pikselden yön.
 
-    hedef_secici   B chooses from the same boxes; its direction comes from A's direction block
+    hedef_secici   B chooses from the same boxes; its direction comes from its own copy of A's
+                   direction block (built from the same section: a block that keeps a state never
+                   sees B's box, r3 D8); A's direction when B chose A's box
     pikselden_yon  B finds a direction for the same chosen box
     bozucu         B's own queue (gecikme_ms, her) gets the same decisions as a copy of A's
 
@@ -32,6 +34,7 @@ from typing import Any
 
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.metrikler import gercek_yon, iou, yuzdelik
+from vision.zincir.preset import blok_bolumu, kimlik
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, aci_deg
 
 YUVALAR = ("hedef_secici", "pikselden_yon", "bozucu")
@@ -202,6 +205,8 @@ class CanliKarsilastirma:
         self._son: dict[str, Any] | None = None
         self._b_onceki: Kutu | None = None
         self._isteki: dict[str, Any] | None = None  # A's side of the frame B works on (a process)
+        self._yon_kopyasi: Any = None  # Hedefi seç: B's own copy of A's direction block
+        self._a_yon: dict[str, Any] | None = None  # which block it is a copy of
         self.hatali = 0
         self.atlanan = 0  # frames B did not take: it still worked on the one before
         self.a_bozucu: Bozucu | None = None
@@ -240,6 +245,10 @@ class CanliKarsilastirma:
         from vision.zincir.blok_dosyasi import dene
 
         try:
+            if self.yuva == "hedef_secici":  # B's own direction block: a copy of A's (D8)
+                a_yon = blok_bolumu("pikselden_yon", zincir.yon_blogu)
+                self._yon_kopyasi = blok_kur(zincir, "pikselden_yon", a_yon)
+                self._a_yon = kimlik(a_yon)
             if self.yuva == "bozucu":
                 blok: Any = Bozucu(bolum.get("gecikme_ms", 0), bolum.get("her", 1))
             elif bolum.get("tur") == "dosya":  # tried with the section's AYARLAR, as the chain
@@ -279,6 +288,8 @@ class CanliKarsilastirma:
     ) -> None:
         """B on the frame's input (called by the loop after A's decision: spec §24b, r3 O2)."""
         if self.durum_adi != "calisiyor":
+            return
+        if self.yuva == "hedef_secici" and not self._yon_izle(zincir):
             return
         if self.yuva == "bozucu":
             if karar in ("gonder", "yok"):
@@ -351,14 +362,32 @@ class CanliKarsilastirma:
         if isinstance(self.blok, _BSureci):
             self.blok.arkada_kapat()
 
+    def _yon_izle(self, zincir: Any) -> bool:
+        """Hedefi seç: B's direction copy follows A's direction block. Its AYARLAR values are taken
+        over; another block in A's slot stops the comparison (the copy is of the old block)."""
+        a_yon = blok_bolumu("pikselden_yon", zincir.yon_blogu)
+        if kimlik(a_yon) != self._a_yon:
+            self._b_bitti(
+                f"A'nın Pikselden yön bloğu değişti ({zincir.yon_blogu.ad}): B'nin yönü eski "
+                "bloğun kopyasıyla bulunuyordu; canlı karşılaştırma durdu, yeniden başlat"
+            )
+            return False
+        ayarlar = a_yon.get("ayarlar")
+        if ayarlar and getattr(self._yon_kopyasi, "ayarlar", None) != ayarlar:
+            self._yon_kopyasi.ayarlar = dict(ayarlar)  # a live AYARLAR value of A's block
+        return True
+
     def _secilenin_yonu(self, zincir: Any, a: dict[str, Any], b_sec: Kutu | None) -> Yon | None:
-        """The direction of the box B chose (Hedefi seç), with A's direction block."""
+        """The direction of the box B chose (Hedefi seç): A's own when it is A's box, else from B's
+        copy of A's direction block (never A's object: r3 D8)."""
         if b_sec is None:
             return None
         self._b_onceki = b_sec
+        if b_sec == a["secilen"]:
+            return a["yon"]
         from vision.zincir.dongu import yon_cagir
 
-        return yon_cagir(zincir.yon_blogu, b_sec, a["kare"])
+        return yon_cagir(self._yon_kopyasi, b_sec, a["kare"])
 
     def _kaydet(
         self,
