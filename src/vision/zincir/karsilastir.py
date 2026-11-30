@@ -42,6 +42,9 @@ from vision.zincir.tarif import TarifError, depo_yolu
 
 KOMUT = "vision_karsilastir"
 ILERLEME = "ilerleme.json"
+GUNLUK = "karsilastir.log"
+# the files of a comparison: a folder that has one of them holds a comparison (never written over)
+KARSILASTIRMA_DOSYALARI = ("a", "b", "kareler.csv", "metrikler.json", ILERLEME)
 ILERLEME_ARALIGI_S = 0.5  # [s, wall] the progress file is written at most this often
 OZET_ALANLARI = ("visible_frames", "recall", "false_alarm", "iou_median", "err_median_deg")
 YON_NEDENI = "uygulanmaz: yön slotu ground truth, algılayıcının kutusunu kullanmıyor"
@@ -60,6 +63,19 @@ def varsayilan_cikti(kok: str, deneme: str, yuva: str, a: Any, b: Any) -> Path:
     while (kok_yolu / (gov if no == 1 else f"{gov}_{no}")).exists():
         no += 1
     return kok_yolu / (gov if no == 1 else f"{gov}_{no}")
+
+
+def onceki_karsilastirma(klasor: Path, gunluk_da: bool = True) -> None:
+    """TarifError (Turkish) when the folder holds (a part of) a comparison: its result is never
+    written over nor shown as a new one (r3 O4). gunluk_da: the log too (the chain's side; the
+    process itself finds the log the chain has just opened)."""
+    adlar = (*KARSILASTIRMA_DOSYALARI, *((GUNLUK,) if gunluk_da else ()))
+    var = [ad for ad in adlar if (klasor / ad).exists()]
+    if var:
+        raise TarifError(
+            f"{klasor} içinde bir karşılaştırma var ({', '.join(var)}): ezilmez; başka bir klasör "
+            "ver ya da cikti'yı boş bırak (yeni klasör açılır)"
+        )
 
 
 def taban_bilgisi(deneme: str, taban: str | None = None) -> dict[str, Any]:
@@ -104,6 +120,7 @@ class Ilerleme:
             kalan = round(gecen / self.kare * (self.toplam - self.kare), 1)
         veri = {
             **self.bilgi,
+            "pid": os.getpid(),  # whose file it is: the chain reads only its process's own
             "durum": durum,
             "evre": evre,
             "kare": self.kare,
@@ -158,8 +175,7 @@ def kos(
     d = deneme_oku(deneme)
     denetle(deneme, yuva, a, b, taban)
     cikti.mkdir(parents=True, exist_ok=True)
-    if any((cikti / ad).exists() for ad in ("a", "b", "kareler.csv", "metrikler.json")):
-        raise TarifError(f"{cikti} içinde bir karşılaştırma var: ezilmez")
+    onceki_karsilastirma(cikti, gunluk_da=False)
     kareler = sum(not k for k in d.kopyalar)
     bilgi = {
         "tur": "kayittan",
@@ -448,23 +464,29 @@ class KarsilastirmaSureci:
         if taban is not None and not isinstance(taban, str):
             raise TarifError("taban bir preset adı ya da YAML yolu olmalı")
         denetle(deneme, yuva, a, b, taban)
-        yol = Path(cikti).expanduser() if isinstance(cikti, str) else None
+        # absolute: the status's folder is read by the interface from a folder of its own (r3 D1)
+        yol = Path(cikti).expanduser().resolve() if isinstance(cikti, str) else None
         yol = yol or varsayilan_cikti(kok, deneme, yuva, a, b)
+        onceki_karsilastirma(yol)  # before anything runs: no old result as the new one (r3 O4)
         yol.mkdir(parents=True, exist_ok=True)
         src = Path(__file__).resolve().parents[2]
         ortam = {
             **os.environ,
             "PYTHONPATH": os.pathsep.join([str(src), os.environ.get("PYTHONPATH", "")]),
         }
+        # the process runs in the chain's folder: every relative path of the request (cikti,
+        # deneme, taban, A / B and the paths in a section) means what it means to the chain
+        # (r3 D1); -P keeps that folder out of sys.path (only src/ is imported from)
         komut = [
-            sys.executable, "-m", "vision.zincir.karsilastir", str(deneme), yuva,
+            sys.executable, "-P", "-m", "vision.zincir.karsilastir", str(deneme), yuva,
             _ad(a), _ad(b), "--cikti", str(yol), *(["--taban", taban] if taban else []),
         ]  # fmt: skip
-        gunluk = (yol / "karsilastir.log").open("w", encoding="utf-8")
         try:
-            surec = subprocess.Popen(
-                komut, stdout=gunluk, stderr=subprocess.STDOUT, env=ortam, cwd=str(src)
-            )
+            gunluk = (yol / GUNLUK).open("x", encoding="utf-8")  # only if missing (two requests)
+        except FileExistsError:
+            raise TarifError(f"{yol} içinde bir karşılaştırma az önce başladı: ezilmez") from None
+        try:
+            surec = subprocess.Popen(komut, stdout=gunluk, stderr=subprocess.STDOUT, env=ortam)
         finally:
             gunluk.close()
         bilgi = {
@@ -485,8 +507,8 @@ class KarsilastirmaSureci:
         """The comparison's part of the status (spec "Varsayımlar")."""
         try:
             veri = json.loads((self.klasor / ILERLEME).read_text(encoding="utf-8"))
-            if isinstance(veri, dict):
-                self._son = veri
+            if isinstance(veri, dict) and veri.get("pid") == self.surec.pid:  # its own (r3 O4)
+                self._son = {k: v for k, v in veri.items() if k != "pid"}
         except (OSError, ValueError):
             pass
         son = dict(self._son)

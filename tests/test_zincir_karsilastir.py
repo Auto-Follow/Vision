@@ -176,3 +176,55 @@ def test_compare_istegi_ayri_surecte_ilerleme_durumda(tmp_path):
         assert not c.iste(komut="compare", yuva="kare_kaynagi", a="gz", b="video")["tamam"]
     alici.close()
     assert (cikti / "metrikler.json").is_file()
+
+
+def test_var_olan_cikti_klasoru_reddedilir_eski_sonuc_yeni_gibi_gorunmez(tmp_path):
+    """r3 O4 (GG25): a compare into a folder that holds a comparison is refused before anything
+    runs (the old log stays); the status reads only the progress file of its own process."""
+    import subprocess
+    import sys
+
+    from vision.zincir.karsilastir import KarsilastirmaSureci
+
+    deneme = sahte_deneme(tmp_path)
+    cikti = tmp_path / "karsilastirma"
+    cikti.mkdir()
+    (cikti / "karsilastir.log").write_text("eski log\n")
+    (cikti / "metrikler.json").write_text("{}")
+    eski = {"tur": "kayittan", "durum": "bitti", "yuva": "hedef_secici", "a": "x", "b": "y"}
+    (cikti / "ilerleme.json").write_text(json.dumps(eski))
+    with pytest.raises(TarifError, match="karşılaştırma var"):
+        k = KarsilastirmaSureci.baslat(
+            str(deneme), "bozucu", "kapali", "kusursuz_gecikmeli", str(cikti), str(tmp_path)
+        )
+        k.kapat()  # the old code started it
+    assert (cikti / "karsilastir.log").read_text() == "eski log\n"
+    # a progress file that is not its process's own is not its result
+    surec = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(3)"])
+    try:
+        bilgi = {"tur": "kayittan", "yuva": "bozucu", "a": "kapali", "b": "kusursuz_gecikmeli"}
+        d = KarsilastirmaSureci(surec, cikti, bilgi).durum()
+        assert d["durum"] == "calisiyor" and d["yuva"] == "bozucu", d
+    finally:
+        surec.kill()
+        surec.wait()
+
+
+def test_compare_goreli_yollar_zincirin_klasorune_gore(tmp_path, monkeypatch):
+    """r3 D1 (GG25): relative paths of a compare request are of the chain's folder (the process
+    runs there); the folder in the status is absolute (the interface reads it from elsewhere)."""
+    from vision.zincir.karsilastir import KarsilastirmaSureci
+
+    deneme = sahte_deneme(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    k = KarsilastirmaSureci.baslat(
+        deneme.name, "algilayici", "kusursuz_kutu", "kusursuz_kutu", "sonuc", str(tmp_path)
+    )
+    try:
+        kod = k.surec.wait(120)
+    finally:
+        k.kapat()
+    assert kod == 0, (tmp_path / "sonuc" / "karsilastir.log").read_text()
+    d = k.durum()
+    assert d["durum"] == "bitti" and d["klasor"] == str(tmp_path / "sonuc"), d
+    assert (tmp_path / "sonuc" / "metrikler.json").is_file()
