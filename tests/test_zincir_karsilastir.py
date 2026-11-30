@@ -228,3 +228,21 @@ def test_compare_goreli_yollar_zincirin_klasorune_gore(tmp_path, monkeypatch):
     d = k.durum()
     assert d["durum"] == "bitti" and d["klasor"] == str(tmp_path / "sonuc"), d
     assert (tmp_path / "sonuc" / "metrikler.json").is_file()
+
+
+def test_bozucu_karsilastirmasi_son_kararlar_ve_karar_yasi(tmp_path):
+    """r3 D3 (GG25): Gecikme / gürültü compared on a record: the decisions still waiting when the
+    record ends are written at their own time (no "missed" frames at the end), and the age of the
+    decisions (the only thing a delay changes in an open loop) is in the numbers."""
+    klasor = sahte_deneme(tmp_path)
+    cikti = tmp_path / "k"
+    b = json.dumps({"gecikme_ms": 300, "her": 1})
+    sonuc = kos(str(klasor), "bozucu", "kapali", b, cikti, yaz=lambda *_: None)
+    assert len(_oku(cikti / "b" / "af_los.csv")) == N  # a decision row for every frame
+    assert sonuc["ozet"]["b_kacirdi_a_buldu"] == 0
+    a, bb = sonuc["a"]["hepsi"], sonuc["b"]["hepsi"]
+    assert a["gonderilen_karar"] == bb["gonderilen_karar"] == N
+    assert a["karar_yasi_ms"]["ortanca"] == pytest.approx(0.0, abs=1.0)
+    assert bb["karar_yasi_ms"]["ortanca"] == pytest.approx(300.0, abs=1.0)
+    ozet = (cikti / "ozet.txt").read_text()
+    assert "Karar yaşı ortanca ms" in ozet and "açık döngü" in ozet

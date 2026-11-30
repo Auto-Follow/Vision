@@ -168,6 +168,7 @@ def kare_sonuclari(kosu: Path, gercek: Gercek) -> list[dict[str, Any]]:
             secilen = tuple(float(r[c]) for c in ("u_min", "v_min", "u_max", "v_max"))
         karar = kararlar.get(r["t_kare"], {})
         hedef = karar.get("karar") == "gonder" and karar.get("hedef") == "1"
+        gonderildi = karar.get("karar") in ("gonder", "yok") and bool(karar.get("t_gonderim"))
         yon = _yon(karar) if karar else None
         dogru_yon = None if g is None else _yon(g)
         sonuc.append(
@@ -189,9 +190,19 @@ def kare_sonuclari(kosu: Path, gercek: Gercek) -> list[dict[str, Any]]:
                 "hedef": hedef,
                 "yon": yon,
                 "yon_hata": aci(yon, dogru_yon) if hedef and yon and dogru_yon else None,
+                # [ms] the age of the decision when it went (sent, or counted in the shadow)
+                "yas_ms": _yas(karar) if gonderildi else None,
             }
         )
     return sonuc
+
+
+def _yas(karar: dict[str, str]) -> float | None:
+    try:
+        x = float(karar.get("yas_ms") or "nan")
+    except ValueError:
+        return None
+    return x if math.isfinite(x) else None
 
 
 def _oran(pay: float, payda: float) -> float | None:
@@ -252,6 +263,7 @@ def ozet(kareler: list[dict[str, Any]], sure_s: float | None = None) -> dict[str
     if sure_s is None and len(kareler) >= 2:
         sure_s = kareler[-1]["t"] - kareler[0]["t"]
     hata = ozet_degerler(hatalar)
+    yaslar = [k["yas_ms"] for k in kareler if k.get("yas_ms") is not None]
     return {
         "islenen_kare": len(kareler),
         "eslesen_kare": len(eslesen),
@@ -269,6 +281,9 @@ def ozet(kareler: list[dict[str, Any]], sure_s: float | None = None) -> dict[str
         ),
         "yon_hatasi_derece": hata,
         "yok_orani_gorunurken": _oran(sum(_hedef_yok(k) for k in kararli), len(kararli)),
+        # what Gecikme / gürültü changes in an open loop: how many decisions went, how old (r3 D3)
+        "gonderilen_karar": len(yaslar),
+        "karar_yasi_ms": ozet_degerler(yaslar),
         # the names of the live metrics (metrikler.py, the status), for the interface
         "visible_frames": len(gorunur),
         "recall": _oran(len(bulunan3), len(gorunur)),

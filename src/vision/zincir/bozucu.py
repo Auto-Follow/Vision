@@ -64,6 +64,10 @@ class Bozucu:
             self._kuyruk.clear()  # the clock went back by a lot: the simulation was started again
         return cikanlar
 
+    def zamanlar(self) -> list[float]:
+        """When the waiting messages are due [s, the source's clock], in order."""
+        return sorted({t for t, _ in self._kuyruk})
+
     def bosalt(self) -> list[Any]:
         """Takes every waiting message out (when the kip changes: they are not sent)."""
         cikanlar = [m for _, m in self._kuyruk]

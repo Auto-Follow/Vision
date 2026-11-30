@@ -208,6 +208,7 @@ class Zincir:
         self.oynatma = bool(getattr(kaynak, "oynatma", False))
         self._sicrama_no = 0
         self._bitti_yazildi = False
+        self._kuyruk_yazildi = False  # the disturber's queue written at the record's end (D3)
         self.karsilastirma: Any = None  # a comparison: on a record (a process) or live (§24)
         # the preset it runs and its slots at the start: "changed?" (spec §29)
         self.preset = PresetDurumu.kur(self)
@@ -235,6 +236,7 @@ class Zincir:
         self.metrikler = Metrikler()
         self.onceki, self.son_yon = None, (1.0, 0.0, 0.0)
         self.hata_baslangic, self._bitti_yazildi = None, False
+        self._kuyruk_yazildi = False
         if self.golge is not None:
             self.golge.sifirla()
         if getattr(self.karsilastirma, "tur", None) == "canli":
@@ -1103,9 +1105,11 @@ class Zincir:
 
     # --- sending --------------------------------------------------------------------------------
 
-    def _gonderimler(self) -> None:
-        """Sends (or, in the shadow, counts) the messages the disturber has made due."""
-        simdi = self.kaynak.simdi()
+    def _gonderimler(self, simdi: float | None = None) -> None:
+        """Sends (or, in the shadow, counts) the messages the disturber has made due by simdi [s,
+        the source's clock; None: now]."""
+        if simdi is None:
+            simdi = self.kaynak.simdi()
         if getattr(self.karsilastirma, "tur", None) == "canli":
             self.karsilastirma.gonderim_bak(simdi)
         for sonuc in self.bozucu.hazir(simdi):
@@ -1129,6 +1133,23 @@ class Zincir:
             self.metrikler.gonderim_ekle(sonuc.kare.t_cekim, sonuc.yas_ms, gonderici.gercek)
             self.son_gonderim = sonuc
             self._af_los_yaz(sonuc, gonderici.gercek, simdi)
+
+    def kayit_sonu(self) -> None:
+        """The end of a record (a playback): the decisions still waiting in Gecikme / gürültü go
+        out at their own time, as they would have live (the clock goes on without frames; open
+        loop): the last frames have their decisions (r3 D3). Once until the next jump."""
+        if not self.oynatma or self._kuyruk_yazildi:
+            return
+        self._kuyruk_yazildi = True
+        zamanlar = self.bozucu.zamanlar()
+        for t in zamanlar:
+            self._gonderimler(t)
+        if zamanlar:
+            self.olay(
+                "kayıt sonu",
+                f"Gecikme / gürültü'de bekleyen kararlar kendi zamanlarında yazıldı (son "
+                f"{zamanlar[-1]:.3f} s)",
+            )
 
     def _af_los_yaz(self, sonuc: KareSonucu, gonderildi: bool, t_gonderim: float | None) -> None:
         if self.kayit is not None:
@@ -1285,6 +1306,7 @@ class Zincir:
         if self.kaynak.durum != "bitti" or self._bitti_yazildi:
             return
         self._bitti_yazildi = True
+        self.kayit_sonu()
         if self.kaynak.bitince == "bekle":
             self.yaz(
                 f"Kayıt bitti ({self.kaynak.deneme.toplam} kare): baştan oynatmak ya da bir kareye "
@@ -1354,6 +1376,7 @@ class Zincir:
         """Loops until KeyboardInterrupt (Ctrl+C, kill -TERM: ana.py) or the end of the source."""
         while not self.kaynak.bitti():
             self.adim()
+        self.kayit_sonu()  # a record played to its end (bitince: cik)
 
     def kapat(self) -> None:
         """Closes the source, the box listener, the link and the records (every step even if one

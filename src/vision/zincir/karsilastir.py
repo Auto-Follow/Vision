@@ -155,6 +155,7 @@ def _bir_kosu(ayar: dict[str, Any], ilerleme: Ilerleme, evre: str) -> dict[str, 
         while not zincir.kaynak.bitti():
             if zincir.adim(0.05) is not None:
                 ilerleme.adim(evre)
+        zincir.kayit_sonu()  # the disturber's waiting decisions at their own time (r3 D3)
     finally:
         zincir.kapat()
     return {"bloklar": ana.blok_bilgisi(zincir), "ozet": zincir.ozet()}
@@ -419,6 +420,20 @@ def ozet_metni(sonuc: dict[str, Any], kapsam: str) -> str:
         )
     if sonuc["ozet"].get("yon_neden"):
         satirlar.append(f"  yön hatası {sonuc['ozet']['yon_neden']}")
+    satirlar.append(
+        f"{'Gönderilen karar':28}{a['gonderilen_karar']:>12}{b['gonderilen_karar']:>12}"
+    )
+    for ad, anahtar in (("Karar yaşı ortanca ms", "ortanca"), ("Karar yaşı p95 ms", "p95")):
+        satirlar.append(
+            f"{ad:28}{_sayi(a['karar_yasi_ms'][anahtar], 0):>12}"
+            f"{_sayi(b['karar_yasi_ms'][anahtar], 0):>12}"
+        )
+    if sonuc["yuva"] == "bozucu":
+        satirlar.append(
+            "  açık döngü: kayıttaki uçuş değişmez; gecikme dronun uçuşunu değiştiremez, yalnız "
+            "kararın yaşında görünür (yön hatası her kararı kendi karesinin ground truth'uyla "
+            "karşılaştırır)"
+        )
     satirlar.append(
         f"{'Model ms ortanca':28}{_sayi(a['model_ms']['ortanca'], 0):>12}"
         f"{_sayi(b['model_ms']['ortanca'], 0):>12}"
