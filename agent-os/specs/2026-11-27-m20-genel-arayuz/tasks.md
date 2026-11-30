@@ -469,7 +469,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
 #### Görev Grubu 10: ar3'ün bekleyenleri (29.11 gece, ar4; spec gereksinim 14)
 **Bağımlılıklar:** Görev Grupları 1B, 4B, 5D, 6B, 9; m06 Adım 53q (rd, asıl dal); Vision `deney/m12-yeni-blok` `be3f09b`
 
-- [ ] 10.0 Kasmama düzeltmesi önce, sonra dört bekleyen
+- [x] 10.0 Kasmama düzeltmesi önce, sonra dört bekleyen
   - [x] 10.1 Ölçüm: geciken her ölçüm adımında o arada çalışan işlerin adı (`Metrics`, uygulamanın `notify`'ı);
     senaryoda değerleri JS'siz okuyan `sample` adımı; ana zamanlayıcılara ad. Test: kasıtlı 30 ms'lik bir olay adıyla
     bulunur; `sample` bir özelliği ve iç içe bir eşlemeyi okur
@@ -488,7 +488,7 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
     noktaları; düğme; kasmama ölçümü
   - [x] 10.6 Dosya başına blok kartı okuyucusu (14e). Test: çalışan dosya okunduktan sonra başka dosya okunurken
     kaydırıcılar kalır
-  - [ ] 10.7 Uçtan uca (arka uçlar gerçek), resimler 77'den, grup sonu doğrulaması; commit'ler
+  - [x] 10.7 Uçtan uca (arka uçlar gerçek), resimler 77'den, grup sonu doğrulaması; commit'ler
     `2026-11-27-m20-genel-arayuz: Görev grubu 10 — <ne>`
 
 **Kabul Kriterleri:**
@@ -1168,3 +1168,18 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
     (toplam 777 / 631 ms) → 66 / 52 (472 / 286 ms); en kötü 42,6 / 33,3 → 25,7 / 8,95 ms; p99 6,8 / 5,7 → 5,8 / 4,2 ms.
     Yük 10–16'da tek tük 20 ms'yi aşan olay kalıyor (en uzunu `pipeline_refresh`); bekleyen: kataloğu C++'ta tutmak,
     Bloklar görünmüyorken pipeline'ı seyrek güncellemek.
+- **10.8 Kanıt ölçümleri sim kilidi tutularak (30.11 19:54–20:08; ana oturumun isteği: aynı makinede iki inceleme
+  ajanı derleme / test koşuyordu, kilit tutulunca onlar bekler; her bölümde `uptime` + `top`, `olcum/ar4/kanit_kilitli/`).**
+  Eski = görünümde `71e433f` (D), oynatmada `1fc7ec4` (E); yeni = `ba1b12d` (G).
+
+  | Ölçüm (pencere gecikmesi en kötü [ms]) | eski | yeni |
+  |---|---|---|
+  | Görünüm değişimi, boş QML önbelleği (16 değişim / koşu) | 26,36 · 24,17 · 23,25 | 22,57 · 10,12 · 11,03 · 12,48 |
+  | Gerçek zamanlı oynatma, ko + y7 zinciri, 25 sn | 11,78 · 11,67 (p99 7,3 · 7,4) | 8,82 · 10,73 (p99 4,3 · 4,0) |
+  | A \| B açık, 30 kare/sn + 30 durum/sn, 30 sn × 3 | — | 3,74 · 4,24 · 13,00 (aynı koşuda tek kare: 5,59 · 8,95 · 4,59) |
+
+  Yeni görünüm değişiminde 4 koşudan birinde tek olay 20 ms'yi aştı (G3, 22,57 ms): ikinci kez açılan Bloklar
+  görünümünün ilk çiziminde pencerenin polish + sync olayı 26,3 ms (metinlerin dizilmesi ve düğümlerin yeniden kurulması;
+  ekran dışında da threaded render loop ve gerçek GPU kullanılıyor, `QSG_INFO`). Eski koddaki düzen dosyası yazması
+  artık yok; bu kalan, görünmez yapılan büyük panellerin yeniden gösterilme bedeli (bekleyen: Bloklar'ın kartını
+  görünürken ısıtmak ya da görünüm değişiminde panelleri gizlemek yerine yerinde bırakmak).
