@@ -503,8 +503,8 @@ tarafı) ve `rapor_r5.md` (görüntü, kayıt, dosya), ikisi de `71e433f`'i ince
 Her bulgu: önce test (ya da r5'in senaryo sürücüsüyle senaryo), testin eski kodda KALDIĞI gösterilir, sonra düzeltme.
 r4'ün ve r5'in adları çakışıyor (ikisinde de "D1"): bu grupta `r4-D1`, `r5-D1` diye yazılır.
 
-- [ ] 11.0 Bulguları düzelt (öncelik sırası)
-  - [ ] 11.1 **r4 O1 + O2 (PX4'e giden komut):** `Px4Command` hiçbir isteği sessizce atmaz: istemci çalışırken gelen
+- [x] 11.0 Bulguları düzelt (öncelik sırası)
+  - [x] 11.1 **r4 O1 + O2 (PX4'e giden komut):** `Px4Command` hiçbir isteği sessizce atmaz: istemci çalışırken gelen
     istek sıraya girer (pxh>'te olduğu gibi biri bitince öbürü; en çok 4, dolunca söylenir); her istek, sıraya girişi ve
     istemcinin sonucu ("bitti: Tamam" / "Hata (n): …" / "çalıştırılamadı") Olaylar'a (hata sarı); "Tamam" PX4'ün kabulü
     değildir (PX4 reddederse 0 döner): kabul ya da red Durum'daki mod / motorlardan ve Olaylar'daki "PX4: …"
@@ -512,39 +512,42 @@ r4'ün ve r5'in adları çakışıyor (ikisinde de "D1"): bu grupta `r4-D1`, `r5
     O2 düzeltmeden önce yalıtılmış gerçek SITL'de doğrulanır (❚❚ → Kalkış → İniş → ▶), düzeltmeden sonra aynısı.
     Test: `test_px4_command` (sahte istemci: hata kodu ve çıktısı, uyuyan istemcide ikinci ve üçüncü istek sırayla,
     izinsiz sözcük, dolu sıra, istemci yok)
-  - [ ] 11.2 **r4 O3 (gerçek kipte Batarya ve Telsiz):** MAVLink bağlantısı yokken iki kalem gri, "son değer %64 · n sn
+  - [x] 11.2 **r4 O3 (gerçek kipte Batarya ve Telsiz):** MAVLink bağlantısı yokken iki kalem gri, "son değer %64 · n sn
     önce"; Batarya'ya PX4'ün uyarı düzeyi (`BATTERY_STATUS.charge_state`: düşük sarı, kritik / acil / arızalı kırmızı;
     gelmezse arayüzün kendi eşikleri). Test: `test_mavlink` (BATTERY_STATUS), `scenario_real_mode` (sessizlikten sonra
     düzey gri)
-  - [ ] 11.3 **r5 A (eski karşılaştırma başka denemede):** karşılaştırmanın sonucu ve işaretleri bir denemeye aittir
+  - [x] 11.3 **r5 A (eski karşılaştırma başka denemede):** karşılaştırmanın sonucu ve işaretleri bir denemeye aittir
     (`metrikler.json`'un `deneme`'si); başka deneme oynarken ya da seçiliyken gösterilmez ("bu sonuç <deneme>'nin"),
     yeni denemenin yüklenmesi eski işaretleri siler. Test: `test_replay` + `scenario_replay`
-  - [ ] 11.4 **r5 B1 (oynatmada mor kutu canlıdan):** oynatmada ground truth kutusu kaydın o anından (`sceneNow`); kutu
+  - [x] 11.4 **r5 B1 (oynatmada mor kutu canlıdan):** oynatmada ground truth kutusu kaydın o anından (`sceneNow`); kutu
     çizilmiyorsa "mor kesik" yazısı da yok. Test: senaryo (`camera_truth_box` kaydın kutusunun yerinde)
-  - [ ] 11.5 **r5 B4 + B5 (kare eşlemede ground truth kutusu ve yön noktaları):** sahne kaynağı kutuyu damgasıyla son ~1 sn
+  - [x] 11.5 **r5 B4 + B5 (kare eşlemede ground truth kutusu ve yön noktaları):** sahne kaynağı kutuyu damgasıyla son ~1 sn
     tutar; kare eşleme açıkken mor kutu gösterilen karenin damgasına en yakın kutu; Pikselden yön kartında da eşleme.
     Test: `test_view` (damgalı kutular, eşlenen damga → eski kutu)
-  - [ ] 11.6 **r5 G (confidence ve preset eski cevaptan):** kaydırıcı ve preset rozeti zincirin durum paketinden (her
+  - [x] 11.6 **r5 G (confidence ve preset eski cevaptan):** kaydırıcı ve preset rozeti zincirin durum paketinden (her
     pakette taze); ayar kanalının son cevabı yalnız "deneniyor…" ve ret için, zincir durunca / yeniden başlayınca silinir.
     Test: senaryo (cevap 0,5 → yeni zincir 0,30 → kaydırıcı 0,30)
-  - [ ] 11.7 **r5 E (PlotJuggler'a yanlış ULog):** oynatmanın anını içeren ULog (`olaylar.txt`'nin kayıt başı /
+  - [x] 11.7 **r5 E (PlotJuggler'a yanlış ULog):** oynatmanın anını içeren ULog (`olaylar.txt`'nin kayıt başı /
     "PX4 kaydedicisi yeniden başlatıldı" zamanları sırayla `px4_kaydi`'ye). Test: `test_replay` (iki ULog'lu deneme)
-  - [ ] 11.8 **r5 C1 + C2 (Raporu aç başka çiftin raporu):** önceki karşılaştırma yalnız klasör adlarıyla (ve m06'nın
+  - [x] 11.8 **r5 C1 + C2 (Raporu aç başka çiftin raporu):** önceki karşılaştırma yalnız klasör adlarıyla (ve m06'nın
     uzun adlarda kısalttığı `…_<sha1[:10]>` adıyla) aranır, deneme adıyla aranmaz; bulunamayınca düğmeler dosyaların
     gerçekten varlığına bakar. Spec 8'in kuralı düzelir. Test: `test_records` (aynı adlı iki deneme + `deneme__deneme`;
     uzun adlar)
-  - [ ] 11.9 **rg'nin notları:** (1) durdurulan karşılaştırma `"durduruldu"`; (2) Kaydet'in retinde `degismis: true` →
+  - [x] 11.9 **rg'nin notları:** (1) durdurulan karşılaştırma `"durduruldu"`; (2) Kaydet'in retinde `degismis: true` →
     "dosya açtıktan sonra elle değişmiş (<zaman>): üstüne yazılsın mı?" → `{komut: save, ustune_yaz: true}`;
     (3) karşılaştırma tablosunda "Gönderilen karar" ve "Karar yaşı (ortanca)"; (4) canlı karşılaştırmada `b_skipped`
     ("B'nin atladığı kare"); (5) `oynatma.not` (denetle). Test: `test_replay`, `scenario_new_block`, senaryo
-  - [ ] 11.10 **Düşükler ve şüpheler:** r4-D1 (mod listesi unutulmuyor, `ext1`), D2 (50 / 100 karakterlik
+  - [x] 11.10 **Düşükler ve şüpheler:** r4-D1 (mod listesi unutulmuyor, `ext1`), D2 (50 / 100 karakterlik
     STATUSTEXT), D3 (iki otopilot), D4 (başarısız Simi aç'tan sonra "bizim sim"), D5 (Simi kapat'ın onay metni), D6
     (RTF 0,00), D7 (`notify`'da veri yarışı); r5 L, PR, P, K, KA, T, S, N, AY; r5-D1 (ar4 `1fc7ec4`'te: doğrula);
     şüpheler V, R, M, Y önce doğrulanır (kanıtlanırsa düzeltilir, kanıtlanmazsa gerekçesiyle "bulgu değil"). Her biri
     testiyle; yetişmeyenler gerekçesiyle "bekleyen"
-  - [ ] 11.11 ctest hepsi, `-Werror`; kasmama eski ↔ yeni (Sağlık açık, oynatma, görünüm değişimi; kilitle, her
+  - [x] 11.11 ctest hepsi, `-Werror`; kasmama eski ↔ yeni (Sağlık açık, oynatma, görünüm değişimi; kilitle, her
     ölçümde `uptime`); r5'in kanıt senaryoları ve r4'ün kanıt programı yeni kodla (eski ↔ yeni); görsel değişikliklerin
     ekran dışı resimleri; commit'ler `2026-11-27-m20-genel-arayuz: Görev grubu 11 — <ne> (r4 O1)`
+  - [x] 11.12 **Bloklar'ın ilk gösteriminin takılması (14a'''):** nedeni ölçülür (Qt'nin kare günlüğü, Mesa'nın shader
+    dökümü), düzeltilir; test `scenario_first_show` (Bloklar'a ilk tıklamadan sonra hazırlanan shader yok). ar4'ün
+    **ikinci** gösterimde ölçtüğü 26,3 ms ayrı bir konu: nedeni açık (uygulama notu 11.12)
 
 **Kabul Kriterleri:**
 - Her düzeltilen bulgunun testi eski kodda kalır, yeni kodda geçer; bütün takım geçer; kasmama ölçümlerinde en kötü
@@ -1183,3 +1186,114 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   ekran dışında da threaded render loop ve gerçek GPU kullanılıyor, `QSG_INFO`). Eski koddaki düzen dosyası yazması
   artık yok; bu kalan, görünmez yapılan büyük panellerin yeniden gösterilme bedeli (bekleyen: Bloklar'ın kartını
   görünürken ısıtmak ya da görünüm değişiminde panelleri gizlemek yerine yerinde bırakmak).
+
+### Görev Grubu 11: r4 / r5'in bulguları ve rg'nin notları (30.11 akşam, rh)
+
+Kaynak raporlar `Deneme/inceleme_arayuz_3011/rapor_r4.md`, `rapor_r5.md`; rh'nin raporu aynı klasörde
+`duzeltme_rapor.md` (bulgu başına eski ↔ yeni, sapmalar, Kendin dene). Her düzeltmenin testi eski kodda (ba1b12d)
+kaldı, yenisinde geçti; eski kodla derlenemeyen testlerin (yeni işlev) yerine eski ikiliyle senaryo ya da r4 / r5'in
+kanıt programı koşuldu.
+
+- **11.1 r4 O1 + O2 (PX4'e giden komut).** `Px4Command` sıralı (FIFO, en çok 4) ve sesli: her istek, sıraya girişi,
+  istemcinin cevabı Olaylar'a (`report` sinyali); "Tamam" PX4'ün kabulü sayılmaz, kalkıştan 5 sn sonra motorlar
+  çalışmıyorsa uyarı. **O2 gerçek SITL'de doğrulandı** (instance 28, `claude_rh`, kilitli, 20:26 ve 20:29): duraklatılmış
+  simde `commander takeoff` sim sürene dek bitmiyor (sim saati 36,13'te durdu, istemci çalışır); ayrıca sim duraklayınca
+  PX4'ün kalp atışı da durur: 3 sn sonra "PX4 bağlantısı yok" ve İniş / Mod düğmeleri soluk (ikinci komut yalnız ilk 3 sn'de
+  basılabiliyor). ❚❚ → Kalkış → İniş → ▶: eski kod "Komut gönderildi: commander land" yazdı ama İniş PX4'e gitmedi, dron
+  2,5 m'ye kalkıp Hold'da kaldı; yeni kod "İstek sırada: commander land…", Kalkış bitince İniş gitti, PX4 "Landing at
+  current position", mod Land, dron yerden kalkmadan disarm. Onay penceresi "Sim duraklatılmış: … komut sim sürünce
+  işlenir" der. Kuyruk mu, her komuta ayrı istemci mi: pxh>'teki gibi sıra seçildi (ayrı istemcilerle Kalkış'ın iki adımı
+  — NAV_TAKEOFF'un cevabı, sonra ARM — İniş'le karışabilir).
+- **11.2 r4 O3.** Çözücü `BATTERY_STATUS`'u (147, CRC 154; `charge_state` 40. bayt, uzantı) okur; Batarya PX4'ün düzeyi ile
+  arayüzün eşiklerinin kötüsü; bağlantı yokken ya da 5 sn bilgi gelmezse Batarya / Telsiz gri, "son değer %71 · n sn önce".
+  Test `test_mavlink::batteryWarningLevel`, senaryo `scenario_real_battery` (pymavlink'in örnekleri). `test_health`'in
+  "çözülen çerçeve < 120" sınırı artık 123 (30 BATTERY_STATUS da çözülüyor).
+- **11.3 r5 A.** Karşılaştırma sonucu `metrikler.json`'un `deneme`'sine bağlı (klasör ADIYLA eşlenir: zincir yolu bağ
+  üzerinden çözebilir, r5 Y); kırmızı işaretler yalnız o deneme yüklüyken, kart başka denemede "Son karşılaştırma başka
+  bir denemenin" der. Örnek `metrikler.json`'un `deneme`'si tam_deneme'nin yolu oldu (eskiden sınama notuydu).
+- **11.4–11.5 r5 B1, B4, B5.** Oynatmada mor kutu `sceneNow`'dan (kayıt); canlıda kare eşleme açıkken `SceneSource`'un
+  `BoxHistory`'si (son 1 sn, kutunun kendi damgası) gösterilen karenin damgasına en yakın kutuyu verir (50 ms'den uzaksa
+  kutu yok). Pikselden yön kartında da kare eşleme açık; artı işareti hâlâ 5/sn yenilenir (bekleyen).
+- **11.6 r5 G.** Kaydırıcı durum paketinin `ayarlar.guven`'ini gösterir; ayar kanalının cevabı yalnız bırakıştan sonraki
+  1,5 sn (paket yetişene dek); zincir durunca / preset değişince `channel.forget()`. Preset rozeti yalnız paketten.
+- **11.7 r5 E (+ T, L, R, rg 5).** `TrialTimeline` olaylar.txt'nin "PX4 kaydedicisi yeniden başlatıldı" satırlarından
+  hangi ULog'un o anı içerdiğini bulur (satır sayısı = dosya sayısı ya da bir eksiği; değilse "bilinmiyor", ilki); kartta
+  hangi dosya olduğu yazar. Oynatmada Son kayıp / Kayıp sayısı kaydın kayıplarından (r5 L); CSV'si olmayan denemede şerit
+  "denemede eksik: …" der ve süre zincirin `t_bas` / `t_son`'undan (r5 T); 100 ms'den uzak ground truth satırı "yok"
+  (r5 R); zincirin `oynatma.not`'u kamera başlığında (rg 5). Senaryo `scenario_review_replay`.
+- **11.8 r5 C1, C2, KA, Y.** Önceki karşılaştırma yalnız klasör adlarıyla ve m06'nın 200 baytı aşan adı kısaltma kuralıyla
+  (`Records::comparisonDirName`); bu oturumun karşılaştırması listedeki klasörüyle (`comparisonAt`), düğmeler dosya varsa.
+  Kayıt adının başındaki `-` `_` olur; argparse'ın `usage:` / `error:` satırı iş hatası sayılır. `Records::trial` klasör
+  adıyla da bulur (bağ). Testler `test_records`.
+- **11.9 rg.** (1) `durduruldu`; (2) Kaydet'in `degismis` retinde "Dosya elle değişmiş … Üstüne yazılsın mı?" →
+  `{save, ustune_yaz: true}`; (3) tabloda "Gönderilen karar" ve "Karar yaşı (ortanca)"; (4) `b_skipped` "B'nin atladığı
+  kare"; (5) yukarıda.
+- **11.10 Düşükler.** r4 D1 (yeni sistem / 3 sn kalp atışsızlık / başka uzunlukta liste eski mod listesini siler; AUTO
+  FOLLOW yalnız EXTERNAL1 ise sunulur), D2 (parçalı metin 1 sn sonra biter), D3 (ilk otopilotta kalır, Durum'da "İki
+  araç"), D4 (`c7a0241`, sonra `58f823f`: açılmayan sim 15 dk sonra, ilk görüldüğü anda da, "bizim" değil; sıfırdan PX4
+  derlemesi 5–10 dk sürdüğü için 3 dk değil), D5 ("Simi kapat" başka yerden açılmış simin Gazebo'sunu da
+  kapatır: onay metni doğru olur), D6 (yeni simde RTF), D7 (`notify`'da önce iş parçacığı). r5 S ("%100" yalnız tam 1),
+  K (`kayit` / `kip` / `model` cevapları Olaylar'a), AY (Autopilot klasörü "yeniden açınca geçerli"), N (şablonun kartı
+  dosyadan okunur, Tak'ta yeniden), P (preset klasörleri izlenir, Kaydet'ten sonra liste yeniden okunur), PR (aynı türde
+  başka model dosyası "değişir"). Şüpheler: M bulgu değil (zincir her kutuyu 5 sayıyla yazar, `durum.py:60`), V
+  doğrulanmadı (bekleyen), r5-D1 `1fc7ec4`'te doğrulandı (yazma ayrı iş parçacığında).
+- **11.11 Testler ve kanıtlar (30.11 23:46–23:49, dalın ucu `d4c05ec`).** Sıfırdan derleme 108/108, uyarı 0 (`-Wall
+  -Wextra -Werror`); ctest 68/68 (15 birim testi, 28 senaryo, 25 temizlik adımı; `ba1b12d`'de 61, bu grupta 7 yeni).
+  Eski kodda kalan testler `kanit_rh/eski_kod/`. r4'ün kanıt programı (kaynağın SP kopyası; tek fark 27. satırdaki çalışma
+  klasörünün yolu) yeni kodla k1b, k3, k4, **k6**, k7 KALDI (hata yok); r5'in dört senaryosu eski kodda bütün
+  denetimleriyle geçti (hata var), yenide 13 hata kanıtı KALDI. Kullanıcının `~/auto_follow_*` klasörlerinin listesi
+  (33 satır; yol, boyut, değişme zamanı) 20:49, 21:20 ve 23:49'da aynı.
+- **11.12 Bloklar'ın gösteriminde takılma: iki ayrı konu.**
+  - **İlk gösterim: düzeltildi (`e09f4ed`, yorum düzeltmesi `d4c05ec`).** Neden ölçüldü. Qt'nin kare günlüğü: ilk
+    Bloklar karesinde çizim iş parçacığının render'ı 13–17 ms, 8–9 ms'si iki yeni shader'ın derlenmesi ("material shaders
+    prepared"); pencere iş parçacığı o kareyi 14–18 ms bekliyor. O karede hazırlanan glyph yok: açılışta glyph ısıtma
+    denemesi bu yüzden yararsızdı ve ürüne konmadı (yama `kanit_rh/kasma/`). Mesa'nın shader dökümü: ikisi de çerçeveli
+    yazının (`Text.Outline`; kameranın üstündeki etiketler, ilk kez Bloklar'da çizilir). Küçük denemeler: yazı rengi
+    çerçeve renginden farklıysa iki shader, aynıysa bir. Düzeltme: üst şeridin altında, sayfa renginde tek çerçeveli
+    nokta; iki shader pencerenin ilk karesinde hazırlanır. Test `scenario_first_show` düzeltmeden önce kaldı (ilk
+    tıklamadan sonra 2 shader), iki rengi aynı olan ilk denemede de kaldı (1 shader), sonra geçti. 28 senaryonun hepsinde
+    8 shader açılışta hazırlanıyor, 1,2 sn'den sonra hazırlanan yok.
+  - **Ölçüm (30.11 21:52–22:26):** kilit tutularak, sürümler iç içe, çift turlarda sıra ters, her koşudan önce anlık
+    işlemci kullanımı 3 çekirdeğin altında; Ahmet'in Chrome'u açık (koşu boyunca 0,01–2,0 çekirdek, dokunulmadı);
+    1920 × 1080, ekran dışı, threaded render loop, gerçek GPU. Sayılar ham dosyalardan (`kanit_rh/kasma/ozet_son.py`).
+
+    | Ölçüm: en kötü değer, koşulardaki aralık [ms] | pencere gecikmesi | en uzun pencere olayı | kare işi |
+    |---|---|---|---|
+    | Görünüm değişimi, boş önbellek: eski `ba1b12d` (4 koşu) | 10,1–17,3 | 13,9–19,1 | 15,8–24,5 |
+    | aynı: `58f823f`, nokta yok (4) | 8,8–13,7 | 13,5–18,6 | 13,0–21,0 |
+    | aynı: `fec6e69` + glyph ısıtma, 20:47'nin ikilisi (4) | 11,3–18,0 | 16,2–32,1 | 18,4–21,7 |
+    | aynı: yeni `e09f4ed` (4) | 9,8–12,5 | 12,7–16,1 | 6,5–18,0 |
+    | Görünüm değişimi, dolu önbellek: eski (3) | 9,3–11,0 | 12,3–13,2 | 7,1–8,1 |
+    | aynı: yeni (3) | 10,7–11,7 | 11,7–13,0 | 5,7–6,7 |
+    | Gerçek zamanlı oynatma, 25 sn: eski (2) | 7,8–8,7 | 8,1–8,4 | 5,2 |
+    | aynı: yeni (2) | 8,3–8,7 | 8,0–8,6 | 6,4–7,0 |
+    | Sağlık açık, 62 sn: eski (2) | 5,0–5,2 | 4,0–4,7 | 1,7–2,1 |
+    | aynı: yeni (2) | 2,1–2,6 | ≤ 4,0 | 1,7–2,8 |
+
+    Üç ölçü ayrıdır:
+    - **Pencere gecikmesi** (5 ms'lik zamanlayıcı; spec sınırı en kötü < 20 ms): 30 koşunun 30'unda tuttu (en yüksek 18,0).
+    - **Kare işi** (çizim iş parçacığı; spec sınırı %99 < 16,7 ms): %99 en yüksek 3,5, 30 koşunun hepsinde tuttu. En
+      kötü tek kare için spec'te sınır yok; görevin "hiçbir kare > 20 ms değil" okumasında, boş önbellekte eskide 4
+      koşunun 2'sinde, `58f823f`'te 1'inde, ısıtmalıda 2'sinde 20 ms aşıldı, yenide 4 koşunun hiçbirinde (6,5–18,0).
+    - **En uzun pencere olayı** (tek olayın süresi): ısıtmalıda 32,1 ms'ye çıktı, öbürlerinde en çok 19,1, yenide 16,1.
+
+    Yeni kod, iki 20 ms okumasını da (pencere gecikmesi ve en kötü kare işi) boş önbellekte 4/4, dolu önbellekte 3/3
+    koşuda tuttu. Sürüm başına 2–4 koşu az: yeni ↔ `58f823f` farkı bu sayılarla kesin sayılmaz, doğrudan kanıt
+    `scenario_first_show`'dur. **20:50'deki "yeni kod daha kötü" (kare işi 17,9–26,6) gerileme değildi:** o ölçümün
+    "yeni" ikilisi glyph ısıtma denemesini içeriyordu; commit'li kod (`58f823f`) eskisiyle aynı aralıkta, ısıtmalı kareleri
+    en ağır olan sürüm. Dolu önbellekte (günlük kullanım) ilk gösterim takılması eski kodda da yok (shader 0 ms); boş
+    önbellek ilk kurulumda, çekirdek ya da ekran kartı sürücüsü güncellenince olur.
+    Noktanın bedeli, boş önbellekte açılışın ilk çizim karesi 92 → 99 ms (ortanca, 6'şar açılış; 6 → 8 shader), dolu
+    önbellekte fark yok (54 ms). Nokta görünmüyor: 12 noktalı ↔ noktasız resim çiftinde (sim, gerçek, 1366 × 768; 4
+    görünüm) üst şeritte 0 farklı piksel, öbür farklar yalnız "arayüz … FPS" yazısı; nokta öne alınıp beyaz yapılınca
+    yöntem 11 piksel buldu.
+  - **İkinci gösterim (ar4'ün G3'teki 26,3 ms'si): nedeni açık, düzeltilmedi.** Shader açıklamıyor: ikinci gösterimde
+    13 koşunun 13'ünde 0 shader; yüksüz 5 koşuda pencerenin polish + sync'i ≤ 6 ms. Dış yük şüphesi yapay yükle sınandı
+    (dolu önbellek, eski ve yeni kod, 2'şer tur): 8 meşgul süreçle (toplam ~10 çekirdek) ≤ 6 ms, yani çıkmadı; 24
+    süreçle işlemci tam doluyken (16 iş parçacığı, 16,0 çekirdek) polish + sync 17–26 ms, ikinci gösterimde en uzun
+    pencere olayı 23,3–27,2 ms ve olayları 1 ms'den kısa, yani programda iş yokken 11–53 ms geç kalan adımlar (koşu
+    başına kaydedilen en geç 25 adımda, 4 koşuda 17 tane): G3'ün deseni, iki kodda da. Ama G3'ün yük ortalaması (4,2–4,8)
+    doygunluk göstermiyor; yük bu deseni yaratabiliyor, G3'te ne olduğu kesin değil. İşlemci tam doluyken pencere
+    gecikmesi eskide 31,5–70,9, yenide 29,8–48,5 ms: < 20 ms sınırı orada ikisinde de tutmuyor.
+- **Bekleyenler:** ar4'ün ikinci gösterimi; r5 V; r5 B5'in kalanı (artı 5/sn); r4 O3'ün ve D3'ün kalanı; N ve K'nin
+  uçtan uca senaryosu yok.

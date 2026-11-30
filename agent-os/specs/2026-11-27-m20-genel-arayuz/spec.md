@@ -504,6 +504,13 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   derlemesi değil (boş QML önbelleğiyle Qt Quick Compiler'lı ve derleyicisiz derleme aynı: 21–24 ms). Düzen dosyası
   ayrı bir iş parçacığında yazılır (bellekte hemen, dosyaya 100 ms sonra tek yazma, kapanışta da); Qt Quick Compiler
   eklenmez (ölçülen etkisi yok).
+- **14a'''. Bloklar'ın ilk gösteriminde yeni shader hazırlanmaz (30.11, rh; Görev Grubu 11).** Qt bir yazının
+  shader'ını o tür yazı ilk çizildiğinde derler. Kameranın üstündeki çerçeveli etiketler (`Text.Outline`; iki shader:
+  çerçeve ve içindeki yazı) ilk kez Bloklar'da çizildiğinden, shader önbelleği boşken (ilk kurulum, çekirdek ya da ekran
+  kartı sürücüsü güncellemesinden sonraki ilk açılış) bunların derlenmesi ilk gösterime denk gelip pencereyi bekletiyordu.
+  Pencerenin ilk karesinde, üst şeridin altında, sayfa renginde tek bir çerçeveli nokta çizilir: shader'lar açılışta
+  hazır olur. Hiçbir görünümün ilk gösteriminde yeni shader hazırlanmaz (`scenario_first_show`). Kapsam yalnız **ilk**
+  gösterim: ar4'ün bir koşuda **ikinci** gösterimde ölçtüğü 26,3 ms'yi açıklamaz (orada shader hazırlanmıyor).
 - **14b. Oynatmada Üstten görünüm ve Sayılar kayıttan.** Bir deneme oynarken iki panel canlı Gazebo'yu değil kaydın o
   anını çizer: `gercek_degerler.csv`'nin oynatmanın `t`'sine en yakın satırı (dronun ve insanın yeri, dronun yönü,
   yüksekliği, eğimi, hızları, insanın hızı, yerdeki uzaklık, ground truth kutusu ve görünen pay, rota ve bölüm).
