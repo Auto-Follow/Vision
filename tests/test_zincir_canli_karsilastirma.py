@@ -96,6 +96,94 @@ def test_algilayici_ve_gonderici_reddedilir_b_hatasi_ayi_etkilemez(tmp_path):
         assert zincir.sayaclar["hata"] == 0 and zincir.son.karar == "gonder"
 
 
+# --- r3 O2 (GG25): live B never delays A's decision ------------------------------------------
+
+PINHOLE = (
+    "    x, y, z = 1.0, (u - kamera['cx']) / kamera['fx'], (v - kamera['cy']) / kamera['fy']\n"
+    "    n = math.sqrt(x * x + y * y + z * z)\n"
+    "    return (x / n, y / n, z / n)\n"
+)
+UYUYAN_YON = (  # 150 ms a call: slower than the 100 ms between the frames of the fake trial
+    "import math\nimport time\n\n\ndef piksel_to_yon(u, v, kamera):\n    time.sleep(0.15)\n"
+    + PINHOLE
+)
+MESGUL_YON = (  # 150 ms of a busy CPU a call (a pure Python block that thinks hard)
+    "import math\nimport time\n\n\ndef piksel_to_yon(u, v, kamera):\n"
+    "    t0 = time.perf_counter()\n    while time.perf_counter() - t0 < 0.15:\n        pass\n"
+    + PINHOLE
+)
+TAKILAN_YON = (  # passes the trial (3 calls in its own process), then never answers
+    "import math\nCAGRI = [0]\n\n\ndef piksel_to_yon(u, v, kamera):\n    CAGRI[0] += 1\n"
+    "    while CAGRI[0] > 3:\n        pass\n" + PINHOLE
+)
+
+
+def _gercek_zamanli_oynatma(tmp_path, ad, b=None):
+    """A real-time playback of the fake trial (10 FPS) with the ground truth preset; B (a file)
+    compared live on Pikselden yön. (frames worked, ages of A's decisions [ms], live metrics)."""
+    from sahte_deneme import sahte_deneme
+
+    from vision.zincir import ana
+    from vision.zincir.canli_karsilastirma import CanliKarsilastirma
+    from vision.zincir.kayittan import oynatma_ayari
+
+    klasor = sahte_deneme(tmp_path / ad, n=20)
+    ayar = oynatma_ayari(klasor, hiz="gercek", bitince="cik", kayit=str(tmp_path / f"kayit_{ad}"))
+    zincir = ana.zincir_kur(ayar)
+    kareler, yaslar, metrikler = 0, [], None
+    try:
+        if b is not None:
+            k = CanliKarsilastirma.kur(zincir, "pikselden_yon", str(b))
+            son = time.monotonic() + 20
+            while k.durum_adi == "sinaniyor" and time.monotonic() < son:
+                time.sleep(0.02)
+            assert k.durum_adi == "calisiyor", k.mesaj
+            zincir.karsilastirma = k
+        zincir.kaynak.ac()
+        while not zincir.kaynak.bitti():
+            s = zincir.adim(0.05)
+            if s is not None:
+                kareler += 1
+                if s.karar in ("gonder", "yok"):
+                    yaslar.append(s.yas_ms)
+        if b is not None:
+            metrikler = zincir.karsilastirma.metrikler()
+    finally:
+        zincir.kapat()
+    return kareler, yaslar, metrikler
+
+
+@pytest.mark.parametrize("dosya", [UYUYAN_YON, MESGUL_YON], ids=["uyuyan", "mesgul"])
+def test_yavas_b_ayin_karar_yasini_ve_karelerini_degistirmez(tmp_path, dosya):
+    import statistics
+
+    yol = tmp_path / "yavas_yon.py"
+    yol.write_text(dosya)
+    kareler_0, yaslar_0, _ = _gercek_zamanli_oynatma(tmp_path, "b_yok")
+    kareler_b, yaslar_b, m = _gercek_zamanli_oynatma(tmp_path, "b_var", yol)
+    assert kareler_b == kareler_0 == 20  # no frame dropped because of B
+    assert statistics.median(yaslar_b) - statistics.median(yaslar_0) < 5.0, (yaslar_0, yaslar_b)
+    assert max(yaslar_b) < 30.0, yaslar_b  # an old B-in-A's-frame added its 150 ms here
+    assert m["frames"] >= 3 and m["b_skipped"] >= 5 and m["b_ms_median"] >= 140, m
+
+
+def test_takilan_b_kapatilir_a_surer(tmp_path):
+    ayar = _ayar(tmp_path)
+    yol = tmp_path / "takilan.py"
+    yol.write_text(TAKILAN_YON)
+    zincir = _zincir(tmp_path, ayar)
+    with Calistirici(zincir):
+        assert _iste(ayar, komut="compare", tur="canli", yuva="pikselden_yon", b=str(yol))["tamam"]
+        d = _bekle(zincir, lambda d: d["durum"] == "hata", sure_s=15)
+        assert "cevap vermedi" in d["mesaj"], d
+        once = zincir.sayaclar["islenen"]
+        time.sleep(0.3)
+        assert zincir.sayaclar["islenen"] > once and zincir.son.karar == "gonder"  # A goes on
+        surec = zincir.karsilastirma.blok.surec
+        surec.join(3.0)  # closed in a thread: the loop never waits for it
+        assert not surec.is_alive()  # the hung process is closed
+
+
 # --- r3 O1 (GG25): live B is built from its section, with the section's AYARLAR values ----------
 
 

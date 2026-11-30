@@ -313,8 +313,6 @@ class Zincir:
             self.sayaclar["yonsuz"] += 1
         else:
             karar = "yok"
-        if getattr(self.karsilastirma, "tur", None) == "canli":
-            self.karsilastirma.kare(self, kare, kutular, secilen, yon, karar)
         if self.golge is not None:
             olay = self.golge.ekle(kare.t_cekim, self.golge.fark(kare, yon))
             if olay is not None:
@@ -341,15 +339,17 @@ class Zincir:
         if self.kayit is not None:
             self.kayit.satir("algilama", algilama_satiri(sonuc))
         kayit = self._metrik_kaydi(sonuc, t_al)
-        if karar in ("gonder", "yok"):
-            if self.bozucu.ekle(kare.t_cekim, sonuc):
-                self.hizlar["bozucu"].ekle()
-                self._gonderimler()
-                self._durum_gonder()
-                return sonuc
-            sonuc.karar = kayit.karar = "atla"
-            self.sayaclar["atla"] += 1
-        self._af_los_yaz(sonuc, False, None)
+        if karar in ("gonder", "yok") and self.bozucu.ekle(kare.t_cekim, sonuc):
+            self.hizlar["bozucu"].ekle()
+            self._gonderimler()
+        else:
+            if karar in ("gonder", "yok"):
+                sonuc.karar = kayit.karar = "atla"
+                self.sayaclar["atla"] += 1
+            self._af_los_yaz(sonuc, False, None)
+        # a live comparison's B only after A's decision has gone on: B never holds it (§24b)
+        if getattr(self.karsilastirma, "tur", None) == "canli":
+            self.karsilastirma.kare(self, kare, kutular, secilen, yon, karar)
         self._durum_gonder()
         return sonuc
 

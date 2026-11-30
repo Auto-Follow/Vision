@@ -8,15 +8,26 @@ vz's golge_fark_deg (m10 on the true box) is the special case of Pikselden yön.
     pikselden_yon  B finds a direction for the same chosen box
     bozucu         B's own queue (gecikme_ms, her) gets the same decisions as a copy of A's
 
-B is built in a thread (a .py file is first tried in a process of its own, spec requirement 9),
-so the loop (and AF_LOS in the active kip) never waits for it. A failing B is None in that frame
-and counted; it never touches A. Insanı bul's live B (a second detector process) is for later.
+B never holds A (spec §24b, r3 O2): it is built in a thread (a .py file is first tried in a
+process of its own, spec requirement 9), and on every frame it works only after A's decision has
+gone to Gecikme / gürültü and the sender. A user's .py file as B runs in a process of its own
+(_BSureci): the loop hands it the input and takes its answer without waiting; a frame that comes
+while B still works on the one before is not given to B (counted: b_skipped); a B that does not
+answer within B_YANIT_S is closed. The built-in kinds (en_guvenli, ortatepe_m10, sim_gercek_yon,
+the disturber) take well under 1 ms and run in the loop, after A's decision. A failing B is None
+in that frame and counted; it never touches A. Insanı bul's live B (a second detector process) is
+for later.
 """
 
 import collections
+import multiprocessing as mp
+import os
+import signal
 import statistics
 import threading
 import time
+from multiprocessing.connection import Connection
+from types import SimpleNamespace
 from typing import Any
 
 from vision.zincir.bozucu import Bozucu
@@ -25,6 +36,8 @@ from vision.zincir.sozlesmeler import Kare, Kutu, Yon, aci_deg
 
 YUVALAR = ("hedef_secici", "pikselden_yon", "bozucu")
 PENCERE_S = 30.0  # [s, the source's clock]
+B_BASLAMA_S = 20.0  # [s, wall] a B process is ready (Python, the chain's modules, the file) within
+B_YANIT_S = 1.0  # [s, wall] a B process answers a frame within this, else it is closed
 SONRA = (
     "İnsanı bul'un canlı karşılaştırması sonraki adımda (ikinci algılayıcı süreci); kayıttan "
     "karşılaştır: compare algilayici <A> <B>"
@@ -60,6 +73,117 @@ def blok_kur(zincir: Any, yuva: str, bolum: dict[str, Any]) -> Any:
     return ana.YONLER[tur](ayar, zincir.kutu_dinleyici)
 
 
+# --- a user's .py file as B: in a process of its own (r3 O2) ------------------------------------
+
+
+def _b_cocuk(yuva: str, bolum: dict[str, Any], ayar: dict[str, Any], uc: Connection) -> None:
+    """The loop of the B process: (no, input) in, (no, output, error, ms) out. Hedefi seç's input
+    is (boxes, B's box of the frame before) as 5-tuples and its output the number of the box it
+    chose (or None); Pikselden yön's input is the chosen box and its output the direction."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C reaches the terminal's every process:
+    # the chain decides when this one stops (SIGTERM, as multiprocessing's exit sends, ends it)
+    try:
+        os.nice(5)  # below the chain, Gazebo and PX4 when the CPU is short
+    except OSError:
+        pass
+    try:
+        blok = blok_kur(SimpleNamespace(ayar=ayar, kutu_dinleyici=None), yuva, bolum)
+    except BaseException as hata:  # the reason goes back to the chain
+        uc.send(("hata", f"{type(hata).__name__}: {hata}"))
+        return
+    uc.send(("hazir", None))
+    while True:
+        try:
+            istek = uc.recv()
+        except (EOFError, OSError):  # the chain has gone
+            return
+        if istek is None:
+            return
+        no, girdi = istek
+        t0 = time.perf_counter()
+        cikti, hata = None, None
+        try:
+            if yuva == "hedef_secici":
+                kutular = [Kutu(*k) for k in girdi[0]]
+                onceki = None if girdi[1] is None else Kutu(*girdi[1])
+                secilen = blok.sec(kutular, onceki)
+                cikti = None if secilen is None else kutular.index(secilen)
+            else:
+                cikti = blok.yon(Kutu(*girdi))
+        except Exception as e:  # B's error is B's business: None in this frame
+            hata = f"{type(e).__name__}: {e}"
+        uc.send((no, cikti, hata, (time.perf_counter() - t0) * 1000.0))
+
+
+class _BSureci:
+    """The chain's side of a B process: one frame at a time, never waited for."""
+
+    def __init__(self, yuva: str, bolum: dict[str, Any], kamera_profili: str) -> None:
+        baglam = mp.get_context("spawn")
+        self._uc, cocuk_ucu = baglam.Pipe()
+        self.surec = baglam.Process(
+            target=_b_cocuk,
+            args=(yuva, dict(bolum), {"kamera_profili": kamera_profili}, cocuk_ucu),
+            name="canli_b",
+            daemon=True,
+        )
+        self.surec.start()
+        cocuk_ucu.close()
+        self.bekleyen: tuple[int, float] | None = None  # (frame, wall time) of the one in work
+        self._kapat_kilidi = threading.Lock()  # kapat() may come from a thread and the chain
+        self._kapandi = False
+        try:
+            if not self._uc.poll(B_BASLAMA_S):
+                raise ValueError(f"B'nin süreci {B_BASLAMA_S:g} s içinde hazır olmadı")
+            durum, neden = self._uc.recv()
+        except (EOFError, OSError):
+            durum, neden = "hata", f"B'nin süreci kapandı (çıkış kodu {self.surec.exitcode})"
+        except ValueError:
+            self.kapat()
+            raise
+        if durum != "hazir":
+            self.kapat()
+            raise ValueError(neden)
+
+    def gonder(self, no: int, girdi: Any) -> None:
+        """The input of a frame (only when B is not working on one); OSError if B has died."""
+        self._uc.send((no, girdi))
+        self.bekleyen = (no, time.monotonic())
+
+    def al(self) -> tuple[int, Any, str | None, float] | None:
+        """The answer of the frame in work if it has come (no wait); EOFError / OSError if B has
+        died."""
+        if self.bekleyen is None or not self._uc.poll():
+            return None
+        cevap = self._uc.recv()
+        self.bekleyen = None
+        return cevap
+
+    def takildi(self) -> bool:
+        return self.bekleyen is not None and time.monotonic() - self.bekleyen[1] > B_YANIT_S
+
+    def kapat(self) -> None:
+        """Ends the process (once): asked to stop; one that is still working (or hangs) is
+        killed."""
+        with self._kapat_kilidi:
+            if self._kapandi:
+                return
+            self._kapandi = True
+            try:
+                self._uc.send(None)
+            except OSError:
+                pass
+            self.surec.join(0.05)
+            if self.surec.is_alive():
+                self.surec.kill()
+                self.surec.join(1.0)
+            self._uc.close()
+
+    def arkada_kapat(self) -> None:
+        """kapat() in a thread: the loop that stops B never waits for its process."""
+        threading.Thread(target=self.kapat, name="canli_b_kapat", daemon=True).start()
+
+
 class CanliKarsilastirma:
     """One live comparison of a slot of a running chain (dongu.Zincir)."""
 
@@ -68,15 +192,18 @@ class CanliKarsilastirma:
     def __init__(self, yuva: str, a: str, b: str) -> None:
         self.yuva, self.a, self.b = yuva, a, b
         self.tanim = f"{yuva} {a} ↔ {b} (canlı, shadow)"
-        self.blok: Any = None  # B, once built
+        self.blok: Any = None  # B, once built (a _BSureci for a .py file)
         self.durum_adi = "sinaniyor"
         self.mesaj: str | None = None
         self._bildirildi = False
+        self._kilit = threading.Lock()  # building B (a thread) vs stopping it (the loop)
         self._kayitlar: collections.deque[dict[str, Any]] = collections.deque()
         self._gonderimler: collections.deque[tuple[str, float, float]] = collections.deque()
         self._son: dict[str, Any] | None = None
         self._b_onceki: Kutu | None = None
+        self._isteki: dict[str, Any] | None = None  # A's side of the frame B works on (a process)
         self.hatali = 0
+        self.atlanan = 0  # frames B did not take: it still worked on the one before
         self.a_bozucu: Bozucu | None = None
 
     # --- building B ----------------------------------------------------------------------------
@@ -115,26 +242,31 @@ class CanliKarsilastirma:
         try:
             if self.yuva == "bozucu":
                 blok: Any = Bozucu(bolum.get("gecikme_ms", 0), bolum.get("her", 1))
+            elif bolum.get("tur") == "dosya":  # tried with the section's AYARLAR, as the chain
+                durum, neden, _ = dene(
+                    self.yuva,
+                    bolum["yol"],
+                    zincir.kamera,
+                    zincir.blok_deneme_s,
+                    bolum.get("ayarlar"),
+                )
+                if durum != "HAZIR":
+                    raise ValueError(neden)
+                blok = _BSureci(self.yuva, bolum, zincir.ayar["kamera_profili"])
             else:
-                if bolum.get("tur") == "dosya":  # tried with the section's AYARLAR, as the chain
-                    durum, neden, _ = dene(
-                        self.yuva,
-                        bolum["yol"],
-                        zincir.kamera,
-                        zincir.blok_deneme_s,
-                        bolum.get("ayarlar"),
-                    )
-                    if durum != "HAZIR":
-                        raise ValueError(neden)
                 blok = blok_kur(zincir, self.yuva, bolum)
         except Exception as hata:  # B cannot be used: A goes on untouched
             self.durum_adi, self.mesaj = "hata", f"B kullanılamıyor: {hata}"
             return
-        self.blok = blok
-        if self.durum_adi == "sinaniyor":
-            self.durum_adi = "calisiyor"
+        with self._kilit:
+            self.blok = blok
+            if self.durum_adi == "sinaniyor":
+                self.durum_adi = "calisiyor"
+                return
+        if isinstance(blok, _BSureci):  # stopped while it was being built
+            blok.kapat()
 
-    # --- every frame ---------------------------------------------------------------------------
+    # --- every frame, after A's decision has gone on ------------------------------------------
 
     def kare(
         self,
@@ -145,32 +277,102 @@ class CanliKarsilastirma:
         yon: Yon | None,
         karar: str,
     ) -> None:
-        """B on the frame's input (called by the loop after A's blocks)."""
+        """B on the frame's input (called by the loop after A's decision: spec §24b, r3 O2)."""
         if self.durum_adi != "calisiyor":
             return
         if self.yuva == "bozucu":
             if karar in ("gonder", "yok"):
                 self.a_bozucu.ekle(kare.t_cekim, kare.t_cekim)
                 self.blok.ekle(kare.t_cekim, kare.t_cekim)
+                self.gonderim_bak(zincir.kaynak.simdi())  # due now: the age A's own has
+            return
+        a = {"kare": kare, "kutular": list(kutular), "secilen": secilen, "yon": yon}
+        if isinstance(self.blok, _BSureci):
+            self._surecle(zincir, a)
             return
         t0 = time.perf_counter()
         b_sec, b_yon, hata = None, None, None
         try:
             if self.yuva == "hedef_secici":
                 b_sec = self.blok.sec(list(kutular), self._b_onceki)
-                if b_sec is not None:
-                    self._b_onceki = b_sec
-                    from vision.zincir.dongu import yon_cagir
-
-                    b_yon = yon_cagir(zincir.yon_blogu, b_sec, kare)
+                b_yon = self._secilenin_yonu(zincir, a, b_sec)
             elif secilen is not None:
                 from vision.zincir.dongu import yon_cagir
 
                 b_yon = yon_cagir(self.blok, secilen, kare)
         except Exception as e:  # B's error is B's business
             hata = f"{type(e).__name__}: {e}"
+        self._kaydet(zincir, a, b_sec, b_yon, hata, (time.perf_counter() - t0) * 1000.0)
+
+    def _surecle(self, zincir: Any, a: dict[str, Any]) -> None:
+        """A B process: its answer of the frame before (if it has come), then this frame's input
+        if it is free; else this frame is not B's (b_skipped). Never waits."""
+        b: _BSureci = self.blok
+        try:
+            cevap = b.al()
+            if cevap is not None and self._isteki is not None:
+                _, cikti, hata, ms = cevap
+                once = self._isteki
+                b_sec, b_yon = None, None
+                if hata is None and self.yuva == "hedef_secici":
+                    b_sec = None if cikti is None else once["kutular"][cikti]
+                    try:
+                        b_yon = self._secilenin_yonu(zincir, once, b_sec)
+                    except Exception as e:  # the direction of B's box: as an error of B
+                        hata = f"{type(e).__name__}: {e}"
+                elif hata is None:
+                    b_yon = cikti
+                self._isteki = None
+                self._kaydet(zincir, once, b_sec, b_yon, hata, ms)
+            if b.bekleyen is not None:
+                self.atlanan += 1
+                if b.takildi():
+                    self._b_bitti(
+                        f"B {B_YANIT_S:g} s içinde cevap vermedi (takıldı mı?): durduruldu; A "
+                        "etkilenmedi"
+                    )
+                return
+            no = a["kare"].kare_no
+            if self.yuva == "hedef_secici":
+                onceki = None if self._b_onceki is None else self._b_onceki.demet()
+                b.gonder(no, ([k.demet() for k in a["kutular"]], onceki))
+            elif a["secilen"] is not None:
+                b.gonder(no, a["secilen"].demet())
+            else:  # no box chosen by A: nothing to give B in this frame
+                self._kaydet(zincir, a, None, None, None, 0.0)
+                return
+            self._isteki = a
+        except (EOFError, OSError) as hata:  # the process has died
+            self._b_bitti(f"B'nin süreci kapandı ({type(hata).__name__}): A etkilenmedi")
+
+    def _b_bitti(self, mesaj: str) -> None:
+        """B cannot go on: its process closed, the reason in the status; A goes on."""
+        self.durum_adi, self.mesaj = "hata", mesaj
+        if isinstance(self.blok, _BSureci):
+            self.blok.arkada_kapat()
+
+    def _secilenin_yonu(self, zincir: Any, a: dict[str, Any], b_sec: Kutu | None) -> Yon | None:
+        """The direction of the box B chose (Hedefi seç), with A's direction block."""
+        if b_sec is None:
+            return None
+        self._b_onceki = b_sec
+        from vision.zincir.dongu import yon_cagir
+
+        return yon_cagir(zincir.yon_blogu, b_sec, a["kare"])
+
+    def _kaydet(
+        self,
+        zincir: Any,
+        a: dict[str, Any],
+        b_sec: Kutu | None,
+        b_yon: Yon | None,
+        hata: str | None,
+        ms: float,
+    ) -> None:
+        """One compared frame into the window."""
+        kare, yon, secilen, kutular = a["kare"], a["yon"], a["secilen"], a["kutular"]
+        if hata is not None:
             self.hatali += 1
-        ms = (time.perf_counter() - t0) * 1000.0
         dogru = None
         if zincir.kutu_dinleyici is not None:
             dogru = gercek_yon(zincir.kutu_dinleyici.bekle(kare.t_cekim, 0.0))
@@ -215,10 +417,11 @@ class CanliKarsilastirma:
             self._gonderimler.popleft()
 
     def sifirla(self) -> None:
-        """A jump in a playback: the windows, B's last box and the queues are forgotten."""
+        """A jump in a playback: the windows, B's last box and the queues are forgotten (an answer
+        B still owes is not counted)."""
         self._kayitlar.clear()
         self._gonderimler.clear()
-        self._son, self._b_onceki = None, None
+        self._son, self._b_onceki, self._isteki = None, None, None
         for bozucu in (self.a_bozucu, self.blok if self.yuva == "bozucu" else None):
             if bozucu is not None:
                 bozucu.bosalt()
@@ -249,6 +452,7 @@ class CanliKarsilastirma:
             b_err_median_deg=_ortanca([x["b_err"] for x in k if x["b_err"] is not None]),
             b_ms_median=_ortanca([x["ms"] for x in k]),
             b_errors=sum(x["hata"] is not None for x in k),
+            b_skipped=self.atlanan,
         )
         if self.yuva == "hedef_secici":
             m["same_share"] = sum(x["ayni"] for x in k) / len(k) if k else None
@@ -275,7 +479,13 @@ class CanliKarsilastirma:
         return self.durum_adi in ("sinaniyor", "calisiyor")
 
     def bakim(self) -> str | None:
-        """Once, when B is ready or failed: a Turkish line."""
+        """Between frames: a B process that hangs is closed; once, when B is ready or failed, a
+        Turkish line."""
+        b = self.blok
+        if self.durum_adi == "calisiyor" and isinstance(b, _BSureci) and b.takildi():
+            self._b_bitti(
+                f"B {B_YANIT_S:g} s içinde cevap vermedi (takıldı mı?): durduruldu; A etkilenmedi"
+            )
         if self._bildirildi or self.durum_adi == "sinaniyor":
             return None
         self._bildirildi = True
@@ -284,7 +494,15 @@ class CanliKarsilastirma:
         return f"Canlı karşılaştırma: {self.mesaj}"
 
     def durdur(self) -> None:
-        self.durum_adi = "durduruldu"
+        """Stops the comparison (a request of the loop: B's process closes in a thread)."""
+        with self._kilit:
+            self.durum_adi = "durduruldu"
+        if isinstance(self.blok, _BSureci):
+            self.blok.arkada_kapat()
 
     def kapat(self) -> None:
-        self.durdur()
+        """The chain closes: B's process is ended before the chain goes (no process left)."""
+        with self._kilit:
+            self.durum_adi = "durduruldu"
+        if isinstance(self.blok, _BSureci):
+            self.blok.kapat()
