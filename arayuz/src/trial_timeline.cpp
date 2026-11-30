@@ -1,6 +1,8 @@
 #include "trial_timeline.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -12,6 +14,7 @@ namespace
 {
 constexpr double LOSS_SHARE = 0.5;   // ground truth's "hedef var" rule (sim_yon_paylas, m06)
 constexpr double LOSS_MIN_S = 0.3;   // ozet's shortest loss (esikler.kayip_en_kisa_s)
+constexpr double ROW_GAP_S = 0.1;    // [s] the nearest ground truth row farther than this is no row of that moment
 
 QStringList lines(const QString &path, bool *ok)
 {
@@ -81,6 +84,7 @@ void TrialTimeline::apply(const Data &d)
 	_sections = d.sections;
 	_losses = d.losses;
 	_modes = d.modes;
+	_ulogStarts = d.ulogStarts;
 	_frameTimes = d.frameTimes;
 	_t = d.t;
 	_visible = d.visible;
@@ -91,6 +95,36 @@ void TrialTimeline::apply(const Data &d)
 	_scene = d.scene;
 	_ready = !d.folder.isEmpty();
 	emit loaded();
+	emit compareLoaded();   // the marks belong to one trial: shown or not again
+}
+
+int TrialTimeline::ulogIndexAt(double t, int files) const
+{
+	return ulogIndexAt(_ulogStarts, t, files);
+}
+
+int TrialTimeline::ulogIndexAt(const QVector<double> &starts, double t, int files)
+{
+	if (files <= 1) { return files == 1 ? 0 : -1; }
+
+	// file k starts at starts[k - offset]; with one line fewer than files the first file needs no line
+	const int offset = starts.size() == files ? 0 : starts.size() == files - 1 ? 1 : -1;
+
+	if (offset < 0) { return -1; }
+
+	int index = 0;
+
+	for (int k = offset; k < files; k++) {
+		if (t >= starts[k - offset]) { index = k; }
+	}
+
+	return index;
+}
+
+bool TrialTimeline::compareIsFor(const QString &folder) const
+{
+	const QString trial = _compare.value("trial").toString();
+	return !trial.isEmpty() && !folder.isEmpty() && QFileInfo(QDir::cleanPath(folder)).fileName() == trial;
 }
 
 TrialTimeline::Data TrialTimeline::read(const QString &folder)
@@ -232,6 +266,8 @@ TrialTimeline::Data TrialTimeline::read(const QString &folder)
 			closeSection(t);
 		} else if (what.startsWith("mod: ")) {
 			d.modes << QVariantMap{{"t", t}, {"name", what.mid(5).trimmed()}};
+		} else if (what.startsWith(QStringLiteral("PX4 kaydedicisi yeniden başlatıldı"))) {
+			d.ulogStarts << t;
 		}
 	}
 
@@ -261,9 +297,15 @@ int TrialTimeline::rowAt(double t) const
 	const auto it = std::lower_bound(_t.begin(), _t.end(), t);
 	int k = int(it - _t.begin());
 
-	if (k >= _t.size()) { return _t.size() - 1; }
+	if (k >= _t.size()) {
+		k = _t.size() - 1;
+	} else if (k > 0 && t - _t[k - 1] < _t[k] - t) {
+		k--;
+	}
 
-	if (k > 0 && t - _t[k - 1] < _t[k] - t) { k--; }
+	// r5 R: a row farther than this is another moment (a file cut short, a gap): "not in the recording", not that row
+	// frozen. gercek_degerler.csv has a row every 20 ms
+	if (std::abs(_t[k] - t) > ROW_GAP_S) { return -1; }
 
 	return k;
 }
@@ -336,7 +378,7 @@ int TrialTimeline::markNear(int frame, int direction) const
 {
 	int best = -1;
 
-	for (const QVariant &m : _marks) {
+	for (const QVariant &m : marks()) {
 		const int f = m.toMap().value("frame").toInt();
 
 		if (direction > 0 && f > frame && (best < 0 || f < best)) { best = f; }
@@ -391,6 +433,9 @@ QVariantMap TrialTimeline::compareFrom(const QByteArray &json)
 	const QVariantMap a = d.value("a").toMap(), b = d.value("b").toMap();
 	const QVariantMap ar = a.value("rota").toMap(), br = b.value("rota").toMap();
 	QVariantMap out;
+	// the trial the comparison ran on (karsilastir.py: str(d.klasor)): its folder name, and the path as written
+	out["trialPath"] = d.value("deneme").toString();
+	out["trial"] = QFileInfo(QDir::cleanPath(d.value("deneme").toString())).fileName();
 	out["slot"] = d.value("yuva");
 	out["a"] = a.value("secenek");
 	out["b"] = b.value("secenek");
@@ -418,12 +463,19 @@ QVariantMap TrialTimeline::compareFrom(const QByteArray &json)
 		table << row;
 	}
 
-	const QVariant ma = ar.value("model_ms").toMap().value("ortanca"), mb = br.value("model_ms").toMap().value("ortanca");
+	// the chain's own rows when it writes them: the model's time, and (rg, Vision r3 D3) the decisions sent to PX4 and
+	// how old they were when sent (karar_yasi_ms; the Gecikme / gürültü slot's comparison is about it)
+	auto addRow = [&](const char *key, const QString &label, const char *unit, const QVariant &va, const QVariant &vb) {
+		if (!va.isValid() && !vb.isValid()) { return; }
 
-	if (ma.isValid() || mb.isValid()) {
-		table << QVariantMap{{"key", "model_ms"}, {"label", QStringLiteral("Süre (ortanca)")}, {"unit", "ms"}, {"a", ma}, {"b", mb},
-			{"diff", ma.isNull() || mb.isNull() || !ma.isValid() || !mb.isValid() ? QVariant() : QVariant(mb.toDouble() - ma.toDouble())}};
-	}
+		table << QVariantMap{{"key", key}, {"label", label}, {"unit", unit}, {"a", va}, {"b", vb},
+			{"diff", va.isNull() || vb.isNull() || !va.isValid() || !vb.isValid() ? QVariant() : QVariant(vb.toDouble() - va.toDouble())}};
+	};
+	addRow("model_ms", QStringLiteral("Süre (ortanca)"), "ms", ar.value("model_ms").toMap().value("ortanca"),
+	       br.value("model_ms").toMap().value("ortanca"));
+	addRow("sent", QStringLiteral("Gönderilen karar"), "", ar.value("gonderilen_karar"), br.value("gonderilen_karar"));
+	addRow("decision_age_ms", QStringLiteral("Karar yaşı (ortanca)"), "ms", ar.value("karar_yasi_ms").toMap().value("ortanca"),
+	       br.value("karar_yasi_ms").toMap().value("ortanca"));
 
 	out["rows"] = table;
 	// section by section: recall of each option (the route's scope)

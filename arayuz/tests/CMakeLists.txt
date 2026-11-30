@@ -184,6 +184,14 @@ af_clean(clean_replay replay.ini)
 af_scenario(scenario_replay replay.json replay.ini 19 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_replay PROPERTIES FIXTURES_REQUIRED clean_replay)
 # task group 10: a live comparison's "A | B" in the camera panel (made-up statuses with karsilastirma.son, a sample frame)
+# task group 11 (r4 O3): real flight's Batarya with PX4's warning level, Batarya and Telsiz grey when the link is gone
+af_clean(clean_real_battery real_battery.ini)
+af_scenario(scenario_real_battery real_battery.json real_battery.ini 26 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_real_battery PROPERTIES FIXTURES_REQUIRED clean_real_battery)
+# task group 11 (r5 A, B1, E, L): a playback's ground truth box, losses and ULog from the recording; a comparison only on its trial
+af_clean(clean_review_replay review_replay.ini)
+af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_review_replay)
 af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)

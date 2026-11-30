@@ -11,8 +11,10 @@ Rectangle {
     id: b
     property var root
     readonly property var r: root.replay || ({})
-    readonly property double t0: timeline.ready ? timeline.tStart : (r.t_bas || 0)
-    readonly property double t1: timeline.ready && timeline.tEnd > timeline.tStart ? timeline.tEnd : (r.t_son || t0 + 1)
+    // r5 T: a trial without its CSVs has no times of its own: the chain's t_bas / t_son, not 0
+    readonly property bool ownTimes: timeline.ready && timeline.tEnd > timeline.tStart
+    readonly property double t0: ownTimes ? timeline.tStart : (r.t_bas || 0)
+    readonly property double t1: ownTimes ? timeline.tEnd : (r.t_son || t0 + 1)
     readonly property double span: Math.max(0.001, t1 - t0)
     readonly property bool playing: r.durum === "oynuyor"
     readonly property bool realTime: r.hiz === "gercek"
@@ -127,7 +129,20 @@ Rectangle {
                 }
             }
         }
-        Rectangle { visible: timeline.sections.length === 0; y: 0; width: parent.width; height: 18; color: "#2a2a2a"; border.color: Theme.line }
+        Rectangle {
+            visible: timeline.sections.length === 0; y: 0; width: parent.width; height: 18; color: "#2a2a2a"; border.color: Theme.line
+            // r5 T: why the strips are empty (a file of the trial is missing)
+            Text {
+                objectName: "replay_problem"
+                visible: timeline.ready && timeline.problem !== ""
+                anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
+                width: parent.width - 8
+                text: "denemede eksik: " + timeline.problem + " (bölüm, kayıp ve mod şeritleri boş)"
+                elide: Text.ElideRight
+                color: Theme.warn
+                font.pixelSize: 11
+            }
+        }
         // losses: the person less than half in view (orange)
         Repeater {
             model: timeline.losses

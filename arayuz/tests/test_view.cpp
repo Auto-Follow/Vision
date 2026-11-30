@@ -4,6 +4,7 @@
 #include "camera_item.h"
 #include "frame_history.h"
 #include "newest_slot.h"
+#include "scene_source.h"
 #include "view_geometry.h"
 
 #include <QtTest/QtTest>
@@ -21,6 +22,7 @@ private slots:
 	void newestFrameOnly();
 	void frameOfTheBoxes();
 	void splitAndPixelOfADirection();
+	void truthBoxOfTheShownFrame();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -167,6 +169,28 @@ void TestView::splitAndPixelOfADirection()
 	QVERIFY(ViewGeometry::pixelOf({0.8, 0.2, 0.55}, 2304, 1296, 66, 35).value("u").toDouble() > 1152);
 	QVERIFY(!ViewGeometry::pixelOf({-1.0, 0.0, -0.2}, 2304, 1296, 66, 35).value("valid").toBool());
 	QVERIFY(!ViewGeometry::pixelOf({1.0, 0.0}, 2304, 1296, 66, 35).value("valid").toBool());
+}
+
+// r5 B4: with frame matching the camera shows the chain's frame (~60 ms old): the ground truth box must be that frame's,
+// not the newest one (bi's data: 60 ms moves the box 26 px at the median, IoU 0.63)
+void TestView::truthBoxOfTheShownFrame()
+{
+	BoxHistory h;
+
+	for (int k = 0; k <= 60; k++) {           // 2 s at 30 frames/s: the box moves 10 px a frame
+		const double u = 1000 + 10 * k;
+		h.add(100.0 + k / 30.0, {u, 400.0, u + 100, 700.0, 1.0});
+	}
+
+	QVERIFY(h.size() <= 32);                 // only the last ~1 s
+	// the shown frame is the one at 101.0 s (frame 30), the newest is 102.0 s (frame 60)
+	QCOMPARE(h.nearest(101.0).value(0).toDouble(), 1300.0);
+	QCOMPARE(h.nearest(101.0 + 0.004).value(0).toDouble(), 1300.0); // stamps a little off: still that frame
+	QVERIFY(h.nearest(100.0).isEmpty());     // older than kept: no box rather than a wrong one
+	QVERIFY(h.nearest(102.2).isEmpty());     // no frame within 50 ms
+	h.add(5.0, {1.0, 2.0, 3.0, 4.0, 1.0});   // a new sim (time back): the old boxes go
+	QCOMPARE(h.size(), 1);
+	QVERIFY(h.nearest(101.0).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestView)

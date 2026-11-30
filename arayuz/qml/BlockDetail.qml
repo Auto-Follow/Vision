@@ -368,10 +368,15 @@ Panel {
                 Row {
                     spacing: 8
                     topPadding: 4
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "iç durum (auto_follow_status): px4.ulg'de"; color: Theme.textSecondary; font.pixelSize: 12 }
+                    Text { objectName: "replay_ulog_name"; anchors.verticalCenter: parent.verticalCenter
+                           text: "iç durum (auto_follow_status): " + p.root.ulogNow.name + "'de"
+                           color: Theme.textSecondary; font.pixelSize: 12 }
                     AfButton { objectName: "replay_ulog"; text: "PlotJuggler'da aç"; fontSize: 11; implicitHeight: 24
                                onClicked: p.root.openUlog(p.root.replayFolder) }
                 }
+                Line { visible: p.root.ulogNow.count > 1; color: Theme.textMuted
+                       text: p.root.ulogNow.known ? "bu anın ULog'u (denemede " + p.root.ulogNow.count + " ULog var: PX4'ün kaydedicisi yeniden başladı)"
+                                                  : "denemede " + p.root.ulogNow.count + " ULog var; olaylar.txt hangisinin bu an olduğunu söylemiyor: ilki açılır" }
             }
             Line {
                 visible: p.px4Side && !p.bridgeNow && !p.replayPx4

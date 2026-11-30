@@ -7,6 +7,7 @@
 #include "trial_timeline.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 
@@ -239,6 +240,8 @@ private slots:
 		QCOMPARE(names, (QStringList{"yerinde", "duz", "dur_kalk", "donus", "slalom", "daire"}));
 		QCOMPARE(s[5].toMap().value("a").toDouble(), 1.0);
 		TrialTimeline t;
+		t.load(TRIAL);                             // the marks are the trial's (r5 A): shown while it is loaded
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready(), 10000);
 		QSignalSpy loaded(&t, &TrialTimeline::compareLoaded);
 		t.loadCompare(COMPARE);
 		QVERIFY(loaded.wait(10000));
@@ -248,6 +251,85 @@ private slots:
 		QCOMPARE(t.markNear(22, 1), 35);
 		QCOMPARE(t.markNear(20, -1), -1);
 		QCOMPARE(t.markNear(30, -1), 22);
+	}
+
+	// r5 A: a recorded comparison belongs to the trial it ran on (metrikler.json's "deneme"); another trial played
+	// afterwards shows no marks of it and the card does not show its result as this trial's
+	void comparisonBelongsToItsTrial()
+	{
+		TrialTimeline t;
+		t.load(TRIAL);
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready(), 10000);
+		QSignalSpy loaded(&t, &TrialTimeline::compareLoaded);
+		t.loadCompare(COMPARE);
+		QVERIFY(loaded.wait(10000));
+		QCOMPARE(t.marks().size(), 4);
+		const QString other = QStringLiteral(AF_TEST_DATA) + "/kayitlar/denemeler/2026-11-27_17-59-04_ft_hizli";
+		t.load(other);
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready() && t.folder() == other, 10000);
+		QCOMPARE(t.marks().size(), 0);            // old code: still tam_deneme's 4 marks
+		QCOMPARE(t.markNear(0, 1), -1);
+		bool forOther = true, forTrial = false;
+		QVERIFY(QMetaObject::invokeMethod(&t, "compareIsFor", Q_RETURN_ARG(bool, forOther), Q_ARG(QString, other)));
+		QVERIFY(QMetaObject::invokeMethod(&t, "compareIsFor", Q_RETURN_ARG(bool, forTrial), Q_ARG(QString, "/a/link/to/" + QFileInfo(TRIAL).fileName())));
+		QVERIFY(!forOther);
+		QVERIFY(forTrial);                         // the same trial through another path (the chain resolves links: r5 Y)
+		t.load(TRIAL);
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready() && t.folder() == TRIAL, 10000);
+		QCOMPARE(t.marks().size(), 4);             // back on its trial: shown again
+	}
+
+	// r5 R: gercek_degerler.csv ends at 68.0 s while the video goes on to 68.4: past its end there is no row of that
+	// moment (old code: the last row, frozen)
+	void noRowFarFromTheMoment()
+	{
+		TrialTimeline t;
+		t.load(TRIAL);
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready(), 10000);
+		QVERIFY(t.valuesAt(67.99).contains("visible"));
+		QVERIFY(!t.valuesAt(68.3).contains("visible"));
+		TrialTimeline::SceneRow row;
+		QVERIFY(t.sceneAt(67.99, &row));
+		QVERIFY(!t.sceneAt(68.3, &row));
+	}
+
+	// r5 E: sim_kayit restarts PX4's logger at the start and when the topics change; every "PX4 kaydedicisi yeniden
+	// başlatıldı" line starts the next ULog (bi's trial: 66.212 -> px4.ulg, 76.256 -> px4_2.ulg)
+	void ulogOfTheMoment()
+	{
+		const QVector<double> bi{66.212, 76.256};
+		QCOMPARE(TrialTimeline::ulogIndexAt(bi, 70.0, 2), 0);
+		QCOMPARE(TrialTimeline::ulogIndexAt(bi, 120.0, 2), 1);   // old code: always the first file
+		QCOMPARE(TrialTimeline::ulogIndexAt(bi, 60.0, 2), 0);
+		QCOMPARE(TrialTimeline::ulogIndexAt({76.256}, 120.0, 2), 1); // the first file needed no line
+		QCOMPARE(TrialTimeline::ulogIndexAt({}, 120.0, 2), -1);      // the lines do not tell
+		QCOMPARE(TrialTimeline::ulogIndexAt({}, 120.0, 1), 0);
+	}
+
+	// rg (Vision r3 D3): the chain's metrikler.json carries the decisions sent and their age: two rows of the table
+	void decisionRows()
+	{
+		const QByteArray json = R"({"deneme": "/x/denemeler/2026-11-28_02-11-31_bi_deneme", "yuva": "bozucu",
+			"a": {"secenek": "kapali", "rota": {"recall": 1.0, "gonderilen_karar": 3254,
+			      "karar_yasi_ms": {"n": 3254, "ortanca": 0.0, "ort": 0.0, "p95": 0.0, "en_cok": 0.0}}},
+			"b": {"secenek": "gecikme_100", "rota": {"recall": 1.0, "gonderilen_karar": 3253,
+			      "karar_yasi_ms": {"n": 3253, "ortanca": 100.0, "ort": 101.2, "p95": 104.0, "en_cok": 120.0}}}})";
+		const QVariantMap c = TrialTimeline::compareFrom(json);
+		QCOMPARE(c.value("trial").toString(), QString("2026-11-28_02-11-31_bi_deneme"));
+		QVariantMap sent, age;
+
+		for (const QVariant &r : c.value("rows").toList()) {
+			if (r.toMap().value("key") == "sent") { sent = r.toMap(); }
+
+			if (r.toMap().value("key") == "decision_age_ms") { age = r.toMap(); }
+		}
+
+		QCOMPARE(sent.value("label").toString(), QString("Gönderilen karar"));
+		QCOMPARE(sent.value("a").toInt(), 3254);
+		QCOMPARE(sent.value("diff").toDouble(), -1.0);
+		QCOMPARE(age.value("label").toString(), QString("Karar yaşı (ortanca)"));
+		QCOMPARE(age.value("b").toDouble(), 100.0);
+		QCOMPARE(age.value("unit").toString(), QString("ms"));
 	}
 };
 

@@ -205,6 +205,36 @@ void SceneSource::boxArrived(const gz::msgs::Float_V &msg)
 	QMutexLocker lock(&_lock);
 	_o.lastBoxMs = nowMs();
 	_o.box = box.size() >= 5 ? box : QVariantList();
+
+	if (msg.has_header() && msg.header().has_stamp()) {
+		_boxes.add(msg.header().stamp().sec() + msg.header().stamp().nsec() * 1e-9, _o.box);
+	}
+}
+
+QVariantList SceneSource::boxAt(double stamp)
+{
+	QMutexLocker lock(&_lock);
+	return _boxes.nearest(stamp);
+}
+
+void BoxHistory::add(double stamp, const QVariantList &box)
+{
+	if (!_boxes.empty() && stamp < _boxes.back().first) { _boxes.clear(); }
+
+	_boxes.emplace_back(stamp, box);
+
+	while (!_boxes.empty() && _boxes.front().first < stamp - KEEP_S) { _boxes.pop_front(); }
+}
+
+QVariantList BoxHistory::nearest(double stamp) const
+{
+	const std::pair<double, QVariantList> *best = nullptr;
+
+	for (const auto &b : _boxes) {
+		if (!best || std::abs(b.first - stamp) < std::abs(best->first - stamp)) { best = &b; }
+	}
+
+	return best && std::abs(best->first - stamp) <= WITHIN_S ? best->second : QVariantList();
 }
 
 void SceneSource::refresh()

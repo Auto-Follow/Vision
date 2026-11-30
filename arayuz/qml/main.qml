@@ -358,9 +358,14 @@ ApplicationWindow {
     function replayStep() { if (replayFrame >= 0 && replayFrame + 1 < replay.toplam) replaySeekFrame(replayFrame + 1) }
     function endReplay() { stopChain() }
     // the flight's own ULog (Kurt's auto_follow_status is in it): PlotJuggler opens it
-    function openUlog(folder) {
+    // r5 E: the ULog that holds the playback's moment (sim_kayit restarts PX4's logger: px4.ulg, px4_2.ulg, …)
+    readonly property var ulogNow: {
         var names = replay && replay.px4_kaydi && replay.px4_kaydi.length > 0 ? replay.px4_kaydi : ["px4.ulg"]
-        var args = ["-n", "-d", folder + "/" + names[0]]
+        var i = names.length > 1 ? timeline.ulogIndexAt(replayTime, names.length) : 0
+        return { name: names[Math.max(0, i)], known: i >= 0, count: names.length }
+    }
+    function openUlog(folder) {
+        var args = ["-n", "-d", folder + "/" + ulogNow.name]
         if (settings.plotJugglerPath === "") { logEvent("PlotJuggler'ın dosyası ayarlarda yok (Kurulum → Ayarlar)", 2); return }
         if (!appInfo.windowed) { logEvent("Açılmadı (ekran dışı): " + settings.plotJugglerPath + " " + args.join(" "), 1); return }
         var pid = launcher.start("plotjuggler", settings.plotJugglerPath, args, folder)
@@ -371,7 +376,7 @@ ApplicationWindow {
     // the chain's "karsilastirma" status: evre a / b / metrikler, yuzde, kalan_s; durum "bitti" with its folder; live:
     // son (the newest frame's two outputs) and metrikler (the last 30 s)
     readonly property var comparison: vision.live && vision.comparisonPart ? vision.comparisonPart : null
-    readonly property bool comparing: comparison !== null && comparison.durum !== "bitti" && comparison.durum !== "durdu"
+    readonly property bool comparing: comparison !== null && comparison.durum !== "bitti" && comparison.durum !== "durduruldu"
                                       && comparison.durum !== "hata"
     readonly property string comparisonFolder: comparison !== null && comparison.durum === "bitti" && comparison.klasor ? comparison.klasor : ""
     onComparisonFolderChanged: if (comparisonFolder !== "") {
@@ -613,7 +618,13 @@ ApplicationWindow {
     readonly property var estimate: !sim && vision.live && vision.targetSeen && mavlink.connected
                                     ? geometry.estimate(vision.direction, mavlink.roll, mavlink.pitch, mavlink.altitude) : { valid: false }
     readonly property bool targetVisible: sim ? (simBadge !== null ? simBadge.visible >= 0.5 : inFrameSim) : vision.targetSeen
-    onTargetVisibleChanged: if (!targetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
+    // a playback's losses are the recording's (r5 L), not the live counter's
+    onTargetVisibleChanged: if (!replaying && !targetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
+    function recordedLoss() {   // the recording's losses up to the playback's moment: {count, last [s, sim] or -1}
+        var n = 0, last = -1, l = timeline.losses
+        for (var i = 0; i < l.length; i++) if (l[i].t0 <= replayTime) { n++; last = l[i].t0 }
+        return { count: n, last: last }
+    }
 
     // spec 2: one item per thing that can go wrong; level 0 good, 1 no information, 2 warning, 3 fault. An item may
     // carry one action button for its row in the details (action: {id, text}).

@@ -125,9 +125,15 @@ Panel {
             return { name: "Dronun yüksekliği", value: hgt >= 0 ? Theme.num(hgt, 1) : "—", unit: hgt >= 0 ? "m" : "",
                      below: fromRecord ? "yerden (kayıt)" : sim ? "yerden (Gazebo)" : "kalkış yerinden (PX4)", bar: hgt >= 0 ? hgt / 20 : -1 }
         case "lastLoss":
+            if (fromRecord) {   // r5 L: the recording's losses up to that moment
+                var rl = root.recordedLoss()
+                return { name: "Son kayıp", value: rl.last < 0 ? "yok" : Math.round(root.replayTime - rl.last) + " sn",
+                         unit: rl.last < 0 ? "" : "önce", below: "kayıtta bu ana dek " + rl.count + " kez" }
+            }
             return { name: "Son kayıp", value: root.lastLossMs === 0 ? "yok" : Math.round((p.now - root.lastLossMs) / 1000) + " sn",
                      unit: root.lastLossMs === 0 ? "" : "önce", below: "bu açılışta " + root.lossCount + " kez" }
         case "lossCount":
+            if (fromRecord) return { name: "Kayıp sayısı", value: String(root.recordedLoss().count), unit: "kez", below: "kayıtta bu ana dek" }
             return { name: "Kayıp sayısı", value: String(root.lossCount), unit: "kez", below: "arayüz açıldığından beri" }
         case "simSpeed":
             var s = fromRecord ? -1 : simStatus.speedAverage

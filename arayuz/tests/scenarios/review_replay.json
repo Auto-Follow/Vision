@@ -1,0 +1,179 @@
+{
+ "steps": [
+  {
+   "print": "GG11 · r5'in oynatma bulguları doğru hâlleriyle: B1 mor kutu kayıttan, L kayıp sayaçları kayıttan, E bu anın ULog'u, A karşılaştırma yalnız kendi denemesinde"
+  },
+  {
+   "wait_until": "records.loadedOnce",
+   "at_most": 15000,
+   "must": true
+  },
+  {
+   "qml": "settings.set('plotJugglerPath', '/usr/bin/true')"
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_iki_ulog.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready && timeline.marks.length === 4",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_iki_ulog.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "root.sceneFromRecord",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_iki_ulog.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "recordedScene.boxLive && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'camera_truth_box').visible && cameraPanel.truthBoxNow[0] === recordedScene.box[0] && cameraPanel.truthBoxNow[2] === recordedScene.box[2]",
+   "why": "r5 B1: oynatmada mor ground truth kutusu kaydın o anından (sim kapalıyken de)"
+  },
+  {
+   "expect": "cameraPanel.subtitle.indexOf('video kare listesinden 2 kare kısa') > 0",
+   "why": "rg (Vision r3 D5): zincirin oynatma notu kamera başlığında"
+  },
+  {
+   "expect": "root.simBadge !== null && root.simBadge.state === 'KAYIP' && numbersPanel.gauge('lastLoss').value !== 'yok' && numbersPanel.gauge('lastLoss').below === 'kayıtta bu ana dek 1 kez' && numbersPanel.gauge('lossCount').value === '1'",
+   "why": "r5 L: kayıp anında Sayılar kaydın kaybını sayar (canlı sayaç değil)"
+  },
+  {
+   "shot": "ekran/gg11_oynatma_kutu_ve_kayip.png"
+  },
+  {
+   "qml": "root.openUlog(root.replayFolder)"
+  },
+  {
+   "wait": 200
+  },
+  {
+   "expect": "root.ulogNow.name === 'px4_2.ulg' && root.ulogNow.known && root.findEvent('tam_deneme/px4_2.ulg')",
+   "why": "r5 E: t 67,3 sn ikinci ULog'da (olaylar.txt: kaydedici 67,0'da yeniden başladı): PlotJuggler'a px4_2.ulg"
+  },
+  {
+   "wait": 2600
+  },
+  {
+   "expect": "!root.replaying",
+   "why": "durum gelmeyince oynatma biter"
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_ft_hizli.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready && timeline.folder.indexOf('ft_hizli') >= 0",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_ft_hizli.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "timeline.marks.length === 0 && timeline.compare.rows !== undefined && !timeline.compareIsFor(root.replayFolder)",
+   "why": "r5 A: ft_hizli oynarken tam_deneme'nin kırmızı işaretleri yok"
+  },
+  {
+   "qml": "root.setView('ucus')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_ft_hizli.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 200
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_next_mark').visible",
+   "why": "r5 A: 'sonraki fark ▶' yok"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').visible && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_where').text.indexOf('0:10 / 3:09') >= 0",
+   "why": "r5 T: CSV'si olmayan ft_hizli'de şerit 'denemede eksik: …' der; süre zincirin t_bas / t_son'undan (0:10 / 3:09; eskisi 0:30 / 3:29)"
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_ft_hizli.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 200
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_result').visible && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_other_trial').visible",
+   "why": "r5 A: kartta tam_deneme'nin sonucu ft_hizli'ninmiş gibi görünmez; 'başka bir denemenin' yazar"
+  },
+  {
+   "qml": "blockDetail.scrollToCompare()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_ft_hizli.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 200
+  },
+  {
+   "shot": "ekran/gg11_baska_deneme.png"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

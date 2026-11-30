@@ -34,13 +34,20 @@ Column {
     readonly property bool mine: root.comparison !== null && (k.yuva === undefined || k.yuva === slot)
     readonly property bool liveRun: mine && k.tur === "canli"
     readonly property var result: timeline.compare
-    readonly property bool hasResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot)
+    // r5 A: a recorded comparison's result belongs to its trial (metrikler.json's "deneme"): shown only while that
+    // trial plays or is chosen in Kayıtlar
+    readonly property string trialFolder: root.replaying ? root.replayFolder : root.chosenTrial
+    readonly property bool forThisTrial: result.trial !== undefined && timeline.compareIsFor(trialFolder)
+    readonly property bool hasResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot) && forThisTrial
+    readonly property bool otherTrialsResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot) && !forThisTrial
     readonly property string trialName: root.replaying ? (root.replay.deneme || "") : root.chosenTrial !== ""
                                                           ? root.chosenTrial.substring(root.chosenTrial.lastIndexOf("/") + 1) : ""
     width: parent ? parent.width : 300
     spacing: 4
 
-    function pct(v) { return v === undefined || v === null ? "—" : "%" + Theme.num(v * 100, v >= 0.995 ? 0 : 1) }
+    // r5 S: "%100" only for all of it, "%0" only for none (the same rule as the pipeline's)
+    function pct(v) { return v === undefined || v === null ? "—" : v >= 1 ? "%100" : v <= 0 ? "%0" : v >= 0.9995 ? ">%99,9"
+                             : v < 0.0005 ? "<%0,1" : "%" + Theme.num(v * 100, 1) }
     function val(v, unit) {
         if (v === undefined || v === null) return "uygulanmaz"
         return unit === "%" ? pct(v) : unit === "°" ? Theme.num(v, 1) + "°" : unit === "ms" ? Theme.num(v, 0) + " ms"
@@ -158,12 +165,19 @@ Column {
         }
     }
     Text {
-        visible: c.mine && (c.k.durum === "hata" || c.k.durum === "durdu")
+        visible: c.mine && (c.k.durum === "hata" || c.k.durum === "durduruldu")
         width: c.width; wrapMode: Text.WordWrap
         text: c.k.durum === "hata" ? "karşılaştırma yarıda kaldı: " + (c.k.mesaj || c.k.neden || "zincirin günlüğüne bak") : "karşılaştırma durduruldu"
         color: c.k.durum === "hata" ? Theme.bad : Theme.textMuted; font.pixelSize: 12
     }
 
+    Text {
+        objectName: "compare_other_trial"
+        visible: c.otherTrialsResult && !c.root.comparing
+        width: c.width; wrapMode: Text.WordWrap
+        text: "Son karşılaştırma başka bir denemenin (" + (c.result.trial || "denemesi bilinmiyor") + "): bu denemede karşılaştırılmadı"
+        color: Theme.textMuted; font.pixelSize: 12
+    }
     // the result: A, B, B − A; section by section; the frames B missed
     Column {
         objectName: "compare_result"
@@ -192,7 +206,7 @@ Column {
                     readonly property int col: index % 4
                     // a lower share is better for false alarms, a higher one for the rest
                     readonly property bool better: row.diff !== undefined && row.diff !== null && row.diff !== 0
-                                                   && ((row.key === "false_alarm" || row.key.indexOf("err_") === 0 || row.key === "model_ms") ? row.diff < 0 : row.diff > 0)
+                                                   && ((row.key === "false_alarm" || row.key.indexOf("err_") === 0 || row.key === "model_ms" || row.key === "decision_age_ms") ? row.diff < 0 : row.diff > 0)
                     Layout.fillWidth: col === 0
                     text: col === 0 ? row.label : col === 1 ? c.val(row.a, row.unit) : col === 2 ? c.val(row.b, row.unit) : c.diff(row.diff, row.unit)
                     color: col === 3 && row.diff !== undefined && row.diff !== null && row.diff !== 0 ? (better ? Theme.good : Theme.warn)

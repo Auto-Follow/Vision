@@ -32,7 +32,8 @@ class TrialTimeline : public QObject
 	Q_PROPERTY(QString problem READ problem NOTIFY loaded)        // Turkish: a file missing or unreadable
 	Q_PROPERTY(QString compareFolder READ compareFolder NOTIFY compareLoaded)
 	Q_PROPERTY(QVariantMap compare READ compare NOTIFY compareLoaded)   // see compareFrom()
-	Q_PROPERTY(QVariantList marks READ marks NOTIFY compareLoaded)      // [{frame, t, section}] B missed, A found
+	// [{frame, t, section}] B missed, A found: only while the comparison's own trial is the loaded one (r5 A)
+	Q_PROPERTY(QVariantList marks READ marks NOTIFY compareLoaded)
 
 public:
 	explicit TrialTimeline(QObject *parent = nullptr);
@@ -49,7 +50,10 @@ public:
 	QString problem() const { return _problem; }
 	QString compareFolder() const { return _compareFolder; }
 	QVariantMap compare() const { return _compare; }
-	QVariantList marks() const { return _marks; }
+	QVariantList marks() const { return _ready && compareIsFor(_folder) ? _marks : QVariantList(); }
+	// the comparison was made on this trial folder: the same folder name (<date>_<time>_<name>) as metrikler.json's
+	// "deneme" (the chain may give the folder resolved, through a link, or another path to it; no file is read here)
+	Q_INVOKABLE bool compareIsFor(const QString &folder) const;
 
 	Q_INVOKABLE void load(const QString &folder);        // worker thread; "" clears
 	Q_INVOKABLE void loadCompare(const QString &folder); // worker thread; "" clears
@@ -58,6 +62,12 @@ public:
 	Q_INVOKABLE int frameAt(double t) const;             // the video frame nearest to t, -1 = none
 	Q_INVOKABLE double timeOf(int frame) const;          // its sim time, -1 = none
 	Q_INVOKABLE int markNear(int frame, int direction) const; // the next (+1) / previous (-1) mark's frame, -1 = none
+	// r5 E: which of the trial's ULogs (px4_kaydi, in order) holds the moment t. sim_kayit restarts PX4's logger at the
+	// start and when the topics change (olaylar.txt: "PX4 kaydedicisi yeniden başlatıldı"): every such line starts the
+	// next file. -1: the lines do not tell (as many lines as files, or one fewer when the first file was already
+	// running, is what can be read)
+	Q_INVOKABLE int ulogIndexAt(double t, int files) const;
+	static int ulogIndexAt(const QVector<double> &starts, double t, int files);
 
 	// one row of gercek_degerler.csv as the playback's top view and numbers need it (spec 14b; m06's columns: Gazebo's
 	// world, x east, y north, z up [m], yaw from x to the left [rad]); NAN = empty in the file
@@ -76,6 +86,7 @@ public:
 		QString folder, problem;
 		double tStart{0}, tEnd{0};
 		QVariantList sections, losses, modes;
+		QVector<double> ulogStarts;                       // [s] olaylar.txt's "PX4 kaydedicisi yeniden başlatıldı" lines
 		QVector<double> frameTimes;                       // [s] by kare_no
 		QVector<double> t, visible, speed, tilt, range;   // gercek_degerler.csv's rows
 		QStringList rowSection;
@@ -99,6 +110,7 @@ private:
 	bool _ready{false};
 	double _tStart{0}, _tEnd{0};
 	QVariantList _sections, _losses, _modes, _marks;
+	QVector<double> _ulogStarts;
 	QVariantMap _compare;
 	QVector<double> _frameTimes, _t, _visible, _speed, _tilt, _range;
 	QStringList _rowSection;

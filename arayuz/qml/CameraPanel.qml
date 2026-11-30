@@ -16,7 +16,8 @@ Panel {
     property bool showBoxes: false
     property bool newestFrame: false   // "En yeni kare": no matching, the newest frame without the chain's boxes
     // frame matching (design §5.2): while boxes of the chain are drawn, the frame they belong to is shown
-    readonly property bool wantsMatch: (showBoxes || boxesOfBlock) && vision.live && !newestFrame
+    // r5 B5: Pikselden yön's cross and points belong to the chain's frame as well
+    readonly property bool wantsMatch: (showBoxes || boxesOfBlock || (blockView && blockSlot === "pikselden_yon")) && vision.live && !newestFrame
     onWantsMatchChanged: camera.setMatching(wantsMatch)
 
     // where the picture should come from, said when it does not come
@@ -26,6 +27,7 @@ Panel {
     subtitle: root.replaying ? "kayıttan · " + (root.replay.deneme || "") + " · kare " + (root.replayFrame + 1).toLocaleString(Qt.locale("tr_TR"), "f", 0)
                                + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
                                + Theme.num(root.replay.t || 0, 1) + " sn" + (replayVideo.error !== "" ? " · " + replayVideo.error : "")
+                               + (root.replay.not ? " · " + root.replay.not : "")   // the chain's note (a short video: rg, Vision r3 D5)
             : camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
                             + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS" + matchText
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
@@ -182,14 +184,18 @@ Panel {
 
     // the ground truth box (sim_kutu_paylas), purple and dashed, under İnsanı bul's and Hedefi seç's output, and alone when
     // the Ground truth block's card is open
+    // r5 B1: in a playback the recording's box of that moment (sceneNow), never the live sim's; r5 B4: while the frame
+    // the chain's boxes belong to is shown (frame matching), the box of that frame, not the newest one
+    readonly property var truthBoxNow: p.root.replaying ? (p.root.sceneNow.boxLive ? p.root.sceneNow.box : [])
+                                       : !p.root.sim || !scene.boxLive ? [] : camera.matching ? scene.boxAt(vision.frameTime) : scene.box
+    readonly property bool truthShown: (p.boxesOfBlock || (p.blockView && p.blockSlot === "ground_truth")) && p.truthBoxNow.length >= 4 && !p.split
     Canvas {
         id: truthBox
         objectName: "camera_truth_box"
-        visible: (p.boxesOfBlock || (p.blockView && p.blockSlot === "ground_truth")) && p.root.sim && scene.boxLive && scene.box.length >= 4
-                 && !p.split
+        visible: p.truthShown
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
-        readonly property rect r: visible ? geometry.boxInView(scene.box, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
+        readonly property rect r: visible ? geometry.boxInView(p.truthBoxNow, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
         onRChanged: requestPaint()
         onVisibleChanged: requestPaint()
         onPaint: {
@@ -342,7 +348,7 @@ Panel {
                                + " kutusunun kamerada çizilecek çıktısı yok"
                   : "Kamerada: " + (pipeline.slotNameOf(p.blockSlot) || (p.root.boxOf(p.blockSlot) ? p.root.boxOf(p.blockSlot).name : p.blockSlot))
                     + " bloğunun çıktısı"
-                    + ((p.boxesOfBlock || p.blockSlot === "ground_truth") && p.root.sim ? " · ◆ mor kesik: ground truth" : "")
+                    + (p.truthShown ? " · ◆ mor kesik: ground truth" + (p.root.replaying ? " (kayıttan)" : camera.matching ? " (aynı kare)" : "") : "")
             color: Theme.textPrimary
             font.pixelSize: 12
         }

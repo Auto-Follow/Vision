@@ -3,8 +3,10 @@ t_sim	kaynak	olay	not
 65.900	ulog	ARM	kaydın başında
 65.900	ulog	mod: Hold	kaydın başında
 66.000	kayit	kayıt başladı	tam_deneme
+66.000	kayit	PX4 kaydedicisi yeniden başlatıldı (logger stop, start, on)	px4.ulg
 66.200	gazebo	rota: takip_testi, bölüm yerinde	takip_testi yerinde %0
 66.300	ulog	mod: Follow Target	
 66.800	gazebo	rota: takip_testi, bölüm duz	takip_testi duz %4
+67.000	kayit	PX4 kaydedicisi yeniden başlatıldı: yeni konular ULog'a girsin	px4_2.ulg
 67.800	ulog	mod: Hold	
 68.000	kayit	kayıt durdu	Ctrl+C
