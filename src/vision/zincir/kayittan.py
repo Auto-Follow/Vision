@@ -539,15 +539,47 @@ def _git_tarifi(ad: str) -> dict[str, Any] | None:
         return None
 
 
-def _model_bul(ad: str) -> str | None:
-    """A model file by the name of the status ("<file>@<sha256 12>") in the model folder."""
+def _ucustaki_model(kart: dict[str, Any], ad: str) -> tuple[str, str, str | None]:
+    """(file, its sha256, a Turkish note or None) of the model of the flight (r3 D4): the card's
+    model file if it is the flight's (the card's model.sha256, else the slot name's @sha12), else
+    the file of that name in the model folder that is; DenemeError (Turkish) when none is."""
     from vision.zincir.sozlesmeler import sha256_dosya
 
-    dosya, _, sha = ad.partition("@")
-    yol = Path(MODEL_KLASORU).expanduser() / dosya
-    if yol.is_file() and (not sha or sha256_dosya(yol).startswith(sha)):
-        return str(yol)
-    return None
+    model = _al(kart, "bloklar", "vision_zinciri", "model") or {}
+    beklenen = model.get("sha256") if isinstance(model, dict) else None
+    beklenen = beklenen if isinstance(beklenen, str) and len(beklenen) == 64 else None
+    dosya_adi, _, sha12 = ad.partition("@")
+
+    def ucustaki(sha: str) -> bool:
+        if beklenen is not None:
+            return sha == beklenen
+        return not sha12 or sha.startswith(sha12)  # nothing to compare with: any file
+
+    kartin = model.get("dosya") if isinstance(model, dict) else None
+    sha_simdi = None
+    if kartin and Path(str(kartin)).expanduser().is_file():
+        yol = Path(str(kartin)).expanduser()
+        sha_simdi = sha256_dosya(yol)
+        if ucustaki(sha_simdi):
+            return str(yol), sha_simdi, None
+    adi = dosya_adi or (Path(str(kartin)).name if kartin else "")
+    klasordeki = Path(MODEL_KLASORU).expanduser() / adi if adi else None
+    if klasordeki is not None and klasordeki.is_file():
+        sha = sha256_dosya(klasordeki)
+        if ucustaki(sha):
+            not_ = None
+            if sha_simdi is not None:
+                not_ = (
+                    f"kartın model dosyası ({kartin}) uçuştan beri değişmiş; uçuştakiyle aynı "
+                    f"dosya {MODEL_KLASORU}/{adi} kullanılıyor"
+                )
+            return str(klasordeki), sha, not_
+    uc = (beklenen or sha12 or "?")[:12]
+    simdi = f", dosyada {sha_simdi[:12]}…" if sha_simdi else ""
+    raise DenemeError(
+        f"kayıttaki model dosyası bulunamadı ya da uçuştan beri değişmiş ({ad or kartin}; uçuşta "
+        f"sha256 {uc}…{simdi}): --yuva algilayici=<seçenek> ile seç"
+    )
 
 
 def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
@@ -559,6 +591,7 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
     if alg.get("option") in (None, "yok"):
         return None
     tarif: dict[str, Any] = {}
+    notlar = []
     for slot in ("algilayici", "hedef_secici", "pikselden_yon"):
         bolum = yuvalar.get(slot) or {}
         secenek = bolum.get("option")
@@ -573,15 +606,11 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
             if ad in TURLER[slot][secenek]:
                 veri[ad] = deger
         if secenek in ("opencv_onnx", "ultralytics_pt"):
-            model = _al(kart, "bloklar", "vision_zinciri", "model", "dosya") or _model_bul(
-                str(bolum.get("name") or "")
+            veri["model"], veri["sha256"], not_ = _ucustaki_model(
+                kart, str(bolum.get("name") or "")
             )
-            if not model or not Path(str(model)).expanduser().is_file():
-                raise DenemeError(
-                    f"kayıttaki model dosyası bulunamadı ({bolum.get('name')}); "
-                    "--yuva algilayici=<seçenek> ile seç"
-                )
-            veri["model"] = str(model)
+            if not_:
+                notlar.append(not_)
         if secenek == "dosya":
             raise DenemeError(
                 f"kayıttaki {slot} bir .py dosyasıydı ({bolum.get('name')}): yolu kartta yok; "
@@ -593,7 +622,8 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
         "gecikme_ms": bozucu.get("gecikme_ms", 0),
         "her": bozucu.get("her", 1),
     }
-    return tarif, "kartın yuvalar'ı (o uçuşta Vision zincirinin slotları)"
+    neden = "kartın yuvalar'ı (o uçuşta Vision zincirinin slotları)"
+    return tarif, "; ".join([neden, *notlar])
 
 
 # the arguments of sim_yon_paylas that change its decision (Autopilot tez/sim/yon_paylas.py) and

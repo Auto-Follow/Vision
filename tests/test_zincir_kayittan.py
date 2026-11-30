@@ -242,3 +242,42 @@ def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
         assert ayar["oynatma"]["preset_yolu"] is None  # not git's kusursuz.yaml as it is
         assert preset_kaynagi(ayar)[1] == "deneme"
         assert f"görünen eşiği {str(esik).replace('.', ',')}" in ayar["oynatma"]["preset_kaynagi"]
+
+
+def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):
+    """r3 D4 (GG25): the model file of the card's slots must be the one of the flight (the card's
+    model.sha256, else the slot name's @sha12): one written again under the same name is not
+    played as "the slots of that flight"; the right file by name in the model folder is."""
+    import hashlib
+
+    from vision.zincir.kayittan import DenemeError, deneme_oku, denemenin_preseti
+
+    def sha(p):
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+
+    ev = tmp_path / "ev"
+    monkeypatch.setenv("HOME", str(ev))
+    model = tmp_path / "v02_384x640.onnx"
+    model.write_bytes(b"the model flown on 28.11")
+    ucusta = sha(model)
+    model.write_bytes(b"the same name, exported again on 29.11")  # changed since the flight
+    kart = {"bloklar": {
+        "vision_zinciri": {"tarif": None, "model": {"dosya": str(model), "sha256": ucusta}},
+        "yuvalar": {
+            "algilayici": {"option": "opencv_onnx", "name": f"{model.name}@{ucusta[:12]}",
+                           "ayarlar": {"guven": 0.25}},
+            "hedef_secici": {"option": "en_guvenli"},
+            "pikselden_yon": {"option": "ortatepe_m10"},
+            "bozucu": {"ayarlar": {"gecikme_ms": 0, "her": 1}},
+        },
+    }}  # fmt: skip
+    deneme = deneme_oku(sahte_deneme(tmp_path / "d", kart=kart))
+    with pytest.raises(DenemeError, match="--yuva algilayici="):
+        denemenin_preseti(deneme)
+    # the flight's file kept in the model folder under its name: that one is played
+    klasor = ev / "auto-follow-modeller"
+    klasor.mkdir(parents=True)
+    (klasor / model.name).write_bytes(b"the model flown on 28.11")
+    tarif, _, neden = denemenin_preseti(deneme)
+    assert tarif["algilayici"]["model"] == str(klasor / model.name)
+    assert tarif["algilayici"]["sha256"] == ucusta and "değişmiş" in neden
