@@ -468,6 +468,11 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   çocuğun "başladım" borusunu beklediği için pencere iş parçacığı DONAR (kasma değil, donma). Düzeltme: program adı
   çatallamadan önce, çağıranın iş parçacığında tam yola çevrilir (`Launcher`'ın `setsid`'i, Gazebo penceresinin `gz`'si);
   bulunamazsa başlatılmaz. Kanıt: başka bir iş parçacığı `qgetenv` döngüsündeyken çok sayıda başlatma takılmadan biter.
+- **14a''. Görünüm değişimi pencereyi bekletmez (30.11, ar4).** Ölçüm: görünüm değişiminin 20–38 ms'si düzen
+  dosyasının yazılmasıydı (`saveLayout` üç kez, her biri bütün ini dosyasının `sync`'i, pencere iş parçacığında); QML
+  derlemesi değil (boş QML önbelleğiyle Qt Quick Compiler'lı ve derleyicisiz derleme aynı: 21–24 ms). Düzen dosyası
+  ayrı bir iş parçacığında yazılır (bellekte hemen, dosyaya 100 ms sonra tek yazma, kapanışta da); Qt Quick Compiler
+  eklenmez (ölçülen etkisi yok).
 - **14b. Oynatmada Üstten görünüm ve Sayılar kayıttan.** Bir deneme oynarken iki panel canlı Gazebo'yu değil kaydın o
   anını çizer: `gercek_degerler.csv`'nin oynatmanın `t`'sine en yakın satırı (dronun ve insanın yeri, dronun yönü,
   yüksekliği, eğimi, hızları, insanın hızı, yerdeki uzaklık, ground truth kutusu ve görünen pay, rota ve bölüm).

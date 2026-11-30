@@ -18,6 +18,7 @@ private slots:
 	void settingsDefaultsAndOverride();
 	void settingsRefuseWrongValues();
 	void appImagesAreFoundInApplicationsFirst();
+	void fileWrittenOffTheWindowThread();
 };
 
 void TestLayout::perModeLayoutSurvivesReopen()
@@ -125,6 +126,31 @@ void TestLayout::appImagesAreFoundInApplicationsFirst()
 	QCOMPARE(AppSettings::findAppImage("PlotJuggler"), home.filePath("Desktop/PlotJuggler-3.17.2-x86_64.AppImage"));
 	QCOMPARE(AppSettings::findAppImage("Yok"), QString());
 	qputenv("HOME", oldHome);
+}
+
+// spec 14a: a view change wrote the whole file three times on the window thread (10-24 ms under load). Writes are seen
+// at once in memory; the file follows from the writer thread, one write for a burst of changes, and on closing.
+void TestLayout::fileWrittenOffTheWindowThread()
+{
+	QTemporaryDir dir;
+	const QString file = dir.filePath("arayuz.ini");
+	auto onDisk = [&file] {
+		QFile f(file);
+		return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+	};
+	{
+		LayoutStore store(file);
+		store.write("layout/sim/ucus/main", "a");
+		store.write("layout/sim/ucus/middle", "b");
+		store.write("layout/sim/ucus/right", "c");
+		QCOMPARE(store.read("layout/sim/ucus/right").toString(), QString("c")); // in memory at once
+		QTRY_VERIFY_WITH_TIMEOUT(onDisk().contains("right=c"), 3000);
+		QTest::qWait(300);
+		QCOMPARE(store.fileWrites(), 1); // three writes, one file write
+		QVERIFY(onDisk().contains("main=a") && onDisk().contains("middle=b"));
+		store.write("layout/sim/ucus/right", "d"); // closed before the writer's turn: written on closing
+	}
+	QVERIFY(onDisk().contains("right=d"));
 }
 
 QTEST_GUILESS_MAIN(TestLayout)

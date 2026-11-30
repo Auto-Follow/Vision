@@ -476,15 +476,17 @@ Kalkış. Kayıt → ad `deneme_a` → Rota: `takip_testi` "duz" → 30 sn sonra
   - [x] 10.1b Program başlatırken donma (14a'): `Launcher` ve Gazebo penceresi programın tam yolunu çatallamadan önce
     bulur. Test: başka bir iş parçacığı `qgetenv("PATH")` döngüsündeyken 200 başlatma takılmadan biter (eski hâliyle
     ilk başlatmada takılır); commit
-  - [ ] 10.2 Nedeni ölç (Sağlık açık, gerçek SITL; görünüm değişimi derlemeden hemen sonra), düzelt (14a), iç içe A/B
+  - [x] 10.2 Nedeni ölç (Sağlık açık, gerçek SITL; görünüm değişimi derlemeden hemen sonra), düzelt (14a), iç içe A/B
     ile kanıtla (≥ 80 000 ölçüm, en kötü < 20 ms); commit
-  - [ ] 10.3 Oynatmada Üstten görünüm ve Sayılar kayıttan (14b). Test: kaydın satırından sahne değerleri (ileri / sağ,
+  - [x] 10.2b Görünüm değişimi (14a''): düzen dosyası ayrı iş parçacığında. Test: üç yazma bir dosya yazması, kapanışta
+    yazılmamış olan da yazılır; görünüm değişimi A/B'si
+  - [x] 10.3 Oynatmada Üstten görünüm ve Sayılar kayıttan (14b). Test: kaydın satırından sahne değerleri (ileri / sağ,
     uzaklık, yükseklik, eğim, hızlar, kutu); senaryo: oynatmada iki panel kaydın değerini, bitince canlıyı gösterir
-  - [ ] 10.4 Kamera kartında "yayın" satırı (14c). Test: canlı Kayıt mesajı (yayin ve 720p), deneme kartı, kartsız;
+  - [x] 10.4 Kamera kartında "yayın" satırı (14c). Test: canlı Kayıt mesajı (yayin ve 720p), deneme kartı, kartsız;
     "ölçülmüyor" yazıları, "%0" yok
-  - [ ] 10.5 Kamera panelinde "A | B" (14d). Test: canlı karşılaştırmanın `son`'uyla iki yarı, A / B kutuları ve yön
+  - [x] 10.5 Kamera panelinde "A | B" (14d). Test: canlı karşılaştırmanın `son`'uyla iki yarı, A / B kutuları ve yön
     noktaları; düğme; kasmama ölçümü
-  - [ ] 10.6 Dosya başına blok kartı okuyucusu (14e). Test: çalışan dosya okunduktan sonra başka dosya okunurken
+  - [x] 10.6 Dosya başına blok kartı okuyucusu (14e). Test: çalışan dosya okunduktan sonra başka dosya okunurken
     kaydırıcılar kalır
   - [ ] 10.7 Uçtan uca (arka uçlar gerçek), resimler 77'den, grup sonu doğrulaması; commit'ler
     `2026-11-27-m20-genel-arayuz: Görev grubu 10 — <ne>`
@@ -1030,3 +1032,65 @@ Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla:
   `gz`'si; bulunamazsa başlatılmaz). Yeni test `startsWhileAnotherThreadReadsTheEnvironment`: `qgetenv` döngüsü sürerken
   200 başlatma; düzeltmesiz kodla "1 / 200 başlatma 20 sn'de, 1 takılı" (takılan kopya öldürülür, yetim kalmaz), düzeltmeyle
   geçer. 59 / 59.
+- **10.2 Sağlık açıkken kasma — neden (ölçüldü) ve düzeltme (`6162852`).** qmlprofiler (ayrı, `QT_QML_DEBUG`'lı bir
+  derleme; PX4'e benzer sahte akış: titreşim, EKF, 115 çerçeve/sn) ve ölçüm katmanı: `mavlink_refresh` olayı Durum'un
+  `statusItems` bağını ve Sağlık'ın bütün bağlarını birlikte yeniden değerlendiriyordu. En pahalısı **dizi modelli
+  Repeater'lar**: Durum lambasının ayrıntı satırları (her satırda bir AfButton) ve Sağlık'ın EKF çubukları / bayrakları
+  her özet geldiğinde (5–25 kez/sn) baştan kuruluyordu (`statusItems` zinciri ortalama 2,3 ms, en kötü 7,4 ms, boş
+  makinede; EKF'li Sağlık 2,0 / 6,0 ms). Düzeltme: modeller sayı, her satır kendi öğesini okur; Telemetri satırları sabit
+  etiket + tek değer bağı; `health` kendi olayında (`healthChanged`, 100 ms kaydırılmış: tek olay ikisini birden
+  yapmaz). Sonra: `statusItems` zinciri 0,99 / 3,2 ms. ar3'ün önerisi (ayrı `health` sinyali) yapıldı ama tek başına
+  az etkili; asıl kazanç Repeater'lardan.
+  - Sahte A/B (124 sn × 4, iç içe, yük 2–6,6): eski A1 9,28 ms, **A2 24,25 ms** (yük 6,6; `mavlink_refresh` 181 kez
+    ≥ 4 ms, en kötüsü 25,7 ms: ar3'ün 20,2'sinin aynısı) ↔ yeni B1 4,63, B2 4,96 ms (aynı yükte; `mavlink_*` hiç ≥ 4 ms
+    değil).
+  - Gerçek SITL A/B (30.11 01:38–02:08; instance 22, `claude_ar4`, sa'nın aracı kayıpsız, PX4 havada, Sağlık açık,
+    4 × 410 sn iç içe A1 B1 A2 B2, her biri ≥ 84 405 ölçüm; A = `4b1d15a`, B = `6162852`):
+
+    | | A1 | B1 | A2 | B2 |
+    |---|---|---|---|---|
+    | pencere gecikmesi en kötü [ms] | 12,51 | 10,75 | 19,14 | 9,90 |
+    | p99 [ms] | 2,29 | 1,62 | 1,11 | 1,23 |
+    | `mavlink_*` olayı ≥ 4 ms | 650 | 4 | 400 | 3 |
+    | 8 ms'den geç adım | 20 | 6 | 9 | 1 |
+    | yük (başta → sonda) | 3,6 → 4,3 | 4,3 → 1,7 | 2,3 → 0,6 | 0,5 → 2,1 |
+
+    A1'in ilk ~80 sn'si bir ctest koşusuyla çakıştı: 90 sn'den sonrası da aynı (A1 12,5 ms). B'de en uzun olaylar artık
+    `pipeline_refresh` (en kötü 12,4 ms, yükte) ve pencerenin kare olayı (ekran dışı çizim pencere iş parçacığında).
+- **10.2b Görünüm değişimi (14a'').** ar3'ün "derlemeden sonraki ilk koşuda 47 ms"i boş QML önbelleğiyle (ayrı
+  `XDG_CACHE_HOME`) yeniden ölçüldü, 47 ms çıkmadı; görünüm değişiminin kendisi 20–24 ms'ydi (eski `4b1d15a`'da da
+  20,19). Qt Quick Compiler'lı derleme (C) derleyicisizle (D) iç içe: D 21,18 / 21,81, C 23,81 / 22,56 ms: etkisiz,
+  eklenmedi. Tanı derlemesi (`metrics.nowMs()` ile `setView`'ın parçaları): `saveLayout()` 10–24 ms, kalan < 2 ms.
+  Neden: `LayoutStore::write` her yazmada `QSettings::sync()` (bütün dosya, pencere iş parçacığında); görünüm
+  değişimi üç bölücünün durumunu yazıyordu. Düzeltme: yazma bellekte; dosya `SettingsWriter`'ın iş parçacığında 100 ms
+  sonra tek kez (Qt bir dosyanın kopyasını programda paylaşır: oradaki QSettings'in `sync`'i hepsini yazar); QSettings'in
+  kendi pencere-iş-parçacığı isteği süzülür; kapanışta yazılmamış olan yazılır. `test_layout` +1. A/B (boş önbellek,
+  yük 3,4–5,8): eski D3 20,82 / D4 38,12 ms → yeni E1 11,08 / E2 10,83 ms (görünüm değişimi bölümü). Kalan:
+  `pipeline_refresh` ortalama ~3 ms (`pipeline.boxes()` 1,0, `chipsOf` 0,6–1,1: ikisi de bütün kataloğu JS'e ve geri
+  çevirir); yükte tek tük 10–30 ms'lik sıçramaları adım adım ölçüldü: rastgele bir adımda, işletim sisteminin iş
+  parçacığını bekletmesi (kataloğu C++'ta tutmak ~1 ms kazandırır: bekleyen).
+- **10.3 Oynatmada Üstten görünüm ve Sayılar kayıttan.** `TrialTimeline` gercek_degerler.csv'nin satırlarını sahne
+  için de tutar (`SceneRow`, işçi iş parçacığında, bir kez); `RecordedScene` sahne kaynağının aynı adlı özelliklerini
+  oynatmanın `t`'sine en yakın satırdan verir (önde / sağda / yer uzaklığı / açı SceneSource'un aynı hesabıyla;
+  yükseklik, eğim, hızlar, kutu, rota metni), en çok 10 değişim/sn. `root.sceneNow` oynatmada kaydı, yoksa canlıyı
+  gösterir; iki panelin alt başlığı "kayıttan · o uçuşun kaydı". Canlıya bağlı parçalar (paylaşılan konum, modun
+  tahmini, hız isteği) çizilmez; RTF "kayıttan oynatmada yok (canlı simin hızı)". Sınama kopyasının konum sütunları
+  tutarlı bir sahneyle dolduruldu (dron 9,2 m doğuya bakıyor, insan 8 m önde 4,12 m sağda; başka sütun değişmedi).
+  `test_replay` +2 işlev, `scenario_replay` +5 denetim (oynatmada kaydın değerleri, bitince canlı).
+- **10.4 Kamera kartında "yayın" satırı.** Records her denemenin satırına kartın yayın bilgisini koyar (`stream`:
+  gecikme ve kaynağı, boyut, kodlama, kare, kopya kare, Gazebo'nun karesi, eksik; `null` olduğu gibi). `SimBlocks::
+  streamLines` canlıda Kayıt kutusunun mesajından (`output.stream`, `metrikler.missing_frames`) + kaydedilen denemenin
+  kartından, oynatmada oynayan denemenin kartından beş satır yazar; yayında kopya kare "yok (ölçülmez)", ölçülmeyen
+  "ölçülmedi", gecikme "60 ms, sabit (her denemede ölçülmez; k2'nin 27.11 ölçümü)", hiçbiri yoksa "kayıt sürerken
+  ölçülür". Eski kartta (53q'dan önce) gecikme oynatmanın durumundan. `test_sim_blocks` +1 (rd'nin gerçek kartıyla),
+  `test_records` +1 denetim, `scenario_replay` +1.
+- **10.5 Kamera panelinde "A | B".** `CameraItem.split`: aynı doku bir kez yüklenir, iki düğümle yan yana çizilir
+  (`secondArea`). Canlı karşılaştırma (`karsilastirma.tur canli`, Hedefi seç ya da Pikselden yön) başlayınca açık,
+  başlıktaki "A | B" ile kapanır (aynı karşılaştırmada kapalı kalır, sonrakinde yine açılır). Solda A'nın, sağda B'nin
+  çıktısı: Hedefi seç'te seçtiği kutu (`a_kutu` / `b_kutu`), Pikselden yön'de aynı kutudan iki yönün resimde gösterdiği
+  nokta (`ViewGeometry::pixelOf`: yardımcı çizgilerin kamera modeli; örnek durumda A'nın yönü kutunun ortasına 1–3 px
+  düşer); altta son karenin farkı (yön farkı, IoU, aynı / farklı kutu, B'nin hatası). `scenario_compare_ab` (örnek kare).
+- **10.6 Dosya başına blok kartı okuyucusu.** `BlockFileReader` her dosyanın kartını, okunuyor durumunu ve hatasını
+  ayrı tutar (`cardOf`, `readingOf`, `errorOf`, `revision`); NewBlockBox çalışan dosyanın kaydırıcılarını onun kartından
+  alır, seçilen dosyanınkini kendi yolundan. `test_pipeline` +1 (zincirin okuyucusunun yerine 1,5 sn'lik sınama
+  okuyucusu: öbür dosya okunurken çalışanın kartı duruyor).
