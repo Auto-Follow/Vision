@@ -227,13 +227,27 @@ Panel {
         property color tone
         property real frameW: 1     // the full-size picture (an inline component does not see the panel's ids)
         property real frameH: 1
+        // a file option by its file name (the chain says the whole path)
+        readonly property string optionName: option.indexOf("/") >= 0 ? option.substring(option.lastIndexOf("/") + 1) : option
+        // a direction outside the picture is marked at its edge, with which way it went
+        readonly property bool pointShown: point !== null && point.valid === true
+        readonly property real pu: pointShown ? point.u / frameW : 0.5
+        readonly property real pv: pointShown ? point.v / frameH : 0.5
+        readonly property bool outside: pointShown && (pu < 0 || pu > 1 || pv < 0 || pv > 1)
         anchors.fill: parent
         Rectangle {
             objectName: "camera_ab_label_" + half.side
-            x: half.area.x + 8; y: half.area.y + 8
-            width: labelText.implicitWidth + 16; height: 24; radius: 2
+            x: half.area.x + (half.area.width - width) / 2; y: half.area.y + 8
+            width: Math.min(labelText.implicitWidth + 16, half.area.width - 16); height: 24; radius: 2
             color: "#d0141414"; border.color: half.tone; border.width: 2
-            Text { id: labelText; anchors.centerIn: parent; text: half.side + " · " + half.option; color: "white"; font.pixelSize: 12; font.bold: true }
+            Text {
+                id: labelText
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - 12)
+                elide: Text.ElideMiddle
+                text: half.side + " · " + half.optionName
+                color: "white"; font.pixelSize: 12; font.bold: true
+            }
         }
         Rectangle {
             readonly property rect r: half.box ? geometry.boxInView(half.box, half.frameW, half.frameH, half.area) : Qt.rect(0, 0, 0, 0)
@@ -245,18 +259,28 @@ Panel {
         Text {
             objectName: "camera_ab_none_" + half.side
             visible: half.chooser && half.box === null
-            x: half.area.x + 8; y: half.area.y + 38
+            x: half.area.x + (half.area.width - width) / 2; y: half.area.y + 38
             text: "kutu seçmedi"
             color: "white"; font.pixelSize: 12; style: Text.Outline; styleColor: "black"
         }
         Text {
+            id: mark
             objectName: "camera_ab_point_" + half.side
-            visible: half.point !== null && half.point.valid === true
+            visible: half.pointShown
             text: "+"
             color: half.tone; font.pixelSize: 34; font.bold: true
             style: Text.Outline; styleColor: "black"
-            x: visible ? half.area.x + half.point.u / half.frameW * half.area.width - width / 2 : 0
-            y: visible ? half.area.y + half.point.v / half.frameH * half.area.height - height / 2 : 0
+            x: half.area.x + Math.max(0.02, Math.min(0.98, half.pu)) * half.area.width - width / 2
+            y: half.area.y + Math.max(0.14, Math.min(0.96, half.pv)) * half.area.height - height / 2  // under the label
+        }
+        Text {
+            objectName: "camera_ab_outside_" + half.side
+            visible: half.outside
+            x: Math.max(half.area.x + 4, Math.min(half.area.x + half.area.width - width - 4, mark.x + mark.width / 2 - width / 2))
+            y: half.pv < 0.5 ? mark.y + mark.height : mark.y - height
+            text: (half.pv < 0 ? "↑ " : half.pv > 1 ? "↓ " : half.pu < 0 ? "← " : "→ ") + "yön resmin dışında"
+            color: half.tone; font.pixelSize: 12; font.bold: true
+            style: Text.Outline; styleColor: "black"
         }
     }
     Item {

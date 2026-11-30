@@ -278,7 +278,7 @@ ApplicationWindow {
     // while the chain plays a trial: the interface decodes its kamera.mkv itself and shows the status's frame; the time
     // line and the Takip modu / Dron boxes read the trial's own files (TrialTimeline, worker thread)
     readonly property string replayFolder: replaying ? (replay.klasor || "") : ""
-    readonly property int replayFrame: replaying && replay.kare_no !== undefined ? replay.kare_no : -1
+    readonly property int replayFrame: replaying && replay.kare_no !== undefined && replay.kare_no !== null ? replay.kare_no : -1
     property var replayValues: ({})       // that moment of the flight (o uçuşun kaydı), five times a second
     onReplayFolderChanged: {
         if (replayFolder === "") {

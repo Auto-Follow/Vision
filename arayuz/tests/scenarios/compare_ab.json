@@ -27,6 +27,7 @@
   {"wait": 200},
   {"expect": "cameraPanel.split && cameraPanel.liveCompare.yuva === 'pikselden_yon'", "why": "yeniden açıldı; Pikselden yön"},
   {"hover_item": "camera_ab_point_A"}, {"hover_item": "camera_ab_point_B"},
+  {"absent_item": "camera_ab_outside_B"},
   {"expect": "(function () { var p = geometry.pixelOf(cameraPanel.son.a, 2304, 1296, 66, 35); return p.valid && Math.abs(p.u - 1136) < 3 && Math.abs(p.v - 587) < 4 })()", "why": "A'nın yönü resimde seçilen kutunun ortasına düşer (aynı kamera modeli)"},
   {"expect": "(function () { var a = geometry.pixelOf(cameraPanel.son.a, 2304, 1296, 66, 35), b = geometry.pixelOf(cameraPanel.son.b, 2304, 1296, 66, 35); return b.u > a.u + 50 })()", "why": "B'nin yönü 3° sağda: noktası sağa kayar"},
   {"expect": "cameraPanel.son.fark_deg === 3.13", "why": "son karenin farkı"},
