@@ -110,6 +110,52 @@ def main() -> None:
     bad[-1] ^= 0x5A
     (OUT / "v2_bad_crc.bin").write_bytes(bytes(bad))
 
+    # r4 O3: PX4's own battery warning level (BATTERY_STATUS.charge_state LOW) while SYS_STATUS says 64 %
+    low = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    (OUT / "v2_battery_low.bin").write_bytes(
+        mavlink2.MAVLink_battery_status_message(
+            0, 0, 0, 2500, [16000] + [65535] * 9, -1, 100, -1, 64, 0,
+            mavlink2.MAV_BATTERY_CHARGE_STATE_LOW, [0, 0, 0, 0], 0, 0,
+        ).pack(low)
+    )
+
+    # r4 D1: the same system opens another PX4 build: its list is shorter (no AUTO FOLLOW); and a build whose AUTO
+    # FOLLOW registered as the SECOND external mode ("commander mode ext1" would select another one)
+    def modes_of(count: int, items: list) -> bytes:
+        m2 = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+        out = mavlink2.MAVLink_heartbeat_message(
+            mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4,
+            mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, HOLD, mavlink2.MAV_STATE_STANDBY, 3,
+        ).pack(m2)
+        for index, (custom, name, standard) in enumerate(items, start=1):
+            out += mavlink2.MAVLink_available_modes_message(count, index, standard, custom, 0, name).pack(m2)
+        return out
+
+    (OUT / "v2_modes_kisa.bin").write_bytes(
+        modes_of(1, [(HOLD, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD)])
+    )
+    (OUT / "v2_modes_ext2.bin").write_bytes(
+        modes_of(3, [(HOLD, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD), (EXT1, b"ANOTHER MODE", 0),
+                     (EXT2, b"AUTO FOLLOW", 0)])
+    )
+
+    # r4 D2: PX4 v1.17 sends a text of exactly 50 (or 100) characters with no shorter last chunk (STATUSTEXT.hpp)
+    st = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    fifty, hundred = b"Preflight Fail: ekf2 missing data, check sensors!!", b"A" * 50 + b"B" * 50
+    texts = [(7, 0, fifty), (8, 0, b"Q" * 49), (9, 0, hundred[:50]), (9, 1, hundred[50:])]
+    (OUT / "v2_statustext_50.bin").write_bytes(b"".join(
+        mavlink2.MAVLink_statustext_message(mavlink2.MAV_SEVERITY_WARNING, t, i, c).pack(st) for i, c, t in texts
+    ))
+
+    # r4 D3: QGC forwards two autopilots (system 1: Hold, armed; system 2: Position, disarmed), turn by turn
+    one, two = (mavlink2.MAVLink(None, srcSystem=n, srcComponent=1) for n in (1, 2))
+    hb1 = mavlink2.MAVLink_heartbeat_message(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, ARMED, HOLD,
+                                             mavlink2.MAV_STATE_ACTIVE, 3)
+    hb2 = mavlink2.MAVLink_heartbeat_message(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4,
+                                             mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, POSITION,
+                                             mavlink2.MAV_STATE_STANDBY, 3)
+    (OUT / "v2_iki_arac.bin").write_bytes(hb1.pack(one) + hb2.pack(two) + hb1.pack(one) + hb2.pack(two))
+
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)
     (OUT / "v2_gcs.bin").write_bytes(

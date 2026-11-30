@@ -406,7 +406,9 @@ void TestHealth::decoderCountsFramesItDoesNotKnow()
 	MavlinkDecoder d;
 	d.feed(mixed, 1000);
 	QCOMPARE(d.allFrames(), quint64(301));      // a heartbeat + 300, most of them ids the decoder does not know
-	QVERIFY(d.frames() < 120);                  // ... the ones it reads
+	// ... the ones it reads: heartbeat, ATTITUDE, ESTIMATOR_STATUS, EXTENDED_SYS_STATE, VIBRATION and (since task group
+	// 11, r4 O3) BATTERY_STATUS: 1 + 30 + 30 + 30 + 2 + 30; the 178 others are not decoded
+	QCOMPARE(d.frames(), quint64(123));
 	const Counters *c = d.link().counters(1, 1);
 	QVERIFY(c != nullptr);
 	QCOMPARE(c->lost, 0.0f);                    // unknown ids are not losses

@@ -641,6 +641,8 @@ ApplicationWindow {
         var px4Where = processes.px4Running ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
                                      message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
+              : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   // r4 D3
+                    message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId + " gösteriliyor" }
               : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
               : !processes.qgcRunning ? { name: "PX4", shortName: "QGC kapalı", level: 2, action: qgcAction,
                                          message: (processes.px4Running ? "PX4 çalışıyor (" + px4Where + ") ama " : "")
@@ -687,12 +689,32 @@ ApplicationWindow {
                  message: used < 0 ? "ölçülüyor" : "kayıtlar " + Theme.num(used / 1e9, 1) + " GB / " + Theme.num(records.diskLimit / 1e9, 0) + " GB"
                                                    + (records.diskWarning ? " (eski denemeleri taşı ya da sil; arayüz silmez)" : "") })
         if (!sim) {
-            k.push({ name: "Batarya", shortName: "Batarya %" + mavlink.battery, message: mavlink.battery >= 0 ? "%" + mavlink.battery : "—",
-                     level: mavlink.battery < 0 ? 1 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0 })
-            k.push({ name: "Telsiz", shortName: "Telsiz zayıf", message: mavlink.radio >= 0 ? "%" + mavlink.radio + " · hatalı paket " + mavlink.radioErrors : "—",
-                     level: mavlink.radio < 0 ? 1 : mavlink.radio < 30 ? 2 : 0 })
+            k.push(batteryItem())
+            k.push(radioItem())
         }
         return k
+    }
+    // Batarya (spec 9, r4 O3): the worse of PX4's own warning level (BATTERY_STATUS.charge_state) and the interface's
+    // thresholds; a value not heard of for 5 s (or with no link) is only the last value, grey, never good
+    readonly property var batteryWords: ["", "", "düşük", "kritik", "acil", "arızalı", "sağlıksız", "şarj oluyor"]
+    function batteryItem() {
+        var known = mavlink.battery >= 0 || mavlink.batteryState > 0
+        var text = (mavlink.battery >= 0 ? "%" + mavlink.battery : "kalan bilinmiyor")
+                   + (mavlink.batteryState >= 2 ? " · PX4: " + batteryWords[mavlink.batteryState] : "")
+        if (known && (!mavlink.connected || mavlink.batteryAge > 5))
+            return { name: "Batarya", shortName: "Batarya bilgisi eski", level: 1,
+                     message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.batteryAge), 0) + " sn önce (bağlantı yok)" }
+        var own = mavlink.battery < 0 ? 0 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0
+        var px4 = mavlink.batteryState === 2 ? 2 : mavlink.batteryState >= 3 && mavlink.batteryState <= 6 ? 3 : 0
+        return { name: "Batarya", shortName: "Batarya " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),
+                 message: known ? text : "—", level: known ? Math.max(own, px4) : 1 }
+    }
+    function radioItem() {
+        if (mavlink.radio >= 0 && (mavlink.radioAge > 5 || !mavlink.connected))
+            return { name: "Telsiz", shortName: "Telsiz bilgisi eski", level: 1,
+                     message: "son değer %" + mavlink.radio + " · " + Theme.num(Math.max(0, mavlink.radioAge), 0) + " sn önce" }
+        return { name: "Telsiz", shortName: "Telsiz zayıf", message: mavlink.radio >= 0 ? "%" + mavlink.radio + " · hatalı paket " + mavlink.radioErrors : "—",
+                 level: mavlink.radio < 0 ? 1 : mavlink.radio < 30 ? 2 : 0 }
     }
     readonly property var statusHeadline: statusSummary.headline(statusItems)
     // Durum's Sağlık item: the worst of vibration (accel, clipping) and the EKF; old or missing values give no colour

@@ -1,0 +1,19 @@
+{"steps": [
+  {"print": "GG11 (r4 O3) · gerçek uçuş: Batarya PX4'ün uyarı düzeyiyle; bağlantı kopunca Batarya ve Telsiz son değerle yeşil kalmaz"},
+  {"wait": 600},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected && mavlink.battery === 71", "at_most": 3000, "must": true},
+  {"expect": "root.statusItem('Batarya').level === 0 && root.statusItem('Batarya').message === '%71'", "why": "bağlıyken %71: yeşil"},
+  {"expect": "root.statusItem('Telsiz').level === 0", "why": "bağlıyken telsiz: yeşil"},
+  {"send_udp": "../samples/mavlink/v2_battery_low.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.batteryState === 2", "at_most": 2000, "must": true},
+  {"expect": "root.statusItem('Batarya').level === 2 && root.statusItem('Batarya').message.indexOf('PX4: düşük') >= 0", "why": "PX4 'düşük' derse %71'de de sarı (PX4'ün uyarı düzeyi)"},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "!mavlink.connected", "at_most": 6000, "must": true},
+  {"wait": 2600},
+  {"expect": "root.statusItem('Batarya').level === 1 && root.statusItem('Batarya').message.indexOf('son değer %71') === 0", "why": "bağlantı yok: Batarya gri, 'son değer %71 · n sn önce'"},
+  {"expect": "root.statusItem('Telsiz').level === 1 && root.statusItem('Telsiz').message.indexOf('son değer') === 0", "why": "bağlantı yok: Telsiz gri, son değer"},
+  {"hover_item": "status"}, {"wait": 500},
+  {"shot": "ekran/gg11_batarya_eski.png"},
+  {"quit": 0}
+]}

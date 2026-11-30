@@ -8,7 +8,7 @@ namespace
 {
 // message ids and CRC_EXTRA (MAVLink common.xml as built in PX4 v1.17: mavlink_msg_*.h)
 constexpr quint32 HEARTBEAT = 0, SYS_STATUS = 1, ATTITUDE = 30, GLOBAL_POSITION_INT = 33, RADIO_STATUS = 109,
-		  ESTIMATOR_STATUS = 230, VIBRATION = 241, EXTENDED_SYS_STATE = 245, STATUSTEXT = 253, AVAILABLE_MODES = 435;
+		  BATTERY_STATUS = 147, ESTIMATOR_STATUS = 230, VIBRATION = 241, EXTENDED_SYS_STATE = 245, STATUSTEXT = 253, AVAILABLE_MODES = 435;
 
 int crcExtra(quint32 msgId)
 {
@@ -18,6 +18,7 @@ int crcExtra(quint32 msgId)
 	case ATTITUDE: return 39;
 	case GLOBAL_POSITION_INT: return 104;
 	case RADIO_STATUS: return 185;
+	case BATTERY_STATUS: return 154;
 	case ESTIMATOR_STATUS: return 163;
 	case VIBRATION: return 90;
 	case EXTENDED_SYS_STATE: return 130;
@@ -129,6 +130,22 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 		if (autopilot != MAV_AUTOPILOT_PX4 || kind == MAV_TYPE_GCS || compId != MAV_COMP_ID_AUTOPILOT1) { break; }
 
+		// r4 D3: QGC forwarding two autopilots (a SITL left open behind a real flight): stay with the first one while its
+		// heartbeat comes, and say that there is another
+		if (_sysId != 0 && sysId != _sysId && connected(nowMs)) {
+			_otherSysId = sysId;
+			_otherMs = nowMs;
+			break;
+		}
+
+		// r4 D1: another autopilot, or PX4 back after its heartbeat stopped (restarted, maybe another build): its mode
+		// list is not the old one's
+		if ((_sysId != 0 && sysId != _sysId) || (_lastHeartbeatMs > 0 && nowMs - _lastHeartbeatMs >= HEARTBEAT_TIMEOUT_MS)) {
+			_modes.clear();
+			_modeIndex.clear();
+			_modeCount = 0;
+		}
+
 		_lastHeartbeatMs = nowMs;
 		_sysId = sysId;
 		_armed = full[6] & 0x80; // MAV_MODE_FLAG_SAFETY_ARMED
@@ -137,7 +154,18 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	}
 
 	case SYS_STATUS:
-		if (fromAutopilot) { _battery = qint8(full[30]); } // battery_remaining [%], -1 = not known
+		if (fromAutopilot) {
+			_battery = qint8(full[30]); // battery_remaining [%], -1 = not known
+			_batteryMs = nowMs;
+		}
+
+		break;
+
+	case BATTERY_STATUS: // battery_remaining int8 at 35; charge_state (extension) at 40: PX4's own warning level
+		if (fromAutopilot) {
+			_batteryState = full[40];
+			_batteryMs = nowMs;
+		}
 
 		break;
 
@@ -230,9 +258,12 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		if (id == 0) {
 			_texts << Text{severity, part};
 		} else { // a long text in chunks of 50: the last chunk is the shorter one
-			_chunks[id] += part;
+			Chunked &c = _chunks[id];
+			c.text += part;
+			c.severity = severity;
+			c.ms = nowMs;
 
-			if (part.size() < 50) { _texts << Text{severity, _chunks.take(id)}; }
+			if (part.size() < 50) { _texts << Text{severity, _chunks.take(id).text}; }
 		}
 
 		_texts = _texts.mid(std::max(0, int(_texts.size()) - 100)); // nobody took them: keep the newest only
@@ -242,6 +273,13 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	case AVAILABLE_MODES: {
 		if (!fromAutopilot) { break; }
 
+		// a list of another length is a new list (r4 D1: a shorter one must not keep the modes it no longer has)
+		if (_modeCount != 0 && full[8] != _modeCount) {
+			_modes.clear();
+			_modeIndex.clear();
+		}
+
+		_modeCount = full[8];
 		Mode mode;
 		mode.customMode = readLe<quint32>(full, 0);
 		const quint32 properties = readLe<quint32>(full, 4);
@@ -270,8 +308,21 @@ QList<MavlinkDecoder::Mode> MavlinkDecoder::modes() const
 	return list;
 }
 
-QList<MavlinkDecoder::Text> MavlinkDecoder::takeTexts()
+QList<MavlinkDecoder::Text> MavlinkDecoder::takeTexts(double nowMs)
 {
+	// r4 D2: a text of exactly 50 or 100 characters has no shorter last chunk (PX4 sends no empty one): MAVLink says it
+	// ends when no chunk comes for a while; QGC waits too. 1 s after its last chunk it is whole.
+	if (nowMs >= 0) {
+		for (auto it = _chunks.begin(); it != _chunks.end();) {
+			if (nowMs - it->ms >= CHUNK_WAIT_MS) {
+				_texts << Text{it->severity, it->text};
+				it = _chunks.erase(it);
+			} else {
+				++it;
+			}
+		}
+	}
+
 	QList<Text> taken;
 	taken.swap(_texts);
 	return taken;

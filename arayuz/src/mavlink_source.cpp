@@ -64,12 +64,15 @@ void MavlinkSource::refresh()
 	QList<MavlinkDecoder::Text> texts;
 	{
 		QMutexLocker lock(&_lock);
-		texts = _decoder.takeTexts();
+		texts = _decoder.takeTexts(nowMs());
 		_summary = _decoder;
 		_portOpen = _readerPortOpen;
 	}
 	const double now = nowMs();
 	_connected = _summary.connected(now);
+	_batteryAge = _summary.batteryMs() > 0 ? (now - _summary.batteryMs()) / 1000.0 : -1;
+	_radioAge = _summary.radioMs() > 0 ? (now - _summary.radioMs()) / 1000.0 : -1;
+	_otherSysId = _summary.otherSysId(now);
 	const double duration = (now - _prevMs) / 1000.0;
 	_msgRate = duration > 0 ? (_summary.frames() - _prevFrames) / duration : 0;
 	_prevFrames = _summary.frames();
@@ -100,6 +103,17 @@ QVariantList MavlinkSource::modes() const
 	}
 
 	return list;
+}
+
+bool MavlinkSource::isFirstExternalMode(const QString &name) const
+{
+	constexpr quint32 EXTERNAL1 = (11u << 24) | (4u << 16); // px4_custom_mode.h: AUTO, sub mode EXTERNAL1
+
+	for (const auto &m : _summary.modes()) {
+		if (m.name == name) { return m.customMode == EXTERNAL1; }
+	}
+
+	return false;
 }
 
 bool MavlinkSource::hasMode(const QString &name) const

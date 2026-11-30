@@ -13,7 +13,9 @@ Rectangle {
     // goes to the PX4 bridge's request channel (H27; m06 requirement 14), only while the bridge sends
     readonly property var modes: [
         { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
-          note: s.autoFollowAvailable ? "Kurt'un takip modu" : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
+          note: s.autoFollowAvailable ? "Kurt'un takip modu"
+                : s.autoFollowListed ? "PX4'ün birinci dış modu değil (ext1 başka modu seçer): QGC'nin mod listesinden seçin"
+                : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
         { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
         { name: "Follow Target", command: "kopru follow_target", ready: s.root.sim && bridge.live,
           note: s.root.sim && bridge.live ? "PX4 köprüsü üstünden (sim_px4_kopru)"
@@ -31,7 +33,9 @@ Rectangle {
     // the two halves of the strip do not overlap (checked by the 1366 × 768 test)
     readonly property bool fits: leftRow.x + leftRow.width + 8 <= rightRow.x
     // a plain flag, so that the mode menu's list is not rebuilt on every MAVLink summary (5 a second)
-    readonly property bool autoFollowAvailable: mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") // modes: the dependency
+    readonly property bool autoFollowListed: mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") // modes: the dependency
+    // r4 D1: the command is "mode ext1": offered only when AUTO FOLLOW is PX4's first external mode
+    readonly property bool autoFollowAvailable: autoFollowListed && mavlink.modes.length >= 0 && mavlink.isFirstExternalMode("AUTO FOLLOW")
     height: 52
     color: Theme.strip
 

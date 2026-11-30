@@ -404,7 +404,7 @@ Panel {
                         chosen: mavlink.flightMode === modelData.name
                         enabled: p.root.sim && mavlink.connected && !p.lockedNow && mavlink.flightMode !== modelData.name
                                  && (modelData.name !== "Follow Target" || bridge.live)
-                                 && (modelData.name !== "AUTO FOLLOW" || mavlink.hasMode("AUTO FOLLOW"))
+                                 && (modelData.name !== "AUTO FOLLOW" || (mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") && mavlink.isFirstExternalMode("AUTO FOLLOW")))
                         tip: modelData.name === "Follow Target" ? "PX4 köprüsünün istek kanalından (MAV_CMD_DO_SET_MODE 1, 4, 8)"
                                                                  : "px4-commander ile (pxh>'teki commander mode)"
                         onClicked: p.root.askMode(modelData.name)

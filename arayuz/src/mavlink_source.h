@@ -34,8 +34,12 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(int battery READ battery NOTIFY changed)            // [%], -1 = not known
 	Q_PROPERTY(int radio READ radio NOTIFY changed)                // [%] RSSI of the telemetry radio, -1 = none
 	Q_PROPERTY(int radioErrors READ radioErrors NOTIFY changed)    // packets received with errors
+	Q_PROPERTY(int batteryState READ batteryState NOTIFY changed)  // PX4's warning level (MavlinkDecoder::batteryState)
+	Q_PROPERTY(double batteryAge READ batteryAge NOTIFY changed)   // [s] since the battery was last heard of, -1 = never
+	Q_PROPERTY(double radioAge READ radioAge NOTIFY changed)       // [s] since the last RADIO_STATUS, -1 = never
 	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
 	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the autopilot
+	Q_PROPERTY(int otherSysId READ otherSysId NOTIFY changed)      // another autopilot QGC forwards (r4 D3), 0 = none
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
 	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
 
@@ -57,12 +61,18 @@ public:
 	int battery() const { return _summary.battery(); }
 	int radio() const { return _summary.radio(); }
 	int radioErrors() const { return _summary.radioErrors(); }
+	int batteryState() const { return _summary.batteryState(); }
+	double batteryAge() const { return _batteryAge; }
+	double radioAge() const { return _radioAge; }
 	double msgRate() const { return _msgRate; }
 	int sysId() const { return _summary.sysId(); }
+	int otherSysId() const { return _otherSysId; }
 	QVariantList modes() const;
 	QVariantMap health() const { return _health; }
 
 	Q_INVOKABLE bool hasMode(const QString &name) const; // PX4's mode list has it and it can be selected
+	// the mode of this name is PX4's first external mode (EXTERNAL1): the only one "commander mode ext1" selects (r4 D1)
+	Q_INVOKABLE bool isFirstExternalMode(const QString &name) const;
 
 signals:
 	void changed();
@@ -84,6 +94,8 @@ private:
 	bool _readerPortOpen{false};        // under _lock
 	MavlinkDecoder _summary;            // copy for the window thread
 	bool _portOpen{false}, _connected{false};
+	double _batteryAge{-1}, _radioAge{-1};
+	int _otherSysId{0};
 	QTimer _timer;
 	bool _healthTurn{false};
 	quint64 _prevFrames{0};

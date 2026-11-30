@@ -25,6 +25,10 @@ private slots:
 	void v1AndSigned();
 	void badChecksumAndGroundStationAreIgnored();
 	void heartbeatTimeout();
+	void batteryWarningLevel();
+	void anotherPx4sModeList();
+	void textsOfFiftyAndHundred();
+	void twoAutopilots();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -111,6 +115,85 @@ void TestMavlink::heartbeatTimeout()
 	QVERIFY(!d.connected(13000));                     // 3 s without a heartbeat: PX4 is not there
 	d.feed(sample("v1_px4.bin"), 14000);
 	QVERIFY(d.connected(14500));
+}
+
+// r4 O3: PX4's own warning level (BATTERY_STATUS.charge_state, an extension byte MAVLink 2 may cut) and when the battery
+// was last heard of; pymavlink's frame
+void TestMavlink::batteryWarningLevel()
+{
+	MavlinkDecoder d;
+	QCOMPARE(d.batteryState(), -1);
+	QCOMPARE(d.batteryMs(), 0.0);
+	d.feed(sample("v2_px4.bin"), 1000);
+	QCOMPARE(d.batteryMs(), 1000.0);   // SYS_STATUS
+	QCOMPARE(d.batteryState(), -1);
+	d.feed(sample("v2_battery_low.bin"), 2500);
+	QCOMPARE(d.badChecksums(), quint64(0));
+	QCOMPARE(d.batteryState(), 2);     // MAV_BATTERY_CHARGE_STATE_LOW
+	QCOMPARE(d.batteryMs(), 2500.0);
+	QCOMPARE(d.battery(), 71);         // the percentage stays SYS_STATUS's
+	QCOMPARE(d.radioMs(), 1000.0);
+}
+
+// r4 D1: a PX4 opened again (another build) with a shorter list: its modes only, AUTO FOLLOW gone; a build whose
+// AUTO FOLLOW is the second external mode: the name is there, but not as EXTERNAL1 ("mode ext1" would pick another)
+void TestMavlink::anotherPx4sModeList()
+{
+	auto names = [](const MavlinkDecoder &d) {
+		QStringList out;
+
+		for (const auto &m : d.modes()) { out << m.name; }
+
+		return out;
+	};
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);
+	QVERIFY(names(d).contains("AUTO FOLLOW"));
+	d.feed(sample("v2_modes_kisa.bin"), 1500);  // the same system, a list of one
+	QVERIFY2(!names(d).contains("AUTO FOLLOW"), qPrintable(names(d).join(", ")));   // old code: still offered
+	QCOMPARE(d.modes().size(), 1);
+	MavlinkDecoder e;
+	e.feed(sample("v2_px4.bin"), 1000);
+	e.feed(sample("v2_modes_ext2.bin"), 9000);  // PX4 back after 8 s without a heartbeat: another build
+	quint32 autoFollow = 0;
+
+	for (const auto &m : e.modes()) {
+		if (m.name == "AUTO FOLLOW") { autoFollow = m.customMode; }
+	}
+
+	QCOMPARE(autoFollow, (12u << 24) | (4u << 16)); // EXTERNAL2: not what "mode ext1" selects
+	QCOMPARE(e.modes().size(), 3);
+}
+
+// r4 D2: texts of exactly 50 and 100 characters (no shorter last chunk) reach Olaylar 1 s after their last chunk
+void TestMavlink::textsOfFiftyAndHundred()
+{
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);
+	d.takeTexts(1000);
+	d.feed(sample("v2_statustext_50.bin"), 1100);
+	QList<MavlinkDecoder::Text> t = d.takeTexts(1200);
+	QCOMPARE(t.size(), 1);                     // the 49 one at once
+	QCOMPARE(t[0].text, QString(49, 'Q'));
+	t = d.takeTexts(2200);                     // old code: never
+	QCOMPARE(t.size(), 2);
+	QStringList got{t[0].text, t[1].text};
+	got.sort();
+	QCOMPARE(got[0], QString(50, 'A') + QString(50, 'B'));
+	QCOMPARE(got[1], QString("Preflight Fail: ekf2 missing data, check sensors!!"));
+	QVERIFY(d.takeTexts(5000).isEmpty());
+}
+
+// r4 D3: two autopilots forwarded by QGC: the interface stays with the first and says there is a second
+void TestMavlink::twoAutopilots()
+{
+	MavlinkDecoder d;
+	d.feed(sample("v2_iki_arac.bin"), 1000);
+	QCOMPARE(d.sysId(), 1);                    // old code: 2 (the last heartbeat's)
+	QVERIFY(d.armed());
+	QCOMPARE(d.flightMode(), QString("Hold"));
+	QCOMPARE(d.otherSysId(1500), 2);
+	QCOMPARE(d.otherSysId(5000), 0);           // gone for 3 s: no other any more
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

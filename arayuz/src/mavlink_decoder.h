@@ -38,6 +38,8 @@ public:
 	quint32 customMode() const { return _customMode; }
 	bool armed() const { return _armed; }
 	int sysId() const { return _sysId; }
+	// another PX4's heartbeat in the last 3 s (its system id), 0 = none (r4 D3)
+	int otherSysId(double nowMs) const { return _otherSysId != 0 && nowMs - _otherMs < HEARTBEAT_TIMEOUT_MS ? _otherSysId : 0; }
 	double altitude() const { return _altitude; }     // [m] above home (relative_alt)
 	double groundSpeed() const { return _groundSpeed; } // [m/s] from GLOBAL_POSITION_INT vx, vy
 	double roll() const { return _roll; }             // [rad] FRD body vs. NED
@@ -47,6 +49,11 @@ public:
 	int battery() const { return _battery; }          // [%], -1 = not known
 	int radio() const { return _radio; }              // [%] RSSI of the telemetry radio, -1 = none
 	int radioErrors() const { return _radioErrors; }  // received packets with errors (RADIO_STATUS rxerrors)
+	// PX4's battery warning level, BATTERY_STATUS.charge_state (MAV_BATTERY_CHARGE_STATE: 1 ok, 2 low, 3 critical,
+	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet
+	int batteryState() const { return _batteryState; }
+	double batteryMs() const { return _batteryMs; }   // when the battery was last heard of (SYS_STATUS / BATTERY_STATUS), 0 = never
+	double radioMs() const { return _radioMs; }       // when the last RADIO_STATUS came, 0 = never
 	quint64 frames() const { return _frames; }        // good frames of the messages decoded here
 	quint64 allFrames() const { return _allFrames; }  // every whole frame the link quality counted (spec 11)
 	const health::LinkQuality &link() const { return _link; }
@@ -55,7 +62,9 @@ public:
 	QVariantMap health(double nowMs) const;
 	quint64 badChecksums() const { return _badCrc; }
 	QList<Mode> modes() const;                        // in PX4's order (mode_index)
-	QList<Text> takeTexts();                          // STATUSTEXTs since the last call
+	static constexpr double CHUNK_WAIT_MS = 1000;     // a chunked text with no chunk for this long is whole
+	// STATUSTEXTs since the last call; with the time [ms], also the chunked ones whose end was not marked (r4 D2)
+	QList<Text> takeTexts(double nowMs = -1);
 
 	// PX4's fixed name of a mode (px4_custom_mode.h, as QGC shows it); an external mode without a name: "Dış mod <n>"
 	static QString builtinModeName(quint32 customMode);
@@ -67,13 +76,17 @@ private:
 	double _lastHeartbeatMs{0};
 	quint32 _customMode{0};
 	bool _armed{false}, _attitudeSeen{false};
-	int _sysId{0}, _battery{-1}, _radio{-1}, _radioErrors{0};
+	int _sysId{0}, _battery{-1}, _radio{-1}, _radioErrors{0}, _batteryState{-1};
+	double _batteryMs{0}, _otherMs{0};
+	int _otherSysId{0};
 	double _altitude{0}, _groundSpeed{0}, _roll{0}, _pitch{0}, _yaw{0};
 	quint64 _frames{0}, _badCrc{0};
 	QHash<quint32, Mode> _modes;       // by custom_mode
 	QHash<quint32, int> _modeIndex;    // custom_mode -> mode_index
+	int _modeCount{0};                 // number_modes of the list being read
 	QList<Text> _texts;
-	QHash<int, QString> _chunks;       // STATUSTEXT id -> text so far (long texts come in chunks)
+	struct Chunked { QString text; int severity{6}; double ms{0}; };
+	QHash<int, Chunked> _chunks;       // STATUSTEXT id -> text so far (long texts come in chunks), when the last came
 
 	// spec 11: every whole frame counts for the link quality BEFORE the decoder's own id filter (an id it does not know
 	// is still a received packet: QGC checked its CRC when it forwarded it)
