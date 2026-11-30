@@ -589,7 +589,13 @@ class Zincir:
         """save_as: the slots now as the user's own preset <ad> (never over a file without
         ustune_yaz: true); save: over the user's own preset in use only (never over git's). The
         chain's preset is then the saved one: Geri al comes back here."""
-        from vision.zincir.preset import PresetError, ad_denetle, kaydet_nedeni, preset_yaz
+        from vision.zincir.preset import (
+            PresetError,
+            ad_denetle,
+            degismis_hatasi,
+            kaydet_nedeni,
+            preset_yaz,
+        )
         from vision.zincir.sablon import kisa_yol
 
         p = self.preset
@@ -602,6 +608,12 @@ class Zincir:
                 if not p.satirlar(bolumler(self)):
                     cevapla(True, f"değişiklik yok: {kisa_yol(p.yol or '')} değiştirilmedi")
                     return
+                ustune = istek.get("ustune_yaz", False)
+                if not isinstance(ustune, bool):
+                    raise PresetError(f"ustune_yaz true ya da false olmalı, verilen: {ustune!r}")
+                degismis = p.degismis()  # changed by hand since: not written over silently
+                if degismis is not None and not ustune:
+                    raise degismis_hatasi(p, degismis)
                 sonuc = preset_yaz(self, Path(str(p.yol)).stem, ustune_yaz=True, kaydet=True)
             else:
                 ustune, aciklama = istek.get("ustune_yaz", False), istek.get("aciklama")
@@ -615,7 +627,9 @@ class Zincir:
             cevapla(False, str(hata), hata.ek())
             return
         taban = self.preset
-        self.preset = PresetDurumu(sonuc["ad"], "kendi", sonuc["yol"], bolumler(self))
+        self.preset = PresetDurumu(
+            sonuc["ad"], "kendi", sonuc["yol"], bolumler(self), sonuc["veri"], sonuc["sha256"]
+        )
         # the blocks now are the preset's own ("yerlesik" of a blok request, what Geri al takes)
         eski = self.yerlesik
         self.yerlesik = {y: getattr(self, oz) for y, oz in BLOK_OZNITELIKLERI.items()}

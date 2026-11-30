@@ -379,6 +379,7 @@ def test_vision_ayar_sozcukleri(ev, capsys):
         "komut": "save_as", "ad": "benim", "ustune_yaz": True,
     }  # fmt: skip
     assert istek(["kaydet"]) == {"komut": "save"}
+    assert istek(["kaydet", "ustune_yaz"]) == {"komut": "save", "ustune_yaz": True}  # r3 O5
     assert istek(["geri_al"]) == {"komut": "revert"}
     with pytest.raises(ValueError):
         istek(["farkli_kaydet", "benim", "evet"])
@@ -394,3 +395,69 @@ def test_vision_ayar_sozcukleri(ev, capsys):
     )  # fmt: skip
     assert "  preset: kusursuz (herkeste aynı), değişti: Pikselden yön, Gecikme / gürültü" in metin
     assert sablon_yolu("pikselden_yon").is_file()
+
+
+def _elle_degistir(yol):
+    """The user edits the preset file by hand: the disturber and the description."""
+    veri = yaml.safe_load(yol.read_text())
+    veri["bozucu"] = {"gecikme_ms": 200.0, "her": 2}
+    veri["aciklama"] = "elle: bozucu 200 ms, her 2"
+    yol.write_text(yaml.safe_dump(veri, allow_unicode=True, sort_keys=False))
+    return yol.read_bytes()
+
+
+def test_kaydet_elle_degisen_dosyayi_ezmez(ev):
+    """r3 O5 (GG25): Kaydet over the user's own preset that was changed by hand since the chain
+    opened it (or saved it): refused, the file stays as the user wrote it; with ustune_yaz it is
+    written, with the keys and description of the preset the chain runs."""
+    zincir = _zincir()
+    try:
+        assert _iste(zincir, {"komut": "save_as", "ad": "elle", "aciklama": "ilk hâli"})[0]
+    finally:
+        zincir.kapat()
+    yol = ev / "auto_follow_kayitlar" / "tarifler" / "elle.yaml"
+    zincir = _zincir(ayar_kur(tarif_bul("elle")))  # opened from the file
+    try:
+        elle = _elle_degistir(yol)
+        assert _iste(zincir, {"komut": "ayar", "ad": "gorunen_esigi", "deger": 0.7})[0]
+        tamam, mesaj, ek = _iste(zincir, {"komut": "save"})
+        assert not tamam and ek.get("degismis") is True and ek.get("zaman"), (mesaj, ek)
+        assert "sonra değişmiş" in mesaj and "vision_ayar kaydet ustune_yaz" in mesaj
+        assert yol.read_bytes() == elle  # the hand-written file is kept
+        tamam, mesaj, ek = _iste(zincir, {"komut": "save", "ustune_yaz": True})
+        assert tamam, mesaj
+    finally:
+        zincir.kapat()
+    veri = yaml.safe_load(yol.read_text())
+    assert veri["algilayici"]["gorunen_esigi"] == 0.7
+    assert veri["bozucu"] == {"gecikme_ms": 0.0, "her": 1}  # the chain's, as it runs
+    assert veri["aciklama"] == "ilk hâli"  # the description of what runs, not the hand-written
+
+
+def test_oynatmadan_farkli_kaydet_tabanin_ust_anahtarlari_kalir(ev, tmp_path):
+    """r3 D2 (GG25): Farklı kaydet from a playback with a slot changed (--yuva) keeps the other
+    top keys of the playback's base preset (gonderici, golge ...)."""
+    from sahte_deneme import sahte_deneme
+
+    from vision.zincir import ana
+    from vision.zincir.kayittan import oynatma_ayari
+
+    klasor = sahte_deneme(tmp_path / "d")
+    taban = yaml.safe_load(tarif_bul("kusursuz").read_text())
+    taban.update(ad="benim_taban", gonderici={"en_eski_s": 1.2}, golge={"uyari_deg": 3.0})
+    taban_yolu = tmp_path / "benim_taban.yaml"
+    taban_yolu.write_text(yaml.safe_dump(taban, allow_unicode=True, sort_keys=False))
+    ayar = oynatma_ayari(
+        klasor, degisiklikler={"bozucu": "kusursuz_gecikmeli"}, kayit=str(tmp_path / "kayit"),
+        taban=str(taban_yolu),
+    )  # fmt: skip
+    zincir = ana.zincir_kur(ayar)
+    try:
+        assert zincir.preset.kaynak == "deneme"
+        assert _iste(zincir, {"komut": "save_as", "ad": "kopyam"})[0]
+    finally:
+        zincir.kapat()
+    yeniden = ayar_kur(ev / "auto_follow_kayitlar" / "tarifler" / "kopyam.yaml")
+    assert yeniden["gonderici"]["en_eski_s"] == 1.2 and yeniden["golge"]["uyari_deg"] == 3.0
+    assert yeniden["bozucu"] == {"gecikme_ms": 130.0, "her": 3}
+    assert yeniden["kare_kaynagi"]["tur"] != "kayittan"  # no camera slot of a playback

@@ -139,23 +139,65 @@ def kaydet_nedeni(ad: str, kaynak: str, yol: str | None) -> str | None:
     return None
 
 
+def _sha256_yol(yol: str | Path) -> str | None:
+    try:
+        return hashlib.sha256(Path(yol).read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
 class PresetDurumu:
     """The preset of a chain and its sections at the start; durum() gives the status's
     ayarlar.preset. The rows are worked out again only when the sections change (the status goes
-    out 30 times a second); the catalogue is read once, at the first change."""
+    out 30 times a second); the catalogue is read once, at the first change.
+
+    taban: the base preset's own keys as the chain opened it (its file then; a playback's base
+    file, r3 D2): Farklı kaydet and Kaydet write them, never a later hand edit (r3 O5).
+    dosya_sha256: the preset file's sha256 when it was opened or saved: Kaydet does not write over
+    a file that has changed since (r3 O5)."""
 
     def __init__(
-        self, ad: str, kaynak: str, yol: str | None, bolumleri: dict[str, dict[str, Any]]
+        self,
+        ad: str,
+        kaynak: str,
+        yol: str | None,
+        bolumleri: dict[str, dict[str, Any]],
+        taban: dict[str, Any] | None = None,
+        dosya_sha256: str | None = None,
     ) -> None:
         self.ad, self.kaynak, self.yol = ad, kaynak, yol
         self.bolumler = bolumleri
+        self.taban, self.dosya_sha256 = taban, dosya_sha256
         self._katalog: dict[str, Any] | None = None
         self._son: tuple[dict[str, Any], dict[str, Any]] | None = None
 
     @classmethod
     def kur(cls, zincir: Any) -> "PresetDurumu":
-        ad, kaynak, yol = preset_kaynagi(zincir.ayar)
-        return cls(ad, kaynak, yol, bolumler(zincir))
+        ayar = zincir.ayar
+        ad, kaynak, yol = preset_kaynagi(ayar)
+        dosyalar = ayar.get("dosyalar") or {}
+        sha256 = None
+        if yol is not None:  # taken before ayar_kur read it, else (a playback's file) now
+            ayni = dosyalar.get("tarif") == yol and dosyalar.get("tarif_sha256")
+            sha256 = dosyalar["tarif_sha256"] if ayni else _sha256_yol(yol)
+        taban_yolu = yol or (ayar.get("oynatma") or {}).get("taban_yolu")
+        taban = None
+        if taban_yolu:
+            try:
+                taban = dosya_oku(Path(taban_yolu))
+            except TarifError:
+                pass  # the file is gone or broken: the run's own keys
+        return cls(ad, kaynak, yol, bolumler(zincir), taban, sha256)
+
+    def degismis(self) -> str | None:
+        """None when the preset file is as it was opened or saved; else its time (ISO) or
+        "silinmiş" (gone): it was changed by hand since (r3 O5)."""
+        if self.yol is None or self.dosya_sha256 is None:
+            return None
+        if _sha256_yol(self.yol) == self.dosya_sha256:
+            return None
+        yol = Path(self.yol)
+        return _zaman(yol) if yol.is_file() else "silinmiş"
 
     def satirlar(self, simdiki: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
         """The rows of the slots that differ from the preset: slot, ad (Turkish), once (the
@@ -234,13 +276,19 @@ ILK_ANAHTARLAR = ("ad", "aciklama", "profil", "kip", "kare_kaynagi", *DEGISEN_YU
 
 class PresetError(ValueError):
     """A preset that cannot be saved; Turkish message. oneri: a free name to propose; var: the
-    file exists (Farklı kaydet without ustune_yaz) and zaman its time."""
+    file exists (Farklı kaydet without ustune_yaz) and zaman its time; degismis: Kaydet's file has
+    changed since the chain opened or saved it (r3 O5) and zaman its time."""
 
     def __init__(
-        self, mesaj: str, oneri: str | None = None, var: bool = False, zaman: str | None = None
+        self,
+        mesaj: str,
+        oneri: str | None = None,
+        var: bool = False,
+        zaman: str | None = None,
+        degismis: bool = False,
     ) -> None:
         super().__init__(mesaj)
-        self.oneri, self.var, self.zaman = oneri, var, zaman
+        self.oneri, self.var, self.zaman, self.degismis = oneri, var, zaman, degismis
 
     def ek(self) -> dict[str, Any] | None:
         """The extra fields of a refusal's answer."""
@@ -249,7 +297,24 @@ class PresetError(ValueError):
             ek["oneri"] = self.oneri
         if self.var:
             ek.update(var=True, zaman=self.zaman)
+        if self.degismis:
+            ek.update(degismis=True, zaman=self.zaman)
         return ek or None
+
+
+def degismis_hatasi(durum: PresetDurumu, zaman: str) -> PresetError:
+    """Kaydet's refusal for a preset file changed (by hand) since it was opened or saved."""
+    from vision.zincir.sablon import kisa_yol
+
+    return PresetError(
+        f"{kisa_yol(durum.yol or '')} açıldıktan (ya da son kaydedildikten) sonra değişmiş "
+        f"({zaman}; elle mi düzenlendi?): Kaydet onu ezmez. Dosyadaki hâli kullanmak için zinciri "
+        f"yeniden aç (vision_zinciri {durum.ad}); zincirdeki hâli saklamak için Farklı kaydet "
+        "(başka ad); dosyanın üstüne yine de yazmak için Kaydet'i ustune_yaz ile iste "
+        "(vision_ayar kaydet ustune_yaz)",
+        zaman=zaman,
+        degismis=True,
+    )
 
 
 def _zaman(yol: Path) -> str:
@@ -304,13 +369,11 @@ def _kisa_yollar(yuva: str, bolum: dict[str, Any]) -> dict[str, Any]:
 
 
 def _taban(durum: PresetDurumu, ayar: dict[str, Any]) -> dict[str, Any]:
-    """The base preset's own keys (its file as read, not merged with the profile); a playback's
-    preset without a file: its profile and the shadow kip."""
-    if durum.yol is not None:
-        try:
-            return dosya_oku(Path(durum.yol))
-        except TarifError:
-            pass  # the file is gone or broken: the run's own keys
+    """The base preset's own keys as the chain opened it (its file as read then, not merged with
+    the profile, not a later hand edit: r3 O5; a playback's base file: r3 D2); without one: the
+    run's profile and the shadow kip."""
+    if durum.taban is not None:
+        return dict(durum.taban)
     return {"profil": ayar["profil"], "kip": "golge"}
 
 
@@ -405,7 +468,7 @@ def preset_yaz(
         raise PresetError(f"preset yazılamadı ({KENDI_KLASORU}/{ad}.yaml): {hata}") from hata
     finally:
         gecici.unlink(missing_ok=True)
-    return {"yol": str(hedef), "sha256": _sha256_bayt(bayt), "ad": ad}
+    return {"yol": str(hedef), "sha256": _sha256_bayt(bayt), "ad": ad, "veri": veri}
 
 
 def preset_listesi() -> list[dict[str, Any]]:

@@ -14,6 +14,7 @@ too: only that part, and its ``golge_kipi`` becomes the kip (the rest belongs to
 """
 
 import copy
+import hashlib
 import math
 import os
 from collections.abc import Callable, Mapping
@@ -547,8 +548,16 @@ def profil_yolu(ad: str) -> Path:
 
 def ayar_kur(tarif_yolu: Path, komut_satiri: KomutSatiri | None = None) -> dict[str, Any]:
     """The final settings of a run: defaults < profile < recipe < command line, checked, with every
-    path made absolute. Raises TarifError."""
-    return ayar_kur_veriden(dosya_oku(tarif_yolu), tarif_yolu, komut_satiri)
+    path made absolute. Raises TarifError. dosyalar.tarif_sha256: the recipe file's sha256, taken
+    before it is read (a change in between shows as a change at Kaydet, never as the file read:
+    spec §30, r3 O5)."""
+    try:
+        sha256 = hashlib.sha256(Path(tarif_yolu).read_bytes()).hexdigest()
+    except OSError:
+        sha256 = None  # dosya_oku says why in Turkish
+    ayar = ayar_kur_veriden(dosya_oku(tarif_yolu), tarif_yolu, komut_satiri)
+    ayar["dosyalar"]["tarif_sha256"] = sha256
+    return ayar
 
 
 def veri_denetle(veri: dict[str, Any], kaynak: Path) -> dict[str, Any]:

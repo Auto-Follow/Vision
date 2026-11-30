@@ -785,6 +785,9 @@ def oynatma_ayari(
         "preset": preset,
         "preset_kaynagi": neden,
         "preset_yolu": preset_yolu,  # its file (None: made from the card); spec §29
+        # the file the preset was made on (its other top keys go into Farklı kaydet, r3 D2): the
+        # preset's file, else git's kusursuz.yaml (the card's slots, sim_yon_paylas' arguments)
+        "taban_yolu": preset_yolu or str(tarif_bul("kusursuz")),
         "degisen": degisen,
         "notlar": notlar,
         "hazirlandi": datetime.datetime.now().isoformat(timespec="seconds"),

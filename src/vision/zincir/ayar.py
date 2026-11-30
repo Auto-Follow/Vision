@@ -20,7 +20,8 @@
     vision_ayar sablon yon|secici|algilayici [ad]   copies the template of a slot into
                                       ~/auto_follow_bloklar/ (spec §28; needs no chain)
     vision_ayar farkli_kaydet <ad> [ustune_yaz]   the slots now as your own preset (spec §30)
-    vision_ayar kaydet                over your own preset in use (never over git's)
+    vision_ayar kaydet [ustune_yaz]   over your own preset in use (never over git's; ustune_yaz:
+                                      also when the file has changed since it was opened)
     vision_ayar geri_al               back to the preset chosen last
     vision_ayar presetler             git's presets and yours (spec §31; needs no chain)
 
@@ -59,7 +60,7 @@ def _kullanim() -> str:
         "kayit <klasör>|varsayilan | oynat | duraklat | git <kare>|t=<s> | hiz gercek|kare | "
         "karsilastir <slot> <A> <B> [taban=<preset>] | karsilastir <slot> <B> canli | "
         "karsilastir dur | sablon yon|secici|algilayici [ad] | farkli_kaydet <ad> [ustune_yaz] | "
-        "kaydet | geri_al | presetler]"
+        "kaydet [ustune_yaz] | geri_al | presetler]"
     )
 
 
@@ -128,6 +129,8 @@ def istek_kur(argumanlar: list[str]) -> dict[str, Any]:
         return {"komut": "play" if argumanlar[0] == "oynat" else "pause"}
     if argumanlar in (["kaydet"], ["geri_al"]):
         return {"komut": "save" if argumanlar[0] == "kaydet" else "revert"}
+    if argumanlar == ["kaydet", "ustune_yaz"]:
+        return {"komut": "save", "ustune_yaz": True}
     if argumanlar[0] == "farkli_kaydet" and len(argumanlar) in (2, 3):
         istek_ = {"komut": "save_as", "ad": argumanlar[1]}
         if len(argumanlar) == 3:
