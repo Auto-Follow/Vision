@@ -1085,7 +1085,8 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
     }
 
-    // GG11 (ar4's stutter in Bloklar's first show): Qt makes a text's shaders ready the first time such a text is drawn.
+    // GG11, a stutter of Bloklar's FIRST show (not ar4's 26 ms of its SECOND one: no shader is made ready there, its cause is
+    // still open). Qt makes a text's shaders ready the first time such a text is drawn.
     // The outlined labels over the camera first come with Bloklar; with an empty shader cache (the first start, or a new
     // kernel or graphics driver) their two shaders took 8-9 ms there and the window thread waited 14-18 ms for that frame.
     // One outlined dot under the top strip has both made ready in the window's first frame. Its two colours must differ
