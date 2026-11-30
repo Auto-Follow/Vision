@@ -92,6 +92,7 @@ void TestLayout::settingsRefuseWrongValues()
 	QDir(dir.path()).mkpath("vision/config");
 	QCOMPARE(settings.set("visionDir", dir.filePath("vision")), QString());
 	QVERIFY(settings.needsRestart("visionDir"));
+	QVERIFY(settings.needsRestart("autopilotDir"));   // r5 AY: routes and SİM blocks are read at opening
 	QVERIFY(!settings.set("chainCommand", " ").isEmpty());
 
 	// a folder with PX4's Makefile and tez/sim is an Autopilot folder ("~/" is written out)

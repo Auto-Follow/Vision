@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QUdpSocket>
 #include <QtTest/QtTest>
 
@@ -39,6 +40,8 @@ class TestPipeline : public QObject
 	Q_OBJECT
 
 private slots:
+	void percentNeverRoundsToAllOrNothing();
+	void aNewPresetFileShowsInTheList();
 	void boxesFromVersion2();
 	void boxesWithoutAChain();
 	void arrowsShowWhatFlows();
@@ -244,6 +247,7 @@ void TestPipeline::readableLabelsAndFlow()
 	QCOMPARE(Pipeline::metricLabel("visible_frames"), QString("Görünen kare"));
 	QCOMPARE(Pipeline::metricLabel("yeni_olcu_deg"), QString("Yeni olcu deg"));
 	QCOMPARE(Pipeline::metricUnit("recall"), QString("%"));
+	QCOMPARE(Pipeline::metricLabel("b_skipped"), QString("B'nin atladığı kare"));   // rg: the live comparison's new metric
 	QCOMPARE(Pipeline::metricUnit("err_p95_deg"), QString("°"));
 	QCOMPARE(Pipeline::metricUnit("ms_p95"), QString("ms"));
 	QCOMPARE(Pipeline::settingLabel("guven"), QString("Confidence eşiği"));
@@ -275,6 +279,14 @@ void TestPipeline::presetsAndWhatChanges()
 	QVERIFY(PresetList::changes(coco, packet).isEmpty());
 	const QVariantList changes = PresetList::changes(truth, packet);
 	QCOMPARE(changes.size(), 2);                               // İnsanı bul and Pikselden yön change
+	// r5 PR: the same kind of detector with another model file (coco_onnx -> v02_onnx) is a change (old code: none)
+	QCOMPARE(coco.value("models").toMap().value("algilayici").toString(), QString("yolov8s_384x640.onnx"));
+	QVariantMap v02 = coco;
+	v02["models"] = QVariantMap{{"algilayici", "v0.2_384x640.onnx"}};
+	const QVariantList model = PresetList::changes(v02, packet);
+	QCOMPARE(model.size(), 1);
+	QCOMPARE(model[0].toMap().value("now").toString(), QString("yolov8s_384x640.onnx"));
+	QCOMPARE(model[0].toMap().value("then").toString(), QString("v0.2_384x640.onnx"));
 	QCOMPARE(changes[0].toMap().value("slot").toString(), QString("algilayici"));
 	QCOMPARE(changes[0].toMap().value("now").toString(), QString("opencv_onnx"));
 	QCOMPARE(changes[0].toMap().value("then").toString(), QString("kusursuz_kutu"));
@@ -348,6 +360,32 @@ void TestPipeline::blockCardsPerFile()
 	QVERIFY(!reader.cardOf(other).isEmpty());
 	reader.clear();
 	QVERIFY(reader.cardOf(running).isEmpty() && reader.file().isEmpty());
+}
+
+// r5 P: Farklı kaydet writes a new preset into one's own folder: the list shows it without reopening the interface
+void TestPipeline::aNewPresetFileShowsInTheList()
+{
+	QTemporaryDir git, own;
+	QVERIFY(QFile::copy(QStringLiteral(AF_TEST_DATA) + "/presets/coco_onnx.yaml", git.filePath("coco_onnx.yaml")));
+	PresetList presets;
+	QSignalSpy loaded(&presets, &PresetList::loaded);
+	presets.load({git.path(), own.path()});
+	QVERIFY(loaded.wait(10000));
+	QCOMPARE(presets.presets().size(), 1);
+	QVERIFY(QFile::copy(QStringLiteral(AF_TEST_DATA) + "/presets/kusursuz.yaml", own.filePath("benim.yaml")));
+	QTRY_COMPARE_WITH_TIMEOUT(presets.presets().size(), 2, 8000);   // old code: read only at opening
+}
+
+// r5 S: a recall of 0.996 is not "%100", a false alarm of 0.004 is not "%0"
+void TestPipeline::percentNeverRoundsToAllOrNothing()
+{
+	QCOMPARE(Pipeline::percentText(1.0), QString("%100"));
+	QCOMPARE(Pipeline::percentText(0.0), QString("%0"));
+	QCOMPARE(Pipeline::percentText(0.996), QString("%99,6"));   // old: "%100"
+	QCOMPARE(Pipeline::percentText(0.004), QString("%0,4"));    // old: "%0"
+	QCOMPARE(Pipeline::percentText(0.9996), QString(">%99,9"));
+	QCOMPARE(Pipeline::percentText(0.0001), QString("<%0,1"));
+	QCOMPARE(Pipeline::percentText(0.5), QString("%50,0"));
 }
 
 QTEST_GUILESS_MAIN(TestPipeline)

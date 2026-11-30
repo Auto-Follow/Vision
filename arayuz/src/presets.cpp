@@ -24,16 +24,35 @@ PresetList::PresetList(QObject *parent) : QObject(parent)
 
 		_ready = true;
 		emit loaded();
+
+		// r5 P: a load asked while the reader ran (Farklı kaydet's new file) is read now, not dropped
+		if (_again) {
+			_again = false;
+			load(_folders);
+		}
 	});
+	// r5 P: a preset written or removed in a preset folder (Kaydet, Farklı kaydet, by hand) shows in the list
+	_settle.setSingleShot(true);
+	_settle.setInterval(300);
+	connect(&_settle, &QTimer::timeout, this, [this] { load(_folders); });
+	connect(&_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { _settle.start(); });
+	connect(&_watcher, &QFileSystemWatcher::fileChanged, this, [this] { _settle.start(); });
 }
 
 void PresetList::load(const QStringList &folders)
 {
+	_folders = folders;
 	_gitFolder = folders.isEmpty() ? QString() : QDir(folders.first()).absolutePath();
 	QStringList files;
 
 	for (const QString &folder : folders) {
-		for (const QString &name : QDir(folder).entryList({"*.yaml"}, QDir::Files, QDir::Name)) { files << QDir(folder).filePath(name); }
+		if (QFileInfo(folder).isDir() && !_watcher.directories().contains(folder)) { _watcher.addPath(folder); }
+
+		for (const QString &name : QDir(folder).entryList({"*.yaml"}, QDir::Files, QDir::Name)) {
+			files << QDir(folder).filePath(name);
+
+			if (!_watcher.files().contains(files.last())) { _watcher.addPath(files.last()); } // a preset written over
+		}
 	}
 
 	if (files.isEmpty()) {
@@ -45,6 +64,7 @@ void PresetList::load(const QStringList &folders)
 	}
 
 	if (_process.state() == QProcess::NotRunning) { startYamlToJson(_process, files); }
+	else { _again = true; }
 }
 
 QVariantMap PresetList::optionsOf(const QVariantMap &content)
@@ -66,6 +86,19 @@ QVariantMap PresetList::optionsOf(const QVariantMap &content)
 	return options;
 }
 
+QVariantMap PresetList::modelsOf(const QVariantMap &content)
+{
+	QVariantMap models;
+
+	for (const QString &slot : SLOTS) {
+		const QString model = content.value(slot).toMap().value("model").toString();
+
+		if (!model.isEmpty()) { models[slot] = QFileInfo(model).fileName(); }
+	}
+
+	return models;
+}
+
 QVariantList PresetList::presetsFromJson(const QByteArray &json, QStringList *problems)
 {
 	QVariantList list;
@@ -83,7 +116,7 @@ QVariantList PresetList::presetsFromJson(const QByteArray &json, QStringList *pr
 		const QString name = content.value("ad", file.section('/', -1).section('.', 0, 0)).toString();
 		list << QVariantMap{{"name", name}, {"file", file}, {"description", content.value("aciklama").toString()},
 			{"mode", content.value("kip").toString()}, {"profile", content.value("profil").toString()},
-			{"options", optionsOf(content)}};
+			{"options", optionsOf(content)}, {"models", modelsOf(content)}};
 	}
 
 	std::sort(list.begin(), list.end(), [](const QVariant & a, const QVariant & b) {
@@ -122,21 +155,30 @@ QVariantList PresetList::tagSources(const QVariantList &presets, const QString &
 
 QVariantList PresetList::changes(const QVariantMap &preset, const QVariantMap &packet)
 {
-	QVariantMap now;
+	QVariantMap now, nowFile;
 
 	for (const QVariant &v : packet.value("yuvalar").toList()) {
-		now[v.toMap().value("slot").toString()] = v.toMap().value("option").toString();
+		const QString slot = v.toMap().value("slot").toString();
+		now[slot] = v.toMap().value("option").toString();
+		// the running block's file: the status's name "yolov8s_384x640.onnx@<sha>" (or a path)
+		nowFile[slot] = QFileInfo(v.toMap().value("name").toString().section('@', 0, 0)).fileName();
 	}
 
 	QVariantList list;
-	const QVariantMap then = preset.value("options").toMap();
+	const QVariantMap then = preset.value("options").toMap(), thenModel = preset.value("models").toMap();
 
 	for (const QString &slot : SLOTS) {
 		if (!then.contains(slot)) { continue; }
 
 		const QString a = now.value(slot).toString(), b = then.value(slot).toString();
 
-		if (a != b) { list << QVariantMap{{"slot", slot}, {"now", a.isEmpty() ? QStringLiteral("—") : a}, {"then", b}}; }
+		if (a != b) {
+			list << QVariantMap{{"slot", slot}, {"now", a.isEmpty() ? QStringLiteral("—") : a}, {"then", b}};
+		} else if (thenModel.contains(slot) && thenModel.value(slot) != nowFile.value(slot)) {
+			// r5 PR: the same kind with another model file is a change too (coco_onnx -> v02_onnx)
+			const QString f = nowFile.value(slot).toString();
+			list << QVariantMap{{"slot", slot}, {"now", f.isEmpty() ? QStringLiteral("—") : f}, {"then", thenModel.value(slot)}};
+		}
 	}
 
 	return list;

@@ -431,15 +431,22 @@ ApplicationWindow {
         askChain({ komut: "ayar", yuva: slot, ad: name, deger: value }, pipeline.slotNameOf(slot) + " " + name + " " + Theme.num(value, 2))
     }
     function chainAnswer(kind, a) {
+        if ((kind.kind === "save" || kind.kind === "save_as") && a.tamam === true) presets.reload()   // the list shows it (r5 P)
         if (kind.kind === "revert") reverting = false
         else if (kind.kind === "save_as") {
             saveAsAnswer = a
             if (a.var === true)
                 confirmDialog.ask(kind.name + " zaten var", kind.name + " zaten var (" + (a.zaman || "") + "). Üstüne yazılsın mı?",
                                   "Üstüne yaz", "saveAsOverwrite", { name: kind.name, description: kind.description })
+        } else if (kind.kind === "save" && a.tamam !== true && a.degismis === true) {
+            // rg (Vision r3 O5): the preset's file was changed by hand after the chain opened it; written over only
+            // when asked
+            confirmDialog.ask("Dosya elle değişmiş", "Preset dosyası zincir açtıktan sonra elle değişmiş" + (a.zaman ? " (" + a.zaman + ")" : "")
+                              + ". Kaydet o değişikliğin üstüne yazar. Üstüne yazılsın mı?", "Üstüne yaz", "saveOverwrite")
         } else if (kind.kind === "template") {
             setBlockWork(kind.slot, a.tamam ? { state: "template", yol: a.yol || "", kart: a.kart || null, mesaj: a.mesaj }
                                             : { state: "refused", mesaj: a.mesaj, yol: "" })
+            if (a.tamam && a.yol) blockFile.read(a.yol, settings.visionDir)   // its card then follows the file (r5 N)
         } else if (kind.kind === "blok") {
             setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
         }
@@ -538,8 +545,7 @@ ApplicationWindow {
     readonly property string activeTrial: records.activeFolder
     onActiveTrialChanged: if (activeTrial !== "" && chainRunning && !chainRecordAsked && !replaying) {
         chainRecordAsked = true
-        channel.request({ komut: "kayit", klasor: activeTrial })
-        logEvent("İstek: zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")", 1)
+        askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
     }
     function stopRecording() {
         var n = processes.interrupt("sim_kayit")
@@ -780,6 +786,7 @@ ApplicationWindow {
             else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
             else if (actionId === "replay") { root.stopChain(); replayRestart.restart() }
             else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
+            else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })
             else if (actionId === "active") activeLater.start()
             else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("kurt_sender"); activeLater.start() }
         }
@@ -891,7 +898,7 @@ ApplicationWindow {
         onTriggered: if (!root.chainRunning && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
     // shadow / active (PX4'e gönder): one sender to PX4's 14540 at a time
     function setChainMode(active) {
-        if (!active) { channel.request({ komut: "kip", kip: "golge" }); logEvent("İstek: shadow mode", 1); return }
+        if (!active) { askChain({ komut: "kip", kip: "golge" }, "shadow mode"); return }
         if (processes.directionSenders > 0)
             confirmDialog.ask("Active mode'a geçilsin mi?", "PX4'e (14540) şu an " + processes.directionSender + " gönderiyor; aynı anda tek gönderici olur. "
                               + "Önce o durdurulur, sonra zincirin yönü PX4'e gider.", "Durdur ve geç", "activeAfterStop")
@@ -899,14 +906,13 @@ ApplicationWindow {
             confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider" + (following ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
                               "Active mode", "active")
     }
-    Timer { id: activeLater; interval: 1000; onTriggered: { channel.request({ komut: "kip", kip: "etkin" }); root.logEvent("İstek: active mode", 1) } }
+    Timer { id: activeLater; interval: 1000; onTriggered: root.askChain({ komut: "kip", kip: "etkin" }, "active mode") }
     // "Model yükle…": the file's first bytes are checked here, the rest by the chain (m08)
     function loadModel(path) {
         modelError = modelCheck.check(path, sim)
         if (modelError !== "") { logEvent("Model reddedildi: " + modelError, 2); return }
         rememberModel(path)
-        channel.request({ komut: "model", yol: path })
-        logEvent("İstek: model " + path, 1)
+        askChain({ komut: "model", yol: path }, "model " + path)
     }
     Connections {
         target: portal

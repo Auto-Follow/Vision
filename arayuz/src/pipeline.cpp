@@ -13,7 +13,7 @@ namespace
 {
 QString percent(double share)
 {
-	return "%" + trNumber(share * 100, share >= 0.995 || share < 0.1 ? 0 : 1);
+	return Pipeline::percentText(share);
 }
 
 QVariantMap slotOf(const QVariantMap &packet, const QString &id)
@@ -71,8 +71,10 @@ QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &
 		return QStringLiteral("%1° %2 · %3° aşağı").arg(trNumber(std::abs(right), 1), right < 0 ? "sol" : "sağ", trNumber(down, 1));
 	}
 
-	if (id == "bozucu") {
-		return QStringLiteral("gecikme %1 ms · her %2 karede bir").arg(settings.value("gecikme_ms").toInt()).arg(settings.value("her").toInt());
+	if (id == "bozucu") { // r5 S: a setting the chain did not tell is "—", never 0
+		return QStringLiteral("gecikme %1 ms · her %2 karede bir")
+		       .arg(settings.contains("gecikme_ms") ? QString::number(settings.value("gecikme_ms").toInt()) : QStringLiteral("—"))
+		       .arg(settings.contains("her") ? QString::number(settings.value("her").toInt()) : QStringLiteral("—"));
 	}
 
 	if (id == "gonderici") {
@@ -113,7 +115,9 @@ QString metricsText(const QString &id, const QVariantMap &slot, bool sim)
 	} else if (id == "bozucu") {
 		if (has(m, "age_median_ms")) { parts << "ölçülen gecikme " + trNumber(m.value("age_median_ms").toDouble(), 0) + " ms"; }
 	} else if (id == "gonderici") {
-		parts << QStringLiteral("%1 gönderildi · %2 ret").arg(m.value("sent").toInt()).arg(m.value("refused").toInt());
+		parts << QStringLiteral("%1 gönderildi · %2 ret")
+		      .arg(has(m, "sent") ? QString::number(m.value("sent").toInt()) : QStringLiteral("—"))
+		      .arg(has(m, "refused") ? QString::number(m.value("refused").toInt()) : QStringLiteral("—"));
 	}
 
 	if (parts.isEmpty()) { return sim ? QStringLiteral("metrik yok") : QStringLiteral("ground truth yok"); }
@@ -481,7 +485,8 @@ QString Pipeline::metricLabel(const QString &key)
 		{"delay_ms", "İstenen gecikme"}, {"her", "Her N karede bir"}, {"age_median_ms", "Ölçülen gecikme (ortanca)"},
 		{"age_p95_ms", "Ölçülen gecikme (p95)"}, {"skipped_share", "Atlanan pay"}, {"msg_hz", "Mesaj / sn"},
 		{"sent", "Gönderilen"}, {"shadow", "Shadow mode'da sayılan"}, {"refused", "Reddedilen"}, {"old", "Eski (atılan)"},
-		{"window_s", "Pencere (sn)"}, {"frames", "Pencerede kare"}
+		{"window_s", "Pencere (sn)"}, {"frames", "Pencerede kare"},
+		{"b_skipped", "B'nin atladığı kare"}   // the live comparison's: B was busy (rg, Vision r3 O2)
 	};
 
 	if (labels.contains(key)) { return labels.value(key).toString(); }
@@ -560,3 +565,16 @@ QString Pipeline::flowText(const QString &slot, const QVariantMap &packet)
 	return QStringLiteral("Giren: %1\nÇıkan: %2").arg(input, output);
 }
 
+// r5 S: "%100" only for all of it and "%0" only for none: 0.996 is not perfect, 0.004 is not nothing
+QString Pipeline::percentText(double share)
+{
+	if (share >= 1.0) { return QStringLiteral("%100"); }
+
+	if (share <= 0.0) { return QStringLiteral("%0"); }
+
+	if (share >= 0.9995) { return QStringLiteral(">%99,9"); }
+
+	if (share < 0.0005) { return QStringLiteral("<%0,1"); }
+
+	return "%" + trNumber(share * 100, 1);
+}

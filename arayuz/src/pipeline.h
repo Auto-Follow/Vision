@@ -40,6 +40,7 @@ public:
 	static QString optionText(const QString &slot, const QString &option, const QString &name);
 
 	// a metric's / a setting's label as a person reads it (K13 terms), its unit; an unknown key: "_" -> " "
+	static QString percentText(double share);         // a 0-1 share: "%99,6", never "%100" unless all of it (r5 S)
 	static QString metricLabel(const QString &key);
 	static QString metricUnit(const QString &key);    // "%" (a share 0–1), "ms", "°" or ""
 	static QString settingLabel(const QString &key);

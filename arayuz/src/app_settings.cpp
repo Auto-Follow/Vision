@@ -65,7 +65,8 @@ bool AppSettings::needsRestart(const QString &name) const
 {
 	return name.endsWith("Port") || name == "visionCommandAddress" || name == "bridgeRequestAddress" || name == "world"
 	       || name == "droneModel"
-	       || name == "visionDir"; // the catalogue and the presets are read when the interface opens
+	       || name == "visionDir"     // the catalogue and the presets are read when the interface opens
+	       || name == "autopilotDir"; // the routes, px4-commander's folder and the SİM blocks too (r5 AY)
 }
 
 QString AppSettings::set(const QString &name, const QVariant &v)

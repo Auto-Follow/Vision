@@ -20,9 +20,10 @@ Rectangle {
     readonly property bool mine: path !== "" && work.state !== "template"
     readonly property bool reading: mine && (blockFile.revision, blockFile.readingOf(path))
     readonly property string readError: mine ? (blockFile.revision, blockFile.errorOf(path)) : ""
-    readonly property var fileCard: mine ? (blockFile.revision, blockFile.cardOf(path)) : ({})
-    // the card to show: the template's (from the chain's answer) or the chosen file's (read here)
-    readonly property var card: work.state === "template" && work.kart ? work.kart : mine && fileCard.yazan !== undefined ? fileCard : null
+    readonly property var fileCard: path !== "" ? (blockFile.revision, blockFile.cardOf(path)) : ({})
+    // the card to show: the file's own as read here (also a template's copy once it is read: r5 N, the user edits it
+    // and its card must follow), else the template's from the chain's answer
+    readonly property var card: fileCard.yazan !== undefined ? fileCard : work.state === "template" && work.kart ? work.kart : null
     // the file block that runs now (status: its path, author, what; its AYARLAR values in the slot's settings)
     readonly property var runningFile: info && info.file ? info.file : null
     readonly property bool chainThere: root.chainRunning || vision.live
@@ -125,7 +126,10 @@ Rectangle {
                     fontSize: 12; implicitHeight: 26
                     enabled: nb.chainThere && !nb.locked && nb.work.state !== "testing" && nb.readError === ""
                     tip: "Zincir dosyayı sınar; o arada eski blok çalışmayı sürdürür"
-                    onClicked: nb.root.attachBlock(nb.slot, nb.path)
+                    onClicked: {
+                        blockFile.read(nb.path, settings.visionDir)   // the card as the file is now (r5 N)
+                        nb.root.attachBlock(nb.slot, nb.path)
+                    }
                 }
                 AfButton {
                     objectName: "block_builtin"
