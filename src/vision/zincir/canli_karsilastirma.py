@@ -10,6 +10,10 @@ vz's golge_fark_deg (m10 on the true box) is the special case of Pikselden yön.
     pikselden_yon  B finds a direction for the same chosen box
     bozucu         B's own queue (gecikme_ms, her) gets the same decisions as a copy of A's
 
+A is the block in the slot now (r3 D7): when A's block or its settings change while the comparison
+runs, the name of A follows and the window starts again (the numbers are always the A of now);
+the disturber's copy of A takes A's new setting.
+
 B never holds A (spec §24b, r3 O2): it is built in a thread (a .py file is first tried in a
 process of its own, spec requirement 9), and on every frame it works only after A's decision has
 gone to Gecikme / gürültü and the sender. A user's .py file as B runs in a process of its own
@@ -74,6 +78,19 @@ def blok_kur(zincir: Any, yuva: str, bolum: dict[str, Any]) -> Any:
     if tur not in ana.YONLER:
         raise ValueError(f"pikselden yön türü {tur!r} bilinmiyor")
     return ana.YONLER[tur](ayar, zincir.kutu_dinleyici)
+
+
+def a_kimligi(zincir: Any, yuva: str) -> tuple[str, Any]:
+    """(name, section) of A, the block in the slot now: the name for the status, the section (with
+    the live settings) to see that A has changed."""
+    if yuva == "bozucu":
+        b = zincir.bozucu
+        return f"gecikme {b.gecikme_ms:g} ms, her {b.her}", (b.gecikme_ms, b.her)
+    blok = zincir.secici if yuva == "hedef_secici" else zincir.yon_blogu
+    bolum = blok_bolumu(yuva, blok)
+    ayarlar = bolum.get("ayarlar") or {}
+    ek = f" ({', '.join(f'{ad} {deger:g}' for ad, deger in ayarlar.items())})" if ayarlar else ""
+    return f"{blok.ad}{ek}", bolum
 
 
 # --- a user's .py file as B: in a process of its own (r3 O2) ------------------------------------
@@ -210,6 +227,8 @@ class CanliKarsilastirma:
         self.hatali = 0
         self.atlanan = 0  # frames B did not take: it still worked on the one before
         self.a_bozucu: Bozucu | None = None
+        self._a_bolumu: Any = None  # A's section (live settings too) the window is of
+        self._not: str | None = None  # a Turkish line for the terminal (bakim), once
 
     # --- building B ----------------------------------------------------------------------------
 
@@ -227,13 +246,10 @@ class CanliKarsilastirma:
         bolum = secenek_coz(yuva, b)
         if yuva == "bozucu" and not zincir.ayar["bozucu_izni"]:
             raise ValueError(f"bozucu '{zincir.ayar['profil']}' profilinde kapalı")
-        a_adi = {
-            "hedef_secici": lambda: zincir.secici.ad,
-            "pikselden_yon": lambda: zincir.yon_blogu.ad,
-            "bozucu": lambda: f"gecikme {zincir.bozucu.gecikme_ms:g} ms, her {zincir.bozucu.her}",
-        }[yuva]()
+        a_adi, a_bolumu = a_kimligi(zincir, yuva)
         b_adi = b if isinstance(b, str) else "verilen bölüm"
         yeni = cls(yuva, a_adi, b_adi)
+        yeni._a_bolumu = a_bolumu
         if yuva == "bozucu":
             yeni.a_bozucu = Bozucu(zincir.bozucu.gecikme_ms, zincir.bozucu.her)
         threading.Thread(
@@ -289,6 +305,7 @@ class CanliKarsilastirma:
         """B on the frame's input (called by the loop after A's decision: spec §24b, r3 O2)."""
         if self.durum_adi != "calisiyor":
             return
+        self._a_izle(zincir)
         if self.yuva == "hedef_secici" and not self._yon_izle(zincir):
             return
         if self.yuva == "bozucu":
@@ -361,6 +378,19 @@ class CanliKarsilastirma:
         self.durum_adi, self.mesaj = "hata", mesaj
         if isinstance(self.blok, _BSureci):
             self.blok.arkada_kapat()
+
+    def _a_izle(self, zincir: Any) -> None:
+        """A is the block in the slot now (r3 D7): when it or its settings have changed, the name
+        follows, the window starts again and the disturber's copy of A takes A's setting."""
+        ad, bolum = a_kimligi(zincir, self.yuva)
+        if bolum == self._a_bolumu:
+            return
+        eski, self.a, self._a_bolumu = self.a, ad, bolum
+        self.tanim = f"{self.yuva} {self.a} ↔ {self.b} (canlı, shadow)"
+        self.sifirla()
+        if self.a_bozucu is not None:
+            self.a_bozucu.ayarla(zincir.bozucu.gecikme_ms, zincir.bozucu.her)
+        self._not = f"A değişti ({eski} → {ad}): son 30 s'nin penceresi yeniden başladı"
 
     def _yon_izle(self, zincir: Any) -> bool:
         """Hedefi seç: B's direction copy follows A's direction block. Its AYARLAR values are taken
@@ -515,6 +545,9 @@ class CanliKarsilastirma:
             self._b_bitti(
                 f"B {B_YANIT_S:g} s içinde cevap vermedi (takıldı mı?): durduruldu; A etkilenmedi"
             )
+        if self._not is not None:
+            satir, self._not = self._not, None
+            return f"Canlı karşılaştırma: {satir}"
         if self._bildirildi or self.durum_adi == "sinaniyor":
             return None
         self._bildirildi = True

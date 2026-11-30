@@ -295,3 +295,20 @@ def test_hedef_secici_b_a_nin_yon_blogunun_durumuna_karismaz(tmp_path):
         zincir.yon_blogu = OrtatepeM10Yon(SITL)  # another block in A's slot: the copy is stale
         d = _bekle(zincir, lambda d: d["durum"] == "hata")
         assert "Pikselden yön bloğu değişti" in d["mesaj"], d
+
+
+# --- r3 D7 (GG25): A is the block in the slot now ------------------------------------------------
+
+
+def test_bozucu_a_degisince_karsilastirma_yeni_a_yi_izler(tmp_path):
+    ayar = _ayar(tmp_path)
+    zincir = _zincir(tmp_path, ayar)
+    with Calistirici(zincir):
+        cevap = _iste(ayar, komut="compare", tur="canli", yuva="bozucu", b="kusursuz_gecikmeli")
+        assert cevap["tamam"], cevap
+        _bekle(zincir, lambda d: d["metrikler"]["a_sent"] >= 10)
+        assert _iste(ayar, komut="ayar", ad="gecikme_ms", deger=100)["tamam"]
+        d = _bekle(zincir, lambda d: d["a"] == "gecikme 100 ms, her 1" and d["metrikler"]["a_sent"])
+        d = _bekle(zincir, lambda d: d["metrikler"]["a_sent"] >= 10)
+        # the window has only the new A: its age is the new delay, not the old 0 ms
+        assert 95 <= d["metrikler"]["a_age_median_ms"] <= 130, d
