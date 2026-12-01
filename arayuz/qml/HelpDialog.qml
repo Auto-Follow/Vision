@@ -61,7 +61,8 @@ Popup {
                       + "Telemetry → MAVLink Forwarding: açın, adres localhost:14445; bir kez yapılır). Soldaki çubuk görünümü seçer "
                       + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Sayılar, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
                       + "Kurulum (Ayarlar ve Kurulum denetimi). Paneller ☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; "
-                      + "düzen her mod ve görünüm için ayrı hatırlanır."
+                      + "düzen her mod ve görünüm için ayrı hatırlanır. Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → "
+                      + "Arayüz ölçeği (QGC'deki UI Scaling gibi; Uygula arayüzü yeniden açar, sim sürer)."
             }
 
             Heading { text: "Durum lambası" }

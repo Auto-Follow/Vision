@@ -1,9 +1,11 @@
 // Ayarlar, on the Kurulum page (spec 1, 3b; once a window under the Paneller menu): the Autopilot folder, QGroundControl
 // and PlotJuggler (found first in ~/Applications and ~/Desktop), the ports and addresses the interface listens on, and
 // the video source of the real flight mode. A value is checked and saved when the field is left (Enter or Tab); a
-// refused value keeps the old one.
+// refused value keeps the old one. Arayüz ölçeği (ol, as QGC's UI Scaling) is chosen and saved with "Uygula", which
+// opens the interface again: Qt scales the whole window only when it opens (ui_scale.h).
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Window 2.15
 import "."
 
 Rectangle {
@@ -39,6 +41,34 @@ Rectangle {
         { name: "droneModel", label: "Dronun Gazebo'daki adı", path: false, note: "Kameranın topic'i bundan kurulur." }
     ]
     property var errors: ({})
+    // Arayüz ölçeği: the chosen percent, the reason a choice was refused, the row's note
+    readonly property alias scaleBox: scaleBox
+    readonly property alias scaleApply: scaleApply
+    readonly property int chosenScale: scaleBox.currentIndex >= 0 ? uiScale.percents[scaleBox.currentIndex] : uiScale.applied
+    property string scaleError: ""
+    readonly property string scaleNote: scaleError !== "" ? scaleError
+        : uiScale.source === "komut" ? "Bu açılışta komut satırından verildi (--olcek; kaydedilmez)."
+        : uiScale.source === "ortam" ? "QT_SCALE_FACTOR ortam değişkeni verildi (%" + uiScale.applied + "); bu ayar kullanılmıyor."
+        : (chosenScale !== uiScale.applied && !fitsScreen(chosenScale)
+           ? "Dikkat: %" + chosenScale + "'te bu ekran " + Math.round(screenPixels * 100 / chosenScale) + " noktaya iner (arayüz "
+             + "1280 için yapıldı); üst şerit ve paneller sığmayabilir. " : "")
+          + "Yazı, düğme ve paneller birlikte büyür ya da küçülür (QGC'deki UI Scaling gibi). Ölçek yalnız açılışta "
+          + "uygulanabilir: Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer."
+    // the screen's width in its own pixels; a scale fits when the window is still 1280 wide (its design width)
+    readonly property real screenPixels: Screen.width * Screen.devicePixelRatio
+    function fitsScreen(percent) { return percent <= 100 || screenPixels * 100 / percent >= 1280 }
+    function applyScale() {
+        var percent = chosenScale
+        var reason = settings.set("uiScale", percent)
+        if (reason === "") {
+            reason = uiScale.restart()
+            if (reason !== "") reason = "Kaydedildi (yeniden açılınca geçerli), ama: " + reason
+        }
+        scaleError = reason
+        if (reason !== "") { sd.root.logEvent("Arayüz ölçeği: " + reason, 2); return }
+        sd.root.logEvent("Arayüz ölçeği %" + percent + ": arayüz yeniden açılıyor (sim, zincir ve kayıt sürer)", 1)
+        sd.root.close()
+    }
     property int revision: 0      // re-reads the values after a save
     function shown(name, isPath) {
         var v = settings.value(name)
@@ -74,6 +104,49 @@ Rectangle {
                       + "adlar arayüz yeniden açılınca geçerli olur."
                 color: Theme.textSecondary
                 font.pixelSize: 12
+            }
+            Column {
+                width: form.width
+                spacing: 2
+                Row {
+                    spacing: 10
+                    Text {
+                        width: sd.labelW
+                        height: 28
+                        verticalAlignment: Text.AlignVCenter
+                        text: "Arayüz ölçeği"
+                        color: Theme.textPrimary
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    AfComboBox {
+                        id: scaleBox
+                        objectName: "setting_uiScale"
+                        width: 110
+                        implicitHeight: 28
+                        model: uiScale.percents.map(function (p) { return "%" + p })
+                        currentIndex: uiScale.percents.indexOf(uiScale.applied)
+                        displayText: currentIndex >= 0 ? currentText : "%" + uiScale.applied
+                        enabled: uiScale.source === "ayar"
+                        onActivated: sd.scaleError = ""
+                    }
+                    AfButton {
+                        id: scaleApply
+                        objectName: "setting_uiScale_apply"
+                        text: "Uygula"
+                        primary: enabled
+                        enabled: scaleBox.enabled && sd.chosenScale !== uiScale.applied
+                        onClicked: sd.applyScale()
+                    }
+                }
+                Text {
+                    x: sd.labelW + 10
+                    width: parent.width - sd.labelW - 10
+                    wrapMode: Text.WordWrap
+                    text: sd.scaleNote
+                    color: sd.scaleError !== "" ? "#ff8a92" : Theme.textMuted
+                    font.pixelSize: 11
+                }
             }
             Repeater {
                 model: sd.fields

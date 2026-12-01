@@ -35,6 +35,7 @@
 #include "sim_status.h"
 #include "status_summary.h"
 #include "trial_timeline.h"
+#include "ui_scale.h"
 #include "view_geometry.h"
 #include "vision_status_source.h"
 
@@ -71,6 +72,7 @@ int main(int argc, char **argv)
 	if (offscreen) { qputenv("QT_QPA_PLATFORM", "offscreen"); } // a test never opens a window on the user's screen
 
 	QGuiApplication::setAttribute(Qt::AA_EnableHighDpiScaling, false);
+	const UiScale::Choice scale = UiScale::prepare(argc, argv); // Arayüz ölçeği: Qt reads it while the application is made
 	TimedApplication app(argc, argv);
 	app.setApplicationName("Auto-Follow arayüzü");
 	app.setOrganizationName("Auto-Follow");
@@ -117,8 +119,11 @@ int main(int argc, char **argv)
 		{"kopru-komutu", "PX4 köprüsünü başlatan komut (sim_px4_kopru yerine; sınamada sahte).", "komut"},
 		{"kutu-komutu", "Ground truth'u paylaşan komut (sim_kutu_paylas yerine; sınamada sahte).", "komut"},
 		{"konum-komutu", "İnsanın konumunu paylaşan komut (sim_konum_paylas yerine; sınamada sahte).", "komut"},
+		{"olcek", "Arayüz ölçeği, yüzde: 80 90 100 110 125 150 175 200 (ayarı ezer; kaydedilmez).", "yüzde"},
+		{"yeniden-baslatici", "Arayüz ölçeğinin Uygula'sı arayüz yerine bunu açar (yalnız sınama).", "program"},
 	});
 	parser.process(app);
+	UiScale uiScale(scale, parser.value("yeniden-baslatici"), offscreen); // destroyed after the rest: opens it again
 
 	QFont uiFont("Ubuntu");
 	uiFont.setPixelSize(13);
@@ -138,6 +143,8 @@ int main(int argc, char **argv)
 	for (const auto &o : optionToSetting) {
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
 	}
+
+	if (scale.source == "komut") { overrides["uiScale"] = scale.percent; }
 
 	AppSettings settings(parser.value("duzen"), overrides);
 	LayoutStore layoutStore(parser.value("duzen"));
@@ -227,6 +234,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("portal", &portal);
 	context->setContextProperty("layoutStore", &layoutStore);
 	context->setContextProperty("settings", &settings);
+	context->setContextProperty("uiScale", &uiScale);
 	context->setContextProperty("metrics", &metrics);
 	context->setContextProperty("px4", &px4);
 	context->setContextProperty("processes", &processes);
