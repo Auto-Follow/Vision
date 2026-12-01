@@ -1,10 +1,12 @@
-"""Makes the MAVLink byte files of the health tests (task group 9; run once, the files stay in git), with pymavlink
-(pinned 2.4.50) as an encoder independent of the interface's own decoder.
+"""Makes the MAVLink byte files of the health tests (task group 9; run once, the files stay in git),
+with pymavlink (pinned 2.4.50) as an encoder independent of the interface's own decoder.
 
-  mavlink/health_mixed.bin    PX4 (1/1): a heartbeat, then 300 frames whose ids the decoder mostly does NOT know
-                              (BATTERY_STATUS, SCALED_IMU, HIGHRES_IMU, ...) between ATTITUDE, VIBRATION (2x),
-                              ESTIMATOR_STATUS and EXTENDED_SYS_STATE: none is lost, the link must stay 100 %
-  mavlink/health_dropped.bin  the same stream without every 10th frame after the heartbeat: 30 lost in 30 gaps
+  mavlink/health_mixed.bin    PX4 (1/1): a heartbeat, then 300 frames whose ids the decoder
+                              mostly does NOT know (BATTERY_STATUS, SCALED_IMU, HIGHRES_IMU, ...)
+                              between ATTITUDE, VIBRATION (2x), ESTIMATOR_STATUS and
+                              EXTENDED_SYS_STATE: none is lost, the link must stay 100 %
+  mavlink/health_dropped.bin  the same stream without every 10th frame after the heartbeat: 30
+                              lost in 30 gaps
   mavlink/health_radio_v1.bin a SiK radio's RADIO_STATUS (51/68, MAVLink v1), 3 frames in a row
 
     python3 arayuz/tests/samples/make_health_mavlink.py
@@ -20,21 +22,28 @@ OUT = Path(__file__).resolve().parent / "mavlink"
 
 
 class Sink:
-    """Collects what MAVLink.send() writes: send() (not pack()) numbers the frames (seq + 1 each)."""
+    """Collects what MAVLink.send() writes: send() (not pack()) numbers the frames (seq + 1
+    each)."""
 
-    def __init__(self):
-        self.frames = []
+    def __init__(self) -> None:
+        self.frames: list[bytes] = []
 
-    def write(self, b):
+    def write(self, b: bytes) -> None:
         self.frames.append(bytes(b))
 
 
 def px4_stream() -> list[bytes]:
     sink = Sink()
     mav = mavlink2.MAVLink(sink, srcSystem=1, srcComponent=1)
-    mav.send(mav.heartbeat_encode(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4,
-                                  mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | mavlink2.MAV_MODE_FLAG_SAFETY_ARMED,
-                                  (3 << 24) | (4 << 16), mavlink2.MAV_STATE_ACTIVE))
+    mav.send(
+        mav.heartbeat_encode(
+            mavlink2.MAV_TYPE_QUADROTOR,
+            mavlink2.MAV_AUTOPILOT_PX4,
+            mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | mavlink2.MAV_MODE_FLAG_SAFETY_ARMED,
+            (3 << 24) | (4 << 16),
+            mavlink2.MAV_STATE_ACTIVE,
+        )
+    )
     for i in range(300):
         k = i % 10
         if k == 0:
@@ -49,8 +58,18 @@ def px4_stream() -> list[bytes]:
             clip = 3 if i == 4 else 5
             m = mav.vibration_encode(i, 1.5e-4, 0.031, 6.2, clip, 0, 0)
         elif k == 5:
-            m = mav.estimator_status_encode(i, 1 | 2 | 4 | 8 | 16 | 32 | 256 | 512, 0.12, 0.21, 0.33, 0.71, math.nan,
-                                            math.nan, 0.4, 0.6)
+            m = mav.estimator_status_encode(
+                i,
+                1 | 2 | 4 | 8 | 16 | 32 | 256 | 512,
+                0.12,
+                0.21,
+                0.33,
+                0.71,
+                math.nan,
+                math.nan,
+                0.4,
+                0.6,
+            )
         elif k == 6:
             m = mav.extended_sys_state_encode(0, mavlink2.MAV_LANDED_STATE_IN_AIR)
         elif k == 7:
