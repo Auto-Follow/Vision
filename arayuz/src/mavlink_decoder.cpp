@@ -143,6 +143,7 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		if (fromAutopilot) {
 			_v.battery = qint8(full[30]); // battery_remaining [%], -1 = not known
 			_v.batteryMs = nowMs;
+			_v.batteryRate.onMessage(nowMs / 1000.0);
 		}
 
 		break;
@@ -151,6 +152,7 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		if (fromAutopilot) {
 			_v.batteryState = full[40];
 			_v.batteryMs = nowMs;
+			_v.batteryRate.onMessage(nowMs / 1000.0);
 		}
 
 		break;

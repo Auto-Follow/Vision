@@ -387,9 +387,9 @@ Level radioLevel(const RadioView &v)
 }
 
 // --- age and rate ---------------------------------------------------------------------------------------------------
-bool isStale(double ageS, double nominalIntervalS)
+bool isStale(double ageS, double nominalIntervalS, double minS)
 {
-	return ageS > std::max(STALE_INTERVALS * nominalIntervalS, STALE_MIN_S);
+	return ageS > std::max(STALE_INTERVALS * nominalIntervalS, minS);
 }
 
 void IntervalTracker::onMessage(double now)

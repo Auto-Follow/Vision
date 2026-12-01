@@ -35,6 +35,9 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(int radioErrors READ radioErrors NOTIFY changed)    // packets received with errors
 	Q_PROPERTY(int batteryState READ batteryState NOTIFY changed)  // PX4's warning level (MavlinkDecoder::batteryState)
 	Q_PROPERTY(double batteryAge READ batteryAge NOTIFY changed)   // [s] since the battery was last heard of, -1 = never
+	// r6 N7: older than 3 of its measured intervals (at least 5 s); its interval [s]
+	Q_PROPERTY(bool batteryStale READ batteryStale NOTIFY changed)
+	Q_PROPERTY(double batteryInterval READ batteryInterval NOTIFY changed)
 	Q_PROPERTY(double radioAge READ radioAge NOTIFY changed)       // [s] since the last RADIO_STATUS, -1 = never
 	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
 	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the PX4 shown (the first heard: r6 K3)
@@ -63,6 +66,8 @@ public:
 	int radioErrors() const { return _summary.radioErrors(); }
 	int batteryState() const { return _summary.batteryState(); }
 	double batteryAge() const { return _batteryAge; }
+	bool batteryStale() const { return _batteryStale; }
+	double batteryInterval() const { return _summary.batteryInterval(); }
 	double radioAge() const { return _radioAge; }
 	double msgRate() const { return _msgRate; }
 	int sysId() const { return _summary.sysId(); }
@@ -96,6 +101,7 @@ private:
 	MavlinkDecoder _summary;            // copy for the window thread
 	bool _portOpen{false}, _connected{false};
 	double _batteryAge{-1}, _radioAge{-1};
+	bool _batteryStale{false};
 	int _otherSysId{0};
 	bool _duplicateSysId{false};
 	QTimer _timer;

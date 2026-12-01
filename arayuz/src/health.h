@@ -179,7 +179,10 @@ Level radioLevel(const RadioView &v);
 
 // --- age and rate ---------------------------------------------------------------------------------------------------
 constexpr double STALE_INTERVALS = 3.0, STALE_MIN_S = 3.0;
-bool isStale(double ageS, double nominalIntervalS);
+// r6 N7: the battery (SYS_STATUS 1 Hz, on a 1200 B/s radio every 3.5 s, rarer when the radio's buffer fills) is old
+// after 3 of its intervals, never before 5 s
+constexpr double BATTERY_STALE_MIN_S = 5.0;
+bool isStale(double ageS, double nominalIntervalS, double minS = STALE_MIN_S);
 
 struct IntervalTracker {
 	int size{9};

@@ -65,6 +65,13 @@ public:
 	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet
 	int batteryState() const { return _v.batteryState; }
 	double batteryMs() const { return _v.batteryMs; }   // when the battery was last heard of (SYS_STATUS / BATTERY_STATUS), 0 = never
+	// r6 N7: the battery is old after 3 of its measured intervals, at least 5 s (a slow radio sends it every 3.5 s and
+	// rarer: a fixed 5 s made it grey and green in turn); 1 s until two of its messages came
+	double batteryInterval() const { return _v.batteryRate.nominal(1.0); }
+	bool batteryStale(double nowMs) const
+	{
+		return _v.batteryMs > 0 && health::isStale((nowMs - _v.batteryMs) / 1000.0, batteryInterval(), health::BATTERY_STALE_MIN_S);
+	}
 	double radioMs() const { return _radioMs; }         // when the last RADIO_STATUS came, 0 = never
 	quint64 frames() const { return _frames; }          // good frames of the messages decoded here
 	quint64 allFrames() const { return _allFrames; }    // every whole frame the link quality counted (spec 11)
@@ -106,7 +113,7 @@ private:
 		std::optional<Vibration> vibration;
 		std::optional<health::EkfFields> ekf;
 		double vibrationMs{0}, ekfMs{0}, clipWarningMs{0};
-		health::IntervalTracker vibrationRate, ekfRate;
+		health::IntervalTracker vibrationRate, ekfRate, batteryRate;
 		int landedState{0};            // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
 		Clocks attitudeClocks, positionClocks;
 		QList<double> clockReturns;    // when a clock left before came back (the newest DUPLICATE_RETURNS)

@@ -721,12 +721,16 @@ ApplicationWindow {
     // thresholds; a value not heard of for 5 s (or with no link) is only the last value, grey, never good
     readonly property var batteryWords: ["", "", "düşük", "kritik", "acil", "arızalı", "sağlıksız", "şarj oluyor"]
     function batteryItem() {
+        // r6 N7: old after 3 of its measured intervals, at least 5 s (mavlink.batteryStale; a slow radio sends it every
+        // 3.5 s and rarer, a fixed 5 s made it grey and green in turn); "bağlantı yok" only when the heartbeat is gone
         var known = mavlink.battery >= 0 || mavlink.batteryState > 0
         var text = (mavlink.battery >= 0 ? "%" + mavlink.battery : "kalan bilinmiyor")
                    + (mavlink.batteryState >= 2 ? " · PX4: " + batteryWords[mavlink.batteryState] : "")
-        if (known && (!mavlink.connected || mavlink.batteryAge > 5))
+        if (known && (!mavlink.connected || mavlink.batteryStale))
             return { name: "Batarya", shortName: "Batarya bilgisi eski", level: 1,
-                     message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.batteryAge), 0) + " sn önce (bağlantı yok)" }
+                     message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.batteryAge), 0) + " sn önce"
+                              + (mavlink.connected ? " (bağlantı var; batarya bilgisi " + Theme.num(mavlink.batteryInterval, 1)
+                                                     + " sn'de bir geliyordu)" : " (bağlantı yok)") }
         var own = mavlink.battery < 0 ? 0 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0
         var px4 = mavlink.batteryState === 2 ? 2 : mavlink.batteryState >= 3 && mavlink.batteryState <= 6 ? 3 : 0
         return { name: "Batarya", shortName: "Batarya " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),

@@ -94,6 +94,7 @@ private slots:
 	void twoLinksOfOnePx4AreCountedApart();
 	void theRadioAloneAfterTheUsbCableIsPulled();
 	void oneLossyLinkIsOneLinkAndItsLossIsShown();
+	void batteryOldAfterThreeOfItsIntervals();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -590,6 +591,37 @@ void TestMavlink::oneLossyLinkIsOneLinkAndItsLossIsShown()
 	QVERIFY(maxLinks <= 1);
 	QCOMPARE(link.value("quality").toInt(), 90);
 	QCOMPARE(link.value("lost").toDouble(), 29.0);
+}
+
+// r6 N7 (bb): the battery is old after 3 of its measured intervals, at least 5 s. SYS_STATUS every 6.5 s (a 1200 B/s
+// radio whose buffer filled) is never old while it keeps coming; when it stops it is old after 19.5 s; before its
+// interval is known (one message) after 5 s; every 3.5 s (sa's measurement) after 10.5 s, never between two
+void TestMavlink::batteryOldAfterThreeOfItsIntervals()
+{
+	const QByteArray battery = sample("v2_batarya_58.bin");
+
+	for (const double every : {6500.0, 3500.0}) {
+		MavlinkDecoder d;
+		d.feed(battery, 1000);
+		QVERIFY(!d.batteryStale(1000 + 4900));
+		QVERIFY(d.batteryStale(1000 + 5100));                          // one message: 1 s assumed, 5 s at least
+		int stale = 0;
+
+		for (int k = 1; k <= 5; k++) {
+			d.feed(battery, 1000 + every * k);
+
+			for (double t = 1000 + every * k; t < 1000 + every * (k + 1); t += 100) { stale += k < 5 && d.batteryStale(t); }
+		}
+
+		QCOMPARE(stale, 0);
+		QCOMPARE(d.batteryInterval(), every / 1000.0);
+		const double last = 1000 + every * 5, limit = std::max(3 * every, 5000.0);
+		QVERIFY(!d.batteryStale(last + limit - 100));
+		QVERIFY(d.batteryStale(last + limit + 100));
+		QCOMPARE(d.battery(), 58);
+	}
+
+	QVERIFY(!MavlinkDecoder().batteryStale(1e9));                      // never heard of: not "old" (Durum says "—")
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)
