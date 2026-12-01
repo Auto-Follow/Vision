@@ -1,22 +1,14 @@
 #include "health.h"
 
 #include <algorithm>
+#include <functional>
 
 namespace health
 {
 // --- link quality ---------------------------------------------------------------------------------------------------
-int LinkQuality::onPacket(int sysId, int compId, int seq, double now)
+int LinkQuality::count(Counters &c, int seq, double now)
 {
-	const int k = key(sysId, compId);
-	auto found = _counters.find(k);
-
-	if (found == _counters.end()) {
-		Counters fresh;
-		fresh.recvSeq = quint8(seq); // master: the first packet is taken as a duplicate of itself
-		found = _counters.insert(k, fresh);
-	}
-
-	Counters &c = found.value();
+	if (c.frames == 0) { c.recvSeq = quint8(seq); } // master: the first packet is taken as a duplicate of itself
 
 	// every 5 s (checked only when a packet arrives) both counters * 0.8; float as in Mission Planner (C# float)
 	if (std::isnan(c.decayTime) || c.decayTime + DECAY_PERIOD_S < now) {
@@ -64,23 +56,161 @@ int LinkQuality::onPacket(int sysId, int compId, int seq, double now)
 	return counted;
 }
 
-int LinkQuality::quality(int sysId, int compId, double now) const
+int LinkQuality::onPacket(int sysId, int compId, int seq, double now)
 {
-	const auto found = _counters.constFind(key(sysId, compId));
+	Sender &s = _senders[key(sysId, compId)];
+	const int counted = count(s.all, seq, now);
+	sortInto(s, seq, now);
+	return counted;
+}
 
-	if (found == _counters.constEnd() || found->notLost == 0) { return -1; }
+// bb: the sequence this frame continues (see health.h), and whether the sender is heard over two links
+void LinkQuality::sortInto(Sender &s, int seq, double now)
+{
+	// what QGC's loss counts for this frame under the one link's key (MAVLinkProtocol.cc: a repeat is no loss)
+	const int qgcLost = s.twoLinks || s.lastSeq < 0 || seq == s.lastSeq ? 0 : (seq - s.lastSeq - 1) & 0xFF;
 
-	if (std::isnan(found->lastValid) || now - found->lastValid > TIMEOUT_S) { return 0; }
+	const double forget = s.twoLinks ? TIMEOUT_S : STREAM_FORGET_S;
+
+	for (int k = int(s.streams.size()) - 1; k >= 0; k--) {
+		if (now - s.streams[k].c.lastValid > forget) { s.streams.remove(k); }
+	}
+
+	int best = -1, bestScore = 0;
+
+	for (int k = 0; k < s.streams.size(); k++) {
+		const int delta = (seq - s.streams[k].c.recvSeq) & 0xFF;
+		// a jump forward, then a repeat, then a late one; on a tie the sequence of the last frame
+		const int score = delta == 0 ? 1 : delta <= STREAM_AHEAD ? delta : 0x100 - delta <= LATE_WINDOW ? STREAM_AHEAD + 0x100 - delta : -1;
+
+		if (score >= 0 && (best < 0 || score < bestScore || (score == bestScore && s.streams[k].id == s.currentId))) {
+			best = k;
+			bestScore = score;
+		}
+	}
+
+	const bool started = best < 0;
+
+	if (started) { // a sequence of its own: another link, or one link after a long gap or a restart
+		if (s.streams.size() >= STREAMS) {
+			s.streams.remove(int(std::min_element(s.streams.cbegin(), s.streams.cend(), [](const Stream & a, const Stream & b) {
+				return a.c.lastValid < b.c.lastValid;
+			}) - s.streams.cbegin()));
+		}
+
+		s.streams.append(Stream{Counters{}, s.nextId++});
+		best = int(s.streams.size()) - 1;
+	}
+
+	Stream &stream = s.streams[best];
+	count(stream.c, seq, now);
+
+	if (!started && s.currentId != 0 && stream.id != s.currentId) { s.returns << now; } // back to one heard before
+
+	s.currentId = stream.id;
+
+	while (!s.returns.isEmpty() && now - s.returns.first() > TWO_LINKS_WINDOW_S) { s.returns.removeFirst(); }
+
+	if (!s.twoLinks && s.returns.size() >= TWO_LINKS_RETURNS) {
+		s.twoLinks = true; // this frame already counts under its sequence's key (qgcKeyOfLast)
+
+		for (Stream &each : s.streams) { each.c.lost = 0; } // counted while the two were still mixed
+
+		for (const auto &l : s.qgcLost) { _forgiven += quint64(l.second); }
+
+		s.qgcLost.clear();
+	} else if (s.twoLinks && s.returns.isEmpty()) {
+		s.twoLinks = false; // one link again: it goes on with its own counters, not the mix's; QGC's count anew
+		s.all = stream.c;
+		s.singleKey = s.nextId++;
+		s.lastSeq = seq;
+	} else if (!s.twoLinks) {
+		s.lastSeq = seq;
+
+		if (qgcLost > 0) { s.qgcLost << qMakePair(now, qgcLost); }
+
+		while (!s.qgcLost.isEmpty() && now - s.qgcLost.first().first > TWO_LINKS_WINDOW_S) { s.qgcLost.removeFirst(); }
+	}
+}
+
+quint64 LinkQuality::takeForgiven()
+{
+	const quint64 n = _forgiven;
+	_forgiven = 0;
+	return n;
+}
+
+int LinkQuality::qualityOf(const Counters &c, double now)
+{
+	if (c.notLost == 0) { return -1; }
+
+	if (std::isnan(c.lastValid) || now - c.lastValid > TIMEOUT_S) { return 0; }
 
 	// float / float, then * 100.0 in double; the cast truncates
-	const float share = found->notLost / (found->notLost + found->lost);
+	const float share = c.notLost / (c.notLost + c.lost);
 	return std::min(int(double(share) * 100.0), 100);
 }
 
-const Counters *LinkQuality::counters(int sysId, int compId) const
+int LinkQuality::quality(int sysId, int compId, double now) const
 {
-	const auto found = _counters.constFind(key(sysId, compId));
-	return found == _counters.constEnd() ? nullptr : &found.value();
+	const Counters *c = counters(sysId, compId, now);
+	return c ? qualityOf(*c, now) : -1;
+}
+
+const Counters *LinkQuality::counters(int sysId, int compId, double now) const
+{
+	const auto found = _senders.constFind(key(sysId, compId));
+
+	if (found == _senders.constEnd()) { return nullptr; }
+
+	if (!found->twoLinks || found->streams.isEmpty()) { return &found->all; }
+
+	const double at = std::isnan(now) ? found->all.lastValid : now;
+	const Counters *best = nullptr;
+	int bestQuality = -2;
+
+	for (const Stream &stream : found->streams) {
+		const int q = qualityOf(stream.c, at);
+
+		if (q > bestQuality) {
+			best = &stream.c;
+			bestQuality = q;
+		}
+	}
+
+	return best;
+}
+
+int LinkQuality::links(int sysId, int compId) const
+{
+	const auto found = _senders.constFind(key(sysId, compId));
+	return found == _senders.constEnd() ? 0 : found->twoLinks ? 2 : 1;
+}
+
+QVector<int> LinkQuality::linkQualities(int sysId, int compId, double now) const
+{
+	QVector<int> out;
+	const auto found = _senders.constFind(key(sysId, compId));
+
+	if (found == _senders.constEnd()) { return out; }
+
+	if (!found->twoLinks) {
+		out << qualityOf(found->all, now);
+		return out;
+	}
+
+	for (const Stream &stream : found->streams) {
+		if (now - stream.c.lastValid <= TIMEOUT_S) { out << qualityOf(stream.c, now); }
+	}
+
+	std::sort(out.begin(), out.end(), std::greater<int>());
+	return out;
+}
+
+int LinkQuality::qgcKeyOfLast(int sysId, int compId) const
+{
+	const auto found = _senders.constFind(key(sysId, compId));
+	return found == _senders.constEnd() ? 0 : found->twoLinks ? found->currentId : found->singleKey;
 }
 
 int bars(int quality)
@@ -90,10 +220,10 @@ int bars(int quality)
 
 bool cross(int quality) { return quality == 0; }
 
-void QgcLoss::onPacket(int sysId, int compId, int seq)
+void QgcLoss::onPacket(int sysId, int compId, int seq, int link)
 {
 	received++;
-	const int k = LinkQuality::key(sysId, compId);
+	const qint64 k = LinkQuality::key(sysId, compId) | (qint64(link) << 16);
 	int expected = seq;
 
 	if (lastSeq.contains(k)) {
@@ -257,9 +387,9 @@ Level radioLevel(const RadioView &v)
 }
 
 // --- age and rate ---------------------------------------------------------------------------------------------------
-bool isStale(double ageS, double nominalIntervalS)
+bool isStale(double ageS, double nominalIntervalS, double minS)
 {
-	return ageS > std::max(STALE_INTERVALS * nominalIntervalS, STALE_MIN_S);
+	return ageS > std::max(STALE_INTERVALS * nominalIntervalS, minS);
 }
 
 void IntervalTracker::onMessage(double now)

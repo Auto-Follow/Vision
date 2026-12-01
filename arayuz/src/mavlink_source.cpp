@@ -71,8 +71,10 @@ void MavlinkSource::refresh()
 	const double now = nowMs();
 	_connected = _summary.connected(now);
 	_batteryAge = _summary.batteryMs() > 0 ? (now - _summary.batteryMs()) / 1000.0 : -1;
+	_batteryStale = _summary.batteryStale(now);
 	_radioAge = _summary.radioMs() > 0 ? (now - _summary.radioMs()) / 1000.0 : -1;
 	_otherSysId = _summary.otherSysId(now);
+	_duplicateSysId = _summary.duplicateSysId(now);
 	const double duration = (now - _prevMs) / 1000.0;
 	_msgRate = duration > 0 ? (_summary.frames() - _prevFrames) / duration : 0;
 	_prevFrames = _summary.frames();

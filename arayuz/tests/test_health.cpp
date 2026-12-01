@@ -117,6 +117,7 @@ void TestHealth::sameAsTheReferenceFrameByFrame()
 				QVERIFY2(lq.quality(sys, comp, t) == jsonQuality(s.value("quality")), qPrintable(where));
 				QVERIFY2(lq.quality(sys, comp, t + 9.9) == jsonQuality(s.value("quality_9_9")), qPrintable(where));
 				QVERIFY2(lq.quality(sys, comp, t + 10.1) == jsonQuality(s.value("quality_10_1")), qPrintable(where));
+				QVERIFY2(lq.links(sys, comp) == 1, qPrintable(where + " two links")); // bb: one link stays one link
 				checked++;
 			}
 		}
