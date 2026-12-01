@@ -213,6 +213,23 @@ set_tests_properties(scenario_bridge_modes_not_used PROPERTIES FIXTURES_REQUIRED
 af_clean(clean_bridge_modes_real bridge_modes_real.ini)
 af_scenario(scenario_bridge_modes_real bridge_modes_real.json bridge_modes_real.ini 122 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_bridge_modes_real PROPERTIES FIXTURES_REQUIRED clean_bridge_modes_real)
+# task group 12 (hk, 01.12): in the sim Hedef bilgisi counts Follow Target's position (sim_konum_paylas) as well as the
+# direction senders; while following, the active mode's missing input is orange. Real flight is not changed.
+af_clean(clean_target_position target_position.ini)
+af_scenario(scenario_target_position target_position.json target_position.ini 130 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_konum)
+set_tests_properties(scenario_target_position PROPERTIES FIXTURES_REQUIRED clean_target_position)
+af_clean(clean_target_none target_none.ini)
+af_scenario(scenario_target_none target_none.json target_none.ini 131 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_target_none PROPERTIES FIXTURES_REQUIRED clean_target_none)
+af_clean(clean_target_direction_only target_direction_only.ini)
+af_scenario(scenario_target_direction_only target_direction_only.json target_direction_only.ini 132 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+set_tests_properties(scenario_target_direction_only PROPERTIES FIXTURES_REQUIRED clean_target_direction_only)
+af_clean(clean_target_real target_real.ini)
+af_scenario(scenario_target_real target_real.json target_real.ini 133 --kip gercek --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_konum)
+set_tests_properties(scenario_target_real PROPERTIES FIXTURES_REQUIRED clean_target_real)
 
 # task group 5: the pipeline from a status version 2 packet, a block's details, the narrow window
 af_clean(clean_pipeline pipeline.ini)
