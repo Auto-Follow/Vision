@@ -103,6 +103,15 @@ af_clean(clean_status_connected status_connected.ini)
 af_scenario(scenario_status_connected status_connected.json status_connected.ini 7 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 set_tests_properties(scenario_status_connected PROPERTIES FIXTURES_REQUIRED clean_status_connected)
+# task group 12 (r4 D3): the found PX4 (-i 28: system 29) is not MAVLink's vehicle; its system id set by hand: no warning
+af_clean(clean_px4_other px4_other.ini)
+af_scenario(scenario_px4_other px4_other.json px4_other.ini 33 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28)
+set_tests_properties(scenario_px4_other PROPERTIES FIXTURES_REQUIRED clean_px4_other)
+af_clean(clean_px4_hand_set px4_hand_set.ini)
+af_scenario(scenario_px4_hand_set px4_hand_set.json px4_hand_set.ini 34 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28_hand_set)
+set_tests_properties(scenario_px4_hand_set PROPERTIES FIXTURES_REQUIRED clean_px4_hand_set)
 
 af_clean(clean_status_no_qgc status_no_qgc.ini)
 af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)

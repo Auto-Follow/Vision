@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "GG12 · r4 D3: sistem numarası elle değişmiş PX4'te (parametre dosyası 7 der, örnek + 1 = 29 değil) yanlış alarm yok"},
+  {"wait_until": "processes.px4Running", "at_most": 3000, "must": true},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait": 1700},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait": 1700},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait": 1700},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait": 1700},
+  {"expect": "mavlink.connected && root.statusItem('PX4').level === 0 && root.statusItem('PX4').message.indexOf('bağlı (instance 28 · ') === 0", "why": "6,8 sn sonra da uyarı yok"},
+  {"quit": 0}
+]}

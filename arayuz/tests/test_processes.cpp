@@ -45,6 +45,7 @@ class TestProcesses : public QObject
 private slots:
 	void findsOnlyOurPartition();
 	void startedAndStoppedEvents();
+	void systemIdFromTheParameterFile();
 	void launcherStartsInANewSession();
 };
 
@@ -129,6 +130,32 @@ void TestProcesses::startedAndStoppedEvents()
 
 	finder.scanNow();                                  // nothing changed: no event
 	QCOMPARE(events.count(), 3);
+}
+
+// r4 D3: the MAVLink system id of the found PX4, only when its parameter file makes it certain. The sample is the file
+// PX4 v1.17.0 wrote for -i 28 (rh's isolated SITL, 30.11)
+void TestProcesses::systemIdFromTheParameterFile()
+{
+	QFile f(QStringLiteral(AF_TEST_DATA) + "/proc_px4_28/px4_rootfs/parameters.bson");
+	QVERIFY(f.open(QIODevice::ReadOnly));
+	const QByteArray real = f.readAll();
+	QCOMPARE(ProcessFinder::systemIdOf(real, 28), 29);
+	QCOMPARE(ProcessFinder::systemIdOf(real, 3), -1);              // says 29, not 4: set by hand, no guess
+	QFile h(QStringLiteral(AF_TEST_DATA) + "/proc_px4_28_hand_set/px4_rootfs/parameters.bson");
+	QVERIFY(h.open(QIODevice::ReadOnly));
+	QCOMPARE(ProcessFinder::systemIdOf(h.readAll(), 28), -1);      // MAV_SYS_ID 7
+	QCOMPARE(ProcessFinder::systemIdOf(real.left(200), 28), -1);   // cut short (being written)
+	QCOMPARE(ProcessFinder::systemIdOf(QByteArray(), 28), -1);     // no file yet
+	QByteArray none = real;                                        // the name of another parameter: not written
+	none.replace("MAV_SYS_ID", "MAV_XYZ_ID");
+	QCOMPARE(ProcessFinder::systemIdOf(none, 0), 1);               // the default 1: instance 0
+	QCOMPARE(ProcessFinder::systemIdOf(none, 28), -1);
+
+	ProcessFinder finder(QStringLiteral(AF_TEST_DATA) + "/proc_px4_28", "af_sinama", 0);
+	finder.scanNow();
+	QCOMPARE(finder.px4Instance(), 28);
+	QCOMPARE(finder.px4SystemId(), 29);
+	QCOMPARE(finder.processes().value(0).toMap().value("systemId").toInt(), 29);
 }
 
 void TestProcesses::launcherStartsInANewSession()

@@ -17,6 +17,7 @@ struct FoundProcess {
 	QString kind;      // "px4", "gz_server", "gz_gui", "sim_yon_paylas", ..., "vision_zinciri", "kurt_sender", "qgc"
 	QString detail;    // px4: Autopilot folder; vision_zinciri: recipe; sim_kayit: the run's name
 	int instance{-1};  // px4: -i <n> (0 when not given)
+	int systemId{-1};  // px4: its MAVLink system id when its parameter file confirms instance + 1, -1 = not sure
 	QString partition; // GZ_PARTITION of the process ("" = none)
 
 	QString label() const; // Turkish name for the screen and the events
@@ -29,6 +30,7 @@ class ProcessFinder : public QObject
 	Q_PROPERTY(bool px4Running READ px4Running NOTIFY changed)
 	Q_PROPERTY(int px4Instance READ px4Instance NOTIFY changed)        // -1 = no PX4
 	Q_PROPERTY(QString px4Folder READ px4Folder NOTIFY changed)        // the Autopilot folder the running PX4 is from
+	Q_PROPERTY(int px4SystemId READ px4SystemId NOTIFY changed)        // its MAVLink system id, -1 = not sure (r4 D3)
 	Q_PROPERTY(bool gzServer READ gzServer NOTIFY changed)
 	Q_PROPERTY(bool qgcRunning READ qgcRunning NOTIFY changed)
 	Q_PROPERTY(QString directionSender READ directionSender NOTIFY changed) // who sends AF_LOS to 14540, "" = nobody
@@ -44,12 +46,19 @@ public:
 	// What one process is, from its arguments (NUL-split cmdline), its short name and its working folder.
 	static bool classify(const QStringList &givenArgv, const QString &comm, const QString &cwd, FoundProcess &out);
 	// Events for the change between two scans: "<label> başladı" / "<label> durdu"
+	// r4 D3: the MAVLink system id of a SITL PX4 of this instance from its parameter file (parameters.bson in its working
+	// folder), only when it is certain. PX4 v1.17.0's rcS sets MAV_SYS_ID to instance + 1 at every start
+	// (ROMFS/px4fmu_common/init.d-posix/rcS:140) and mavlink takes it when it starts (mavlink_main.cpp:106-113); the
+	// parameter file keeps it (a value equal to the default 1 is not written). A file that is missing, cut short or says
+	// another number (set by hand, by an airframe or in pxh> after the start, which needs a restart) gives -1: no guess.
+	static int systemIdOf(const QByteArray &parameterFile, int instance);
 	static QStringList changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after);
 
 	QVariantList processes() const;
 	bool px4Running() const { return px4Instance() >= 0; }
 	int px4Instance() const;
 	QString px4Folder() const;
+	int px4SystemId() const;
 	bool gzServer() const { return isRunning("gz_server"); }
 	bool qgcRunning() const { return isRunning("qgc"); }
 	QString directionSender() const;
