@@ -1309,9 +1309,25 @@ kanıt programı koşuldu.
       sözleri değişti ("yerel / uzak" yerine "yerde / dronda"); telsiz, batarya, gerçek kip, MAVLink ve sağlık testleri
       yeniden geçti (10/10). Sınır değerleri (5 / 4,5 / 0,5 / 0 / −5 dB, bilinmeyen yön) `test_health`te.
     - Kullanılmayan yüzde (`MavlinkDecoder::radio`, `MavlinkSource.radio`) kaldırıldı. **Gerçek telsizle ölçülmedi** (Varsayımlar).
-  - [ ] 12.2 r5 B5'in kalanı (yeşil artı) ve 12.3 r4 D3'ün kalanı (yanlış PX4)
-  - [ ] 12.4 r5 V (oynatma kapanırken bekleme): testle üretilemezse düzeltme yok
-  - [ ] 12.5 N ve K senaryoları, gerçek boyutlu videoyla mor kutunun yeri
+  - [x] 12.2 **r5 B5'in kalanı (ya; dal `deney/m20-arti-ve-px4`, `a57e663`, `7e64625`, `2462157`):** artı ve A | B her durum paketiyle,
+    kendi karesinde (tek görünüm, A | B, oynatma); `vision.frameTime` QML'de (r5 B4'ün açığı); oynatmada canlı kare gösterilmez.
+    Eski kodda 25 senaryo denetimi ve 1 birim testi kaldı; yenide ctest 78/78. Kasmama eski ↔ yeni iç içe (canlı 6'şar, oynatma 2'şer
+    koşu): pencere gecikmesi hepsi < 20 ms (en çok 5,4 / 9,4 ms), kare işi %99 en çok 3,9 ms; fark aralıkların içinde.
+    Rapor `Deneme/arayuz_arti/rapor.md`
+  - [x] 12.3 **r4 D3'ün kalanı (ya, `17d2971`):** "Başka araç" (spec 2, 01.12); `scenario_px4_other` eski kodda kaldı, `px4_hand_set`
+    (yanlış alarm yok) ikisinde geçti
+  - [x] 12.4 **r5 V (kz; dal `deney/m20-oynatma-kapanis`, `34e7c73`, `932d03c`):** gerçekti; yavaş disk olmadan da kapanış 119–129 ms,
+    geç dosyada 1,4 sn → en kötü 0,02 ms (spec 10, 01.12). Eski kodda `test_replay`'in 6 testi kaldı, yenide 21/21; ASan bellek hatası 0,
+    TSan'da kendi alanlarında yarış 0 (kütüphanenin uyarıları ayrı). Kalan: hiç cevap vermeyen dosya art arda açılırsa her açılış bir
+    iş parçacığı bırakır (sınır yok). Rapor `Deneme/arayuz_kapanis/rapor.md`
+  - [x] 12.5 **Senaryolar (se; dal `deney/m20-senaryolar`, `fd5ec46`, `8e5d00b`, `77a6ee5`, `625d27d`):** sahte zincir; r5 K (`model`,
+    `kip`; 35), r5 N (Tak'ta; 36), mor kutunun yeri 2304 × 1296 piksel denetimiyle (37; kontrol: 12 px kaymış kutu reddedilir). Eski
+    kodda (`ba1b12d`) K 4, N 3 denetimde, mor kutu B1 yüzünden kaldı; art arda 10'ar koşu temiz; ctest süresi +2,7 sn.
+    Rapor `Deneme/arayuz_senaryo/rapor.md`. **Bulduğu:** H1 (`chainRunning` / `chainSends` hiç güncellenmiyor) ve N2 (şablon kartı
+    Tak'tan önce eski) → zb
+  - [ ] 12.7 Açık (ayrı dallarda): N3 iki araç (ia), H1 + `recording` + `chainRecordAsked` + N2 (zb), N8–N10 (nd), N7'nin eşiği
+    (ölçülen aralık; ia bitince), ar4'ün ikinci gösterimdeki 26,3 ms'si; bağımsız inceleme (r7). Sonra bütün dalların birleşmesi,
+    derleme, ctest, kasmama; ana dala alma Ahmet'in onayıyla
   - [x] 12.6 **r6'nın kesin bulguları (`Deneme/inceleme_arayuz_0112/rapor.md`) N1 = K1, N2 = K4, N4 = K5** (ana oturum, 01.12)
     - K1 (`f1c6e90`): aynı PX4'ün kalp atışı kesilince mod listesi silinmez; 1. modundan başlayan liste eskisinin yerine geçer
       (spec "Modlar", 01.12). Eski kodda `aPauseKeepsTheModeList` ("Dış mod 1") ve `aNewListOfTheSameLengthReplacesTheOld` (5 mod) kaldı.

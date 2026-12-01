@@ -51,6 +51,11 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   (son 3 sn kalp atışı; yoksa "QGC kapalı ya da yönlendirme kapalı"), Uçuş modu (ad `AVAILABLE_MODES`'tan), Hedef bilgisi
   (yön kaynağı; zincirse kip, kare/sn, yaş), Motorlar (çalışıyor + yükseklik), Kamera (kare/sn), Kayıt, Disk (20 GB);
   gerçekte ek olarak Batarya ve Telsiz.
+  **01.12 (r4 D3'ün kalanı, ya):** simde süreç bulucunun bulduğu PX4'ün sistem numarası kesin biliniyorsa (çalışma klasöründeki
+  `parameters.bson`'da `MAV_SYS_ID` = örnek + 1; örnek 0'da alan yazılmaz, 1) ve QGC'nin ilettiği araç 5 sn boyunca başka bir sistemse
+  PX4 kalemi sarı "Başka araç"; iki araç iletilirken "İki araç" metnine eklenir. Dosya yok, yarım ya da başka bir numara diyorsa (elle
+  değişmiş) hiçbir şey söylenmez; gerçek uçuş kipi değişmez. Kaynak (PX4 v1.17.0): `ROMFS/px4fmu_common/init.d-posix/rcS:129-140`,
+  `platforms/posix/src/px4/common/main.cpp:233-235, 551`, `px4-alias.sh_in:19-20`, `src/modules/mavlink/mavlink_main.cpp:106-113`.
 - Hepsi iyiyse tek yeşil "Durum"; değilse en kötü kalemin adı ve "+n". Üstüne gelince ayrıntı; ayrıntıdaki satırlarda
   ilgili tek düğme (Simi aç / Simi kapat, QGC'yi aç, Gazebo'yu kapat).
 - Renkler v2'den (QGC koyu teması: zemin #222 / #282828 / #333, vurgu #3A9BDC, iyi #00e04b, uyarı #de8500, kötü
@@ -395,6 +400,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 **10. Kasmama, sağlamlık, sürümler ve sınama**
 - Hiçbir dış veri pencere iş parçacığında beklenmez: kamera ayrı işçide, MAVLink kendi iş parçacığında (pencereye 5/sn
   özet), konumlar 10/sn, durum JSON'u yalnız en yeni paket, Üstten görünüm en çok 30/sn çizer.
+  **01.12 (r5 V, kz):** kayıttan oynatmanın videosu ve denemenin dosyaları kapatılırken ya da yenisi açılırken pencere işçiyi
+  beklemez; eski işçi kesilir, sonuçları kuşak numarasıyla atılır; işçi nesneden uzun yaşayabilir ama kesildikten sonra nesneye ve
+  kameraya ulaşmaz. Program kapanırken işçiler en çok 2 sn beklenir; dosyası hâlâ cevap vermeyen işçi Türkçe uyarıyla sürecin sonuna
+  bırakılır. Ölçülen: kapatma çağrısı en kötü 0,02 ms (eskisi sıradan kayıtta 119–129 ms, geç cevap veren dosyada 1,4 sn).
 - Ölçütler ("Ölçütler" tablosu) ekran dışı ölçümle ve ekranda Hız ölçümü katmanıyla (Ctrl+D) gösterilir.
 - Kabul denemesi: arayüz `kill -9` ile öldürülür; sim, dron, zincir ve kayıt sürer; yeniden açılınca aynı durum görünür.
 - Sürümler (`planning/karar.md` §7) `VERSIONS.md`'ye kullanılmadan önce yazılır; yeni pip paketi yok.
@@ -519,6 +528,14 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   Pencerenin ilk karesinde, üst şeridin altında, sayfa renginde tek bir çerçeveli nokta çizilir: shader'lar açılışta
   hazır olur. Hiçbir görünümün ilk gösteriminde yeni shader hazırlanmaz (`scenario_first_show`). Kapsam yalnız **ilk**
   gösterim: ar4'ün bir koşuda **ikinci** gösterimde ölçtüğü 26,3 ms'yi açıklamaz (orada shader hazırlanmıyor).
+- **14a''''. Pikselden yön'ün artısı ve A | B her durum paketiyle, ait olduğu karede (01.12, ya; r5 B5'in kalanı).** Artı ve A | B'nin
+  iki yönü blok kartının 5/sn'lik yenilemesinden (`blockInfo`) değil, her durum paketinden çizilir; kartın yazıları 5/sn kalır. Canlıda
+  kare eşleme açıktır: Pikselden yön kartı açıkken ("En yeni kare" bu kartta da seçilebilir; seçilince artı çizilmez) ve A | B açıkken
+  her zaman. Kayıttan oynatmada arayüz son 90 sonucu kare numarasıyla (`oynatma.kare_no`) tutar ve ekrandaki karenin sonucunu çizer
+  (sonucu olmayan karede hiçbir şey); oynatmada kamera, kare eşlemenin tuttuğu canlı kareleri hiç göstermez. r5 B4'ün mor kutusu için
+  QML paketin `t_kare`'sini (`vision.frameTime`) okur (önceden okuyamıyordu; gerçek simle görülmedi).
+- **14a'''''. Sınama (01.12, se):** kayıttan oynatmada mor ground truth kutusu, test sırasında üretilen 2304 × 1296 videoda pencere
+  resminin pikselleriyle denetlenir (video repoya girmez); zincirle konuşan senaryolar sahte zincirle (gerçek UDP) koşar.
 - **14b. Oynatmada Üstten görünüm ve Sayılar kayıttan.** Bir deneme oynarken iki panel canlı Gazebo'yu değil kaydın o
   anını çizer: `gercek_degerler.csv`'nin oynatmanın `t`'sine en yakın satırı (dronun ve insanın yeri, dronun yönü,
   yüksekliği, eğimi, hızları, insanın hızı, yerdeki uzaklık, ground truth kutusu ve görünen pay, rota ve bölüm).
