@@ -47,7 +47,8 @@ target_link_libraries(test_closing PRIVATE af_core Qt5::Test)
 target_compile_options(test_closing PRIVATE ${AF_WARNINGS})
 target_compile_definitions(test_closing PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
 foreach(case IN ITEMS catalogueDestroyedWhileReading presetsDestroyedWhileReading setupCheckDestroyedWhileRunning
-		blockFileDestroyedWhileReading cameraFrameFromAnotherThreadIsDrawn cameraItemsDestroyedWhileFramesArrive)
+		blockFileDestroyedWhileReading cameraFrameFromAnotherThreadIsDrawn cameraFramesDoNotPileUp
+		cameraItemsDestroyedWhileFramesArrive)
 	add_test(NAME test_closing_${case} COMMAND test_closing ${case})
 	set_tests_properties(test_closing_${case} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
 endforeach()
