@@ -6,7 +6,7 @@
 // Assumption (update when m05/m24 is written): PX4 is system <any>, component 1, autopilot MAV_AUTOPILOT_PX4.
 // Two PX4 forwarded by QGC (task group 12, r6 K2 and K3): one is shown, the one QGC 5.1.4 shows by itself (the first
 // heard; see heartbeat()); another one shown = nothing of the old one's values stays. Two PX4 with the same system id
-// cannot be told apart (QGC cannot either).
+// cannot be told apart (QGC cannot either): duplicateSysId() says so.
 #pragma once
 
 #include "health.h"
@@ -16,6 +16,7 @@
 #include <QList>
 #include <QString>
 #include <QVariantMap>
+#include <QVector>
 
 class MavlinkDecoder
 {
@@ -44,6 +45,14 @@ public:
 	int sysId() const { return _sysId; }               // system id of the PX4 shown, 0 = none yet
 	// another PX4's heartbeat in the last 3 s (its system id; the newest one's), 0 = none (r4 D3)
 	int otherSysId(double nowMs) const;
+	// r6 K2: two PX4 send with the shown system id (a SITL of instance 0 and a real Pixhawk are both system 1, rcS:140
+	// and mavlink_params.c): the boot clock in their ATTITUDE or GLOBAL_POSITION_INT went back and forth between two
+	// values in the last 10 s. The values shown are then a mix of the two. One PX4 has one clock, also when it is
+	// heard over two links at once (USB and a radio: two sequence counters, so the counters alone cannot tell).
+	bool duplicateSysId(double nowMs) const;
+	static constexpr double CLOCK_MATCH_MS = 3000;       // one clock: (arrival - time since boot) within this
+	static constexpr double DUPLICATE_WINDOW_MS = 10000;
+	static constexpr int DUPLICATE_RETURNS = 4;          // returns to a clock left before, within the window
 	double altitude() const { return _v.altitude; }     // [m] above home (relative_alt)
 	double groundSpeed() const { return _v.groundSpeed; } // [m/s] from GLOBAL_POSITION_INT vx, vy
 	double roll() const { return _v.roll; }             // [rad] FRD body vs. NED
@@ -79,6 +88,12 @@ private:
 		std::array<quint32, 3> clipping{};
 		std::optional<std::array<quint32, 3>> previous;
 	};
+	// r6 K2: the boot moments of the clocks heard in one message kind (arrival - time since boot), the newest four
+	struct Clocks {
+		struct Slot { double offsetMs{0}, lastMs{0}; };
+		QVector<Slot> known;
+		int current{-1};      // the slot of the last time stamp
+	};
 	// everything shown of one PX4: another PX4 shown = all of it anew (r6 K3: no value of two vehicles mixed)
 	struct Values {
 		double lastHeartbeatMs{0};
@@ -93,6 +108,8 @@ private:
 		double vibrationMs{0}, ekfMs{0}, clipWarningMs{0};
 		health::IntervalTracker vibrationRate, ekfRate;
 		int landedState{0};            // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
+		Clocks attitudeClocks, positionClocks;
+		QList<double> clockReturns;    // when a clock left before came back (the newest DUPLICATE_RETURNS)
 	};
 	struct Vehicle { int order{0}; double firstMs{0}, lastMs{0}; };
 	struct ModeList {
@@ -104,6 +121,7 @@ private:
 	void frame(quint32 msgId, int sysId, int compId, int seq, const uchar *frame, int headerLen, int len, double nowMs);
 	void message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs);
 	void heartbeat(int sysId, const uchar *payload, double nowMs);
+	void clockAt(Clocks &clocks, quint32 bootMs, double nowMs);
 
 	int _sysId{0};
 	Values _v;

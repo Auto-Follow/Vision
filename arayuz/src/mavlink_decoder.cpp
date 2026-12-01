@@ -60,6 +60,7 @@ QString fixedText(const uchar *p, int place, int size)
 
 constexpr int MAV_AUTOPILOT_PX4 = 12, MAV_TYPE_GCS = 6, MAV_COMP_ID_AUTOPILOT1 = 1;
 constexpr quint32 MAV_MODE_PROPERTY_NOT_USER_SELECTABLE = 2;
+constexpr int CLOCK_SLOTS = 4; // r6 K2: clocks kept per message kind (more PX4 than two, restarts)
 }
 
 void MavlinkDecoder::feed(const QByteArray &datagram, double nowMs)
@@ -123,6 +124,8 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 	// only the shown PX4's own messages count once a heartbeat was seen (not QGC's, not a camera's, not another PX4's)
 	const bool fromAutopilot = _sysId == 0 || sysId == _sysId;
+	// r6 K2: the clocks of the shown PX4's autopilot (another component may have a clock of its own)
+	const bool clockOfShown = _sysId != 0 && sysId == _sysId && compId == MAV_COMP_ID_AUTOPILOT1;
 
 	switch (msgId) {
 	case HEARTBEAT: {
@@ -158,6 +161,8 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			_v.attitudeSeen = true;
 		}
 
+		if (clockOfShown) { clockAt(_v.attitudeClocks, readLe<quint32>(full, 0), nowMs); } // time_boot_ms
+
 		break;
 
 	case GLOBAL_POSITION_INT:
@@ -165,6 +170,8 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			_v.altitude = readLe<qint32>(full, 16) / 1000.0; // relative_alt [mm]
 			_v.groundSpeed = std::hypot(readLe<qint16>(full, 20), readLe<qint16>(full, 22)) / 100.0; // vx, vy [cm/s]
 		}
+
+		if (clockOfShown) { clockAt(_v.positionClocks, readLe<quint32>(full, 0), nowMs); } // time_boot_ms
 
 		break;
 
@@ -329,6 +336,47 @@ int MavlinkDecoder::otherSysId(double nowMs) const
 	}
 
 	return other;
+}
+
+// r6 K2: one time stamp (time_boot_ms) of the shown PX4. arrival - time since boot = when it booted, on this clock (plus
+// the link's delay, which wanders: within CLOCK_MATCH_MS it is the same clock). The nearest clock seen takes it. Going
+// back to a clock that was left = two clocks in turn = two PX4: one PX4 has one clock. A restart, a paused sim (its
+// clock stops: PX4 SITL runs on the sim's time), losses, repeats and frames out of order never go back to a clock left.
+void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
+{
+	const double offset = nowMs - double(bootMs);
+	int best = -1;
+
+	for (int k = 0; k < c.known.size(); k++) {
+		const double distance = std::abs(offset - c.known[k].offsetMs);
+
+		if (distance <= CLOCK_MATCH_MS && (best < 0 || distance < std::abs(offset - c.known[best].offsetMs))) { best = k; }
+	}
+
+	if (best >= 0 && best != c.current) { // back to a clock left before
+		_v.clockReturns << nowMs;
+
+		while (_v.clockReturns.size() > DUPLICATE_RETURNS) { _v.clockReturns.removeFirst(); }
+	}
+
+	if (best < 0) { // a clock not seen: PX4 restarted, the sim was paused, or another PX4; the oldest slot makes room
+		if (c.known.size() < CLOCK_SLOTS) {
+			c.known.append(Clocks::Slot{});
+			best = int(c.known.size()) - 1;
+		} else {
+			best = int(std::min_element(c.known.cbegin(), c.known.cend(), [](const Clocks::Slot & a, const Clocks::Slot & b) {
+				return a.lastMs < b.lastMs;
+			}) - c.known.cbegin());
+		}
+	}
+
+	c.known[best] = Clocks::Slot{offset, nowMs};
+	c.current = best;
+}
+
+bool MavlinkDecoder::duplicateSysId(double nowMs) const
+{
+	return _v.clockReturns.size() >= DUPLICATE_RETURNS && nowMs - _v.clockReturns.first() < DUPLICATE_WINDOW_MS;
 }
 
 QString MavlinkDecoder::modeName(quint32 customMode) const

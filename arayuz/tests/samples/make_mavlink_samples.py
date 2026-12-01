@@ -2,7 +2,7 @@
 
 The frames come from pymavlink (pinned 2.4.50), an encoder independent of the interface's own
 hand-written decoder, so a passing test shows the decoder reads what a real MAVLink library writes.
-Three telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id).
+Four telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id).
 Nothing here runs in the tests; the files already in git come out byte for byte the same.
 
     python3 arayuz/tests/samples/make_mavlink_samples.py
@@ -192,6 +192,29 @@ def one_autopilot_lossy_link() -> list:
     return out
 
 
+def sim_wall_ms(sim: float) -> float:
+    """The ground's clock at a moment of the sim's clock: real time for 10 s, paused (❚❚) for 5 s, six steps (▸|) of
+    0.1 s each 0.7 s apart, at half speed (RTF 0.5) for 5 s of sim time, real time again with a pause of 2 s."""
+    if sim < 10000:
+        return sim
+    if sim < 10600:
+        step = int((sim - 10000) // 100)
+        return 15000 + 700 * step + (sim - 10000 - 100 * step) * 0.05
+    if sim < 15600:
+        return 19200 + (sim - 10600) * 2
+    if sim < 18000:
+        return 29200 + (sim - 15600)
+    return 33600 + (sim - 18000)
+
+
+def one_sitl_paused_and_stepped() -> list:
+    """ONE SITL (instance 0) over UDP, on the sim's clock (PX4 SITL in lockstep: its time and its sending stop while
+    the sim is paused): see sim_wall_ms. Its boot moment on the ground's clock moves by 5 s, by the steps, by the slow
+    part and by 2 s, and never comes back."""
+    return over_link(1, 0, px4_messages(0, 0, 22600, SITL_RATES, POSITION, False, 100),
+                     lambda t: sim_wall_ms(t) - t + 1, lambda t: False)
+
+
 def main() -> None:
     """Writes every sample file into tests/samples/mavlink/."""
     OUT.mkdir(exist_ok=True)
@@ -322,6 +345,7 @@ def main() -> None:
     write_tlog(OUT / "v2_ayni_numara_iki_arac.tlog", same_id_two_autopilots())
     write_tlog(OUT / "v2_tek_arac_iki_baglanti.tlog", one_autopilot_two_links())
     write_tlog(OUT / "v2_tek_arac_kayipli.tlog", one_autopilot_lossy_link())
+    write_tlog(OUT / "v2_sitl_duraklatma.tlog", one_sitl_paused_and_stepped())
 
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)

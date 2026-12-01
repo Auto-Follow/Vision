@@ -1,11 +1,14 @@
 // Task group 2: the hand-written MAVLink decoder against frames written by pymavlink (tests/samples/mavlink, made once by
 // make_mavlink_samples.py): v1, v2, signed v2, a wrong checksum, QGC's own heartbeat; mode names from AVAILABLE_MODES
 // (no number tied to a name in the code); "no heartbeat for 3 s" = PX4 not there. Task group 12: two PX4 forwarded by
-// QGC (r6 K3).
+// QGC (r6 K3), two PX4 with one system id (r6 K2; telemetry logs with arrival times).
 #include "mavlink_decoder.h"
 
 #include <QFile>
+#include <QSet>
 #include <QtTest/QtTest>
+
+#include <algorithm>
 
 namespace
 {
@@ -28,6 +31,27 @@ QList<QByteArray> frames(const QByteArray &bytes)
 	QList<QByteArray> out;
 
 	for (int i = 0; i + 2 < bytes.size(); i += frameSize(bytes, i)) { out << bytes.mid(i, frameSize(bytes, i)); }
+
+	return out;
+}
+
+// a telemetry log (.tlog, as QGC and MAVProxy write it): each frame after its arrival time, 8 bytes big-endian [us]
+struct Arrival {
+	double ms{0};
+	QByteArray frame;
+};
+QList<Arrival> tlog(const QString &name)
+{
+	const QByteArray bytes = sample(name);
+	QList<Arrival> out;
+
+	for (int i = 0; i + 10 < bytes.size(); i += 8 + frameSize(bytes, i + 8)) {
+		quint64 us = 0;
+
+		for (int k = 0; k < 8; k++) { us = (us << 8) | uchar(bytes[i + k]); }
+
+		out << Arrival{double(us) / 1000.0, bytes.mid(i + 8, frameSize(bytes, i + 8))};
+	}
 
 	return out;
 }
@@ -63,6 +87,10 @@ private slots:
 	void twoAutopilots();
 	void aSilentVehicleStaysShown();
 	void aVehicleOpenedAfterTheOldOneClosedIsShown();
+	void twoAutopilotsOnOneSystemId();
+	void oneAutopilotOverTwoLinksIsOne();
+	void aLossyLinkIsNotTwoAutopilots();
+	void aPausedOrSteppedSimIsNotTwoAutopilots();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -316,6 +344,133 @@ void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 	// old code: system 2 stays
 	QVERIFY2(d.sysId() == 1 && d.connected(8500) && d.otherSysId(8500) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
 		 && d.battery() == -1 && !d.attitudeSeen() && d.modes().size() == 3, qPrintable(shown(d, 8500)));
+}
+
+// r6 K2 (task group 12): a real drone (Hold, armed, over a SiK radio) and a SITL of instance 0 left open (Position,
+// disarmed, over UDP), both system 1, for 12 s; then the SITL is closed. Their messages cannot be told apart (QGC
+// cannot either: one vehicle per system id) and the old code showed the two modes in turn without a word. The clocks in
+// their ATTITUDE and GLOBAL_POSITION_INT go back and forth between the drone's and the SITL's: named within 1 s, all the
+// time the two talk, and no more 10 s after the SITL is closed.
+void TestMavlink::twoAutopilotsOnOneSystemId()
+{
+	const QList<Arrival> log = tlog("v2_ayni_numara_iki_arac.tlog");
+	QVERIFY(log.size() > 600);
+	MavlinkDecoder d;
+	double named = -1, lastNamed = -1;
+	int quietWhileTwo = 0, other = 0;
+	QSet<QString> modes;
+
+	for (const Arrival &a : log) {
+		const double now = 1000 + a.ms;
+		d.feed(a.frame, now);
+		other = std::max(other, d.otherSysId(now));
+
+		if (d.duplicateSysId(now)) {
+			named = named < 0 ? a.ms : named;
+			lastNamed = a.ms;
+		} else if (named >= 0 && a.ms < 12000) {
+			quietWhileTwo++;
+		}
+
+		if (a.ms < 12000) { modes << d.flightMode(); }
+	}
+
+	qInfo("named from %.0f ms to %.0f ms (the SITL's last frame at 12 s); modes shown meanwhile: %s", named, lastNamed,
+	      qPrintable(QStringList(modes.values()).join(", ")));
+	QVERIFY2(named >= 0 && named < 1000, qPrintable(QString::number(named)));
+	QCOMPARE(quietWhileTwo, 0);
+	QVERIFY2(lastNamed >= 12000 && lastNamed < 22000, qPrintable(QString::number(lastNamed)));
+	QVERIFY(!d.duplicateSysId(1000 + log.last().ms));
+	QCOMPARE(d.sysId(), 1);
+	QCOMPARE(other, 0);                                  // r4 D3's "another system" cannot see it
+	QVERIFY(modes.contains("Hold") && modes.contains("Position")); // what is shown meanwhile: the two in turn
+}
+
+// r6 K2, no false alarm: ONE PX4 heard over USB and over a SiK radio at once (QGC forwards both links). Each link has its
+// own sequence counter (PX4: one per MAVLink instance), so the counters jump as with two PX4; the clock is one.
+void TestMavlink::oneAutopilotOverTwoLinksIsOne()
+{
+	const QList<Arrival> log = tlog("v2_tek_arac_iki_baglanti.tlog");
+	QVERIFY(log.size() > 1000);
+	MavlinkDecoder d;
+	int named = 0;
+
+	for (const Arrival &a : log) {
+		d.feed(a.frame, 1000 + a.ms);
+		named += d.duplicateSysId(1000 + a.ms);
+	}
+
+	QCOMPARE(named, 0);
+	const QVariantMap link = d.health(1000 + log.last().ms).value("link").toMap();
+	qInfo("%d frames; link quality %d %%, gaps %d, late %d", int(log.size()), link.value("quality").toInt(), link.value("gaps").toInt(),
+	      link.value("late").toInt());
+	// the sequence numbers alone would say two
+	QVERIFY2(link.value("gaps").toInt() + link.value("late").toInt() > 300,
+		 qPrintable(QString("gaps %1, late %2").arg(link.value("gaps").toInt()).arg(link.value("late").toInt())));
+}
+
+// r6 K2, no false alarm on one PX4's bad link: sa's sample (every 10th frame lost), all at once and frame by frame; and a
+// log of 40 s with 15 % lost, a burst of 1.5 s, the link out for 4 s, a wandering delay, repeated and swapped frames,
+// and PX4 restarting (its clock and its counter from 0)
+void TestMavlink::aLossyLinkIsNotTwoAutopilots()
+{
+	MavlinkDecoder once, oneByOne;
+	once.feed(sample("health_dropped.bin"), 1000);
+	QVERIFY(once.attitudeSeen() && !once.duplicateSysId(1000));
+	const QList<QByteArray> dropped = frames(sample("health_dropped.bin"));
+	int named = 0;
+
+	for (int k = 0; k < dropped.size(); k++) {
+		oneByOne.feed(dropped[k], 1000 + 10 * k);
+		named += oneByOne.duplicateSysId(1000 + 10 * k);
+	}
+
+	QCOMPARE(named, 0);
+	QVERIFY(oneByOne.health(1000 + 10 * dropped.size()).value("link").toMap().value("lost").toDouble() > 0);
+
+	const QList<Arrival> log = tlog("v2_tek_arac_kayipli.tlog");
+	MavlinkDecoder d;
+	bool silent = false;
+
+	for (const Arrival &a : log) {
+		const double now = 1000 + a.ms;
+		silent = silent || (d.heartbeatSeen() && !d.connected(now));
+		d.feed(a.frame, now);
+		named += d.duplicateSysId(now);
+	}
+
+	QCOMPARE(named, 0);
+	QVERIFY(silent);                                     // the link was out for more than 3 s
+	const QVariantMap link = d.health(1000 + log.last().ms).value("link").toMap();
+	qInfo("%d frames; link quality %d %%, gaps %d, late %d, lost %.0f", int(log.size()), link.value("quality").toInt(),
+	      link.value("gaps").toInt(), link.value("late").toInt(), link.value("lost").toDouble());
+	QVERIFY2(link.value("gaps").toInt() > 50 && link.value("late").toInt() > 0,
+		 qPrintable(QString("gaps %1, late %2").arg(link.value("gaps").toInt()).arg(link.value("late").toInt())));
+	QVERIFY(!d.armed() && d.battery() == 63);            // the PX4 after its restart
+}
+
+// r6 K2, no false alarm in the sim: one SITL on the sim's clock (lockstep: its time and its sending stop while paused),
+// paused for 5 s, six steps of 0.1 s 0.7 s apart, at half speed for 10 s, paused again for 2 s. Its boot moment on
+// this clock moves on each time and never comes back.
+void TestMavlink::aPausedOrSteppedSimIsNotTwoAutopilots()
+{
+	const QList<Arrival> log = tlog("v2_sitl_duraklatma.tlog");
+	QVERIFY(log.size() > 400);
+	MavlinkDecoder d;
+	int named = 0;
+	bool silent = false;
+
+	for (const Arrival &a : log) {
+		const double now = 1000 + a.ms;
+		silent = silent || (d.heartbeatSeen() && !d.connected(now));
+		d.feed(a.frame, now);
+		named += d.duplicateSysId(now);
+	}
+
+	QCOMPARE(named, 0);
+	QVERIFY(silent);                                     // the pause of 5 s
+	QCOMPARE(d.sysId(), 1);
+	QCOMPARE(d.flightMode(), QString("Position"));
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

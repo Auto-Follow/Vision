@@ -37,8 +37,10 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(double batteryAge READ batteryAge NOTIFY changed)   // [s] since the battery was last heard of, -1 = never
 	Q_PROPERTY(double radioAge READ radioAge NOTIFY changed)       // [s] since the last RADIO_STATUS, -1 = never
 	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
-	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the autopilot
+	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the PX4 shown (the first heard: r6 K3)
 	Q_PROPERTY(int otherSysId READ otherSysId NOTIFY changed)      // another autopilot QGC forwards (r4 D3), 0 = none
+	// r6 K2: two PX4 send with the shown system id (their clocks in turn): the values shown are a mix of the two
+	Q_PROPERTY(bool duplicateSysId READ duplicateSysId NOTIFY changed)
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
 	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
 
@@ -65,6 +67,7 @@ public:
 	double msgRate() const { return _msgRate; }
 	int sysId() const { return _summary.sysId(); }
 	int otherSysId() const { return _otherSysId; }
+	bool duplicateSysId() const { return _duplicateSysId; }
 	QVariantList modes() const;
 	QVariantMap health() const { return _health; }
 
@@ -94,6 +97,7 @@ private:
 	bool _portOpen{false}, _connected{false};
 	double _batteryAge{-1}, _radioAge{-1};
 	int _otherSysId{0};
+	bool _duplicateSysId{false};
 	QTimer _timer;
 	bool _healthTurn{false};
 	quint64 _prevFrames{0};
