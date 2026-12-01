@@ -15,15 +15,22 @@ Px4Command::Px4Command(const QString &clientDir, int sample, QObject *parent) : 
 		const QString output = QString::fromUtf8(_process.readAll()).trimmed();
 		const QString last = output.isEmpty() ? QString() : ": " + output.section('\n', -1);
 
-		if (status == QProcess::CrashExit) { done("çöktü" + last, 3, false); }
-		else if (code == 0) { done(QStringLiteral("Tamam"), 1, true); }
-		else { done(QStringLiteral("Hata (%1)").arg(code) + last, 2, false); }
+		if (status == QProcess::CrashExit) { done("çöktü" + last, 3, false, true); }
+		else if (code == 0) { done(QStringLiteral("Tamam"), 1, true, true); }
+		else { done(QStringLiteral("Hata (%1)").arg(code) + last, 2, false, true); }
 	});
 	connect(&_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
 		// a crash or a read error ends in finished() as well; only a failed start ends here
-		if (error == QProcess::FailedToStart) { done("çalıştırılamadı: " + _process.errorString(), 3, false); }
+		if (error == QProcess::FailedToStart) { done("çalıştırılamadı: " + _process.errorString(), 3, false, false); }
 	});
 	_process.setProcessChannelMode(QProcess::MergedChannels);
+}
+
+Px4Command::~Px4Command()
+{
+	// task group 12 (r6 K5): ~QProcess (a member, destroyed after _queue) kills a running client and says finished();
+	// done() must not run then on members already destroyed. The window is closing: nothing waiting is sent.
+	disconnect(&_process, nullptr, this, nullptr);
 }
 
 void Px4Command::setTarget(const QString &autopilotDir, int instance)
@@ -87,21 +94,25 @@ void Px4Command::start(const QString &what)
 	_process.start(_client, QStringList{"--instance", QString::number(_instance)} + what.split(' '));
 }
 
-void Px4Command::done(const QString &answer, int kind, bool ok)
+void Px4Command::done(const QString &answer, int kind, bool ok, bool started)
 {
 	const QString what = _current;
 	_result = answer;
 	emit report("commander " + what + ": px4-commander bitti: " + answer, kind);
 	emit finished(what, ok);
 
-	if (!_queue.isEmpty() && !_client.isEmpty()) {
+	if (started && !_queue.isEmpty() && !_client.isEmpty()) {
 		start(_queue.takeFirst());   // the next one, in the order pressed (finished() leaves the process ready to start)
 		return;
 	}
 
-	for (const QString &w : std::as_const(_queue)) {
-		emit report("Gönderilmedi: commander " + w + ": px4-commander artık bulunamıyor (PX4 kapandı mı?)", 3);
-	}
+	// task group 12 (r6 K4): a client that could not be started (PX4's build folder gone while PX4 is rebuilt) will not
+	// start for the next one either; starting it again inside errorOccurred() lost one request and kept the next, which
+	// went out after a later, unrelated press (AUTO FOLLOW after İniş). What waited is not sent, and each one is said.
+	const QString why = started ? QStringLiteral("px4-commander artık bulunamıyor (PX4 kapandı mı?)")
+				    : QStringLiteral("px4-commander çalıştırılamadı, sıradaki istek gönderilmedi");
+
+	for (const QString &w : std::as_const(_queue)) { emit report("Gönderilmedi: commander " + w + ": " + why, 3); }
 
 	_queue.clear();
 	emit resultChanged();

@@ -26,6 +26,7 @@ public:
 	static constexpr int QUEUE_MAX = 4;
 
 	Px4Command(const QString &clientDir, int sample, QObject *parent = nullptr);
+	~Px4Command() override;
 	QString result() const { return _result; }
 	bool running() const { return _process.state() != QProcess::NotRunning; }
 	QString current() const { return running() ? "commander " + _current : QString(); }
@@ -48,7 +49,7 @@ signals:
 
 private:
 	void start(const QString &what);
-	void done(const QString &answer, int kind, bool ok);
+	void done(const QString &answer, int kind, bool ok, bool started); // started: the client ran (not a failed start)
 
 	QString _client;
 	int _instance;

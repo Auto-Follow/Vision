@@ -21,6 +21,8 @@ private slots:
 	void requestsWhileTheClientRunsGoInOrder();
 	void aWordOutsideTheListIsRefusedAloud();
 	void aFullQueueIsRefusedAloud();
+	void aClientThatCannotStartLeavesNothingWaiting();
+	void destroyedWhileTheClientRunsAndOneWaits();
 	void noClient();
 
 private:
@@ -145,6 +147,52 @@ void TestPx4Command::aFullQueueIsRefusedAloud()
 	QVERIFY(!calls(dir.path()).join('|').contains("auto:loiter"));
 	QVERIFY2(spy.isValid(), "no report signal: nothing reaches Olaylar");
 	QVERIFY2(kindOf(spy, "commander mode auto:loiter") == 3, qPrintable(texts(spy).join('|')));
+}
+
+void TestPx4Command::aClientThatCannotStartLeavesNothingWaiting()
+{
+	// task group 12 (r6 K4): PX4's build folder goes away while requests wait (a rebuild). The old code lost one of them
+	// and kept the other: the next press of İniş sent it too, so AUTO FOLLOW went out after the landing
+	QTemporaryDir dir;
+	QVERIFY(makeClient(dir.path()));
+	touch(dir.filePath("sleep_takeoff"), "0.6");
+	Px4Command cmd(dir.path(), 0);
+	QSignalSpy spy(&cmd, SIGNAL(report(QString, int)));
+
+	cmd.run("takeoff");
+	cmd.run("land");
+	cmd.run("mode auto:loiter");
+	cmd.run("mode ext1");
+	QTRY_COMPARE_WITH_TIMEOUT(calls(dir.path()).size(), 1, 3000);
+	QVERIFY(QFile::remove(dir.filePath("px4-commander")));
+	QTRY_VERIFY_WITH_TIMEOUT(texts(spy).join('|').contains("çalıştırılamadı"), 5000);
+	QTest::qWait(300);
+
+	QVERIFY(makeClient(dir.path()));           // the client is there again, and only İniş is pressed
+	cmd.run("land");
+	QTest::qWait(1000);
+	QCOMPARE(calls(dir.path()), QStringList({"--instance 0 takeoff", "--instance 0 land"}));
+	QCOMPARE(cmd.waiting(), 0);
+	// what was not sent was said, each one as a fault
+	QCOMPARE(kindOf(spy, "Gönderilmedi: commander mode auto:loiter"), 3);
+	QCOMPARE(kindOf(spy, "Gönderilmedi: commander mode ext1"), 3);
+}
+
+void TestPx4Command::destroyedWhileTheClientRunsAndOneWaits()
+{
+	// task group 12 (r6 K5): the window closed while "commander takeoff" waits in a paused sim and İniş waits behind it.
+	// ~QProcess kills the client and says finished(); the old code then ran on members already destroyed
+	// (AddressSanitizer: heap-use-after-free; without it anything may happen). Nothing more may be sent.
+	QTemporaryDir dir;
+	QVERIFY(makeClient(dir.path()));
+	touch(dir.filePath("sleep_takeoff"), "1.5");
+	auto *cmd = new Px4Command(dir.path(), 0);
+	cmd->run("takeoff");
+	cmd->run("land");
+	QTRY_COMPARE_WITH_TIMEOUT(calls(dir.path()).size(), 1, 3000);
+	delete cmd;
+	QTest::qWait(2500);
+	QCOMPARE(calls(dir.path()), QStringList({"--instance 0 takeoff"}));
 }
 
 void TestPx4Command::noClient()
