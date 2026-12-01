@@ -226,6 +226,9 @@ set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_r
 af_clean(clean_cross_replay cross_replay.ini)
 af_scenario(scenario_cross_replay cross_replay.json cross_replay.ini 32 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cross_replay)
+# task group 12 (r7 B1): a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
+# frame the video shows
+af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)

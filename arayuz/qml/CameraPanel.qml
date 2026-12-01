@@ -46,10 +46,14 @@ Panel {
     onLiveCompareChanged: if (liveCompare === null) splitWanted = true   // the next comparison starts side by side again
     readonly property bool split: liveCompare !== null && splitWanted && (camera.live || camera.hasSample)
     readonly property var son: liveCompare !== null && liveCompare.son ? liveCompare.son : null
-    // r5 B5: what the cross and "A | B" draw. Live: the newest packet's (with frame matching the picture is its frame). In
-    // a playback the packet comes before the video's frame is decoded: the result of the frame on the screen ({}: none).
-    // root.replay is new with every packet, so this follows the packets and the video's frames
-    readonly property var played: (crossOfBlock || split) && root.replay !== null ? vision.playedResult(replayVideo.shownFrame) : null
+    // r5 B5, r7 B1: what the boxes, the cross and "A | B" draw. Live: the newest packet's (with frame matching the picture
+    // is its frame). In a playback the packet comes before the video's frame is decoded: the result of the frame on the
+    // screen ({}: none, nothing is drawn). root.replay is new with every packet, so this follows the packets and the
+    // video's frames
+    readonly property var played: (showBoxes || boxesOfBlock || crossOfBlock || split) && root.replay !== null
+                                  ? vision.playedResult(replayVideo.shownFrame) : null
+    readonly property var shownBoxes: played !== null ? (played.boxes || []) : vision.live ? vision.boxes : []
+    readonly property int shownSelected: played === null ? vision.selected : played.selected !== undefined ? played.selected : -1
 
     buttons: [
         AfButton { objectName: "camera_ab"; text: "A | B"; chosen: p.split; fontSize: 12; implicitHeight: 24
@@ -152,7 +156,8 @@ Panel {
     readonly property bool boxesOfBlock: blockView && (blockSlot === "algilayici" || blockSlot === "hedef_secici")
     readonly property bool crossOfBlock: blockView && blockSlot === "pikselden_yon"
 
-    // "Modelin gördüğü": the boxes of the newest status, from full-size pixels to the picture's place (ViewGeometry)
+    // "Modelin gördüğü": the boxes of the newest status (in a playback of the frame on the screen: r7 B1), from full-size
+    // pixels to the picture's place (ViewGeometry)
     Item {
         id: boxes
         objectName: "camera_boxes_layer"
@@ -160,19 +165,19 @@ Panel {
         anchors.fill: parent
         Repeater {
             // a count, not the array: the boxes stay and move (the array is new with every status, 30 a second: spec 14a)
-            model: vision.live ? vision.boxes.length : 0
+            model: p.shownBoxes.length
             Rectangle {
-                readonly property var b: vision.boxes[index] || []
+                readonly property var b: p.shownBoxes[index] || []
                 readonly property rect r: geometry.boxInView(b, p.root.frameW, p.root.frameH, p.area)
                 objectName: "camera_box_" + index
                 x: r.x; y: r.y; width: r.width; height: r.height
                 color: "transparent"
                 border.width: 2
                 // İnsanı bul's view: every box alike (what the detector found); otherwise the chosen one green
-                border.color: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === vision.selected ? Theme.good : "#ffd34d"
+                border.color: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === p.shownSelected ? Theme.good : "#ffd34d"
                 Text {
                     y: -18
-                    text: (index === vision.selected ? "seçilen · " : "") + "%" + Math.round(parent.b[4] * 100)
+                    text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(parent.b[4] * 100)
                     color: "white"; font.pixelSize: 11; font.bold: true
                     style: Text.Outline; styleColor: "black"
                 }
@@ -189,9 +194,10 @@ Panel {
 
     // the ground truth box (sim_kutu_paylas), purple and dashed, under İnsanı bul's and Hedefi seç's output, and alone when
     // the Ground truth block's card is open
-    // r5 B1: in a playback the recording's box of that moment (sceneNow), never the live sim's; r5 B4: while the frame
-    // the chain's boxes belong to is shown (frame matching), the box of that frame, not the newest one
-    readonly property var truthBoxNow: p.root.replaying ? (p.root.sceneNow.boxLive ? p.root.sceneNow.box : [])
+    // r5 B1: in a playback the recording's box, never the live sim's; r7 B1: of the moment of the frame on the screen
+    // (kamera_kareler.csv), not of the newest packet's; r5 B4: while the frame the chain's boxes belong to is shown
+    // (frame matching), the box of that frame, not the newest one
+    readonly property var truthBoxNow: p.root.replaying ? (timeline.ready ? recordedScene.boxAt(timeline.timeOf(replayVideo.shownFrame)) : [])
                                        : !p.root.sim || !scene.boxLive ? [] : camera.matching ? scene.boxAt(vision.frameTime) : scene.box
     readonly property bool truthShown: (p.boxesOfBlock || (p.blockView && p.blockSlot === "ground_truth")) && p.truthBoxNow.length >= 4 && !p.split
     Canvas {
@@ -302,8 +308,8 @@ Panel {
         visible: p.split
         anchors.fill: parent
         readonly property bool chooser: p.liveCompare !== null && p.liveCompare.yuva === "hedef_secici"
-        readonly property var boxesNow: p.played !== null ? (p.played.boxes || []) : vision.live ? vision.boxes : []
-        readonly property int selectedNow: p.played === null ? vision.selected : p.played.selected !== undefined ? p.played.selected : -1
+        readonly property var boxesNow: p.shownBoxes
+        readonly property int selectedNow: p.shownSelected
         readonly property var outputs: p.played !== null ? (p.played.compare || null) : p.son
         function boxAt(i) { return i !== null && i !== undefined && i >= 0 && i < boxesNow.length ? boxesNow[i] : null }
         function pointOf(d) { return d ? geometry.pixelOf(d, p.root.frameW, p.root.frameH, Theme.hfov, Theme.cameraTilt) : null }

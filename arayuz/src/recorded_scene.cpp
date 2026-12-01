@@ -28,6 +28,15 @@ void RecordedScene::tick()
 	emit changed();
 }
 
+QVariantList RecordedScene::boxAt(double t) const
+{
+	TrialTimeline::SceneRow row;
+
+	if (t < 0 || !_timeline->sceneAt(t, &row)) { return QVariantList(); }
+
+	return valuesOf(row).box;
+}
+
 RecordedScene::Values RecordedScene::valuesOf(const TrialTimeline::SceneRow &r)
 {
 	Values v;
