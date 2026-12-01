@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stand-in for the Vision chain in the interface's scenarios: the other end of the settings channel.
+"""Stand-in for the Vision chain in the interface's scenarios: the settings channel's other end.
 
 It starts the interface (the command after "--"), sends it the status packet ten times a second as
 the chain does, answers its requests over UDP (Vision m12, komut.py) and ends when the interface
@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any
 
 STATUS_EVERY_S = 0.1
-MOST_S = 80.0  # below the scenarios' ctest TIMEOUT (90 s): the interface is ended here, not orphaned
+MOST_S = 80.0  # under the scenarios' ctest TIMEOUT (90 s): the interface is ended, not orphaned
 
 
 def merge(into: dict[str, Any], fields: dict[str, Any]) -> None:
