@@ -245,7 +245,10 @@ void ScenarioDriver::step()
 		if (!item || !item->isVisible()) {
 			fail(QStringLiteral("'%1' adında görünür öğe yok").arg(name));
 		} else {
-			const QPoint place = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+			// "at": [dx, dy] from the middle (e.g. the gap below an item)
+			const QJsonArray at = a.value("at").toArray();
+			const QPoint place = item->mapToScene(QPointF(item->width() / 2 + at.at(0).toDouble(),
+			                                              item->height() / 2 + at.at(1).toDouble())).toPoint();
 
 			if (click) { QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, place); }
 			else { QTest::mouseMove(_window, place); }

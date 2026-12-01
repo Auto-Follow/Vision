@@ -37,6 +37,7 @@ Rectangle {
     readonly property bool autoFollowListed: mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") // modes: the dependency
     // r4 D1: the command is "mode ext1": offered only when AUTO FOLLOW is PX4's first external mode
     readonly property bool autoFollowAvailable: autoFollowListed && mavlink.modes.length >= 0 && mavlink.isFirstExternalMode("AUTO FOLLOW")
+    property alias statusLamp: statusLamp // the scenarios read whether Durum's details are open
     height: 52
     color: Theme.strip
 
@@ -84,6 +85,7 @@ Rectangle {
         }
 
         StatusLamp {
+            id: statusLamp
             objectName: "status"
             anchors.verticalCenter: parent.verticalCenter
             root: s.root

@@ -170,6 +170,11 @@ unset(AF_RUNNER)
 af_clean(clean_status_no_qgc status_no_qgc.ini)
 af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_status_no_qgc)
+# task group 12 (dp, O1 of ua's end-to-end trial): Durum's details as a desktop menu: the pointer reaches the buttons
+# below the lamp; a click pins, Esc, a click outside and a second click close
+af_clean(clean_status_popup_hover status_popup_hover.ini)
+af_scenario(scenario_status_popup_hover status_popup_hover.json status_popup_hover.ini 115 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_status_popup_hover PROPERTIES FIXTURES_REQUIRED clean_status_popup_hover)
 
 # task group 3: no picture says where it should come from; "✎ Düzenle"'s choice is kept with the layout
 af_clean(clean_numbers numbers.ini)
