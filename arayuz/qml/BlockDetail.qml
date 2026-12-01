@@ -863,6 +863,37 @@ Panel {
                 text: p.box ? (p.box.live + (p.info.reason && p.info.reason !== p.box.live ? "\n" + p.info.reason : "")) : "—"
                 color: p.box ? Theme.levelColor(p.box.level === 1 ? 1 : p.box.level) : Theme.textMuted
             }
+            // the script behind this card (yb): "Simi aç" starts it; here it is started again or stopped (sim only)
+            Row {
+                id: helperRow
+                objectName: "helper_row"
+                readonly property string kind: p.root.sim && !p.root.replaying ? simHelpers.kindOfSlot(p.slot) : ""
+                readonly property bool on: kind !== "" && simHelpers.running.indexOf(kind) >= 0
+                visible: kind !== ""
+                spacing: 8
+                topPadding: 2
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 8; height: 8; radius: 4
+                    color: helperRow.on ? Theme.good : Theme.grey
+                }
+                Text {
+                    objectName: "helper_state"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: helperRow.kind + (helperRow.on ? " çalışıyor" : " çalışmıyor")
+                    color: helperRow.on ? Theme.textPrimary : Theme.textMuted
+                    font.pixelSize: 12
+                }
+                AfButton {
+                    objectName: "helper_button"
+                    text: helperRow.on ? "Durdur" : "Başlat"
+                    fontSize: 11
+                    implicitHeight: 24
+                    tip: helperRow.on ? "Ctrl+C (SIGINT) gönderir; sim açık kalır"
+                                      : "arayüzden başlatır (günlüğü ~/auto_follow_kayitlar/arayuz/gunluk/'te); arayüzün açtığı sim kapanınca durur"
+                    onClicked: helperRow.on ? simHelpers.stop(helperRow.kind) : simHelpers.start(helperRow.kind)
+                }
+            }
 
             Heading { text: "KODUN YERİ VE SAHİBİ" }
             Repeater {

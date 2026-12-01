@@ -1,0 +1,113 @@
+// The sim's helper scripts the interface starts itself (yb, 01.12; Ahmet: "İkisi birden"): sim_px4_kopru (the Takip
+// modu and Dron cards, Follow Target in Mod ▾), sim_kutu_paylas (Ground truth) and sim_konum_paylas (Konum kaynağı).
+// Before, the team opened each in a terminal of its own; one forgotten and the trial stopped half way.
+//  - "Simi aç" starts the three (they wait for PX4 and Gazebo themselves: started at once, they work as soon as the sim
+//    does); the cards start and stop each one. Only in the sim mode: in real flight none is started.
+//  - One that runs (the process finder sees it: started from a terminal, or an earlier start) is never started again:
+//    sim_konum_paylas holds UDP 14030 and the bridge PX4's one extra MAVLink link. sim_yon_paylas is not one of them:
+//    it sends to 14540, as the Vision chain does.
+//  - Started as every program of the interface (Launcher: a session of its own, the log in
+//    ~/auto_follow_kayitlar/arayuz/gunluk/): closing or killing the interface stops none (spec 1); opened again, the
+//    process finder finds them.
+//  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
+//    records' sim_kayit does from its button.
+// The rules are here, out of QML, so that they are tested without a window.
+#pragma once
+
+#include <QMap>
+#include <QObject>
+#include <QStringList>
+#include <QTimer>
+
+class Launcher;
+class ProcessFinder;
+
+// When the sim the interface opened has closed: its PX4 was there and is gone, closed from the interface or by itself.
+// Called once a second with OrphanWatch's "ours" as it is before that second's OrphanWatch update (which forgets "ours"
+// when PX4 and Gazebo are both gone).
+class HelperWatch
+{
+public:
+	// true once, at the second the sim's PX4 is first missed
+	bool update(bool ownSim, bool px4Running)
+	{
+		const bool closed = _ownUp && !px4Running;
+		_ownUp = ownSim && px4Running;
+		return closed;
+	}
+
+private:
+	bool _ownUp{false};
+};
+
+class SimHelpers : public QObject
+{
+	Q_OBJECT
+	// the helpers that run now (the finder sees them, or the interface started them and they live), in KINDS' order
+	Q_PROPERTY(QStringList running READ running NOTIFY changed)
+	// the window's mode is the sim (bound from QML): only then is anything started
+	Q_PROPERTY(bool simMode READ simMode WRITE setSimMode NOTIFY changed)
+
+public:
+	static const QStringList KINDS;            // sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas
+	static constexpr double EARLY_MS = 5000;   // [ms] gone this soon after the start: "başlatılamadı" with its reason
+	static constexpr int CHECK_MS = 500;       // [ms] how often a started helper is looked at while it lives
+
+	// commands: kind -> its command (a bare name on PATH or in ~/.local/bin, or a path); a kind missing: its own name.
+	// offscreen: an off-screen run (tests) never starts the real commands, only stand-ins given by path or another name.
+	SimHelpers(Launcher *launcher, ProcessFinder *finder, const QMap<QString, QString> &commands, bool offscreen,
+		   QObject *parent = nullptr);
+
+	QStringList running() const { return _running; }
+	bool simMode() const { return _simMode; }
+	void setSimMode(bool sim);
+
+	// starts one helper; false (and an event that says why) when it is not started
+	Q_INVOKABLE bool start(const QString &kind);
+	// Ctrl+C (SIGINT) to every found process of the kind and to the one the interface started; how many were signalled
+	Q_INVOKABLE int stop(const QString &kind);
+	Q_INVOKABLE void startAll();               // "Simi aç"
+	// once a second from the window (HelperWatch); true when the interface's sim closed and the helpers were stopped
+	Q_INVOKABLE bool watchSim(bool ownSim, bool px4Running);
+	Q_INVOKABLE qint64 ownPid(const QString &kind) const; // the live process the interface started, -1 = none
+	Q_INVOKABLE QString commandOf(const QString &kind) const { return _commands.value(kind, kind); }
+	// the helper a card shows: ground_truth -> sim_kutu_paylas, konum_kaynagi -> sim_konum_paylas, takip_modu and dron
+	// -> sim_px4_kopru; "" for the other cards
+	Q_INVOKABLE static QString kindOfSlot(const QString &slot);
+
+	// the program to start: a path as it is (when it can run), a bare name on PATH, else in ~/.local/bin (where kur.sh
+	// puts the short commands; an interface opened from the menu may have a PATH without it); empty when there is none
+	static QString resolve(const QString &command);
+	// the last line of a log that says something (a helper's reason for leaving: its error, a Python exception)
+	static QString lastLine(const QString &logFile);
+
+signals:
+	void changed();
+	void event(const QString &text, int kind); // as Olaylar: 0 good, 1 information, 2 warning, 3 error
+
+private:
+	struct Own {
+		qint64 pid{-1};
+		double startedMs{0};
+		QString log;
+		bool seen{false};     // the process finder has seen it (it says "başladı" / "durdu" itself)
+		bool stopping{false}; // the interface sent it Ctrl+C
+	};
+
+	bool isRunning(const QString &kind) const;
+	bool found(const QString &kind, qint64 pid) const; // the finder sees this process of the kind
+	int signalAll(const QString &why);
+	void check();   // the started ones still live?
+	void refresh(); // running, and which started ones the finder sees
+	static bool alive(qint64 pid);
+
+	Launcher *_launcher;
+	ProcessFinder *_finder;
+	QMap<QString, QString> _commands;
+	bool _offscreen;
+	bool _simMode{false};
+	QMap<QString, Own> _own;
+	QStringList _running;
+	HelperWatch _watch;
+	QTimer _timer;
+};

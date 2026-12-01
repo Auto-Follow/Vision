@@ -1,7 +1,7 @@
 // Finds the programs of a sim or a flight in /proc, once a second on a thread of its own, so that the interface knows
 // what runs without owning it (spec 1: after a crash or a new start the state comes from /proc and the topics, not
 // from the interface's memory): PX4 (instance number and its Autopilot folder), Gazebo's server and window, our sim
-// commands (sim_yon_paylas, sim_konum_paylas, sim_kutu_paylas, sim_kayit), the Vision chain (vision_zinciri <tarif>),
+// commands (sim_yon_paylas, sim_konum_paylas, sim_kutu_paylas, sim_kayit, sim_px4_kopru), the Vision chain (vision_zinciri <tarif>),
 // Kurt's test sender (af_los_gonder.py) and QGroundControl. Only the processes of the interface's own GZ_PARTITION
 // count (QGC has none and always counts). Changes (started / stopped) come out as events.
 #pragma once

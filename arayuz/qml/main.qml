@@ -247,6 +247,13 @@ ApplicationWindow {
         target: processes
         function onEvent(text, kind) { root.logEvent(text, kind) }
     }
+    // the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas): "Simi aç" and the cards start them, only in
+    // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
+    Binding { target: simHelpers; property: "simMode"; value: root.sim }
+    Connections {
+        target: simHelpers
+        function onEvent(text, kind) { root.logEvent(text, kind) }
+    }
     // the take-off / landing / mode client (r4 O1): every request, its waiting and the client's answer. The client's
     // "Tamam" is not PX4's acceptance (commander returns 0 for a refused command too): after a take-off the motors
     // must start within 5 s, otherwise PX4 refused it and its reason is in the "PX4: …" line.
@@ -1076,6 +1083,7 @@ ApplicationWindow {
             simControl.openedByUs()
             simHeightText = heightText
             logEvent("Sim açılıyor: \"PX4 SITL\" penceresinde " + line, 1)
+            simHelpers.startAll()   // they wait for PX4 and Gazebo themselves
         } else {
             logEvent("Terminal açılamadı: " + settings.terminal, 3)
         }
@@ -1102,6 +1110,7 @@ ApplicationWindow {
         repeat: true
         running: true
         onTriggered: {
+            simHelpers.watchSim(simControl.ownSim(), processes.px4Running)   // before watchOrphan forgets "ours"
             var action = simControl.watchOrphan(processes.px4Running, processes.gzServer || processes.isRunning("gz_gui"))
             if (action === 1) root.logEvent("Gazebo arkada kaldı: PX4 yok (başka yerden açılmış sim; Durum → Gazebo'yu kapat)", 2)
             else if (action === 2) { processes.interrupt("gz_server"); processes.interrupt("gz_gui"); root.logEvent("Gazebo arkada kalmıştı (PX4 kapandı): Ctrl+C gönderildi", 2) }

@@ -39,6 +39,8 @@ af_unit_test(test_health)
 af_unit_test(test_measure)
 # task group 11: the review's findings (r4 O1, O2: px4-commander's requests are never dropped silently)
 af_unit_test(test_px4_command)
+# task group 12 (yb): the sim's helpers the interface starts itself
+af_unit_test(test_sim_helpers)
 # task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes, the camera),
 # and (kd) the close does not wait for the records' reading.
 # One process per case: AddressSanitizer (derle_sina.sh asan_*) ends a process at its first fault, which would hide the

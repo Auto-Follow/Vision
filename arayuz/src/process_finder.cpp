@@ -56,9 +56,9 @@ QString firstWord(const QStringList &argv, int start)
 // moment before the short command's bash wrapper execs python
 const QList<QPair<QString, QString>> SIM_SCRIPTS = {
 	{"yon_paylas.py", "sim_yon_paylas"}, {"konum_paylas.py", "sim_konum_paylas"}, {"kutu_paylas.py", "sim_kutu_paylas"},
-	{"kayit.py", "sim_kayit"}, {"gercek_degerler.py", "sim_kayit"},
+	{"kayit.py", "sim_kayit"}, {"gercek_degerler.py", "sim_kayit"}, {"px4_kopru.py", "sim_px4_kopru"},
 	{"sim_yon_paylas", "sim_yon_paylas"}, {"sim_konum_paylas", "sim_konum_paylas"}, {"sim_kutu_paylas", "sim_kutu_paylas"},
-	{"sim_kayit", "sim_kayit"}};
+	{"sim_kayit", "sim_kayit"}, {"sim_px4_kopru", "sim_px4_kopru"}};
 }
 
 QString FoundProcess::label() const

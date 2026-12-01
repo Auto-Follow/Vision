@@ -1,0 +1,258 @@
+// Task group 12 (yb): the sim's helpers the interface starts itself (sim_helpers.h). Stand-in helpers written into a
+// temporary folder (bash: they wait for Ctrl+C as the real ones), a fake /proc tree for what the finder sees.
+#include "launcher.h"
+#include "process_finder.h"
+#include "sim_helpers.h"
+
+#include <QDir>
+#include <QFile>
+#include <QScopeGuard>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QtTest/QtTest>
+
+#include <signal.h>
+
+namespace
+{
+void writeFile(const QString &path, const QByteArray &data, bool executable = false)
+{
+	QFile f(path);
+	QVERIFY(f.open(QIODevice::WriteOnly));
+	f.write(data);
+	f.close();
+
+	if (executable) { f.setPermissions(f.permissions() | QFileDevice::ExeOwner); }
+}
+
+// a stand-in helper: says it waits, on Ctrl+C writes "durdu" into <file>.stopped and leaves; leaves by itself after 30 s
+QString waitingHelper(const QString &dir, const QString &name)
+{
+	const QString path = dir + "/" + name;
+	writeFile(path, QStringLiteral("#!/usr/bin/env bash\ntrap 'echo durdu > \"%2.stopped\"; exit 0' INT\necho \"%1 bekliyor\"\n"
+				       "for _ in $(seq 150); do sleep 0.2; done\n").arg(name, path).toUtf8(), true);
+	return path;
+}
+
+QStringList texts(const QSignalSpy &spy)
+{
+	QStringList list;
+
+	for (const auto &args : spy) { list << args.at(0).toString(); }
+
+	return list;
+}
+
+bool anyContains(const QStringList &list, const QString &part)
+{
+	return std::any_of(list.begin(), list.end(), [&](const QString & s) { return s.contains(part); });
+}
+}
+
+class TestSimHelpers : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void cardsShowTheirHelper();
+	void theInterfacesSimClosing();
+	void nothingInRealFlight();
+	void offScreenNeverStartsTheRealCommands();
+	void startsOnceAndStopsWithCtrlC();
+	void oneStartedFromATerminalIsNotStartedAgain();
+	void aMissingCommandSaysWhatToDo();
+	void aHelperThatLeavesAtOnceSaysWhy();
+	void theSimClosingStopsTheStartedOnes();
+};
+
+void TestSimHelpers::cardsShowTheirHelper()
+{
+	QCOMPARE(SimHelpers::kindOfSlot("ground_truth"), QString("sim_kutu_paylas"));
+	QCOMPARE(SimHelpers::kindOfSlot("konum_kaynagi"), QString("sim_konum_paylas"));
+	QCOMPARE(SimHelpers::kindOfSlot("takip_modu"), QString("sim_px4_kopru"));
+	QCOMPARE(SimHelpers::kindOfSlot("dron"), QString("sim_px4_kopru"));
+	QCOMPARE(SimHelpers::kindOfSlot("kayit"), QString());
+	QCOMPARE(SimHelpers::kindOfSlot("pikselden_yon"), QString());
+	QVERIFY(!SimHelpers::KINDS.contains("sim_yon_paylas")); // it sends to 14540 as the Vision chain does
+}
+
+void TestSimHelpers::theInterfacesSimClosing()
+{
+	HelperWatch ours; // opened here: PX4 comes after a while, then goes
+	QVERIFY(!ours.update(true, false));
+	QVERIFY(!ours.update(true, true));
+	QVERIFY(!ours.update(true, true));
+	QVERIFY(ours.update(true, false)); // its PX4 is gone: once
+	QVERIFY(!ours.update(true, false));
+	QVERIFY(!ours.update(false, false));
+
+	HelperWatch other; // opened elsewhere and closed elsewhere: the helpers are not the interface's business
+	QVERIFY(!other.update(false, true));
+	QVERIFY(!other.update(false, false));
+
+	HelperWatch both; // PX4 and Gazebo gone in the same second: "ours" is read before OrphanWatch forgets it
+	QVERIFY(!both.update(true, true));
+	QVERIFY(both.update(true, false));
+}
+
+void TestSimHelpers::nothingInRealFlight()
+{
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", waitingHelper(dir.path(), "kopru")}}, false);
+	QSignalSpy events(&helpers, &SimHelpers::event);
+
+	QVERIFY(!helpers.simMode());
+	QVERIFY(!helpers.start("sim_px4_kopru"));
+	helpers.startAll();
+	QVERIFY(helpers.running().isEmpty());
+	QVERIFY(QDir(logs.path()).entryList(QDir::Files).isEmpty()); // nothing was started
+	QVERIFY(anyContains(texts(events), "gerçek uçuş kipinde"));
+}
+
+void TestSimHelpers::offScreenNeverStartsTheRealCommands()
+{
+	QTemporaryDir logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	SimHelpers helpers(&launcher, &finder, {}, true); // the default commands: sim_px4_kopru ...
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	helpers.startAll();
+	QVERIFY(helpers.running().isEmpty());
+	QVERIFY(QDir(logs.path()).entryList(QDir::Files).isEmpty());
+	QCOMPARE(events.count(), 3);
+	QVERIFY(texts(events).first().contains("ekran dışı çalıştırma (terminalde: sim_px4_kopru)"));
+}
+
+void TestSimHelpers::startsOnceAndStopsWithCtrlC()
+{
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	const QString truth = waitingHelper(dir.path(), "kutu");
+	SimHelpers helpers(&launcher, &finder, {{"sim_kutu_paylas", truth}}, true); // a stand-in by path: off screen too
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	QSignalSpy changed(&helpers, &SimHelpers::changed);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_kutu_paylas"));
+	const qint64 pid = helpers.ownPid("sim_kutu_paylas");
+	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
+	QVERIFY(pid > 0);
+	QCOMPARE(helpers.running(), QStringList{"sim_kutu_paylas"});
+	QVERIFY(changed.count() >= 2);
+	QVERIFY(texts(events).last().startsWith("sim_kutu_paylas başlatılıyor (günlük "));
+	QVERIFY(launcher.lastLog().contains("/sim_kutu_paylas_"));
+
+	QVERIFY(!helpers.start("sim_kutu_paylas")); // a second one never
+	QVERIFY(texts(events).last().contains("zaten çalışıyor"));
+	QCOMPARE(helpers.ownPid("sim_kutu_paylas"), pid);
+
+	QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(launcher.lastLog()) && QFile(launcher.lastLog()).size() > 0, 3000); // its trap is set
+	QCOMPARE(helpers.stop("sim_kutu_paylas"), 1);
+	QVERIFY(texts(events).last().startsWith("Durdur: sim_kutu_paylas (Ctrl+C"));
+	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
+	QTRY_VERIFY_WITH_TIMEOUT(texts(events).last() == "sim_kutu_paylas durdu", 3000); // the finder never saw it (fake tree)
+	QVERIFY(QFile::exists(truth + ".stopped"));
+	QCOMPARE(helpers.stop("sim_kutu_paylas"), 0);
+	QVERIFY(texts(events).last().startsWith("Durdurulacak sim_kutu_paylas bulunamadı"));
+}
+
+void TestSimHelpers::oneStartedFromATerminalIsNotStartedAgain()
+{
+	QTemporaryDir dir, logs, proc;
+	const QString p = proc.path() + "/300";
+	QDir().mkpath(p);
+	writeFile(p + "/cmdline", QByteArray("python3\0/home/u/Autopilot/tez/sim/konum_paylas.py\0", 51));
+	writeFile(p + "/comm", "python3\n");
+	writeFile(p + "/environ", QByteArray("GZ_PARTITION=claude_yb_t\0", 25));
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	finder.scanNow();
+	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", waitingHelper(dir.path(), "konum")}}, false);
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	QCOMPARE(helpers.running(), QStringList{"sim_konum_paylas"});
+	QVERIFY(!helpers.start("sim_konum_paylas"));
+	QVERIFY(texts(events).last().contains("sim_konum_paylas zaten çalışıyor"));
+	QVERIFY(QDir(logs.path()).entryList(QDir::Files).isEmpty());
+
+	QFile::remove(p + "/cmdline"); // it stopped (in its terminal)
+	finder.scanNow();
+	QVERIFY(helpers.running().isEmpty());
+}
+
+void TestSimHelpers::aMissingCommandSaysWhatToDo()
+{
+	QTemporaryDir logs, proc, home;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", "af_yok_boyle_bir_komut_yb"}}, false);
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	QVERIFY(!helpers.start("sim_px4_kopru"));
+	QVERIFY(texts(events).last().startsWith("sim_px4_kopru başlatılamadı: komut bulunamadı (af_yok_boyle_bir_komut_yb)"));
+	QVERIFY(texts(events).last().contains("tez/sim/kur.sh"));
+	QCOMPARE(events.last().at(1).toInt(), 3);
+
+	// kur.sh's ~/.local/bin, also when it is not on PATH (an interface opened from the menu)
+	const QByteArray oldHome = qgetenv("HOME");
+	auto restore = qScopeGuard([oldHome] { qputenv("HOME", oldHome); });
+	qputenv("HOME", home.path().toUtf8());
+	QDir().mkpath(home.path() + "/.local/bin");
+	writeFile(home.path() + "/.local/bin/af_yok_boyle_bir_komut_yb", "#!/bin/sh\n", true);
+	QCOMPARE(SimHelpers::resolve("af_yok_boyle_bir_komut_yb"), home.path() + "/.local/bin/af_yok_boyle_bir_komut_yb");
+	QCOMPARE(SimHelpers::resolve("sh"), QStandardPaths::findExecutable("sh")); // PATH first
+	QCOMPARE(SimHelpers::resolve(""), QString());
+}
+
+void TestSimHelpers::aHelperThatLeavesAtOnceSaysWhy()
+{
+	QTemporaryDir dir, logs, proc;
+	writeFile(dir.path() + "/hata", "#!/usr/bin/env bash\necho basliyor\necho 'HATA: UDP 14030 kullanımda'\necho\nexit 1\n", true);
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", dir.path() + "/hata"}}, false);
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_konum_paylas"));
+	QTRY_VERIFY_WITH_TIMEOUT(texts(events).last().startsWith("sim_konum_paylas başlatılamadı: HATA: UDP 14030 kullanımda (günlük "), 4000);
+	QCOMPARE(events.last().at(1).toInt(), 3);
+	QVERIFY(helpers.running().isEmpty());
+	QCOMPARE(SimHelpers::lastLine(launcher.lastLog()), QString("HATA: UDP 14030 kullanımda"));
+	QCOMPARE(SimHelpers::lastLine(dir.path() + "/yok"), QString());
+}
+
+void TestSimHelpers::theSimClosingStopsTheStartedOnes()
+{
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	const QString bridge = waitingHelper(dir.path(), "kopru"), position = waitingHelper(dir.path(), "konum");
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}, {"sim_kutu_paylas", "af_yok_boyle_bir_komut_yb"},
+		{"sim_konum_paylas", position}}, false);
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	helpers.startAll();
+	const qint64 a = helpers.ownPid("sim_px4_kopru"), b = helpers.ownPid("sim_konum_paylas");
+	auto cleanup = qScopeGuard([a, b] { for (qint64 pid : {a, b}) { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } } });
+	QCOMPARE(helpers.running(), QStringList({"sim_px4_kopru", "sim_konum_paylas"}));
+	QTest::qWait(500); // their traps are set
+
+	QVERIFY(!helpers.watchSim(true, true));
+	QVERIFY(helpers.watchSim(true, false));
+	QVERIFY(texts(events).last().startsWith("Sim kapandı: sim yardımcılarına Ctrl+C (SIGINT): sim_px4_kopru, sim_konum_paylas"));
+	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
+	QVERIFY(QFile::exists(bridge + ".stopped") && QFile::exists(position + ".stopped"));
+}
+
+QTEST_GUILESS_MAIN(TestSimHelpers)
+#include "test_sim_helpers.moc"
