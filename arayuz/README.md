@@ -1,0 +1,84 @@
+# Auto-Follow arayüzü
+
+Simi ve ileride gerçek uçuşu tek pencereden izleyen program (yol haritası m20). Qt 5 ve C++ ile yazıldı.
+Tasarımı: `agent-os/specs/2026-11-27-m20-genel-arayuz/spec.md`.
+
+## Kurulum (Ubuntu 24.04)
+
+Klasörler herkeste aynıdır: `~/Desktop/Projects/Auto-Follow/Autopilot` ve `~/Desktop/Projects/Auto-Follow/Vision`.
+Komutları tek tek çalıştırın; biri hata verirse sonrakine geçmeyin.
+
+### 1. Sim (Autopilot)
+
+Autopilot'un `TEZ_README.md` dosyasındaki kurulumu yapın. Arayüz için **ek paket gerekmez**: gereken paketleri oradaki
+`Tools/setup/ubuntu.sh` kurar.
+
+| Ne için | Paket | Nereden gelir |
+|---|---|---|
+| Derleme | `cmake`, `ninja-build`, `g++`, `pkg-config` | `ubuntu.sh` |
+| Pencere (Qt 5.15) | `qtbase5-dev`, `qtdeclarative5-dev`, `qtquickcontrols2-5-dev`, `qml-module-qtquick*` | `gz-harmonic` ile (zorunlu bağımlılık) |
+| Simin kamerası ve konumları | `libgz-transport13-dev`, `libgz-msgs10-dev` | `gz-harmonic` ile (zorunlu bağımlılık) |
+| Video | `libgstreamer1.0-dev`, `libgstreamer-plugins-base1.0-dev`, `gstreamer1.0-plugins-base`, `-good`, `-bad`, `gstreamer1.0-libav` | `ubuntu.sh` (`libgstreamer1.0-dev` bağımlılıkla) |
+
+### 2. Vision'ın Python ortamı
+
+Arayüz görüntü zincirini `vision_zinciri` komutuyla başlatır. Bu komutu aşağıdaki **son satır** kurar.
+
+```bash
+cd ~/Desktop/Projects/Auto-Follow/Vision
+```
+```bash
+python3 -m venv --system-site-packages .venv
+```
+```bash
+.venv/bin/pip install -r requirements/laptop.txt
+```
+```bash
+.venv/bin/pip install -e . --no-deps
+```
+
+`.venv` daha önce kurulduysa ikinci komutu atlayın. **Yeni bir dala geçtikten sonra son iki komutu yeniden çalıştırın.**
+
+Komutun kurulduğunu görmek için:
+
+```bash
+.venv/bin/vision_zinciri --help
+```
+
+### 3. Arayüzü derlemek
+
+```bash
+arayuz/derle.sh
+```
+
+Betik programı derler, `af_arayuz` kısa komutunu kurar ve uygulama menüsüne "Auto-Follow"u ekler. `git pull`'dan ya da dal
+değiştirdikten sonra yeniden çalıştırın. Sonunda "PATH'te değil" notu çıkarsa oturumu kapatıp açın.
+
+### 4. QGroundControl'de bir kez yapılacak ayar
+
+Arayüz uçuş modunu, motorların durumunu ve bataryayı QGroundControl'den alır. QGroundControl'de **Uygulama Ayarları → MAVLink**
+bölümünde MAVLink yönlendirmeyi açın, adrese `localhost:14445` yazın. Bu yol tek yönlüdür: arayüz buradan drona bir şey gönderemez.
+
+## Açmak
+
+```bash
+af_arayuz
+```
+
+ya da uygulama menüsünden "Auto-Follow".
+
+## Modeller
+
+`kusursuz` ile başlayan preset'ler model dosyası istemez. Öbür preset'ler modelleri `~/auto-follow-modeller/` klasöründe arar. Model
+dosyaları repoya konmaz (kural 9).
+
+## Sorun giderme
+
+| Belirti | Çözüm |
+|---|---|
+| `derle.sh`: `Could not find a package configuration file provided by "Qt5"` ya da `"gz-transport13"` | Autopilot'ta `Tools/setup/ubuntu.sh` çalışmamış ya da yarım kalmış: 1. adım |
+| `derle.sh`: `gstreamer-1.0`, `gstreamer-app-1.0` ya da `gstreamer-video-1.0` bulunamadı | Aynı: 1. adım |
+| Arayüzde "Zincir başlatılamadı" | `vision_zinciri` kurulmamış: 2. adımın son iki komutu. Vision başka bir klasördeyse: Kurulum → Ayarlar |
+| Durum'da "PX4 bilgisi yok" | QGroundControl açık mı ve 4. adımdaki ayar yapıldı mı, bakın |
+| Durum'da "Sim kapalı" | Simi açın: Autopilot klasöründe `make px4_sitl gz_x500_kamera_35_duz_alan` |
+| `af_arayuz: command not found` | Oturumu kapatıp açın ya da `~/.local/bin/af_arayuz` yazın |
