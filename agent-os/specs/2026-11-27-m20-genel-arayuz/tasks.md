@@ -1347,8 +1347,16 @@ kanıt programı koşuldu.
     doluyken de kendi satırında, Takip modu kartı da söyler (`scenario_replay_missing_file`; eksik dosyalı iki deneme test anında kopyalanır).
     Eski kodda 2 + 1 + 4 denetim kaldı (son testlerle `e90fdd7`'nin QML'leri yeniden koşulunca da); yeni ctest 84/84, yeni testler 10/10. Kalan: N8
     gerçek SITL'de görülmedi; N10'un 16 px'lik satırı yalnız 1920 × 1080'de görüldü. Rapor `Deneme/arayuz_dusukler/rapor.md`
-  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), r7'nin
-    B1, B2, B6 ve `--repeat` düzeneği (rb), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
+  - [x] 12.11 **r7'nin B1, B2, B6 ve test düzeneği (rb; dal `deney/m20-r7-duzeltme`, ya'nın `17d2971`'inden: `8715912` düzenek, `d8530c3` B1,
+    `4d4ee70` B2, `3262f21` B6):** B1 oynatmada kutular ve mor kutu ekrandaki karenin (`scenario_boxes_replay`: eski kodda 8 denetim kaldı, kare 12
+    ekrandayken kare 20'nin kutusu). B2 şüpheydi, GERÇEKTİ (`test_processes::aParameterFileBeingWrittenKeepsTheSystemId`, `scenario_px4_half_file`: eski
+    kodda kaldı). B6 `v2_px4_sistem29.bin`'in üreticisi (14 `.bin` bayt bayt aynı). Düzenek: her senaryo koşusu `tests/fresh_layout.sh` ile düzen
+    dosyasız başlar, `reopen_2`/`numbers_2`/`views_2` `af_scenario_after` ile öncekinin dosyasının kopyasından; bütün ctest `--repeat until-fail:3`
+    80/80, yeni 13 test 10'ar kez. **Birleşmede dikkat:** `af_scenario`'nun COMMAND satırını se/zb (`AF_RUNNER`) ve rb (`fresh_layout.sh`) ayrı
+    değiştirdi; doğrusu `COMMAND sh …/fresh_layout.sh ${AF_WORK}/${ini} ${from} ${AF_RUNNER} $<TARGET_FILE:af_arayuz> …`.
+    Rapor `Deneme/arayuz_r7_duzeltme/rapor.md`
+  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), ikinci dalganın
+    incelemesi ve birleşme denemesi (r8), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
     (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta yok"): güvenilir
     test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an). Sonra: bütün dalların birleşmesi (`birlestir.sh`), ia'nın Durum metni, derleme,
     ctest, kasmama; ana dala alma Ahmet'in onayıyla

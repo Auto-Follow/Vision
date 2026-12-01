@@ -541,6 +541,10 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   her zaman. Kayıttan oynatmada arayüz son 90 sonucu kare numarasıyla (`oynatma.kare_no`) tutar ve ekrandaki karenin sonucunu çizer
   (sonucu olmayan karede hiçbir şey); oynatmada kamera, kare eşlemenin tuttuğu canlı kareleri hiç göstermez. r5 B4'ün mor kutusu için
   QML paketin `t_kare`'sini (`vision.frameTime`) okur (önceden okuyamıyordu; gerçek simle görülmedi).
+  **01.12 (r7 B1, rb):** oynatmada kamera kutusunun bütün çizimleri ekrandaki karenindir: İnsanı bul / Hedefi seç kartının ve "Modelin
+  gördüğü"nün kutuları zincirin o kare için gönderdiği sonuçtan (sonucu olmayan karede kutu yok), mor ground truth kutusu kaydın o karenin
+  anındaki satırından (`kamera_kareler.csv` → `gercek_degerler.csv`). **(r7 B2):** "Başka araç" için PX4 parametre dosyası yerinde yazılırken
+  (`O_TRUNC`) okunan boş ya da yarım dosya "bilinmiyor" sayılır, aynı PX4 süreci son kesin numarasını korur.
 - **14a'''''. Sınama (01.12, se):** kayıttan oynatmada mor ground truth kutusu, test sırasında üretilen 2304 × 1296 videoda pencere
   resminin pikselleriyle denetlenir (video repoya girmez); zincirle konuşan senaryolar sahte zincirle (gerçek UDP) koşar.
 - **14b. Oynatmada Üstten görünüm ve Sayılar kayıttan.** Bir deneme oynarken iki panel canlı Gazebo'yu değil kaydın o
