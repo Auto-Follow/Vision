@@ -2,7 +2,7 @@
 
 The frames come from pymavlink (pinned 2.4.50), an encoder independent of the interface's own
 hand-written decoder, so a passing test shows the decoder reads what a real MAVLink library writes.
-Four telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id).
+Six telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id; bb: two links).
 Nothing here runs in the tests; the files already in git come out byte for byte the same.
 
     python3 arayuz/tests/samples/make_mavlink_samples.py
@@ -215,6 +215,48 @@ def one_sitl_paused_and_stepped() -> list:
                      lambda t: sim_wall_ms(t) - t + 1, lambda t: False)
 
 
+# --- bb (task group 12): the link quality over two links, a fast lossy link, the battery's interval ------------------
+def usb_then_radio_alone() -> list:
+    """ONE PX4 over USB and over a SiK radio for 25 s, then the USB cable is pulled and the radio goes on alone for
+    20 s. The two sequence counters start close (12 and 15): they cannot be told apart by their values at first. The
+    radio loses 5 % of its frames, its delay wanders between 150 and 600 ms."""
+    rnd = random.Random(20261204)
+    usb = over_link(1, 12, px4_messages(734000, 0, 25000, {"heartbeat": 1, "attitude": 25, "position": 10,
+                                                           "battery": 2}, HOLD, True, 64),
+                    lambda t: 1, lambda t: False)
+    walk = [300.0]
+
+    def radio_delay(t):
+        walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
+        return walk[0]
+
+    radio = over_link(1, 15, px4_messages(734000, 0, 45000, DRONE_RATES, HOLD, True, 64), radio_delay,
+                      lambda t: rnd.random() < 0.05)
+    return usb + radio
+
+
+def one_fast_lossy_link() -> list:
+    """ONE PX4 over a fast link (UDP of the sim: attitude and position 50 a second) that loses badly for 40 s: 10 % of
+    the frames, bursts of 0.3 s every 4 s, the link out for 1 s (12 s) and for 4 s (25 s), every 41st frame twice and
+    every 29th swapped with the next; PX4 restarts at 33 s (back at 34 s)."""
+    rnd = random.Random(20261205)
+    rates = {"heartbeat": 1, "attitude": 50, "position": 50, "battery": 1}
+
+    def lost(t):
+        return (t % 4000) < 300 or 12000 <= t < 13000 or 25000 <= t < 29000 or rnd.random() < 0.10
+
+    before = over_link(1, 40, px4_messages(91000, 0, 33000, rates, POSITION, True, 80), lambda t: 2, lost)
+    after = over_link(1, 0, px4_messages(-34000, 34000, 40000, rates, POSITION, False, 79), lambda t: 2, lost)
+    out = []
+    for k, (at, frame) in enumerate(before + after):
+        out.append((at, frame))
+        if k % 41 == 40:
+            out.append((at + 1, frame))
+    for k in range(28, len(out) - 1, 29):
+        out[k], out[k + 1] = (out[k][0], out[k + 1][1]), (out[k + 1][0], out[k][1])
+    return out
+
+
 def main() -> None:
     """Writes every sample file into tests/samples/mavlink/."""
     OUT.mkdir(exist_ok=True)
@@ -346,6 +388,17 @@ def main() -> None:
     write_tlog(OUT / "v2_tek_arac_iki_baglanti.tlog", one_autopilot_two_links())
     write_tlog(OUT / "v2_tek_arac_kayipli.tlog", one_autopilot_lossy_link())
     write_tlog(OUT / "v2_sitl_duraklatma.tlog", one_sitl_paused_and_stepped())
+
+    # bb: one PX4 over USB and a radio, then the radio alone; a fast lossy link (no two links may be seen); the first
+    # 6 s of v2_tek_arac_iki_baglanti.tlog without arrival times (one datagram for a scenario); a battery of 58 %
+    # alone (SYS_STATUS only: a slow link sends it seldom)
+    write_tlog(OUT / "v2_usb_cikiyor.tlog", usb_then_radio_alone())
+    write_tlog(OUT / "v2_tek_arac_hizli_kayipli.tlog", one_fast_lossy_link())
+    both = sorted(one_autopilot_two_links(), key=lambda item: item[0])
+    (OUT / "v2_iki_baglanti_6sn.bin").write_bytes(b"".join(frame for at, frame in both if at < 6000))
+    battery = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    (OUT / "v2_batarya_58.bin").write_bytes(
+        mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 58, 0, 0, 0, 0, 0, 0).pack(battery))
 
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)
