@@ -218,7 +218,7 @@ ApplicationWindow {
         if (eventList.count > 500) eventList.remove(500, eventList.count - 500)
     }
     property string watchMode: mavlink.connected ? mavlink.flightMode : ""
-    onWatchModeChanged: if (watchMode !== "") logEvent("Uçuş modu: " + watchMode, 1)
+    onWatchModeChanged: if (watchMode !== "" && !mavlink.duplicateSysId) logEvent("Uçuş modu: " + watchMode, 1)
     property bool watchConnected: mavlink.connected
     onWatchConnectedChanged: logEvent(watchConnected ? "PX4 bağlandı (MAVLink, port " + mavlink.port + ")" : "PX4 bağlantısı yok", watchConnected ? 0 : 2)
     // r6 K2, K3: another PX4 is shown from now on (the first one that is heard is "PX4 bağlandı" above); two with one number
@@ -231,7 +231,7 @@ ApplicationWindow {
     property bool watchDuplicate: mavlink.duplicateSysId
     onWatchDuplicateChanged: if (watchDuplicate) logEvent("sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor: değerler ikisinden karışık", 3)
     property bool watchArmed: mavlink.armed
-    onWatchArmedChanged: if (mavlink.connected) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
+    onWatchArmedChanged: if (mavlink.connected && !mavlink.duplicateSysId) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
     property bool watchVision: vision.live
     onWatchVisionChanged: {
         if (!watchVision) channel.forget()   // r5 G: a stopped chain's last answer is not what runs
@@ -709,28 +709,30 @@ ApplicationWindow {
                       message: "çalışıyor · RTF " + Theme.num(simStatus.speed, 2) + " (1 = gerçek zaman hızı)"
                                + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
         }
-        var px4Where = processes.px4Running ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
+        var simPx4 = sim && processes.px4Running   // r9 B3: in real flight a SITL left open is not the drone shown
+        var px4Where = simPx4 ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
                                      message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
               : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   // r6 K2
                     message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, batarya ve konum"
-                             + " ikisinden karışık, QGC de ayıramaz. Birini kapat (arkada açık kalan sim?) ya da birinin MAV_SYS_ID'sini değiştir" }
+                             + " ikisinden karışık, QGC de ayıramaz. Açık kalan sim varsa onu kapat; yoksa birinin MAV_SYS_ID'sini yalnız yerde, motorlar dururken değiştir" }
               : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   // r4 D3
                     message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId
-                             + " gösteriliyor (ilk bağlanan; QGC'de de o seçili olmalı)"
+                             + " gösteriliyor (ilk duyulan). QGC'de de sistem " + mavlink.sysId + " seçili mi, bak"
                              + (root.otherVehicle ? "; " + root.otherVehicleText + (mavlink.otherSysId === root.simSystemId ? ": gösterilmeyen o" : ": ikisi de değil") : "") }
               : root.otherVehicle ? { name: "PX4", shortName: "Başka araç", level: 2,
                     message: "QGC'nin ilettiği araç sistem " + mavlink.sysId + ", ama " + root.otherVehicleText
                              + ": gösterilen mod, motorlar ve yükseklik simin dronunun değil (QGC başka bir aracı iletiyor)" }
               : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
               : mavlink.everConnected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "Sistem " + mavlink.sysId + " sessiz", level: 2,   // r6 K3
-                    message: "sistem " + mavlink.sysId + ": 3 sn'dir kalp atışı yok (QGC'de \"Communication lost\"). QGC sistem " + mavlink.otherSysId
-                             + " aracını da iletiyor; o gösterilmiyor: arayüz, QGC gibi, ilk bağlanan araçta kalır. Öbürünü görmek için arayüzü yeniden aç" }
+                    message: "sistem " + mavlink.sysId + ": kalp atışı kesildi (QGC'de \"Communication lost\"). QGC sistem " + mavlink.otherSysId
+                             + " aracını da iletiyor; o gösterilmiyor (QGC gibi, ilk duyulan araçta kalınır). Dronun sistem " + mavlink.otherSysId
+                             + " ise arayüzü yeniden aç; değilse sistem " + mavlink.otherSysId + " açık kalan bir sim olabilir: kapat" }
               : !processes.qgcRunning ? { name: "PX4", shortName: "QGC kapalı", level: 2, action: qgcAction,
-                                         message: (processes.px4Running ? "PX4 çalışıyor (" + px4Where + ") ama " : "")
+                                         message: (simPx4 ? "PX4 çalışıyor (" + px4Where + ") ama " : "")
                                                   + "QGC kapalı: PX4 bilgisi QGC'nin MAVLink yönlendirmesinden gelir" }
               : { name: "PX4", shortName: "PX4 bilgisi yok", level: 2,
-                  message: (processes.px4Running ? "PX4 çalışıyor, QGC açık ama" : "QGC açık ama")
+                  message: (simPx4 ? "PX4 çalışıyor, QGC açık ama" : "QGC açık ama")
                            + " bilgi gelmiyor: QGC'de MAVLink yönlendirmesi kapalı ya da PX4 bağlı değil (localhost:" + mavlink.port + ")" })
         // spec 11: the telemetry link (Mission Planner master's quality) and PX4's health (vibration, EKF)
         var hl = mavlink.health.link || ({})
@@ -741,9 +743,9 @@ ApplicationWindow {
                                  message: "son değer %" + hq + " · kalp atışı yok, son paket " + Theme.num(Math.max(0, hl.lastAgo), 0)
                                           + " sn önce (10 sn'de %0)" }
               : { name: "Bağlantı", shortName: hq === 0 ? "Bağlantı yok" : "Bağlantı %" + hq, action: healthAction,
-                  level: hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,
+                  level: root.linkUnsure ? 1 : hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,   // r9 B4
                   message: (mavlink.duplicateSysId ? "aynı numarada iki araç, yüzde anlamsız · "
-                            : hl.links === 2 && hl.linkQualities.length === 2 ? "iki bağlantı (USB ve telsiz?) %" + hl.linkQualities.join(" ve %") + ", iyisi gösteriliyor · " : "")
+                            : hl.links === 2 && hl.linkQualities.length === 2 ? "iki bağlantı (USB ve telsiz; değilse aynı numarada iki araç) %" + hl.linkQualities.join(" ve %") + ", iyisi gösteriliyor · " : "")
                            + "%" + hq + " (Mission Planner yöntemi) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
                            + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " (QGC yöntemi)" })
         k.push(healthItem(healthAction))
@@ -816,6 +818,7 @@ ApplicationWindow {
     }
     // spec 11 (01.12): the last link quality is old from 3 s without a heartbeat (QGC: "Communication lost") until Mission
     // Planner's 0 % at 10 s without a packet: grey, never green (the rule of Batarya and Telsiz, r4 O3)
+    readonly property bool linkUnsure: linkOld || (mavlink.connected && mavlink.duplicateSysId)   // grey: old, or of two PX4 (r9 B4)
     readonly property bool linkOld: !mavlink.connected && mavlink.health.link !== undefined && mavlink.health.link.quality > 0
     readonly property var statusHeadline: statusSummary.headline(statusItems)
     // Durum's Sağlık item: the worst of vibration (accel, clipping) and the EKF; old or missing values give no colour
@@ -968,7 +971,8 @@ ApplicationWindow {
         target: vision
         function onFrameChanged() { if (root.chainPid > 0 && !root.chainSpoke && !chainSettle.running) root.chainSpoke = true }
     }
-    readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run
+    // spec 6: no change while motors run (r9 B2: nor while two PX4 with one number mix "armed")
+    readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected || mavlink.duplicateSysId)
     // the preset the chain says ("tarif") once it has spoken, its command's argument before (a file's name without its
     // folder; zb: a chain restarted with another preset showed the stopped one's name until its own first packet)
     readonly property string runningPreset: chainRunning ? (chainSpoke && vision.recipe !== "" ? vision.recipe : chainArgument) : ""

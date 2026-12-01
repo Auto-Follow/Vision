@@ -6,7 +6,7 @@
   {"wait": 400},
   {"expect": "root.statusItem('Bağlantı').level === 0", "why": "iki bağlantıda kayıp yok denecek kadar az (telsizde %5): Bağlantı yeşil, kırmızı değil"},
   {"expect": "mavlink.health.link.links === 2", "why": "iki sıra numarası dizisi: iki bağlantı"},
-  {"expect": "root.statusItem('Bağlantı').message.indexOf('iki bağlantı') === 0 && root.statusItem('Bağlantı').message.indexOf(' ve %') > 0", "why": "Bağlantı iki bağlantıyı ve ikisinin yüzdesini söyler"},
+  {"expect": "root.statusItem('Bağlantı').message.indexOf('iki bağlantı (USB ve telsiz; değilse aynı numarada iki araç)') === 0 && root.statusItem('Bağlantı').message.indexOf(' ve %') > 0", "why": "Bağlantı iki bağlantıyı ve ikisinin yüzdesini söyler"},
   {"hover_item": "status"},
   {"wait": 500},
   {"shot": "ekran/bb_baglanti_iki_baglanti.png"},

@@ -22,7 +22,7 @@
   {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
   {"qml": "root.setMode('real')"},
   {"wait": 300},
-  {"expect": "mavlink.connected && root.statusItem('PX4').level === 0 && root.statusItem('PX4').message.indexOf('bağlı (instance 28 · ') === 0 && root.statusItem('PX4').message.indexOf('sistem') < 0", "why": "gerçek uçuş kipinde PX4 kalemi değişmedi"},
+  {"expect": "mavlink.connected && root.statusItem('PX4').level === 0 && root.statusItem('PX4').message === 'bağlı (sistem 1)'", "why": "gerçek uçuşta açık kalan simin instance'ı ve klasörü gerçek dronunmuş gibi yazılmaz"},
   {"qml": "root.setMode('sim')"},
   {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
   {"wait": 1500},
