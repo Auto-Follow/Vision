@@ -1335,8 +1335,14 @@ kanıt programı koşuldu.
     kodda da geçer (`closingAtEveryStage` yalnız gerçek kayıtla, `AF_GERCEK_DENEME`, kaldı). r5 V'nin gerilemesini `LateFile`'lı dört test,
     `resultsOfAClosedVideoAreDropped` ve `workersOutliveTheirObjects` yakalar. 12.6'ya not: `scenario_replay_no_row` eski kodda kaldı ama yalnız
     sahnenin kimliği ve başlıklar yüzünden; canlı simin çizildiğini test ortamı (Gazebo dinlenmiyor) göstermez, gösterim r6'nın J düzeneğinde.
-  - [ ] 12.7 Açık (ayrı dallarda): N3 iki araç (ia), N8–N10 (nd), r7'nin B1, B2, B6 ve `--repeat` düzeneği (rb), N7'nin eşiği
-    (ölçülen aralık; ia bitince), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik); bağımsız inceleme (r7);
+  - [x] 12.9 **r6 N3 (ia; dal `deney/m20-iki-arac`, `9738e8e` örnekler, `a2e900c` K3, `e052799` K2):** spec "Modlar" (01.12). Eski kodda
+    `aSilentVehicleStaysShown` (sistem 2, Position, batarya 71) ve `aVehicleOpenedAfterTheOldOneClosedIsShown` (batarya 71, yükseklik 9,2) kaldı;
+    K2 testleri eski kodla derlenmez (r6'nın çıktısında eski davranış). Yeni ctest 72/72, `test_mavlink` 19/19. Yanlış alarm 0: iki bağlantılı tek
+    araç (1062 çerçeve), kötü telsiz (451), `health_dropped.bin` (271), duraklatılan sim (498). r6'nın ve ia'nın kanıt programları izin sistemince
+    reddedildi (derleme yalnız `derle_sina` kuralı), koşulmadı. **Bekleyen:** Durum'un PX4 kalemi için ia'nın metni ("Aynı numarada iki araç",
+    "Sistem N sessiz", Olaylar satırı; rapor "QML metni"): birleştirmeden sonra (kalem ya / rb'nin dalında da değişti). Rapor `Deneme/arayuz_iki_arac/rapor.md`
+  - [ ] 12.7 Açık (ayrı dallarda): USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), N8–N10 (nd), r7'nin B1, B2, B6 ve `--repeat` düzeneği (rb),
+    ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik); bağımsız inceleme (r7);
     r7'nin düşük B4 (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta
     yok"): güvenilir test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an), düzeltilmedi. Rapor `Deneme/inceleme_arayuz_0112b/rapor.md`. Sonra bütün dalların birleşmesi,
     derleme, ctest, kasmama; ana dala alma Ahmet'in onayıyla

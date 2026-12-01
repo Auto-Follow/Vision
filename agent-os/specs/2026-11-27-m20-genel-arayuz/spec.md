@@ -665,6 +665,13 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   `AVAILABLE_MODES_MONITOR`'un `seq`'i değişince ister (r6'nın kaynak okuması); silinen liste bir daha gelmezdi. Başka bir
   sistem numarası, farklı uzunlukta ya da 1. modundan başlayan yeni bir liste eskisinin yerine geçer. **Sınırı (QGC'de
   de aynı):** PX4 başka bir derlemeyle yeniden açılır ve yeni liste gelmezse eski adlar görünür.
+  **01.12 (r6 N3, ia) İki PX4 (QGC hepsini iletir):** QGC 5.1.4 gibi ilk duyulan gösterilir, susunca da gösterilmeye devam eder (QGC
+  "Communication lost" der, etkin aracı değiştirmez). Yalnız gösterilen 3 sn'dir susmuşken ilk kez duyulan bir PX4 onun yerine geçer (simde PX4
+  kapatılıp başka örnekle açıldı); yerine geçilen PX4 konuşunca yeniden o gösterilir. Başka PX4 gösterilince eskisinin hiçbir değeri kalmaz; mod
+  listesi her sistemin kendisinindir. Aynı sistem numarasıyla iki PX4: `ATTITUDE` / `GLOBAL_POSITION_INT`'in `time_boot_ms`'inden çıkan açılış
+  anı iki değer arasında gidip geliyorsa (3 sn tolerans, 10 sn'de 4 dönüş) `duplicateSysId` (seq ayıramaz: tek PX4 USB + telsizle iki dizi
+  yollar). **Sınırları:** önce bağlanan araç kapatılınca arayüz susan araçta kalır (araç seçici yok); 3 sn arayla açılmış iki PX4 ayırt
+  edilemez; SITL'in yeniden açılışının ≥ 3 sn sürdüğü ölçülmedi.
 - **PX4 köprüsü (K12, H24, H27; m06'nın işi).** Arayüz MAVLink açmaz. Airframe'in `.post`'undaki tek ek MAVLink
   bağlantısının sahibi küçük bir köprü programıdır: ULog'un MAVLink akışını ister ve çözer, `auto_follow_status`'u (ve
   gerekince tutum, hız isteği, Follow Target'ın konularını) saniyede 10 JSON olarak arayüze yollar (öneri UDP 5613),
