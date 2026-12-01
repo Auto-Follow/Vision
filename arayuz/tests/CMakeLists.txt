@@ -446,3 +446,8 @@ unset(AF_RUNNER)
 af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.ini 126 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim --kayit-komutu af_yok_sim_kayit_sr --ozet-komutu af_yok_ozet_sr
 	--karsilastir-komutu af_yok_karsilastir_sr)
+# task group 12 (sr): sim_px4_kopru runs but has sent nothing yet (it waits for PX4): the Takip modu and Dron cards, the
+# box and Mod ▾ say "no message from the bridge", not "the bridge does not run" (the card's DURUM says it runs)
+af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
