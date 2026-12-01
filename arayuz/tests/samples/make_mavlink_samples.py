@@ -1,21 +1,38 @@
-"""Makes the small MAVLink byte files of the interface's tests (run once; the files stay in git).
+"""Makes the small MAVLink byte files of the interface's tests.
 
 The frames come from pymavlink (pinned 2.4.50), an encoder independent of the interface's own
 hand-written decoder, so a passing test shows the decoder reads what a real MAVLink library writes.
 The telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id;
-bb: two links). Nothing here runs in the tests; the files already in git come out byte for byte the
-same.
+bb: two links). The .bin files stay in git (written once, here, into tests/samples/mavlink/). The
+.tlog files never go into the repository (rule 9: no logs): ctest runs this into the build folder
+before the tests that read them (make_mavlink_samples in tests/CMakeLists.txt). The output is the
+same byte for byte at every run, and the same as the files that were in git before (6ea944f).
 
-    python3 arayuz/tests/samples/make_mavlink_samples.py
+    python3 arayuz/tests/samples/make_mavlink_samples.py [<output folder>]
 """
 
 import random
 import struct
+import sys
 from collections.abc import Callable
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from pymavlink.dialects.v10 import common as mavlink1
-from pymavlink.dialects.v20 import development as mavlink2
+PYMAVLINK = "2.4.50"  # Vision/requirements/common.txt and Autopilot's tez/env/requirements-lock.txt
+try:
+    _found = version("pymavlink")
+except PackageNotFoundError:
+    _found = None
+if _found != PYMAVLINK:
+    sys.exit(
+        f"make_mavlink_samples: pymavlink {PYMAVLINK} gerekli, {sys.executable} içinde "
+        + (f"{_found} var." if _found else "yok.")
+        + " Autopilot kurulumundaki 'pip install --user ... tez/env/requirements-lock.txt' adımı"
+        " (TEZ_README) bunu kurar."
+    )
+
+from pymavlink.dialects.v10 import common as mavlink1  # noqa: E402
+from pymavlink.dialects.v20 import development as mavlink2  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "mavlink"
 
@@ -539,10 +556,11 @@ def same_id_booted_apart(apart_ms: int) -> list:
 
 
 def main() -> None:
-    """Writes every sample file into tests/samples/mavlink/."""
-    OUT.mkdir(exist_ok=True)
+    """Writes every sample file into the folder given, else into tests/samples/mavlink/."""
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    out.mkdir(parents=True, exist_ok=True)
     mav2 = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
-    (OUT / "v2_px4.bin").write_bytes(px4_frames(mav2))
+    (out / "v2_px4.bin").write_bytes(px4_frames(mav2))
 
     # RADIO_STATUS: the ground radio hears well (fade margin 102 dB), the radio on the drone does
     # not. Fields: rssi, remrssi, txbuf, noise, remnoise, rxerrors, fixed; margin = (signal - noise)
@@ -553,7 +571,7 @@ def main() -> None:
         "v2_radio_remote_unknown.bin": (234, 255, 90, 30, 255, 7, 0),
     }.items():
         sender = mavlink2.MAVLink(None, srcSystem=51, srcComponent=68)  # the SiK ground radio
-        (OUT / name).write_bytes(mavlink2.MAVLink_radio_status_message(*fields).pack(sender))
+        (out / name).write_bytes(mavlink2.MAVLink_radio_status_message(*fields).pack(sender))
 
     mav1 = mavlink1.MAVLink(None, srcSystem=1, srcComponent=1)
     v1 = [
@@ -567,7 +585,7 @@ def main() -> None:
         ),
         mavlink1.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 42, 0, 0, 0, 0, 0, 0),
     ]
-    (OUT / "v1_px4.bin").write_bytes(b"".join(m.pack(mav1) for m in v1))
+    (out / "v1_px4.bin").write_bytes(b"".join(m.pack(mav1) for m in v1))
 
     signed = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     signed.signing.secret_key = bytes(range(32))
@@ -582,7 +600,7 @@ def main() -> None:
         mavlink2.MAV_STATE_ACTIVE,
         3,
     )
-    (OUT / "v2_signed.bin").write_bytes(heartbeat.pack(signed))
+    (out / "v2_signed.bin").write_bytes(heartbeat.pack(signed))
 
     # a frame with a wrong checksum (last byte changed): "armed, Hold", must be thrown away
     bad = bytearray(
@@ -596,12 +614,12 @@ def main() -> None:
         ).pack(mavlink2.MAVLink(None, srcSystem=1, srcComponent=1))
     )
     bad[-1] ^= 0x5A
-    (OUT / "v2_bad_crc.bin").write_bytes(bytes(bad))
+    (out / "v2_bad_crc.bin").write_bytes(bytes(bad))
 
     # r4 O3: PX4's own battery warning level (BATTERY_STATUS.charge_state LOW) while SYS_STATUS says
     # 64 %
     low = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
-    (OUT / "v2_battery_low.bin").write_bytes(
+    (out / "v2_battery_low.bin").write_bytes(
         mavlink2.MAVLink_battery_status_message(
             0,
             0,
@@ -639,10 +657,10 @@ def main() -> None:
             ).pack(m2)
         return out
 
-    (OUT / "v2_modes_kisa.bin").write_bytes(
+    (out / "v2_modes_kisa.bin").write_bytes(
         modes_of(1, [(HOLD, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD)])
     )
-    (OUT / "v2_modes_ext2.bin").write_bytes(
+    (out / "v2_modes_ext2.bin").write_bytes(
         modes_of(
             3,
             [
@@ -657,7 +675,7 @@ def main() -> None:
     # no list with it; and a new list of the same length as v2_px4.bin's (4) without AUTO FOLLOW,
     # from its first mode on
     hb = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
-    (OUT / "v2_heartbeat_follow.bin").write_bytes(
+    (out / "v2_heartbeat_follow.bin").write_bytes(
         mavlink2.MAVLink_heartbeat_message(
             mavlink2.MAV_TYPE_QUADROTOR,
             mavlink2.MAV_AUTOPILOT_PX4,
@@ -667,7 +685,7 @@ def main() -> None:
             3,
         ).pack(hb)
     )
-    (OUT / "v2_modes_yeni4.bin").write_bytes(
+    (out / "v2_modes_yeni4.bin").write_bytes(
         modes_of(
             4,
             [
@@ -681,7 +699,7 @@ def main() -> None:
 
     # task group 12 (r6 N8): the same PX4 disarmed (Hold), as on the ground before a take-off and
     # after a landing
-    (OUT / "v2_heartbeat_disarmed.bin").write_bytes(
+    (out / "v2_heartbeat_disarmed.bin").write_bytes(
         mavlink2.MAVLink_heartbeat_message(
             mavlink2.MAV_TYPE_QUADROTOR,
             mavlink2.MAV_AUTOPILOT_PX4,
@@ -697,7 +715,7 @@ def main() -> None:
     st = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     fifty, hundred = b"Preflight Fail: ekf2 missing data, check sensors!!", b"A" * 50 + b"B" * 50
     texts = [(7, 0, fifty), (8, 0, b"Q" * 49), (9, 0, hundred[:50]), (9, 1, hundred[50:])]
-    (OUT / "v2_statustext_50.bin").write_bytes(
+    (out / "v2_statustext_50.bin").write_bytes(
         b"".join(
             mavlink2.MAVLink_statustext_message(mavlink2.MAV_SEVERITY_WARNING, t, i, c).pack(st)
             for i, c, t in texts
@@ -723,19 +741,19 @@ def main() -> None:
         mavlink2.MAV_STATE_STANDBY,
         3,
     )
-    (OUT / "v2_iki_arac.bin").write_bytes(
+    (out / "v2_iki_arac.bin").write_bytes(
         hb1.pack(one) + hb2.pack(two) + hb1.pack(one) + hb2.pack(two)
     )
 
     # r4 D3: the sim's PX4 of instance 28 is system 29 (PX4 v1.17.0's rcS: MAV_SYS_ID = instance +
     # 1): v2_px4.bin's frames from that system
-    (OUT / "v2_px4_sistem29.bin").write_bytes(
+    (out / "v2_px4_sistem29.bin").write_bytes(
         px4_frames(mavlink2.MAVLink(None, srcSystem=29, srcComponent=1))
     )
     # r6 K3 (task group 12): system 2 (a SITL of instance 1: Position, disarmed) with its attitude
     # and a mode list of its own; no battery, no height (nothing of system 1's may be shown for it)
     sitl2 = mavlink2.MAVLink(None, srcSystem=2, srcComponent=1)
-    (OUT / "v2_arac2.bin").write_bytes(
+    (out / "v2_arac2.bin").write_bytes(
         b"".join(
             m.pack(sitl2)
             for m in [
@@ -751,22 +769,22 @@ def main() -> None:
 
     # r6 K2: two PX4 with the same system id; and, for no false alarm, one PX4 over two links and
     # one over a bad link
-    write_tlog(OUT / "v2_ayni_numara_iki_arac.tlog", same_id_two_autopilots())
-    write_tlog(OUT / "v2_tek_arac_iki_baglanti.tlog", one_autopilot_two_links())
-    write_tlog(OUT / "v2_tek_arac_kayipli.tlog", one_autopilot_lossy_link())
-    write_tlog(OUT / "v2_sitl_duraklatma.tlog", one_sitl_paused_and_stepped())
+    write_tlog(out / "v2_ayni_numara_iki_arac.tlog", same_id_two_autopilots())
+    write_tlog(out / "v2_tek_arac_iki_baglanti.tlog", one_autopilot_two_links())
+    write_tlog(out / "v2_tek_arac_kayipli.tlog", one_autopilot_lossy_link())
+    write_tlog(out / "v2_sitl_duraklatma.tlog", one_sitl_paused_and_stepped())
 
     # bb: one PX4 over USB and a radio, then the radio alone; a fast lossy link (no two links may be
     # seen); the first 6 s of v2_tek_arac_iki_baglanti.tlog without arrival times (one datagram for
     # a scenario); a battery of 58 % alone (SYS_STATUS only: a slow link sends it seldom)
-    write_tlog(OUT / "v2_usb_cikiyor.tlog", usb_then_radio_alone())
-    write_tlog(OUT / "v2_tek_arac_hizli_kayipli.tlog", one_fast_lossy_link())
+    write_tlog(out / "v2_usb_cikiyor.tlog", usb_then_radio_alone())
+    write_tlog(out / "v2_tek_arac_hizli_kayipli.tlog", one_fast_lossy_link())
     both = sorted(one_autopilot_two_links(), key=lambda item: item[0])
-    (OUT / "v2_iki_baglanti_6sn.bin").write_bytes(
+    (out / "v2_iki_baglanti_6sn.bin").write_bytes(
         b"".join(frame for at, frame in both if at < 6000)
     )
     battery = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
-    (OUT / "v2_batarya_58.bin").write_bytes(
+    (out / "v2_batarya_58.bin").write_bytes(
         mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 58, 0, 0, 0, 0, 0, 0).pack(
             battery
         )
@@ -774,28 +792,28 @@ def main() -> None:
 
     # ak (r8): one PX4 whose frames come more than 3 s late at times: QGC stalls; the backlog
     # flushed or mostly lost
-    write_tlog(OUT / "v2_tek_arac_takilma.tlog", one_autopilot_qgc_stalls())
-    write_tlog(OUT / "v2_tek_sitl_takilma_tasma.tlog", one_sitl_stalls_overflowing())
+    write_tlog(out / "v2_tek_arac_takilma.tlog", one_autopilot_qgc_stalls())
+    write_tlog(out / "v2_tek_sitl_takilma_tasma.tlog", one_sitl_stalls_overflowing())
     # ak: one PX4 over USB and a radio whose backlog comes among USB's frames; the same while PX4
     # restarts (the old frames over 8 s; the USB cable out 4 s before, the old frames over 2 s); a
     # SITL opened again four times; and two PX4 that booted 30 s apart (named) and 10 s apart
     # (cannot be told from one PX4's late frames)
-    write_tlog(OUT / "v2_usb_telsiz_birikti.tlog", radio_backlog_beside_usb())
+    write_tlog(out / "v2_usb_telsiz_birikti.tlog", radio_backlog_beside_usb())
     write_tlog(
-        OUT / "v2_yeniden_baslama_birikti.tlog",
+        out / "v2_yeniden_baslama_birikti.tlog",
         restart_with_a_radio_backlog(18000, 19500, (8000, 12000, 8000)),
     )
     write_tlog(
-        OUT / "v2_usb_cekildi_birikti.tlog",
+        out / "v2_usb_cekildi_birikti.tlog",
         restart_with_a_radio_backlog(14000, 19500, (12000, 10000, 2000)),
     )
-    write_tlog(OUT / "v2_sitl_yeniden_acildi.tlog", one_sitl_opened_again())
-    write_tlog(OUT / "v2_ayni_numara_30sn.tlog", same_id_booted_apart(30000))
-    write_tlog(OUT / "v2_ayni_numara_10sn.tlog", same_id_booted_apart(10000))
+    write_tlog(out / "v2_sitl_yeniden_acildi.tlog", one_sitl_opened_again())
+    write_tlog(out / "v2_ayni_numara_30sn.tlog", same_id_booted_apart(30000))
+    write_tlog(out / "v2_ayni_numara_10sn.tlog", same_id_booted_apart(10000))
 
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)
-    (OUT / "v2_gcs.bin").write_bytes(
+    (out / "v2_gcs.bin").write_bytes(
         mavlink2.MAVLink_heartbeat_message(
             mavlink2.MAV_TYPE_GCS,
             mavlink2.MAV_AUTOPILOT_INVALID,
@@ -818,7 +836,7 @@ def main() -> None:
                     boot_ms + 1000 * second, 0.0, 0.0, 0.0, 0, 0, 0
                 ).pack(same)
             )
-        (OUT / f"v2_ayni_numara_{second + 1}.bin").write_bytes(b"".join(frames))
+        (out / f"v2_ayni_numara_{second + 1}.bin").write_bytes(b"".join(frames))
 
 
 if __name__ == "__main__":

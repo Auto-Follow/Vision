@@ -4,11 +4,22 @@
 
 find_package(Qt5 5.15 REQUIRED COMPONENTS Test)
 
+# Samples that never go into the repository (rule 9: no video, no logs) are made at test time in the build folder
+# (AF_MADE_DATA), by a setup test the tests that read them require (a CTest fixture; "ctest -R <test>" runs it too):
+#   make_mavlink_samples: samples/make_mavlink_samples.py writes the telemetry logs (.tlog) into mavlink/ with python3
+#     from PATH and pymavlink 2.4.50 (the same as the existing tests' python3). It writes the same bytes at every run.
+set(AF_MADE_DATA ${CMAKE_CURRENT_BINARY_DIR}/samples_made)
+add_test(NAME make_mavlink_samples COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/make_mavlink_samples.py
+	${AF_MADE_DATA}/mavlink)
+set_tests_properties(make_mavlink_samples PROPERTIES FIXTURES_SETUP mavlink_samples TIMEOUT 60
+	ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 function(af_unit_test name)
 	add_executable(${name} ${name}.cpp)
 	target_link_libraries(${name} PRIVATE af_core Qt5::Test)
 	target_compile_options(${name} PRIVATE ${AF_WARNINGS})
-	target_compile_definitions(${name} PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+	target_compile_definitions(${name} PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples"
+		AF_MADE_DATA="${AF_MADE_DATA}")
 	add_test(NAME ${name} COMMAND ${name})
 	set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
 endfunction()
@@ -16,6 +27,7 @@ endfunction()
 af_unit_test(test_layout)
 # task group 2: data sources, process finder, status
 af_unit_test(test_mavlink)
+set_tests_properties(test_mavlink PROPERTIES FIXTURES_REQUIRED mavlink_samples)
 af_unit_test(test_status)
 af_unit_test(test_processes)
 af_unit_test(test_gz_topics)
