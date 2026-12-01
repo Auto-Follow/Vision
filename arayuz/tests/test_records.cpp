@@ -96,11 +96,13 @@ private slots:
 		QCOMPARE(full.value("dropsManual").toInt(), 1);
 		QVERIFY(full.value("hasVideo").toBool());
 		QVERIFY(full.value("hasSummaryText").toBool());
+		QVERIFY(full.value("hasKurtAnalysis").toBool()); // af_log_analiz.txt (ar1)
 		QCOMPARE(full.value("problem").toString(), QString());
 		// the duration from the card's sim clock
 		QVERIFY(qAbs(t[1].toMap().value("durationS").toDouble() - 189.6) < 1e-6);
 		QCOMPARE(t[1].toMap().value("drops").toInt(), 0);
 		QVERIFY(!t[1].toMap().value("hasVideo").toBool()); // the card names a video the folder does not have
+		QVERIFY(!t[1].toMap().value("hasKurtAnalysis").toBool());
 		const QVariantMap noSummary = t[2].toMap();
 		QCOMPARE(noSummary.value("halfInView").toDouble(), -1.0);
 		QCOMPARE(noSummary.value("drops").toInt(), -1);

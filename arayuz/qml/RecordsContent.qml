@@ -66,6 +66,12 @@ Item {
                 tip: rc.first.hasSummaryText ? "ozet.txt" : "ozet.txt yok: önce ozet yazar, sonra açar"
                 onClicked: rc.root.openSummary(rc.first)
             }
+            // Kurt's analysis of the trial's AUTO FOLLOW (ar1): only when the one selected trial has it (ozet writes it)
+            AfButton {
+                objectName: "rec_kurt"; text: "Kurt'un analizini aç"; visible: rc.count === 1 && rc.first.hasKurtAnalysis === true
+                tip: "af_log_analiz.txt: Yusuf Kurt'un af_log_analiz.py'si bu denemenin PX4 kaydında (ozet çalıştırır); AUTO FOLLOW bölümleri, durum geçişleri"
+                onClicked: rc.root.openPath(rc.first.folder + "/af_log_analiz.txt", "Kurt'un analizi")
+            }
             AfButton { objectName: "rec_folder"; text: "Klasörü aç"; enabled: rc.count === 1; onClicked: rc.root.openPath(rc.first.folder, "Klasör") }
             AfButton {
                 objectName: "rec_replay"; text: "Kayıttan oynat…"; enabled: rc.count === 1 && rc.first.hasVideo === true

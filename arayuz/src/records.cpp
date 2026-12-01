@@ -383,6 +383,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["hasVideo"] = !video.isEmpty() && files.contains(video);
 	row["hasSummary"] = files.contains("ozet.json");
 	row["hasSummaryText"] = files.contains("ozet.txt");
+	row["hasKurtAnalysis"] = files.contains("af_log_analiz.txt"); // m15's af_log_analiz.py on px4.ulg, which ozet runs
 	row["sizeBytes"] = sizeBytes;
 	// the camera stream as the card says it (m06 Adım 53q; spec 14c): null stays null ("not measured", never 0)
 	QVariantMap stream;
