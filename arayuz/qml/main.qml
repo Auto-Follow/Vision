@@ -624,14 +624,17 @@ ApplicationWindow {
     readonly property real frameH: camera.live && camera.frameHeight > 0 ? camera.frameHeight : 1296
     // sim: KADRAJDA / KISMEN / KAYIP from sim_kutu_paylas (spec 4); null while it does not run
     // a playback: the recorded visible share at that moment (gercek_degerler.csv)
+    readonly property var liveBadge: sim && scene.boxLive ? geometry.badge(scene.box, frameW, frameH) : null
     readonly property var simBadge: replaying ? (replayValues.visible !== undefined && replayValues.visible !== null ? geometry.badgeOfShare(replayValues.visible) : null)
-                                    : sim && scene.boxLive ? geometry.badge(scene.box, frameW, frameH) : null
+                                    : liveBadge
     // real flight "(tahmin)": the chain's direction + PX4's attitude and height, flat ground (ViewGeometry)
     readonly property var estimate: !sim && vision.live && vision.targetSeen && mavlink.connected
                                     ? geometry.estimate(vision.direction, mavlink.roll, mavlink.pitch, mavlink.altitude) : { valid: false }
     readonly property bool targetVisible: sim ? (simBadge !== null ? simBadge.visible >= 0.5 : inFrameSim) : vision.targetSeen
-    // a playback's losses are the recording's (r5 L), not the live counter's
-    onTargetVisibleChanged: if (!replaying && !targetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
+    // a playback's losses are the recording's (r5 L), not the live counter's. The live counter follows the live value
+    // only (task group 12, r6 N6): the end of a playback, the recording's "seen" giving way to the live "not seen", is no loss
+    readonly property bool liveTargetVisible: sim ? (liveBadge !== null ? liveBadge.visible >= 0.5 : inFrameSim) : !replaying && vision.targetSeen
+    onLiveTargetVisibleChanged: if (!replaying && !liveTargetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
     function recordedLoss() {   // the recording's losses up to the playback's moment: {count, last [s, sim] or -1}
         var n = 0, last = -1, l = timeline.losses
         for (var i = 0; i < l.length; i++) if (l[i].t0 <= replayTime) { n++; last = l[i].t0 }
@@ -726,7 +729,8 @@ ApplicationWindow {
                    + (mavlink.batteryState >= 2 ? " · PX4: " + batteryWords[mavlink.batteryState] : "")
         if (known && (!mavlink.connected || mavlink.batteryAge > 5))
             return { name: "Batarya", shortName: "Batarya bilgisi eski", level: 1,
-                     message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.batteryAge), 0) + " sn önce (bağlantı yok)" }
+                     message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.batteryAge), 0) + " sn önce"
+                              + (mavlink.connected ? "" : " (bağlantı yok)") }   // r6 N7: the link may be there, the battery message not
         var own = mavlink.battery < 0 ? 0 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0
         var px4 = mavlink.batteryState === 2 ? 2 : mavlink.batteryState >= 3 && mavlink.batteryState <= 6 ? 3 : 0
         return { name: "Batarya", shortName: "Batarya " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),

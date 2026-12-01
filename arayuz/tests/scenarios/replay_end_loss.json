@@ -1,0 +1,81 @@
+{
+ "steps": [
+  {
+   "print": "GG12 (r6 N6) · oynatma bitince kayıttaki 'görünüyor'dan canlı 'görünmüyor'a geçiş kayıp sayılmaz; canlı kayıp sayılır"
+  },
+  {
+   "wait_until": "records.loadedOnce",
+   "at_most": 15000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_68_0.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_68_0.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "root.replaying && root.targetVisible",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "qml": "root.lossCount = 0"
+  },
+  {
+   "send_udp": "../samples/vision/durum_canli_hedef_yok.json",
+   "port_expr": "vision.port"
+  },
+  {
+   "wait_until": "!root.replaying && vision.live && !vision.targetSeen",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "root.lossCount === 0",
+   "why": "oynatmadan canlıya geçiş bir kayıp değil (eski kod: 1)"
+  },
+  {
+   "send_udp": "../samples/vision/durum_canli_yon.json",
+   "port_expr": "vision.port"
+  },
+  {
+   "wait_until": "vision.targetSeen && root.targetVisible",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_canli_hedef_yok.json",
+   "port_expr": "vision.port"
+  },
+  {
+   "wait_until": "!vision.targetSeen",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "root.lossCount === 1",
+   "why": "canlı zincirin gerçek kaybı yine sayılır"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

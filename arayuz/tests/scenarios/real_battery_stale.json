@@ -1,0 +1,96 @@
+{
+ "steps": [
+  {
+   "print": "GG12 (r6 N7) · bağlantı varken bayatlayan Batarya 'bağlantı yok' demez; bağlantı gidince der"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_px4.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait_until": "mavlink.connected && mavlink.battery === 71",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_follow.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait_until": "mavlink.connected && mavlink.batteryAge > 5",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "expect": "root.statusItem('Batarya').level === 1 && root.statusItem('Batarya').message.indexOf('son değer %71') === 0",
+   "why": "bağlantı var, batarya 5 sn'den eski: gri, son değer"
+  },
+  {
+   "expect": "root.statusItem('Batarya').message.indexOf('bağlantı yok') < 0",
+   "why": "bağlantı varken 'bağlantı yok' yazmaz (eski kod yazıyordu)"
+  },
+  {
+   "wait_until": "!mavlink.connected",
+   "at_most": 6000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "root.statusItem('Batarya').message.indexOf('(bağlantı yok)') > 0",
+   "why": "bağlantı gidince söyler"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

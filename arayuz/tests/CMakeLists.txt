@@ -192,6 +192,10 @@ set_tests_properties(scenario_real_battery PROPERTIES FIXTURES_REQUIRED clean_re
 af_clean(clean_real_radio real_radio.ini)
 af_scenario(scenario_real_radio real_radio.json real_radio.ini 29 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_real_radio PROPERTIES FIXTURES_REQUIRED clean_real_radio)
+# task group 12 (r6 N7): a battery value older than 5 s while the link is there says so, but not "bağlantı yok"
+af_clean(clean_real_battery_stale real_battery_stale.ini)
+af_scenario(scenario_real_battery_stale real_battery_stale.json real_battery_stale.ini 51 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_real_battery_stale PROPERTIES FIXTURES_REQUIRED clean_real_battery_stale)
 # task group 11 (r5 A, B1, E, L): a playback's ground truth box, losses and ULog from the recording; a comparison only on its trial
 af_clean(clean_review_replay review_replay.ini)
 af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
@@ -200,6 +204,10 @@ set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_r
 af_clean(clean_replay_no_row replay_no_row.ini)
 af_scenario(scenario_replay_no_row replay_no_row.json replay_no_row.ini 50 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_replay_no_row PROPERTIES FIXTURES_REQUIRED clean_replay_no_row)
+# task group 12 (r6 N6): the end of a playback is no loss of the target; a live loss still counts (real flight mode: the chain's)
+af_clean(clean_replay_end_loss replay_end_loss.ini)
+af_scenario(scenario_replay_end_loss replay_end_loss.json replay_end_loss.ini 52 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_replay_end_loss PROPERTIES FIXTURES_REQUIRED clean_replay_end_loss)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)
