@@ -1,8 +1,9 @@
 // "Simi aç" (spec 5; ▶ while the sim is closed, or the Sim row of Durum): the person's height and the Autopilot folder
 // (a worktree may be chosen), then Ubuntu's terminal opens a window titled "PX4 SITL" with the standard command in it
 // (make px4_sitl gz_x500_kamera_35_duz_alan, INSAN_BOYU=<m> in front when the height is not 1.72). pxh> stays in that
-// window, exactly as when the command is typed by hand. The interface owns nothing: the terminal runs in a session
-// of its own (setsid), and the window only watches what runs (process finder, Gazebo's topics).
+// window, exactly as when the command is typed by hand (an interactive bash: ~/.bashrc's exports, e.g. the NVIDIA
+// PRIME lines, reach the sim). The interface owns nothing: the terminal runs in a session of its own (setsid), and the
+// window only watches what runs (process finder, Gazebo's topics).
 // "Gazebo penceresi" (gp, 01.12): off at every opening, as the height is 1,72 at every opening: the sim opens without
 // Gazebo's own window (HEADLESS=1, PX4's own switch; in Ahmet's trial B the window took ~1.4 cores). Paneller →
 // "Gazebo penceresini aç" opens it later on the running sim.

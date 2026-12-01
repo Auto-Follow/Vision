@@ -35,8 +35,11 @@ QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWi
 
 QStringList SimOpen::terminalArguments(const QString &folder, const QString &line)
 {
-	// the window's title is "PX4 SITL"; pxh> stays in it; closing it ends PX4 (and the orphan watch ends Gazebo)
-	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-c", line};
+	// the window's title is "PX4 SITL"; pxh> stays in it; closing it ends PX4 (and the orphan watch ends Gazebo).
+	// -i: ~/.bashrc is read (Ubuntu's returns at once in a shell that is not interactive), so the NVIDIA PRIME exports
+	// reach the sim as when the line is typed by hand; bash still execs the line's single command, so make holds the
+	// terminal and its Ctrl+C as before
+	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-i", "-c", line};
 }
 
 double SimOpen::parseHeight(const QString &text)

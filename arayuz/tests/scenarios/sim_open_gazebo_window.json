@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "gp · Simi aç: Gazebo penceresi kutusu (başta kapalı, HEADLESS=1)"},
+  {"print": "gp · Simi aç: Gazebo penceresi kutusu (başta kapalı, HEADLESS=1), simin komutu etkileşimli bash'te (~/.bashrc okunur)"},
   {"wait": 800},
   {"click_item": "sim_play"}, {"wait": 300},
   {"expect": "simOpenDialog.opened && !simOpenDialog.gazeboWindow && simOpenDialog.line === 'HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "kutu başta boş: komut Gazebo penceresiz (PX4'ün kendi HEADLESS=1'i)"},
@@ -12,6 +12,7 @@
   {"expect": "simOpenDialog.line === 'INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "boy öneki pencereyle"},
   {"click_item": "sim_gazebo_window"}, {"wait": 100},
   {"expect": "!simOpenDialog.gazeboWindow && simOpenDialog.line === 'HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "ikinci tık kutuyu boşaltır"},
+  {"expect": "JSON.stringify(simControl.terminalArguments('/a/Autopilot', simOpenDialog.line)) === JSON.stringify(['--title', 'PX4 SITL', '--working-directory', '/a/Autopilot', '--', 'bash', '-i', '-c', 'HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'])", "why": "terminal komutu etkileşimli bash'le çalıştırır (-i: ~/.bashrc'deki NVIDIA satırları sime geçer)"},
   {"click_item": "sim_gazebo_window"}, {"wait": 100},
   {"click_item": "sim_open_no"}, {"wait": 200},
   {"click_item": "sim_play"}, {"wait": 300},

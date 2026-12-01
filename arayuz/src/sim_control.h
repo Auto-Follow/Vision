@@ -2,7 +2,9 @@
 //  - SimOpen: the standard command "Simi aç" types into Ubuntu's terminal ("PX4 SITL"): make px4_sitl
 //    gz_x500_kamera_35_duz_alan, with INSAN_BOYU=<m> in front when the person is not 1.72 m tall (a dot, whatever the
 //    language of the computer) and HEADLESS=1 when Gazebo's own window is not wanted (PX4's own switch: px4-rc.gzsim
-//    starts "gz sim -g" only without it); the folder must be an Autopilot folder.
+//    starts "gz sim -g" only without it); the folder must be an Autopilot folder. The terminal runs it in an
+//    interactive bash, as a line typed by hand: ~/.bashrc is read, so its exports (the team's NVIDIA PRIME lines,
+//    Autopilot tez/env/VERSIONS.md) reach PX4 and Gazebo.
 //  - OrphanWatch: Gazebo left behind without PX4. In a sim the interface opened: 5 s later SIGINT, 5 s after that
 //    SIGTERM. In a sim opened elsewhere: after 10 s only a warning (and the "Gazebo'yu kapat" button).
 //  - KeyDrive: W A S D (+ Shift) to the person's walking command (/model/insan/cmd_yon: speed and a world heading),
@@ -24,7 +26,8 @@ public:
 	// The line typed in the terminal, e.g. "HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"
 	// (gazeboWindow false); empty and a Turkish reason in *why when the height or the folder is wrong.
 	static QString commandLine(const QString &folder, double height, bool gazeboWindow, QString *why = nullptr);
-	// The terminal program's arguments: a window titled "PX4 SITL" running the line in the folder (gnome-terminal)
+	// The terminal program's arguments: a window titled "PX4 SITL" running the line in the folder (gnome-terminal),
+	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand)
 	static QStringList terminalArguments(const QString &folder, const QString &line);
 	// "1,85" or "1.85" -> 1.85; NaN when it is not a number
 	static double parseHeight(const QString &text);

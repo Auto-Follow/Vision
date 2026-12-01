@@ -1,7 +1,8 @@
 // Task group 4: the sim controls' rules. "Simi aç"'s command (1.72 m: no prefix; 1.85 m: INSAN_BOYU=1.85 with a dot
-// also in a Turkish locale; out of range and a wrong folder refused; HEADLESS=1 without Gazebo's window), the orphan
-// Gazebo watch (ours: SIGINT after 5 s, SIGTERM 5 s later; someone else's: a warning after 10 s; another partition's
-// Gazebo is never seen), the keyboard (W + D diagonal, W + S nothing, Shift runs), the mode words and the route request.
+// also in a Turkish locale; out of range and a wrong folder refused; HEADLESS=1 without Gazebo's window; run in an
+// interactive bash), the orphan Gazebo watch (ours: SIGINT after 5 s, SIGTERM 5 s later; someone else's: a warning
+// after 10 s; another partition's Gazebo is never seen), the keyboard (W + D diagonal, W + S nothing, Shift runs), the
+// mode words and the route request.
 #include "process_finder.h"
 #include "scene_source.h"
 #include "sim_control.h"
@@ -58,8 +59,9 @@ void TestSimControl::openCommand()
 	QVERIFY(SimOpen::commandLine(dir.filePath("tez"), 1.72, false, &why).isEmpty()); // no Makefile there
 	QVERIFY(why.contains("Makefile"));
 
+	// gp: an interactive bash (-i) reads ~/.bashrc, so its exports (the NVIDIA PRIME lines) reach the sim
 	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan");
-	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-c",
+	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-i", "-c",
 				    "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
 }
 
