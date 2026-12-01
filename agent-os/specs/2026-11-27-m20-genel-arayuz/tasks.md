@@ -1361,6 +1361,12 @@ kanıt programı koşuldu.
     dönüş sayacı yanlış `duplicateSysId` → ak (Python taslağında tek takılmada bile kalıcı yanlış alarm görüldü); C3 (şüphe) zincir `aktif` bağından sonra
     görünürse kayıt isteği gitmez → zk; C4 `merge=union` `af_scenario`'da iki COMMAND bıraktı (git çakışma saymıyor) → `birlestir.sh` denetimi; elle
     düzeltme `kanit/elle_duzeltme_CMakeLists.diff` (rb'nin satırı kalır, `${AF_RUNNER}`'ı içerir)
+  - [x] 12.13 **İki bağlantıda Bağlantı (ia'nın bulgusu) ve Batarya eşiği (r6 N7) (bb; dal `deney/m20-baglanti-batarya`, ia'nın `e052799`'undan: `17325de`
+    örnekler, `6a491cc` bağlantı, `bf00d5e` batarya):** eski kodda 3 test kaldı (iki bağlantılı tek PX4'te kalite %3, USB çekilince %5; seyrek batarya 6 sn'de
+    gri); yenide ctest 76/76, iki bağlantılı tek PX4 %99 (ayrı ayrı %99 / %95, 0,42 sn'de "iki bağlantı"), yeni testler 10'ar kez. ia'nın
+    `oneAutopilotOverTwoLinksIsOne` denetimi "boşluk + geç > 300" → "links == 2" (eski sayaç karışık akışı artık göstermiyor). **Birleşmede:**
+    `batteryItem()` ana dalın N7'siyle (`cd7805b`) çakışır; bb'ninki onu kapsar. **Bekleyen:** Bağlantı kaleminin metni iki bağlantıyı söylemiyor
+    (rapor §5'teki QML önerisi, birleştirmeden sonra). Rapor `Deneme/arayuz_baglanti/rapor.md`
   - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), iki araç kuralı
     yalnız simde ve iki saat şüphesi (ak), zincirin kalanları (zk), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
     (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta yok"): güvenilir

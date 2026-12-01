@@ -393,6 +393,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   inince bağlantı kopar (ArduPilot, SiK Radio Advanced Configuration). Yalnız bir yön biliniyorsa o yön kullanılır ve
   öbürüne "bilinmiyor" yazılır; bilinen tek yön iyiyse renk gri kalır (bilinmeyen yön kötü olabilir), kötüyse uyarı
   verilir. İki yön de bilinmiyorsa gri. Yüzde (`rssi · 100 / 254`) birimi olmadığı için artık gösterilmez.
+  **01.12 (r6 N7, bb):** Batarya'nın "bilgi eski" eşiği `max(5 sn, 3 × ölçülen geliş aralığı)` (Sağlık'ın `isStale` düzeni); yavaş telsizde
+  (SYS_STATUS 3,5 sn'de bir) gri ↔ yeşil titremez. Kalp atışı varken metin "(bağlantı var; batarya bilgisi x sn'de bir geliyordu)", yoksa "(bağlantı yok)".
 - Kaynaklar: PX4 bilgisi QGC yönlendirmesinden (simdekiyle aynı); görüntü ve Vision durumu ayarlardaki kaynaktan
   (Varsayımlar: m24, m05).
 - Arayüz drona hiçbir şey göndermez: uçuş komutu yok (H6), sim bağlantısı yok, MAVLink yolu tek yönlü.
@@ -452,6 +454,9 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   - *Telemetri bağlantısı:* göstergenin büyüğü + ayrıntı; gerçekte `RADIO_STATUS` (SiK, 51/68, v1): sinyal yerel/uzak
     [dBm] = ham / 1,9 − 127, [−120, 0]; pay [dB] = (rssi − noise) / 2; 255 = bilinmiyor; tampon %, hata, düzeltilen.
     Simde "telsiz yok (sim)".
+  - **01.12 (ia'nın bulgusu, bb) Bağlantı iki bağlantıda:** aynı PX4 USB ve telsizden birlikte bağlıyken QGC ikisinin akışını da iletir; arayüz, QGC gibi
+    (`MAVLinkProtocol.cc` kanal başına sayar), bir göndericinin karelerini sıra numarası dizilerine ayırır ve her diziyi ayrı sayar; 10 sn'de 6 dönüş "iki
+    bağlantı" demektir, iyisi gösterilir (her birinin kalitesi ayrıca). Tek bağlantıda yanlış alarm yok (kötü telsiz, duraklatılan sim, sa'nın 12 vakası).
 - **Her değerin yaşı:** kutunun altında "MESAJ · n sn önce · bu bağlantıda m sn'de bir gelir" (m = son 9 gelişin
   ortancası); yaş > max(3 · m, 3 sn) ise gri ve soluk, renk vermez; hiç gelmediyse "veri yok" ve neden.
 - **"nasıl hesaplandı ▸"** her kutuda (hangi mesajın hangi alanı, PX4'te nasıl hesaplandığı, eşiğin kaynağı).
