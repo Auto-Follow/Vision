@@ -257,6 +257,49 @@ def one_fast_lossy_link() -> list:
     return out
 
 
+# --- ak (task group 12, r8): one PX4 whose frames come late by more than 3 s at times (no false "two PX4") ------------
+def stalled(stalls: list, base_delay, kept_ms: float = 1e18):
+    """A link's delay(t), lost(t) when the forwarding stops now and then: stalls [(start, length)] [ms]. What was sent
+    during a stall waits and comes at its end, in order, all at once; of it only what was sent in its first kept_ms
+    survives (a full receive buffer keeps the oldest and drops the newer ones)."""
+
+    def delay(t):
+        for start, length in stalls:
+            if start <= t < start + length:
+                return start + length - t
+        return base_delay(t)
+
+    def lost(t):
+        return any(start + kept_ms <= t < start + length for start, length in stalls)
+
+    return delay, lost
+
+
+def one_autopilot_qgc_stalls() -> list:
+    """ONE PX4 over a SiK radio for 40 s (its delay wandering between 150 and 600 ms, 2 % lost) while QGC stops
+    forwarding twice, for 3.5 s at 6 s and for 4.5 s at 14 s (its thread busy): what PX4 sent meanwhile comes at once
+    when it goes on. The boot moment seen jumps 3.5 and 4.5 s late and slides back to where it was."""
+    rnd = random.Random(20261206)
+    walk = [300.0]
+
+    def radio_delay(t):
+        walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
+        return walk[0]
+
+    delay, stall_lost = stalled([(6000, 3500), (14000, 4500)], radio_delay)
+    return over_link(1, 60, px4_messages(734000, 0, 40000, DRONE_RATES, HOLD, True, 64), delay,
+                     lambda t: stall_lost(t) or rnd.random() < 0.02)
+
+
+def one_sitl_stalls_overflowing() -> list:
+    """ONE SITL over UDP at the sim's rates (attitude and position 50 a second) for 30 s while the forwarding stops
+    for 4 s twice, at 6 s and at 12 s, and a full receive buffer keeps only the first 0.4 s of each backlog: after it
+    the boot moment jumps 4 s back at once, to a clock seen before (r8: one return of each message kind per stall)."""
+    delay, lost = stalled([(6000, 4000), (12000, 4000)], lambda t: 2, kept_ms=400)
+    return over_link(1, 0, px4_messages(91000, 0, 30000, {"heartbeat": 1, "attitude": 50, "position": 50,
+                                                          "battery": 1}, POSITION, False, 80), delay, lost)
+
+
 def main() -> None:
     """Writes every sample file into tests/samples/mavlink/."""
     OUT.mkdir(exist_ok=True)
@@ -399,6 +442,10 @@ def main() -> None:
     battery = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     (OUT / "v2_batarya_58.bin").write_bytes(
         mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 58, 0, 0, 0, 0, 0, 0).pack(battery))
+
+    # ak (r8): one PX4 whose frames come more than 3 s late at times: QGC stalls; the backlog flushed or mostly lost
+    write_tlog(OUT / "v2_tek_arac_takilma.tlog", one_autopilot_qgc_stalls())
+    write_tlog(OUT / "v2_tek_sitl_takilma_tasma.tlog", one_sitl_stalls_overflowing())
 
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)
