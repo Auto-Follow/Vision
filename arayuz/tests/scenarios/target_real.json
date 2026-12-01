@@ -2,7 +2,7 @@
   {"print": "Görev grubu 12 (hk) · Durum: gerçek uçuş kipinde Hedef bilgisi değişmedi (sim_konum_paylas sayılmaz)"},
   {"wait": 600},
   {"expect": "!root.sim && root.statusItem('Hedef bilgisi').level === 1 && root.statusItem('Hedef bilgisi').message === \"yön gönderen yok (sim_yon_paylas, vision_zinciri ya da Kurt'un göndericisi çalışmıyor)\"", "why": "gerçek kip: bugünkü gri ve iletisi"},
-  {"send_udp": "../samples/mavlink/v2_signed.bin", "port_expr": "mavlink.port"},
+  {"send_udp": "../samples/mavlink/v2_signed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.connected && mavlink.flightMode === 'Follow Target'", "at_most": 3000, "must": true},
   {"expect": "root.statusItem('Hedef bilgisi').level === 2 && root.statusItem('Hedef bilgisi').shortName === 'Hedef bilgisi yok' && root.statusItem('Hedef bilgisi').message === \"yön gönderen yok (sim_yon_paylas, vision_zinciri ya da Kurt'un göndericisi çalışmıyor)\"", "why": "gerçek kip, takipte: bugünkü turuncu ve iletisi"},
   {"quit": 0}

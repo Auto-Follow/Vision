@@ -2,10 +2,11 @@
   {"print": "Görev grubu 12 (hk) · Durum: simde yalnız yön gönderen (sim_yon_paylas) var: AUTO FOLLOW'da yeşil, Follow Target'ta turuncu"},
   {"wait": 600},
   {"wait_until": "processes.directionSender !== ''", "at_most": 3000, "must": true},
-  {"send_udp": "../samples/mavlink/v2_signed.bin", "port_expr": "mavlink.port"},
+  {"send_udp": "../samples/mavlink/v2_signed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.connected && mavlink.flightMode === 'Follow Target'", "at_most": 3000, "must": true},
   {"expect": "root.statusItem('Hedef bilgisi').level === 2 && root.statusItem('Hedef bilgisi').shortName === 'Konum gönderen yok' && root.statusItem('Hedef bilgisi').message.indexOf('Follow Target için konum gönderen yok') === 0 && root.statusItem('Hedef bilgisi').message.indexOf('sim_yon_paylas çalışıyor') > 0", "why": "Follow Target yön değil konum ister: yön gönderen olsa da turuncu"},
-  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"stop_udp": "../samples/mavlink/v2_signed.bin"},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.flightMode === 'AUTO FOLLOW'", "at_most": 3000, "must": true},
   {"expect": "root.statusItem('Hedef bilgisi').level === 0 && root.statusItem('Hedef bilgisi').message.indexOf('sim_yon_paylas çalışıyor') === 0 && root.statusItem('Hedef bilgisi').message.indexOf('konum gönderen yok') > 0", "why": "AUTO FOLLOW'da yön var: yeşil, ileti konumun olmadığını da söyler"},
   {"quit": 0}
