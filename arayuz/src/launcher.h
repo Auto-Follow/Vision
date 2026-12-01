@@ -19,7 +19,9 @@ public:
 	QString lastLog() const { return _lastLog; }
 	QString logDir() const { return _logDir; }
 
-	// The pid of the started program (the same process after setsid's exec), -1 when it could not start.
+	// The pid of the started program (the same process after setsid's exec), -1 when it could not start or does not
+	// exist. A bare name is looked up in workDir's own Python environment (<workDir>/.venv/bin: Vision's README installs
+	// vision_zinciri there, not on PATH), then on PATH.
 	Q_INVOKABLE qint64 start(const QString &name, const QString &program, const QStringList &arguments = {},
 				 const QString &workDir = QString());
 

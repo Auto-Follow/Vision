@@ -1390,6 +1390,11 @@ kanıt programı koşuldu.
       `Deneme/arayuz_birlesim/kanit/`
     - **Bekleyenler, ilk gerçek uçuştan önce:** B5 (USB çekilince takılı "iki bağlantı", haksız yeşil), B8, B9, B10. Aynı numarada iki araç varken Durum'da
       "Uçuş modu" ve "Motorlar" noktaları da yeşil kalıyor (en üstte kırmızı uyarı var)
+  - [x] 12.20 **Zincir komutunun bulunması (ana oturum; Cumartesi denemesi için):** Vision'ın README'siyle kurulan `vision_zinciri` yalnız `.venv/bin`'dedir,
+    arayüz ise `PATH`'te arıyordu; `setsid` yine de başladığı için "Zincir başlatılıyor" yazılırdı. Eski kodda `launcherSaysWhenTheProgramIsMissing`
+    (−1 yerine bir süreç numarası) ve `launcherFindsTheCommandOfTheFoldersOwnVenv` (`setsid: failed to execute`) kaldı (kanıt
+    `Deneme/arayuz_birlesim/kanit/ctest_komut_eski.log`). Yeni kod: derleme uyarısız, bütün ctest 134/134 (`ctest_komut_yeni.log`; 12.19'un
+    düzeltmeleri de içinde). Spec 1, 01.12. Kurulum adımları: `arayuz/README.md` (sıfırdan kurulumda henüz denenmedi)
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla

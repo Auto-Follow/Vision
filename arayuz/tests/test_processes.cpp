@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -48,6 +49,8 @@ private slots:
 	void systemIdFromTheParameterFile();
 	void aParameterFileBeingWrittenKeepsTheSystemId();
 	void launcherStartsInANewSession();
+	void launcherSaysWhenTheProgramIsMissing();
+	void launcherFindsTheCommandOfTheFoldersOwnVenv();
 };
 
 void TestProcesses::findsOnlyOurPartition()
@@ -243,6 +246,52 @@ void TestProcesses::launcherStartsInANewSession()
 		return log.open(QIODevice::ReadOnly) && log.readAll().contains("merhaba");
 	}(), 3000);
 	QCOMPARE(launcher.start("yok", ""), qint64(-1));
+}
+
+// A program that is not there: setsid itself starts, so its pid alone would say "started" while nothing runs.
+void TestProcesses::launcherSaysWhenTheProgramIsMissing()
+{
+	QTemporaryDir tmp;
+	Launcher launcher(tmp.filePath("logs"));
+	QSignalSpy started(&launcher, &Launcher::started);
+	QCOMPARE(launcher.start("yok", "af_test_no_such_command"), qint64(-1));
+	QCOMPARE(launcher.start("yok", "af_test_no_such_command", {}, tmp.path()), qint64(-1));
+	QCOMPARE(launcher.start("yok", tmp.filePath("no_such_file")), qint64(-1));
+	writeFile(tmp.filePath("not_executable"), "#!/bin/sh\n");
+	QCOMPARE(launcher.start("yok", tmp.filePath("not_executable")), qint64(-1));
+	QCOMPARE(started.count(), 0);
+}
+
+// Vision's README installs vision_zinciri into <Vision>/.venv/bin, which is not on PATH; the interface starts it in the
+// Vision folder. The folder's own command comes before one of the same name on PATH: it is the code of the presets and
+// the cards the interface shows.
+void TestProcesses::launcherFindsTheCommandOfTheFoldersOwnVenv()
+{
+	QTemporaryDir tmp;
+	const auto command = [](const QString &dir, const QString &name, const QByteArray &says) {
+		QDir().mkpath(dir);
+		writeFile(dir + "/" + name, "#!/bin/sh\necho " + says + " $1\n");
+		QFile::setPermissions(dir + "/" + name, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+	};
+	const QString vision = tmp.filePath("vision");
+	command(vision + "/.venv/bin", "af_test_chain", "venv");
+	command(vision + "/.venv/bin", "af_test_both", "venv");
+	command(tmp.filePath("path"), "af_test_both", "path");
+	const QByteArray oldPath = qgetenv("PATH");
+	const auto restorePath = qScopeGuard([&oldPath] { qputenv("PATH", oldPath); });
+	qputenv("PATH", tmp.filePath("path").toUtf8() + ":" + oldPath);
+	Launcher launcher(tmp.filePath("logs"));
+	const auto said = [&launcher] {
+		QFile log(launcher.lastLog());
+		return log.open(QIODevice::ReadOnly) ? log.readAll() : QByteArray();
+	};
+	const qint64 chain = launcher.start("chain", "af_test_chain", {"kusursuz"}, vision);
+	QTRY_COMPARE_WITH_TIMEOUT(said(), QByteArray("venv kusursuz\n"), 3000);
+	const qint64 both = launcher.start("both", "af_test_both", {"a"}, vision);
+	QTRY_COMPARE_WITH_TIMEOUT(said(), QByteArray("venv a\n"), 3000);
+	const qint64 outside = launcher.start("outside", "af_test_both", {"b"});   // no work folder: PATH
+	QTRY_COMPARE_WITH_TIMEOUT(said(), QByteArray("path b\n"), 3000);
+	QVERIFY(chain > 0 && both > 0 && outside > 0);
 }
 
 QTEST_GUILESS_MAIN(TestProcesses)

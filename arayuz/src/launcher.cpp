@@ -2,8 +2,26 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+
+namespace
+{
+// The full path of what start() runs; empty when there is nothing to run
+QString commandPath(const QString &program, const QString &workDir)
+{
+	const auto runnable = [](const QFileInfo & f) { return f.isFile() && f.isExecutable(); };
+
+	if (program.contains('/')) {
+		const QFileInfo f(QDir(workDir), program); // an absolute path stays as it is
+		return runnable(f) ? f.absoluteFilePath() : QString();
+	}
+
+	const QFileInfo own(workDir + "/.venv/bin/" + program);
+	return !workDir.isEmpty() && runnable(own) ? own.absoluteFilePath() : programPath(program);
+}
+}
 
 Launcher::Launcher(const QString &logDir, QObject *parent)
 	: QObject(parent), _logDir(logDir.isEmpty() ? QDir::homePath() + "/auto_follow_kayitlar/arayuz/gunluk" : logDir)
@@ -13,14 +31,16 @@ Launcher::Launcher(const QString &logDir, QObject *parent)
 qint64 Launcher::start(const QString &name, const QString &program, const QStringList &arguments, const QString &workDir)
 {
 	const QString setsid = programPath("setsid");
+	// checked here: setsid itself always starts, its pid would say "started" while nothing runs
+	const QString command = program.isEmpty() ? QString() : commandPath(program, workDir);
 
-	if (program.isEmpty() || setsid.isEmpty() || !QDir().mkpath(_logDir)) { return -1; }
+	if (command.isEmpty() || setsid.isEmpty() || !QDir().mkpath(_logDir)) { return -1; }
 
 	const QString log = QStringLiteral("%1/%2_%3.log").arg(_logDir, name,
 			    QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss"));
 	QProcess process;
 	process.setProgram(setsid); // a new session: no signal of the interface's terminal or group reaches it
-	process.setArguments(QStringList{program} + arguments);
+	process.setArguments(QStringList{command} + arguments);
 	process.setStandardInputFile(QProcess::nullDevice());
 	process.setStandardOutputFile(log, QIODevice::Append);
 	process.setStandardErrorFile(log, QIODevice::Append);

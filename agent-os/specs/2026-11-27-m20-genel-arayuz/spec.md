@@ -34,6 +34,9 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   kipte sime özgü her şey **gizlenir** (soluklaşmaz).
 - Arayüz hiçbir sürecin sahibi değildir: başlattığı her programı yeni oturumda (`setsid`) başlatır, çıktısını
   `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz kapanınca ya da çökünce hiçbiri durmaz.
+  **01.12:** klasörsüz yazılan komut önce çalışma klasörünün kendi Python ortamında (`.venv/bin`; Vision'ın kurulumu `vision_zinciri`'yi oraya koyar, `PATH`'e
+  değil), sonra `PATH`'te aranır: arayüz, preset'lerini ve kartlarını gösterdiği Vision klasörünün zincirini başlatır. Komut yoksa ya da çalıştırılamıyorsa
+  `setsid` başlatılmaz (kendisi hep başladığı için numarası "başladı" demek değildir) ve Olaylar "başlatılamadı" der; zincirde nereye bakıldığı da yazar.
 - Yeniden açılınca durumu kendi belleğinden değil, simin konularından, UDP yayınlarından ve `/proc`'tan bulur: çalışan
   PX4 (örnek numarası, klasörü), Gazebo sunucusu, `sim_yon_paylas`, `sim_konum_paylas`, `sim_kutu_paylas`, `sim_kayit`, `vision_zinciri`,
   Kurt'un göndericisi, QGC. Yalnız arayüzün kendi `GZ_PARTITION`'ındaki süreçler sayılır.

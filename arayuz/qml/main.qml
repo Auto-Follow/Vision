@@ -311,7 +311,7 @@ ApplicationWindow {
         }
         var pid = launcher.start("vision_zinciri", settings.chainCommand, args, settings.visionDir)
         logEvent(pid > 0 ? "Kayıttan oynatma açılıyor: " + shortCommand(settings.chainCommand) + " " + args.join(" ") + " (PX4'e hiçbir şey gönderilmez)"
-                         : "Oynatma başlatılamadı: " + settings.chainCommand, pid > 0 ? 1 : 3)
+                         : "Oynatma başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
     }
     Timer { id: replayRestart; interval: 500; repeat: true
         onTriggered: if (!root.chainRunning && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
@@ -979,6 +979,8 @@ ApplicationWindow {
     readonly property bool chainActive: vision.live && vision.fieldText("kip") === "etkin"
     property string modelError: ""
     property var pendingPreset: null
+    readonly property string chainNotFound: settings.chainCommand + " bulunamadı ya da çalıştırılamıyor ("
+                                            + shortPath(settings.visionDir) + "/.venv/bin ve PATH'e bakıldı; kurulum: Vision'da arayuz/README.md)"
     // vision_zinciri <preset> in a session of its own; an off-screen run never starts the real chain
     function startChain(preset) {
         if (chainRunning) { logEvent("Zincir zaten çalışıyor: önce Durdur", 2); return }
@@ -988,7 +990,7 @@ ApplicationWindow {
         var own = preset.file.indexOf(settings.visionDir + "/config/tarifler/") !== 0
         var pid = launcher.start("vision_zinciri", settings.chainCommand, [own ? preset.file : preset.name], settings.visionDir)
         logEvent(pid > 0 ? "Zincir başlatılıyor: vision_zinciri " + preset.name + " (" + (preset.mode === "etkin" ? "active" : "shadow") + " mode)"
-                         : "Zincir başlatılamadı: " + settings.chainCommand, pid > 0 ? 1 : 3)
+                         : "Zincir başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
     }
     function stopChain() {
         var n = processes.interrupt("vision_zinciri")
