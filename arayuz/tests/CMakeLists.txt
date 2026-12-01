@@ -60,8 +60,6 @@ function(af_scenario name file ini offset)
 	math(EXPR req "37612 + ${offset}")
 	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
-		COMMAND ${AF_RUNNER} $<TARGET_FILE:af_arayuz>
-			--senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fresh_layout.sh ${AF_WORK}/${ini} ${from}
 			${AF_RUNNER} $<TARGET_FILE:af_arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
@@ -94,7 +92,6 @@ function(af_chain_scenario_in name rules work file ini offset)
 	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
-# a scenario that needs a layout file of its own from a previous run: clean it first
 # a scenario that goes on from the layout file another scenario left (<from layout file>, that scenario a fixture of this
 # one): every run starts from a copy of it in <layout file>, never from what an earlier run of this one saved
 # af_scenario_after(<test name> <from layout file> <scenario file> <layout file> <port offset> [extra arguments...])
