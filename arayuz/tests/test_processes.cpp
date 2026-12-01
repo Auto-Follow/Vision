@@ -46,6 +46,7 @@ class TestProcesses : public QObject
 private slots:
 	void findsOnlyOurPartition();
 	void startedAndStoppedEvents();
+	void findsThePx4Bridge();
 	void systemIdFromTheParameterFile();
 	void aParameterFileBeingWrittenKeepsTheSystemId();
 	void launcherStartsInANewSession();
@@ -111,6 +112,27 @@ void TestProcesses::findsOnlyOurPartition()
 	FoundProcess relative;
 	QVERIFY(ProcessFinder::classify({"bin/px4"}, "px4", "/home/u/Autopilot-m15-deneme/build/px4_sitl_default/rootfs", relative));
 	QCOMPARE(relative.detail, QString("/home/u/Autopilot-m15-deneme"));
+}
+
+// yb: the interface starts the PX4 bridge itself (and does not start a second one): the finder knows it, by its script
+// (python3 .../px4_kopru.py) and by its short command (the bash wrapper before it execs python)
+void TestProcesses::findsThePx4Bridge()
+{
+	QTemporaryDir root;
+	const QString r = root.path();
+	addProcess(r, 100, {"python3", "/home/u/Autopilot/tez/sim/px4_kopru.py", "--px4", "0"}, "claude_yb");
+	addProcess(r, 101, {"/bin/bash", "/home/u/.local/bin/sim_px4_kopru"}, "claude_yb");
+	addProcess(r, 102, {"python3", "/home/u/Autopilot/tez/sim/px4_kopru.py"}, "baska");
+	addProcess(r, 103, {"python3", "/home/u/Autopilot/tez/sim/kutu_paylas.py"}, "claude_yb");
+	addProcess(r, 104, {"python3", "/home/u/Autopilot/tez/sim/konum_paylas.py", "--hata", "0"}, "claude_yb");
+
+	const QList<FoundProcess> found = ProcessFinder::scan(r, "claude_yb", 1);
+	QStringList kinds;
+
+	for (const auto &p : found) { kinds << p.kind + ":" + p.label(); }
+
+	QCOMPARE(kinds, QStringList({"sim_px4_kopru:sim_px4_kopru", "sim_px4_kopru:sim_px4_kopru", "sim_kutu_paylas:sim_kutu_paylas",
+				     "sim_konum_paylas:sim_konum_paylas"}));
 }
 
 void TestProcesses::startedAndStoppedEvents()

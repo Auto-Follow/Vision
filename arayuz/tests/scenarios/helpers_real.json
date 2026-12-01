@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "GG12 (yb) · gerçek uçuş kipinde sim yardımcıları başlatılmaz, kartlarda düğme yok"},
+  {"wait": 600},
+  {"expect": "!root.sim && !simHelpers.simMode", "why": "gerçek uçuş kipi"},
+  {"qml": "simHelpers.startAll()"}, {"wait": 500},
+  {"expect": "simHelpers.running.length === 0 && root.findEvent('gerçek uçuş kipinde') && launcher.lastLog === ''", "why": "hiçbiri başlatılmadı"},
+  {"qml": "root.setView('bloklar')"}, {"wait": 300},
+  {"wait_until": "catalog.ready", "at_most": 10000, "must": true},
+  {"click_item": "box_takip_modu"}, {"wait": 300},
+  {"absent_item": "helper_button"},
+  {"click_item": "box_dron"}, {"wait": 300},
+  {"absent_item": "helper_button"},
+  {"quit": 0}
+]}

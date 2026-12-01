@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stand-in for sim_kutu_paylas in the interface's tests (sahte_yardimci).
+exec "$(dirname "$0")/sahte_yardimci" sim_kutu_paylas

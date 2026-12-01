@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stand-in for a helper script that cannot start (its port is taken, as sim_konum_paylas's 14030 when another runs):
+# says why and leaves at once.
+echo "sahte: başlıyor"
+echo "HATA: UDP 14030 kullanımda (sahte): başka bir sim_konum_paylas çalışıyor mu?"
+exit 1

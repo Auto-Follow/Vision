@@ -57,8 +57,8 @@ Popup {
                 color: Theme.textSecondary
                 text: "Bu arayüz simde ve gerçek uçuşta aynıdır; üst şeritte modu seçin (gerçek uçuşta sime özgü paneller ve "
                       + "düğmeler gizlenir). Arayüz hiçbir programın sahibi değildir: kapansa ya da çökse de sim, PX4, Vision "
-                      + "zinciri ve kayıt sürer. PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (QGC → Uygulama Ayarları → "
-                      + "MAVLink → \"MAVLink yönlendirme\", adres localhost:14445; bir kez açılır). Soldaki çubuk görünümü seçer "
+                      + "zinciri ve kayıt sürer. PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (QGC → Application Settings → "
+                      + "Telemetry → MAVLink Forwarding: açın, adres localhost:14445; bir kez yapılır). Soldaki çubuk görünümü seçer "
                       + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Sayılar, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
                       + "Kurulum (Ayarlar ve Kurulum denetimi). Paneller ☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; "
                       + "düzen her mod ve görünüm için ayrı hatırlanır."
@@ -106,6 +106,7 @@ Popup {
                         "sim_rota takip_testi", "Rotayı başlat (bölümden: sim_rota takip_testi duz); durdur: sim_dur",
                         "vision_zinciri <tarif>", "Vision zincirini bir tarif dosyasıyla başlat",
                         "vision_ayar gecikme 80", "Zincirin bir ayarını canlı değiştir",
+                        "sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas", "Simi aç bunları da başlatır; kartlarında Başlat / Durdur; sim kapanınca durur",
                         "sim_kayit <ad>", "Denemeyi kaydet (Ctrl+C ile durur ve özeti yazar)",
                         "ozet <deneme>", "Bir denemenin özeti",
                         "karsilastir <d1> <d2>", "İki denemeyi karşılaştır (rapor, yan yana video, PlotJuggler)"]

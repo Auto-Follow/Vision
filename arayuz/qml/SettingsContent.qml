@@ -28,7 +28,7 @@ Rectangle {
           note: "\"QGC'yi aç\" bunu çalıştırır. Önce ~/Applications, sonra ~/Desktop'ta aranır." },
         { name: "plotJugglerPath", label: "PlotJuggler", path: true, note: "Kayıtlar panelinin \"PlotJuggler'da aç\"ı." },
         { name: "mavlinkPort", label: "QGC'nin MAVLink yönlendirmesi (port)", path: false,
-          note: "QGC'de: Uygulama Ayarları → MAVLink → MAVLink yönlendirme, localhost:<bu port>." },
+          note: "QGC'de: Application Settings → Telemetry → MAVLink Forwarding, localhost:<bu port>." },
         { name: "visionStatusPort", label: "Vision zincirinin durumu (port)", path: false, note: "Zincirin durum paketleri (UDP JSON)." },
         { name: "visionCommandAddress", label: "Vision zincirinin ayar kanalı", path: false, note: "<ip>:<port>; confidence eşiği, model ve blok istekleri." },
         { name: "bridgePort", label: "PX4 köprüsünün mesajı (port)", path: false, note: "sim_px4_kopru'nun Takip modu ve Dron mesajları (UDP JSON; yalnız sim)." },

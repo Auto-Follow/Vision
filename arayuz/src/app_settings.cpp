@@ -50,6 +50,14 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "recordsDir") { return QDir::homePath() + "/auto_follow_kayitlar"; }
 
+	// the sim's helpers the interface starts itself (yb, sim_helpers.h); not on the Ayarlar window: the command line
+	// gives the tests' stand-ins
+	if (name == "bridgeCommand") { return QStringLiteral("sim_px4_kopru"); }
+
+	if (name == "truthCommand") { return QStringLiteral("sim_kutu_paylas"); }
+
+	if (name == "positionCommand") { return QStringLiteral("sim_konum_paylas"); }
+
 	return QVariant();
 }
 
@@ -96,7 +104,8 @@ QString AppSettings::set(const QString &name, const QVariant &v)
 		if (!QDir(dir + "/config").exists()) { return QStringLiteral("Bu klasörde config/ yok (Vision klasörü değil): %1").arg(dir); }
 
 		value = dir;
-	} else if (name == "chainCommand" || name == "recordCommand" || name == "summaryCommand" || name == "compareCommand") {
+	} else if (name == "chainCommand" || name == "recordCommand" || name == "summaryCommand" || name == "compareCommand"
+		   || name == "bridgeCommand" || name == "truthCommand" || name == "positionCommand") {
 		if (v.toString().trimmed().isEmpty()) { return QStringLiteral("Komut boş olamaz."); }
 
 		value = v.toString().trimmed();

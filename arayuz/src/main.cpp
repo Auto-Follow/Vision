@@ -29,6 +29,7 @@
 #include "scene_source.h"
 #include "sim_blocks.h"
 #include "sim_control.h"
+#include "sim_helpers.h"
 #include "settings_channel.h"
 #include "setup_check.h"
 #include "sim_status.h"
@@ -113,6 +114,9 @@ int main(int argc, char **argv)
 		{"kayit-komutu", "Denemeyi kaydeden komut (ayarı ezer; sınamada sahte).", "komut"},
 		{"ozet-komutu", "Denemenin özetini yazan komut (ayarı ezer; sınamada sahte).", "komut"},
 		{"karsilastir-komutu", "Denemeleri karşılaştıran komut (ayarı ezer; sınamada sahte).", "komut"},
+		{"kopru-komutu", "PX4 köprüsünü başlatan komut (sim_px4_kopru yerine; sınamada sahte).", "komut"},
+		{"kutu-komutu", "Ground truth'u paylaşan komut (sim_kutu_paylas yerine; sınamada sahte).", "komut"},
+		{"konum-komutu", "İnsanın konumunu paylaşan komut (sim_konum_paylas yerine; sınamada sahte).", "komut"},
 	});
 	parser.process(app);
 
@@ -128,7 +132,8 @@ int main(int argc, char **argv)
 		{"kopru-port", "bridgePort"}, {"kopru-istek", "bridgeRequestAddress"}, {"ayar-adresi", "visionCommandAddress"},
 		{"terminal", "terminal"}, {"vision-klasoru", "visionDir"}, {"zincir-komutu", "chainCommand"},
 		{"kayit-klasoru", "recordsDir"}, {"kayit-komutu", "recordCommand"}, {"ozet-komutu", "summaryCommand"},
-		{"karsilastir-komutu", "compareCommand"}};
+		{"karsilastir-komutu", "compareCommand"}, {"kopru-komutu", "bridgeCommand"}, {"kutu-komutu", "truthCommand"},
+		{"konum-komutu", "positionCommand"}};
 
 	for (const auto &o : optionToSetting) {
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
@@ -159,6 +164,10 @@ int main(int argc, char **argv)
 	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());
 	ProcessFinder processes(parser.value("proc-kok"), QString::fromLocal8Bit(qgetenv("GZ_PARTITION")));
 	Launcher launcher(parser.value("gunluk-klasoru"));
+	// the sim's helpers: "Simi aç" and the cards start them (yb)
+	SimHelpers simHelpers(&launcher, &processes, {{"sim_px4_kopru", settings.value("bridgeCommand").toString()},
+		{"sim_kutu_paylas", settings.value("truthCommand").toString()},
+		{"sim_konum_paylas", settings.value("positionCommand").toString()}}, offscreen);
 	StatusSummary statusSummary;
 	ViewGeometry geometry;
 	SimControl simControl;
@@ -220,6 +229,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("px4", &px4);
 	context->setContextProperty("processes", &processes);
 	context->setContextProperty("launcher", &launcher);
+	context->setContextProperty("simHelpers", &simHelpers);
 	context->setContextProperty("statusSummary", &statusSummary);
 	context->setContextProperty("geometry", &geometry);
 	context->setContextProperty("simControl", &simControl);

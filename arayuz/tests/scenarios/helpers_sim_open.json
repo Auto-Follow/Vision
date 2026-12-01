@@ -1,0 +1,23 @@
+{"steps": [
+  {"print": "GG12 (yb) · Simi aç ile sim yardımcıları başlar (terminalden açılmış olan ikinci kez değil), sim kapanınca durur"},
+  {"wait": 1200},
+  {"expect": "processes.isRunning('sim_kutu_paylas') && !processes.px4Running", "why": "terminalden açılmış sim_kutu_paylas bulundu; PX4 yok"},
+  {"expect": "simHelpers.simMode && simHelpers.running.length === 1 && simHelpers.running[0] === 'sim_kutu_paylas'", "why": "simde; çalışan yardımcı: yalnız sim_kutu_paylas"},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"click_item": "sim_open_yes"}, {"wait": 1500},
+  {"expect": "root.findEvent('Sim açılıyor') && root.findEvent('sim_px4_kopru başlatılıyor') && root.findEvent('sim_konum_paylas başlatılıyor')", "why": "Simi aç: köprü ve konum paylaşımı kendiliğinden başladı (günlükleriyle)"},
+  {"expect": "root.findEvent('sim_kutu_paylas zaten çalışıyor') && !root.findEvent('sim_kutu_paylas başlatılıyor') && simHelpers.ownPid('sim_kutu_paylas') < 0", "why": "terminalden açılmış sim_kutu_paylas ikinci kez başlatılmadı"},
+  {"expect": "!root.findEvent('sim_yon_paylas başlatılıyor')", "why": "sim_yon_paylas asla kendiliğinden başlamaz"},
+  {"expect": "simHelpers.running.length === 3 && simHelpers.ownPid('sim_px4_kopru') > 0 && simHelpers.ownPid('sim_konum_paylas') > 0", "why": "üçü de çalışıyor"},
+  {"qml": "root.logEvent('IKINCI ' + simHelpers.start('sim_px4_kopru'), 1)"}, {"wait": 300},
+  {"expect": "root.findEvent('IKINCI false') && root.findEvent('sim_px4_kopru zaten çalışıyor')", "why": "çalışan köprü ikinci kez başlatılmaz"},
+  {"wait_until": "'SUREC_EKLE 300' !== ''", "at_most": 100},
+  {"wait_until": "processes.px4Running", "at_most": 3000, "must": true},
+  {"wait": 1500},
+  {"expect": "simHelpers.running.length === 3", "why": "PX4 gelince yardımcılar sürüyor"},
+  {"wait_until": "'SUREC_SIL 300' !== ''", "at_most": 100},
+  {"wait_until": "!processes.px4Running", "at_most": 3000, "must": true},
+  {"wait_until": "root.findEvent('sim_px4_kopru durdu') && root.findEvent('sim_konum_paylas durdu')", "at_most": 5000, "must": true},
+  {"expect": "root.findEvent('Sim kapandı') && simHelpers.ownPid('sim_px4_kopru') < 0 && simHelpers.ownPid('sim_konum_paylas') < 0", "why": "arayüzün açtığı sim kapanınca yardımcılar Ctrl+C ile durdu"},
+  {"quit": 0}
+]}
