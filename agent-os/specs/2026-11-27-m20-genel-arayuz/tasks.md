@@ -1326,4 +1326,9 @@ kanıt programı koşuldu.
       ("kayıtta yok"), gerçek kipte tahmine düşer, hiçbir zaman Gazebo'ya. `scenario_replay_no_row` (t = 68,3, CSV 68,0'da biter):
       eski kodda 2 denetim kaldı (sahne canlı, başlıklar "kayıttan" değil); yenide ctest **72/72** (04:02). Gerçek kipin satırsız
       anı senaryoyla sınanmadı (kural eskisiyle aynı: `timeline.ready && recordedScene.live`).
-    - **Kalan (r6):** N3 (iki araç: K2 aynı sistem numarası, K3 susan araçtan sonra öbüründe kalma), N6–N10 (düşük).
+    - N6, N7 (`cd7805b`): canlı kayıp sayacı yalnız canlı değeri izler (`liveTargetVisible`; sim kipinde canlı kutu, gerçek kipte
+      oynatma dışındaki zincir); bağlantı varken bayatlayan Batarya "(bağlantı yok)" demez. N7: `scenario_real_battery_stale` eski kodda
+      kaldı. N6: `scenario_replay_end_loss` (gerçek kip) eski kodda da geçti (değerlendirme sırası), hata yalnız canlı sim yayını varken
+      çıkıyor: r6'nın J düzeneği (sahte canlı yayın, bölüm `claude_ana`) beklenen çevrilerek koşuldu: eski kodda N6 denetimi kaldı, yenide
+      bütün denetimler geçti (N5 dahil). Bütün ctest **76/76** (04:23). Kanıt `Deneme/arayuz_r6_duzeltme/kanit/n5_n6_canli_yayin_*`.
+    - **Kalan (r6):** N3 (ia, ayrı dal), N7'nin eşiği (ölçülen aralık; çözücü ia bitince), N8–N10 (dk, ayrı dal).
