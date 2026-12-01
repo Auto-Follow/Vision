@@ -22,7 +22,7 @@ void writeFile(const QString &path, const QByteArray &data)
 
 // one process of the fake tree: argv joined with NUL as in /proc/<pid>/cmdline
 void addProcess(const QString &root, int pid, const QStringList &argv, const QString &partition, const QString &comm = QString(),
-		const QString &cwd = QString())
+		const QString &cwd = QString(), int parent = 1)
 {
 	const QString dir = QStringLiteral("%1/%2").arg(root).arg(pid);
 	QDir().mkpath(dir);
@@ -36,6 +36,10 @@ void addProcess(const QString &root, int pid, const QStringList &argv, const QSt
 		  : "GZ_PARTITION=" + partition.toUtf8() + '\0'));
 
 	if (!cwd.isEmpty()) { QFile::link(cwd, dir + "/cwd"); }
+
+	// /proc/<pid>/stat: "pid (comm) state ppid ..."; a comm may hold spaces and parentheses
+	writeFile(dir + "/stat", QStringLiteral("%1 (%2) S %3 %1 %1 0 -1 4194560").arg(pid).arg(argv.value(0).section('/', -1).left(15))
+		  .arg(parent).toUtf8() + "\n");
 }
 }
 
@@ -47,6 +51,7 @@ private slots:
 	void findsOnlyOurPartition();
 	void startedAndStoppedEvents();
 	void findsThePx4Bridge();
+	void aRecorderAndItsChildAreOneProcess();
 	void systemIdFromTheParameterFile();
 	void aParameterFileBeingWrittenKeepsTheSystemId();
 	void launcherStartsInANewSession();
@@ -161,6 +166,90 @@ void TestProcesses::startedAndStoppedEvents()
 	finder.scanNow();                                  // nothing changed: no event
 	QCOMPARE(events.count(), 3);
 	QCOMPARE(changed.count(), 1);
+}
+
+// O3 (ua, 01.12): sim_kayit (kayit.py) starts gercek_degerler.py as its child, which the finder also knows as sim_kayit
+// (for the time it ran alone): one recording gave two "sim_kayit başladı" and two yellow "sim_kayit durdu" lines. A
+// child of a found process of the same kind is that process; its wrapper's exec (the same number, another program) is
+// no new process either; a recording's stop is its normal end (Ctrl+C; its own verdict is "sim_kayit bitti (…)"), not
+// a warning. The other programs' events stay as they were
+void TestProcesses::aRecorderAndItsChildAreOneProcess()
+{
+	QTemporaryDir root;
+	const QString r = root.path();
+	addProcess(r, 300, {"/bin/bash", "/home/u/.local/bin/sim_kayit", "ft_deneme"}, "claude_dp");   // kur.sh's wrapper
+	addProcess(r, 310, {"/home/u/Autopilot/build/px4_sitl_default/bin/px4", "-i", "34"}, "claude_dp", "px4",
+		   "/home/u/Autopilot/build/px4_sitl_default/rootfs");
+	addProcess(r, 311, {"ruby", "/usr/bin/gz", "sim", "-s", "-r", "/x/duz_alan.sdf"}, "claude_dp");
+	addProcess(r, 312, {"/usr/bin/python3", "-m", "vision.zincir", "kusursuz"}, "claude_dp");
+	addProcess(r, 313, {"python3", "/a/tez/sim/kutu_paylas.py"}, "claude_dp");
+	ProcessFinder finder(r, "claude_dp", 0);
+	QSignalSpy events(&finder, &ProcessFinder::event);
+	finder.scanNow();
+	QCOMPARE(events.count(), 5);                       // what already ran when the window opened
+
+	// the wrapper execs python (the same number): no event
+	QDir(r + "/300").removeRecursively();
+	addProcess(r, 300, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/kayit.py", "ft_deneme"}, "claude_dp");
+	finder.scanNow();
+	QCOMPARE(events.count(), 5);
+
+	// its recorders: gercek_degerler.py (known as sim_kayit when alone) and kamera_kaydi.py (not ours)
+	addProcess(r, 301, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/gercek_degerler.py", "--cikti", "/k/g.csv"},
+		   "claude_dp", QString(), QString(), 300);
+	addProcess(r, 302, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/kamera_kaydi.py"}, "claude_dp", QString(),
+		   QString(), 300);
+	finder.scanNow();
+	QCOMPARE(events.count(), 5);                       // the child is the same recording
+	QCOMPARE(finder.kinds().count("sim_kayit"), 1);
+	QCOMPARE(finder.pidOf("sim_kayit"), 300);
+	QCOMPARE(finder.detailOf("sim_kayit"), QString("ft_deneme"));
+	QCOMPARE(finder.processes().size(), 5);
+
+	// the window opened now sees it once as well
+	ProcessFinder later(r, "claude_dp", 0);
+	QSignalSpy laterEvents(&later, &ProcessFinder::event);
+	later.scanNow();
+	QCOMPARE(laterEvents.count(), 5);
+	int recordings = 0;
+
+	for (const auto &e : laterEvents) {
+		if (e[0].toString() == "sim_kayit çalışıyor") { recordings++; }
+	}
+
+	QCOMPARE(recordings, 1);
+
+	// stopped by Ctrl+C: kayit.py stops its recorders first, then itself: one information line
+	QDir(r + "/301").removeRecursively();
+	QDir(r + "/302").removeRecursively();
+	finder.scanNow();
+	QCOMPARE(events.count(), 5);
+	QDir(r + "/300").removeRecursively();
+	finder.scanNow();
+	QCOMPARE(events.count(), 6);
+	QCOMPARE(events[5][0].toString(), QString("sim_kayit durdu"));
+	QCOMPARE(events[5][1].toInt(), 1);
+
+	// a gercek_degerler.py run alone is still a sim_kayit; the others' events are as before (stop: a warning)
+	addProcess(r, 320, {"python3", "/home/u/Autopilot/tez/sim/gercek_degerler.py", "--cikti", "/k/g.csv"}, "claude_dp");
+	finder.scanNow();
+	QCOMPARE(events.count(), 7);
+	QCOMPARE(events[6][0].toString(), QString("sim_kayit başladı"));
+	QCOMPARE(events[6][1].toInt(), 1);
+
+	for (const char *pid : {"310", "311", "312", "313"}) { QDir(r + "/" + pid).removeRecursively(); }
+
+	finder.scanNow();
+	QCOMPARE(events.count(), 11);
+	QStringList stopped;
+
+	for (int i = 7; i < 11; i++) {
+		stopped << events[i][0].toString();
+		QCOMPARE(events[i][1].toInt(), 2);
+	}
+
+	QCOMPARE(stopped, QStringList({"PX4 (instance 34) durdu", "Gazebo sunucusu durdu", "vision_zinciri kusursuz durdu",
+				       "sim_kutu_paylas durdu"}));
 }
 
 // r4 D3: the MAVLink system id of the found PX4, only when its parameter file makes it certain. The sample is the file

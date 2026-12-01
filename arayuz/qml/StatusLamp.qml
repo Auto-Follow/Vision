@@ -1,5 +1,8 @@
 // The "Durum" lamp group (kararlar K6): when everything is well, a single green lamp; when something is not, that
 // thing comes forward in its colour (yellow warning, red fault), with "+n" for more. Hovering opens the details.
+// They behave as a desktop menu (O1, ua 01.12): they stay open while the pointer is on the lamp or on them and close a
+// moment after it has left both (it may cross the gap between them); a click pins them; Esc, a click outside and a
+// second click on the lamp close them.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -12,6 +15,23 @@ Rectangle {
     readonly property var headline: root.statusHeadline
     readonly property int worst: headline.level
     readonly property alias pinned: details.pinned
+    readonly property alias open: details.visible
+    // the pointer is on the lamp (unless a click just closed the details there) or on the details
+    property bool closedByClick: false
+    readonly property bool hovered: (area.containsMouse && !closedByClick) || detailsArea.containsMouse
+    onHoveredChanged: {
+        if (hovered) {
+            closeLater.stop()
+            details.open()
+        } else if (!details.pinned) {
+            closeLater.restart()
+        }
+    }
+    Timer {
+        id: closeLater
+        interval: 400   // the pointer's way from the lamp to a button below takes less
+        onTriggered: if (!d.hovered && !details.pinned) details.close()
+    }
 
     width: content.implicitWidth + 24
     height: 30
@@ -55,74 +75,100 @@ Rectangle {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: details.pinned = !details.pinned   // a click keeps it open (touch pads, screenshots)
+        onContainsMouseChanged: if (!containsMouse) d.closedByClick = false
+        onClicked: {
+            if (details.pinned) {   // a second click closes them; they open again when the pointer comes back
+                d.closedByClick = true
+                details.close()
+            } else {                // a click keeps them open (touch pads, screenshots)
+                details.pinned = true
+                details.open()
+            }
+        }
     }
 
     Popup {
         id: details
         property bool pinned: false
-        visible: area.containsMouse || pinned
         y: d.height + 6
         x: 0
         width: 560
-        padding: 12
-        closePolicy: Popup.CloseOnEscape
-        onClosed: pinned = false
+        padding: 0
+        // a press outside closes them; on the lamp it is the lamp's own click (as a combo box's list)
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+        onClosed: {
+            pinned = false
+            closeLater.stop()
+        }
         background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
-        contentItem: Column {
-            spacing: 6
-            Text {
-                text: d.root.sim ? "Durum · simülasyon" : "Durum · gerçek uçuş"
-                color: Theme.textMuted
-                font.pixelSize: 12
-            }
-            Repeater {
-                // a count, not the array: the rows stay and only their texts change (the array is new on every change of
-                // the status, 5 to 25 times a second, and would build every row and its button again: spec 14a)
-                model: d.lampItems.length
-                Row {
-                    readonly property var entry: d.lampItems[index] || ({})
-                    objectName: "status_row_" + index
-                    spacing: 8
-                    Rectangle {
-                        y: 4
-                        width: 9
-                        height: 9
-                        radius: 4.5
-                        color: Theme.levelColor(entry.level)
-                    }
-                    Text {
-                        width: 110
-                        text: entry.name
-                        color: Theme.textSecondary
-                        font.pixelSize: 13
-                    }
-                    Text {
-                        width: entry.action ? 300 : 410
-                        text: entry.message
-                        color: Theme.textPrimary
-                        font.pixelSize: 13
-                        font.bold: entry.level >= 2
-                        wrapMode: Text.WordWrap
-                    }
-                    AfButton {
-                        objectName: entry.action ? "status_action_" + entry.action.id : ""
-                        visible: entry.action !== undefined
-                        text: entry.action ? entry.action.text : ""
-                        fontSize: 12
-                        implicitHeight: 24
-                        onClicked: d.root.statusAction(entry.action.id)
+        // the whole box (its 12 px edge too) counts as "on the details"; only hover: clicks go to what is under it
+        contentItem: MouseArea {
+            id: detailsArea
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            implicitHeight: rows.implicitHeight + 24
+            Column {
+                id: rows
+                x: 12
+                y: 12
+                spacing: 6
+                Text {
+                    text: d.root.sim ? "Durum · simülasyon" : "Durum · gerçek uçuş"
+                    color: Theme.textMuted
+                    font.pixelSize: 12
+                }
+                Repeater {
+                    // a count, not the array: the rows stay and only their texts change (the array is new on every
+                    // change of the status, 5 to 25 times a second, and would build every row and its button again:
+                    // spec 14a)
+                    model: d.lampItems.length
+                    Row {
+                        readonly property var entry: d.lampItems[index] || ({})
+                        objectName: "status_row_" + index
+                        spacing: 8
+                        Rectangle {
+                            y: 4
+                            width: 9
+                            height: 9
+                            radius: 4.5
+                            color: Theme.levelColor(entry.level)
+                        }
+                        Text {
+                            width: 110
+                            text: entry.name
+                            color: Theme.textSecondary
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            width: entry.action ? 300 : 410
+                            text: entry.message
+                            color: Theme.textPrimary
+                            font.pixelSize: 13
+                            font.bold: entry.level >= 2
+                            wrapMode: Text.WordWrap
+                        }
+                        AfButton {
+                            objectName: entry.action ? "status_action_" + entry.action.id : ""
+                            visible: entry.action !== undefined
+                            text: entry.action ? entry.action.text : ""
+                            fontSize: 12
+                            implicitHeight: 24
+                            onClicked: {   // as a menu's item: the details close (O2); a click on a row does not
+                                details.close()
+                                d.root.statusAction(entry.action.id)
+                            }
+                        }
                     }
                 }
-            }
-            Text {
-                topPadding: 4
-                width: 536
-                wrapMode: Text.WordWrap
-                text: "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (tek yönlü: arayüz bu yoldan drona yazamaz). "
-                      + "Simde Kalkış, İniş ve Mod ▾ PX4'ün kendi istemcisiyle (px4-commander) gider; gerçek uçuşta arayüz drona hiçbir şey göndermez."
-                color: Theme.textMuted
-                font.pixelSize: 11
+                Text {
+                    topPadding: 4
+                    width: 536
+                    wrapMode: Text.WordWrap
+                    text: "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (tek yönlü: arayüz bu yoldan drona yazamaz). "
+                          + "Simde Kalkış, İniş ve Mod ▾ PX4'ün kendi istemcisiyle (px4-commander) gider; gerçek uçuşta arayüz drona hiçbir şey göndermez."
+                    color: Theme.textMuted
+                    font.pixelSize: 11
+                }
             }
         }
     }

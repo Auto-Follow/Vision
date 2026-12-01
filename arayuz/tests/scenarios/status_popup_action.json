@@ -1,0 +1,19 @@
+{"steps": [
+  {"print": "dp O2 · sabitlenmiş Durum penceresinde bir eylem düğmesi pencereyi kapatır (menüdeki gibi); bilgi satırına tıklamak kapatmaz"},
+  {"wait": 1200},
+  {"click_item": "status"}, {"wait": 200},
+  {"expect": "strip.statusLamp.open && strip.statusLamp.pinned", "why": "lambaya tıklandı: sabit"},
+  {"click_item": "status_row_4"}, {"wait": 200},
+  {"expect": "strip.statusLamp.open && strip.statusLamp.pinned", "why": "bilgi satırına (Uçuş modu) tıklamak kapatmaz"},
+  {"click_item": "status_action_qgc"}, {"wait": 200},
+  {"expect": "root.findEvent('QGC açılmadı: ekran dışı çalıştırma')", "why": "'QGC'yi aç' çalıştı (ekran dışında QGC hiç açılmaz)"},
+  {"expect": "!strip.statusLamp.open && !strip.statusLamp.pinned", "why": "eylem düğmesinden sonra pencere kapandı"},
+  {"mouse": [960, 900]}, {"wait": 100},
+  {"hover_item": "status"}, {"wait": 150},
+  {"expect": "strip.statusLamp.open && !strip.statusLamp.pinned", "why": "fareyle açıldı (sabit değil)"},
+  {"hover_item": "status", "at": [0, 18]},
+  {"click_item": "status_action_health"}, {"wait": 300},
+  {"expect": "root.view === 'ucus' && root.bottomTab === 'health'", "why": "'Sağlık'ı aç' çalıştı"},
+  {"expect": "!strip.statusLamp.open", "why": "fareyle açılmış pencere de eylemden sonra kapandı"},
+  {"quit": 0}
+]}
