@@ -1341,11 +1341,11 @@ kanıt programı koşuldu.
     araç (1062 çerçeve), kötü telsiz (451), `health_dropped.bin` (271), duraklatılan sim (498). r6'nın ve ia'nın kanıt programları izin sistemince
     reddedildi (derleme yalnız `derle_sina` kuralı), koşulmadı. **Bekleyen:** Durum'un PX4 kalemi için ia'nın metni ("Aynı numarada iki araç",
     "Sistem N sessiz", Olaylar satırı; rapor "QML metni"): birleştirmeden sonra (kalem ya / rb'nin dalında da değişti). Rapor `Deneme/arayuz_iki_arac/rapor.md`
-  - [ ] 12.7 Açık (ayrı dallarda): USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), N8–N10 (nd), r7'nin B1, B2, B6 ve `--repeat` düzeneği (rb),
-    ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik); bağımsız inceleme (r7);
-    r7'nin düşük B4 (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta
-    yok"): güvenilir test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an), düzeltilmedi. Rapor `Deneme/inceleme_arayuz_0112b/rapor.md`. Sonra bütün dalların birleşmesi,
-    derleme, ctest, kasmama; ana dala alma Ahmet'in onayıyla
+  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), N8–N10 (nd), r7'nin
+    B1, B2, B6 ve `--repeat` düzeneği (rb), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
+    (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta yok"): güvenilir
+    test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an). Sonra: bütün dalların birleşmesi (`birlestir.sh`), ia'nın Durum metni, derleme,
+    ctest, kasmama; ana dala alma Ahmet'in onayıyla
   - [x] 12.6 **r6'nın kesin bulguları (`Deneme/inceleme_arayuz_0112/rapor.md`) N1 = K1, N2 = K4, N4 = K5** (ana oturum, 01.12)
     - K1 (`f1c6e90`): aynı PX4'ün kalp atışı kesilince mod listesi silinmez; 1. modundan başlayan liste eskisinin yerine geçer
       (spec "Modlar", 01.12). Eski kodda `aPauseKeepsTheModeList` ("Dış mod 1") ve `aNewListOfTheSameLengthReplacesTheOld` (5 mod) kaldı.
