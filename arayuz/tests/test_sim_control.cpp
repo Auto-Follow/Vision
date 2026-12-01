@@ -1,7 +1,7 @@
 // Task group 4: the sim controls' rules. "Simi aç"'s command (1.72 m: no prefix; 1.85 m: INSAN_BOYU=1.85 with a dot
-// also in a Turkish locale; out of range and a wrong folder refused), the orphan Gazebo watch (ours: SIGINT after 5 s,
-// SIGTERM 5 s later; someone else's: a warning after 10 s; another partition's Gazebo is never seen), the keyboard
-// (W + D diagonal, W + S nothing, Shift runs), the mode words and the route request.
+// also in a Turkish locale; out of range and a wrong folder refused; HEADLESS=1 without Gazebo's window), the orphan
+// Gazebo watch (ours: SIGINT after 5 s, SIGTERM 5 s later; someone else's: a warning after 10 s; another partition's
+// Gazebo is never seen), the keyboard (W + D diagonal, W + S nothing, Shift runs), the mode words and the route request.
 #include "process_finder.h"
 #include "scene_source.h"
 #include "sim_control.h"
@@ -38,24 +38,29 @@ void TestSimControl::openCommand()
 	QVERIFY(make.open(QIODevice::WriteOnly));
 	make.close();
 
-	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72), QString("make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72, true), QString("make px4_sitl gz_x500_kamera_35_duz_alan"));
 	QLocale::setDefault(QLocale(QLocale::Turkish, QLocale::Turkey));          // a Turkish desktop: still a dot
-	QCOMPARE(SimOpen::commandLine(dir.path(), 1.85), QString("INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"));
-	QCOMPARE(SimOpen::commandLine(dir.path(), SimOpen::parseHeight("1,6")), QString("INSAN_BOYU=1.60 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.85, true), QString("INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), SimOpen::parseHeight("1,6"), true),
+		 QString("INSAN_BOYU=1.60 make px4_sitl gz_x500_kamera_35_duz_alan"));
 	QLocale::setDefault(QLocale::c());
-	QCOMPARE(SimOpen::commandLine(dir.path(), 1.5), QString("INSAN_BOYU=1.50 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.5, true), QString("INSAN_BOYU=1.50 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	// gp: without Gazebo's own window, PX4's own switch in front (px4-rc.gzsim starts "gz sim -g" only without it)
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72, false), QString("HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.85, false),
+		 QString("HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"));
 
 	QString why;
-	QVERIFY(SimOpen::commandLine(dir.path(), 1.49, &why).isEmpty());
+	QVERIFY(SimOpen::commandLine(dir.path(), 1.49, false, &why).isEmpty());
 	QVERIFY(why.contains("1,50 ile 2,00"));
-	QVERIFY(SimOpen::commandLine(dir.path(), 2.01, &why).isEmpty());
-	QVERIFY(SimOpen::commandLine(dir.path(), SimOpen::parseHeight("uzun"), &why).isEmpty());
-	QVERIFY(SimOpen::commandLine(dir.filePath("tez"), 1.72, &why).isEmpty()); // no Makefile there
+	QVERIFY(SimOpen::commandLine(dir.path(), 2.01, true, &why).isEmpty());
+	QVERIFY(SimOpen::commandLine(dir.path(), SimOpen::parseHeight("uzun"), false, &why).isEmpty());
+	QVERIFY(SimOpen::commandLine(dir.filePath("tez"), 1.72, false, &why).isEmpty()); // no Makefile there
 	QVERIFY(why.contains("Makefile"));
 
-	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "make px4_sitl gz_x500_kamera_35_duz_alan");
+	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan");
 	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-c",
-				    "make px4_sitl gz_x500_kamera_35_duz_alan"}));
+				    "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
 }
 
 void TestSimControl::orphanOfOurSim()

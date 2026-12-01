@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-QString SimOpen::commandLine(const QString &folder, double height, QString *why)
+QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWindow, QString *why)
 {
 	auto refuse = [why](const QString & reason) {
 		if (why) { *why = reason; }
@@ -22,11 +22,15 @@ QString SimOpen::commandLine(const QString &folder, double height, QString *why)
 	}
 
 	const double rounded = std::round(height * 100) / 100; // a step of 1 cm
-	const QString make = QStringLiteral("make px4_sitl %1").arg(TARGET);
+	QString line = QStringLiteral("make px4_sitl %1").arg(TARGET);
 
-	if (std::abs(rounded - DEFAULT_HEIGHT) < 1e-9) { return make; }
+	if (std::abs(rounded - DEFAULT_HEIGHT) >= 1e-9) {
+		line.prepend(QStringLiteral("INSAN_BOYU=%1 ").arg(QString::number(rounded, 'f', 2))); // always a dot
+	}
 
-	return QStringLiteral("INSAN_BOYU=%1 %2").arg(QString::number(rounded, 'f', 2), make); // QString::number: always a dot
+	if (!gazeboWindow) { line.prepend(QStringLiteral("HEADLESS=1 ")); } // as PX4's documents write it: first
+
+	return line;
 }
 
 QStringList SimOpen::terminalArguments(const QString &folder, const QString &line)
@@ -106,15 +110,15 @@ QString FlightModes::commanderWords(const QString &mode)
 	return QString();
 }
 
-QString SimControl::commandLine(const QString &folder, const QString &heightText) const
+QString SimControl::commandLine(const QString &folder, const QString &heightText, bool gazeboWindow) const
 {
-	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText));
+	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), gazeboWindow);
 }
 
 QString SimControl::commandError(const QString &folder, const QString &heightText) const
 {
 	QString why;
-	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), &why);
+	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), true, &why);
 	return why;
 }
 

@@ -471,3 +471,7 @@ af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.
 af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
+# task group 12 (gp): "Simi aç"'s "Gazebo penceresi" box: off at every opening (HEADLESS=1, PX4's own switch), the line
+# shown is the line run
+af_scenario(scenario_sim_open_gazebo_window sim_open_gazebo_window.json sim_open_gazebo_window.ini 140 --kip sim
+	--boyut 1920x1080)
