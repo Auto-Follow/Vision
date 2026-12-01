@@ -50,6 +50,7 @@ private slots:
 	void flowDroneAndEstimate();
 	void followTargetFlies();
 	void followTargetRequest();
+	void availableModesFromTheDronMessage();
 };
 
 void TestPx4Bridge::keepsAndForgets()
@@ -261,6 +262,22 @@ void TestPx4Bridge::followTargetRequest()
 	QTRY_COMPARE_WITH_TIMEOUT(bridge.answerResult(), QString("timeout"), 2000);
 	QCOMPARE(bridge.answer(), QString("köprü cevap vermiyor"));
 	QCOMPARE(answered.count(), 3);
+}
+
+// mk (01.12, m06 Adım 62): PX4's mode list the bridge asked for on its own link, in its Dron message
+void TestPx4Bridge::availableModesFromTheDronMessage()
+{
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	QVERIFY(bridge.take(sample("dron.json"), 1000));
+	QVERIFY(bridge.availableModes(1000).isEmpty()); // a bridge of before Adım 62, or no whole list yet: none
+	QVERIFY(bridge.take(sample("dron_modlar.json"), 1000));
+	const QVariantMap modes = bridge.availableModes(1500);
+	QCOMPARE(modes.value("system").toInt(), 1);
+	const QVariantList list = modes.value("modes").toList();
+	QCOMPARE(list.size(), 15);
+	QCOMPARE(list.last().toMap().value("name").toString(), QString("AUTO FOLLOW"));
+	QCOMPARE(list.last().toMap().value("custom_mode").toLongLong(), qint64((11u << 24) | (4u << 16)));
+	QVERIFY(bridge.availableModes(2100).isEmpty()); // 1 s without a Dron message: the bridge does not run
 }
 
 QTEST_GUILESS_MAIN(TestPx4Bridge)

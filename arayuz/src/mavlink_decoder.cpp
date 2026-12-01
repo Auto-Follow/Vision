@@ -404,11 +404,46 @@ QString MavlinkDecoder::modeName(quint32 customMode) const
 		if (found != list->modes.constEnd()) { return found->name; }
 	}
 
+	if (!qgcListed() && bridgeListed()) {
+		for (const Mode &m : _bridgeModes) {
+			if (m.customMode == customMode) { return m.name; }
+		}
+	}
+
 	return builtinModeName(customMode);
+}
+
+void MavlinkDecoder::setBridgeModes(const QVariantMap &available)
+{
+	_bridgeSysId = available.value("system").toInt();
+	_bridgeModes.clear();
+
+	for (const QVariant &item : available.value("modes").toList()) {
+		const QVariantMap m = item.toMap();
+		bool ok = false;
+		const quint32 customMode = quint32(m.value("custom_mode").toLongLong(&ok));
+
+		if (!ok) { continue; }
+
+		Mode mode;
+		mode.customMode = customMode;
+		const QString name = m.value("name").toString();
+		// the same rule as for AVAILABLE_MODES (a standard mode has no name; "(Mode not available)")
+		mode.name = name.isEmpty() || name.startsWith('(') ? builtinModeName(customMode) : name;
+		mode.selectable = m.value("selectable", true).toBool();
+		_bridgeModes << mode;
+	}
+}
+
+QString MavlinkDecoder::modesSource() const
+{
+	return qgcListed() ? QStringLiteral("qgc") : bridgeListed() ? QStringLiteral("kopru") : QString();
 }
 
 QList<MavlinkDecoder::Mode> MavlinkDecoder::modes() const
 {
+	if (!qgcListed() && bridgeListed()) { return _bridgeModes; }
+
 	const ModeList list = _modeLists.value(_sysId);
 	QList<Mode> out = list.modes.values();
 	std::sort(out.begin(), out.end(), [&list](const Mode & a, const Mode & b) {

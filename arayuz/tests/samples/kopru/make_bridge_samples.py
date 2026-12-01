@@ -211,3 +211,56 @@ ft["output"]["follow_target"] = {
 }
 ft["ayarlar"] = {"FLW_TGT_DST": 11.4, "FLW_TGT_HT": 9.0, "FLW_TGT_FA": 180.0, "FLW_TGT_MAX_VEL": 2}
 write("takip_modu_ft.json", ft)
+
+
+# mk (01.12, m06 Adım 62): the Dron message with PX4's mode list the bridge asked for on its
+# own MAVLink link (output.available_modes): a multicopter PX4 v1.17 with Kurt's mode registered
+# as its first external mode, in PX4's order. A standard mode comes without a name, as PX4 sends
+# it (AVAILABLE_MODES.hpp); the interface names it.
+def custom_mode(main: int, sub: int = 0) -> int:
+    return main << 16 | sub << 24
+
+
+def available_modes(system: int, ext1: str = "AUTO FOLLOW") -> dict:
+    rows = [  # nav_state, custom mode, name as PX4 sends it, standard mode
+        (0, custom_mode(1), "Manual", 0),
+        (1, custom_mode(2), "", 2),
+        (2, custom_mode(3), "", 1),
+        (3, custom_mode(4, 4), "", 4),
+        (4, custom_mode(4, 3), "Hold", 0),
+        (5, custom_mode(4, 5), "", 3),
+        (10, custom_mode(5), "Acro", 0),
+        (14, custom_mode(6), "Offboard", 0),
+        (15, custom_mode(7), "Stabilized", 0),
+        (17, custom_mode(4, 2), "", 9),
+        (18, custom_mode(4, 6), "", 8),
+        (19, custom_mode(4, 8), "Follow Target", 0),
+        (20, custom_mode(4, 9), "Precision Landing", 0),
+        (21, custom_mode(3, 1), "", 5),
+        (23, custom_mode(4, 11), ext1, 0),
+    ]
+    modes = [
+        {
+            "custom_mode": custom,
+            "nav_state": nav_state,
+            "name": name,
+            "standard_mode": standard,
+            "external": nav_state >= 23,
+            "selectable": True,
+        }
+        for nav_state, custom, name, standard in rows
+    ]
+    return {"system": system, "seq": 1, "modes": modes}
+
+
+listed = drone(152.36)
+listed["output"]["available_modes"] = available_modes(1)
+write("dron_modlar.json", listed)
+# the same list of another PX4 (system 29): not the one QGC forwards, not to be used for it
+other = drone(152.36)
+other["output"]["available_modes"] = available_modes(29)
+write("dron_modlar_sistem29.json", other)
+# the bridge's list names the first external mode otherwise: QGC's own list wins when both came
+renamed = drone(152.36)
+renamed["output"]["available_modes"] = available_modes(1, "KOPRU ADI")
+write("dron_modlar_baska_ad.json", renamed)

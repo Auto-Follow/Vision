@@ -191,6 +191,17 @@ set_tests_properties(scenario_sim_orphan PROPERTIES FIXTURES_REQUIRED clean_sim_
 af_clean(clean_modes_not_asked modes_not_asked.ini)
 af_scenario(scenario_modes_not_asked modes_not_asked.json modes_not_asked.ini 105 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_modes_not_asked PROPERTIES FIXTURES_REQUIRED clean_modes_not_asked)
+# task group 12 (mk, 01.12): in the sim the PX4 bridge asks for PX4's mode list on its own link (m06 Adım 62); used when
+# QGC's did not come (opened after QGC), only for the PX4 shown, never in real flight
+af_clean(clean_bridge_modes bridge_modes.ini)
+af_scenario(scenario_bridge_modes bridge_modes.json bridge_modes.ini 120 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_bridge_modes PROPERTIES FIXTURES_REQUIRED clean_bridge_modes)
+af_clean(clean_bridge_modes_not_used bridge_modes_not_used.ini)
+af_scenario(scenario_bridge_modes_not_used bridge_modes_not_used.json bridge_modes_not_used.ini 121 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_bridge_modes_not_used PROPERTIES FIXTURES_REQUIRED clean_bridge_modes_not_used)
+af_clean(clean_bridge_modes_real bridge_modes_real.ini)
+af_scenario(scenario_bridge_modes_real bridge_modes_real.json bridge_modes_real.ini 122 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_bridge_modes_real PROPERTIES FIXTURES_REQUIRED clean_bridge_modes_real)
 
 # task group 5: the pipeline from a status version 2 packet, a block's details, the narrow window
 af_clean(clean_pipeline pipeline.ini)

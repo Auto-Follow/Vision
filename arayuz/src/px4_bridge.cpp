@@ -203,6 +203,16 @@ QVariantMap Px4Bridge::message(const QString &slot, double nowMs) const
 	return it->message;
 }
 
+QVariantMap Px4Bridge::availableModes(double nowMs) const
+{
+	return message("dron", nowMs).value("output").toMap().value("available_modes").toMap();
+}
+
+QVariantMap Px4Bridge::availableModes() const
+{
+	return availableModes(nowMs());
+}
+
 QVariantMap Px4Bridge::messageOf(const QString &slot) const
 {
 	return message(slot, nowMs());
