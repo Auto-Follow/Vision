@@ -263,6 +263,18 @@ def test_vision_ayar_komutu(tmp_path, capsys):
         assert vision_ayar.main(["uc", "1"], adres=adres, sure_s=2) == 2
 
 
+def test_vision_ayar_yardim(capsys):
+    """--help / -h: the usage on stdout, exit 0, no chain needed; a wrong command still exits 2."""
+    bos = f"127.0.0.1:{_bos_kapi()}"
+    for secenek in ("--help", "-h"):
+        assert vision_ayar.main([secenek], adres=bos, sure_s=0.3) == 0
+        cikti = capsys.readouterr()
+        assert cikti.out.startswith("Kullanım: vision_ayar [") and cikti.err == ""
+    for yanlis in (["--help", "fazla"], ["uc", "1"], ["uc"]):
+        assert vision_ayar.main(yanlis, adres=bos, sure_s=0.3) == 2
+        assert capsys.readouterr().err.startswith("HATA: Kullanım: vision_ayar [")
+
+
 def test_kayit_istegi_klasor_degisir_sira_surer(tmp_path):
     ayar = _ayar(tmp_path)
     zincir = _zincir(tmp_path, ayar)

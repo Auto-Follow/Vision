@@ -24,6 +24,7 @@
                                       also when the file has changed since it was opened)
     vision_ayar geri_al               back to the preset chosen last
     vision_ayar presetler             git's presets and yours (spec §31; needs no chain)
+    vision_ayar --help | -h           this usage (exit 0; needs no chain)
 
 The answer is written in Turkish. Exit codes: 0 accepted, 1 refused, 2 no chain answered (15 s) or
 the command is not one of these. Without an installed entry point: ``python -m vision.zincir.ayar``
@@ -217,6 +218,9 @@ def main(
 ) -> int:
     """The command vision_ayar; returns the exit code."""
     argumanlar = sys.argv[1:] if argv is None else argv
+    if argumanlar in (["--help"], ["-h"]):
+        print(_kullanim(), flush=True)
+        return 0
     if argumanlar[:1] == ["sablon"]:
         return sablon(argumanlar[1:])
     if argumanlar == ["presetler"]:
