@@ -39,6 +39,8 @@ af_unit_test(test_health)
 af_unit_test(test_measure)
 # task group 11: the review's findings (r4 O1, O2: px4-commander's requests are never dropped silently)
 af_unit_test(test_px4_command)
+# task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes, the camera)
+af_unit_test(test_closing)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
