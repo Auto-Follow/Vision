@@ -538,12 +538,12 @@ af_scenario_after(scenario_ui_scale_environment olcek_125_kaynak.ini ui_scale_en
 set_property(TEST scenario_ui_scale_environment APPEND PROPERTY ENVIRONMENT QT_SCALE_FACTOR=0.9)
 set_tests_properties(scenario_ui_scale_saved scenario_ui_scale_command scenario_ui_scale_environment PROPERTIES
 	FIXTURES_REQUIRED scale_layout)
-+# task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
-+# Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --tohum 1, Hatasız = --hata 0; a change restarts
-+# the running helper with Ctrl+C, a helper that does not run only starts with it next time
-+af_scenario(scenario_position_error position_error.json position_error.ini 160 --kip sim --boyut 1920x1080
-+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
-+	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas)
+# task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
+# Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --tohum 1, Hatasız = --hata 0; a change restarts
+# the running helper with Ctrl+C, a helper that does not run only starts with it next time
+af_scenario(scenario_position_error position_error.json position_error.ini 160 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
