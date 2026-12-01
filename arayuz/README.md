@@ -56,8 +56,9 @@ değiştirdikten sonra yeniden çalıştırın. Sonunda "PATH'te değil" notu ç
 
 ### 4. QGroundControl'de bir kez yapılacak ayar
 
-Arayüz uçuş modunu, motorların durumunu ve bataryayı QGroundControl'den alır. QGroundControl'de **Uygulama Ayarları → MAVLink**
-bölümünde MAVLink yönlendirmeyi açın, adrese `localhost:14445` yazın. Bu yol tek yönlüdür: arayüz buradan drona bir şey gönderemez.
+Arayüz uçuş modunu, motorların durumunu ve bataryayı QGroundControl'den alır. QGroundControl 5.1.4'te **Application Settings →
+Telemetry → MAVLink Forwarding** bölümünde yönlendirmeyi açın, adrese `localhost:14445` yazın. Bu yol tek yönlüdür: arayüz buradan
+drona bir şey gönderemez.
 
 ## Açmak
 
@@ -66,6 +67,12 @@ af_arayuz
 ```
 
 ya da uygulama menüsünden "Auto-Follow".
+
+Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip modu ve Dron kartları, Mod ▾'da Follow Target),
+`sim_kutu_paylas` (Ground truth) ve `sim_konum_paylas` (Konum kaynağı). Ayrı terminal açmak gerekmez. Zaten çalışan ikinci kez
+başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başlatıp durdurabilirsiniz. Arayüzün açtığı sim kapanınca
+üçü de durur; arayüz kapanınca durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas`
+kendiliğinden başlamaz.
 
 ## Modeller
 
@@ -81,4 +88,5 @@ dosyaları repoya konmaz (kural 9).
 | Arayüzde "Zincir başlatılamadı" | `vision_zinciri` kurulmamış: 2. adımın son iki komutu. Vision başka bir klasördeyse: Kurulum → Ayarlar |
 | Durum'da "PX4 bilgisi yok" | QGroundControl açık mı ve 4. adımdaki ayar yapıldı mı, bakın |
 | Durum'da "Sim kapalı" | Simi açın: Autopilot klasöründe `make px4_sitl gz_x500_kamera_35_duz_alan` |
+| Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da öbür ikisi) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştırın |
 | `af_arayuz: command not found` | Oturumu kapatıp açın ya da `~/.local/bin/af_arayuz` yazın |
