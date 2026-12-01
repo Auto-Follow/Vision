@@ -1,6 +1,7 @@
-// The last ~1 s of camera frames at quarter size (576 × 324), each with its sim time stamp, so that the boxes of the
-// Vision chain can be drawn on the frame they were found in (open blocks, design §5.2: the chain sends numbers and the
-// frame's sim time t_kare, never pictures). The picture is then ~60 ms behind the newest frame; the panel says so.
+// The last ~1 s of camera frames, each with its sim time stamp, so that the boxes of the Vision chain can be drawn on
+// the frame they were found in (open blocks, design §5.2: the chain sends numbers and the frame's sim time t_kare,
+// never pictures). The picture is then ~60 ms behind the newest frame; the panel says so. The frames are the live ones
+// (half of the camera's size, 1152 × 648, ~3 MB each), shared with them, not copied: as sharp as live (01.12, nk).
 // Thread safe: the camera's worker pushes, the render thread looks up.
 #pragma once
 

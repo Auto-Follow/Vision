@@ -147,7 +147,7 @@ void TestGzTopics::aPlaybackNeverShowsAMatchedLiveFrame()
 	m.set_data(std::string(96, '\x50'));
 	QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && camera.matching(), 5000);
 	camera.setMatchTime(261.0);
-	QCOMPARE(camera.newest().image.size(), QSize(2, 1)); // live: the matched quarter-size frame
+	QCOMPARE(camera.newest().image.size(), QSize(4, 2)); // live: the matched frame, at the live frame's size
 
 	camera.setReplay(true, "deneme");
 	QVERIFY(!camera.matching());
