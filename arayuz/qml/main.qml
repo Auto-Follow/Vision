@@ -910,6 +910,11 @@ ApplicationWindow {
     property var positionInfo: ({})        // sim_konum_paylas's newest message (the top view draws its position)
     property var followInfo: ({})          // the PX4 bridge's newest "takip_modu" (sim; empty: the bridge does not run)
     property var droneInfo: ({})           // … and "dron"
+    // sim_px4_kopru runs (the Takip modu and Dron cards' DURUM row says so) but has sent nothing yet: it waits for PX4.
+    // Then the texts say "no message from the bridge", "not running" only when no such process runs (sr, 01.12)
+    readonly property bool bridgeRunning: simHelpers.running.indexOf("sim_px4_kopru") >= 0
+    readonly property string bridgeSilence: bridgeRunning ? "PX4 köprüsünden mesaj yok (köprü çalışıyor, PX4'ü bekliyor olabilir)"
+                                                          : "PX4 köprüsü çalışmıyor (sim_px4_kopru)"
     property var followSeries: ({})        // the last 10 s for the Takip modu / Dron card's graph (only while one is open)
     property var followTransitions: ({})   // how often each change of Kurt's state machine happened
     property var blockInfo: ({})
@@ -929,7 +934,7 @@ ApplicationWindow {
     }
     function flowOf(slot, packet) {
         if (simBlocks.isSimSlotOf(slot)) return simBlocks.flowTextOf(slot, sceneFacts())
-        if (slot === "takip_modu" || slot === "dron") return sim ? bridge.flowTextOf(slot, slot === "takip_modu" ? followInfo : droneInfo) : ""
+        if (slot === "takip_modu" || slot === "dron") return sim ? bridge.flowTextOf(slot, slot === "takip_modu" ? followInfo : droneInfo, bridgeRunning) : ""
         return vision.live ? pipeline.flowTextOf(slot, packet !== undefined ? packet : vision.packet) : ""
     }
     // the block catalogue as a JS object, made when the catalogue changes (spec 14a: the refresh below passed catalog.cards
@@ -946,7 +951,7 @@ ApplicationWindow {
         followTransitions = sim ? bridge.transitions() : ({})
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
-                                       tiltDeg, mavlink.altitude, followInfo, droneInfo)
+                                       tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
         pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo)
         if (replaying) {
             pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)

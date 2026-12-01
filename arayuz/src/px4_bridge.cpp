@@ -383,8 +383,12 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 	return list;
 }
 
-QString Px4Bridge::flowText(const QString &slot, const QVariantMap &message)
+QString Px4Bridge::flowText(const QString &slot, const QVariantMap &message, bool running)
 {
+	if (message.isEmpty() && running) {
+		return QStringLiteral("Giren: —\nÇıkan: — (PX4 köprüsünden mesaj yok: köprü çalışıyor, PX4'ü bekliyor olabilir)");
+	}
+
 	if (message.isEmpty()) { return QStringLiteral("Giren: —\nÇıkan: — (PX4 köprüsü çalışmıyor: sim_px4_kopru)"); }
 
 	const QVariantMap in = message.value("input").toMap(), out = message.value("output").toMap();

@@ -20,7 +20,7 @@ Rectangle {
         { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
         { name: "Follow Target", command: "kopru follow_target", ready: s.root.sim && bridge.live,
           note: s.root.sim && bridge.live ? "PX4 köprüsü üstünden (sim_px4_kopru)"
-                                          : "PX4 köprüsü çalışmıyor (sim_px4_kopru); QGC'nin mod listesinden seçilebilir" }
+                                          : s.root.bridgeSilence + "; QGC'nin mod listesinden seçilebilir" }
     ]
     function askMode(name) {
         for (var i = 0; i < modes.length; i++) {

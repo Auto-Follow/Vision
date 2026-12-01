@@ -76,7 +76,8 @@ public:
 	// ground truth beside the filter (negative = not known)
 	static QVariantList stepBoxes(const QVariantMap &follow, double truthRange, double truthSpeed);
 	// "Giren: …\nÇıkan: …" of Takip modu and Dron
-	static QString flowText(const QString &slot, const QVariantMap &message);
+	// running: sim_px4_kopru runs although no message came (it waits for PX4): "no message", not "not running"
+	static QString flowText(const QString &slot, const QVariantMap &message, bool running = false);
 	// the Dron card's lines: wanted ↔ measured speed, tilt, rate
 	static QStringList droneLines(const QVariantMap &drone);
 	// the Turkish words of an answer {"result", "reason"}
@@ -95,7 +96,10 @@ public:
 	{
 		return stepBoxes(follow, truthRange, truthSpeed);
 	}
-	Q_INVOKABLE QString flowTextOf(const QString &slot, const QVariantMap &message) const { return flowText(slot, message); }
+	Q_INVOKABLE QString flowTextOf(const QString &slot, const QVariantMap &message, bool running = false) const
+	{
+		return flowText(slot, message, running);
+	}
 	Q_INVOKABLE QStringList droneLinesOf(const QVariantMap &drone) const { return droneLines(drone); }
 	Q_INVOKABLE QString stateTextOf(int state) const { return stateText(state); }
 	Q_INVOKABLE QVariantMap estimateInWorldOf(const QVariantMap &follow, const QVariantMap &drone, double droneX,
