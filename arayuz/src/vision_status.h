@@ -32,6 +32,8 @@ public:
 	double ageMs() const;                      // [ms], -1 = not known
 	QString error() const;                     // empty when none
 	int version() const;                       // "surum": 1, 2 ...; 1 when not told
+	QVariantList directionPixel() const;       // [u, v] full-size pixels: the point Pikselden yön turned into a direction; empty: none
+	int playedFrame() const;                   // a playback: the frame of kamera.mkv this result is of (oynatma.kare_no), -1 = none
 	double frameTime() const;                  // [s] "t_kare": the sim time of the frame worked on, -1 = not known
 	QVariantList slotList() const;             // version 2's "yuvalar" (empty in version 1)
 	QVariantMap slotById(const QString &id) const; // one slot, empty when the chain does not tell it

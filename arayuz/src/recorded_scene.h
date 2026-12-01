@@ -50,6 +50,9 @@ public:
 
 	// the playback's sim time; a negative one draws nothing (the playback ended). Cheap: the next tick draws it.
 	Q_INVOKABLE void setTime(double t);
+	// the box of the trial's moment t (sim time) as box gives it, [] when that row has none or there is no row; at once,
+	// not at the next tick: a playback's picture asks for the moment of its own frame (r7 B1)
+	Q_INVOKABLE QVariantList boxAt(double t) const;
 	// a row of the file as the live scene would have said it (the same arithmetic as SceneSource)
 	static Values valuesOf(const TrialTimeline::SceneRow &row);
 

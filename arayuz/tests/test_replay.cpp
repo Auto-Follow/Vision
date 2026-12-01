@@ -324,6 +324,24 @@ private slots:
 		QCOMPARE(scene.rowTime(), -1.0);
 	}
 
+	// r7 B1: the box of a frame's own moment (kamera_kareler.csv), at once; the sample's box is at u 2250 from 67.2 to
+	// 67.48 s (frames 11-19) and at 1500 before and after
+	void recordedSceneBoxOfAFrame()
+	{
+		TrialTimeline timeline;
+		RecordedScene scene(&timeline);
+		QVERIFY(scene.boxAt(67.248).isEmpty()); // no trial yet
+		timeline.load(TRIAL);
+		QTRY_VERIFY_WITH_TIMEOUT(timeline.ready(), 10000);
+		QCOMPARE(scene.boxAt(timeline.timeOf(12)).value(0).toDouble(), 2250.0);
+		QCOMPARE(scene.boxAt(timeline.timeOf(12)).size(), 5);
+		QCOMPARE(scene.boxAt(timeline.timeOf(20)).value(0).toDouble(), 1500.0);
+		QCOMPARE(scene.boxAt(timeline.timeOf(9)).value(0).toDouble(), 1500.0);
+		QVERIFY(scene.boxAt(timeline.timeOf(-1)).isEmpty()); // no frame shown yet
+		QVERIFY(scene.boxAt(10.0).isEmpty());                // not in the recording
+		QVERIFY(!scene.live());                              // the panels' moment is not changed by it
+	}
+
 	void readsAComparison()
 	{
 		QFile f(COMPARE + "/metrikler.json");

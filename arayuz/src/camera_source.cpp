@@ -157,7 +157,7 @@ void CameraSource::work()
 		}
 
 		// frame matching: keep a quarter-size copy with its sim time (only while asked: it costs a little)
-		if (_matchingWanted.load() && stamp >= 0) {
+		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) {
 			_history.push(stamp, half.scaled(half.width() / 2, half.height() / 2, Qt::IgnoreAspectRatio, Qt::FastTransformation));
 		}
 
@@ -173,6 +173,8 @@ void CameraSource::setReplay(bool on, const QString &label)
 
 	_replay = on;
 	_replayShown = false;
+	_history.clear(); // live frames of before
+	_matchGapMs.store(-1);
 	_path = on ? "kayıttan: " + label : _livePath;
 	_lastArrival.store(0);
 	_lastW.store(0);
@@ -214,7 +216,7 @@ CameraSource::Frame CameraSource::newest()
 {
 	const double asked = _matchTime.load();
 
-	if (_matchingWanted.load() && asked >= 0) {
+	if (_matchingWanted.load() && !_replay.load() && asked >= 0) {
 		const FrameHistory::Match m = _history.nearest(asked);
 
 		if (!m.image.isNull()) {
@@ -262,7 +264,7 @@ void CameraSource::setMatchTime(double simTime)
 {
 	_matchTime.store(simTime);
 
-	if (!_matchingWanted.load() || simTime < 0) { return; }
+	if (!_matchingWanted.load() || _replay.load() || simTime < 0) { return; }
 
 	const FrameHistory::Match m = _history.nearest(simTime);
 

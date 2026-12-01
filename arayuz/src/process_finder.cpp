@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
+#include <QtEndian>
 #include <QVariantMap>
 
 #include <signal.h>
@@ -15,6 +16,12 @@ QByteArray readSmall(const QString &file)
 {
 	QFile f(file);
 	return f.open(QIODevice::ReadOnly) ? f.read(64 * 1024) : QByteArray();
+}
+
+// a BSON document read whole: as long as its first int32 says (a file PX4 is writing is empty or shorter)
+bool wholeDocument(const QByteArray &file)
+{
+	return file.size() >= 5 && qFromLittleEndian<qint32>(file.constData()) == file.size();
 }
 
 QStringList splitNul(const QByteArray &data)
@@ -202,11 +209,36 @@ QList<FoundProcess> ProcessFinder::scan(const QString &procRoot, const QString &
 
 		if (p.kind != "qgc" && p.partition != partition) { continue; } // another sim's process
 
+		if (p.kind == "px4") {
+			const QByteArray parameters = readSmall(dir + "/cwd/parameters.bson");
+			p.systemId = wholeDocument(parameters) ? systemIdOf(parameters, p.instance) : SYSTEM_ID_UNREAD;
+		}
+
 		found << p;
 	}
 
 	std::sort(found.begin(), found.end(), [](const FoundProcess & a, const FoundProcess & b) { return a.pid < b.pid; });
 	return found;
+}
+
+int ProcessFinder::systemIdOf(const QByteArray &file, int instance)
+{
+	// a BSON document: int32 length, then elements; an int32 element is 0x10, its name, NUL, the value (little endian)
+	auto int32At = [&file](int at) {
+		return qint32(quint32(uchar(file[at])) | quint32(uchar(file[at + 1])) << 8 | quint32(uchar(file[at + 2])) << 16
+			      | quint32(uchar(file[at + 3])) << 24);
+	};
+
+	if (file.size() < 5 || int32At(0) != file.size() || instance < 0 || instance + 1 >= 255) { return -1; } // none, cut short
+
+	const QByteArray name("\x10MAV_SYS_ID\0", 12);
+	const int at = file.indexOf(name);
+
+	if (at < 0) { return instance == 0 ? 1 : -1; } // not written: the default 1, which only instance 0 is given
+
+	if (at + name.size() + 4 > file.size()) { return -1; }
+
+	return int32At(at + name.size()) == instance + 1 ? instance + 1 : -1;
 }
 
 QStringList ProcessFinder::changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after)
@@ -245,10 +277,33 @@ void ProcessFinder::scanNow()
 	apply(scan(_procRoot, _partition, int(QCoreApplication::applicationPid())));
 }
 
-void ProcessFinder::apply(const QList<FoundProcess> &found)
+void ProcessFinder::apply(const QList<FoundProcess> &scanned)
 {
+	// r7 B2: PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan may
+	// read it empty or cut short. That is "not known", not "another number": the same process (pid, instance) keeps its
+	// last certain system id; a new process starts with none
+	QList<FoundProcess> found = scanned;
+
+	for (auto &p : found) {
+		if (p.systemId != SYSTEM_ID_UNREAD) { continue; }
+
+		p.systemId = -1;
+
+		for (const auto &q : _found) {
+			if (q.pid == p.pid && q.kind == p.kind && q.instance == p.instance) { p.systemId = q.systemId; }
+		}
+	}
+
 	const QStringList events = _first ? QStringList() : changes(_found, found);
-	const bool same = !_first && events.isEmpty();
+	auto systemIds = [](const QList<FoundProcess> &list) {
+		QList<int> ids;
+
+		for (const auto &p : list) { ids << p.systemId; }
+
+		return ids;
+	};
+	// the parameter file is written a moment after PX4 starts: its system id may come in a later scan
+	const bool same = !_first && events.isEmpty() && systemIds(_found) == systemIds(found);
 
 	if (_first) {
 		for (const auto &p : found) { emit event(p.label() + " çalışıyor", 1); } // what already ran when the window opened
@@ -267,7 +322,7 @@ QVariantList ProcessFinder::processes() const
 	QVariantList list;
 
 	for (const auto &p : _found) {
-		list << QVariantMap{{"pid", p.pid}, {"kind", p.kind}, {"detail", p.detail}, {"instance", p.instance},
+		list << QVariantMap{{"pid", p.pid}, {"kind", p.kind}, {"detail", p.detail}, {"instance", p.instance}, {"systemId", p.systemId},
 			{"label", p.label()}};
 	}
 
@@ -312,6 +367,15 @@ int ProcessFinder::px4Instance() const
 {
 	for (const auto &p : _found) {
 		if (p.kind == "px4") { return p.instance; }
+	}
+
+	return -1;
+}
+
+int ProcessFinder::px4SystemId() const
+{
+	for (const auto &p : _found) {
+		if (p.kind == "px4") { return p.systemId; }
 	}
 
 	return -1;

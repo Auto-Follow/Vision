@@ -649,6 +649,15 @@ ApplicationWindow {
     readonly property bool following: mavlink.connected && (mavlink.flightMode === "AUTO FOLLOW" || mavlink.flightMode === "Follow Target")
     readonly property bool chainSends: root.chainRunning && vision.live && vision.fieldText("kip") === "etkin"
     readonly property int senderCount: processes.directionSenders + (chainSends ? 1 : 0)
+    // r4 D3: in the sim, the PX4 the process finder found is not the vehicle QGC forwards (another SITL, a real vehicle).
+    // Only when its system id is certain (ProcessFinder::systemIdOf) and only after 5 s: the old vehicle's heartbeat
+    // lasts 3 s when a sim is opened again. Real flight is not changed.
+    readonly property int simSystemId: sim && processes.px4Running ? processes.px4SystemId : -1
+    readonly property bool systemDiffers: simSystemId > 0 && mavlink.connected && mavlink.sysId !== simSystemId
+    property bool otherVehicle: false
+    onSystemDiffersChanged: if (!systemDiffers) otherVehicle = false
+    Timer { interval: 5000; running: root.systemDiffers; onTriggered: root.otherVehicle = root.systemDiffers }
+    readonly property string otherVehicleText: "simdeki PX4 (instance " + processes.px4Instance + ") sistem " + simSystemId
     readonly property var statusItems: {
         var k = []
         var qgcAction = processes.qgcRunning ? undefined : { id: "qgc", text: "QGC'yi aç" }
@@ -671,7 +680,11 @@ ApplicationWindow {
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
                                      message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
               : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   // r4 D3
-                    message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId + " gösteriliyor" }
+                    message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId + " gösteriliyor"
+                             + (root.otherVehicle ? "; " + root.otherVehicleText + (mavlink.otherSysId === root.simSystemId ? ": gösterilmeyen o" : ": ikisi de değil") : "") }
+              : root.otherVehicle ? { name: "PX4", shortName: "Başka araç", level: 2,
+                    message: "QGC'nin ilettiği araç sistem " + mavlink.sysId + ", ama " + root.otherVehicleText
+                             + ": gösterilen mod, motorlar ve yükseklik simin dronunun değil (QGC başka bir aracı iletiyor)" }
               : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
               : !processes.qgcRunning ? { name: "PX4", shortName: "QGC kapalı", level: 2, action: qgcAction,
                                          message: (processes.px4Running ? "PX4 çalışıyor (" + px4Where + ") ama " : "")

@@ -41,6 +41,7 @@ void VisionStatusSource::take(const QList<QByteArray> &datagrams, double nowMs)
 			continue;
 		}
 
+		_played.add(s); // every one: the video may stop at a frame between two newest ones
 		newest = s;
 		_counter++;
 	}
@@ -68,6 +69,49 @@ void VisionStatusSource::take(const QList<QByteArray> &datagrams, double nowMs)
 	if (!_live) { refresh(); }
 }
 
+QVariantMap VisionStatusSource::playedResult(int frame) const
+{
+	const VisionStatus *s = _played.of(frame);
+
+	if (!s) { return QVariantMap(); }
+
+	const QJsonObject compare = s->object().value("karsilastirma").toObject();
+	return {{"pixel", s->directionPixel()}, {"boxes", QVariant(s->boxes())}, {"selected", s->selected()},
+		{"compare", part(compare.value("tur").toString() == "canli" ? compare.value("son") : QJsonValue())}};
+}
+
+void PlayedResults::add(const VisionStatus &status)
+{
+	const QString folder = status.object().value("oynatma").toObject().value("klasor").toString();
+
+	if (folder != _folder) { _results.clear(); } // another trial, or no playback any more
+
+	_folder = folder;
+	const int frame = status.playedFrame();
+
+	if (frame < 0) { return; } // not a playback, or between a jump and its frame
+
+	for (auto &r : _results) {
+		if (r.first == frame) {
+			r.second = status;
+			return;
+		}
+	}
+
+	_results.emplace_back(frame, status);
+
+	if (int(_results.size()) > KEEP) { _results.pop_front(); }
+}
+
+const VisionStatus *PlayedResults::of(int frame) const
+{
+	for (const auto &r : _results) {
+		if (r.first == frame) { return &r.second; }
+	}
+
+	return nullptr;
+}
+
 void VisionStatusSource::refresh()
 {
 	const double now = nowMs();
@@ -76,5 +120,8 @@ void VisionStatusSource::refresh()
 	_counter = 0;
 	_prevMs = now;
 	_live = _lastMs > 0 && now - _lastMs < 1500;
+
+	if (!_live) { _played = PlayedResults(); } // the next chain's results are its own (another preset, the same trial)
+
 	emit statusChanged();
 }

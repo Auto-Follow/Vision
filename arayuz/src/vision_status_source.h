@@ -14,7 +14,27 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <deque>
+#include <utility>
+
 class QUdpSocket;
+
+// A playback's last results by the frame they are of. The chain's packet comes before the video's frame is decoded
+// (a few ms; after a jump some hundred ms), so what is drawn on the picture is the result of the frame on the screen,
+// not the newest one (r5 B5). Kept as packets: nothing is converted until a frame is asked.
+class PlayedResults
+{
+public:
+	static constexpr int KEEP = 90;             // more than the 45 frames the video decodes without a jump (ReplayVideo)
+
+	void add(const VisionStatus &status);       // a result of the same frame is replaced; not a playback: all are forgotten
+	const VisionStatus *of(int frame) const;    // nullptr: the chain told nothing about this frame
+	int size() const { return int(_results.size()); }
+
+private:
+	std::deque<std::pair<int, VisionStatus>> _results; // frame, its packet
+	QString _folder;                                   // the trial they are of
+};
 
 class VisionStatusSource : public QObject
 {
@@ -30,6 +50,7 @@ class VisionStatusSource : public QObject
 	Q_PROPERTY(int selected READ selected NOTIFY frameChanged)           // index in kutular, -1 = none
 	Q_PROPERTY(double bestConfidence READ bestConfidence NOTIFY frameChanged) // [0-1] of the chosen box (or the best)
 	Q_PROPERTY(QVariantList direction READ direction NOTIFY frameChanged)    // [x, y, z] or empty
+	Q_PROPERTY(QVariantList directionPixel READ directionPixel NOTIFY frameChanged) // [u, v] Pikselden yön's input, or empty
 	Q_PROPERTY(QString error READ error NOTIFY frameChanged)
 	Q_PROPERTY(QVariantMap packet READ packet NOTIFY frameChanged)       // the whole newest datagram
 	// parts of the newest datagram for the window's bindings (spec 14a): reading the whole datagram converts all of it
@@ -38,6 +59,7 @@ class VisionStatusSource : public QObject
 	Q_PROPERTY(QVariant comparisonPart READ comparisonPart NOTIFY frameChanged) // "karsilastirma" (§24)
 	Q_PROPERTY(QVariant presetPart READ presetPart NOTIFY frameChanged)         // "ayarlar.preset" (§30)
 	Q_PROPERTY(QString recipe READ recipe NOTIFY frameChanged)                  // "tarif": the preset that runs
+	Q_PROPERTY(double frameTime READ frameTime NOTIFY frameChanged)       // [s] t_kare: the sim time of the packet's frame, -1
 	Q_PROPERTY(int version READ version NOTIFY frameChanged)             // "surum" of the newest datagram
 
 public:
@@ -54,6 +76,7 @@ public:
 	int selected() const { return _status.selected(); }
 	double bestConfidence() const { return _bestConfidence; }
 	QVariantList direction() const { return _status.direction(); }
+	QVariantList directionPixel() const { return _status.directionPixel(); }
 	QString error() const { return _status.error(); }
 	QVariantMap packet() const { return _status.object().toVariantMap(); }
 	QVariant replayPart() const { return part(_status.object().value("oynatma")); }
@@ -64,6 +87,10 @@ public:
 	int version() const { return _status.version(); }
 	double frameTime() const { return _status.frameTime(); }
 	Q_INVOKABLE QVariantMap slotInfo(const QString &id) const { return _status.slotById(id); }
+
+	// a playback: what the chain found in this frame of the video: {pixel, boxes, selected, compare (a live comparison's
+	// two outputs, or null)}; empty when the chain told nothing about the frame
+	Q_INVOKABLE QVariantMap playedResult(int frame) const;
 
 	Q_INVOKABLE QString fieldText(const QString &path) const { return _status.text(path); }
 
@@ -89,5 +116,6 @@ private:
 	bool _live{false};
 	double _frameRate{0}, _bestConfidence{0};
 	VisionStatus _status;
+	PlayedResults _played;
 	QVariantList _boxes;
 };

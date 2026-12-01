@@ -8,6 +8,7 @@
   {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"},
   {"wait_until": "vision.live && vision.version === 2", "at_most": 2000, "must": true},
   {"wait": 400},
+  {"expect": "vision.frameTime === 261.433", "why": "paketin karesinin zamanı QML'de okunur (r5 B4: mor kutu bu zamanla eşlenir)"},
   {"expect": "root.pipelineBoxes[1].live === '2 kutu · 69 ms · 13,5 FPS' && root.pipelineBoxes[1].metrics === '◆ bulma %98,6 · IoU 0,80'", "why": "İnsanı bul kutusu: canlı satır ve metrikler"},
   {"expect": "root.pipelineArrows[0].text === 'kare 14 FPS' && root.pipelineArrows[5].text === 'shadow: gitmez'", "why": "oklar ne aktığını söylüyor"},
   {"wait_until": "catalog.ready", "at_most": 10000, "must": true},

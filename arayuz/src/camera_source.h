@@ -84,12 +84,13 @@ public:
 	Q_INVOKABLE void setReplay(bool on, const QString &label = QString());
 	// any thread: one decoded frame of the recorded video (already shrunk); width and height of the video itself
 	void showReplayFrame(const QImage &image, int width, int height);
-	bool matching() const { return _matchingWanted.load() && _history.size() > 0; }
+	bool matching() const { return _matchingWanted.load() && !_replay.load() && _history.size() > 0; }
 	double matchGapMs() const { return _matchGapMs.load(); }
 	int matchMissed() const { return _matchMissed.load(); }
 
 	// Frame matching (open blocks, design §5.2): while on, the last ~1 s of frames is kept at quarter size and the item
-	// draws the one nearest to the asked sim time (the status packet's t_kare) instead of the newest.
+	// draws the one nearest to the asked sim time (the status packet's t_kare) instead of the newest. A playback never
+	// draws a kept live frame: its own video is shown frame by frame (ReplayVideo).
 	Q_INVOKABLE void setMatching(bool on);
 	void setMatchTime(double simTime);   // window thread, on every status packet
 	Frame newest();                       // thread safe, called from the render thread

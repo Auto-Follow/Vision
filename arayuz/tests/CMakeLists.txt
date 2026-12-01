@@ -44,8 +44,16 @@ af_unit_test(test_px4_command)
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
 # started programs in the work folder; a stand-in Autopilot folder and "true" as the terminal "Simi aç" opens.
 # af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
+# Every run starts with no layout file (fresh_layout.sh), so "ctest --repeat" runs a scenario again as it ran the first
+# time; af_scenario_after starts from a copy of another scenario's layout file instead. AF_RUNNER (a stand-in program
+# and its arguments, ending with "--"), when set, starts the interface and works beside it.
 set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
+	if(DEFINED AF_LAYOUT_FROM)
+		set(from ${AF_WORK}/${AF_LAYOUT_FROM})
+	else()
+		set(from -)
+	endif()
 	math(EXPR mav "34445 + ${offset}")
 	math(EXPR vis "35610 + ${offset}")
 	math(EXPR brg "36613 + ${offset}")
@@ -54,6 +62,8 @@ function(af_scenario name file ini offset)
 	add_test(NAME ${name}
 		COMMAND ${AF_RUNNER} $<TARGET_FILE:af_arayuz>
 			--senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fresh_layout.sh ${AF_WORK}/${ini} ${from}
+			${AF_RUNNER} $<TARGET_FILE:af_arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
@@ -85,6 +95,16 @@ function(af_chain_scenario_in name rules work file ini offset)
 endfunction()
 
 # a scenario that needs a layout file of its own from a previous run: clean it first
+# a scenario that goes on from the layout file another scenario left (<from layout file>, that scenario a fixture of this
+# one): every run starts from a copy of it in <layout file>, never from what an earlier run of this one saved
+# af_scenario_after(<test name> <from layout file> <scenario file> <layout file> <port offset> [extra arguments...])
+function(af_scenario_after name from file ini offset)
+	set(AF_LAYOUT_FROM ${from})
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
+endfunction()
+
+# a scenario that needs a layout file of its own from a previous run: clean it first (af_scenario does so at every run
+# now; this test stays for the branches that still call it and for a first run's order)
 function(af_clean name ini)
 	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -E rm -f ${AF_WORK}/${ini})
 	set_tests_properties(${name} PROPERTIES FIXTURES_SETUP ${name})
@@ -103,7 +123,7 @@ set_tests_properties(scenario_real_mode PROPERTIES FIXTURES_REQUIRED clean_real)
 af_clean(clean_reopen reopen.ini)
 af_scenario(scenario_reopen_1 reopen_1.json reopen.ini 3 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_reopen_1 PROPERTIES FIXTURES_REQUIRED clean_reopen FIXTURES_SETUP reopen)
-af_scenario(scenario_reopen_2 reopen_2.json reopen.ini 4 --boyut 1920x1080)
+af_scenario_after(scenario_reopen_2 reopen.ini reopen_2.json reopen_2.ini 4 --boyut 1920x1080)
 set_tests_properties(scenario_reopen_2 PROPERTIES FIXTURES_REQUIRED reopen)
 
 af_clean(clean_small small_screen.ini)
@@ -119,6 +139,21 @@ af_clean(clean_status_connected status_connected.ini)
 af_scenario(scenario_status_connected status_connected.json status_connected.ini 7 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 set_tests_properties(scenario_status_connected PROPERTIES FIXTURES_REQUIRED clean_status_connected)
+# task group 12 (r4 D3): the found PX4 (-i 28: system 29) is not MAVLink's vehicle; its system id set by hand: no warning
+af_clean(clean_px4_other px4_other.ini)
+af_scenario(scenario_px4_other px4_other.json px4_other.ini 33 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28)
+set_tests_properties(scenario_px4_other PROPERTIES FIXTURES_REQUIRED clean_px4_other)
+af_clean(clean_px4_hand_set px4_hand_set.ini)
+af_scenario(scenario_px4_hand_set px4_hand_set.json px4_hand_set.ini 34 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28_hand_set)
+set_tests_properties(scenario_px4_hand_set PROPERTIES FIXTURES_REQUIRED clean_px4_hand_set)
+# task group 12 (r7 B2): PX4 rewrites its parameter file in place (O_TRUNC): a scan that reads it empty does not put
+# "Başka araç" out (a stand-in PX4 empties the file of a copy of proc_px4_28 for 2 s, then writes it back)
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/parametre_yaziliyor.py ${AF_WORK}/proc_px4_half_file --)
+af_scenario(scenario_px4_half_file px4_half_file.json px4_half_file.ini 76 --kip sim --boyut 1920x1080
+	--proc-kok ${AF_WORK}/proc_px4_half_file)
+unset(AF_RUNNER)
 
 af_clean(clean_status_no_qgc status_no_qgc.ini)
 af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)
@@ -128,7 +163,7 @@ set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_s
 af_clean(clean_numbers numbers.ini)
 af_scenario(scenario_numbers_1 numbers_1.json numbers.ini 9 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_numbers_1 PROPERTIES FIXTURES_REQUIRED clean_numbers FIXTURES_SETUP numbers)
-af_scenario(scenario_numbers_2 numbers_2.json numbers.ini 10 --boyut 1366x768)
+af_scenario_after(scenario_numbers_2 numbers.ini numbers_2.json numbers_2.ini 10 --boyut 1366x768)
 set_tests_properties(scenario_numbers_2 PROPERTIES FIXTURES_REQUIRED numbers)
 
 # task group 4: "Simi aç", the mode menu, the keyboard; the orphan Gazebo warning
@@ -146,6 +181,10 @@ af_clean(clean_pipeline pipeline.ini)
 af_scenario(scenario_pipeline pipeline.json pipeline.ini 13 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_pipeline PROPERTIES FIXTURES_REQUIRED clean_pipeline)
+# task group 12 (r5 B5): Pikselden yön's cross with every status packet, one picture
+af_clean(clean_cross_single cross_single.ini)
+af_scenario(scenario_cross_single cross_single.json cross_single.ini 30 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_cross_single PROPERTIES FIXTURES_REQUIRED clean_cross_single)
 
 af_clean(clean_pipeline_small pipeline_small.ini)
 af_scenario(scenario_pipeline_small pipeline_small.json pipeline_small.ini 14 --kip sim --boyut 1366x768
@@ -197,7 +236,7 @@ set_tests_properties(scenario_records PROPERTIES FIXTURES_REQUIRED clean_records
 af_clean(clean_views views.ini)
 af_scenario(scenario_views_1 views_1.json views.ini 20 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_views_1 PROPERTIES FIXTURES_REQUIRED clean_views FIXTURES_SETUP views_1)
-af_scenario(scenario_views_2 views_2.json views.ini 21 --kip sim --boyut 1920x1080)
+af_scenario_after(scenario_views_2 views.ini views_2.json views_2.ini 21 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_views_2 PROPERTIES FIXTURES_REQUIRED views_1)
 # task group 5D: the preset's state and Kaydet / Farklı kaydet / Geri al, new blocks (git's presets and one's own)
 af_clean(clean_new_block new_block.ini)
@@ -270,6 +309,13 @@ set_tests_properties(make_truth_box_video PROPERTIES FIXTURES_REQUIRED truth_box
 set_tests_properties(scenario_truth_box_full_size PROPERTIES FIXTURES_REQUIRED truth_box_video FIXTURES_SETUP truth_box_shot)
 set_tests_properties(check_truth_box PROPERTIES FIXTURES_REQUIRED "truth_box_video;truth_box_shot" TIMEOUT 60 LABELS scenario)
 set_tests_properties(remove_truth_box_video PROPERTIES FIXTURES_CLEANUP truth_box_video)
+# task group 12 (r5 B5): a playback's cross and A | B belong to the frame the video shows
+af_clean(clean_cross_replay cross_replay.ini)
+af_scenario(scenario_cross_replay cross_replay.json cross_replay.ini 32 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cross_replay)
+# task group 12 (r7 B1): a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
+# frame the video shows
+af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)
@@ -282,3 +328,8 @@ af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 set_tests_properties(scenario_compare_ab PROPERTIES FIXTURES_REQUIRED clean_compare_ab)
+# task group 12 (r5 B5): a live A | B's two directions with every status packet
+af_clean(clean_cross_compare cross_compare.ini)
+af_scenario(scenario_cross_compare cross_compare.json cross_compare.ini 31 --kip sim --boyut 1920x1080
+	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+set_tests_properties(scenario_cross_compare PROPERTIES FIXTURES_REQUIRED clean_cross_compare)

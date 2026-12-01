@@ -41,6 +41,7 @@ private slots:
 	void clockOnlyWhileTheWorldPublishes();
 	void imageOnlyWhileThePanelIsShown();
 	void readersDestroyedWhileMessagesArrive();
+	void aPlaybackNeverShowsAMatchedLiveFrame();
 };
 
 void TestGzTopics::initTestCase()
@@ -123,6 +124,37 @@ void TestGzTopics::readersDestroyedWhileMessagesArrive()
 	stop = true;
 	sender.join();
 	QVERIFY(sent > 1000);
+}
+
+// r5 B5: frame matching keeps the live camera's last second; a playback that starts meanwhile shows its own frames, and
+// after it the old live frames are not shown as new ones
+void TestGzTopics::aPlaybackNeverShowsAMatchedLiveFrame()
+{
+	CameraSource camera(QString::fromStdString(IMAGE), QString(), QString(), true);
+	camera.setMatching(true);
+	gz::transport::Node node;
+	auto pub = node.Advertise<gz::msgs::Image>(IMAGE);
+	gz::msgs::Image m;
+	m.mutable_header()->mutable_stamp()->set_sec(261);
+	m.set_width(8);
+	m.set_height(4);
+	m.set_step(24);
+	m.set_pixel_format_type(gz::msgs::PixelFormatType::RGB_INT8);
+	m.set_data(std::string(96, '\x50'));
+	QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && camera.matching(), 5000);
+	camera.setMatchTime(261.0);
+	QCOMPARE(camera.newest().image.size(), QSize(2, 1)); // live: the matched quarter-size frame
+
+	camera.setReplay(true, "deneme");
+	QVERIFY(!camera.matching());
+	QImage recorded(64, 36, QImage::Format_RGBX8888);
+	recorded.fill(Qt::red);
+	camera.showReplayFrame(recorded, 64, 36);
+	camera.setMatchTime(261.0);                          // the chain's packets go on (its frames' times)
+	QCOMPARE(camera.newest().image.size(), recorded.size());
+
+	camera.setReplay(false);
+	QVERIFY(!camera.matching());                         // nothing kept from before the playback
 }
 
 QTEST_GUILESS_MAIN(TestGzTopics)
