@@ -80,6 +80,16 @@ durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir.
 `kusursuz` ile başlayan preset'ler model dosyası istemez. Öbür preset'ler modelleri `~/auto-follow-modeller/` klasöründe arar. Model
 dosyaları repoya konmaz (kural 9).
 
+## Testler
+
+```bash
+ctest --test-dir arayuz/build
+```
+
+Testler örnek kamera videosunu (`kamera.mkv`) ve telemetri kayıtlarını (`.tlog`) her koşuda `arayuz/build/tests/samples_made/` içinde
+üretir; bunlar repoya konmaz (kural 9). Bunun için `ffmpeg` (Autopilot `tez/env/VERSIONS.md`, "Geliştirme araçları") ve `python3`
+ile pymavlink 2.4.50 (Autopilot kurulumundaki `tez/env/requirements-lock.txt` adımı) gerekir; ikisi de kurulumda var.
+
 ## Sorun giderme
 
 | Belirti | Çözüm |
