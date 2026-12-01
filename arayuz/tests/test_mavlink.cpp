@@ -91,6 +91,9 @@ private slots:
 	void oneAutopilotOverTwoLinksIsOne();
 	void aLossyLinkIsNotTwoAutopilots();
 	void aPausedOrSteppedSimIsNotTwoAutopilots();
+	void twoLinksOfOnePx4AreCountedApart();
+	void theRadioAloneAfterTheUsbCableIsPulled();
+	void oneLossyLinkIsOneLinkAndItsLossIsShown();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -402,11 +405,11 @@ void TestMavlink::oneAutopilotOverTwoLinksIsOne()
 
 	QCOMPARE(named, 0);
 	const QVariantMap link = d.health(1000 + log.last().ms).value("link").toMap();
-	qInfo("%d frames; link quality %d %%, gaps %d, late %d", int(log.size()), link.value("quality").toInt(), link.value("gaps").toInt(),
-	      link.value("late").toInt());
-	// the sequence numbers alone would say two
-	QVERIFY2(link.value("gaps").toInt() + link.value("late").toInt() > 300,
-		 qPrintable(QString("gaps %1, late %2").arg(link.value("gaps").toInt()).arg(link.value("late").toInt())));
+	qInfo("%d frames; link quality %d %%, links %d, gaps %d, late %d", int(log.size()), link.value("quality").toInt(),
+	      link.value("links").toInt(), link.value("gaps").toInt(), link.value("late").toInt());
+	// the sequence numbers alone say two: two links (bb), not two PX4 (over the mix of the two Mission Planner's way saw
+	// 246 gaps and 259 late frames)
+	QCOMPARE(link.value("links").toInt(), 2);
 }
 
 // r6 K2, no false alarm on one PX4's bad link: sa's sample (every 10th frame lost), all at once and frame by frame; and a
@@ -471,6 +474,122 @@ void TestMavlink::aPausedOrSteppedSimIsNotTwoAutopilots()
 	QVERIFY(silent);                                     // the pause of 5 s
 	QCOMPARE(d.sysId(), 1);
 	QCOMPARE(d.flightMode(), QString("Position"));
+}
+
+namespace
+{
+// bb: what Durum's Bağlantı reads (health().link), frame by frame through a telemetry log
+struct LinkRun {
+	int frames{0}, notGreenAfter{0}, maxLinks{0};
+	double firstTwoLinksMs{-1};
+	QVariantMap last;
+};
+LinkRun runLink(const QList<Arrival> &log, double greenFromMs, double greenUntilMs = 1e18)
+{
+	LinkRun r;
+	MavlinkDecoder d;
+
+	for (const Arrival &a : log) {
+		const double now = 1000 + a.ms;
+		d.feed(a.frame, now);
+		const QVariantMap link = d.health(now).value("link").toMap();
+		const int links = link.value("links").toInt();
+		r.maxLinks = std::max(r.maxLinks, links);
+
+		if (r.firstTwoLinksMs < 0 && links == 2) { r.firstTwoLinksMs = a.ms; }
+
+		if (a.ms >= greenFromMs && a.ms < greenUntilMs) { r.notGreenAfter += link.value("bars").toInt() < 3; }
+
+		r.frames++;
+		r.last = link;
+	}
+
+	return r;
+}
+
+QString linkText(const QVariantMap &link)
+{
+	QStringList each;
+
+	for (const QVariant &q : link.value("linkQualities").toList()) { each << QString::number(q.toInt()); }
+
+	return QStringLiteral("quality %1 %, bars %2, links %3 [%4], lost %5 / received %6, gaps %7, late %8, QGC %9 %")
+	       .arg(link.value("quality").toInt()).arg(link.value("bars").toInt()).arg(link.value("links").toInt())
+	       .arg(each.join(", ")).arg(link.value("lost").toDouble(), 0, 'f', 1).arg(link.value("received").toDouble(), 0, 'f', 1)
+	       .arg(link.value("gaps").toInt()).arg(link.value("late").toInt()).arg(link.value("qgcPercent").toDouble(), 0, 'f', 1);
+}
+}
+
+// bb (ia's finding): ONE PX4 over USB and a SiK radio at once. QGC counts each of its links apart (MAVLinkProtocol.cc:
+// _updateCounters per mavlinkChannel) and forwards both: the interface gets two sequences of one sender mixed, and
+// Mission Planner's way over the mix counted the other link's frames as lost (3 %, red). Each sequence is counted
+// apart: the better link is shown (USB, 100 %), the radio's own loss (5 %) stays in the list.
+void TestMavlink::twoLinksOfOnePx4AreCountedApart()
+{
+	const LinkRun r = runLink(tlog("v2_tek_arac_iki_baglanti.tlog"), 3000);
+	qInfo("%d frames; two links seen at %.0f ms; frames after 3 s not green %d; %s", r.frames, r.firstTwoLinksMs,
+	      r.notGreenAfter, qPrintable(linkText(r.last)));
+	QVERIFY2(r.last.value("quality").toInt() >= 95, qPrintable(linkText(r.last)));
+	QCOMPARE(r.last.value("bars").toInt(), 3);
+	QCOMPARE(r.notGreenAfter, 0);
+	QCOMPARE(r.last.value("links").toInt(), 2);
+	QVERIFY(r.firstTwoLinksMs >= 0 && r.firstTwoLinksMs < 3000);
+	const QVariantList each = r.last.value("linkQualities").toList();
+	QCOMPARE(each.size(), 2);
+	QVERIFY2(each[1].toInt() >= 85 && each[1].toInt() < 100, qPrintable(linkText(r.last))); // the radio's own loss
+	QVERIFY2(r.last.value("qgcPercent").toDouble() < 10, qPrintable(linkText(r.last)));
+}
+
+// bb: USB and radio for 25 s with their counters close at first (12 and 15), then the USB cable is pulled: green all
+// along, and 10 s after the last frame of USB one link again, with the radio's own quality (its 5 % loss), not the mix's
+void TestMavlink::theRadioAloneAfterTheUsbCableIsPulled()
+{
+	const QList<Arrival> log = tlog("v2_usb_cikiyor.tlog");
+	QVERIFY(log.size() > 1500);
+	const LinkRun r = runLink(log, 8000);
+	qInfo("%d frames; two links seen at %.0f ms; frames after 8 s not green %d; at the end: %s", r.frames, r.firstTwoLinksMs,
+	      r.notGreenAfter, qPrintable(linkText(r.last)));
+	QVERIFY(r.firstTwoLinksMs >= 0 && r.firstTwoLinksMs < 8000);
+	QCOMPARE(r.notGreenAfter, 0);
+	QCOMPARE(r.last.value("links").toInt(), 1);
+	QVERIFY2(r.last.value("quality").toInt() >= 85 && r.last.value("quality").toInt() < 100, qPrintable(linkText(r.last)));
+}
+
+// bb, no false alarm: ONE link that loses badly is one link, and its loss is shown as before (Mission Planner's way
+// over every frame of the sender: the values below are the old code's, 747aabd..e052799). The radio of ia's log (15 %,
+// a burst, 4 s out, repeats, swaps, a restart), a fast link of the sim's rate losing as badly, sa's every-10th-frame
+// sample frame by frame, and a paused and stepped SITL.
+void TestMavlink::oneLossyLinkIsOneLinkAndItsLossIsShown()
+{
+	struct Old { QString name; int quality, gaps, late; double lost, qgc; };
+	const QList<Old> old{{"v2_tek_arac_kayipli.tlog", 35, 90, 7, 384.4, 84.5}, {"v2_tek_arac_hizli_kayipli.tlog", 62, 392, 96, 826.0, 89.9},
+		{"v2_sitl_duraklatma.tlog", 100, 0, 0, 0.0, 0.0}};
+
+	for (const Old &o : old) {
+		const LinkRun r = runLink(tlog(o.name), 1e18);
+		qInfo("%s: %d frames, most links %d; at the end: %s", qPrintable(o.name), r.frames, r.maxLinks, qPrintable(linkText(r.last)));
+		QVERIFY2(r.maxLinks <= 1, qPrintable(o.name));
+		QCOMPARE(r.last.value("quality").toInt(), o.quality);
+		QCOMPARE(r.last.value("gaps").toInt(), o.gaps);
+		QCOMPARE(r.last.value("late").toInt(), o.late);
+		QCOMPARE(qRound(r.last.value("lost").toDouble() * 10), qRound(o.lost * 10));
+		QCOMPARE(qRound(r.last.value("qgcPercent").toDouble() * 10), qRound(o.qgc * 10));
+	}
+
+	MavlinkDecoder oneByOne;
+	const QList<QByteArray> dropped = frames(sample("health_dropped.bin"));
+	int maxLinks = 0;
+
+	for (int k = 0; k < dropped.size(); k++) {
+		oneByOne.feed(dropped[k], 1000 + 10 * k);
+		maxLinks = std::max(maxLinks, oneByOne.health(1000 + 10 * k).value("link").toMap().value("links").toInt());
+	}
+
+	const QVariantMap link = oneByOne.health(1000 + 10 * dropped.size()).value("link").toMap();
+	qInfo("health_dropped.bin: %d frames, most links %d; at the end: %s", int(dropped.size()), maxLinks, qPrintable(linkText(link)));
+	QVERIFY(maxLinks <= 1);
+	QCOMPARE(link.value("quality").toInt(), 90);
+	QCOMPARE(link.value("lost").toDouble(), 29.0);
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

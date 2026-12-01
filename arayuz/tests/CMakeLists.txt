@@ -212,3 +212,7 @@ af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 set_tests_properties(scenario_compare_ab PROPERTIES FIXTURES_REQUIRED clean_compare_ab)
+# task group 12 (bb): one PX4 over USB and a radio at once (QGC forwards both links): Bağlantı counts each link apart
+af_clean(clean_two_links two_links.ini)
+af_scenario(scenario_two_links two_links.json two_links.ini 81 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_two_links PROPERTIES FIXTURES_REQUIRED clean_two_links)

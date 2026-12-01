@@ -109,7 +109,9 @@ void MavlinkDecoder::frame(quint32 msgId, int sysId, int compId, int seq, const 
 	}
 
 	_link.onPacket(sysId, compId, seq, nowMs / 1000.0);
-	_qgc.onPacket(sysId, compId, seq);
+	// bb: QGC counts each of its links apart; what it counted over two links' mix before they were seen is dropped
+	_qgc.onPacket(sysId, compId, seq, _link.qgcKeyOfLast(sysId, compId));
+	_qgc.forgive(_link.takeForgiven());
 	_allFrames++;
 	_lastFrameMs = nowMs;
 
@@ -478,7 +480,7 @@ QVariantMap MavlinkDecoder::health(double nowMs) const
 	// the link: the autopilot's sender (its heartbeat: PX4, component 1); before it, the busiest sender
 	{
 		int sys = _sysId, comp = MAV_COMP_ID_AUTOPILOT1;
-		const Counters *c = _sysId != 0 ? _link.counters(sys, comp) : nullptr;
+		const Counters *c = _sysId != 0 ? _link.counters(sys, comp, now) : nullptr;
 		QVariantMap m;
 		const int q = c ? _link.quality(sys, comp, now) : -1;
 		m["seen"] = _allFrames > 0;
@@ -497,6 +499,15 @@ QVariantMap MavlinkDecoder::health(double nowMs) const
 		m["qgcLost"] = double(_qgc.lost);
 		m["qgcReceived"] = double(_qgc.received);
 		m["level"] = q < 0 ? "none" : bars(q) >= 3 ? "good" : bars(q) == 2 ? "warn" : "bad";
+		// bb: one PX4 over two links at once (USB and a radio): the better one above, each one's here (best first)
+		m["links"] = c ? _link.links(sys, comp) : 0;
+		QVariantList each;
+
+		if (c) {
+			for (int linkQuality : _link.linkQualities(sys, comp, now)) { each << linkQuality; }
+		}
+
+		m["linkQualities"] = each;
 		out["link"] = m;
 	}
 

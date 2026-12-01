@@ -6,11 +6,13 @@
 #pragma once
 
 #include <QHash>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
 #include <QVector>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -36,29 +38,80 @@ struct Counters {
 	quint64 frames{0};
 };
 
+// --- one sender over two links (bb, task group 12) ------------------------------------------------------------------
+// PX4 has a sequence counter per MAVLink instance (mavlink_main.cpp:92): heard over USB and a radio at once it sends
+// two sequences, and QGC forwards both (it counts each of its links apart: MAVLinkProtocol.cc _updateCounters per
+// mavlinkChannel; Mission Planner too, per port). Over the mix Mission Planner's way counts the other link's frames as
+// lost (3 % for a clean USB and a radio losing 5 %). So the frames of a sender are also put into sequences. A frame
+// goes to the sequence it continues: the smallest jump forward (at most STREAM_AHEAD), then a repeat, then a late one
+// (at most LATE_WINDOW behind); on a tie the sequence of the last frame; else it starts a sequence of its own.
+// Two links go back and forth between their sequences all the time (a radio of 1200 B/s: about 15 times a second).
+// One link never goes back: a gap longer than STREAM_AHEAD or a restart starts a new sequence once, and the old one is
+// dropped after STREAM_FORGET_S (else, when the 8-bit counter comes round to it, it would take a frame of the new one).
+// So only going BACK to a sequence heard before counts: TWO_LINKS_RETURNS in TWO_LINKS_WINDOW_S = two links. Then the
+// sequences are kept as long as a link may be silent (TIMEOUT_S), their losses so far (counted while they were still
+// mixed) are dropped, the better one is shown and each one's quality listed. No return for TWO_LINKS_WINDOW_S = one
+// link again, which goes on with its own sequence's counters. Until two links are seen nothing changes: one link is
+// counted exactly as Mission Planner does (tests: sa's recorded cases, ia's bad radio, a fast bad link; no return in any).
+constexpr int STREAMS = 3;                      // sequences kept per sender
+constexpr int STREAM_AHEAD = 64;                // a jump forward of up to this many is a loss in its sequence
+constexpr double STREAM_FORGET_S = 1.0;         // one link: a sequence silent this long is dropped
+constexpr double TWO_LINKS_WINDOW_S = 10.0;
+constexpr int TWO_LINKS_RETURNS = 6;
+
 class LinkQuality
 {
 public:
-	// one frame of (sysid, compid); returns the packets counted as lost by it (-1: a late one filled a hole)
+	// one frame of (sysid, compid); returns the packets counted as lost by it over every frame of the sender
+	// (Mission Planner's way; -1: a late one filled a hole)
 	int onPacket(int sysId, int compId, int seq, double now);
-	// linkqualitygcs [%]; -1 = no packet from this sender yet
+	// linkqualitygcs [%]; -1 = no packet from this sender yet. Two links: the better one's
 	int quality(int sysId, int compId, double now) const;
-	const Counters *counters(int sysId, int compId) const;
+	// the counters shown: every frame's; two links: the better sequence's at now (NaN: at the sender's last frame)
+	const Counters *counters(int sysId, int compId, double now = std::numeric_limits<double>::quiet_NaN()) const;
+	int links(int sysId, int compId) const;                       // 0 = never heard, 1, 2 = two links
+	QVector<int> linkQualities(int sysId, int compId, double now) const; // two links: each heard one's, best first
+	// for QGC's loss (QgcLoss), which QGC counts per link: the key of the last frame's link. One link: one key (a new one
+	// after two links); two links: its sequence's
+	int qgcKeyOfLast(int sysId, int compId) const;
+	// QGC's losses counted over the mix of two links before they were seen (the last TWO_LINKS_WINDOW_S): taken once
+	quint64 takeForgiven();
 	static int key(int sysId, int compId) { return (sysId << 8) | compId; }
 
 private:
-	QHash<int, Counters> _counters;
+	struct Stream {
+		Counters c;
+		int id{0};
+	};
+	struct Sender {
+		Counters all;              // every frame (Mission Planner's way): what one link shows
+		QVector<Stream> streams;
+		int currentId{0};          // the sequence of the last frame
+		int nextId{1};
+		QVector<double> returns;   // when a frame went back to a sequence heard before, in the window
+		bool twoLinks{false};
+		int singleKey{0};          // QGC's key while one link
+		int lastSeq{-1};           // ... and its last seq, and what QGC counted lost under it in the window
+		QVector<QPair<double, int>> qgcLost;
+	};
+	static int count(Counters &c, int seq, double now);
+	static int qualityOf(const Counters &c, double now);
+	void sortInto(Sender &s, int seq, double now);
+	QHash<int, Sender> _senders;
+	quint64 _forgiven{0};
 };
 
 int bars(int quality);       // Mission Planner's HUD: > 20, > 50, > 80
 bool cross(int quality);     // a red cross over 0 %
 
-// QGC v5.1.4's loss (MAVLinkProtocol.cc): since the link was opened, for the details only
+// QGC v5.1.4's loss (MAVLinkProtocol.cc): since the link was opened, for the details only. QGC counts each of its links
+// apart; the interface tells two links of a sender only by their sequences (LinkQuality::qgcKeyOfLast)
 struct QgcLoss {
 	quint64 received{0}, lost{0};
 	double runningPercent{0};
-	QHash<int, int> lastSeq;
-	void onPacket(int sysId, int compId, int seq);
+	QHash<qint64, int> lastSeq;
+	void onPacket(int sysId, int compId, int seq, int link = 0);
+	void forgive(quint64 n) { lost -= std::min(n, lost); } // losses that were the other link's frames
 	double percent() const { return received + lost > 0 ? double(lost) / double(received + lost) * 100.0 : 0.0; }
 };
 

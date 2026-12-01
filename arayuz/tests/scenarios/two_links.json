@@ -1,0 +1,13 @@
+{"steps": [
+  {"print": "GG12 (bb) · tek PX4 USB ve telsizden birlikte (QGC ikisini de iletir): Bağlantı her bağlantıyı ayrı sayar, %3 göstermez"},
+  {"wait": 600},
+  {"send_udp": "../samples/mavlink/v2_iki_baglanti_6sn.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected && mavlink.health.link !== undefined && mavlink.health.link.quality >= 0", "at_most": 3000, "must": true},
+  {"wait": 400},
+  {"expect": "root.statusItem('Bağlantı').level === 0", "why": "iki bağlantıda kayıp yok denecek kadar az (telsizde %5): Bağlantı yeşil, kırmızı değil"},
+  {"expect": "mavlink.health.link.links === 2", "why": "iki sıra numarası dizisi: iki bağlantı"},
+  {"hover_item": "status"},
+  {"wait": 500},
+  {"shot": "ekran/bb_baglanti_iki_baglanti.png"},
+  {"quit": 0}
+]}
