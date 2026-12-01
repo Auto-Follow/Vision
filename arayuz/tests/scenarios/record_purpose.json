@@ -1,0 +1,21 @@
+{"steps": [
+  {"print": "GG12 (ar1) · Kayıt penceresinde isteğe bağlı Amaç: doluysa sim_kayit <ad> --amac \"<metin>\", boşsa seçenek verilmez; her pencerede boş başlar"},
+  {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
+  {"wait": 600},
+  {"click_item": "record"}, {"wait": 300},
+  {"type": "ft hizli"}, {"wait": 100},
+  {"click_item": "record_purpose"}, {"wait": 100},
+  {"type": "FLW_TGT_MAX_VEL 5 ile"}, {"wait": 300},
+  {"shot": "ekran/kayit_amac.png"},
+  {"click_item": "record_dialog_yes"}, {"wait": 600},
+  {"expect": "root.recording && root.findEvent('Kayıt başlıyor: sahte_sim_kayit ft_hizli --amac \"FLW_TGT_MAX_VEL 5 ile\" (günlük ')", "why": "amaç sim_kayit'e --amac ile gitti"},
+  {"click_item": "record"}, {"wait": 300},
+  {"wait_until": "!root.recording && root.findEvent('sim_kayit bitti')", "at_most": 10000, "must": true},
+  {"click_item": "record"}, {"wait": 300},
+  {"expect": "recordDialog.opened && recordDialog.purpose === ''", "why": "amaç her açılışta boş"},
+  {"click_item": "record_dialog_yes"}, {"wait": 600},
+  {"expect": "root.recording && root.findEvent('Kayıt başlıyor: sahte_sim_kayit deneme (günlük ')", "why": "amaç boşken --amac verilmez"},
+  {"click_item": "record"}, {"wait": 300},
+  {"wait_until": "!root.recording", "at_most": 10000, "must": true},
+  {"quit": 0}
+]}
