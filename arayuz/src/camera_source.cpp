@@ -156,10 +156,9 @@ void CameraSource::work()
 			}
 		}
 
-		// frame matching: keep a quarter-size copy with its sim time (only while asked: it costs a little)
-		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) {
-			_history.push(stamp, half.scaled(half.width() / 2, half.height() / 2, Qt::IgnoreAspectRatio, Qt::FastTransformation));
-		}
+		// frame matching: keep the very frame shown live, with its sim time (only while asked). The image is shared with
+		// the live one, not copied: as sharp as live (Ahmet, 01.12: "canlı kadar net olsun"), at the cost of memory
+		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) { _history.push(stamp, half); }
 
 		publishFrame(half, arrival);
 	}

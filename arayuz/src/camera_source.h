@@ -88,7 +88,7 @@ public:
 	double matchGapMs() const { return _matchGapMs.load(); }
 	int matchMissed() const { return _matchMissed.load(); }
 
-	// Frame matching (open blocks, design §5.2): while on, the last ~1 s of frames is kept at quarter size and the item
+	// Frame matching (open blocks, design §5.2): while on, the last ~1 s of frames is kept at the live size and the item
 	// draws the one nearest to the asked sim time (the status packet's t_kare) instead of the newest. A playback never
 	// draws a kept live frame: its own video is shown frame by frame (ReplayVideo).
 	Q_INVOKABLE void setMatching(bool on);
