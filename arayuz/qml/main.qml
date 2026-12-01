@@ -566,13 +566,24 @@ ApplicationWindow {
         logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
-    // Ö1: the running chain writes its record into the trial folder, once the folder exists
-    // once per trial folder, whoever started the recording (zb: a flag reset only by the Kayıt button asked the chain
-    // only in the first of two recordings started in a terminal)
+    // Ö1: the running chain writes its record into the trial folder: asked whoever started the recording and whichever
+    // comes first, the folder or the chain (r8 C3: the finder sees a new chain up to 1 s late, and a chain started
+    // during a recording opens a folder of its own, it never reads denemeler/aktif), once per chain process and folder.
+    // Asked after the chain's first status packet: its settings channel opens with it, an earlier request is lost.
+    // Not asked: in a playback (replaying turns true only after the first packet, the packet itself says it), when the
+    // chain says it already records there (it would refuse), and a chain that comes after the folder while no sim_kayit
+    // runs (a crashed one leaves denemeler/aktif behind, an old trial; a new sim_kayit changes it a moment after its start)
     property string chainRecordFolder: ""
+    property int chainRecordPid: -1
     readonly property string activeTrial: records.activeFolder
-    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && activeTrial !== chainRecordFolder && !replaying) {
+    onActiveTrialChanged: askChainRecord()
+    onChainSpokeChanged: if (processes.isRunning("sim_kayit")) askChainRecord()
+    function askChainRecord() {
+        if (activeTrial === "" || !chainSpoke || vision.replayPart) return
+        if (activeTrial === chainRecordFolder && chainPid === chainRecordPid) return
+        if (vision.fieldText("kayit") === activeTrial) return
         chainRecordFolder = activeTrial
+        chainRecordPid = chainPid
         askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
     }
     function stopRecording() {
@@ -936,8 +947,31 @@ ApplicationWindow {
     // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
     // processes.kinds: the binding follows the finder (isRunning() alone was computed once, at the opening: se's H1)
     readonly property bool chainRunning: processes.kinds.indexOf("vision_zinciri") >= 0
+    // the chain's process in the finder's list (processes.processes is followed): a chain restarted between two scans
+    // (Ctrl+C, then the command again) keeps chainRunning true but has another number and maybe another preset
+    readonly property int chainPid: { var p = foundProcess(processes.processes, "vision_zinciri"); return p ? p.pid : -1 }
+    readonly property string chainArgument: {
+        var p = foundProcess(processes.processes, "vision_zinciri")
+        return p ? p.detail.replace(/\/+$|\.yaml$/, "").replace(/^.*\//, "") : ""   // ~/…/tarifler/benim.yaml: benim
+    }
+    function foundProcess(list, kind) {
+        for (var i = 0; i < list.length; i++) { if (list[i].kind === kind) return list[i] }
+        return null
+    }
+    // a status packet came from this chain process; until then vision still holds a stopped chain's last packet. After
+    // a busy moment the window hears of the new process first and only then reads that last packet, which waited in the
+    // socket: what is read in the first 300 ms does not count (a chain sends at least one packet a second)
+    property bool chainSpoke: false
+    onChainPidChanged: { chainSpoke = false; chainSettle.restart() }
+    Timer { id: chainSettle; interval: 300 }
+    Connections {
+        target: vision
+        function onFrameChanged() { if (root.chainPid > 0 && !root.chainSpoke && !chainSettle.running) root.chainSpoke = true }
+    }
     readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run
-    readonly property string runningPreset: chainRunning ? (vision.recipe || processes.detailOf("vision_zinciri")) : ""
+    // the preset the chain says ("tarif") once it has spoken, its command's argument before (a file's name without its
+    // folder; zb: a chain restarted with another preset showed the stopped one's name until its own first packet)
+    readonly property string runningPreset: chainRunning ? (chainSpoke && vision.recipe !== "" ? vision.recipe : chainArgument) : ""
     readonly property bool chainActive: vision.live && vision.fieldText("kip") === "etkin"
     property string modelError: ""
     property var pendingPreset: null

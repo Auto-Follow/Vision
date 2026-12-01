@@ -21,6 +21,9 @@ in order, once each:
     "bagla":    {link: folder}: the folder is made, the link points at it (an old link is replaced)
     "sil":      [link or file, ...]: removed (a program ends, sim_kayit removes denemeler/aktif)
     "durum":    fields merged into the status packet (from then on)
+    "son_paket": true: one more status packet first, before the rule's changes (a stopping chain's)
+    "sus":      seconds without a status packet and with the settings channel closed (a chain that
+                started opens both together): a request of the chain's own is lost meanwhile
 A request whose "komut" starts with "sinama_" is not the chain's: it is how a scenario asks for
 what somebody else does outside the interface (an editor saves a file, sim_kayit makes a folder).
 
@@ -36,6 +39,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -64,15 +68,31 @@ def replace_link(link: Path, folder: Path) -> None:
 class FakeChain:
     """The settings channel's other end and the status packets."""
 
-    def __init__(self, rules: dict[str, Any], status: dict[str, Any]) -> None:
+    def __init__(
+        self, rules: dict[str, Any], status: dict[str, Any], send: Callable[[bytes], object]
+    ) -> None:
         self.rules = list(rules["kurallar"])
         self.status = status
+        self.send = send  # sends one datagram to the interface's status port
         self.problems: list[str] = []
+        self.quiet_until = 0.0  # time.monotonic() before which the chain is not up yet ("sus")
 
-    def answer(self, request: dict[str, Any]) -> dict[str, Any]:
-        """The next rule's answer; a request it does not expect is refused and noted."""
+    def quiet(self) -> bool:
+        """Whether the chain has not opened its status and settings channel yet."""
+        return time.monotonic() < self.quiet_until
+
+    def send_status(self) -> None:
+        """Sends the status packet as it is now."""
+        self.send(json.dumps(self.status, ensure_ascii=False).encode())
+
+    def answer(self, request: dict[str, Any]) -> dict[str, Any] | None:
+        """The next rule's answer; a request it does not expect is refused and noted, one sent
+        before the chain opened its channel is lost (None) and noted."""
         fields = {k: v for k, v in request.items() if k != "no"}
         print(f"sahte zincir: istek {json.dumps(fields, ensure_ascii=False)}", flush=True)
+        if self.quiet() and not str(fields.get("komut", "")).startswith("sinama_"):
+            self.problems.append(f"istek zincir kanalını açmadan geldi, kayboldu: {fields}")
+            return None
         if not self.rules or self.rules[0]["istek"] != fields:
             expected = self.rules[0]["istek"] if self.rules else "hiçbiri"
             self.problems.append(f"beklenmeyen istek {fields} (beklenen: {expected})")
@@ -82,6 +102,8 @@ class FakeChain:
                 "mesaj": "sahte zincir: beklenmeyen istek",
             }
         rule = self.rules.pop(0)
+        if rule.get("son_paket"):
+            self.send_status()
         for file, text in rule.get("yaz", {}).items():
             Path(file).parent.mkdir(parents=True, exist_ok=True)
             Path(file).write_text(text, encoding="utf-8")
@@ -90,6 +112,8 @@ class FakeChain:
         for gone in rule.get("sil", []):
             Path(gone).unlink(missing_ok=True)
         merge(self.status, rule.get("durum", {}))
+        if "sus" in rule:
+            self.quiet_until = time.monotonic() + float(rule["sus"])
         return {**rule["cevap"], "no": request.get("no")}
 
 
@@ -109,8 +133,8 @@ def run(rules_file: Path, work: str, command: list[str]) -> int:
 
     rules = json.loads(filled(rules_file.read_text(encoding="utf-8")))
     status_file = rules_file.parent / rules["durum_dosyasi"]
-    chain = FakeChain(rules, json.loads(filled(status_file.read_text(encoding="utf-8"))))
-    merge(chain.status, rules.get("durum", {}))
+    status = json.loads(filled(status_file.read_text(encoding="utf-8")))
+    merge(status, rules.get("durum", {}))
     for folder in rules.get("klasorler", []):
         Path(folder).mkdir(parents=True, exist_ok=True)
     command = [filled(c) for c in command]
@@ -119,6 +143,7 @@ def run(rules_file: Path, work: str, command: list[str]) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as channel:
         channel.bind(("127.0.0.1", port_of(command, "--ayar-adresi")))
         channel.settimeout(STATUS_EVERY_S / 2)
+        chain = FakeChain(rules, status, lambda packet: channel.sendto(packet, to_interface))
         interface = subprocess.Popen(command)
         end, next_status = time.monotonic() + MOST_S, 0.0
         try:
@@ -127,16 +152,16 @@ def run(rules_file: Path, work: str, command: list[str]) -> int:
                 if now > end:
                     print(f"HATA: arayüz {MOST_S:g} sn'de bitmedi", flush=True)
                     return 124
-                if now >= next_status:
-                    packet = json.dumps(chain.status, ensure_ascii=False).encode()
-                    channel.sendto(packet, to_interface)
+                if now >= next_status and not chain.quiet():
+                    chain.send_status()
                     next_status = now + STATUS_EVERY_S
                 try:
                     data, sender = channel.recvfrom(65507)
                 except TimeoutError:
                     continue
                 answer = chain.answer(json.loads(data))
-                channel.sendto(json.dumps(answer, ensure_ascii=False).encode(), sender)
+                if answer is not None:
+                    channel.sendto(json.dumps(answer, ensure_ascii=False).encode(), sender)
         finally:
             if interface.poll() is None:
                 interface.kill()
