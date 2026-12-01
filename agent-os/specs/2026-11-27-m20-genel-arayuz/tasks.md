@@ -1301,8 +1301,14 @@ kanıt programı koşuldu.
 ### Görev Grubu 12: Görev Grubu 11'in kalanları (01.12 gece)
 
 - [ ] 12.0 Grup 11'in bekleyenleri (ana oturum 12.1; ajanlar ayrı dallarda 12.2–12.5, sonuçları burada birleştirilir)
-  - [ ] 12.1 **r4 O3'ün kalanı (Telsiz):** Durum'un Telsiz kalemi iki yönün kötü payından (spec 9, 01.12). Önce test: yer
-    tarafı iyi, dron tarafı zayıf (`v2_radio_remote_weak.bin`); eski kodda yeşil kalmalı
+  - [x] 12.1 **r4 O3'ün kalanı (Telsiz):** Durum'un Telsiz kalemi iki yönün kötü payından (spec 9, 01.12). Önce test: yer
+    tarafı iyi, dron tarafı zayıf (`v2_radio_remote_weak.bin`)
+    - **Eski kod (`339896d`):** `scenario_real_radio`'nun 4 denetimi kaldı: payı 4 dB (sarı), −1 dB (kırmızı) ya da bilinmeyen
+      (gri) dron tarafı bu renkleri vermedi, satırda pay yoktu. Mesajlar doğru okunuyordu (koşullar sağlandı).
+    - **Yeni kod (`3e8b55f`):** sıfırdan ayrı klasörde derleme, uyarı 0; bütün ctest **70/70** (03:26). Ardından yalnız satırın
+      sözleri değişti ("yerel / uzak" yerine "yerde / dronda"); telsiz, batarya, gerçek kip, MAVLink ve sağlık testleri
+      yeniden geçti (10/10). Sınır değerleri (5 / 4,5 / 0,5 / 0 / −5 dB, bilinmeyen yön) `test_health`te.
+    - Kullanılmayan yüzde (`MavlinkDecoder::radio`, `MavlinkSource.radio`) kaldırıldı. **Gerçek telsizle ölçülmedi** (Varsayımlar).
   - [ ] 12.2 r5 B5'in kalanı (yeşil artı) ve 12.3 r4 D3'ün kalanı (yanlış PX4)
   - [ ] 12.4 r5 V (oynatma kapanırken bekleme): testle üretilemezse düzeltme yok
   - [ ] 12.5 N ve K senaryoları, gerçek boyutlu videoyla mor kutunun yeri
