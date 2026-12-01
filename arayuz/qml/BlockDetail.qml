@@ -364,7 +364,10 @@ Panel {
                                                      : "hız " + parent.n(parent.v.speed, 1, " m/sn") + " · eğim " + parent.n(parent.v.tiltDeg, 0, "°") }
                 Line { text: "insana uzaklık " + parent.n(parent.v.range, 1, " m") + " · görünen pay "
                              + (parent.v.visible === undefined || parent.v.visible === null ? "—" : "%" + Math.round(parent.v.visible * 100)) }
-                Line { visible: !timeline.ready; text: timeline.problem !== "" ? timeline.problem : "deneme okunuyor…"; color: Theme.textMuted }
+                // task group 12 (r6 N10): a missing file of the trial also after it was read, as the time line says
+                Line { visible: !timeline.ready || timeline.problem !== ""
+                       text: timeline.ready ? "denemede eksik: " + timeline.problem : "deneme okunuyor…"
+                       color: timeline.ready ? Theme.warn : Theme.textMuted }
                 Row {
                     spacing: 8
                     topPadding: 4
