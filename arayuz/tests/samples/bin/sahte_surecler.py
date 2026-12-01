@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""A fake /proc tree that changes while a scenario runs: processes start and stop when the scenario says so.
+"""A fake /proc tree that changes while a scenario runs: processes start and stop when the scenario
+says so.
 
-Copies a sample tree (samples/proc_*) into a work folder, starts the command and passes its output on. A line of the
-command with "SUREC_EKLE <pid>" copies samples/proc_parcalar/<pid> into the tree (that process starts), a line with
-"SUREC_SIL <pid>" removes it (it stops). The scenario prints these lines ({"print": ...}); the interface's process
-finder, reading the work folder as /proc, sees the change at its next scan (1 s). No real process is ever made.
+Copies a sample tree (samples/proc_*) into a work folder, starts the command and passes its output
+on. A line of the command with "SUREC_EKLE <pid>" copies samples/proc_parcalar/<pid> into the tree
+(that process starts), a line with "SUREC_SIL <pid>" removes it (it stops). The scenario prints
+these lines ({"print": ...}); the interface's process finder, reading the work folder as /proc,
+sees the change at its next scan (1 s). No real process is ever made.
 
     sahte_surecler.py <work folder for the tree> <sample tree> -- <command> [arguments...]
 """
