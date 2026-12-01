@@ -16,8 +16,9 @@ ApplicationWindow {
     height: appInfo.winHeight
     visible: true
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
-    minimumWidth: 1280
-    minimumHeight: 720
+    // never larger than the screen: at Arayüz ölçeği 150 % a 1920×1080 screen is 1280×698 below Ubuntu's top bar (ol)
+    minimumWidth: Math.min(1280, Screen.desktopAvailableWidth)
+    minimumHeight: Math.min(720, Screen.desktopAvailableHeight)
     color: Theme.page
     title: "Auto-Follow"
     font.pixelSize: 13
