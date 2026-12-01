@@ -1355,8 +1355,14 @@ kanıt programı koşuldu.
     80/80, yeni 13 test 10'ar kez. **Birleşmede dikkat:** `af_scenario`'nun COMMAND satırını se/zb (`AF_RUNNER`) ve rb (`fresh_layout.sh`) ayrı
     değiştirdi; doğrusu `COMMAND sh …/fresh_layout.sh ${AF_WORK}/${ini} ${from} ${AF_RUNNER} $<TARGET_FILE:af_arayuz> …`.
     Rapor `Deneme/arayuz_r7_duzeltme/rapor.md`
-  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), ikinci dalganın
-    incelemesi ve birleşme denemesi (r8), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
+  - [x] 12.12 **İkinci dalganın incelemesi (r8, yalnız okudu; `Deneme/inceleme_arayuz_0112c/rapor.md`):** ana dal `6c8ac04` + kz + zb + rb + nd + ia geçici klonda
+    birleşti; bütün ctest 109/109, `--repeat until-fail:2` 109/109 (218 geçiş); birleşik örnek üreticisi bütün örnekleri bayt bayt aynı yazıyor. Bulgular:
+    C1 (orta, olasılığı düşük, kesin) ia'nın "3 sn susmuşken başka PX4'e geç" istisnası gerçek uçuşta da çalışıyor → ak; C2 (şüphe) iki mesaj türünün ortak
+    dönüş sayacı yanlış `duplicateSysId` → ak (Python taslağında tek takılmada bile kalıcı yanlış alarm görüldü); C3 (şüphe) zincir `aktif` bağından sonra
+    görünürse kayıt isteği gitmez → zk; C4 `merge=union` `af_scenario`'da iki COMMAND bıraktı (git çakışma saymıyor) → `birlestir.sh` denetimi; elle
+    düzeltme `kanit/elle_duzeltme_CMakeLists.diff` (rb'nin satırı kalır, `${AF_RUNNER}`'ı içerir)
+  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), iki araç kuralı
+    yalnız simde ve iki saat şüphesi (ak), zincirin kalanları (zk), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
     (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta yok"): güvenilir
     test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an). Sonra: bütün dalların birleşmesi (`birlestir.sh`), ia'nın Durum metni, derleme,
     ctest, kasmama; ana dala alma Ahmet'in onayıyla
