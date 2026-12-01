@@ -203,11 +203,7 @@ void CameraSource::publishFrame(const QImage &image, double arrivalMs)
 		_frame.order++;
 	}
 
-	QMutexLocker lock(&_itemLock);
-
-	for (const auto &item : _items) {
-		if (item) { QMetaObject::invokeMethod(item.data(), "update", Qt::QueuedConnection); }
-	}
+	requestRedraw();
 }
 
 CameraSource::Frame CameraSource::newest()
@@ -249,13 +245,21 @@ void CameraSource::setMatching(bool on)
 	requestRedraw();
 }
 
+// The items live and die on the window thread, so only that thread calls them (task group 12, yk): a worker that
+// checked an item's QPointer and then called the item reached one the window thread destroyed in between (a panel or
+// the window closing while frames arrive). This object outlives every thread that publishes (its destructor stops them)
+// and a call still queued for it goes with it. One call at a time: the item draws the newest frame anyway.
 void CameraSource::requestRedraw()
 {
-	QMutexLocker lock(&_itemLock);
+	if (_redrawAsked.exchange(true)) { return; }
 
-	for (const auto &item : _items) {
-		if (item) { QMetaObject::invokeMethod(item.data(), "update", Qt::QueuedConnection); }
-	}
+	QMetaObject::invokeMethod(this, [this] {
+		_redrawAsked = false;
+
+		for (const auto &item : std::as_const(_items)) {
+			if (item) { item->update(); }
+		}
+	}, Qt::QueuedConnection);
 }
 
 void CameraSource::setMatchTime(double simTime)
@@ -276,7 +280,6 @@ void CameraSource::setMatchTime(double simTime)
 
 void CameraSource::addItem(QQuickItem *item)
 {
-	QMutexLocker lock(&_itemLock);
 	_items.append(item);
 }
 

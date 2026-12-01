@@ -2,21 +2,31 @@
 // order; a QProcess member is destroyed after the members declared below it, and ~QProcess kills a program still
 // running and says finished() (Qt 5.15): a slot of the owner then ran on members already destroyed (r6 K5 in
 // Px4Command). Each case makes that moment on purpose; AddressSanitizer (derle_sina.sh asan_*) shows the old fault,
-// the ordinary build checks that nothing comes out of the destroyed object.
+// the ordinary build checks that nothing comes out of the destroyed object. The camera's frames come on other threads:
+// a worker reached a camera item the window thread was destroying (a race, made frequent here).
 // The readers' programs are stand-ins in a temporary folder: python3 first on PATH runs the real one, or only sleeps
 // while "yavas" is in its folder (a reading that takes long); kur.sh and sim_rota likewise.
 // Each case runs in a process of its own (tests/CMakeLists.txt): AddressSanitizer ends a process at its first fault.
 #include "block_catalog.h"
 #include "block_file.h"
+#include "camera_item.h"
+#include "camera_source.h"
 #include "presets.h"
 #include "setup_check.h"
 
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
+
+#include <atomic>
+#include <deque>
+#include <thread>
 
 class TestClosing : public QObject
 {
@@ -27,6 +37,8 @@ private slots:
 	void presetsDestroyedWhileReading();
 	void setupCheckDestroyedWhileRunning();
 	void blockFileDestroyedWhileReading();
+	void cameraFrameFromAnotherThreadIsDrawn();
+	void cameraItemsDestroyedWhileFramesArrive();
 
 private:
 	static bool writeFile(const QString &path, const QString &text)
@@ -158,6 +170,69 @@ void TestClosing::blockFileDestroyedWhileReading()
 	const int changes = changed.count();
 	delete reader;
 	QCOMPARE(changed.count(), changes);
+}
+
+// A frame published on another thread (the worker that shrinks gz frames, GStreamer's, a playback's) is drawn by a
+// camera item in a window: the picture's area takes the frame's aspect. Off screen only.
+void TestClosing::cameraFrameFromAnotherThreadIsDrawn()
+{
+	if (QGuiApplication::platformName() != QLatin1String("offscreen")) { QSKIP("only off screen (QT_QPA_PLATFORM=offscreen)"); }
+
+	CameraSource camera(QStringLiteral("/sinama/yok"), QString(), QString(), false);
+	CameraItem::setup(&camera, nullptr);
+	{
+		QQuickWindow window;
+		window.resize(320, 240);
+		CameraItem item;
+		item.setSize(QSizeF(320, 240));
+		item.setParentItem(window.contentItem());
+		window.show();
+		QTRY_COMPARE_WITH_TIMEOUT(item.imageArea(), QRectF(0, 0, 320, 240), 5000); // drawn: no picture yet
+		camera.setReplay(true, QStringLiteral("sınama"));
+		QImage frame(64, 36, QImage::Format_RGBX8888);
+		frame.fill(Qt::gray);
+		std::thread([&] { camera.showReplayFrame(frame, 64, 36); }).join();
+		QTRY_COMPARE_WITH_TIMEOUT(item.imageArea(), QRectF(0, 30, 320, 180), 5000);
+	}
+	CameraItem::setup(nullptr, nullptr);
+}
+
+// Camera items are destroyed on the window thread (a panel closes, the window closes) while frames are published on
+// another thread. The old code checked an item's QPointer on that thread and then called the item: one destroyed in
+// between was reached (AddressSanitizer: heap-use-after-free; without it, a crash at any moment). A race: eight items
+// live at a time, one replaced every turn, frames without a pause, so that it happens within the test.
+void TestClosing::cameraItemsDestroyedWhileFramesArrive()
+{
+	CameraSource camera(QStringLiteral("/sinama/yok"), QString(), QString(), false);
+	camera.setReplay(true, QStringLiteral("sınama"));
+	QImage frame(8, 8, QImage::Format_RGBX8888);
+	frame.fill(Qt::gray);
+	std::atomic<bool> stop{false};
+	std::atomic<int> published{0};
+	std::thread frames([&] {
+		while (!stop.load()) {
+			camera.showReplayFrame(frame, 8, 8);
+			published++;
+		}
+	});
+	std::deque<QQuickItem *> items;
+
+	for (int i = 0; i < 3000; i++) {
+		if (items.size() == 8) {
+			delete items.front();
+			items.pop_front();
+		}
+
+		items.push_back(new QQuickItem);
+		camera.addItem(items.back());
+		QCoreApplication::processEvents();
+	}
+
+	stop = true;
+	frames.join();
+	qDeleteAll(items);
+	QCoreApplication::processEvents();
+	QVERIFY(published.load() > 0);
 }
 
 QTEST_MAIN(TestClosing)
