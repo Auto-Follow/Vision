@@ -1430,6 +1430,24 @@ kanıt programı koşuldu.
       - gerçek sim (örnek 35, claude_yb): üçü simle başladı, köprü 9 sn'de canlı, Follow Target seçilebilir, karttan
         Durdur/Başlat çalıştı, Simi kapat ile üçü 2 sn'de durdu, artık süreç yok.
     - Birleşik dalda (`e17cedc` = ua + yb + vp): derleme uyarısız, bütün ctest **143/143** (ana oturum, 01.12 ~21:55).
+  - [x] 12.25 **Durum penceresi, süreç bulucu (01.12, dp; dal `deney/m20-durum-penceresi`):** Durum penceresi menü gibi (ua O1:
+    fare düğmeye inerken açık, 0,4 sn gecikmeyle kapanır; tıklama sabitler; Esc, dışarı tıklama, ikinci tıklama kapatır) — senaryo
+    115, `c11704c`; eylem düğmesi pencereyi kapatır (O2) — senaryo 116, `aa98332`; `sim_kayit` olayları bir kez, durması gri (O3:
+    neden `kayit.py`'nin çocuğu `gercek_degerler.py`, exec değil) — `TestProcesses::aRecorderAndItsChildAreOneProcess`, `5e39b68`.
+    Oynatmada mor kutu tasarım gereği yalnız Bloklar'da kart açıkken (kılavuza yazıldı). 143/143; ASan 15/15.
+  - [x] 12.26 **Son rötuşlar (01.12, sr; dal `deney/m20-son-rotus`):** m06 kısa komutları `~/.local/bin`'de de (`22c29f4` → `aec5814`;
+    senaryo 125, 126); köprü çalışırken "mesaj yok" metni (`14fe8c5` → `8fd852c`; 127); r10 D2 / D3 metinleri (`86b18ea`); r10 D4,
+    PX4 5 sn yoksa durdur (`b553fae` → `7a452a2`; `TestSimHelpers::aMissedScanStopsNothing`). Eski kodda üç senaryo ve D4 testi
+    kaldı; 146/146. Cumartesi kılavuzunun resimleri 1, 2b, 2c, 5b, 6b (gerçek sim, PX4 38, ekran dışı).
+  - [x] 12.27 **Simde mod listesi köprüden (01.12, mk; dal `deney/m20-kopru-modlar`; m06 Adım 62; ua'nın ENGEL 1'inin kökü):** arayüz
+    QGC'den sonra açılınca liste köprüden gelir (`a33d4c8`). Senaryo 120 `bridge_modes` (eski kodda kaldı), 121, 122;
+    `TestMavlink::bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList`, `TestPx4Bridge::availableModesFromTheDronMessage`. Gerçek
+    simde (PX4 37) AUTO FOLLOW yeniden açılan arayüzden adıyla seçildi (789 ms). Birleşik dalda `scenario_bridge_modes` ara sıra
+    kaldı: testin zamanlaması (tek köprü mesajı 1 sn'de düşüyor, geri gelmesi 94–213 ms); senaryo sürücüsüne sürekli gönderim
+    (`every_ms`, `stop_udp`), 120–122 gerçek köprü gibi gönderiyor (`d8036a6`; ana oturumun `337705b` adımı yetmemişti).
+    Birleşik dalda (`3ff802b` = ua + yb + vp + dp + sr + mk) bütün ctest 3 kez arka arkaya **156/156**. Sınır: gerçek uçuşta
+    (köprü yok) QGC'den sonra açılan arayüze liste yine gelmez; çare QGC'yi kapatıp açmak (`7cd4fac`'nin notu). 690–693'teki açık
+    soru böylece simde kapandı.
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla

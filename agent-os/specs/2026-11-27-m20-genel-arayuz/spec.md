@@ -69,6 +69,9 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   değişince ve aynı numarada iki PX4 başlayınca (kırmızı); iki PX4 karışıkken uçuş modu ve motor satırı yazılmaz.
 - Hepsi iyiyse tek yeşil "Durum"; değilse en kötü kalemin adı ve "+n". Üstüne gelince ayrıntı; ayrıntıdaki satırlarda
   ilgili tek düğme (Simi aç / Simi kapat, QGC'yi aç, Gazebo'yu kapat).
+  **Durum penceresi menü gibi (01.12, dp; ua O1, O2):** fare lambada ya da pencerede olduğu sürece açık; ikisinden de çıkınca
+  0,4 sn sonra kapanır (aradaki boşluk kapatmaz). Tıklama sabitler; Esc, dışarı tıklama ve lambaya ikinci tıklama kapatır.
+  Eylem düğmeleri işini yapınca pencereyi kapatır; bilgi satırına tıklamak kapatmaz.
 - Renkler v2'den (QGC koyu teması: zemin #222 / #282828 / #333, vurgu #3A9BDC, iyi #00e04b, uyarı #de8500, kötü
   #f32836), yazı tipi Ubuntu.
 
@@ -154,6 +157,11 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   (`accepted` | `rejected` | `no_answer` | `no_link` | `unsupported` + Türkçe neden) Olaylar'a ve onay penceresine yazılır,
   5 sn cevapsız → "köprü cevap vermiyor". Köprüden 1 sn'dir mesaj yokken Follow Target seçilemez: "PX4 köprüsü çalışmıyor
   (`sim_px4_kopru`); QGC'nin mod listesinden seçilebilir".
+- **Mod listesinin iki kaynağı (01.12, mk; m06 Adım 62):** simde PX4'ün mod listesi QGC'nin yönlendirmesinden (QGC'nin isteğine
+  PX4'ün cevabı) ve PX4 köprüsünün Dron mesajındaki `output.available_modes`'tan gelebilir. Köprünün listesi yalnız sim kipinde,
+  gösterilen PX4'ün sistem numarasıyla aynıysa, o PX4 için QGC'nin listesi gelmemişse ve iki PX4 aynı numarayla görünmüyorsa
+  kullanılır; ikisi de varsa QGC'ninki. Köprü 1 sn susarsa listesi bırakılır. `mavlink.modesSource` hangisi olduğunu söyler;
+  AUTO FOLLOW'un notu listenin köprüden geldiğini yazar. Gerçek uçuşta yalnız QGC'nin listesi (yoksa not çareyi söyler).
 - Gazebo penceresini aç (Paneller menüsü): aynı partition'da `gz sim -g`; kapatmak simi durdurmaz.
 - Rota: katalog simin konusundan (Ö3; yoksa Autopilot klasöründeki `rotalar/`), rota seçimi, bölüme tıkla
   (`/model/insan/rota` ← "<rota> <bölüm>"), Baştan başlat, Durdur, ilerleme (`/model/insan/bolum`); insanın boyu bilgi
@@ -224,6 +232,16 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
       Sınamada `--kopru-komutu`, `--kutu-komutu`, `--konum-komutu` kullanılır. Bir komutun adı PATH'te yoksa
       `~/.local/bin`'e bakılır.
     - Süreç bulucu köprüyü de tanır (`px4_kopru.py`, `sim_px4_kopru`).
+    - Süreç bulucu (01.12, dp; ua O3): aynı türden bulunmuş bir sürecin çocuğu ayrı süreç değildir (`kayit.py`'nin
+      `gercek_degerler.py`'si); bir kaydın durması bilgi, uyarı değil (sonucu "sim_kayit bitti (…)").
+    - Kısa komutların bulunması (01.12, sr): arayüzün başlattığı m06 kısa komutları (`sim_px4_kopru`, `sim_kutu_paylas`,
+      `sim_konum_paylas`, `sim_kayit`, `ozet`, `karsilastir`) PATH'te, yoksa `~/.local/bin`'de aranır; hiçbirinde yoksa Olaylar
+      kur.sh'ı söyler. `vision_zinciri`: `<Vision>/.venv/bin`, sonra PATH.
+    - Köprü süreci çalışıyor ama mesaj gelmemişse Takip modu / Dron kartları, 7. kutu ve Mod ▾ "PX4 köprüsünden mesaj yok
+      (köprü çalışıyor, PX4'ü bekliyor olabilir)" der; "PX4 köprüsü çalışmıyor" yalnız süreç yokken (sr).
+    - Yardımcıların durması (sr, r10 D4): arayüzün açtığı ya da arayüzden kapatılan simin PX4'ü 5 sn (OrphanWatch'ın
+      beklemesi) görünmezse üç yardımcıya Ctrl+C gider; terminalden açılmış olanlara da. Tek bir taramada PX4'ün görünmemesi
+      hiçbirini durdurmaz.
   - **Konum kaynağı Üstten görünümde:** mesaj gelirken paylaşılan konum (turuncu, `output.position`) ve ground truth
     konumu (`input.position`; ikisi Gazebo dünyasında x doğu, y kuzey [m]) dronun eksenine çevrilip çizilir, aralarında
     kesik çizgi ve "paylaşılan ↔ ground truth: 2,3 m".
