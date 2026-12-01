@@ -3,7 +3,8 @@
 // running and says finished() (Qt 5.15): a slot of the owner then ran on members already destroyed (r6 K5 in
 // Px4Command). Each case makes that moment on purpose; AddressSanitizer (derle_sina.sh asan_*) shows the old fault,
 // the ordinary build checks that nothing comes out of the destroyed object. The camera's frames come on other threads:
-// a worker reached a camera item the window thread was destroying (a race, made frequent here).
+// a worker reached a camera item the window thread was destroying (a race, made frequent here); the frames must
+// still be drawn, and must not pile up while the window thread is busy.
 // The readers' programs are stand-ins in a temporary folder: python3 first on PATH runs the real one, or only sleeps
 // while "yavas" is in its folder (a reading that takes long); kur.sh and sim_rota likewise.
 // Each case runs in a process of its own (tests/CMakeLists.txt): AddressSanitizer ends a process at its first fault.
@@ -38,6 +39,7 @@ private slots:
 	void setupCheckDestroyedWhileRunning();
 	void blockFileDestroyedWhileReading();
 	void cameraFrameFromAnotherThreadIsDrawn();
+	void cameraFramesDoNotPileUp();
 	void cameraItemsDestroyedWhileFramesArrive();
 
 private:
@@ -47,6 +49,18 @@ private:
 		const QByteArray bytes = text.toUtf8();
 		return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
 	}
+	// counts the queued calls (QMetaCallEvent) delivered to the objects it filters
+	class QueuedCalls : public QObject
+	{
+	public:
+		int count{0};
+		bool eventFilter(QObject *, QEvent *event) override
+		{
+			if (event->type() == QEvent::MetaCall) { count++; }
+
+			return false;
+		}
+	};
 	// python3 first on PATH while it lives: the real one, or "exec sleep" once slow() was called
 	class SlowPython
 	{
@@ -197,10 +211,52 @@ void TestClosing::cameraFrameFromAnotherThreadIsDrawn()
 	CameraItem::setup(nullptr, nullptr);
 }
 
+// Frames keep arriving from another thread while the window thread is busy: they do not pile up in its queue. One queued
+// call waits for all of them (the old code queued one per frame and item), the newest frame is drawn when the thread is
+// free again, and the next frame is drawn too (the redraw was asked for again). Off screen only.
+void TestClosing::cameraFramesDoNotPileUp()
+{
+	if (QGuiApplication::platformName() != QLatin1String("offscreen")) { QSKIP("only off screen (QT_QPA_PLATFORM=offscreen)"); }
+
+	CameraSource camera(QStringLiteral("/sinama/yok"), QString(), QString(), false);
+	CameraItem::setup(&camera, nullptr);
+	{
+		QQuickWindow window;
+		window.resize(320, 240);
+		CameraItem item;
+		item.setSize(QSizeF(320, 240));
+		item.setParentItem(window.contentItem());
+		window.show();
+		QTRY_COMPARE_WITH_TIMEOUT(item.imageArea(), QRectF(0, 0, 320, 240), 5000); // drawn: no picture yet
+		camera.setReplay(true, QStringLiteral("sınama"));
+		QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+		QueuedCalls calls;
+		camera.installEventFilter(&calls);
+		item.installEventFilter(&calls);
+		QImage wide(64, 36, QImage::Format_RGBX8888), square(64, 64, QImage::Format_RGBX8888);
+		wide.fill(Qt::gray);
+		square.fill(Qt::gray);
+		std::thread([&] { // the window thread waits here: busy
+			for (int i = 0; i < 100; i++) { camera.showReplayFrame(square, 64, 64); }
+
+			camera.showReplayFrame(wide, 64, 36);
+		}).join();
+		QCOMPARE(calls.count, 0);
+		QCoreApplication::sendPostedEvents(&camera, QEvent::MetaCall);
+		QCoreApplication::sendPostedEvents(&item, QEvent::MetaCall);
+		QCOMPARE(calls.count, 1); // for 101 frames
+		QTRY_COMPARE_WITH_TIMEOUT(item.imageArea(), QRectF(0, 30, 320, 180), 5000); // the newest
+		std::thread([&] { camera.showReplayFrame(square, 64, 64); }).join();
+		QTRY_COMPARE_WITH_TIMEOUT(item.imageArea(), QRectF(40, 0, 240, 240), 5000);
+	}
+	CameraItem::setup(nullptr, nullptr);
+}
+
 // Camera items are destroyed on the window thread (a panel closes, the window closes) while frames are published on
 // another thread. The old code checked an item's QPointer on that thread and then called the item: one destroyed in
-// between was reached (AddressSanitizer: heap-use-after-free; without it, a crash at any moment). A race: eight items
-// live at a time, one replaced every turn, frames without a pause, so that it happens within the test.
+// between was reached (AddressSanitizer: a SEGV in QMetaObject::invokeMethod, Qt's own code is not instrumented;
+// without it, a crash at any moment). A race: eight items live at a time, one replaced every turn, frames without a
+// pause, so that it happens within the test.
 void TestClosing::cameraItemsDestroyedWhileFramesArrive()
 {
 	CameraSource camera(QStringLiteral("/sinama/yok"), QString(), QString(), false);

@@ -247,8 +247,9 @@ void CameraSource::setMatching(bool on)
 
 // The items live and die on the window thread, so only that thread calls them (task group 12, yk): a worker that
 // checked an item's QPointer and then called the item reached one the window thread destroyed in between (a panel or
-// the window closing while frames arrive). This object outlives every thread that publishes (its destructor stops them)
-// and a call still queued for it goes with it. One call at a time: the item draws the newest frame anyway.
+// the window closing while frames arrive). This object outlives every thread that publishes (its destructor stops its
+// own; main() destroys ReplayVideo, which stops a playback's, before it) and a call still queued for it goes with it.
+// One call at a time, however long the window thread is busy: the item draws the newest frame anyway.
 void CameraSource::requestRedraw()
 {
 	if (_redrawAsked.exchange(true)) { return; }
