@@ -374,3 +374,7 @@ set_tests_properties(scenario_battery_interval PROPERTIES FIXTURES_REQUIRED clea
 af_clean(clean_two_links two_links.ini)
 af_scenario(scenario_two_links two_links.json two_links.ini 81 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_two_links PROPERTIES FIXTURES_REQUIRED clean_two_links)
+# task group 12 (the texts of ia's K2, K3 and bb's two links): two vehicles, the shown one silent, two with one number
+af_clean(clean_two_vehicles two_vehicles.ini)
+af_scenario(scenario_two_vehicles two_vehicles.json two_vehicles.ini 53 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_two_vehicles PROPERTIES FIXTURES_REQUIRED clean_two_vehicles)

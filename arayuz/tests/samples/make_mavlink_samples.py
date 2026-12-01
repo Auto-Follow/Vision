@@ -424,6 +424,15 @@ def main() -> None:
         ).pack(gcs)
     )
 
+    # task group 12 (the Durum texts): two PX4 with the number 1 (one powered 12 min ago, one 41 s ago), one datagram per
+    # second for a scenario: a heartbeat, then their ATTITUDE in turn (the clock goes back at every second frame)
+    same = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    for second in range(5):
+        frames = [hb1.pack(same)]
+        for boot_ms in (734000, 41000, 734020, 41020):
+            frames.append(mavlink2.MAVLink_attitude_message(boot_ms + 1000 * second, 0.0, 0.0, 0.0, 0, 0, 0).pack(same))
+        (OUT / f"v2_ayni_numara_{second + 1}.bin").write_bytes(b"".join(frames))
+
 
 if __name__ == "__main__":
     main()

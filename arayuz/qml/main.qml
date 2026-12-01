@@ -221,6 +221,15 @@ ApplicationWindow {
     onWatchModeChanged: if (watchMode !== "") logEvent("Uçuş modu: " + watchMode, 1)
     property bool watchConnected: mavlink.connected
     onWatchConnectedChanged: logEvent(watchConnected ? "PX4 bağlandı (MAVLink, port " + mavlink.port + ")" : "PX4 bağlantısı yok", watchConnected ? 0 : 2)
+    // r6 K2, K3: another PX4 is shown from now on (the first one that is heard is "PX4 bağlandı" above); two with one number
+    property int watchSystem: mavlink.sysId
+    property int shownSystem: 0
+    onWatchSystemChanged: {
+        if (shownSystem !== 0 && watchSystem !== 0) logEvent("Gösterilen araç değişti: sistem " + shownSystem + " → sistem " + watchSystem, 2)
+        shownSystem = watchSystem
+    }
+    property bool watchDuplicate: mavlink.duplicateSysId
+    onWatchDuplicateChanged: if (watchDuplicate) logEvent("sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor: değerler ikisinden karışık", 3)
     property bool watchArmed: mavlink.armed
     onWatchArmedChanged: if (mavlink.connected) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
     property bool watchVision: vision.live
@@ -692,13 +701,20 @@ ApplicationWindow {
         var px4Where = processes.px4Running ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
                                      message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
+              : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   // r6 K2
+                    message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, batarya ve konum"
+                             + " ikisinden karışık, QGC de ayıramaz. Birini kapat (arkada açık kalan sim?) ya da birinin MAV_SYS_ID'sini değiştir" }
               : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   // r4 D3
-                    message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId + " gösteriliyor"
+                    message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId
+                             + " gösteriliyor (ilk bağlanan; QGC'de de o seçili olmalı)"
                              + (root.otherVehicle ? "; " + root.otherVehicleText + (mavlink.otherSysId === root.simSystemId ? ": gösterilmeyen o" : ": ikisi de değil") : "") }
               : root.otherVehicle ? { name: "PX4", shortName: "Başka araç", level: 2,
                     message: "QGC'nin ilettiği araç sistem " + mavlink.sysId + ", ama " + root.otherVehicleText
                              + ": gösterilen mod, motorlar ve yükseklik simin dronunun değil (QGC başka bir aracı iletiyor)" }
               : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
+              : mavlink.everConnected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "Sistem " + mavlink.sysId + " sessiz", level: 2,   // r6 K3
+                    message: "sistem " + mavlink.sysId + ": 3 sn'dir kalp atışı yok (QGC'de \"Communication lost\"). QGC sistem " + mavlink.otherSysId
+                             + " aracını da iletiyor; o gösterilmiyor: arayüz, QGC gibi, ilk bağlanan araçta kalır. Öbürünü görmek için arayüzü yeniden aç" }
               : !processes.qgcRunning ? { name: "PX4", shortName: "QGC kapalı", level: 2, action: qgcAction,
                                          message: (processes.px4Running ? "PX4 çalışıyor (" + px4Where + ") ama " : "")
                                                   + "QGC kapalı: PX4 bilgisi QGC'nin MAVLink yönlendirmesinden gelir" }
@@ -712,7 +728,9 @@ ApplicationWindow {
         k.push(hq < 0 ? { name: "Bağlantı", level: 1, action: healthAction, message: hl.seen ? "PX4'ün kalp atışı yok" : "QGC'den MAVLink gelmiyor" }
               : { name: "Bağlantı", shortName: hq === 0 ? "Bağlantı yok" : "Bağlantı %" + hq, action: healthAction,
                   level: hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,
-                  message: "%" + hq + " (Mission Planner yöntemi) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
+                  message: (mavlink.duplicateSysId ? "aynı numarada iki araç, yüzde anlamsız · "
+                            : hl.links === 2 && hl.linkQualities.length === 2 ? "iki bağlantı (USB ve telsiz?) %" + hl.linkQualities.join(" ve %") + ", iyisi gösteriliyor · " : "")
+                           + "%" + hq + " (Mission Planner yöntemi) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
                            + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " (QGC yöntemi)" })
         k.push(healthItem(healthAction))
         k.push({ name: "Uçuş modu", message: mavlink.connected ? mavlink.flightMode : "—", level: mavlink.connected ? 0 : 1 })
