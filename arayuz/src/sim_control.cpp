@@ -42,6 +42,13 @@ QStringList SimOpen::terminalArguments(const QString &folder, const QString &lin
 	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-i", "-c", line};
 }
 
+QStringList SimOpen::gazeboWindowArguments()
+{
+	// without a terminal bash -i says "no job control in this shell" once (to the dropped output); exec: gz sim -g
+	// takes its place
+	return {"bash", "-i", "-c", "exec gz sim -g"};
+}
+
 double SimOpen::parseHeight(const QString &text)
 {
 	bool ok = false;

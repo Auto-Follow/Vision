@@ -29,6 +29,10 @@ public:
 	// The terminal program's arguments: a window titled "PX4 SITL" running the line in the folder (gnome-terminal),
 	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand)
 	static QStringList terminalArguments(const QString &folder, const QString &line);
+	// Gazebo's own window opened later on the running sim (Paneller → "Gazebo penceresini aç"): setsid's arguments, an
+	// interactive bash in a session of its own (no terminal) running gz sim -g, so ~/.bashrc's exports reach the window
+	// too, even when the interface was opened from the menu
+	static QStringList gazeboWindowArguments();
 	// "1,85" or "1.85" -> 1.85; NaN when it is not a number
 	static double parseHeight(const QString &text);
 };

@@ -39,7 +39,7 @@ public:
 	Q_INVOKABLE QString commandLine(const QString &what) const; // e.g. "px4-commander --instance 0 takeoff"
 	// "takeoff", "land", "mode ext1", "mode auto:loiter" only; 1 = started, 2 = waits in the queue, 0 = refused (said why)
 	Q_INVOKABLE int run(const QString &what);
-	Q_INVOKABLE bool openGazebo();                               // Gazebo's own window: gz sim -g (detached)
+	Q_INVOKABLE bool openGazebo();                               // Gazebo's own window: gz sim -g (setsid bash -i)
 
 signals:
 	void resultChanged();

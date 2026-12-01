@@ -63,6 +63,8 @@ void TestSimControl::openCommand()
 	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan");
 	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-i", "-c",
 				    "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
+	// and so is Gazebo's window opened later (Paneller), in a session of its own
+	QCOMPARE(SimOpen::gazeboWindowArguments(), QStringList({"bash", "-i", "-c", "exec gz sim -g"}));
 }
 
 void TestSimControl::orphanOfOurSim()
