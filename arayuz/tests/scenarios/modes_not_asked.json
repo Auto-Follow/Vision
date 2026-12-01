@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {"print": "ua (01.12, the end-to-end trial): opened after QGC, PX4's mode list never comes (QGC asked for it before); the menu must not say Kurt's mode is missing from the build"},
+  {"wait": 800},
+  {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected && mavlink.armed", "at_most": 3000, "must": true},
+  {"expect": "mavlink.modes.length === 0 && mavlink.flightMode === 'Dış mod 1'", "why": "ön koşul: liste yok, mod adı 'Dış mod 1'"},
+  {"click_item": "flightMode"}, {"wait": 500},
+  {"shot": "mod_listesi_gelmedi.png"},
+  {"expect": "strip.modes[0].note.indexOf('bu derlemede yok') < 0", "why": "liste gelmemişken 'Kurt'un modu bu derlemede yok' denmiyor"},
+  {"expect": "strip.modes[0].note.indexOf('QGC') >= 0 && !strip.modes[0].ready", "why": "not çareyi söylüyor (QGC'yi yeniden aç ya da modu QGC'den seç), AUTO FOLLOW yine seçilemiyor"},
+  {"expect": "root.statusItem('Uçuş modu').message.indexOf('mod listesi') >= 0", "why": "Durum'daki Uçuş modu 'Dış mod 1'in nedenini söylüyor"},
+  {"key": "Escape"}, {"wait": 200},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.modes.length > 0", "at_most": 3000, "must": true},
+  {"expect": "strip.modes[0].ready && mavlink.flightMode === 'AUTO FOLLOW' && root.statusItem('Uçuş modu').message === 'AUTO FOLLOW'", "why": "liste gelince her şey eskisi gibi"},
+  {"quit": 0}
+ ]
+}

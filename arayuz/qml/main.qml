@@ -749,7 +749,11 @@ ApplicationWindow {
                            + "%" + hq + " (Mission Planner yöntemi) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
                            + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " (QGC yöntemi)" })
         k.push(healthItem(healthAction))
-        k.push({ name: "Uçuş modu", message: mavlink.connected ? mavlink.flightMode : "—", level: mavlink.connected ? 0 : 1 })
+        // ua (01.12): opened after QGC, PX4's mode list never came: an external mode has no name ("Dış mod 1")
+        var unnamed = mavlink.connected && mavlink.modes.length === 0 && mavlink.flightMode.indexOf("Dış mod") === 0
+        k.push({ name: "Uçuş modu", level: mavlink.connected ? 0 : 1,
+                 message: !mavlink.connected ? "—" : mavlink.flightMode + (unnamed ? " (PX4'ün mod listesi gelmedi: arayüz QGC'den sonra açıldı;"
+                                                                                + " adı için QGC'yi kapatıp açın)" : "") })
         var sender = processes.directionSender
         var visionText = vision.live ? "Vision durumu " + Theme.num(vision.frameRate, 0) + " paket/sn"
                                        + (vision.ageMs >= 0 ? " · gecikme " + Math.round(vision.ageMs) + " ms" : "") : ""
