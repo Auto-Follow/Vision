@@ -64,6 +64,7 @@ private slots:
 	void aMissingCommandSaysWhatToDo();
 	void aHelperThatLeavesAtOnceSaysWhy();
 	void theSimClosingStopsTheStartedOnes();
+	void aMissedScanStopsNothing();
 };
 
 void TestSimHelpers::cardsShowTheirHelper()
@@ -252,6 +253,41 @@ void TestSimHelpers::theSimClosingStopsTheStartedOnes()
 	QVERIFY(texts(events).last().startsWith("Sim kapandı: sim yardımcılarına Ctrl+C (SIGINT): sim_px4_kopru, sim_konum_paylas"));
 	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
 	QVERIFY(QFile::exists(bridge + ".stopped") && QFile::exists(position + ".stopped"));
+}
+
+void TestSimHelpers::aMissedScanStopsNothing()
+{
+	// r10 D4 (sr, 01.12): one scan of the process finder without PX4 (a flicker) while the sim runs stops no helper; as
+	// OrphanWatch does with Gazebo, PX4 must have been missing OrphanWatch::OWN_WAIT_MS (5 s) before the sim is "closed"
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_sr_t", 0);
+	const QString bridge = waitingHelper(dir.path(), "kopru");
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}}, false);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_px4_kopru"));
+	const qint64 pid = helpers.ownPid("sim_px4_kopru");
+	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
+	QTest::qWait(500); // its trap is set
+
+	QVERIFY(!helpers.watchSim(true, true));
+	QVERIFY(!helpers.watchSim(true, false)); // one scan without PX4
+	QVERIFY(!helpers.watchSim(true, true));  // there again
+	QTest::qWait(300);
+	QCOMPARE(helpers.running(), QStringList({"sim_px4_kopru"}));
+	QVERIFY(!QFile::exists(bridge + ".stopped"));
+
+	// gone for good: stopped once PX4 has been missing 5 s, also when OrphanWatch has forgotten "ours" meanwhile (its
+	// Gazebo went too)
+	QVERIFY(!helpers.watchSim(true, false));
+	QTest::qWait(2500);
+	QVERIFY(!helpers.watchSim(true, false));
+	QTest::qWait(2800);
+	QVERIFY(helpers.watchSim(false, false));
+	QVERIFY(!helpers.watchSim(false, false)); // once
+	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
+	QVERIFY(QFile::exists(bridge + ".stopped"));
 }
 
 QTEST_GUILESS_MAIN(TestSimHelpers)
