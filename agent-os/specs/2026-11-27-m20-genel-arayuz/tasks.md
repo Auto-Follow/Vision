@@ -1341,7 +1341,13 @@ kanıt programı koşuldu.
     araç (1062 çerçeve), kötü telsiz (451), `health_dropped.bin` (271), duraklatılan sim (498). r6'nın ve ia'nın kanıt programları izin sistemince
     reddedildi (derleme yalnız `derle_sina` kuralı), koşulmadı. **Bekleyen:** Durum'un PX4 kalemi için ia'nın metni ("Aynı numarada iki araç",
     "Sistem N sessiz", Olaylar satırı; rapor "QML metni"): birleştirmeden sonra (kalem ya / rb'nin dalında da değişti). Rapor `Deneme/arayuz_iki_arac/rapor.md`
-  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), N8–N10 (nd), r7'nin
+  - [x] 12.10 **r6 N8, N9, N10 (nd; dal `deney/m20-dusukler`, `e90fdd7`'den: `7245332` testler, `0d0add1` N9, `af9bb87` N10 testi, `e220cb5` N10,
+    `e3869d7` N8):** üçü de gerçekti (N8 ve N10 şüpheydi). N8: Kalkış denetimi (spec, 01.12; sahte `px4-commander` ve disarm kalp atışıyla
+    `scenario_takeoff_watch`). N9: deneme yokken "başka bir denemenin" yazısı çıkmaz (`scenario_compare_no_trial`). N10: eksik dosya yazısı bölüm şeridi
+    doluyken de kendi satırında, Takip modu kartı da söyler (`scenario_replay_missing_file`; eksik dosyalı iki deneme test anında kopyalanır).
+    Eski kodda 2 + 1 + 4 denetim kaldı (son testlerle `e90fdd7`'nin QML'leri yeniden koşulunca da); yeni ctest 84/84, yeni testler 10/10. Kalan: N8
+    gerçek SITL'de görülmedi; N10'un 16 px'lik satırı yalnız 1920 × 1080'de görüldü. Rapor `Deneme/arayuz_dusukler/rapor.md`
+  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), r7'nin
     B1, B2, B6 ve `--repeat` düzeneği (rb), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
     (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta yok"): güvenilir
     test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an). Sonra: bütün dalların birleşmesi (`birlestir.sh`), ia'nın Durum metni, derleme,

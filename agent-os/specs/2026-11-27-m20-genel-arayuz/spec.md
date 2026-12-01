@@ -134,6 +134,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   beklerken "önceki komut bitmedi: bu komut sıraya girer" der. **01.12 (r6 K4, K5):** istemci hiç başlatılamazsa (PX4
   yeniden derlenirken klasörü yok) sıradakiler gönderilmez, her biri Olaylar'da "Gönderilmedi: …" (kırmızı) olur; hiçbiri
   sonraki bir basışla birlikte gitmez. Arayüz kapanırken çalışan istemci sonlanır, sıradakiler gönderilmez.
+  **01.12 (r6 N8, nd):** Kalkış'tan sonraki 5 sn'lik "motorlar çalışmadı; PX4 reddetmiş olabilir" denetimi yalnız Kalkış'tan sonra başka istek
+  gitmezse kurulur (sırada istek varken kurulmaz, sonraki istek başlayınca durur) ve yalnız motorlar hiç çalışırken görülmediyse uyarır.
 - Mod ▾ (onaylı; etkin mod işaretli): AUTO FOLLOW = `px4-commander … mode ext1` (yalnız PX4'ün mod listesinde varsa),
   Hold = `mode auto:loiter`, Follow Target = **PX4 köprüsü** üstünden `MAV_CMD_DO_SET_MODE` (1, 4, 8) (K12: arayüz
   MAVLink açmaz; köprü, airframe'in `.post`'undaki tek ek MAVLink bağlantısının sahibidir; **H27**). İstek köprünün istek
