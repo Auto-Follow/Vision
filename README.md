@@ -28,6 +28,9 @@ python3 -m venv --system-site-packages .venv      # Gazebo Python bağları (apt
 ```
 Gazebo kamera erişimi için (bir kere): `sudo apt install python3-gz-transport13 python3-gz-msgs10`
 
+Dal değiştirdikten sonra `.venv/bin/` altında `vision_zinciri`, `vision_ayar`, `vision_karsilastir` yoksa `.venv/bin/pip install -e . --no-deps` yeniden çalıştırılır.
+pip'in şu iki iletisi zararsızdır: pybind11 için `invalid metadata` uyarısı ve PyYAML için `Can't uninstall` (sistemdeki PyYAML'a dokunmaz, sabit sürümü `.venv`'e kurar).
+
 ### Raspberry Pi 5
 İşletim sistemi: **Raspberry Pi OS (64-bit), masaüstlü** — `2026-09-15-raspios-trixie-arm64.img.xz`
 (sha256 `61d95799550aac32788bb3cacc3d471dcc860f8053ce989dec4aecc388b799dd`). Raspberry Pi Imager'da listeden değil **"Use custom"** ile bu dosya yazılır.
