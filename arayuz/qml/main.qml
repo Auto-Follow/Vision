@@ -778,15 +778,27 @@ ApplicationWindow {
         var sender = processes.directionSender
         var visionText = vision.live ? "Vision durumu " + Theme.num(vision.frameRate, 0) + " paket/sn"
                                        + (vision.ageMs >= 0 ? " · gecikme " + Math.round(vision.ageMs) + " ms" : "") : ""
+        var direction = sender !== "" || vision.live
+        var noDirection = "yön gönderen yok (sim_yon_paylas, vision_zinciri ya da Kurt'un göndericisi çalışmıyor)"
+        var directionText = !direction ? noDirection
+                            : (sender !== "" ? sender + " çalışıyor" : "yön gönderen yok") + (visionText !== "" ? " · " + visionText : "")
+        // hk (01.12): in the sim Follow Target's input is the person's position (sim_konum_paylas), not a direction; while
+        // following, the active mode's own input missing is orange. Real flight is not changed.
+        var position = sim && processes.kinds.indexOf("sim_konum_paylas") >= 0
+        var positionText = !sim ? "" : position ? " · konum: sim_konum_paylas (Follow Target için)"
+                                                : " · konum gönderen yok (sim_konum_paylas çalışmıyor)"
         k.push(root.senderCount > 1 ? { name: "Hedef bilgisi", shortName: "İki yön gönderici", level: 3,
                                          message: "PX4'e (14540) birden çok gönderici: " + sender }
               : vision.live && vision.error !== "" ? { name: "Hedef bilgisi", shortName: "Vision hatası", level: 3,
                                                        message: "Vision zinciri hata bildiriyor: " + vision.error }
-              : sender !== "" || vision.live ? { name: "Hedef bilgisi", level: 0,
-                                                 message: (sender !== "" ? sender + " çalışıyor" : "yön gönderen yok")
-                                                          + (visionText !== "" ? " · " + visionText : "") }
-              : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", level: root.following ? 2 : 1,
-                  message: "yön gönderen yok (sim_yon_paylas, vision_zinciri ya da Kurt'un göndericisi çalışmıyor)" })
+              : sim && root.following && mavlink.flightMode === "AUTO FOLLOW" && !direction
+                ? { name: "Hedef bilgisi", shortName: "Yön gönderen yok", level: 2,
+                    message: "AUTO FOLLOW için " + noDirection + positionText }
+              : sim && root.following && mavlink.flightMode === "Follow Target" && !position
+                ? { name: "Hedef bilgisi", shortName: "Konum gönderen yok", level: 2,
+                    message: "Follow Target için konum gönderen yok (sim_konum_paylas çalışmıyor; Konum kaynağı kartında Başlat) · " + directionText }
+              : direction || position ? { name: "Hedef bilgisi", level: 0, message: directionText + positionText }
+              : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", level: root.following ? 2 : 1, message: noDirection + positionText })
         k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor · " : "durgun · ")
                  + Theme.num(mavlink.altitude, 1) + " m", level: mavlink.connected ? 0 : 1 })
         k.push(camera.live ? { name: "Kamera", message: "canlı · " + Theme.num(camera.frameRate, 0) + " FPS", level: 0 }

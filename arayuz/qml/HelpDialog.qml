@@ -82,7 +82,8 @@ Popup {
                 color: Theme.textSecondary
                 text: "Her şey iyiyse tek yeşil \"Durum\" yanar; değilse en kötü kalemin adı ve \"+n\" (kaç sorun daha) görünür. "
                       + "Üstüne gelince ayrıntı açılır: Sim (çalışıyor / duraklatıldı / hız: gerçek zamana oranı, 0,95'in altı sarı), "
-                      + "PX4 (son 3 sn'de kalp atışı), Uçuş modu, Hedef bilgisi (yönü kim gönderiyor), Motorlar (yükseklikle), "
+                      + "PX4 (son 3 sn'de kalp atışı), Uçuş modu, Hedef bilgisi (yönü kim gönderiyor; simde Follow Target için insanın "
+                      + "konumunu paylaşan sim_konum_paylas da sayılır, takipte etkin modun istediği yoksa turuncu), Motorlar (yükseklikle), "
                       + "Kamera (FPS); gerçek uçuşta ayrıca Batarya ve Telsiz."
             }
 
