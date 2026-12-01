@@ -175,6 +175,10 @@ set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_s
 af_clean(clean_status_popup_hover status_popup_hover.ini)
 af_scenario(scenario_status_popup_hover status_popup_hover.json status_popup_hover.ini 115 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_status_popup_hover PROPERTIES FIXTURES_REQUIRED clean_status_popup_hover)
+# (dp, O2): an action button closes them, as a menu's item; a click on a row does not
+af_clean(clean_status_popup_action status_popup_action.ini)
+af_scenario(scenario_status_popup_action status_popup_action.json status_popup_action.ini 116 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_status_popup_action PROPERTIES FIXTURES_REQUIRED clean_status_popup_action)
 
 # task group 3: no picture says where it should come from; "✎ Düzenle"'s choice is kept with the layout
 af_clean(clean_numbers numbers.ini)

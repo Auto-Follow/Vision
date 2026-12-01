@@ -153,7 +153,10 @@ Rectangle {
                             text: entry.action ? entry.action.text : ""
                             fontSize: 12
                             implicitHeight: 24
-                            onClicked: d.root.statusAction(entry.action.id)
+                            onClicked: {   // as a menu's item: the details close (O2); a click on a row does not
+                                details.close()
+                                d.root.statusAction(entry.action.id)
+                            }
                         }
                     }
                 }
