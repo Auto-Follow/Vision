@@ -512,12 +512,10 @@ af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.
 af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
-<<<<<<< HEAD
 # task group 12 (gp): "Simi aç"'s "Gazebo penceresi" box: off at every opening (HEADLESS=1, PX4's own switch), the line
 # shown is the line run, and the terminal runs it in an interactive bash (~/.bashrc's NVIDIA PRIME exports reach the sim)
 af_scenario(scenario_sim_open_gazebo_window sim_open_gazebo_window.json sim_open_gazebo_window.ini 140 --kip sim
 	--boyut 1920x1080)
-=======
 # task group 12 (ol): Arayüz ölçeği (Ayarlar; QGC's UI Scaling): the saved scale (samples/olcek: 125 %) draws the whole
 # window larger when the interface opens; --olcek and QT_SCALE_FACTOR win over it; "Uygula" saves the choice and opens
 # the interface again with its own arguments (a stand-in restarter, checked by restart_check.sh: no second interface).
@@ -540,7 +538,6 @@ af_scenario_after(scenario_ui_scale_environment olcek_125_kaynak.ini ui_scale_en
 set_property(TEST scenario_ui_scale_environment APPEND PROPERTY ENVIRONMENT QT_SCALE_FACTOR=0.9)
 set_tests_properties(scenario_ui_scale_saved scenario_ui_scale_command scenario_ui_scale_environment PROPERTIES
 	FIXTURES_REQUIRED scale_layout)
->>>>>>> deney/m20-arayuz-olcegi
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
