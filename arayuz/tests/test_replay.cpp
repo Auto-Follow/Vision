@@ -6,12 +6,24 @@
 #include "replay_video.h"
 #include "trial_timeline.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <csignal>
+#include <functional>
+#include <thread>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace
 {
@@ -37,6 +49,106 @@ bool waitShown(ReplayVideo &video, int frame, int ms = 10000)
 	while (video.shownFrame() != frame && t.elapsed() < ms) { QTest::qWait(10); }
 
 	return video.shownFrame() == frame;
+}
+
+// [ms] what a call may hold the window thread in these tests: the spec's limit is 20, a loaded test machine may stop the
+// thread for longer; a call that waits for a late file holds it for LATE_MS
+constexpr double HELD_MS = 100;
+constexpr int LATE_MS = 1500;
+constexpr int DRAIN_MS = ReplayVideo::DRAIN_MS;
+static_assert(TrialTimeline::DRAIN_MS == DRAIN_MS, "the tests wait as long for both");
+
+double msOf(const std::function<void()> &call)
+{
+	QElapsedTimer t;
+	t.start();
+	call();
+	return t.nsecsElapsed() / 1e6;
+}
+
+// A file that answers late, like one on a USB disk that has to spin up or in a network folder: its reader (QFile,
+// GStreamer's filesrc) waits inside open(), in the kernel, where no time limit of the program's own reaches. Until lateMs
+// it is a FIFO without a writer; then, as with a disk that woke up, the path is an ordinary file (filesrc opens its file
+// twice: to try random access and to read) and the readers that were waiting get the same content from the FIFO.
+class LateFile
+{
+public:
+	LateFile(const QString &path, const QByteArray &content = QByteArray(), int lateMs = LATE_MS)
+		: _path(QFile::encodeName(path)), _fifo(_path + ".fifo"), _ready(_path + ".ready")
+	{
+		std::signal(SIGPIPE, SIG_IGN); // the reader may close first
+		QFile ready(QFile::decodeName(_ready));
+		_made = ready.open(QIODevice::WriteOnly) && ready.write(content) == content.size()
+			&& ::mkfifo(_path.constData(), 0600) == 0 && ::link(_path.constData(), _fifo.constData()) == 0;
+		ready.close();
+		_writer = std::thread([this, content, lateMs] { answer(content, lateMs); });
+	}
+
+	~LateFile() { _writer.join(); } // after lateMs: no reader is left waiting
+
+	bool made() const { return _made; }
+	bool answered() const { return _answered; }
+
+private:
+	void answer(const QByteArray &content, int lateMs)
+	{
+		std::this_thread::sleep_until(std::chrono::steady_clock::now() + std::chrono::milliseconds(lateMs));
+		::rename(_ready.constData(), _path.constData());
+		// the readers waiting in open() get the content; one that reached the FIFO just before the rename is waited for
+		int fd = -1;
+
+		for (int k = 0; k < 200 && (fd = ::open(_fifo.constData(), O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0; k++) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
+
+		if (fd >= 0) {
+			::fcntl(fd, F_SETFL, 0); // blocking from here: the content may be bigger than the pipe
+			qint64 written = 0;
+
+			while (written < content.size()) {
+				const ssize_t n = ::write(fd, content.constData() + written, size_t(content.size() - written));
+
+				if (n <= 0) { break; }
+
+				written += n;
+			}
+
+			::close(fd);
+		}
+
+		_answered = true;
+	}
+
+	const QByteArray _path, _fifo, _ready; // the FIFO keeps a second name: the first one becomes the ordinary file
+	bool _made{false};
+	std::atomic<bool> _answered{false};
+	std::thread _writer;
+};
+
+QByteArray contentOf(const QString &path)
+{
+	QFile f(path);
+	return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// this program's threads that carry its own name: the main thread and the std::threads (GStreamer names its own)
+int ownThreads()
+{
+	const QString name = QString::fromUtf8(contentOf("/proc/self/comm"));
+	int n = 0;
+
+	for (const QString &task : QDir("/proc/self/task").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+		if (QString::fromUtf8(contentOf("/proc/self/task/" + task + "/comm")) == name) { n++; }
+	}
+
+	return n;
+}
+
+// "median / worst" of the held times, for the report
+QString heldText(QVector<double> ms)
+{
+	std::sort(ms.begin(), ms.end());
+	return QString("%1 / %2 ms").arg(ms[ms.size() / 2], 0, 'f', 2).arg(ms.last(), 0, 'f', 2);
 }
 }
 
@@ -304,6 +416,299 @@ private slots:
 		QCOMPARE(TrialTimeline::ulogIndexAt({76.256}, 120.0, 2), 1); // the first file needed no line
 		QCOMPARE(TrialTimeline::ulogIndexAt({}, 120.0, 2), -1);      // the lines do not tell
 		QCOMPARE(TrialTimeline::ulogIndexAt({}, 120.0, 1), 0);
+	}
+
+	// r5 V: "Oynatmayı bitir" and a chain that stopped call close() on the window thread; it must not wait for the video's
+	// file. What the closed video's worker finds out later (its size, the asked frame 40) is not shown.
+	void closingDoesNotWaitForALateVideo()
+	{
+		QTemporaryDir dir;
+		LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"));
+		QVERIFY(late.made());
+		CameraSource camera("/sinama/yok", QString(), QString(), false);
+		ReplayVideo video(&camera);
+		camera.setReplay(true, "kamera.mkv");
+		video.open(dir.filePath("kamera.mkv"));
+		video.show(40);
+		QTest::qWait(100);
+		const double held = msOf([&] { video.close(); });
+		qInfo("late video, close(): %.2f ms", held);
+		QVERIFY2(held < HELD_MS, qPrintable(QString("close() held the window thread for %1 ms").arg(held)));
+		QCOMPARE(video.file(), QString());
+		QVERIFY(!late.answered());
+		// another video plays meanwhile
+		video.open(TRIAL + "/kamera.mkv");
+		video.show(3);
+		QVERIFY(waitShown(video, 3));
+		QCOMPARE(frameInPicture(camera.newest().image), 3);
+		const quint64 order = camera.newest().order;
+		QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		QTest::qWait(500);
+		QCOMPARE(video.error(), QString());
+		QCOMPARE(video.shownFrame(), 3);
+		QCOMPARE(video.width(), 64);
+		QCOMPARE(camera.newest().order, order);
+	}
+
+	void anotherVideoDoesNotWaitForALateOne()
+	{
+		QTemporaryDir dir;
+		LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"));
+		QVERIFY(late.made());
+		CameraSource camera("/sinama/yok", QString(), QString(), false);
+		ReplayVideo video(&camera);
+		camera.setReplay(true, "kamera.mkv");
+		video.open(dir.filePath("kamera.mkv"));
+		QTest::qWait(100);
+		const double held = msOf([&] { video.open(TRIAL + "/kamera.mkv"); });
+		qInfo("late video, open() of another: %.2f ms", held);
+		QVERIFY2(held < HELD_MS, qPrintable(QString("open() held the window thread for %1 ms").arg(held)));
+		video.show(7);
+		QVERIFY(waitShown(video, 7));
+		QVERIFY(!late.answered());
+	}
+
+	// what the closed video's worker had already sent to the window thread is not applied after close()
+	void resultsOfAClosedVideoAreDropped()
+	{
+		CameraSource camera("/sinama/yok", QString(), QString(), false);
+		ReplayVideo video(&camera);
+		camera.setReplay(true, "kamera.mkv");
+		QSignalSpy shown(&video, &ReplayVideo::frameShown);
+		const quint64 before = camera.newest().order;
+		video.open(TRIAL + "/kamera.mkv");
+		video.show(5);
+		QElapsedTimer t;
+		t.start();
+
+		while (camera.newest().order == before && t.elapsed() < 10000) { QThread::msleep(5); } // no event runs here
+
+		QVERIFY(camera.newest().order != before);
+		QThread::msleep(100); // its result waits in this thread's event queue
+		video.close();
+		QTest::qWait(50);
+		QCOMPARE(video.shownFrame(), -1);
+		QCOMPARE(shown.count(), 0);
+		// the same for an error: the missing file's is not said about the next video
+		video.open(TRIAL + "/yok.mkv");
+		QThread::msleep(500);
+		video.open(TRIAL + "/kamera.mkv");
+		QTest::qWait(50);
+		QCOMPARE(video.error(), QString());
+	}
+
+	// the same for a trial's files: "Oynatmayı bitir" (load("")) and another trial; the late trial is never shown
+	void anotherTrialDoesNotWaitForALateOne()
+	{
+		QTemporaryDir dir;
+		LateFile late(dir.filePath("gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"));
+		QVERIFY(late.made());
+		TrialTimeline t;
+		QSignalSpy loaded(&t, &TrialTimeline::loaded);
+		t.load(dir.path());
+		QTest::qWait(100);
+		const double ended = msOf([&] { t.load(""); });
+		const double other = msOf([&] { t.load(TRIAL); });
+		qInfo("late trial, load(\"\"): %.2f ms, load() of another: %.2f ms", ended, other);
+		QVERIFY2(ended < HELD_MS, qPrintable(QString("load(\"\") held the window thread for %1 ms").arg(ended)));
+		QVERIFY2(other < HELD_MS, qPrintable(QString("load() held the window thread for %1 ms").arg(other)));
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready(), 10000);
+		QVERIFY(!late.answered());
+		QCOMPARE(t.frameCount(), 48);
+		QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		QTest::qWait(300);
+		QCOMPARE(t.folder(), TRIAL);
+		QCOMPARE(t.frameCount(), 48);
+		QCOMPARE(t.problem(), QString());
+		QCOMPARE(loaded.count(), 2);   // the clearing and TRIAL
+	}
+
+	void anotherComparisonDoesNotWaitForALateOne()
+	{
+		QTemporaryDir dir;
+		LateFile late(dir.filePath("metrikler.json"), R"({"yuva": "gec"})");
+		QVERIFY(late.made());
+		TrialTimeline t;
+		QSignalSpy loaded(&t, &TrialTimeline::compareLoaded);
+		t.loadCompare(dir.path());
+		QTest::qWait(100);
+		const double held = msOf([&] { t.loadCompare(COMPARE); });
+		qInfo("late comparison, loadCompare() of another: %.2f ms", held);
+		QVERIFY2(held < HELD_MS, qPrintable(QString("loadCompare() held the window thread for %1 ms").arg(held)));
+		QTRY_COMPARE_WITH_TIMEOUT(t.compare().value("slot").toString(), QString("algilayici"), 10000);
+		QVERIFY(!late.answered());
+		QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		QTest::qWait(300);
+		QCOMPARE(t.compare().value("slot").toString(), QString("algilayici"));
+		QCOMPARE(loaded.count(), 1);
+	}
+
+	// the program closes while workers still wait for late files: nothing is left running, nothing is touched afterwards
+	void endingLeavesNoThread()
+	{
+		const int before = ownThreads();
+		QTemporaryDir dir;
+		QDir(dir.path()).mkdir("deneme");
+		{
+			LateFile video1(dir.filePath("1.mkv"), contentOf(TRIAL + "/kamera.mkv"), 600);
+			LateFile video2(dir.filePath("2.mkv"), contentOf(TRIAL + "/kamera.mkv"), 700);
+			LateFile truth(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), 800);
+			LateFile compare(dir.filePath("metrikler.json"), "{}", 900);
+			CameraSource camera("/sinama/yok", QString(), QString(), false);
+			camera.setReplay(true, "kamera.mkv");
+			ReplayVideo video(&camera);
+			TrialTimeline timeline;
+			video.open(dir.filePath("1.mkv"));
+			video.open(dir.filePath("2.mkv"));
+			timeline.load(dir.filePath("deneme"));
+			timeline.loadCompare(dir.path());
+			QTest::qWait(20);
+		}
+		QTest::qWait(50);
+		QCOMPARE(ownThreads(), before);
+	}
+
+	// a worker whose file answers only after its object is gone (a disk that does not wake): the destructor waits at most
+	// DRAIN_MS, says so, and the worker, once the file answers, ends without touching the object or the camera
+	void workersOutliveTheirObjects()
+	{
+		const int before = ownThreads();
+		QTemporaryDir dir;
+		QDir(dir.path()).mkdir("deneme");
+		double videoEnded = 0, trialEnded = 0;
+		{
+			LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"), DRAIN_MS + 1000);
+			QVERIFY(late.made());
+			auto *camera = new CameraSource("/sinama/yok", QString(), QString(), false);
+			camera->setReplay(true, "kamera.mkv");
+			auto *video = new ReplayVideo(camera);
+			video->open(dir.filePath("kamera.mkv"));
+			video->show(10);
+			QTest::qWait(100);
+			QTest::ignoreMessage(QtWarningMsg, QRegularExpression("kamera\\.mkv"));
+			videoEnded = msOf([&] { delete video; });
+			delete camera;
+			QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		}
+		{
+			LateFile late(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), DRAIN_MS + 1000);
+			QVERIFY(late.made());
+			auto *timeline = new TrialTimeline;
+			timeline->load(dir.filePath("deneme"));
+			QTest::qWait(100);
+			QTest::ignoreMessage(QtWarningMsg, QRegularExpression("deneme"));
+			trialEnded = msOf([&] { delete timeline; });
+			QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		}
+		qInfo("destructors with files that answer late: video %.0f ms, trial %.0f ms", videoEnded, trialEnded);
+		QVERIFY2(videoEnded < DRAIN_MS + 300, qPrintable(QString("video: %1 ms").arg(videoEnded)));
+		QVERIFY2(trialEnded < DRAIN_MS + 300, qPrintable(QString("trial: %1 ms").arg(trialEnded)));
+		QTRY_COMPARE_WITH_TIMEOUT(ownThreads(), before, 5000);
+	}
+
+	// opening and closing over and over (a chain that restarts, quick clicks): the window thread never waits, the
+	// workers end by themselves, and the next playback shows the right frame
+	void openAndCloseManyTimes()
+	{
+		const int before = ownThreads();
+		{
+			CameraSource camera("/sinama/yok", QString(), QString(), false);
+			camera.setReplay(true, "kamera.mkv");
+			ReplayVideo video(&camera);
+			TrialTimeline timeline;
+			QVector<double> held;
+
+			for (int k = 0; k < 100; k++) {
+				held << msOf([&] {
+					video.open(TRIAL + "/kamera.mkv");
+					video.show(k % 48);
+					timeline.load(TRIAL);
+				});
+
+				if (k % 3 == 1) { QTest::qWait(k % 7); } // sometimes a frame is decoded, sometimes not yet
+
+				held << msOf([&] {
+					video.close();
+					timeline.load("");
+				});
+			}
+
+			qInfo("100 openings and closings, every call: %s", qPrintable(heldText(held)));
+			QVERIFY2(*std::max_element(held.begin(), held.end()) < HELD_MS, qPrintable(heldText(held)));
+			video.open(TRIAL + "/kamera.mkv");
+			video.show(12);
+			QVERIFY(waitShown(video, 12));
+			QCOMPARE(frameInPicture(camera.newest().image), 12);
+			timeline.load(TRIAL);
+			QTRY_VERIFY_WITH_TIMEOUT(timeline.ready(), 10000);
+			QCOMPARE(timeline.frameCount(), 48);
+		}
+		QTRY_COMPARE_WITH_TIMEOUT(ownThreads(), before, 5000);
+	}
+
+	// How long closing holds the window thread at every stage of an ordinary playback, printed for the report. With
+	// AF_GERCEK_DENEME=<trial folder> a real trial (a full-size video, thousands of rows) instead of the small stand-in.
+	void closingAtEveryStage()
+	{
+		const QString trial = qEnvironmentVariable("AF_GERCEK_DENEME", TRIAL);
+		const int times = 10;
+		CameraSource camera("/sinama/yok", QString(), QString(), false);
+		camera.setReplay(true, "kamera.mkv");
+		QVector<double> all;
+		qInfo("closing at every stage, median / worst of %d, %s", times, qPrintable(QFileInfo(trial).fileName()));
+
+		for (int after : {0, 5, 10, 20, 40, 80, 160}) {
+			QVector<double> held;
+
+			for (int k = 0; k < times; k++) {
+				ReplayVideo video(&camera);
+				video.open(trial + "/kamera.mkv");
+				video.show(0);
+				QThread::msleep(after);
+				held << msOf([&] { video.close(); });
+			}
+
+			qInfo("  video, close() %3d ms after open(): %s", after, qPrintable(heldText(held)));
+			all << held;
+		}
+
+		QVector<double> idle, jumping;
+
+		for (int k = 0; k < times; k++) {
+			ReplayVideo video(&camera);
+			video.open(trial + "/kamera.mkv");
+			video.show(0);
+			QVERIFY(waitShown(video, 0));
+			idle << msOf([&] { video.close(); });
+			video.open(trial + "/kamera.mkv");
+			video.show(0);
+			QVERIFY(waitShown(video, 0));
+			video.show(46); // not the next frames: a jump
+			QThread::msleep(3);
+			jumping << msOf([&] { video.close(); });
+		}
+
+		qInfo("  video, close() with the frame shown: %s", qPrintable(heldText(idle)));
+		qInfo("  video, close() 3 ms after a jump: %s", qPrintable(heldText(jumping)));
+		all << idle << jumping;
+
+		for (int after : {0, 5, 10, 20, 40, 80}) {
+			QVector<double> held;
+
+			for (int k = 0; k < times; k++) {
+				TrialTimeline t;
+				t.load(trial);
+				QThread::msleep(after);
+				held << msOf([&] { t.load(""); });
+			}
+
+			qInfo("  trial, load(\"\") %3d ms after load(): %s", after, qPrintable(heldText(held)));
+			all << held;
+		}
+
+		const double worst = *std::max_element(all.begin(), all.end());
+		qInfo("  worst of all: %.2f ms", worst);
+		QVERIFY2(worst < HELD_MS, qPrintable(QString("the window thread was held for %1 ms").arg(worst)));
 	}
 
 	// rg (Vision r3 D3): the chain's metrikler.json carries the decisions sent and their age: two rows of the table
