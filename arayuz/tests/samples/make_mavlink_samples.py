@@ -2,7 +2,7 @@
 
 The frames come from pymavlink (pinned 2.4.50), an encoder independent of the interface's own
 hand-written decoder, so a passing test shows the decoder reads what a real MAVLink library writes.
-Six telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id; bb: two links).
+The telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id; bb: two links).
 Nothing here runs in the tests; the files already in git come out byte for byte the same.
 
     python3 arayuz/tests/samples/make_mavlink_samples.py
@@ -257,6 +257,118 @@ def one_fast_lossy_link() -> list:
     return out
 
 
+# --- ak (task group 12, r8): one PX4 whose frames come late by more than 3 s at times (no false "two PX4") ------------
+def stalled(stalls: list, base_delay, kept_ms: float = 1e18):
+    """A link's delay(t), lost(t) when the forwarding stops now and then: stalls [(start, length)] [ms]. What was sent
+    during a stall waits and comes at its end, in order, all at once; of it only what was sent in its first kept_ms
+    survives (a full receive buffer keeps the oldest and drops the newer ones)."""
+
+    def delay(t):
+        for start, length in stalls:
+            if start <= t < start + length:
+                return start + length - t
+        return base_delay(t)
+
+    def lost(t):
+        return any(start + kept_ms <= t < start + length for start, length in stalls)
+
+    return delay, lost
+
+
+def one_autopilot_qgc_stalls() -> list:
+    """ONE PX4 over a SiK radio for 40 s (its delay wandering between 150 and 600 ms, 2 % lost) while QGC stops
+    forwarding twice, for 3.5 s at 6 s and for 4.5 s at 14 s (its thread busy): what PX4 sent meanwhile comes at once
+    when it goes on. The boot moment seen jumps 3.5 and 4.5 s late and slides back to where it was."""
+    rnd = random.Random(20261206)
+    walk = [300.0]
+
+    def radio_delay(t):
+        walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
+        return walk[0]
+
+    delay, stall_lost = stalled([(6000, 3500), (14000, 4500)], radio_delay)
+    return over_link(1, 60, px4_messages(734000, 0, 40000, DRONE_RATES, HOLD, True, 64), delay,
+                     lambda t: stall_lost(t) or rnd.random() < 0.02)
+
+
+def one_sitl_stalls_overflowing() -> list:
+    """ONE SITL over UDP at the sim's rates (attitude and position 50 a second) for 30 s while the forwarding stops
+    for 4 s twice, at 6 s and at 12 s, and a full receive buffer keeps only the first 0.4 s of each backlog: after it
+    the boot moment jumps 4 s back at once, to a clock seen before (r8: one return of each message kind per stall)."""
+    delay, lost = stalled([(6000, 4000), (12000, 4000)], lambda t: 2, kept_ms=400)
+    return over_link(1, 0, px4_messages(91000, 0, 30000, {"heartbeat": 1, "attitude": 50, "position": 50,
+                                                          "battery": 1}, POSITION, False, 80), delay, lost)
+
+
+USB_RATES = {"heartbeat": 1, "attitude": 10, "position": 5, "battery": 1}  # kept low: the logs stay small
+
+
+def radio_backlog(stalls: list, seed: int):
+    """A SiK radio's delay(t) (wandering between 150 and 600 ms) that holds what PX4 sends during each stall
+    (start, length, drain) [ms] and gives it out, in order, evenly over drain ms after the stall's end."""
+    rnd = random.Random(seed)
+    walk = [300.0]
+
+    def delay(t):
+        walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
+        for start, length, drain in stalls:
+            if start <= t < start + length:
+                return start + length + (t - start) * drain / length - t
+        return walk[0]
+
+    return delay
+
+
+def radio_backlog_beside_usb() -> list:
+    """ONE PX4 over USB and a SiK radio at once for 42 s. The radio stalls for 15 s (from 4 s; its backlog comes over
+    4 s, the old frames among USB's fresh ones) and for 5 s (from 30 s; the backlog at once): the time stamps go back
+    and forth by up to 15 s."""
+    usb = over_link(1, 0, px4_messages(734000, 0, 42000, USB_RATES, HOLD, True, 64), lambda t: 2, lambda t: False)
+    radio = over_link(1, 90, px4_messages(734000, 0, 42000, DRONE_RATES, HOLD, True, 64),
+                      radio_backlog([(4000, 15000, 4000), (30000, 5000, 50)], 20261207), lambda t: False)
+    return usb + radio
+
+
+def restart_with_a_radio_backlog(usb_out_ms: float, back_ms: float, stall: tuple) -> list:
+    """ONE PX4 over USB and a SiK radio that restarts at 18 s (back at back_ms, its clock and its counters from 0)
+    while the radio holds frames of before: they come among USB's frames of the new clock. usb_out_ms: the USB cable
+    is out from then until the restart (what the radio holds is then newer than all USB brought)."""
+    boot = -back_ms + 1500
+    rates = (USB_RATES, DRONE_RATES)
+    delays = (lambda t: 2, radio_backlog([stall], 20261208))
+    frames = []
+    for n, (rate, delay) in enumerate(zip(rates, delays)):
+        end = usb_out_ms if n == 0 else 18000
+        before = px4_messages(734000, 0, end, rate, HOLD, True, 64)
+        after = px4_messages(boot, back_ms, 36000, rate, HOLD, False, 63)
+        link = over_link(1, 60 * n, before, delay, lambda t: False)
+        frames += link + [(max(at, link[-1][0]), frame)
+                          for at, frame in over_link(1, 0, after, delay, lambda t: False)]
+    return frames
+
+
+def one_sitl_opened_again() -> list:
+    """ONE SITL (instance 0) at a time: open for 25 s, then closed and opened again four times, 4 s each."""
+    frames = over_link(1, 0, px4_messages(0, 1500, 25000, SITL_RATES, POSITION, False, 100), lambda t: 1,
+                       lambda t: False)
+    for k in range(4):
+        start = 26000 + 5000 * k
+        frames += over_link(1, 0, px4_messages(-start + 1000, start, start + 4000, SITL_RATES, POSITION, False, 100),
+                            lambda t: 1, lambda t: False)
+    return frames
+
+
+def same_id_booted_apart(apart_ms: int) -> list:
+    """TWO PX4, both system 1, for 14 s: a drone over a noisy SiK radio (its delay between 100 and 1100 ms, 5 % lost)
+    and a SITL that booted apart_ms after it."""
+    rnd = random.Random(20261209)
+    drone = over_link(1, 17, px4_messages(60000, 0, 14000, DRONE_RATES, HOLD, True, 64),
+                      lambda t: 600 + rnd.uniform(-500, 500), lambda t: rnd.random() < 0.05)
+    sitl = over_link(1, 203, px4_messages(60000 - apart_ms, 0, 14000, SITL_RATES, POSITION, False, 100),
+                     lambda t: 1, lambda t: False)
+    return drone + sitl
+
+
 def main() -> None:
     """Writes every sample file into tests/samples/mavlink/."""
     OUT.mkdir(exist_ok=True)
@@ -410,6 +522,19 @@ def main() -> None:
     battery = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     (OUT / "v2_batarya_58.bin").write_bytes(
         mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 58, 0, 0, 0, 0, 0, 0).pack(battery))
+
+    # ak (r8): one PX4 whose frames come more than 3 s late at times: QGC stalls; the backlog flushed or mostly lost
+    write_tlog(OUT / "v2_tek_arac_takilma.tlog", one_autopilot_qgc_stalls())
+    write_tlog(OUT / "v2_tek_sitl_takilma_tasma.tlog", one_sitl_stalls_overflowing())
+    # ak: one PX4 over USB and a radio whose backlog comes among USB's frames; the same while PX4 restarts (the old
+    # frames over 8 s; the USB cable out 4 s before, the old frames over 2 s); a SITL opened again four times; and two
+    # PX4 that booted 30 s apart (named) and 10 s apart (cannot be told from one PX4's late frames)
+    write_tlog(OUT / "v2_usb_telsiz_birikti.tlog", radio_backlog_beside_usb())
+    write_tlog(OUT / "v2_yeniden_baslama_birikti.tlog", restart_with_a_radio_backlog(18000, 19500, (8000, 12000, 8000)))
+    write_tlog(OUT / "v2_usb_cekildi_birikti.tlog", restart_with_a_radio_backlog(14000, 19500, (12000, 10000, 2000)))
+    write_tlog(OUT / "v2_sitl_yeniden_acildi.tlog", one_sitl_opened_again())
+    write_tlog(OUT / "v2_ayni_numara_30sn.tlog", same_id_booted_apart(30000))
+    write_tlog(OUT / "v2_ayni_numara_10sn.tlog", same_id_booted_apart(10000))
 
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)

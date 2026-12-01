@@ -241,6 +241,7 @@ int main(int argc, char **argv)
 	if (engine.rootObjects().isEmpty()) { return 1; }
 
 	auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+	mavlink.followMode(window); // ak: the decoder's sim-only rule of which PX4 is shown follows the window's mode
 	metrics.attach(window);
 	app.metrics = &metrics;
 

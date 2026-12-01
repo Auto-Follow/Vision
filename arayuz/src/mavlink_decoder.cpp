@@ -298,8 +298,9 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 // the sim, where it has no vehicle list to choose from:
 //  - the shown PX4 stays shown while it is silent, whatever another PX4 says (a real drone's radio out of reach and a
 //    SITL left open behind it: no value of the SITL's is shown);
-//  - a PX4 first heard when the shown one had already been silent for 3 s (not connected: PX4 closed in the sim and
-//    another instance opened) is shown in its place;
+//  - only in the sim mode (ak, r8: in real flight the drone's radio out for 3 s would show a SITL first heard
+//    meanwhile, "connected"; QGC does not): a PX4 first heard when the shown one had already been silent for 3 s (not
+//    connected: PX4 closed in the sim and another instance opened) is shown in its place;
 //  - a PX4 heard before the shown one (left by the rule above) is shown again as soon as it talks: QGC's active
 //    vehicle was it all the time.
 void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
@@ -314,7 +315,7 @@ void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
 	if (_sysId != 0 && sysId != _sysId) {
 		const Vehicle shown = _vehicles.value(_sysId);
 		const bool earlier = heard.order < shown.order;
-		const bool replaces = !connected(nowMs) && heard.firstMs >= shown.lastMs + HEARTBEAT_TIMEOUT_MS;
+		const bool replaces = _simMode && !connected(nowMs) && heard.firstMs >= shown.lastMs + HEARTBEAT_TIMEOUT_MS;
 
 		if (!earlier && !replaces) { return; }
 
@@ -343,9 +344,15 @@ int MavlinkDecoder::otherSysId(double nowMs) const
 }
 
 // r6 K2: one time stamp (time_boot_ms) of the shown PX4. arrival - time since boot = when it booted, on this clock (plus
-// the link's delay, which wanders: within CLOCK_MATCH_MS it is the same clock). The nearest clock seen takes it. Going
-// back to a clock that was left = two clocks in turn = two PX4: one PX4 has one clock. A restart, a paused sim (its
-// clock stops: PX4 SITL runs on the sim's time), losses, repeats and frames out of order never go back to a clock left.
+// the link's delay, which wanders: within CLOCK_MATCH_MS it is the same clock). The nearest clock seen takes it. The time
+// going back to a clock that was left, again and again = two clocks in turn = two PX4: one PX4 has one clock. A restart,
+// a paused sim (its clock stops: PX4 SITL runs on the sim's time), losses, repeats and frames out of order never do that.
+// ak (r8): nor do one PX4's late frames (every return counted before, also a step forward; tolerance 3 s):
+//  - QGC stalls and sends its backlog: in order, so the time never goes back (only a step back counts, not one forward);
+//  - a radio beside USB gives out its backlog among USB's fresh frames: up to CLOCK_MATCH_MS late it is the same clock,
+//    and a frame not newer than its clock's newest says nothing (a restarted PX4's frames of before, still coming);
+//  - a longer backlog given out fast: the steps back count only DUPLICATE_STEP_MS or more apart.
+// Not told apart: two PX4 that booted less than CLOCK_MATCH_MS apart.
 void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
 {
 	const double offset = nowMs - double(bootMs);
@@ -357,7 +364,11 @@ void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
 		if (distance <= CLOCK_MATCH_MS && (best < 0 || distance < std::abs(offset - c.known[best].offsetMs))) { best = k; }
 	}
 
-	if (best >= 0 && best != c.current) { // back to a clock left before
+	if (best >= 0 && bootMs <= c.known[best].newestBootMs) { return; } // late (another link's), or repeated
+
+	const bool back = best >= 0 && best != c.current && bootMs + CLOCK_MATCH_MS < c.known[c.current].newestBootMs;
+
+	if (back && (_v.clockReturns.isEmpty() || nowMs - _v.clockReturns.last() >= DUPLICATE_STEP_MS)) {
 		_v.clockReturns << nowMs;
 
 		while (_v.clockReturns.size() > DUPLICATE_RETURNS) { _v.clockReturns.removeFirst(); }
@@ -374,7 +385,7 @@ void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
 		}
 	}
 
-	c.known[best] = Clocks::Slot{offset, nowMs};
+	c.known[best] = Clocks::Slot{offset, nowMs, bootMs};
 	c.current = best;
 }
 

@@ -6,6 +6,7 @@
 
 #include <QFile>
 #include <QSet>
+#include <QtEndian>
 #include <QtTest/QtTest>
 
 #include <algorithm>
@@ -87,10 +88,14 @@ private slots:
 	void twoAutopilots();
 	void aSilentVehicleStaysShown();
 	void aVehicleOpenedAfterTheOldOneClosedIsShown();
+	void inRealFlightTheFirstVehicleStaysShown();
 	void twoAutopilotsOnOneSystemId();
 	void oneAutopilotOverTwoLinksIsOne();
 	void aLossyLinkIsNotTwoAutopilots();
 	void aPausedOrSteppedSimIsNotTwoAutopilots();
+	void onePx4sLateFramesAreNotTwoAutopilots();
+	void twoAutopilotsThatBooted30SecondsApart();
+	void knownLimitTwoAutopilotsThatBootedWithin20Seconds();
 	void twoLinksOfOnePx4AreCountedApart();
 	void theRadioAloneAfterTheUsbCableIsPulled();
 	void oneLossyLinkIsOneLinkAndItsLossIsShown();
@@ -326,10 +331,12 @@ void TestMavlink::aSilentVehicleStaysShown()
 // heard together). The interface shows it with its own values only: no battery and no height of system 1's, its own
 // list. System 1 comes back while system 2 talks: QGC's active vehicle was system 1 all the time (QGC removes a vehicle
 // only when its link closes), so it is shown again, with its list (PX4 sends it only on request) and nothing of 2's.
+// ak: only in the sim mode (the interface opened with --kip sim, or Simülasyon chosen in the top bar)
 void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 {
 	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1);
 	MavlinkDecoder d;
+	d.setSimMode(true);
 	d.feed(sample("v2_px4.bin"), 1000);
 	d.feed(sample("v2_arac2.bin"), 5000);
 	QStringList names;
@@ -350,11 +357,57 @@ void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 		 && d.battery() == -1 && !d.attitudeSeen() && d.modes().size() == 3, qPrintable(shown(d, 8500)));
 }
 
+// ak (r8): real flight. The drone (system 1: AUTO FOLLOW, armed, 71 %, 9.2 m) is shown; its radio is out for 4 s and
+// meanwhile a SITL left open behind it (system 2) is heard for the first time. QGC 5.1.4 keeps its active vehicle (the
+// first one: MultiVehicleManager.cc:129-133, the second only gets "Connected to Vehicle n") and says "Communication
+// lost"; the interface must not show the SITL's mode and "disarmed" as the drone's, nor say "connected". A decoder not
+// told its mode keeps QGC's rule too. Chosen the sim mode later, the sim's exception holds from the next heartbeat.
+void TestMavlink::inRealFlightTheFirstVehicleStaysShown()
+{
+	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1);
+
+	for (const bool told : {true, false}) {
+		MavlinkDecoder d;
+
+		if (told) { d.setSimMode(false); }
+
+		d.feed(sample("v2_px4.bin"), 1000);
+		d.feed(sample("v2_arac2.bin"), 5000);
+		// old code: system 2, connected, "Position", disarmed, no battery, its list
+		QVERIFY2(d.sysId() == 1 && !d.connected(5000) && d.otherSysId(5000) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+			 && d.battery() == 71 && d.altitude() == 9.2 && d.modes().size() == 3, qPrintable(shown(d, 5000)));
+		QVERIFY(qAbs(d.pitch() - (-0.1)) < 1e-6);   // system 2's attitude not taken
+
+		for (double at : {6000.0, 7000.0, 8000.0}) { d.feed(two, at); }
+
+		QVERIFY2(d.sysId() == 1 && !d.connected(8000) && d.otherSysId(8000) == 2, qPrintable(shown(d, 8000)));
+		d.feed(sample("v2_heartbeat_follow.bin"), 8500);  // the radio back
+		QVERIFY2(d.sysId() == 1 && d.connected(8500) && d.otherSysId(8500) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+			 && d.battery() == 71, qPrintable(shown(d, 8500)));
+	}
+
+	// the mode changed while system 1 is silent: in the sim system 2 (first heard after 1 had been silent for 3 s) is
+	// shown at its next heartbeat; back in real flight, the vehicle shown stays
+	MavlinkDecoder d;
+	d.setSimMode(false);
+	d.feed(sample("v2_px4.bin"), 1000);
+	d.feed(two, 5000);
+	QCOMPARE(d.sysId(), 1);
+	d.setSimMode(true);
+	QVERIFY(d.simMode());
+	d.feed(two, 6000);
+	QVERIFY2(d.sysId() == 2 && d.connected(6000) && d.battery() == -1, qPrintable(shown(d, 6000)));
+	d.setSimMode(false);
+	d.feed(two, 7000);
+	QCOMPARE(d.sysId(), 2);
+}
+
 // r6 K2 (task group 12): a real drone (Hold, armed, over a SiK radio) and a SITL of instance 0 left open (Position,
 // disarmed, over UDP), both system 1, for 12 s; then the SITL is closed. Their messages cannot be told apart (QGC
 // cannot either: one vehicle per system id) and the old code showed the two modes in turn without a word. The clocks in
-// their ATTITUDE and GLOBAL_POSITION_INT go back and forth between the drone's and the SITL's: named within 1 s, all the
-// time the two talk, and no more 10 s after the SITL is closed.
+// their ATTITUDE and GLOBAL_POSITION_INT go back and forth between the drone's and the SITL's: named within 5 s (ak: four
+// steps back, each 1 s or more after the last; 1 s before), then all the time the two talk, and no more 10 s after the
+// SITL is closed.
 void TestMavlink::twoAutopilotsOnOneSystemId()
 {
 	const QList<Arrival> log = tlog("v2_ayni_numara_iki_arac.tlog");
@@ -381,7 +434,7 @@ void TestMavlink::twoAutopilotsOnOneSystemId()
 
 	qInfo("named from %.0f ms to %.0f ms (the SITL's last frame at 12 s); modes shown meanwhile: %s", named, lastNamed,
 	      qPrintable(QStringList(modes.values()).join(", ")));
-	QVERIFY2(named >= 0 && named < 1000, qPrintable(QString::number(named)));
+	QVERIFY2(named >= 0 && named < 5000, qPrintable(QString::number(named)));
 	QCOMPARE(quietWhileTwo, 0);
 	QVERIFY2(lastNamed >= 12000 && lastNamed < 22000, qPrintable(QString::number(lastNamed)));
 	QVERIFY(!d.duplicateSysId(1000 + log.last().ms));
@@ -475,6 +528,117 @@ void TestMavlink::aPausedOrSteppedSimIsNotTwoAutopilots()
 	QVERIFY(silent);                                     // the pause of 5 s
 	QCOMPARE(d.sysId(), 1);
 	QCOMPARE(d.flightMode(), QString("Position"));
+}
+
+namespace
+{
+// ak: a telemetry log through a decoder, frame by frame
+struct Heard {
+	int frames{0}, named{0}, silences{0};              // silences: the shown PX4 not heard for 3 s
+	double firstNamed{-1}, lastNamed{-1};
+	int stepsBack{0};                                  // ATTITUDE's time stamp went back by more than 3 s
+	double farthestBack{0};                            // the farthest of them [ms]
+};
+
+Heard hear(MavlinkDecoder &d, const QString &name)
+{
+	Heard h;
+	bool wasConnected = false;
+	qint64 last = -1;
+
+	for (const Arrival &a : tlog(name)) {
+		const double now = 1000 + a.ms;
+		h.frames++;
+		h.silences += wasConnected && !d.connected(now);
+		d.feed(a.frame, now);
+		wasConnected = d.connected(now);
+
+		if (d.duplicateSysId(now)) {
+			h.named++;
+			h.firstNamed = h.firstNamed < 0 ? a.ms : h.firstNamed;
+			h.lastNamed = a.ms;
+		}
+
+		if (uchar(a.frame[7]) == 30 && a.frame[8] == 0 && a.frame[9] == 0) { // ATTITUDE: time_boot_ms first
+			const qint64 boot = qFromLittleEndian<quint32>(a.frame.constData() + 10);
+
+			if (last - boot > 3000) {
+				h.stepsBack++;
+				h.farthestBack = std::max(h.farthestBack, double(last - boot));
+			}
+
+			last = boot;
+		}
+	}
+
+	qInfo("%s: %d frames, %d silences of 3 s, the time stamp %d times more than 3 s back (%.0f ms at most); \"two PX4\" on "
+	      "%d frames (from %.0f ms to %.0f ms)", qPrintable(name), h.frames, h.silences, h.stepsBack, h.farthestBack, h.named,
+	      h.firstNamed, h.lastNamed);
+	return h;
+}
+}
+
+// ak (r8's doubt): ONE PX4 whose frames come late is never called two. In turn:
+//  - QGC stops forwarding for 3.5 s and 4.5 s (its thread busy) and sends the backlog at once: the boot moment seen
+//    jumps late and slides back to where it was;
+//  - a SITL at the sim's rates stalls for 4 s twice in 6 s and a full receive buffer keeps only the first 0.4 s of each
+//    backlog: the boot moment jumps 4 s back at once, for both message kinds;
+//  - over USB and a radio at once: the radio's backlog of 15 s comes over 4 s among USB's fresh frames (and one of 5 s
+//    at once): the time stamps go back and forth by up to 15 s;
+//  - the same while PX4 restarts: the radio's frames of the old clock among USB's of the new one, over 7 s; and with the
+//    USB cable out before the restart, so that the radio's old frames are newer than all USB brought (over 2 s);
+//  - a SITL closed and opened again with its number four times, 5 s apart.
+void TestMavlink::onePx4sLateFramesAreNotTwoAutopilots()
+{
+	struct Case {
+		const char *name;
+		int silences;        // what the log is about: the shown PX4 not heard for 3 s,
+		int stepsBack;       // the time stamp back by more than 3 s (at least)
+		double farthestMs;   // and the farthest of them (at least)
+	};
+	const Case cases[] = {
+		{"v2_tek_arac_takilma.tlog", 2, 0, 0}, {"v2_tek_sitl_takilma_tasma.tlog", 2, 0, 0},
+		{"v2_usb_telsiz_birikti.tlog", 0, 30, 14000}, {"v2_yeniden_baslama_birikti.tlog", 0, 30, 700000},
+		{"v2_usb_cekildi_birikti.tlog", 1, 5, 700000}, {"v2_sitl_yeniden_acildi.tlog", 0, 4, 20000},
+	};
+	QStringList wrong;                                   // all the logs before failing
+
+	for (const Case &c : cases) {
+		MavlinkDecoder d;
+		const Heard h = hear(d, c.name);
+		QVERIFY(h.frames > 500);
+		QVERIFY2(h.silences == c.silences && h.stepsBack >= c.stepsBack && h.farthestBack >= c.farthestMs, c.name);
+		QCOMPARE(d.sysId(), 1);
+		QVERIFY(d.attitudeSeen());
+
+		if (h.named != 0) { wrong << QStringLiteral("%1: \"two PX4\" on %2 frames, from %3 ms").arg(c.name).arg(h.named).arg(h.firstNamed); }
+	}
+
+	QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join("; ")));
+}
+
+// ak: two PX4 that booted 30 s apart (a noisy radio, 5 % lost, and a SITL) are named within 6 s and stay named
+void TestMavlink::twoAutopilotsThatBooted30SecondsApart()
+{
+	MavlinkDecoder d;
+	const Heard h = hear(d, "v2_ayni_numara_30sn.tlog");
+	QVERIFY2(h.named > 0 && h.firstNamed < 6000, qPrintable(QString::number(h.firstNamed)));
+	int after = 0;
+
+	for (const Arrival &a : tlog("v2_ayni_numara_30sn.tlog")) { after += a.ms >= h.firstNamed; }
+
+	QVERIFY2(h.named >= after - 2, qPrintable(QStringLiteral("named on %1 of %2 frames").arg(h.named).arg(after)));
+}
+
+// ak: a KNOWN LIMIT, not a wish: two PX4 that booted less than CLOCK_MATCH_MS (20 s) apart cannot be told from one PX4
+// heard over USB and over a radio that gives out its backlog (v2_usb_telsiz_birikti.tlog), so they are not named: a
+// false "two PX4" in flight is worse than a missed one. A rule that tells them apart may change this test.
+void TestMavlink::knownLimitTwoAutopilotsThatBootedWithin20Seconds()
+{
+	MavlinkDecoder d;
+	const Heard h = hear(d, "v2_ayni_numara_10sn.tlog");
+	QVERIFY(h.stepsBack > 30);
+	QCOMPARE(h.named, 0);
 }
 
 namespace

@@ -11,6 +11,7 @@
 
 #include <QMutex>
 #include <QObject>
+#include <QPointer>
 #include <QThread>
 #include <QTimer>
 #include <QVariantList>
@@ -44,6 +45,8 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(int otherSysId READ otherSysId NOTIFY changed)      // another autopilot QGC forwards (r4 D3), 0 = none
 	// r6 K2: two PX4 send with the shown system id (their clocks in turn): the values shown are a mix of the two
 	Q_PROPERTY(bool duplicateSysId READ duplicateSysId NOTIFY changed)
+	// ak: the decoder's mode, the window's (sim: a PX4 first heard after the shown one fell silent takes its place)
+	Q_PROPERTY(bool simMode READ simMode NOTIFY changed)
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
 	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
 
@@ -73,6 +76,10 @@ public:
 	int sysId() const { return _summary.sysId(); }
 	int otherSysId() const { return _otherSysId; }
 	bool duplicateSysId() const { return _duplicateSysId; }
+	bool simMode() const { return _simMode; }
+	void setSimMode(bool sim);          // to the reader's decoder (MavlinkDecoder::setSimMode)
+	// ak: follows the window's "mode" property ("sim" / "real": --kip, the remembered one, the top bar's switch)
+	void followMode(QObject *window);
 	QVariantList modes() const;
 	QVariantMap health() const { return _health; }
 
@@ -84,6 +91,9 @@ signals:
 	void changed();
 	void healthChanged();
 	void textArrived(int severity, const QString &text); // PX4's STATUSTEXT, on the window thread
+
+private slots:
+	void readWindowMode();              // window thread: the followed window's mode changed
 
 private:
 	void startReading();                // reader thread
@@ -104,6 +114,8 @@ private:
 	bool _batteryStale{false};
 	int _otherSysId{0};
 	bool _duplicateSysId{false};
+	bool _simMode{false};
+	QPointer<QObject> _modeWindow;
 	QTimer _timer;
 	bool _healthTurn{false};
 	quint64 _prevFrames{0};

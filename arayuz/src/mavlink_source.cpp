@@ -2,6 +2,7 @@
 
 #include "camera_source.h" // nowMs
 
+#include <QMetaProperty>
 #include <QUdpSocket>
 #include <QVariantMap>
 
@@ -94,6 +95,37 @@ void MavlinkSource::refreshHealth()
 	}
 	_health = snapshot.health(nowMs());
 	emit healthChanged();
+}
+
+void MavlinkSource::setSimMode(bool sim)
+{
+	{
+		QMutexLocker lock(&_lock);
+		_decoder.setSimMode(sim);
+	}
+
+	if (sim != _simMode) {
+		_simMode = sim;
+		emit changed();
+	}
+}
+
+void MavlinkSource::followMode(QObject *window)
+{
+	_modeWindow = window;
+	const QMetaObject *meta = window->metaObject();
+	const QMetaProperty mode = meta->property(meta->indexOfProperty("mode"));
+
+	if (mode.hasNotifySignal()) {
+		connect(window, mode.notifySignal(), this, metaObject()->method(metaObject()->indexOfSlot("readWindowMode()")));
+	}
+
+	readWindowMode();
+}
+
+void MavlinkSource::readWindowMode()
+{
+	if (_modeWindow) { setSimMode(_modeWindow->property("mode").toString() == QLatin1String("sim")); }
 }
 
 QVariantList MavlinkSource::modes() const
