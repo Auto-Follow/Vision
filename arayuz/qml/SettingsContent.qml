@@ -5,6 +5,7 @@
 // opens the interface again: Qt scales the whole window only when it opens (ui_scale.h).
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Window 2.15
 import "."
 
 Rectangle {
@@ -48,8 +49,14 @@ Rectangle {
     readonly property string scaleNote: scaleError !== "" ? scaleError
         : uiScale.source === "komut" ? "Bu açılışta komut satırından verildi (--olcek; kaydedilmez)."
         : uiScale.source === "ortam" ? "QT_SCALE_FACTOR ortam değişkeni verildi (%" + uiScale.applied + "); bu ayar kullanılmıyor."
-        : "Yazı, düğme ve paneller birlikte büyür ya da küçülür (QGC'deki UI Scaling gibi). Ölçek yalnız açılışta "
+        : (chosenScale !== uiScale.applied && !fitsScreen(chosenScale)
+           ? "Dikkat: %" + chosenScale + "'te bu ekran " + Math.round(screenPixels * 100 / chosenScale) + " noktaya iner (arayüz "
+             + "1280 için yapıldı); üst şerit ve paneller sığmayabilir. " : "")
+          + "Yazı, düğme ve paneller birlikte büyür ya da küçülür (QGC'deki UI Scaling gibi). Ölçek yalnız açılışta "
           + "uygulanabilir: Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer."
+    // the screen's width in its own pixels; a scale fits when the window is still 1280 wide (its design width)
+    readonly property real screenPixels: Screen.width * Screen.devicePixelRatio
+    function fitsScreen(percent) { return percent <= 100 || screenPixels * 100 / percent >= 1280 }
     function applyScale() {
         var percent = chosenScale
         var reason = settings.set("uiScale", percent)
