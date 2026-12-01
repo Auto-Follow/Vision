@@ -1297,3 +1297,12 @@ kanıt programı koşuldu.
     gecikmesi eskide 31,5–70,9, yenide 29,8–48,5 ms: < 20 ms sınırı orada ikisinde de tutmuyor.
 - **Bekleyenler:** ar4'ün ikinci gösterimi; r5 V; r5 B5'in kalanı (artı 5/sn); r4 O3'ün ve D3'ün kalanı; N ve K'nin
   uçtan uca senaryosu yok.
+
+### Görev Grubu 12: Görev Grubu 11'in kalanları (01.12 gece)
+
+- [ ] 12.0 Grup 11'in bekleyenleri (ana oturum 12.1; ajanlar ayrı dallarda 12.2–12.5, sonuçları burada birleştirilir)
+  - [ ] 12.1 **r4 O3'ün kalanı (Telsiz):** Durum'un Telsiz kalemi iki yönün kötü payından (spec 9, 01.12). Önce test: yer
+    tarafı iyi, dron tarafı zayıf (`v2_radio_remote_weak.bin`); eski kodda yeşil kalmalı
+  - [ ] 12.2 r5 B5'in kalanı (yeşil artı) ve 12.3 r4 D3'ün kalanı (yanlış PX4)
+  - [ ] 12.4 r5 V (oynatma kapanırken bekleme): testle üretilemezse düzeltme yok
+  - [ ] 12.5 N ve K senaryoları, gerçek boyutlu videoyla mor kutunun yeri

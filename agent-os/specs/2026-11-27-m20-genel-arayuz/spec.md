@@ -378,6 +378,12 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `charge_state`'i (düşük sarı; kritik, acil, arızalı, sağlıksız kırmızı); gelmezse arayüzün eşikleri (%20 kırmızı,
   %35 sarı). MAVLink bağlantısı yokken (kalp atışı 3 sn yok) Batarya ve Telsiz gri ve "son değer %64 · n sn önce": son
   değer iyi görünmez.
+  **01.12 (r4 O3'ün kalanı):** Telsiz, Sağlık panelinin hesapladığı paydan (fade margin) renklenir, iki yönün
+  **kötüsünden** (yerel: yer telsizinin duyduğu; uzak: drondaki telsizin duyduğu). < 5 dB sarı: Mission Planner kalan
+  menzili küçük paydan 5 dB ayırarak hesaplıyor (`CurrentState.cs`, `DistRSSIRemain`). ≤ 0 dB kırmızı: sinyal gürültüye
+  inince bağlantı kopar (ArduPilot, SiK Radio Advanced Configuration). Yalnız bir yön biliniyorsa o yön kullanılır ve
+  öbürüne "bilinmiyor" yazılır; bilinen tek yön iyiyse renk gri kalır (bilinmeyen yön kötü olabilir), kötüyse uyarı
+  verilir. İki yön de bilinmiyorsa gri. Yüzde (`rssi · 100 / 254`) birimi olmadığı için artık gösterilmez.
 - Kaynaklar: PX4 bilgisi QGC yönlendirmesinden (simdekiyle aynı); görüntü ve Vision durumu ayarlardaki kaynaktan
   (Varsayımlar: m24, m05).
 - Arayüz drona hiçbir şey göndermez: uçuş komutu yok (H6), sim bağlantısı yok, MAVLink yolu tek yönlü.
@@ -626,6 +632,8 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   `forwardMavlinkHostName`; denenmedi). Okunan mesajlar: `HEARTBEAT` (bağlantı, armed, `custom_mode`), `AVAILABLE_MODES`
   (mod adları; PX4 v1.17'de akış var), `GLOBAL_POSITION_INT` (yükseklik), `ATTITUDE`, `SYS_STATUS` / `BATTERY_STATUS`,
   `RADIO_STATUS`, `STATUSTEXT`. MAVLink v1 ve v2, imzalı çerçeveler okunur, CRC denetlenir.
+- Telsizin 5 dB ve 0 dB sınırları **varsayım**: SiK için resmi bir "iyi bağlantı" sınırı bulunamadı, gerçek telsizle
+  ölçülmedi. m24 / m25'te gerçek telsizle ölçülüp gerekirse değiştirilir.
 - **Modlar.** AUTO FOLLOW, Kurt'un modülünün ilk dış modu (nav_state 23 = `EXTERNAL1`, `commander mode ext1`); adı
   `AVAILABLE_MODES`'tan, numarası koda gömülmez. Follow Target: `DO_SET_MODE` ana 4, alt 8. Hold: `auto:loiter`.
 - **PX4 köprüsü (K12, H24, H27; m06'nın işi).** Arayüz MAVLink açmaz. Airframe'in `.post`'undaki tek ek MAVLink
