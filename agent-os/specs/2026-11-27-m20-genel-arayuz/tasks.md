@@ -1394,7 +1394,9 @@ kanıt programı koşuldu.
     arayüz ise `PATH`'te arıyordu; `setsid` yine de başladığı için "Zincir başlatılıyor" yazılırdı. Eski kodda `launcherSaysWhenTheProgramIsMissing`
     (−1 yerine bir süreç numarası) ve `launcherFindsTheCommandOfTheFoldersOwnVenv` (`setsid: failed to execute`) kaldı (kanıt
     `Deneme/arayuz_birlesim/kanit/ctest_komut_eski.log`). Yeni kod: derleme uyarısız, bütün ctest 134/134 (`ctest_komut_yeni.log`; 12.19'un
-    düzeltmeleri de içinde). Spec 1, 01.12. Kurulum adımları: `arayuz/README.md` (sıfırdan kurulumda henüz denenmedi)
+    düzeltmeleri de içinde). Spec 1, 01.12. Kurulum adımları: `arayuz/README.md`. 3. adım (`arayuz/derle.sh`) temiz bir
+    klonda, kendi ev klasörüyle denendi (01.12, `31ef0fe`: ~30 sn, uyarı 0, kısa komut ve menü simgesi kuruldu, `--help` çalıştı; PX4'ün `ubuntu.sh`'ının paketleri
+    kuruluydu); Python adımı (2) henüz denenmedi. Kanıt `Deneme/temiz_klon_0112/9_arayuz_derle.log`
   - [x] 12.21 **Kapanış Kayıtlar'ın okumasını beklemez (yk'nin kalanı; kd; dal `deney/m20-kalanlar`, `106cefe`'den: `a4885e0` `late_file.h`, `dd29f94`):**
     spec 10 (01.12). Eski kodda iki kapanış testi kaldı (29 974 / 4 005 ms), yenide 11–23 / 2000–2005 ms. İncelemede bulundu: bırakılan işçi, dosya
     program kapanırken cevap verirse silinmiş `DIR_NAME`'i kullanıp çöküyordu (ilk düzeltmenin hatası; ASan'lı test düzeltmeden önce kaldı, sonra geçti;
