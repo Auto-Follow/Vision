@@ -17,7 +17,7 @@
   {"expect": "simHelpers.running.length === 3", "why": "PX4 gelince yardımcılar sürüyor"},
   {"wait_until": "'SUREC_SIL 300' !== ''", "at_most": 100},
   {"wait_until": "!processes.px4Running", "at_most": 3000, "must": true},
-  {"wait_until": "root.findEvent('sim_px4_kopru durdu') && root.findEvent('sim_konum_paylas durdu')", "at_most": 5000, "must": true},
+  {"wait_until": "root.findEvent('sim_px4_kopru durdu') && root.findEvent('sim_konum_paylas durdu')", "at_most": 10000, "must": true},
   {"expect": "root.findEvent('Sim kapandı') && simHelpers.ownPid('sim_px4_kopru') < 0 && simHelpers.ownPid('sim_konum_paylas') < 0", "why": "arayüzün açtığı sim kapanınca yardımcılar Ctrl+C ile durdu"},
   {"quit": 0}
 ]}

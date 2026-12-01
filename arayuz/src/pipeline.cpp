@@ -287,6 +287,7 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 				      : QStringLiteral("eğim %1° · %2 m").arg(trNumber(in.tiltDeg, 0), trNumber(in.altitude, 1));
 			// no bridge: QGC's standard messages only (design §5.6, road A); the inside after the flight from the ULog
 			box["metrics"] = id == "dron" ? QStringLiteral("izlenir, değişmez")
+					 : in.sim && in.bridgeRunning ? QStringLiteral("canlı akış yok: PX4 köprüsünden mesaj yok")
 					 : in.sim ? QStringLiteral("canlı akış yok: PX4 köprüsü çalışmıyor")
 					 : QStringLiteral("iç durum: uçuştan sonra ULog'dan");
 			box["groundTruth"] = false;
@@ -440,7 +441,7 @@ QVariantList Pipeline::replayArrows(const QVariantList &arrows, const QVariantMa
 
 QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, const QVariantMap &cards,
 			     bool px4Connected, const QString &flightMode, double tiltDeg, double altitude, const QVariantMap &follow,
-			     const QVariantMap &drone) const
+			     const QVariantMap &drone, bool bridgeRunning) const
 {
 	PipelineInputs in;
 	in.sim = sim;
@@ -454,6 +455,7 @@ QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const
 	in.altitude = altitude;
 	in.follow = follow;
 	in.drone = drone;
+	in.bridgeRunning = bridgeRunning;
 	return boxes(in);
 }
 

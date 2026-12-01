@@ -1,0 +1,20 @@
+{"steps": [
+  {"print": "GG12 (sr) · m06'nın kısa komutu ne PATH'te ne ~/.local/bin'de: Olaylar kur.sh'ı söyler (sim yardımcılarının iletisiyle aynı)"},
+  {"qml": "root.setPanelOpen('records', true)"},
+  {"qml": "bottomDock.SplitView.preferredHeight = 330"},
+  {"wait_until": "records.loadedOnce && records.trials.length === 4", "at_most": 15000, "must": true},
+  {"click_item": "record_row_2"}, {"wait": 200},
+  {"click_item": "rec_summary"}, {"wait": 300},
+  {"expect": "root.findEvent('ozet başlatılamadı: komut bulunamadı (af_yok_ozet_sr). Autopilot klasöründe bir kez tez/sim/kur.sh çalıştırın')", "why": "ozet yok: ne yapılacağı"},
+  {"click_item": "record_row_0"},
+  {"click_item": "record_check_1"}, {"wait": 300},
+  {"click_item": "rec_compare"}, {"wait": 400},
+  {"expect": "root.findEvent('karsilastir başlatılamadı: komut bulunamadı (af_yok_karsilastir_sr). Autopilot klasöründe bir kez tez/sim/kur.sh çalıştırın')", "why": "karsilastir yok: ne yapılacağı"},
+  {"expect": "!records.jobRunning('karsilastir')", "why": "karşılaştırma başlamadı"},
+  {"click_item": "record"}, {"wait": 300},
+  {"type": "deneme a"}, {"wait": 200},
+  {"click_item": "record_dialog_yes"}, {"wait": 600},
+  {"expect": "!root.recording && root.findEvent('sim_kayit başlatılamadı: komut bulunamadı (af_yok_sim_kayit_sr). Autopilot klasöründe bir kez tez/sim/kur.sh çalıştırın')", "why": "sim_kayit yok: ne yapılacağı"},
+  {"qml": "for (var i = root.events.count - 1; i >= 0; i--) console.log('OLAY ' + root.events.get(i).message)"},
+  {"quit": 0}
+]}

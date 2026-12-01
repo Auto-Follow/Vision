@@ -455,3 +455,19 @@ af_scenario(scenario_helpers_cards helpers_cards.json helpers_cards.ini 111 --ki
 af_scenario(scenario_helpers_real helpers_real.json helpers_real.ini 112 --kip gercek --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	${AF_HELPERS})
+# task group 12 (sr): m06's short commands the interface starts (sim_kayit, ozet, karsilastir) are found as the sim's
+# helpers are: on PATH, else in ~/.local/bin (kur.sh's folder; an interface opened from the menu may have a PATH without
+# it); none there: Olaylar says to run kur.sh. A home folder of its own with stand-ins under names found nowhere else.
+set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/local_bin_home.sh ${AF_WORK}/home_local_bin ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin)
+af_scenario(scenario_local_bin_found local_bin_found.json local_bin_found.ini 125 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim --kayit-komutu af_sahte_sim_kayit --ozet-komutu af_sahte_ozet
+	--karsilastir-komutu af_sahte_karsilastir)
+unset(AF_RUNNER)
+af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.ini 126 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim --kayit-komutu af_yok_sim_kayit_sr --ozet-komutu af_yok_ozet_sr
+	--karsilastir-komutu af_yok_karsilastir_sr)
+# task group 12 (sr): sim_px4_kopru runs but has sent nothing yet (it waits for PX4): the Takip modu and Dron cards, the
+# box and Mod ▾ say "no message from the bridge", not "the bridge does not run" (the card's DURUM says it runs)
+af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)

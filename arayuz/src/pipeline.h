@@ -24,7 +24,8 @@ struct PipelineInputs {
 	QString flightMode;
 	double tiltDeg{0};          // [deg] from level
 	double altitude{0};         // [m]
-	QVariantMap follow, drone;  // the PX4 bridge's newest "takip_modu" and "dron" (empty: the bridge does not run)
+	QVariantMap follow, drone;  // the PX4 bridge's newest "takip_modu" and "dron" (empty: no message from the bridge)
+	bool bridgeRunning{false};  // sim_px4_kopru runs (it may still wait for PX4: running, yet no message)
 };
 
 class Pipeline : public QObject
@@ -53,7 +54,7 @@ public:
 	// QML: the same with the window's values
 	Q_INVOKABLE QVariantList boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
 				       const QVariantMap &cards, bool px4Connected, const QString &flightMode, double tiltDeg,
-				       double altitude, const QVariantMap &follow, const QVariantMap &drone) const;
+				       double altitude, const QVariantMap &follow, const QVariantMap &drone, bool bridgeRunning = false) const;
 	Q_INVOKABLE QVariantList arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
 					bool px4Connected, const QString &flightMode, const QVariantMap &follow) const;
 	Q_INVOKABLE QString slotNameOf(const QString &slot) const { return slotName(slot); }

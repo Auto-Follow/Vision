@@ -14,6 +14,8 @@
 // The rules are here, out of QML, so that they are tested without a window.
 #pragma once
 
+#include "sim_control.h" // OrphanWatch::OWN_WAIT_MS
+
 #include <QMap>
 #include <QObject>
 #include <QStringList>
@@ -24,20 +26,34 @@ class ProcessFinder;
 
 // When the sim the interface opened has closed: its PX4 was there and is gone, closed from the interface or by itself.
 // Called once a second with OrphanWatch's "ours" as it is before that second's OrphanWatch update (which forgets "ours"
-// when PX4 and Gazebo are both gone).
+// when PX4 and Gazebo are both gone). As OrphanWatch waits before it closes a Gazebo left without PX4, PX4 must have
+// been missing OrphanWatch::OWN_WAIT_MS: one finder scan without it (a flicker) stops nothing (r10 D4, sr 01.12).
 class HelperWatch
 {
 public:
-	// true once, at the second the sim's PX4 is first missed
-	bool update(bool ownSim, bool px4Running)
+	// true once, when the sim's PX4 has been missing OWN_WAIT_MS; "ours" is the one seen while PX4 last ran
+	bool update(bool ownSim, bool px4Running, double nowMs)
 	{
-		const bool closed = _ownUp && !px4Running;
-		_ownUp = ownSim && px4Running;
-		return closed;
+		if (px4Running) {
+			_ownUp = ownSim;
+			_goneMs = -1;
+			return false;
+		}
+
+		if (!_ownUp) { return false; }
+
+		if (_goneMs < 0) { _goneMs = nowMs; }
+
+		if (nowMs - _goneMs < OrphanWatch::OWN_WAIT_MS) { return false; }
+
+		_ownUp = false;
+		_goneMs = -1;
+		return true;
 	}
 
 private:
 	bool _ownUp{false};
+	double _goneMs{-1}; // [ms] when PX4 was first missed, -1 = it runs (or the sim is not ours)
 };
 
 class SimHelpers : public QObject
@@ -76,8 +92,11 @@ public:
 	Q_INVOKABLE static QString kindOfSlot(const QString &slot);
 
 	// the program to start: a path as it is (when it can run), a bare name on PATH, else in ~/.local/bin (where kur.sh
-	// puts the short commands; an interface opened from the menu may have a PATH without it); empty when there is none
-	static QString resolve(const QString &command);
+	// puts the short commands; an interface opened from the menu may have a PATH without it); empty when there is none.
+	// m06's other short commands the window starts (sim_kayit, ozet, karsilastir) are found the same way (sr, 01.12).
+	Q_INVOKABLE static QString resolve(const QString &command);
+	// Olaylar's text when resolve() finds nothing: what to do (kur.sh)
+	Q_INVOKABLE static QString notFound(const QString &kind, const QString &command);
 	// the last line of a log that says something (a helper's reason for leaving: its error, a Python exception)
 	static QString lastLine(const QString &logFile);
 
