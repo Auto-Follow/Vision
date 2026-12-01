@@ -76,8 +76,11 @@ public:
 	Q_INVOKABLE static QString kindOfSlot(const QString &slot);
 
 	// the program to start: a path as it is (when it can run), a bare name on PATH, else in ~/.local/bin (where kur.sh
-	// puts the short commands; an interface opened from the menu may have a PATH without it); empty when there is none
-	static QString resolve(const QString &command);
+	// puts the short commands; an interface opened from the menu may have a PATH without it); empty when there is none.
+	// m06's other short commands the window starts (sim_kayit, ozet, karsilastir) are found the same way (sr, 01.12).
+	Q_INVOKABLE static QString resolve(const QString &command);
+	// Olaylar's text when resolve() finds nothing: what to do (kur.sh)
+	Q_INVOKABLE static QString notFound(const QString &kind, const QString &command);
 	// the last line of a log that says something (a helper's reason for leaving: its error, a Python exception)
 	static QString lastLine(const QString &logFile);
 

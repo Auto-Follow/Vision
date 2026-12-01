@@ -567,7 +567,9 @@ ApplicationWindow {
     function startRecording(name) {
         var clean = records.cleanName(name)
         if (clean === "") clean = "deneme"
-        var pid = launcher.start("sim_kayit", settings.recordCommand, [clean])
+        var program = m06Program("sim_kayit", settings.recordCommand)
+        if (program === "") return
+        var pid = launcher.start("sim_kayit", program, [clean])
         if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
         records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
         logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
@@ -601,6 +603,14 @@ ApplicationWindow {
     }
     Timer { id: recordStopCheck; interval: 20000; onTriggered: if (root.recording) root.logEvent("sim_kayit 20 sn'de bitmedi: günlüğüne bak (" + root.shortPath(launcher.logDir) + ")", 2) }
     function shortCommand(c) { return c.indexOf("/") >= 0 ? c.substring(c.lastIndexOf("/") + 1) : c }
+    // m06's short commands (sim_kayit, ozet, karsilastir) are found as the sim's helpers are (sr, 01.12): on PATH, else in
+    // ~/.local/bin (kur.sh's folder; an interface opened from the menu may have a PATH without it); "" and the event
+    // that says to run kur.sh when there is none
+    function m06Program(kind, command) {
+        var program = simHelpers.resolve(command)
+        if (program === "") logEvent(simHelpers.notFound(kind, command), 3)
+        return program
+    }
 
     // opening a file or a folder with the desktop's own program; an off-screen run never opens one, it only says what
     // it would have run (the tests read it from the events)
@@ -620,7 +630,9 @@ ApplicationWindow {
     function openSummary(row) {
         if (row.hasSummaryText) { openPath(row.folder + "/ozet.txt", "Özet"); return }
         if (records.jobRunning("ozet")) { logEvent("ozet zaten çalışıyor", 2); return }
-        var pid = launcher.start("ozet", settings.summaryCommand, [row.folder])
+        var program = m06Program("ozet", settings.summaryCommand)
+        if (program === "") return
+        var pid = launcher.start("ozet", program, [row.folder])
         if (pid > 0) records.watchJob("ozet", pid, launcher.lastLog, { folder: row.folder })
         logEvent(pid > 0 ? "Özet yazılıyor: " + shortCommand(settings.summaryCommand) + " " + row.folder : "ozet başlatılamadı", pid > 0 ? 1 : 3)
     }
@@ -628,7 +640,9 @@ ApplicationWindow {
     function compareTrials(folders) {
         if (folders.length < 2 || folders.length > 3) { logEvent("Karşılaştır: iki ya da üç deneme seç", 2); return }
         if (records.jobRunning("karsilastir")) { logEvent("Bir karşılaştırma zaten sürüyor", 2); return }
-        var pid = launcher.start("karsilastir", settings.compareCommand, folders)
+        var program = m06Program("karsilastir", settings.compareCommand)
+        if (program === "") return
+        var pid = launcher.start("karsilastir", program, folders)
         if (pid > 0) records.watchJob("karsilastir", pid, launcher.lastLog, { folders: folders })
         logEvent(pid > 0 ? "Karşılaştırma başladı: " + shortCommand(settings.compareCommand) + " " + folders.join(" ") + " (günlük " + shortPath(launcher.lastLog) + ")"
                          : "karsilastir başlatılamadı: " + settings.compareCommand, pid > 0 ? 1 : 3)

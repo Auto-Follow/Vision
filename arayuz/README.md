@@ -88,5 +88,5 @@ dosyaları repoya konmaz (kural 9).
 | Arayüzde "Zincir başlatılamadı" | `vision_zinciri` kurulmamış: 2. adımın son iki komutu. Vision başka bir klasördeyse: Kurulum → Ayarlar |
 | Durum'da "PX4 bilgisi yok" | QGroundControl açık mı ve 4. adımdaki ayar yapıldı mı, bakın |
 | Durum'da "Sim kapalı" | Simi açın: Autopilot klasöründe `make px4_sitl gz_x500_kamera_35_duz_alan` |
-| Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da öbür ikisi) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştırın |
+| Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da `sim_kutu_paylas`, `sim_konum_paylas`, `sim_kayit`, `ozet`, `karsilastir`) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştırın. Arayüz bu komutları PATH'te, yoksa `~/.local/bin`'de arar |
 | `af_arayuz: command not found` | Oturumu kapatıp açın ya da `~/.local/bin/af_arayuz` yazın |
