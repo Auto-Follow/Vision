@@ -2,8 +2,10 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -13,11 +15,17 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
+#include <condition_variable>
 #include <csignal>
+#include <mutex>
 #include <sys/stat.h>
 
 namespace
 {
+// [ms] the waits for python3 are made of these: a reading cut off stops waiting within one
+constexpr int SLICE_MS = 50;
+
 // prints {"<file>": <card> | {"__error__": "<why>"}}; -I: nothing of the current folder is loaded (block_catalog.cpp)
 const char *CARD_READER = R"(import json, sys
 import yaml
@@ -61,6 +69,25 @@ QString text(const QVariant &v)
 const QRegularExpression DIR_NAME(QStringLiteral("^(\\d{4}-\\d{2}-\\d{2})_(\\d{2})-(\\d{2})-(\\d{2})_(.+)$"));
 }
 
+// One reading. Its worker reaches the object only under mutex and only while not cut; the destructor cuts it under the
+// same mutex, so after that nothing of it arrives.
+struct Records::Reading {
+	Reading(const QString &r, const QString &c, const QString &g, bool d) : root(r), comparisonsRoot(c), gazeboLogs(g), disk(d) {}
+
+	bool cancelled()
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		return cut;
+	}
+
+	const QString root, comparisonsRoot, gazeboLogs;
+	const bool disk;
+	std::mutex mutex;
+	std::condition_variable ended;     // done
+	bool cut{false};                   // under mutex
+	bool done{false};                  // under mutex: nothing left to do, its thread is returning
+};
+
 Records::Records(const QString &base, const QString &gazeboLogs, double limitBytes, QObject *parent)
 	: QObject(parent), _base(base), _root(base + "/denemeler"), _comparisonsRoot(base + "/karsilastirmalar"),
 	  _gazeboLogs(gazeboLogs), _limit(limitBytes)
@@ -81,9 +108,18 @@ Records::Records(const QString &base, const QString &gazeboLogs, double limitByt
 
 Records::~Records()
 {
-	_closing = true;
+	std::unique_lock<std::mutex> lock(_reading->mutex); // there is one: the constructor starts the first
+	_reading->cut = true;
+	const bool done = _reading->ended.wait_for(lock, std::chrono::milliseconds(DRAIN_MS), [this] { return _reading->done; });
+	lock.unlock();
 
-	if (_worker.joinable()) { _worker.join(); }
+	if (done) {
+		_worker.join(); // it has only to return
+	} else {
+		qWarning().noquote() << QStringLiteral("Kayıtlar: kapanırken %1 ms beklendi, %2 hâlâ cevap vermiyor; "
+						       "okuyan iş parçacığı programın sonuna bırakıldı").arg(DRAIN_MS).arg(_base);
+		_worker.detach();
+	}
 }
 
 void Records::refresh()
@@ -108,31 +144,38 @@ void Records::startWorker(bool disk)
 
 	_loading = true;
 	emit loadingChanged();
-	_worker = std::thread([this, disk] {
-		Result r = work(disk);
+	_reading = std::make_shared<Reading>(_root, _comparisonsRoot, _gazeboLogs, disk);
+	_worker = std::thread([this, reading = _reading] {
+		const Result r = work(*reading);
+		{
+			std::lock_guard<std::mutex> lock(reading->mutex);
 
-		if (_closing) { return; }
+			// not cut: the object is alive (its destructor cuts first)
+			if (!reading->cut) { QMetaObject::invokeMethod(this, [this, r] { apply(r); }, Qt::QueuedConnection); }
 
-		QMetaObject::invokeMethod(this, [this, r] { apply(r); }, Qt::QueuedConnection);
+			reading->done = true;
+		}
+		reading->ended.notify_all();
 	});
 }
 
-Records::Result Records::work(bool disk) const
+Records::Result Records::work(Reading &reading)
 {
+	const auto stop = [&reading] { return reading.cancelled(); };
 	Result r;
-	const QFileInfo active(_root + "/aktif");
+	const QFileInfo active(reading.root + "/aktif");
 	r.active = active.isSymLink() && active.exists() ? QFileInfo(active.symLinkTarget()).absoluteFilePath() : QString();
-	const QFileInfoList dirs = QDir(_root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name | QDir::Reversed);
+	const QFileInfoList dirs = QDir(reading.root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name | QDir::Reversed);
 	QStringList cardPaths;
 
 	for (const QFileInfo &d : dirs) {
 		if (QFile::exists(d.absoluteFilePath() + "/deneme.yaml")) { cardPaths << d.absoluteFilePath() + "/deneme.yaml"; }
 	}
 
-	const QVariantMap cards = cardPaths.isEmpty() ? QVariantMap() : readCards(cardPaths, &r.problem);
+	const QVariantMap cards = cardPaths.isEmpty() ? QVariantMap() : readCards(cardPaths, &r.problem, stop);
 
 	for (const QFileInfo &d : dirs) {
-		if (_closing) { return r; }
+		if (stop()) { return r; }
 
 		const QString folder = d.absoluteFilePath();
 		const QString cardPath = folder + "/deneme.yaml";
@@ -162,12 +205,15 @@ Records::Result Records::work(bool disk) const
 
 		for (const QString &f : files) { size += QFileInfo(folder + "/" + f).size(); }
 
+		// a file may have answered only now, as the program ends: trialRow's DIR_NAME is destroyed then
+		if (stop()) { return r; }
+
 		QVariantMap row = trialRow(folder, card, cardError, summaryJson, files, size);
 		row["active"] = folder == r.active;
 		r.trials << row;
 	}
 
-	const QFileInfoList outs = QDir(_comparisonsRoot).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+	const QFileInfoList outs = QDir(reading.comparisonsRoot).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
 
 	for (const QFileInfo &d : outs) {
 		const QString p = d.absoluteFilePath();
@@ -176,11 +222,11 @@ Records::Result Records::work(bool disk) const
 			{"plot", QFile::exists(p + "/plotjuggler_karsilastir.xml")}};
 	}
 
-	if (disk) {
+	if (reading.disk) {
 		QSet<QString> seen;
 		r.disk = true;
-		r.trialBytes = folderBytes(_root, &seen);
-		r.gazeboBytes = folderBytes(_gazeboLogs, &seen);
+		r.trialBytes = folderBytes(reading.root, &seen);
+		r.gazeboBytes = folderBytes(reading.gazeboLogs, &seen);
 	}
 
 	return r;
@@ -396,17 +442,39 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	return row;
 }
 
-QVariantMap Records::readCards(const QStringList &paths, QString *problem)
+QVariantMap Records::readCards(const QStringList &paths, QString *problem, const std::function<bool()> &stop)
 {
 	QProcess p;
-	p.start("python3", QStringList{"-I", "-c", CARD_READER} + paths);
+	const auto stopped = [&stop] { return stop && stop(); };
+	// one of QProcess's waits in slices, at most limit in all; false also when the program is not running, or stopped()
+	const auto waited = [&p, &stopped](bool (QProcess::*wait)(int), int limit) {
+		QElapsedTimer t;
+		t.start();
 
-	if (!p.waitForStarted(5000)) {
+		while (!stopped()) {
+			if ((p.*wait)(SLICE_MS)) { return true; }
+
+			if (p.state() == QProcess::NotRunning || t.elapsed() >= limit) { return false; }
+		}
+
+		return false;
+	};
+	p.start("python3", QStringList{"-I", "-c", CARD_READER} + paths);
+	const bool started = waited(&QProcess::waitForStarted, 5000);
+	const bool finished = started && waited(&QProcess::waitForFinished, 30000);
+
+	if (stopped()) { // nobody reads the result
+		p.kill();
+		p.waitForFinished(1000);
+		return {};
+	}
+
+	if (!started) {
 		*problem = QStringLiteral("deneme kartları okunamadı: python3 çalıştırılamadı");
 		return {};
 	}
 
-	if (!p.waitForFinished(30000) || p.exitCode() != 0) {
+	if (!finished || p.exitCode() != 0) {
 		p.kill();
 		p.waitForFinished(1000);
 		*problem = QStringLiteral("deneme kartları okunamadı (python3 / PyYAML): %1")
