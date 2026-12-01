@@ -11,6 +11,12 @@
 //    process finder finds them.
 //  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
 //    records' sim_kayit does from its button.
+//  - Konum kaynağı's "Konum hatası" (ar1, 02.12; Ahmet: "hata seçeneklerinden seçim"): Gerçekçi (~3 m) starts
+//    sim_konum_paylas with --tohum 1 (its default error, the same error sequence in every trial and on every computer:
+//    two A trials are comparable), Hatasız with --hata 0 (Follow Target's own behaviour, without the phone's error).
+//    A change stops the running one with Ctrl+C and starts it again with the new choice; one that does not run only
+//    starts with it next time ("Simi aç" too). The choice is not saved: every opening of the interface starts with
+//    Gerçekçi, as "Simi aç"'s own choices start with their defaults (a forgotten Hatasız never flies the next day's A).
 // The rules are here, out of QML, so that they are tested without a window.
 #pragma once
 
@@ -63,11 +69,15 @@ class SimHelpers : public QObject
 	Q_PROPERTY(QStringList running READ running NOTIFY changed)
 	// the window's mode is the sim (bound from QML): only then is anything started
 	Q_PROPERTY(bool simMode READ simMode WRITE setSimMode NOTIFY changed)
+	// Konum kaynağı's position error: "gercekci" (--tohum 1) or "hatasiz" (--hata 0); a change restarts a running one
+	Q_PROPERTY(QString positionError READ positionError WRITE setPositionError NOTIFY changed)
 
 public:
 	static const QStringList KINDS;            // sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas
 	static constexpr double EARLY_MS = 5000;   // [ms] gone this soon after the start: "başlatılamadı" with its reason
 	static constexpr int CHECK_MS = 500;       // [ms] how often a started helper is looked at while it lives
+	static constexpr double RESTART_MS = 5000; // [ms] a helper stopped for a new choice and still there: not started again
+	static const QStringList POSITION_ERRORS;  // gercekci, hatasiz
 
 	// commands: kind -> its command (a bare name on PATH or in ~/.local/bin, or a path); a kind missing: its own name.
 	// offscreen: an off-screen run (tests) never starts the real commands, only stand-ins given by path or another name.
@@ -77,6 +87,12 @@ public:
 	QStringList running() const { return _running; }
 	bool simMode() const { return _simMode; }
 	void setSimMode(bool sim);
+	QString positionError() const { return _positionError; }
+	void setPositionError(const QString &choice);
+
+	// what a helper is started with: sim_konum_paylas by the position error, the others nothing
+	Q_INVOKABLE static QStringList argumentsOf(const QString &kind, const QString &positionError);
+	Q_INVOKABLE static QString positionErrorName(const QString &choice); // "Gerçekçi (~3 m)", "Hatasız"
 
 	// starts one helper; false (and an event that says why) when it is not started
 	Q_INVOKABLE bool start(const QString &kind);
@@ -114,6 +130,7 @@ private:
 	};
 
 	bool isRunning(const QString &kind) const;
+	void restartDue(); // the ones stopped for a new choice: started again once gone
 	bool found(const QString &kind, qint64 pid) const; // the finder sees this process of the kind
 	int signalAll(const QString &why);
 	void check();   // the started ones still live?
@@ -125,6 +142,8 @@ private:
 	QMap<QString, QString> _commands;
 	bool _offscreen;
 	bool _simMode{false};
+	QString _positionError{"gercekci"};
+	QMap<QString, double> _restart; // kind -> when it was stopped to start again with a new choice [ms]
 	QMap<QString, Own> _own;
 	QStringList _running;
 	HelperWatch _watch;

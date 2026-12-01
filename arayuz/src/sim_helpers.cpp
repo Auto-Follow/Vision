@@ -14,6 +14,7 @@
 #include <signal.h>
 
 const QStringList SimHelpers::KINDS = {"sim_px4_kopru", "sim_kutu_paylas", "sim_konum_paylas"};
+const QStringList SimHelpers::POSITION_ERRORS = {"gercekci", "hatasiz"};
 
 SimHelpers::SimHelpers(Launcher *launcher, ProcessFinder *finder, const QMap<QString, QString> &commands, bool offscreen,
 		       QObject *parent)
@@ -31,6 +32,40 @@ void SimHelpers::setSimMode(bool sim)
 
 	_simMode = sim;
 	emit changed();
+}
+
+QStringList SimHelpers::argumentsOf(const QString &kind, const QString &positionError)
+{
+	if (kind != "sim_konum_paylas") { return {}; }
+
+	return positionError == "hatasiz" ? QStringList{"--hata", "0"} : QStringList{"--tohum", "1"};
+}
+
+QString SimHelpers::positionErrorName(const QString &choice)
+{
+	return choice == "hatasiz" ? QStringLiteral("Hatasız") : QStringLiteral("Gerçekçi (~3 m)");
+}
+
+void SimHelpers::setPositionError(const QString &choice)
+{
+	if (!POSITION_ERRORS.contains(choice) || choice == _positionError) { return; }
+
+	_positionError = choice;
+	emit changed();
+	const QString kind = "sim_konum_paylas";
+	const QString what = "Konum hatası: " + positionErrorName(choice) + " (" + kind + " " + argumentsOf(kind, choice).join(' ') + ")";
+
+	if (!_simMode || !isRunning(kind)) {
+		emit event(what + "; " + kind + " çalışmıyor: bir sonraki başlatmada geçerli", 1);
+		return;
+	}
+
+	emit event(what + ": çalışan " + kind + " durdurulup yeni ayarla başlatılıyor", 1);
+
+	if (stop(kind) > 0) {
+		_restart[kind] = nowMs();
+		_timer.start();
+	}
 }
 
 QString SimHelpers::kindOfSlot(const QString &slot)
@@ -128,6 +163,8 @@ bool SimHelpers::start(const QString &kind)
 {
 	if (!KINDS.contains(kind)) { return false; }
 
+	_restart.remove(kind); // a start (from the card, or the restart itself) ends a restart that waits
+
 	if (!_simMode) {
 		emit event(kind + " başlatılmadı: gerçek uçuş kipinde sim yardımcıları çalışmaz", 2);
 		return false;
@@ -152,7 +189,8 @@ bool SimHelpers::start(const QString &kind)
 		return false;
 	}
 
-	const qint64 pid = _launcher->start(kind, program);
+	const QStringList arguments = argumentsOf(kind, _positionError);
+	const qint64 pid = _launcher->start(kind, program, arguments);
 
 	if (pid <= 0) {
 		emit event(kind + " başlatılamadı: " + program + " çalıştırılamadı (günlük klasörü " + AppSettings::shortPath(_launcher->logDir())
@@ -165,7 +203,8 @@ bool SimHelpers::start(const QString &kind)
 	own.startedMs = nowMs();
 	own.log = _launcher->lastLog();
 	_own[kind] = own;
-	emit event(kind + " başlatılıyor (günlük " + AppSettings::shortPath(own.log) + ")", 1);
+	emit event(kind + " başlatılıyor" + (arguments.isEmpty() ? QString() : ": " + arguments.join(' ')) + " (günlük "
+		   + AppSettings::shortPath(own.log) + ")", 1);
 	_timer.start();
 	refresh();
 	return true;
@@ -180,6 +219,7 @@ int SimHelpers::stop(const QString &kind)
 {
 	if (!KINDS.contains(kind)) { return 0; }
 
+	_restart.remove(kind); // a Durdur wins over a restart that waits
 	int n = _finder->interrupt(kind);
 	const auto it = _own.find(kind);
 
@@ -196,6 +236,7 @@ int SimHelpers::stop(const QString &kind)
 int SimHelpers::signalAll(const QString &why)
 {
 	QStringList names;
+	_restart.clear(); // the sim closed: nothing starts again
 
 	for (const QString &kind : KINDS) {
 		int n = _finder->interrupt(kind);
@@ -247,9 +288,25 @@ void SimHelpers::check()
 		it = _own.erase(it);
 	}
 
-	if (_own.isEmpty()) { _timer.stop(); }
-
 	refresh();
+	restartDue();
+
+	if (_own.isEmpty() && _restart.isEmpty()) { _timer.stop(); }
+}
+
+void SimHelpers::restartDue()
+{
+	const double now = nowMs();
+
+	for (const QString &kind : _restart.keys()) {
+		if (!isRunning(kind)) {
+			start(kind); // says itself why when it does not start (real flight mode, no command)
+		} else if (now - _restart.value(kind) >= RESTART_MS) {
+			_restart.remove(kind);
+			emit event(kind + QStringLiteral(" %1 sn'de durmadı: yeni ayarla başlatılmadı (kartında Durdur, sonra Başlat)")
+				   .arg(RESTART_MS / 1000, 0, 'f', 0), 2);
+		}
+	}
 }
 
 void SimHelpers::refresh()
