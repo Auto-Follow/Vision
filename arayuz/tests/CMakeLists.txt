@@ -174,6 +174,11 @@ af_clean(clean_record_second record_second.ini)
 af_chain_scenario(scenario_record_second kayit_iki.json record_second.json record_second.ini 61 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_second PROPERTIES FIXTURES_REQUIRED clean_record_second)
+# task group 12 (zk, zb's runningPreset gap): a chain restarted with another preset shows the new preset before its first packet
+af_clean(clean_preset_restart preset_restart.ini)
+af_chain_scenario(scenario_preset_restart zincir_yeniden.json preset_restart.json preset_restart.ini 96 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc)
+set_tests_properties(scenario_preset_restart PROPERTIES FIXTURES_REQUIRED clean_preset_restart)
 
 
 # task group 5C: the SİM row live from recorded /auto_follow/sim_durum messages (sk's trial), its cards
