@@ -217,7 +217,7 @@ int SimHelpers::signalAll(const QString &why)
 
 bool SimHelpers::watchSim(bool ownSim, bool px4Running)
 {
-	if (!_watch.update(ownSim, px4Running)) { return false; }
+	if (!_watch.update(ownSim, px4Running, nowMs())) { return false; }
 
 	signalAll("Sim kapandı");
 	return true;
