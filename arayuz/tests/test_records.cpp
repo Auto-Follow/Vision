@@ -303,6 +303,25 @@ private slots:
 		QVERIFY2(done == 200, qPrintable(QString("%1 / 200 starts in 20 s, %2 stuck").arg(done).arg(stuck)));
 	}
 
+	// ua (01.12, the end-to-end trial): m06's sim_kayit writes the chain's whole recipe (its tarif.yaml's "tarif" part,
+	// a map) into bloklar.vision_zinciri.tarif, not the recipe's name; the row still names the preset, not "—"
+	void chainRecipeAsMap()
+	{
+		QTemporaryDir tmp;
+		const QString dir = tmp.path() + "/denemeler/2026-12-01_21-15-25_af_deneme";
+		QVERIFY(QDir().mkpath(dir));
+		QFile card(dir + "/deneme.yaml");
+		QVERIFY(card.open(QIODevice::WriteOnly | QIODevice::Text));
+		card.write("deneme:\n  ad: af_deneme\n  durum: bitti\nbloklar:\n  yon_kaynagi: null\n  vision_zinciri:\n"
+			   "    tarif:\n      ad: kusursuz\n      kip: golge\n      algilayici:\n        tur: kusursuz_kutu\n"
+			   "    model:\n      dosya: null\n");
+		card.close();
+		Records r(tmp.path(), tmp.path() + "/gz_log");
+		QVERIFY(waitLoaded(r));
+		QCOMPARE(r.trials().size(), 1);
+		QCOMPARE(r.trials()[0].toMap().value("preset").toString(), QString("kusursuz"));
+	}
+
 	void cleanName()
 	{
 		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));
