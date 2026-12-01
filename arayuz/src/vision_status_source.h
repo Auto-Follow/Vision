@@ -59,6 +59,7 @@ class VisionStatusSource : public QObject
 	Q_PROPERTY(QVariant comparisonPart READ comparisonPart NOTIFY frameChanged) // "karsilastirma" (§24)
 	Q_PROPERTY(QVariant presetPart READ presetPart NOTIFY frameChanged)         // "ayarlar.preset" (§30)
 	Q_PROPERTY(QString recipe READ recipe NOTIFY frameChanged)                  // "tarif": the preset that runs
+	Q_PROPERTY(double frameTime READ frameTime NOTIFY frameChanged)       // [s] t_kare: the sim time of the packet's frame, -1
 	Q_PROPERTY(int version READ version NOTIFY frameChanged)             // "surum" of the newest datagram
 
 public:
