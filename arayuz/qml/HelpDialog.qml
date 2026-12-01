@@ -106,7 +106,7 @@ Popup {
                         "sim_rota takip_testi", "Rotayı başlat (bölümden: sim_rota takip_testi duz); durdur: sim_dur",
                         "vision_zinciri <tarif>", "Vision zincirini bir tarif dosyasıyla başlat",
                         "vision_ayar gecikme 80", "Zincirin bir ayarını canlı değiştir",
-                        "sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas", "Simi aç bunları da başlatır; kartlarında Başlat / Durdur; sim kapanınca durur",
+                        "sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas", "Simi aç bunları da başlatır; kartlarında Başlat / Durdur; arayüzün açtığı ya da kapattığı sim kapanınca durur",
                         "sim_kayit <ad>", "Denemeyi kaydet (Ctrl+C ile durur ve özeti yazar)",
                         "ozet <deneme>", "Bir denemenin özeti",
                         "karsilastir <d1> <d2>", "İki denemeyi karşılaştır (rapor, yan yana video, PlotJuggler)"]

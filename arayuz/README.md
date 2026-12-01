@@ -70,9 +70,10 @@ ya da uygulama menüsünden "Auto-Follow".
 
 Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip modu ve Dron kartları, Mod ▾'da Follow Target),
 `sim_kutu_paylas` (Ground truth) ve `sim_konum_paylas` (Konum kaynağı). Ayrı terminal açmak gerekmez. Zaten çalışan ikinci kez
-başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başlatıp durdurabilirsiniz. Arayüzün açtığı sim kapanınca
-üçü de durur; arayüz kapanınca durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas`
-kendiliğinden başlamaz.
+başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başlatıp durdurabilirsiniz. Arayüzün açtığı (ya da arayüzden
+"Simi kapat" ile kapatılan) sim kapanınca üçü de Ctrl+C ile durur; terminalden açılmış olanlar da (özel seçenekle açtıysanız
+sonraki simde yeniden kendiniz açın). Terminalden açılıp terminalden kapatılan simde durmazlar; arayüz kapanınca da
+durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
 
 ## Modeller
 
