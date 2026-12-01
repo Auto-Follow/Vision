@@ -56,6 +56,7 @@ bool waitShown(ReplayVideo &video, int frame, int ms = 10000)
 constexpr double HELD_MS = 100;
 constexpr int LATE_MS = 1500;
 constexpr int DRAIN_MS = ReplayVideo::DRAIN_MS;
+static_assert(TrialTimeline::DRAIN_MS == DRAIN_MS, "the tests wait as long for both");
 
 double msOf(const std::function<void()> &call)
 {
@@ -496,6 +497,52 @@ private slots:
 		QCOMPARE(video.error(), QString());
 	}
 
+	// the same for a trial's files: "Oynatmayı bitir" (load("")) and another trial; the late trial is never shown
+	void anotherTrialDoesNotWaitForALateOne()
+	{
+		QTemporaryDir dir;
+		LateFile late(dir.filePath("gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"));
+		QVERIFY(late.made());
+		TrialTimeline t;
+		QSignalSpy loaded(&t, &TrialTimeline::loaded);
+		t.load(dir.path());
+		QTest::qWait(100);
+		const double ended = msOf([&] { t.load(""); });
+		const double other = msOf([&] { t.load(TRIAL); });
+		qInfo("late trial, load(\"\"): %.2f ms, load() of another: %.2f ms", ended, other);
+		QVERIFY2(ended < HELD_MS, qPrintable(QString("load(\"\") held the window thread for %1 ms").arg(ended)));
+		QVERIFY2(other < HELD_MS, qPrintable(QString("load() held the window thread for %1 ms").arg(other)));
+		QTRY_VERIFY_WITH_TIMEOUT(t.ready(), 10000);
+		QVERIFY(!late.answered());
+		QCOMPARE(t.frameCount(), 48);
+		QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		QTest::qWait(300);
+		QCOMPARE(t.folder(), TRIAL);
+		QCOMPARE(t.frameCount(), 48);
+		QCOMPARE(t.problem(), QString());
+		QCOMPARE(loaded.count(), 2);   // the clearing and TRIAL
+	}
+
+	void anotherComparisonDoesNotWaitForALateOne()
+	{
+		QTemporaryDir dir;
+		LateFile late(dir.filePath("metrikler.json"), R"({"yuva": "gec"})");
+		QVERIFY(late.made());
+		TrialTimeline t;
+		QSignalSpy loaded(&t, &TrialTimeline::compareLoaded);
+		t.loadCompare(dir.path());
+		QTest::qWait(100);
+		const double held = msOf([&] { t.loadCompare(COMPARE); });
+		qInfo("late comparison, loadCompare() of another: %.2f ms", held);
+		QVERIFY2(held < HELD_MS, qPrintable(QString("loadCompare() held the window thread for %1 ms").arg(held)));
+		QTRY_COMPARE_WITH_TIMEOUT(t.compare().value("slot").toString(), QString("algilayici"), 10000);
+		QVERIFY(!late.answered());
+		QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		QTest::qWait(300);
+		QCOMPARE(t.compare().value("slot").toString(), QString("algilayici"));
+		QCOMPARE(loaded.count(), 1);
+	}
+
 	// the program closes while workers still wait for late files: nothing is left running, nothing is touched afterwards
 	void endingLeavesNoThread()
 	{
@@ -527,7 +574,8 @@ private slots:
 	{
 		const int before = ownThreads();
 		QTemporaryDir dir;
-		double videoEnded = 0;
+		QDir(dir.path()).mkdir("deneme");
+		double videoEnded = 0, trialEnded = 0;
 		{
 			LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"), DRAIN_MS + 1000);
 			QVERIFY(late.made());
@@ -542,8 +590,19 @@ private slots:
 			delete camera;
 			QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
 		}
-		qInfo("destructor with a file that answers late: video %.0f ms", videoEnded);
+		{
+			LateFile late(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), DRAIN_MS + 1000);
+			QVERIFY(late.made());
+			auto *timeline = new TrialTimeline;
+			timeline->load(dir.filePath("deneme"));
+			QTest::qWait(100);
+			QTest::ignoreMessage(QtWarningMsg, QRegularExpression("deneme"));
+			trialEnded = msOf([&] { delete timeline; });
+			QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
+		}
+		qInfo("destructors with files that answer late: video %.0f ms, trial %.0f ms", videoEnded, trialEnded);
 		QVERIFY2(videoEnded < DRAIN_MS + 300, qPrintable(QString("video: %1 ms").arg(videoEnded)));
+		QVERIFY2(trialEnded < DRAIN_MS + 300, qPrintable(QString("trial: %1 ms").arg(trialEnded)));
 		QTRY_COMPARE_WITH_TIMEOUT(ownThreads(), before, 5000);
 	}
 

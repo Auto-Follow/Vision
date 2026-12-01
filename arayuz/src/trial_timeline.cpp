@@ -1,5 +1,6 @@
 #include "trial_timeline.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -8,7 +9,10 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
+#include <mutex>
 
 namespace
 {
@@ -36,43 +40,110 @@ double cell(const QStringList &row, int i, double otherwise = NAN)
 const QStringList SECTION_ORDER = {"yerinde", "duz", "dur_kalk", "donus", "slalom", "daire", "geri"};
 }
 
+// One reading. Its reader reaches the object only under mutex and only while not cut; the object cuts it under the
+// same mutex (a newer reading, the destructor), so after that nothing of it arrives.
+struct TrialTimeline::Job {
+	explicit Job(const QString &f) : folder(f) {}
+
+	const QString folder;
+	std::mutex mutex;
+	std::condition_variable ended;     // done
+	bool cut{false};                   // under mutex
+	bool done{false};                  // under mutex: nothing left to do, its thread is returning
+};
+
 TrialTimeline::TrialTimeline(QObject *parent) : QObject(parent)
 {
 }
 
 TrialTimeline::~TrialTimeline()
 {
-	_generation++;
-	_compareGeneration++;
+	cut(&_job);
+	cut(&_compareJob);
+	const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(DRAIN_MS);
 
-	if (_worker.joinable()) { _worker.join(); }
+	for (auto &worker : _workers) {
+		const std::shared_ptr<Job> job = worker.first;
+		std::unique_lock<std::mutex> lock(job->mutex);
+		const bool done = job->ended.wait_until(lock, until, [&job] { return job->done; });
+		lock.unlock();
 
-	if (_compareWorker.joinable()) { _compareWorker.join(); }
+		if (done) {
+			worker.second.join();
+		} else {
+			qWarning().noquote() << QStringLiteral("Kayıttan oynatma: kapanırken %1 ms beklendi, %2 hâlâ cevap vermiyor; "
+							       "okuyan iş parçacığı programın sonuna bırakıldı").arg(DRAIN_MS).arg(job->folder);
+			worker.second.detach();
+		}
+	}
+}
+
+void TrialTimeline::start(std::shared_ptr<Job> *slot, const QString &folder, std::function<std::function<void()>()> read)
+{
+	const std::shared_ptr<Job> job = std::make_shared<Job>(folder);
+	*slot = job;
+	_workers.emplace_back(job, std::thread([this, job, read] {
+		const std::function<void()> result = read();
+		{
+			std::lock_guard<std::mutex> lock(job->mutex);
+
+			// not cut: the object is alive (its destructor cuts first)
+			if (!job->cut) { QMetaObject::invokeMethod(this, result, Qt::QueuedConnection); }
+
+			job->done = true;
+		}
+		job->ended.notify_all();
+	}));
+}
+
+void TrialTimeline::cut(std::shared_ptr<Job> *slot)
+{
+	if (*slot) {
+		std::lock_guard<std::mutex> lock((*slot)->mutex);
+		(*slot)->cut = true;
+	}
+
+	slot->reset();
+	reap();
+}
+
+void TrialTimeline::reap()
+{
+	for (auto it = _workers.begin(); it != _workers.end();) {
+		bool done;
+		{
+			std::lock_guard<std::mutex> lock(it->first->mutex);
+			done = it->first->done;
+		}
+
+		if (done) {
+			it->second.join(); // it has only to return
+			it = _workers.erase(it);
+		} else {
+			++it;
+		}
+	}
 }
 
 void TrialTimeline::load(const QString &folder)
 {
-	if (folder == _folder && (_ready || _worker.joinable())) { return; }
+	if (folder == _folder && (_ready || _job)) { return; }
 
+	cut(&_job);
 	const int generation = ++_generation;
 	_folder = folder;
 	_ready = false;
-
-	if (_worker.joinable()) { _worker.join(); }
 
 	if (folder.isEmpty()) {
 		apply(Data());
 		return;
 	}
 
-	_worker = std::thread([this, folder, generation] {
+	start(&_job, folder, [this, folder, generation] {
 		const Data d = read(folder);
-
-		if (generation != _generation.load()) { return; }
-
-		QMetaObject::invokeMethod(this, [this, d, generation] {
-			if (generation == _generation.load()) { apply(d); }
-		}, Qt::QueuedConnection);
+		return std::function<void()>([this, d, generation] { // the window thread
+			if (generation == _generation) { apply(d); }
+		});
 	});
 }
 
@@ -393,10 +464,9 @@ void TrialTimeline::loadCompare(const QString &folder)
 {
 	if (folder == _compareFolder && !_compare.isEmpty()) { return; }
 
+	cut(&_compareJob);
 	const int generation = ++_compareGeneration;
 	_compareFolder = folder;
-
-	if (_compareWorker.joinable()) { _compareWorker.join(); }
 
 	if (folder.isEmpty()) {
 		_compare.clear();
@@ -405,21 +475,18 @@ void TrialTimeline::loadCompare(const QString &folder)
 		return;
 	}
 
-	_compareWorker = std::thread([this, folder, generation] {
+	start(&_compareJob, folder, [this, folder, generation] {
 		QFile j(folder + "/metrikler.json"), c(folder + "/b_kacirdi_a_buldu.csv");
 		const QVariantMap compare = j.open(QIODevice::ReadOnly) ? compareFrom(j.readAll())
 					    : QVariantMap{{"problem", QStringLiteral("metrikler.json yok: %1").arg(folder)}};
 		const QVariantList marks = c.open(QIODevice::ReadOnly) ? marksFrom(c.readAll()) : QVariantList();
-
-		if (generation != _compareGeneration.load()) { return; }
-
-		QMetaObject::invokeMethod(this, [this, compare, marks, generation] {
-			if (generation != _compareGeneration.load()) { return; }
+		return std::function<void()>([this, compare, marks, generation] { // the window thread
+			if (generation != _compareGeneration) { return; }
 
 			_compare = compare;
 			_marks = marks;
 			emit compareLoaded();
-		}, Qt::QueuedConnection);
+		});
 	});
 }
 

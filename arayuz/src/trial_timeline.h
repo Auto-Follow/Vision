@@ -7,6 +7,9 @@
 //   kamera_kareler.csv   the sim time of every video frame (kare_no -> t_sim)
 // A comparison's folder (Vision m12 §24, ko) adds the result: metrikler.json (both options, the route, section by
 // section) and b_kacirdi_a_buldu.csv (the frames B missed and A found: red marks on the time line).
+// The window thread never waits for a reader (r5 V; see ReplayVideo's header): a newer load() or loadCompare() cuts
+// the running one off and its result, if it still comes, is dropped. A reader touches nothing of this object while it
+// reads, reaches it only under its job's lock while not cut, and may outlive it; the destructor waits at most DRAIN_MS.
 #pragma once
 
 #include <QObject>
@@ -14,9 +17,12 @@
 #include <QVariantMap>
 #include <QVector>
 
-#include <atomic>
 #include <cmath>
+#include <functional>
+#include <memory>
 #include <thread>
+#include <utility>
+#include <vector>
 
 class TrialTimeline : public QObject
 {
@@ -98,11 +104,21 @@ public:
 	static QVariantMap compareFrom(const QByteArray &json);
 	static QVariantList marksFrom(const QByteArray &csv);
 
+	// [ms] the longest the destructor waits for the readers (the program's end); one still waiting for its file then
+	// is left to the process's end, cut off from everything
+	static constexpr int DRAIN_MS = 2000;
+
 signals:
 	void loaded();
 	void compareLoaded();
 
 private:
+	struct Job;                               // one reading, shared with its reader (trial_timeline.cpp)
+	// read() runs on a new worker thread and touches nothing of this object; the function it returns runs on the
+	// window thread, and only while the job in *slot was not cut
+	void start(std::shared_ptr<Job> *slot, const QString &folder, std::function<std::function<void()>()> read);
+	void cut(std::shared_ptr<Job> *slot);     // that reading reaches nothing from now on
+	void reap();                              // joins the readers that have ended
 	void apply(const Data &d);
 	int rowAt(double t) const;
 
@@ -115,6 +131,7 @@ private:
 	QVector<double> _frameTimes, _t, _visible, _speed, _tilt, _range;
 	QStringList _rowSection;
 	QVector<SceneRow> _scene;
-	std::thread _worker, _compareWorker;
-	std::atomic<int> _generation{0}, _compareGeneration{0};
+	std::shared_ptr<Job> _job, _compareJob;   // the asked trial's and comparison's reading, null = none
+	std::vector<std::pair<std::shared_ptr<Job>, std::thread>> _workers; // not joined yet (cut ones may still read)
+	int _generation{0}, _compareGeneration{0}; // the asked ones; a result of another generation is dropped
 };
