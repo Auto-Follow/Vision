@@ -17,7 +17,8 @@
 
 namespace
 {
-const QString SAMPLES = QStringLiteral(AF_TEST_DATA) + "/kayitlar";
+// samples/kayitlar copied with its sample trial's kamera.mkv made at test time (make_sample_records; rule 9)
+const QString SAMPLES = QStringLiteral(AF_MADE_DATA) + "/kayitlar";
 
 // copies samples/kayitlar into a fresh folder (the test may add a link or a big file)
 bool copyTree(const QString &from, const QString &to)

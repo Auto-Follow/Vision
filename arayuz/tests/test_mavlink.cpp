@@ -41,9 +41,11 @@ struct Arrival {
 	double ms{0};
 	QByteArray frame;
 };
+// the .tlog files are made at test time in the build folder (make_mavlink_samples: rule 9, no logs in the repository)
 QList<Arrival> tlog(const QString &name)
 {
-	const QByteArray bytes = sample(name);
+	QFile f(QStringLiteral(AF_MADE_DATA "/mavlink/") + name);
+	const QByteArray bytes = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 	QList<Arrival> out;
 
 	for (int i = 0; i + 10 < bytes.size(); i += 8 + frameSize(bytes, i + 8)) {

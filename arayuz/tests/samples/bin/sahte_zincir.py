@@ -6,11 +6,14 @@ the chain does, answers its requests over UDP (Vision m12, komut.py) and ends wh
 ends: nothing is left running. It is not the chain: no camera, no model, no PX4; what it answers is
 in a rules file. The texts of the refusals there are the chain's own (Vision m12, dongu.py).
 
-    sahte_zincir.py <rules.json> [--calisma <folder>] -- <interface> <its arguments...>
+    sahte_zincir.py <rules.json> [--uretilen <folder>] [--calisma <folder>]
+        -- <interface> <its arguments...>
 
 The ports are the interface's own --durum-port and --ayar-adresi. In the rules, the status and the
 interface's arguments "@CALISMA@" is the work folder (--calisma, else a temporary one that is
-deleted at the end) and "@SENARYO@" the scenario file's folder (the scenario's "scenarioDir").
+deleted at the end), "@SENARYO@" the scenario file's folder (the scenario's "scenarioDir") and
+"@URETILEN@" the samples made at test time in the build folder (--uretilen: AF_MADE_DATA, e.g. the
+sample trial with its kamera.mkv, never in the repository).
 
 The rules file: {"durum_dosyasi": "<status json, relative to the rules file>", "durum": {fields
 merged into it}, "klasorler": [folders to make first], "kurallar": [rule, ...]}. The rules are used
@@ -123,13 +126,17 @@ def port_of(arguments: list[str], name: str) -> int:
     return int(arguments[last + 1].rsplit(":", 1)[-1])
 
 
-def run(rules_file: Path, work: str, command: list[str]) -> int:
+def run(rules_file: Path, work: str, made: str, command: list[str]) -> int:
     """Runs the interface with the stand-in chain; the exit code."""
 
     scenario = Path(command[command.index("--senaryo") + 1]).absolute().parent
 
     def filled(text: str) -> str:
-        return text.replace("@CALISMA@", work).replace("@SENARYO@", str(scenario))
+        return (
+            text.replace("@CALISMA@", work)
+            .replace("@SENARYO@", str(scenario))
+            .replace("@URETILEN@", made)
+        )
 
     rules = json.loads(filled(rules_file.read_text(encoding="utf-8")))
     status_file = rules_file.parent / rules["durum_dosyasi"]
@@ -179,15 +186,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Arayüz senaryoları için sahte Vision zinciri.")
     parser.add_argument("kurallar", type=Path)
     parser.add_argument("--calisma", type=Path)
+    parser.add_argument("--uretilen", type=Path)
     options = parser.parse_args(sys.argv[1:split])
     command = sys.argv[split + 1 :]
     if not command:
         parser.error("'--' ve arayüzün komutu gerekli")
+    made = str(options.uretilen) if options.uretilen is not None else "@URETILEN@"
     try:
         if options.calisma is not None:
-            return run(options.kurallar, str(options.calisma), command)
+            return run(options.kurallar, str(options.calisma), made, command)
         with tempfile.TemporaryDirectory(prefix="af_sahte_zincir_") as work:
-            return run(options.kurallar, work, command)
+            return run(options.kurallar, work, made, command)
     except (OSError, ValueError, KeyError) as error:
         print(f"HATA: sahte zincir çalışamadı: {error!r}", flush=True)
         return 2

@@ -1,4 +1,5 @@
-// Task group 6B: playback and compare. The trial is the stand-in samples/kayitlar/denemeler/..._tam_deneme: a 48-frame
+// Task group 6B: playback and compare. The trial is the stand-in samples/kayitlar/denemeler/..._tam_deneme, copied with
+// its video made at test time into the build folder (make_sample_records, AF_MADE_DATA; rule 9): a 48-frame
 // H.264 MKV (64 × 36, 4:4:4 like the sim's stream) whose frame n is grey 20 + 4n (so a decoded frame tells its number), the
 // CSVs and olaylar.txt in m06's form; the comparison's metrikler.json is ko's real one (Vision m12 GG18, run 1).
 #include "camera_source.h"
@@ -19,8 +20,8 @@
 
 namespace
 {
-const QString TRIAL = QStringLiteral(AF_TEST_DATA) + "/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme";
-const QString COMPARE = QStringLiteral(AF_TEST_DATA)
+const QString TRIAL = QStringLiteral(AF_MADE_DATA) + "/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme";
+const QString COMPARE = QStringLiteral(AF_MADE_DATA)
 			+ "/kayitlar/karsilastirmalar/2026-11-29_00-32-12_2026-11-28_02-11-31_tam_deneme_algilayici_coco_onnx_v02_onnx";
 
 // the frame number written into the picture: luma 20 + 4n decodes to grey 2.33 + 4.66n (measured with gst-launch on
@@ -299,7 +300,7 @@ private slots:
 		t.loadCompare(COMPARE);
 		QVERIFY(loaded.wait(10000));
 		QCOMPARE(t.marks().size(), 4);
-		const QString other = QStringLiteral(AF_TEST_DATA) + "/kayitlar/denemeler/2026-11-27_17-59-04_ft_hizli";
+		const QString other = QStringLiteral(AF_MADE_DATA) + "/kayitlar/denemeler/2026-11-27_17-59-04_ft_hizli";
 		t.load(other);
 		QTRY_VERIFY_WITH_TIMEOUT(t.ready() && t.folder() == other, 10000);
 		QCOMPARE(t.marks().size(), 0);            // old code: still tam_deneme's 4 marks
