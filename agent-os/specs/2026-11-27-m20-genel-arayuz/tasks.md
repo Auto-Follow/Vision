@@ -1322,5 +1322,8 @@ kanıt programı koşuldu.
     - Yeni kod: derleme uyarısız, ctest **70/70** (03:46), AddressSanitizer'lı `test_px4_command` 9/9 temiz; r6'nın kanıt
       programları yeni kodla: K1'de 3,1 ve 4 sn'lik kesintide liste duruyor, K4'te İniş'ten sonra yalnız `land` gitti,
       K5'te hata yok (`Deneme/arayuz_r6_duzeltme/kanit/`).
-    - **Kalan (r6):** N3 (iki araç: K2 aynı sistem numarası, K3 susan araçtan sonra öbüründe kalma), N5 (oynatmada canlı kutu),
-      N6–N10 (düşük).
+    - N5 (`11f4646`): oynatmada `sceneNow` hep kayıt; sim kipinde paneller satır olmayan anda da "kayıttan" kalır
+      ("kayıtta yok"), gerçek kipte tahmine düşer, hiçbir zaman Gazebo'ya. `scenario_replay_no_row` (t = 68,3, CSV 68,0'da biter):
+      eski kodda 2 denetim kaldı (sahne canlı, başlıklar "kayıttan" değil); yenide ctest **72/72** (04:02). Gerçek kipin satırsız
+      anı senaryoyla sınanmadı (kural eskisiyle aynı: `timeline.ready && recordedScene.live`).
+    - **Kalan (r6):** N3 (iki araç: K2 aynı sistem numarası, K3 susan araçtan sonra öbüründe kalma), N6–N10 (düşük).
