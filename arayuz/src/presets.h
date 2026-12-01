@@ -21,6 +21,7 @@ class PresetList : public QObject
 
 public:
 	explicit PresetList(QObject *parent = nullptr);
+	~PresetList() override;
 
 	QVariantList presets() const { return _presets; }
 	QStringList problems() const { return _problems; }

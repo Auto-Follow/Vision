@@ -28,6 +28,7 @@ class BlockCatalog : public QObject
 
 public:
 	explicit BlockCatalog(QObject *parent = nullptr);
+	~BlockCatalog() override;
 
 	QVariantMap cards() const { return _cards; }
 	QStringList problems() const { return _problems; }

@@ -39,6 +39,14 @@ PresetList::PresetList(QObject *parent) : QObject(parent)
 	connect(&_watcher, &QFileSystemWatcher::fileChanged, this, [this] { _settle.start(); });
 }
 
+PresetList::~PresetList()
+{
+	// task group 12 (yk): ~QProcess (the first member, so destroyed last) kills a reader still running and says
+	// finished(); the slot must not run then on the list, the folders and the watcher already destroyed, nor start
+	// python3 again for a load asked while it read (as Px4Command, r6 K5)
+	disconnect(&_process, nullptr, this, nullptr);
+}
+
 void PresetList::load(const QStringList &folders)
 {
 	_folders = folders;

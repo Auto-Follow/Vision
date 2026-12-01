@@ -24,6 +24,7 @@ class SetupCheck : public QObject
 
 public:
 	explicit SetupCheck(QObject *parent = nullptr);
+	~SetupCheck() override;
 
 	bool running() const { return _setup.state() != QProcess::NotRunning; }
 	QVariantMap result() const { return _result; }

@@ -99,7 +99,7 @@ public:
 	bool imageListening() const { return _imageListening; }
 	Q_INVOKABLE bool imageWanted() const { return _imageWanted; } // what the window asked last (also without Gazebo)
 	bool clockListening() const { return _clockListening; }
-	void addItem(QQuickItem *item);       // items that are asked to redraw when a new frame is ready
+	void addItem(QQuickItem *item);       // window thread: items that are asked to redraw when a new frame is ready
 
 signals:
 	void statusChanged();
@@ -109,7 +109,7 @@ private:
 	void clockArrived(const gz::msgs::Clock &msg);
 	void work();                         // worker thread
 	void publishFrame(const QImage &image, double arrivalMs);
-	void requestRedraw();                // any thread: the items draw again
+	void requestRedraw();                // any thread: the items draw again (called on the window thread)
 	void updateStatus();               // window thread, twice a second
 	bool startH264(int port);           // builds and starts the GStreamer pipeline
 	static int h264Frame(GstAppSink *sink, void *src); // GStreamer thread: one decoded, shrunk frame
@@ -133,8 +133,8 @@ private:
 	Frame _frame;
 	QImage _fallback;
 
-	QMutex _itemLock;
-	QList<QPointer<QQuickItem>> _items;
+	QList<QPointer<QQuickItem>> _items;      // window thread only (task group 12, yk)
+	std::atomic<bool> _redrawAsked{false};  // a redraw is on its way to the window thread
 
 	FrameHistory _history;
 	std::atomic<bool> _matchingWanted{false};

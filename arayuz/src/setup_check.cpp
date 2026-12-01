@@ -26,6 +26,14 @@ SetupCheck::SetupCheck(QObject *parent) : QObject(parent)
 	});
 }
 
+SetupCheck::~SetupCheck()
+{
+	// task group 12 (yk): ~QProcess (the first members, so destroyed last) kills a check still running and says
+	// finished(); the slots must not run then on the results and texts already destroyed (as Px4Command, r6 K5)
+	disconnect(&_setup, nullptr, this, nullptr);
+	disconnect(&_routeProcess, nullptr, this, nullptr);
+}
+
 void SetupCheck::run(const QString &autopilotDir)
 {
 	if (running()) { return; }
