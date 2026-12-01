@@ -432,6 +432,11 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   **01.12 (yk):** arayüz kapanırken süren bir okuma (blok kataloğu, preset'ler, Kurulum denetimi, rota denetimi) sonlandırılır; sonucu yok edilen
   nesneye ulaşmaz. Kamera öğelerini yalnız pencere iş parçacığı çağırır: kareyi yayınlayan iş parçacığı "yeniden çiz" isteği bırakır; bekleyen
   istek varsa yenisi eklenmez ve her zaman en yeni kare çizilir. (Bu değişikliğin pencere gecikmesi henüz ölçülmedi.)
+  **01.12 (yk'nin kalanı, kd):** pencerenin kapanışı Kayıtlar'ın okumasını da beklemez: okuma kesilir, süren `python3` öldürülür
+  (beklemesi 50 ms'lik dilimlerle), işçi yalnız kendi okumasını tutar ve kesildikten sonra nesneye ulaşmaz. İşçi en çok 2 sn
+  beklenir; dosyası hâlâ cevap vermeyen işçi Türkçe uyarıyla sürecin sonuna bırakılır ve orada uygulamanın statik nesnelerini
+  kullanmaz. Yarım kalan okuma kayıt klasörlerine yazmaz. Ölçülen: takılan `python3`'te 11–23 ms (eskisi 30 sn), cevap vermeyen
+  dosyada 2,0 sn (eskisi dosya cevap verene kadar).
 - Ölçütler ("Ölçütler" tablosu) ekran dışı ölçümle ve ekranda Hız ölçümü katmanıyla (Ctrl+D) gösterilir.
 - Kabul denemesi: arayüz `kill -9` ile öldürülür; sim, dron, zincir ve kayıt sürer; yeniden açılınca aynı durum görünür.
 - Sürümler (`planning/karar.md` §7) `VERSIONS.md`'ye kullanılmadan önce yazılır; yeni pip paketi yok.

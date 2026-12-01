@@ -2,14 +2,16 @@
 
 The frames come from pymavlink (pinned 2.4.50), an encoder independent of the interface's own
 hand-written decoder, so a passing test shows the decoder reads what a real MAVLink library writes.
-The telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id; bb: two links).
-Nothing here runs in the tests; the files already in git come out byte for byte the same.
+The telemetry logs (.tlog) carry the arrival time of every frame (r6 K2: two PX4 with one system id;
+bb: two links). Nothing here runs in the tests; the files already in git come out byte for byte the
+same.
 
     python3 arayuz/tests/samples/make_mavlink_samples.py
 """
 
 import random
 import struct
+from collections.abc import Callable
 from pathlib import Path
 
 from pymavlink.dialects.v10 import common as mavlink1
@@ -64,29 +66,40 @@ def px4_frames(mav: mavlink2.MAVLink) -> bytes:
     return b"".join(m.pack(mav) for m in messages)
 
 
-# --- r6 K2 (task group 12): telemetry logs with arrival times --------------------------------------------------------
-# A .tlog as QGC and MAVProxy write it: before each frame its arrival time, 8 bytes big-endian [us]. Every PX4 here
-# has ONE clock: the time fields (time_boot_ms) of all its messages are its boot clock at the moment it sent them.
-# Every MAVLink link of a PX4 has its own sequence counter (PX4: one channel status per MAVLink instance), so a PX4
-# seen over USB and over a radio at once sends two sequences: as two PX4 with the same system id do.
+# --- r6 K2 (task group 12): telemetry logs with arrival times -------------------------------------
+# A .tlog as QGC and MAVProxy write it: before each frame its arrival time, 8 bytes big-endian [us].
+# Every PX4 here has ONE clock: the time fields (time_boot_ms) of all its messages are its boot
+# clock at the moment it sent them. Every MAVLink link of a PX4 has its own sequence counter (PX4:
+# one channel status per MAVLink instance), so a PX4 seen over USB and over a radio at once sends
+# two sequences: as two PX4 with the same system id do.
 
 
 class Sink:
-    """Collects what MAVLink.send() writes: send() (not pack()) numbers the frames (seq + 1 each)."""
+    """Collects what MAVLink.send() writes: send() (not pack()) numbers the frames (seq + 1
+    each)."""
 
-    def __init__(self):
-        self.frames = []
+    def __init__(self) -> None:
+        self.frames: list[bytes] = []
 
-    def write(self, b):
+    def write(self, b: bytes) -> None:
         self.frames.append(bytes(b))
 
 
-def px4_messages(boot_ms: int, start_ms: int, end_ms: int, rates: dict, custom_mode: int, armed: bool,
-                 battery: int) -> list:
-    """What one PX4 sends from start_ms to end_ms (the ground's clock [ms]): [(send time, message)] in time order.
-    boot_ms: its boot clock at the ground's moment 0. rates: messages a second of heartbeat, attitude, position,
-    battery."""
-    base = mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | (mavlink2.MAV_MODE_FLAG_SAFETY_ARMED if armed else 0)
+def px4_messages(
+    boot_ms: int,
+    start_ms: int,
+    end_ms: int,
+    rates: dict,
+    custom_mode: int,
+    armed: bool,
+    battery: int,
+) -> list:
+    """What one PX4 sends from start_ms to end_ms (the ground's clock [ms]): [(send time, message)]
+    in time order. boot_ms: its boot clock at the ground's moment 0. rates: messages a second of
+    heartbeat, attitude, position, battery."""
+    base = mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | (
+        mavlink2.MAV_MODE_FLAG_SAFETY_ARMED if armed else 0
+    )
     out = []
     for phase, (name, hz) in enumerate(rates.items()):
         step = 1000.0 / hz
@@ -94,24 +107,40 @@ def px4_messages(boot_ms: int, start_ms: int, end_ms: int, rates: dict, custom_m
         while t < end_ms:
             clock = int(boot_ms + t)
             if name == "heartbeat":
-                m = mavlink2.MAVLink_heartbeat_message(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, base,
-                                                       custom_mode, mavlink2.MAV_STATE_ACTIVE, 3)
+                m = mavlink2.MAVLink_heartbeat_message(
+                    mavlink2.MAV_TYPE_QUADROTOR,
+                    mavlink2.MAV_AUTOPILOT_PX4,
+                    base,
+                    custom_mode,
+                    mavlink2.MAV_STATE_ACTIVE,
+                    3,
+                )
             elif name == "attitude":
                 m = mavlink2.MAVLink_attitude_message(clock, 0.02, -0.05, 1.2, 0, 0, 0)
             elif name == "position":
-                m = mavlink2.MAVLink_global_position_int_message(clock, 473977420, 85455940, 509200, 9200, 120, 0, 0,
-                                                                 9000)
+                m = mavlink2.MAVLink_global_position_int_message(
+                    clock, 473977420, 85455940, 509200, 9200, 120, 0, 0, 9000
+                )
             else:
-                m = mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, battery, 0, 0, 0, 0, 0, 0)
+                m = mavlink2.MAVLink_sys_status_message(
+                    0, 0, 0, 200, 15800, 1200, battery, 0, 0, 0, 0, 0, 0
+                )
             out.append((t, m))
             t += step
     out.sort(key=lambda item: item[0])
     return out
 
 
-def over_link(sys_id: int, first_seq: int, messages: list, delay, lost) -> list:
-    """The messages through one MAVLink link of the PX4 (its own sequence counter): [(arrival [ms], frame)]. A serial
-    link keeps the order: a frame never arrives before the one sent before it. delay(t), lost(t): per frame."""
+def over_link(
+    sys_id: int,
+    first_seq: int,
+    messages: list,
+    delay: Callable[[float], float],
+    lost: Callable[[float], bool],
+) -> list:
+    """The messages through one MAVLink link of the PX4 (its own sequence counter): [(arrival [ms],
+    frame)]. A serial link keeps the order: a frame never arrives before the one sent before it.
+    delay(t), lost(t): per frame."""
     sink = Sink()
     mav = mavlink2.MAVLink(sink, srcSystem=sys_id, srcComponent=1)
     mav.seq = first_seq
@@ -127,60 +156,106 @@ def over_link(sys_id: int, first_seq: int, messages: list, delay, lost) -> list:
 
 
 def write_tlog(path: Path, frames: list) -> None:
-    frames = sorted(frames, key=lambda item: item[0])  # stable: frames of the same moment keep their order
-    path.write_bytes(b"".join(struct.pack(">Q", int(round(at * 1000))) + frame for at, frame in frames))
+    frames = sorted(
+        frames, key=lambda item: item[0]
+    )  # stable: frames of the same moment keep their order
+    path.write_bytes(
+        b"".join(struct.pack(">Q", int(round(at * 1000))) + frame for at, frame in frames)
+    )
 
 
-DRONE_RATES = {"heartbeat": 1, "attitude": 10, "position": 4, "battery": 1}  # PX4 "normal" over a SiK radio
-SITL_RATES = {"heartbeat": 1, "attitude": 15, "position": 5, "battery": 1}  # PX4 "normal" over UDP (mavlink_main.cpp)
+DRONE_RATES = {
+    "heartbeat": 1,
+    "attitude": 10,
+    "position": 4,
+    "battery": 1,
+}  # PX4 "normal" over a SiK radio
+SITL_RATES = {
+    "heartbeat": 1,
+    "attitude": 15,
+    "position": 5,
+    "battery": 1,
+}  # PX4 "normal" over UDP (mavlink_main.cpp)
 
 
 def same_id_two_autopilots() -> list:
-    """A real drone (powered 12 min ago, Hold, armed, over a SiK radio) and a SITL of instance 0 left open (Position,
-    disarmed, over UDP), both system 1, for 12 s; then the SITL is closed and the drone alone for 14 s."""
+    """A real drone (powered 12 min ago, Hold, armed, over a SiK radio) and a SITL of instance 0
+    left open (Position, disarmed, over UDP), both system 1, for 12 s; then the SITL is closed and
+    the drone alone for 14 s."""
     rnd = random.Random(20261201)
-    drone = over_link(1, 17, px4_messages(734000, 0, 26000, DRONE_RATES, HOLD, True, 64),
-                      lambda t: 120 + rnd.uniform(-30, 30), lambda t: rnd.random() < 0.02)
-    sitl = over_link(1, 203, px4_messages(41000, 0, 12000, SITL_RATES, POSITION, False, 100),
-                     lambda t: 1, lambda t: False)
+    drone = over_link(
+        1,
+        17,
+        px4_messages(734000, 0, 26000, DRONE_RATES, HOLD, True, 64),
+        lambda t: 120 + rnd.uniform(-30, 30),
+        lambda t: rnd.random() < 0.02,
+    )
+    sitl = over_link(
+        1,
+        203,
+        px4_messages(41000, 0, 12000, SITL_RATES, POSITION, False, 100),
+        lambda t: 1,
+        lambda t: False,
+    )
     return drone + sitl
 
 
 def one_autopilot_two_links() -> list:
-    """ONE PX4 (one clock) over USB and over a SiK radio at once for 20 s: two sequence counters. The radio's delay
-    wanders between 150 and 600 ms, 5 % of its frames are lost."""
+    """ONE PX4 (one clock) over USB and over a SiK radio at once for 20 s: two sequence counters.
+    The radio's delay wanders between 150 and 600 ms, 5 % of its frames are lost."""
     rnd = random.Random(20261202)
-    usb = over_link(1, 0, px4_messages(734000, 0, 20000, {"heartbeat": 1, "attitude": 25, "position": 10,
-                                                          "battery": 2}, HOLD, True, 64),
-                    lambda t: 1, lambda t: False)
+    usb = over_link(
+        1,
+        0,
+        px4_messages(
+            734000,
+            0,
+            20000,
+            {"heartbeat": 1, "attitude": 25, "position": 10, "battery": 2},
+            HOLD,
+            True,
+            64,
+        ),
+        lambda t: 1,
+        lambda t: False,
+    )
     walk = [300.0]
 
-    def radio_delay(t):
+    def radio_delay(t: float) -> float:
         walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
         return walk[0]
 
-    radio = over_link(1, 140, px4_messages(734000, 0, 20000, DRONE_RATES, HOLD, True, 64), radio_delay,
-                      lambda t: rnd.random() < 0.05)
+    radio = over_link(
+        1,
+        140,
+        px4_messages(734000, 0, 20000, DRONE_RATES, HOLD, True, 64),
+        radio_delay,
+        lambda t: rnd.random() < 0.05,
+    )
     return usb + radio
 
 
 def one_autopilot_lossy_link() -> list:
-    """ONE PX4 over a bad SiK radio for 40 s: 15 % of the frames lost, a burst of 1.5 s lost (8 s), the link out for
-    4 s (15-19 s: no heartbeat for more than 3 s), a delay wandering between 80 and 400 ms, every 37th frame twice
-    (a radio repeats it) and every 53rd swapped with the next; PX4 restarts at 28 s (back at 29.5 s: its clock and
-    its counter from 0)."""
+    """ONE PX4 over a bad SiK radio for 40 s: 15 % of the frames lost, a burst of 1.5 s lost (8 s),
+    the link out for 4 s (15-19 s: no heartbeat for more than 3 s), a delay wandering between 80 and
+    400 ms, every 37th frame twice (a radio repeats it) and every 53rd swapped with the next; PX4
+    restarts at 28 s (back at 29.5 s: its clock and its counter from 0)."""
     rnd = random.Random(20261203)
     walk = [150.0]
 
-    def delay(t):
+    def delay(t: float) -> float:
         walk[0] = min(400.0, max(80.0, walk[0] + rnd.uniform(-25, 25)))
         return walk[0]
 
-    def lost(t):
+    def lost(t: float) -> bool:
         return 8000 <= t < 9500 or 15000 <= t < 19000 or rnd.random() < 0.15
 
-    before = over_link(1, 90, px4_messages(734000, 0, 28000, DRONE_RATES, HOLD, True, 64), delay, lost)
-    after = over_link(1, 0, px4_messages(-29500, 29500, 40000, DRONE_RATES, HOLD, False, 63), delay, lost)
+    before = over_link(
+        1, 90, px4_messages(734000, 0, 28000, DRONE_RATES, HOLD, True, 64), delay, lost
+    )
+    after = over_link(
+        1, 0, px4_messages(-29500, 29500, 40000, DRONE_RATES, HOLD, False, 63), delay, lost
+    )
     frames = before + after
     out = []
     for k, (at, frame) in enumerate(frames):
@@ -193,8 +268,9 @@ def one_autopilot_lossy_link() -> list:
 
 
 def sim_wall_ms(sim: float) -> float:
-    """The ground's clock at a moment of the sim's clock: real time for 10 s, paused (❚❚) for 5 s, six steps (▸|) of
-    0.1 s each 0.7 s apart, at half speed (RTF 0.5) for 5 s of sim time, real time again with a pause of 2 s."""
+    """The ground's clock at a moment of the sim's clock: real time for 10 s, paused (❚❚) for 5 s,
+    six steps (▸|) of 0.1 s each 0.7 s apart, at half speed (RTF 0.5) for 5 s of sim time, real time
+    again with a pause of 2 s."""
     if sim < 10000:
         return sim
     if sim < 10600:
@@ -208,45 +284,73 @@ def sim_wall_ms(sim: float) -> float:
 
 
 def one_sitl_paused_and_stepped() -> list:
-    """ONE SITL (instance 0) over UDP, on the sim's clock (PX4 SITL in lockstep: its time and its sending stop while
-    the sim is paused): see sim_wall_ms. Its boot moment on the ground's clock moves by 5 s, by the steps, by the slow
-    part and by 2 s, and never comes back."""
-    return over_link(1, 0, px4_messages(0, 0, 22600, SITL_RATES, POSITION, False, 100),
-                     lambda t: sim_wall_ms(t) - t + 1, lambda t: False)
+    """ONE SITL (instance 0) over UDP, on the sim's clock (PX4 SITL in lockstep: its time and its
+    sending stop while the sim is paused): see sim_wall_ms. Its boot moment on the ground's clock
+    moves by 5 s, by the steps, by the slow part and by 2 s, and never comes back."""
+    return over_link(
+        1,
+        0,
+        px4_messages(0, 0, 22600, SITL_RATES, POSITION, False, 100),
+        lambda t: sim_wall_ms(t) - t + 1,
+        lambda t: False,
+    )
 
 
-# --- bb (task group 12): the link quality over two links, a fast lossy link, the battery's interval ------------------
+# --- bb (task group 12): the link quality over two links, a fast lossy link, the battery's interval
 def usb_then_radio_alone() -> list:
-    """ONE PX4 over USB and over a SiK radio for 25 s, then the USB cable is pulled and the radio goes on alone for
-    20 s. The two sequence counters start close (12 and 15): they cannot be told apart by their values at first. The
-    radio loses 5 % of its frames, its delay wanders between 150 and 600 ms."""
+    """ONE PX4 over USB and over a SiK radio for 25 s, then the USB cable is pulled and the radio
+    goes on alone for 20 s. The two sequence counters start close (12 and 15): they cannot be told
+    apart by their values at first. The radio loses 5 % of its frames, its delay wanders between 150
+    and 600 ms."""
     rnd = random.Random(20261204)
-    usb = over_link(1, 12, px4_messages(734000, 0, 25000, {"heartbeat": 1, "attitude": 25, "position": 10,
-                                                           "battery": 2}, HOLD, True, 64),
-                    lambda t: 1, lambda t: False)
+    usb = over_link(
+        1,
+        12,
+        px4_messages(
+            734000,
+            0,
+            25000,
+            {"heartbeat": 1, "attitude": 25, "position": 10, "battery": 2},
+            HOLD,
+            True,
+            64,
+        ),
+        lambda t: 1,
+        lambda t: False,
+    )
     walk = [300.0]
 
-    def radio_delay(t):
+    def radio_delay(t: float) -> float:
         walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
         return walk[0]
 
-    radio = over_link(1, 15, px4_messages(734000, 0, 45000, DRONE_RATES, HOLD, True, 64), radio_delay,
-                      lambda t: rnd.random() < 0.05)
+    radio = over_link(
+        1,
+        15,
+        px4_messages(734000, 0, 45000, DRONE_RATES, HOLD, True, 64),
+        radio_delay,
+        lambda t: rnd.random() < 0.05,
+    )
     return usb + radio
 
 
 def one_fast_lossy_link() -> list:
-    """ONE PX4 over a fast link (UDP of the sim: attitude and position 50 a second) that loses badly for 40 s: 10 % of
-    the frames, bursts of 0.3 s every 4 s, the link out for 1 s (12 s) and for 4 s (25 s), every 41st frame twice and
-    every 29th swapped with the next; PX4 restarts at 33 s (back at 34 s)."""
+    """ONE PX4 over a fast link (UDP of the sim: attitude and position 50 a second) that loses badly
+    for 40 s: 10 % of the frames, bursts of 0.3 s every 4 s, the link out for 1 s (12 s) and for 4 s
+    (25 s), every 41st frame twice and every 29th swapped with the next; PX4 restarts at 33 s (back
+    at 34 s)."""
     rnd = random.Random(20261205)
     rates = {"heartbeat": 1, "attitude": 50, "position": 50, "battery": 1}
 
-    def lost(t):
+    def lost(t: float) -> bool:
         return (t % 4000) < 300 or 12000 <= t < 13000 or 25000 <= t < 29000 or rnd.random() < 0.10
 
-    before = over_link(1, 40, px4_messages(91000, 0, 33000, rates, POSITION, True, 80), lambda t: 2, lost)
-    after = over_link(1, 0, px4_messages(-34000, 34000, 40000, rates, POSITION, False, 79), lambda t: 2, lost)
+    before = over_link(
+        1, 40, px4_messages(91000, 0, 33000, rates, POSITION, True, 80), lambda t: 2, lost
+    )
+    after = over_link(
+        1, 0, px4_messages(-34000, 34000, 40000, rates, POSITION, False, 79), lambda t: 2, lost
+    )
     out = []
     for k, (at, frame) in enumerate(before + after):
         out.append((at, frame))
@@ -257,59 +361,89 @@ def one_fast_lossy_link() -> list:
     return out
 
 
-# --- ak (task group 12, r8): one PX4 whose frames come late by more than 3 s at times (no false "two PX4") ------------
-def stalled(stalls: list, base_delay, kept_ms: float = 1e18):
-    """A link's delay(t), lost(t) when the forwarding stops now and then: stalls [(start, length)] [ms]. What was sent
-    during a stall waits and comes at its end, in order, all at once; of it only what was sent in its first kept_ms
-    survives (a full receive buffer keeps the oldest and drops the newer ones)."""
+# --- ak (task group 12, r8): one PX4 whose frames come late by more than 3 s at times (no false
+# "two PX4")
+def stalled(
+    stalls: list, base_delay: Callable[[float], float], kept_ms: float = 1e18
+) -> tuple[Callable[[float], float], Callable[[float], bool]]:
+    """A link's delay(t), lost(t) when the forwarding stops now and then: stalls [(start, length)]
+    [ms]. What was sent during a stall waits and comes at its end, in order, all at once; of it only
+    what was sent in its first kept_ms survives (a full receive buffer keeps the oldest and drops
+    the newer ones)."""
 
-    def delay(t):
+    def delay(t: float) -> float:
         for start, length in stalls:
             if start <= t < start + length:
                 return start + length - t
         return base_delay(t)
 
-    def lost(t):
+    def lost(t: float) -> bool:
         return any(start + kept_ms <= t < start + length for start, length in stalls)
 
     return delay, lost
 
 
 def one_autopilot_qgc_stalls() -> list:
-    """ONE PX4 over a SiK radio for 40 s (its delay wandering between 150 and 600 ms, 2 % lost) while QGC stops
-    forwarding twice, for 3.5 s at 6 s and for 4.5 s at 14 s (its thread busy): what PX4 sent meanwhile comes at once
-    when it goes on. The boot moment seen jumps 3.5 and 4.5 s late and slides back to where it was."""
+    """ONE PX4 over a SiK radio for 40 s (its delay wandering between 150 and 600 ms, 2 % lost)
+    while QGC stops forwarding twice, for 3.5 s at 6 s and for 4.5 s at 14 s (its thread busy): what
+    PX4 sent meanwhile comes at once when it goes on. The boot moment seen jumps 3.5 and 4.5 s late
+    and slides back to where it was."""
     rnd = random.Random(20261206)
     walk = [300.0]
 
-    def radio_delay(t):
+    def radio_delay(t: float) -> float:
         walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
         return walk[0]
 
     delay, stall_lost = stalled([(6000, 3500), (14000, 4500)], radio_delay)
-    return over_link(1, 60, px4_messages(734000, 0, 40000, DRONE_RATES, HOLD, True, 64), delay,
-                     lambda t: stall_lost(t) or rnd.random() < 0.02)
+    return over_link(
+        1,
+        60,
+        px4_messages(734000, 0, 40000, DRONE_RATES, HOLD, True, 64),
+        delay,
+        lambda t: stall_lost(t) or rnd.random() < 0.02,
+    )
 
 
 def one_sitl_stalls_overflowing() -> list:
-    """ONE SITL over UDP at the sim's rates (attitude and position 50 a second) for 30 s while the forwarding stops
-    for 4 s twice, at 6 s and at 12 s, and a full receive buffer keeps only the first 0.4 s of each backlog: after it
-    the boot moment jumps 4 s back at once, to a clock seen before (r8: one return of each message kind per stall)."""
+    """ONE SITL over UDP at the sim's rates (attitude and position 50 a second) for 30 s while the
+    forwarding stops for 4 s twice, at 6 s and at 12 s, and a full receive buffer keeps only the
+    first 0.4 s of each backlog: after it the boot moment jumps 4 s back at once, to a clock seen
+    before (r8: one return of each message kind per stall)."""
     delay, lost = stalled([(6000, 4000), (12000, 4000)], lambda t: 2, kept_ms=400)
-    return over_link(1, 0, px4_messages(91000, 0, 30000, {"heartbeat": 1, "attitude": 50, "position": 50,
-                                                          "battery": 1}, POSITION, False, 80), delay, lost)
+    return over_link(
+        1,
+        0,
+        px4_messages(
+            91000,
+            0,
+            30000,
+            {"heartbeat": 1, "attitude": 50, "position": 50, "battery": 1},
+            POSITION,
+            False,
+            80,
+        ),
+        delay,
+        lost,
+    )
 
 
-USB_RATES = {"heartbeat": 1, "attitude": 10, "position": 5, "battery": 1}  # kept low: the logs stay small
+USB_RATES = {
+    "heartbeat": 1,
+    "attitude": 10,
+    "position": 5,
+    "battery": 1,
+}  # kept low: the logs stay small
 
 
-def radio_backlog(stalls: list, seed: int):
-    """A SiK radio's delay(t) (wandering between 150 and 600 ms) that holds what PX4 sends during each stall
-    (start, length, drain) [ms] and gives it out, in order, evenly over drain ms after the stall's end."""
+def radio_backlog(stalls: list, seed: int) -> Callable[[float], float]:
+    """A SiK radio's delay(t) (wandering between 150 and 600 ms) that holds what PX4 sends during
+    each stall (start, length, drain) [ms] and gives it out, in order, evenly over drain ms after
+    the stall's end."""
     rnd = random.Random(seed)
     walk = [300.0]
 
-    def delay(t):
+    def delay(t: float) -> float:
         walk[0] = min(600.0, max(150.0, walk[0] + rnd.uniform(-40, 40)))
         for start, length, drain in stalls:
             if start <= t < start + length:
@@ -320,52 +454,87 @@ def radio_backlog(stalls: list, seed: int):
 
 
 def radio_backlog_beside_usb() -> list:
-    """ONE PX4 over USB and a SiK radio at once for 42 s. The radio stalls for 15 s (from 4 s; its backlog comes over
-    4 s, the old frames among USB's fresh ones) and for 5 s (from 30 s; the backlog at once): the time stamps go back
-    and forth by up to 15 s."""
-    usb = over_link(1, 0, px4_messages(734000, 0, 42000, USB_RATES, HOLD, True, 64), lambda t: 2, lambda t: False)
-    radio = over_link(1, 90, px4_messages(734000, 0, 42000, DRONE_RATES, HOLD, True, 64),
-                      radio_backlog([(4000, 15000, 4000), (30000, 5000, 50)], 20261207), lambda t: False)
+    """ONE PX4 over USB and a SiK radio at once for 42 s. The radio stalls for 15 s (from 4 s; its
+    backlog comes over 4 s, the old frames among USB's fresh ones) and for 5 s (from 30 s; the
+    backlog at once): the time stamps go back and forth by up to 15 s."""
+    usb = over_link(
+        1,
+        0,
+        px4_messages(734000, 0, 42000, USB_RATES, HOLD, True, 64),
+        lambda t: 2,
+        lambda t: False,
+    )
+    radio = over_link(
+        1,
+        90,
+        px4_messages(734000, 0, 42000, DRONE_RATES, HOLD, True, 64),
+        radio_backlog([(4000, 15000, 4000), (30000, 5000, 50)], 20261207),
+        lambda t: False,
+    )
     return usb + radio
 
 
 def restart_with_a_radio_backlog(usb_out_ms: float, back_ms: float, stall: tuple) -> list:
-    """ONE PX4 over USB and a SiK radio that restarts at 18 s (back at back_ms, its clock and its counters from 0)
-    while the radio holds frames of before: they come among USB's frames of the new clock. usb_out_ms: the USB cable
-    is out from then until the restart (what the radio holds is then newer than all USB brought)."""
+    """ONE PX4 over USB and a SiK radio that restarts at 18 s (back at back_ms, its clock and its
+    counters from 0) while the radio holds frames of before: they come among USB's frames of the new
+    clock. usb_out_ms: the USB cable is out from then until the restart (what the radio holds is
+    then newer than all USB brought)."""
     boot = -back_ms + 1500
     rates = (USB_RATES, DRONE_RATES)
     delays = (lambda t: 2, radio_backlog([stall], 20261208))
     frames = []
-    for n, (rate, delay) in enumerate(zip(rates, delays)):
+    for n, (rate, delay) in enumerate(zip(rates, delays, strict=True)):
         end = usb_out_ms if n == 0 else 18000
         before = px4_messages(734000, 0, end, rate, HOLD, True, 64)
         after = px4_messages(boot, back_ms, 36000, rate, HOLD, False, 63)
         link = over_link(1, 60 * n, before, delay, lambda t: False)
-        frames += link + [(max(at, link[-1][0]), frame)
-                          for at, frame in over_link(1, 0, after, delay, lambda t: False)]
+        frames += link + [
+            (max(at, link[-1][0]), frame)
+            for at, frame in over_link(1, 0, after, delay, lambda t: False)
+        ]
     return frames
 
 
 def one_sitl_opened_again() -> list:
-    """ONE SITL (instance 0) at a time: open for 25 s, then closed and opened again four times, 4 s each."""
-    frames = over_link(1, 0, px4_messages(0, 1500, 25000, SITL_RATES, POSITION, False, 100), lambda t: 1,
-                       lambda t: False)
+    """ONE SITL (instance 0) at a time: open for 25 s, then closed and opened again four times, 4 s
+    each."""
+    frames = over_link(
+        1,
+        0,
+        px4_messages(0, 1500, 25000, SITL_RATES, POSITION, False, 100),
+        lambda t: 1,
+        lambda t: False,
+    )
     for k in range(4):
         start = 26000 + 5000 * k
-        frames += over_link(1, 0, px4_messages(-start + 1000, start, start + 4000, SITL_RATES, POSITION, False, 100),
-                            lambda t: 1, lambda t: False)
+        frames += over_link(
+            1,
+            0,
+            px4_messages(-start + 1000, start, start + 4000, SITL_RATES, POSITION, False, 100),
+            lambda t: 1,
+            lambda t: False,
+        )
     return frames
 
 
 def same_id_booted_apart(apart_ms: int) -> list:
-    """TWO PX4, both system 1, for 14 s: a drone over a noisy SiK radio (its delay between 100 and 1100 ms, 5 % lost)
-    and a SITL that booted apart_ms after it."""
+    """TWO PX4, both system 1, for 14 s: a drone over a noisy SiK radio (its delay between 100 and
+    1100 ms, 5 % lost) and a SITL that booted apart_ms after it."""
     rnd = random.Random(20261209)
-    drone = over_link(1, 17, px4_messages(60000, 0, 14000, DRONE_RATES, HOLD, True, 64),
-                      lambda t: 600 + rnd.uniform(-500, 500), lambda t: rnd.random() < 0.05)
-    sitl = over_link(1, 203, px4_messages(60000 - apart_ms, 0, 14000, SITL_RATES, POSITION, False, 100),
-                     lambda t: 1, lambda t: False)
+    drone = over_link(
+        1,
+        17,
+        px4_messages(60000, 0, 14000, DRONE_RATES, HOLD, True, 64),
+        lambda t: 600 + rnd.uniform(-500, 500),
+        lambda t: rnd.random() < 0.05,
+    )
+    sitl = over_link(
+        1,
+        203,
+        px4_messages(60000 - apart_ms, 0, 14000, SITL_RATES, POSITION, False, 100),
+        lambda t: 1,
+        lambda t: False,
+    )
     return drone + sitl
 
 
@@ -375,8 +544,9 @@ def main() -> None:
     mav2 = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     (OUT / "v2_px4.bin").write_bytes(px4_frames(mav2))
 
-    # RADIO_STATUS: the ground radio hears well (fade margin 102 dB), the radio on the drone does not.
-    # Fields: rssi, remrssi, txbuf, noise, remnoise, rxerrors, fixed; margin = (signal - noise) / 2, 255 = not known
+    # RADIO_STATUS: the ground radio hears well (fade margin 102 dB), the radio on the drone does
+    # not. Fields: rssi, remrssi, txbuf, noise, remnoise, rxerrors, fixed; margin = (signal - noise)
+    # / 2, 255 = not known
     for name, fields in {
         "v2_radio_remote_weak.bin": (234, 60, 90, 30, 52, 7, 0),  # 4 dB
         "v2_radio_remote_noise.bin": (234, 50, 90, 30, 52, 7, 0),  # -1 dB: below the noise
@@ -428,110 +598,197 @@ def main() -> None:
     bad[-1] ^= 0x5A
     (OUT / "v2_bad_crc.bin").write_bytes(bytes(bad))
 
-    # r4 O3: PX4's own battery warning level (BATTERY_STATUS.charge_state LOW) while SYS_STATUS says 64 %
+    # r4 O3: PX4's own battery warning level (BATTERY_STATUS.charge_state LOW) while SYS_STATUS says
+    # 64 %
     low = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     (OUT / "v2_battery_low.bin").write_bytes(
         mavlink2.MAVLink_battery_status_message(
-            0, 0, 0, 2500, [16000] + [65535] * 9, -1, 100, -1, 64, 0,
-            mavlink2.MAV_BATTERY_CHARGE_STATE_LOW, [0, 0, 0, 0], 0, 0,
+            0,
+            0,
+            0,
+            2500,
+            [16000] + [65535] * 9,
+            -1,
+            100,
+            -1,
+            64,
+            0,
+            mavlink2.MAV_BATTERY_CHARGE_STATE_LOW,
+            [0, 0, 0, 0],
+            0,
+            0,
         ).pack(low)
     )
 
-    # r4 D1: the same system opens another PX4 build: its list is shorter (no AUTO FOLLOW); and a build whose AUTO
-    # FOLLOW registered as the SECOND external mode ("commander mode ext1" would select another one)
+    # r4 D1: the same system opens another PX4 build: its list is shorter (no AUTO FOLLOW); and a
+    # build whose AUTO FOLLOW registered as the SECOND external mode ("commander mode ext1" would
+    # select another one)
     def modes_of(count: int, items: list) -> bytes:
         m2 = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
         out = mavlink2.MAVLink_heartbeat_message(
-            mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4,
-            mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, HOLD, mavlink2.MAV_STATE_STANDBY, 3,
+            mavlink2.MAV_TYPE_QUADROTOR,
+            mavlink2.MAV_AUTOPILOT_PX4,
+            mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            HOLD,
+            mavlink2.MAV_STATE_STANDBY,
+            3,
         ).pack(m2)
         for index, (custom, name, standard) in enumerate(items, start=1):
-            out += mavlink2.MAVLink_available_modes_message(count, index, standard, custom, 0, name).pack(m2)
+            out += mavlink2.MAVLink_available_modes_message(
+                count, index, standard, custom, 0, name
+            ).pack(m2)
         return out
 
     (OUT / "v2_modes_kisa.bin").write_bytes(
         modes_of(1, [(HOLD, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD)])
     )
     (OUT / "v2_modes_ext2.bin").write_bytes(
-        modes_of(3, [(HOLD, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD), (EXT1, b"ANOTHER MODE", 0),
-                     (EXT2, b"AUTO FOLLOW", 0)])
+        modes_of(
+            3,
+            [
+                (HOLD, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD),
+                (EXT1, b"ANOTHER MODE", 0),
+                (EXT2, b"AUTO FOLLOW", 0),
+            ],
+        )
     )
 
-    # task group 12 (r6 K1): the same PX4's heartbeat alone (AUTO FOLLOW, armed), as after a pause: no list with it;
-    # and a new list of the same length as v2_px4.bin's (4) without AUTO FOLLOW, from its first mode on
+    # task group 12 (r6 K1): the same PX4's heartbeat alone (AUTO FOLLOW, armed), as after a pause:
+    # no list with it; and a new list of the same length as v2_px4.bin's (4) without AUTO FOLLOW,
+    # from its first mode on
     hb = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
-    (OUT / "v2_heartbeat_follow.bin").write_bytes(mavlink2.MAVLink_heartbeat_message(
-        mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, ARMED, EXT1, mavlink2.MAV_STATE_ACTIVE, 3,
-    ).pack(hb))
+    (OUT / "v2_heartbeat_follow.bin").write_bytes(
+        mavlink2.MAVLink_heartbeat_message(
+            mavlink2.MAV_TYPE_QUADROTOR,
+            mavlink2.MAV_AUTOPILOT_PX4,
+            ARMED,
+            EXT1,
+            mavlink2.MAV_STATE_ACTIVE,
+            3,
+        ).pack(hb)
+    )
     (OUT / "v2_modes_yeni4.bin").write_bytes(
-        modes_of(4, [(POSITION, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD), (HOLD, b"", 0), (FOLLOW_TARGET, b"", 0),
-                     (EXT1, b"ANOTHER MODE", 0)])
+        modes_of(
+            4,
+            [
+                (POSITION, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD),
+                (HOLD, b"", 0),
+                (FOLLOW_TARGET, b"", 0),
+                (EXT1, b"ANOTHER MODE", 0),
+            ],
+        )
     )
 
-    # task group 12 (r6 N8): the same PX4 disarmed (Hold), as on the ground before a take-off and after a landing
-    (OUT / "v2_heartbeat_disarmed.bin").write_bytes(mavlink2.MAVLink_heartbeat_message(
-        mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, HOLD,
-        mavlink2.MAV_STATE_STANDBY, 3,
-    ).pack(mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)))
+    # task group 12 (r6 N8): the same PX4 disarmed (Hold), as on the ground before a take-off and
+    # after a landing
+    (OUT / "v2_heartbeat_disarmed.bin").write_bytes(
+        mavlink2.MAVLink_heartbeat_message(
+            mavlink2.MAV_TYPE_QUADROTOR,
+            mavlink2.MAV_AUTOPILOT_PX4,
+            mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            HOLD,
+            mavlink2.MAV_STATE_STANDBY,
+            3,
+        ).pack(mavlink2.MAVLink(None, srcSystem=1, srcComponent=1))
+    )
 
-    # r4 D2: PX4 v1.17 sends a text of exactly 50 (or 100) characters with no shorter last chunk (STATUSTEXT.hpp)
+    # r4 D2: PX4 v1.17 sends a text of exactly 50 (or 100) characters with no shorter last chunk
+    # (STATUSTEXT.hpp)
     st = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     fifty, hundred = b"Preflight Fail: ekf2 missing data, check sensors!!", b"A" * 50 + b"B" * 50
     texts = [(7, 0, fifty), (8, 0, b"Q" * 49), (9, 0, hundred[:50]), (9, 1, hundred[50:])]
-    (OUT / "v2_statustext_50.bin").write_bytes(b"".join(
-        mavlink2.MAVLink_statustext_message(mavlink2.MAV_SEVERITY_WARNING, t, i, c).pack(st) for i, c, t in texts
-    ))
+    (OUT / "v2_statustext_50.bin").write_bytes(
+        b"".join(
+            mavlink2.MAVLink_statustext_message(mavlink2.MAV_SEVERITY_WARNING, t, i, c).pack(st)
+            for i, c, t in texts
+        )
+    )
 
-    # r4 D3: QGC forwards two autopilots (system 1: Hold, armed; system 2: Position, disarmed), turn by turn
+    # r4 D3: QGC forwards two autopilots (system 1: Hold, armed; system 2: Position, disarmed), turn
+    # by turn
     one, two = (mavlink2.MAVLink(None, srcSystem=n, srcComponent=1) for n in (1, 2))
-    hb1 = mavlink2.MAVLink_heartbeat_message(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, ARMED, HOLD,
-                                             mavlink2.MAV_STATE_ACTIVE, 3)
-    hb2 = mavlink2.MAVLink_heartbeat_message(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4,
-                                             mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, POSITION,
-                                             mavlink2.MAV_STATE_STANDBY, 3)
-    (OUT / "v2_iki_arac.bin").write_bytes(hb1.pack(one) + hb2.pack(two) + hb1.pack(one) + hb2.pack(two))
+    hb1 = mavlink2.MAVLink_heartbeat_message(
+        mavlink2.MAV_TYPE_QUADROTOR,
+        mavlink2.MAV_AUTOPILOT_PX4,
+        ARMED,
+        HOLD,
+        mavlink2.MAV_STATE_ACTIVE,
+        3,
+    )
+    hb2 = mavlink2.MAVLink_heartbeat_message(
+        mavlink2.MAV_TYPE_QUADROTOR,
+        mavlink2.MAV_AUTOPILOT_PX4,
+        mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+        POSITION,
+        mavlink2.MAV_STATE_STANDBY,
+        3,
+    )
+    (OUT / "v2_iki_arac.bin").write_bytes(
+        hb1.pack(one) + hb2.pack(two) + hb1.pack(one) + hb2.pack(two)
+    )
 
-    # r4 D3: the sim's PX4 of instance 28 is system 29 (PX4 v1.17.0's rcS: MAV_SYS_ID = instance + 1): v2_px4.bin's
-    # frames from that system
+    # r4 D3: the sim's PX4 of instance 28 is system 29 (PX4 v1.17.0's rcS: MAV_SYS_ID = instance +
+    # 1): v2_px4.bin's frames from that system
     (OUT / "v2_px4_sistem29.bin").write_bytes(
         px4_frames(mavlink2.MAVLink(None, srcSystem=29, srcComponent=1))
     )
-    # r6 K3 (task group 12): system 2 (a SITL of instance 1: Position, disarmed) with its attitude and a mode list of
-    # its own; no battery, no height (nothing of system 1's may be shown for it)
+    # r6 K3 (task group 12): system 2 (a SITL of instance 1: Position, disarmed) with its attitude
+    # and a mode list of its own; no battery, no height (nothing of system 1's may be shown for it)
     sitl2 = mavlink2.MAVLink(None, srcSystem=2, srcComponent=1)
-    (OUT / "v2_arac2.bin").write_bytes(b"".join(m.pack(sitl2) for m in [
-        hb2,
-        mavlink2.MAVLink_attitude_message(5000, 0.0, 0.3, -1.0, 0, 0, 0),
-        mavlink2.MAVLink_available_modes_message(2, 1, mavlink2.MAV_STANDARD_MODE_POSITION_HOLD, POSITION, 0, b""),
-        mavlink2.MAVLink_available_modes_message(2, 2, 0, EXT1, 0, b"ANOTHER MODE"),
-    ]))
+    (OUT / "v2_arac2.bin").write_bytes(
+        b"".join(
+            m.pack(sitl2)
+            for m in [
+                hb2,
+                mavlink2.MAVLink_attitude_message(5000, 0.0, 0.3, -1.0, 0, 0, 0),
+                mavlink2.MAVLink_available_modes_message(
+                    2, 1, mavlink2.MAV_STANDARD_MODE_POSITION_HOLD, POSITION, 0, b""
+                ),
+                mavlink2.MAVLink_available_modes_message(2, 2, 0, EXT1, 0, b"ANOTHER MODE"),
+            ]
+        )
+    )
 
-    # r6 K2: two PX4 with the same system id; and, for no false alarm, one PX4 over two links and one over a bad link
+    # r6 K2: two PX4 with the same system id; and, for no false alarm, one PX4 over two links and
+    # one over a bad link
     write_tlog(OUT / "v2_ayni_numara_iki_arac.tlog", same_id_two_autopilots())
     write_tlog(OUT / "v2_tek_arac_iki_baglanti.tlog", one_autopilot_two_links())
     write_tlog(OUT / "v2_tek_arac_kayipli.tlog", one_autopilot_lossy_link())
     write_tlog(OUT / "v2_sitl_duraklatma.tlog", one_sitl_paused_and_stepped())
 
-    # bb: one PX4 over USB and a radio, then the radio alone; a fast lossy link (no two links may be seen); the first
-    # 6 s of v2_tek_arac_iki_baglanti.tlog without arrival times (one datagram for a scenario); a battery of 58 %
-    # alone (SYS_STATUS only: a slow link sends it seldom)
+    # bb: one PX4 over USB and a radio, then the radio alone; a fast lossy link (no two links may be
+    # seen); the first 6 s of v2_tek_arac_iki_baglanti.tlog without arrival times (one datagram for
+    # a scenario); a battery of 58 % alone (SYS_STATUS only: a slow link sends it seldom)
     write_tlog(OUT / "v2_usb_cikiyor.tlog", usb_then_radio_alone())
     write_tlog(OUT / "v2_tek_arac_hizli_kayipli.tlog", one_fast_lossy_link())
     both = sorted(one_autopilot_two_links(), key=lambda item: item[0])
-    (OUT / "v2_iki_baglanti_6sn.bin").write_bytes(b"".join(frame for at, frame in both if at < 6000))
+    (OUT / "v2_iki_baglanti_6sn.bin").write_bytes(
+        b"".join(frame for at, frame in both if at < 6000)
+    )
     battery = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     (OUT / "v2_batarya_58.bin").write_bytes(
-        mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 58, 0, 0, 0, 0, 0, 0).pack(battery))
+        mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 15800, 1200, 58, 0, 0, 0, 0, 0, 0).pack(
+            battery
+        )
+    )
 
-    # ak (r8): one PX4 whose frames come more than 3 s late at times: QGC stalls; the backlog flushed or mostly lost
+    # ak (r8): one PX4 whose frames come more than 3 s late at times: QGC stalls; the backlog
+    # flushed or mostly lost
     write_tlog(OUT / "v2_tek_arac_takilma.tlog", one_autopilot_qgc_stalls())
     write_tlog(OUT / "v2_tek_sitl_takilma_tasma.tlog", one_sitl_stalls_overflowing())
-    # ak: one PX4 over USB and a radio whose backlog comes among USB's frames; the same while PX4 restarts (the old
-    # frames over 8 s; the USB cable out 4 s before, the old frames over 2 s); a SITL opened again four times; and two
-    # PX4 that booted 30 s apart (named) and 10 s apart (cannot be told from one PX4's late frames)
+    # ak: one PX4 over USB and a radio whose backlog comes among USB's frames; the same while PX4
+    # restarts (the old frames over 8 s; the USB cable out 4 s before, the old frames over 2 s); a
+    # SITL opened again four times; and two PX4 that booted 30 s apart (named) and 10 s apart
+    # (cannot be told from one PX4's late frames)
     write_tlog(OUT / "v2_usb_telsiz_birikti.tlog", radio_backlog_beside_usb())
-    write_tlog(OUT / "v2_yeniden_baslama_birikti.tlog", restart_with_a_radio_backlog(18000, 19500, (8000, 12000, 8000)))
-    write_tlog(OUT / "v2_usb_cekildi_birikti.tlog", restart_with_a_radio_backlog(14000, 19500, (12000, 10000, 2000)))
+    write_tlog(
+        OUT / "v2_yeniden_baslama_birikti.tlog",
+        restart_with_a_radio_backlog(18000, 19500, (8000, 12000, 8000)),
+    )
+    write_tlog(
+        OUT / "v2_usb_cekildi_birikti.tlog",
+        restart_with_a_radio_backlog(14000, 19500, (12000, 10000, 2000)),
+    )
     write_tlog(OUT / "v2_sitl_yeniden_acildi.tlog", one_sitl_opened_again())
     write_tlog(OUT / "v2_ayni_numara_30sn.tlog", same_id_booted_apart(30000))
     write_tlog(OUT / "v2_ayni_numara_10sn.tlog", same_id_booted_apart(10000))
@@ -549,13 +806,18 @@ def main() -> None:
         ).pack(gcs)
     )
 
-    # task group 12 (the Durum texts): two PX4 with the number 1 (one powered 12 min ago, one 41 s ago), one datagram per
-    # second for a scenario: a heartbeat, then their ATTITUDE in turn (the clock goes back at every second frame)
+    # task group 12 (the Durum texts): two PX4 with the number 1 (one powered 12 min ago, one 41 s
+    # ago), one datagram per second for a scenario: a heartbeat, then their ATTITUDE in turn (the
+    # clock goes back at every second frame)
     same = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     for second in range(5):
         frames = [hb1.pack(same)]
         for boot_ms in (734000, 41000, 734020, 41020):
-            frames.append(mavlink2.MAVLink_attitude_message(boot_ms + 1000 * second, 0.0, 0.0, 0.0, 0, 0, 0).pack(same))
+            frames.append(
+                mavlink2.MAVLink_attitude_message(
+                    boot_ms + 1000 * second, 0.0, 0.0, 0.0, 0, 0, 0
+                ).pack(same)
+            )
         (OUT / f"v2_ayni_numara_{second + 1}.bin").write_bytes(b"".join(frames))
 
 

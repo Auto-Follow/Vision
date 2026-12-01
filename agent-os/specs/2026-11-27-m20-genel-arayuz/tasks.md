@@ -1395,6 +1395,15 @@ kanıt programı koşuldu.
     (−1 yerine bir süreç numarası) ve `launcherFindsTheCommandOfTheFoldersOwnVenv` (`setsid: failed to execute`) kaldı (kanıt
     `Deneme/arayuz_birlesim/kanit/ctest_komut_eski.log`). Yeni kod: derleme uyarısız, bütün ctest 134/134 (`ctest_komut_yeni.log`; 12.19'un
     düzeltmeleri de içinde). Spec 1, 01.12. Kurulum adımları: `arayuz/README.md` (sıfırdan kurulumda henüz denenmedi)
+  - [x] 12.21 **Kapanış Kayıtlar'ın okumasını beklemez (yk'nin kalanı; kd; dal `deney/m20-kalanlar`, `106cefe`'den: `a4885e0` `late_file.h`, `dd29f94`):**
+    spec 10 (01.12). Eski kodda iki kapanış testi kaldı (29 974 / 4 005 ms), yenide 11–23 / 2000–2005 ms. İncelemede bulundu: bırakılan işçi, dosya
+    program kapanırken cevap verirse silinmiş `DIR_NAME`'i kullanıp çöküyordu (ilk düzeltmenin hatası; ASan'lı test düzeltmeden önce kaldı, sonra geçti;
+    Release'te atlanır). Dalında: ctest Release 124/124; 12 test ve hazırlık adımı 10'ar kez 130/130; ASan: kapanış + kayıt + oynatma 27/27, üç yeni test 10'ar
+    kez 30/30. Birleşince (`492d786`): bütün ctest 137/137, uyarı 0; ASan'lı kapanış + kayıt + oynatma
+    28/28, bellek hatası 0 (program sonu testi orada koştu). Kalan: `TrialTimeline`'da aynı tür statik kalıp (şüphe, denenmedi). Rapor `Deneme/arayuz_kalanlar/rapor.md`
+  - [x] 12.22 **Vision'ın CI'si (ruff; ana oturum):** CI her push'ta ruff'ı bütün depoda koşar; arayüz dalının 5 test betiği (`tests/samples`: üç örnek
+    üretici, `saglik_ref.py`, `bin/parametre_yaziliyor.py`) 233 hata veriyordu. Ortak ruff ayarı değişmedi: `ruff format`, 100 sütun, tür bilgileri.
+    `ruff format`tan sonra beş dosyanın da AST'si aynıydı; sonunda üreticilerin 43 çıktısı git'tekilerle bayt bayt aynı (`parametre_yaziliyor.py`'de yalnız biçim)
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
