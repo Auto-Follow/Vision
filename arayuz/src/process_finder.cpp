@@ -274,6 +274,17 @@ QVariantList ProcessFinder::processes() const
 	return list;
 }
 
+QStringList ProcessFinder::kinds() const
+{
+	QStringList list;
+
+	for (const auto &p : _found) {
+		if (!list.contains(p.kind)) { list << p.kind; }
+	}
+
+	return list;
+}
+
 bool ProcessFinder::isRunning(const QString &kind) const
 {
 	return pidOf(kind) >= 0;

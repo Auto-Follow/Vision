@@ -118,6 +118,8 @@ void TestProcesses::startedAndStoppedEvents()
 	finder.scanNow();
 	QCOMPARE(events.count(), 1);                       // what already ran when the window opened
 	QCOMPARE(events[0][0].toString(), QString("sim_yon_paylas çalışıyor"));
+	QSignalSpy changed(&finder, &ProcessFinder::changed);
+	QCOMPARE(finder.kinds(), QStringList{"sim_yon_paylas"});   // what QML bindings read (zb: H1)
 
 	QDir(r + "/200").removeRecursively();
 	addProcess(r, 201, {"python3", "/a/tez/sim/konum_paylas.py"}, "");
@@ -126,9 +128,12 @@ void TestProcesses::startedAndStoppedEvents()
 	QCOMPARE(events[1][0].toString(), QString("sim_yon_paylas durdu"));
 	QCOMPARE(events[1][1].toInt(), 2);
 	QCOMPARE(events[2][0].toString(), QString("sim_konum_paylas başladı"));
+	QCOMPARE(changed.count(), 1);                      // kinds' NOTIFY: the bindings on it are computed again
+	QCOMPARE(finder.kinds(), QStringList{"sim_konum_paylas"});
 
 	finder.scanNow();                                  // nothing changed: no event
 	QCOMPARE(events.count(), 3);
+	QCOMPARE(changed.count(), 1);
 }
 
 void TestProcesses::launcherStartsInANewSession()

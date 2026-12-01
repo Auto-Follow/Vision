@@ -19,6 +19,7 @@ in order, once each:
     "cevap":    the answer's fields
     "yaz":      {file: text} written before the answer
     "bagla":    {link: folder}: the folder is made, the link points at it (an old link is replaced)
+    "sil":      [link or file, ...]: removed (a program ends, sim_kayit removes denemeler/aktif)
     "durum":    fields merged into the status packet (from then on)
 A request whose "komut" starts with "sinama_" is not the chain's: it is how a scenario asks for
 what somebody else does outside the interface (an editor saves a file, sim_kayit makes a folder).
@@ -86,6 +87,8 @@ class FakeChain:
             Path(file).write_text(text, encoding="utf-8")
         for link, folder in rule.get("bagla", {}).items():
             replace_link(Path(link), Path(folder))
+        for gone in rule.get("sil", []):
+            Path(gone).unlink(missing_ok=True)
         merge(self.status, rule.get("durum", {}))
         return {**rule["cevap"], "no": request.get("no")}
 

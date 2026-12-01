@@ -1,0 +1,21 @@
+{"steps": [
+  {"print": "GG12 · zb: terminalden başlatılan sim_kayit (aktif bağından önce) kayıt sayılır, bitince kayıt durur; süreçler sahte /proc'ta (zincirin çalışma klasöründe, samples/zincir/kayit_terminal.json)"},
+  {"wait_until": "presets.ready && records.loadedOnce && vision.live", "at_most": 15000, "must": true},
+  {"wait": 1500},
+  {"expect": "!processes.isRunning('sim_kayit') && !root.recording", "why": "başta kayıt yok"},
+  {"qml": "channel.request({ komut: 'sinama_kayit_terminalden' })"},
+  {"wait_until": "processes.isRunning('sim_kayit')", "at_most": 5000, "must": true},
+  {"wait": 300},
+  {"expect": "root.recording", "why": "terminalden başlatılan sim_kayit, denemeler/aktif kurulmadan da kayıt sayılıyor (recording bağlaması süreç bulucuyu izliyor)"},
+  {"expect": "(function () { var s = root.statusItems; for (var i = 0; i < s.length; i++) if (s[i].name === 'Kayıt') return s[i].level === 0 && s[i].message === 'sim_kayit sürüyor: bir'; return false })()", "why": "Durum'un Kayıt kalemi: sim_kayit sürüyor, adı (bir)"},
+  {"qml": "channel.request({ komut: 'sinama_kayit_klasoru' })"},
+  {"wait_until": "records.activeFolder === records.root + '/2026-12-01_05-00-00_bir'", "at_most": 10000, "must": true},
+  {"wait": 300},
+  {"expect": "root.recording", "why": "klasör açılınca kayıt sürüyor"},
+  {"qml": "channel.request({ komut: 'sinama_kayit_bitti' })"},
+  {"wait_until": "!processes.isRunning('sim_kayit') && records.activeFolder === ''", "at_most": 10000, "must": true},
+  {"wait": 300},
+  {"expect": "!root.recording", "why": "sim_kayit bitip aktif bağı kalkınca kayıt durdu sayılıyor (eski kodda takılı kalıyordu)"},
+  {"expect": "(function () { var s = root.statusItems; for (var i = 0; i < s.length; i++) if (s[i].name === 'Kayıt') return s[i].level === 1 && s[i].message === 'kayıt yok'; return false })()", "why": "Durum'un Kayıt kalemi: kayıt yok"},
+  {"quit": 0}
+]}

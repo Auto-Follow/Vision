@@ -1,5 +1,6 @@
 {
  "durum_dosyasi": "../vision/durum_v2.json",
+ "klasorler": ["@CALISMA@/kayitlar/denemeler"],
  "kurallar": [
   {"istek": {"komut": "model", "yol": "@SENARYO@/../samples/models/ok.onnx"},
    "cevap": {"tamam": false, "mesaj": "ok.onnx geçerli bir ONNX dosyası değil (içinde ağ yok)"}},
@@ -10,6 +11,11 @@
    "durum": {"kip": "etkin"}},
   {"istek": {"komut": "kip", "kip": "golge"},
    "cevap": {"tamam": true, "mesaj": "Shadow mode: PX4'e hiçbir şey gönderilmez"},
-   "durum": {"kip": "golge"}}
+   "durum": {"kip": "golge"}},
+  {"istek": {"komut": "sinama_kayit_basladi"},
+   "bagla": {"@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_03-30-00_bir"},
+   "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit klasörü açtı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_03-30-00_bir"},
+   "cevap": {"tamam": false, "mesaj": "bu zincirde kayıt klasörü değiştirilemez"}}
  ]
 }

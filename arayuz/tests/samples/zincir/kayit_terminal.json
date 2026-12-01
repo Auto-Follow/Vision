@@ -1,0 +1,15 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "klasorler": ["@CALISMA@/proc", "@CALISMA@/kayitlar/denemeler"],
+ "kurallar": [
+  {"istek": {"komut": "sinama_kayit_terminalden"},
+   "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200"},
+   "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit terminalden başladı"}},
+  {"istek": {"komut": "sinama_kayit_klasoru"},
+   "bagla": {"@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_05-00-00_bir"},
+   "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit klasör açtı"}},
+  {"istek": {"komut": "sinama_kayit_bitti"},
+   "sil": ["@CALISMA@/proc/200", "@CALISMA@/kayitlar/denemeler/aktif"],
+   "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit bitti"}}
+ ]
+}

@@ -157,11 +157,18 @@ af_clean(clean_chain_controls chain_controls.ini)
 af_scenario(scenario_chain_controls chain_controls.json chain_controls.ini 15 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_controls PROPERTIES FIXTURES_REQUIRED clean_chain_controls)
-# task group 12 (r5 K): the chain's answers to "model" and "kip" in Olaylar, the refusals in yellow
+# task group 12 (r5 K): the chain's answers to "model", "kip" and "kayit" in Olaylar, the refusals in yellow
 af_clean(clean_chain_answers chain_answers.ini)
 af_chain_scenario(scenario_chain_answers retler.json chain_answers.json chain_answers.ini 35 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain --kayit-klasoru @CALISMA@/kayitlar
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_answers PROPERTIES FIXTURES_REQUIRED clean_chain_answers)
+# task group 12 (zb): bindings that follow the process finder. A sim_kayit started in a terminal counts as a recording
+# before denemeler/aktif and stops counting when it ends; the processes come and go in the stand-in chain's work folder
+af_clean(clean_record_terminal record_terminal.ini)
+af_chain_scenario(scenario_record_terminal kayit_terminal.json record_terminal.json record_terminal.ini 60 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_terminal PROPERTIES FIXTURES_REQUIRED clean_record_terminal)
 
 
 # task group 5C: the SİM row live from recorded /auto_follow/sim_durum messages (sk's trial), its cards
