@@ -4,5 +4,24 @@ opencv-python==5.0.0.93
 pytest==9.1.1
 ruff==0.16.9
 MAVProxy==1.8.75
+# MAVProxy, pymavlink ve pytest'in dolayli bagimliliklari; surum kaymasin diye sabit
+# (01.12.2026, bos ~/.local ile yeni kurulumda inen surumler; Pi icin denetlenmedi)
+# pymavlink:
+lxml==6.2.1
+fastcrc==0.5.0
+# pytest:
+iniconfig==2.3.1
+pluggy==1.7.0
+# MAVProxy:
+defusedxml==0.7.1
+pynmeagps==1.2.0
+vtk==9.7.2
+quantized-mesh-tile==0.7.0
+shapely==2.2.0
+matplotlib==3.11.2
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
 # Gazebo kamera erisimi apt paketinden gelir (pip ile kurulmaz):
 #   python3-gz-transport13, python3-gz-msgs10  -> venv'i --system-site-packages ile olusturun
