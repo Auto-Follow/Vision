@@ -187,6 +187,10 @@ af_clean(clean_sim_orphan sim_orphan.ini)
 af_scenario(scenario_sim_orphan sim_orphan.json sim_orphan.ini 12 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_gz_alone)
 set_tests_properties(scenario_sim_orphan PROPERTIES FIXTURES_REQUIRED clean_sim_orphan)
+# task group 12 (ua, the end-to-end trial): opened after QGC, no mode list: the menu and Durum say why, not "not built"
+af_clean(clean_modes_not_asked modes_not_asked.ini)
+af_scenario(scenario_modes_not_asked modes_not_asked.json modes_not_asked.ini 105 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_modes_not_asked PROPERTIES FIXTURES_REQUIRED clean_modes_not_asked)
 
 # task group 5: the pipeline from a status version 2 packet, a block's details, the narrow window
 af_clean(clean_pipeline pipeline.ini)

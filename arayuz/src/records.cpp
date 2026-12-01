@@ -370,7 +370,10 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["state"] = text(at(card, "deneme.durum"));
 	row["purpose"] = text(at(card, "deneme.amac"));
 	row["source"] = text(at(card, "bloklar.yon_kaynagi.ad"));
-	row["preset"] = text(at(card, "bloklar.vision_zinciri.tarif"));
+	// m06's sim_kayit (merge_recipe) may write the chain's whole recipe there (a map, as the chain's tarif.yaml has it)
+	// instead of its name: the name is then the recipe's "ad" (ua, the end-to-end trial, 01.12)
+	const QVariant recipe = at(card, "bloklar.vision_zinciri.tarif");
+	row["preset"] = recipe.type() == QVariant::Map ? text(at(recipe.toMap(), "ad")) : text(recipe);
 	row["model"] = QFileInfo(text(at(card, "bloklar.vision_zinciri.model.dosya"))).fileName();
 	row["follower"] = text(at(card, "bloklar.takipci.ad"));
 	row["route"] = text(at(card, "sim.rota"));

@@ -15,6 +15,7 @@ Rectangle {
         { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
           note: s.autoFollowAvailable ? "Kurt'un takip modu"
                 : s.autoFollowListed ? "PX4'ün birinci dış modu değil (ext1 başka modu seçer): QGC'nin mod listesinden seçin"
+                : mavlink.modes.length === 0 ? "PX4'ün mod listesi gelmedi (arayüz QGC'den sonra açıldı; QGC listeyi yalnız bağlanırken ister): QGC'yi kapatıp açın ya da modu QGC'den seçin"
                 : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
         { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
         { name: "Follow Target", command: "kopru follow_target", ready: s.root.sim && bridge.live,
