@@ -9,6 +9,8 @@
 #include "presets.h"
 #include "settings_channel.h"
 
+#include <cstdio>
+
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -54,6 +56,7 @@ private slots:
 	void modelFileCheck();
 	void presetSourcesAndBlockCard();
 	void blockCardsPerFile();
+	void aSavedFileIsReadAgain();
 };
 
 void TestPipeline::boxesFromVersion2()
@@ -360,6 +363,51 @@ void TestPipeline::blockCardsPerFile()
 	QVERIFY(!reader.cardOf(other).isEmpty());
 	reader.clear();
 	QVERIFY(reader.cardOf(running).isEmpty() && reader.file().isEmpty());
+}
+
+// zb N2: a block file saved in an editor is read again by itself (no "Tak" needed): written in place, and replaced as
+// editors save (a new file renamed over the old one); the old card stays while the new one is read, never empty
+void TestPipeline::aSavedFileIsReadAgain()
+{
+	const QString vision = QStringLiteral(AF_TEST_DATA) + "/okuyucu";
+	QTemporaryDir dir;
+	const QString file = dir.filePath("yon_benim.py"), other = dir.filePath("baska.py");
+	auto write = [](const QString &path, const QByteArray &text) {
+		QFile f(path);
+		QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+		f.write(text);
+	};
+	write(file, "# adını_yaz Şablon egim -10 10\n");
+	write(other, "# Ahmet yon_kaydir kaydir -4 4\n");
+	BlockFileReader reader;
+	reader.read(file, vision);
+	reader.read(other, vision);
+	QTRY_VERIFY_WITH_TIMEOUT(!reader.readingOf(file) && !reader.readingOf(other), 10000);
+	QCOMPARE(reader.cardOf(file).value("yazan").toString(), QString("adını_yaz"));
+	bool emptied = false;   // the card never goes blank while the file is read again (no flash of the template's card)
+	connect(&reader, &BlockFileReader::changed, this, [&] { emptied = emptied || reader.cardOf(file).isEmpty(); });
+	// in place (the stand-in chain, nano, VS Code)
+	write(file, "# Zeynep Kaydırır kaydir -4 4\n");
+	QTRY_COMPARE_WITH_TIMEOUT(reader.cardOf(file).value("yazan").toString(), QString("Zeynep"), 5000);   // old code: only at Tak
+	QCOMPARE(reader.cardOf(file).value("ne_yapar").toString(), QString("Kaydırır"));
+	QCOMPARE(reader.file(), other);   // a reading by itself is not "the file asked last"
+	// replaced (gedit: a new file renamed over the old one); while it is read the old card is still there
+	const QString saved = dir.filePath(".yon_benim.py.yeni");
+	write(saved, "# Zeynep Düzeltilmiş kaydir -2 6\n");
+	QVERIFY(std::rename(QFile::encodeName(saved).constData(), QFile::encodeName(file).constData()) == 0);
+	QTRY_COMPARE_WITH_TIMEOUT(reader.cardOf(file).value("ne_yapar").toString(), QString("Düzeltilmiş"), 5000);
+	// and once more after the rename: the file is still watched
+	write(file, "# Ayşe Üçüncü kaydir 0 1\n");
+	QTRY_COMPARE_WITH_TIMEOUT(reader.cardOf(file).value("yazan").toString(), QString("Ayşe"), 5000);
+	// the other file was not touched: not read again
+	QCOMPARE(reader.cardOf(other).value("yazan").toString(), QString("Ahmet"));
+	QVERIFY(!reader.readingOf(other));
+	// a file removed (an editor's in-between moment): the last card stays, no error
+	QVERIFY(QFile::remove(file));
+	QTest::qWait(800);
+	QCOMPARE(reader.cardOf(file).value("yazan").toString(), QString("Ayşe"));
+	QCOMPARE(reader.errorOf(file), QString());
+	QVERIFY(!emptied);
 }
 
 // r5 P: Farklı kaydet writes a new preset into one's own folder: the list shows it without reopening the interface

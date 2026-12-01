@@ -505,7 +505,9 @@ ApplicationWindow {
     // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
     // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
     // at a folder, or while the program this interface started has not ended: found again after a reopening.
-    readonly property bool recording: sim && (processes.isRunning("sim_kayit") || records.activeFolder !== "" || records.jobs.indexOf("sim_kayit") >= 0)
+    // processes.kinds, not isRunning(): a binding follows properties, never a call's result (zb: it showed no sim_kayit
+    // started in a terminal before its folder, and once it had, it kept showing it after it ended)
+    readonly property bool recording: sim && (processes.kinds.indexOf("sim_kayit") >= 0 || records.activeFolder !== "" || records.jobs.indexOf("sim_kayit") >= 0)
     property double recordStartSim: -1   // the sim time the interface first saw the recording (when no Kayıt message)
     onRecordingChanged: {
         recordStartSim = recording && simStatus.running ? simStatus.simTime : -1
@@ -540,14 +542,15 @@ ApplicationWindow {
         if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
         records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
         logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
-        chainRecordAsked = false
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
     // Ö1: the running chain writes its record into the trial folder, once the folder exists
-    property bool chainRecordAsked: false
+    // once per trial folder, whoever started the recording (zb: a flag reset only by the Kayıt button asked the chain
+    // only in the first of two recordings started in a terminal)
+    property string chainRecordFolder: ""
     readonly property string activeTrial: records.activeFolder
-    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && !chainRecordAsked && !replaying) {
-        chainRecordAsked = true
+    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && activeTrial !== chainRecordFolder && !replaying) {
+        chainRecordFolder = activeTrial
         askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
     }
     function stopRecording() {
@@ -644,7 +647,7 @@ ApplicationWindow {
     // spec 2: one item per thing that can go wrong; level 0 good, 1 no information, 2 warning, 3 fault. An item may
     // carry one action button for its row in the details (action: {id, text}).
     readonly property bool following: mavlink.connected && (mavlink.flightMode === "AUTO FOLLOW" || mavlink.flightMode === "Follow Target")
-    readonly property bool chainSends: processes.isRunning("vision_zinciri") && vision.live && vision.fieldText("kip") === "etkin"
+    readonly property bool chainSends: root.chainRunning && vision.live && vision.fieldText("kip") === "etkin"
     readonly property int senderCount: processes.directionSenders + (chainSends ? 1 : 0)
     readonly property var statusItems: {
         var k = []
@@ -878,7 +881,8 @@ ApplicationWindow {
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
     Timer { objectName: "pipeline_refresh"; interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
     // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
-    readonly property bool chainRunning: processes.isRunning("vision_zinciri")
+    // processes.kinds: the binding follows the finder (isRunning() alone was computed once, at the opening: se's H1)
+    readonly property bool chainRunning: processes.kinds.indexOf("vision_zinciri") >= 0
     readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected)  // spec 6: no change while motors run
     readonly property string runningPreset: chainRunning ? (vision.recipe || processes.detailOf("vision_zinciri")) : ""
     readonly property bool chainActive: vision.live && vision.fieldText("kip") === "etkin"

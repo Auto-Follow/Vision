@@ -52,7 +52,8 @@ function(af_scenario name file ini offset)
 	math(EXPR req "37612 + ${offset}")
 	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
-		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+		COMMAND ${AF_RUNNER} $<TARGET_FILE:af_arayuz>
+			--senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
@@ -66,6 +67,21 @@ function(af_scenario name file ini offset)
 	set_tests_properties(${name} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
+endfunction()
+
+# A scenario with the chain's side as well: samples/bin/sahte_zincir.py starts the interface, sends it the status packets
+# and answers its requests by the rules file (samples/zincir/<rules>); "@CALISMA@" in the arguments is its work folder.
+# af_chain_scenario(<test name> <rules file> <scenario file> <layout file> <port offset> [extra arguments...])
+function(af_chain_scenario name rules file ini offset)
+	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules} --)
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
+endfunction()
+
+# the same with the chain's work folder given ("@CALISMA@" is then <work>, kept after the run)
+function(af_chain_scenario_in name rules work file ini offset)
+	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules}
+		--calisma ${work} --)
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
 # a scenario that needs a layout file of its own from a previous run: clean it first
@@ -141,6 +157,23 @@ af_clean(clean_chain_controls chain_controls.ini)
 af_scenario(scenario_chain_controls chain_controls.json chain_controls.ini 15 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_controls PROPERTIES FIXTURES_REQUIRED clean_chain_controls)
+# task group 12 (r5 K): the chain's answers to "model", "kip" and "kayit" in Olaylar, the refusals in yellow
+af_clean(clean_chain_answers chain_answers.ini)
+af_chain_scenario(scenario_chain_answers retler.json chain_answers.json chain_answers.ini 35 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain --kayit-klasoru @CALISMA@/kayitlar
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+set_tests_properties(scenario_chain_answers PROPERTIES FIXTURES_REQUIRED clean_chain_answers)
+# task group 12 (zb): bindings that follow the process finder. A sim_kayit started in a terminal counts as a recording
+# before denemeler/aktif and stops counting when it ends; the processes come and go in the stand-in chain's work folder
+af_clean(clean_record_terminal record_terminal.ini)
+af_chain_scenario(scenario_record_terminal kayit_terminal.json record_terminal.json record_terminal.ini 60 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_terminal PROPERTIES FIXTURES_REQUIRED clean_record_terminal)
+# a chain started in a terminal is asked to record into each trial folder, the second recording's too
+af_clean(clean_record_second record_second.ini)
+af_chain_scenario(scenario_record_second kayit_iki.json record_second.json record_second.ini 61 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_second PROPERTIES FIXTURES_REQUIRED clean_record_second)
 
 
 # task group 5C: the SİM row live from recorded /auto_follow/sim_durum messages (sk's trial), its cards
@@ -171,6 +204,12 @@ af_clean(clean_new_block new_block.ini)
 af_scenario(scenario_new_block new_block.json new_block.ini 23 --kip sim --boyut 1920x1080
 	--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets_own)
 set_tests_properties(scenario_new_block PROPERTIES FIXTURES_REQUIRED clean_new_block)
+# task group 12 (r5 N): a template's copy edited outside the interface: its card follows at "Tak" (stand-in reader)
+af_clean(clean_block_template block_template.ini)
+af_chain_scenario(scenario_block_template sablon.json block_template.json block_template.ini 36 --kip sim --boyut 1920x1080
+	--vision-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/okuyucu
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+set_tests_properties(scenario_block_template PROPERTIES FIXTURES_REQUIRED clean_block_template)
 # task group 4B: the setup check and the route check (m06's own, stand-ins in samples/autopilot/tez/sim)
 af_clean(clean_setup_route setup_route.ini)
 af_scenario(scenario_setup_route setup_route.json setup_route.ini 24 --kip sim --boyut 1920x1080)
@@ -208,6 +247,29 @@ set_tests_properties(scenario_replay_no_row PROPERTIES FIXTURES_REQUIRED clean_r
 af_clean(clean_replay_end_loss replay_end_loss.ini)
 af_scenario(scenario_replay_end_loss replay_end_loss.json replay_end_loss.ini 52 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_replay_end_loss PROPERTIES FIXTURES_REQUIRED clean_replay_end_loss)
+# task group 12 (r5 "Testin sınamadığı"): the purple box's place in a full-size picture. truth_box_tool makes the trial
+# with a 2304 × 1296 kamera.mkv in the build folder (never in the repository: rule 9), the stand-in chain plays it, the
+# scenario takes the window's picture, truth_box_tool checks the box's pixels there (and that a moved box would fail);
+# the video is deleted at the end.
+add_executable(truth_box_tool truth_box_tool.cpp)
+target_link_libraries(truth_box_tool PRIVATE af_core)
+target_compile_options(truth_box_tool PRIVATE ${AF_WARNINGS})
+target_compile_definitions(truth_box_tool PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+set(AF_TRUTH_BOX ${AF_WORK}/truth_box)
+add_test(NAME clean_truth_box COMMAND ${CMAKE_COMMAND} -E rm -rf ${AF_TRUTH_BOX} ${AF_WORK}/scenario_truth_box_full_size
+	${AF_WORK}/truth_box.ini)
+add_test(NAME make_truth_box_video COMMAND truth_box_tool make ${AF_TRUTH_BOX}/kayitlar)
+af_chain_scenario_in(scenario_truth_box_full_size oynatma_tam_boy.json ${AF_TRUTH_BOX} truth_box_full_size.json
+	truth_box.ini 37 --kip sim --boyut 1920x1080 --kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
+add_test(NAME check_truth_box COMMAND truth_box_tool check
+	${AF_WORK}/scenario_truth_box_full_size/ekran/mor_kutu_tam_boy.png 1500 700 1640 1050)
+add_test(NAME remove_truth_box_video COMMAND ${CMAKE_COMMAND} -E rm -rf ${AF_TRUTH_BOX})
+set_tests_properties(clean_truth_box PROPERTIES FIXTURES_SETUP truth_box_clean)
+set_tests_properties(make_truth_box_video PROPERTIES FIXTURES_REQUIRED truth_box_clean FIXTURES_SETUP truth_box_video
+	TIMEOUT 60 LABELS scenario)
+set_tests_properties(scenario_truth_box_full_size PROPERTIES FIXTURES_REQUIRED truth_box_video FIXTURES_SETUP truth_box_shot)
+set_tests_properties(check_truth_box PROPERTIES FIXTURES_REQUIRED "truth_box_video;truth_box_shot" TIMEOUT 60 LABELS scenario)
+set_tests_properties(remove_truth_box_video PROPERTIES FIXTURES_CLEANUP truth_box_video)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)

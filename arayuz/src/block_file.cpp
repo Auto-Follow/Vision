@@ -18,6 +18,42 @@ except Exception as e:
 
 BlockFileReader::BlockFileReader(QObject *parent) : QObject(parent)
 {
+	_settle.setSingleShot(true);
+	_settle.setInterval(250);
+	connect(&_settle, &QTimer::timeout, this, &BlockFileReader::readChanged);
+	connect(&_watcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &file) {
+		_touched.insert(file);
+		_settle.start();
+	});
+	connect(&_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { _settle.start(); });
+}
+
+QString BlockFileReader::stampOf(const QString &file)
+{
+	const QFileInfo f(file);
+
+	if (!f.isFile()) { return QString(); }
+
+	return QStringLiteral("%1 %2 %3").arg(f.size()).arg(f.lastModified().toMSecsSinceEpoch()).arg(f.metadataChangeTime().toMSecsSinceEpoch());
+}
+
+void BlockFileReader::readChanged()
+{
+	const QSet<QString> touched = _touched;
+	_touched.clear();
+	QStringList again;
+
+	for (auto it = _files.cbegin(); it != _files.cend(); ++it) {
+		const QString stamp = stampOf(it.key());
+
+		// not read here yet, or gone for now (an editor between deleting and writing): the last card stays
+		if (it->stamp.isEmpty() || stamp.isEmpty()) { continue; }
+
+		if (stamp != it->stamp || touched.contains(it.key())) { again << it.key(); }
+	}
+
+	// apart from the loop: a reading's changed() may make QML ask for another file (a new entry)
+	for (const QString &file : again) { start(file, _files.value(file).visionDir, true); }
 }
 
 QString BlockFileReader::python(const QString &visionDir)
@@ -34,6 +70,12 @@ void BlockFileReader::bump()
 
 void BlockFileReader::read(const QString &file, const QString &visionDir)
 {
+	_file = file;
+	start(file, visionDir, false);
+}
+
+void BlockFileReader::start(const QString &file, const QString &visionDir, bool keepCard)
+{
 	Entry &e = _files[file];
 
 	if (e.process) { // the same file again: the newer reading wins
@@ -44,15 +86,29 @@ void BlockFileReader::read(const QString &file, const QString &visionDir)
 		e.process = nullptr;
 	}
 
-	_file = file;
-	e.card.clear();
-	e.error.clear();
+	if (!keepCard) {
+		e.card.clear();
+		e.error.clear();
+	}
+
+	e.visionDir = visionDir;
+	e.stamp.clear();
 
 	if (!QFileInfo(file).isFile() || !file.endsWith(".py")) {
+		e.card.clear();
 		e.error = QStringLiteral("bir .py dosyası değil: %1").arg(file);
 		bump();
 		return;
 	}
+
+	// watched from now on; a file renamed over the old one is a new file to the watcher: added again
+	e.stamp = stampOf(file);
+
+	if (!_watcher.files().contains(file)) { _watcher.addPath(file); }
+
+	const QString folder = QFileInfo(file).absolutePath();
+
+	if (!_watcher.directories().contains(folder)) { _watcher.addPath(folder); }
 
 	auto *process = new QProcess(this);
 	e.process = process;
@@ -105,6 +161,13 @@ void BlockFileReader::clear()
 
 	_files.clear();
 	_file.clear();
+	_touched.clear();
+	_settle.stop();
+
+	if (!_watcher.files().isEmpty()) { _watcher.removePaths(_watcher.files()); }
+
+	if (!_watcher.directories().isEmpty()) { _watcher.removePaths(_watcher.directories()); }
+
 	bump();
 }
 

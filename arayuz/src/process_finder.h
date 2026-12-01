@@ -34,6 +34,9 @@ class ProcessFinder : public QObject
 	Q_PROPERTY(QString directionSender READ directionSender NOTIFY changed) // who sends AF_LOS to 14540, "" = nobody
 	Q_PROPERTY(int directionSenders READ directionSenders NOTIFY changed)   // sim_yon_paylas + Kurt's sender running
 	Q_PROPERTY(QString partition READ partition CONSTANT)
+	// the kinds that run now ("vision_zinciri", "sim_kayit", ...): what a QML binding reads to follow the finder;
+	// isRunning() is a call, and a binding that only calls it is computed once and never again (zb, se's H1)
+	Q_PROPERTY(QStringList kinds READ kinds NOTIFY changed)
 
 public:
 	// procRoot "/proc" normally; a test gives a fake tree. intervalMs 0: no thread, scan only when asked (tests).
@@ -55,7 +58,9 @@ public:
 	QString directionSender() const;
 	int directionSenders() const;
 	QString partition() const { return _partition; }
+	QStringList kinds() const;
 
+	// for functions and handlers; a binding reads kinds instead (kinds.indexOf(kind) >= 0)
 	Q_INVOKABLE bool isRunning(const QString &kind) const;
 	Q_INVOKABLE QString detailOf(const QString &kind) const;
 	Q_INVOKABLE int pidOf(const QString &kind) const;   // -1 = none

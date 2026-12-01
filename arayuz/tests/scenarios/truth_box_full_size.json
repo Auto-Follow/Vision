@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "GG12 · mor ground truth kutusu tam boy (2304 × 1296) videoda: kayıttan oynatma, kaydın kutusu (1500, 700)–(1640, 1050); resmi check_truth_box pikselden denetler. Video test sırasında üretilir (truth_box_tool make), repoya girmez"},
+  {"wait_until": "records.loadedOnce && root.replaying && timeline.ready && root.sceneFromRecord", "at_most": 15000, "must": true},
+  {"qml": "root.openBlock('algilayici')"},
+  {"wait_until": "replayVideo.shownFrame === 5 && camera.frameWidth === 2304 && camera.frameHeight === 1296", "at_most": 10000, "must": true},
+  {"expect": "replayVideo.error === '' && replayVideo.width === 2304 && replayVideo.height === 1296", "why": "tam boy video açıldı, kare 5 çözüldü (kameranın boyu 2304 × 1296: kutular bu piksellerde)"},
+  {"expect": "recordedScene.boxLive && recordedScene.box[0] === 1500 && recordedScene.box[1] === 700 && recordedScene.box[2] === 1640 && recordedScene.box[3] === 1050", "why": "kaydın o anının kutusu (gercek_degerler.csv, t 67,0)"},
+  {"expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'camera_truth_box').visible && cameraPanel.truthBoxNow[0] === 1500 && cameraPanel.truthBoxNow[3] === 1050", "why": "mor kutu çiziliyor, kaydın kutusuyla"},
+  {"wait": 500},
+  {"shot": "ekran/mor_kutu_tam_boy.png"},
+  {"quit": 0}
+]}
