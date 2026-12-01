@@ -1,0 +1,41 @@
+# Blok kartı: 3 · Hedefi seç (hedef_secici). Açık bloklar tasarımı (K12), m12 spec §13.
+slot: hedef_secici
+order: 3
+row: pipeline
+name: Hedefi seç
+code_name: hedef seçici
+what: >-
+  Bulunan kutulardan takip edilecek tek kutuyu seçer ya da "hedef yok" der. Tek insan izleniyor (K11): confidence'ı en
+  yüksek kutu; kilitlenme ve çok kişi m11'in işi.
+input: {kind: boxes, text: "İnsanı bul'un kutuları"}
+output: {kind: box, text: "seçilen kutu ya da yok (bu karede hedef yok)"}
+swap: restart
+options:
+  - option: en_guvenli
+    name: Confidence'ı en yüksek kutu
+    owner: Ahmet + Claude
+    item: m12
+    code: Vision src/vision/zincir/bloklar.py · EnGuvenli (kilitsiz; sim_yon_paylas'ın davranışı)
+  - option: dosya
+    name: Kendi .py dosyam
+    owner: dosyayı yazan (dosyanın YAZAN satırı)
+    item: m12
+    code: kullanıcının dosyası (src/vision/zincir/bloklar.py · DosyaSecici)
+    function: "sec(kutular, onceki) → kutu ya da None; AYARLAR varsa sec(kutular, onceki, ayarlar=...)"
+ayarlar: {}
+metrikler:
+  selected:
+    name: Hedef var denen kare
+    how: son 30 sn'de bir kutunun seçildiği kareler
+    unit: kare
+    gercek: false
+  right_person:
+    name: Doğru kişi oranı
+    how: seçilen kutunun gerçek kutuyla IoU'su ≥ 0,3 olan karelerin payı
+    unit: "-"
+    gercek: true
+  target_true:
+    name: "Hedef var kararı doğru mu"
+    how: hedef var denen karelerde insanın gerçekten en az yarısının resimde olduğu karelerin payı
+    unit: "-"
+    gercek: true

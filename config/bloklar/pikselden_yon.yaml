@@ -1,0 +1,65 @@
+# Blok kartı: 4 · Pikselden yön (pikselden_yon). Açık bloklar tasarımı (K12), m12 spec §13.
+# Yusuf Ortatepe'nin m10'unun kartı burada (onun dosyalarına satır eklenmez; kart metni ona okutulur, H26).
+slot: pikselden_yon
+order: 4
+row: pipeline
+name: Pikselden yön
+code_name: pikselden yön
+what: >-
+  Seçilen kutunun ortasındaki pikselden dronun gövdesine göre insana doğru yönü bulur (ileri, sağ, aşağı; uzunluğu 1).
+  Kameranın 35° eğimi yönün içindedir; dronun eğimi değildir.
+input: {kind: pixel, text: "seçilen kutunun ortası (u, v) [px]"}
+output: {kind: direction, text: "gövde ekseninde birim yön (ileri, sağ, aşağı); yoksa bu kare bir şey söylemez"}
+swap: restart
+options:
+  - option: ortatepe_m10
+    name: Ortatepe m10
+    owner: Yusuf Ortatepe
+    item: m10
+    code: >-
+      Vision src/vision/gorus_dogrultusu.py · bbox_merkezi + pikselden_govde_dogrultusu, config/kamera/sitl.yaml
+      (onun kodu; olduğu gibi çağrılır, dokunulmaz)
+  - option: sim_gercek_yon
+    name: Simin gerçek yönü
+    owner: Ahmet + Claude
+    item: m12
+    code: "Vision src/vision/zincir/bloklar.py · SimGercekYon (yönü m06'nın sim_kutu_paylas'ı yayınlar: los_x, los_y, los_z; sözleşme m12 spec Varsayımlar)"
+    only: sim
+  - option: dosya
+    name: Kendi .py dosyam
+    owner: dosyayı yazan (dosyanın YAZAN satırı)
+    item: m12
+    code: kullanıcının dosyası (src/vision/zincir/bloklar.py · DosyaYon)
+    function: "piksel_to_yon(u, v, kamera) → (x, y, z); AYARLAR varsa piksel_to_yon(u, v, kamera, ayarlar=...)"
+ayarlar: {}
+metrikler:
+  err_median_deg:
+    name: Yön hatası, takım içinde (ortanca)
+    how: hedef var denen karelerde zincirin yönü ile gerçek yön (los_x, los_y, los_z) arasındaki açı, ortanca
+    unit: "°"
+    gercek: true
+  err_p95_deg:
+    name: Yön hatası, takım içinde (%95)
+    how: aynı açı, %95'lik değer
+    unit: "°"
+    gercek: true
+  err_max_deg:
+    name: Yön hatası, takım içinde (en çok)
+    how: aynı açı, en büyüğü
+    unit: "°"
+    gercek: true
+  alone_median_deg:
+    name: Yön hatası, tek başına (ortanca)
+    how: bu blok gerçek kutunun ortasıyla çağrılır; çıktısı ile gerçek yön arasındaki açı, ortanca
+    unit: "°"
+    gercek: true
+  alone_p95_deg:
+    name: Yön hatası, tek başına (%95)
+    how: aynı açı, %95'lik değer
+    unit: "°"
+    gercek: true
+  ms_median:
+    name: Süre (ortanca)
+    how: bir karede bloğun süresi, ortanca
+    unit: ms
+    gercek: false
