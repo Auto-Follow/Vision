@@ -44,15 +44,23 @@ af_unit_test(test_px4_command)
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
 # started programs in the work folder; a stand-in Autopilot folder and "true" as the terminal "Simi aç" opens.
 # af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
+# Every run starts with no layout file (fresh_layout.sh), so "ctest --repeat" runs a scenario again as it ran the first
+# time; af_scenario_after starts from a copy of another scenario's layout file instead.
 set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
+	if(DEFINED AF_LAYOUT_FROM)
+		set(from ${AF_WORK}/${AF_LAYOUT_FROM})
+	else()
+		set(from -)
+	endif()
 	math(EXPR mav "34445 + ${offset}")
 	math(EXPR vis "35610 + ${offset}")
 	math(EXPR brg "36613 + ${offset}")
 	math(EXPR req "37612 + ${offset}")
 	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
-		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fresh_layout.sh ${AF_WORK}/${ini} ${from}
+			$<TARGET_FILE:af_arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
@@ -68,7 +76,16 @@ function(af_scenario name file ini offset)
 		TIMEOUT 90 LABELS scenario)
 endfunction()
 
-# a scenario that needs a layout file of its own from a previous run: clean it first
+# a scenario that goes on from the layout file another scenario left (<from layout file>, that scenario a fixture of this
+# one): every run starts from a copy of it in <layout file>, never from what an earlier run of this one saved
+# af_scenario_after(<test name> <from layout file> <scenario file> <layout file> <port offset> [extra arguments...])
+function(af_scenario_after name from file ini offset)
+	set(AF_LAYOUT_FROM ${from})
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
+endfunction()
+
+# a scenario that needs a layout file of its own from a previous run: clean it first (af_scenario does so at every run
+# now; this test stays for the branches that still call it and for a first run's order)
 function(af_clean name ini)
 	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -E rm -f ${AF_WORK}/${ini})
 	set_tests_properties(${name} PROPERTIES FIXTURES_SETUP ${name})
@@ -87,7 +104,7 @@ set_tests_properties(scenario_real_mode PROPERTIES FIXTURES_REQUIRED clean_real)
 af_clean(clean_reopen reopen.ini)
 af_scenario(scenario_reopen_1 reopen_1.json reopen.ini 3 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_reopen_1 PROPERTIES FIXTURES_REQUIRED clean_reopen FIXTURES_SETUP reopen)
-af_scenario(scenario_reopen_2 reopen_2.json reopen.ini 4 --boyut 1920x1080)
+af_scenario_after(scenario_reopen_2 reopen.ini reopen_2.json reopen_2.ini 4 --boyut 1920x1080)
 set_tests_properties(scenario_reopen_2 PROPERTIES FIXTURES_REQUIRED reopen)
 
 af_clean(clean_small small_screen.ini)
@@ -121,7 +138,7 @@ set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_s
 af_clean(clean_numbers numbers.ini)
 af_scenario(scenario_numbers_1 numbers_1.json numbers.ini 9 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_numbers_1 PROPERTIES FIXTURES_REQUIRED clean_numbers FIXTURES_SETUP numbers)
-af_scenario(scenario_numbers_2 numbers_2.json numbers.ini 10 --boyut 1366x768)
+af_scenario_after(scenario_numbers_2 numbers.ini numbers_2.json numbers_2.ini 10 --boyut 1366x768)
 set_tests_properties(scenario_numbers_2 PROPERTIES FIXTURES_REQUIRED numbers)
 
 # task group 4: "Simi aç", the mode menu, the keyboard; the orphan Gazebo warning
@@ -177,7 +194,7 @@ set_tests_properties(scenario_records PROPERTIES FIXTURES_REQUIRED clean_records
 af_clean(clean_views views.ini)
 af_scenario(scenario_views_1 views_1.json views.ini 20 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_views_1 PROPERTIES FIXTURES_REQUIRED clean_views FIXTURES_SETUP views_1)
-af_scenario(scenario_views_2 views_2.json views.ini 21 --kip sim --boyut 1920x1080)
+af_scenario_after(scenario_views_2 views.ini views_2.json views_2.ini 21 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_views_2 PROPERTIES FIXTURES_REQUIRED views_1)
 # task group 5D: the preset's state and Kaydet / Farklı kaydet / Geri al, new blocks (git's presets and one's own)
 af_clean(clean_new_block new_block.ini)
