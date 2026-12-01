@@ -32,6 +32,7 @@ ComboBox {
         opacity: s.enabled ? 1 : 0.6
     }
     delegate: ItemDelegate {
+        objectName: s.objectName !== "" ? s.objectName + "_" + index : "" // tests pick an entry by its place
         width: s.width
         height: 30
         highlighted: s.highlightedIndex === index

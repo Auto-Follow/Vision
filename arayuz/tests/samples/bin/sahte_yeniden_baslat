@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for the interface when "Uygula" of Arayüz ölçeği opens it again in a test (--yeniden-baslatici): writes the
+# arguments it was given, one per line, into $AF_RESTART_RECORD (restart_check.sh) and opens nothing.
+printf '%s\n' "$@" > "$AF_RESTART_RECORD"

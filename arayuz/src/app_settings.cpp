@@ -1,6 +1,7 @@
 #include "app_settings.h"
 
 #include "layout_store.h"
+#include "ui_scale.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -58,6 +59,8 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "positionCommand") { return QStringLiteral("sim_konum_paylas"); }
 
+	if (name == "uiScale") { return 100; } // Arayüz ölçeği, percent (ui_scale.h; read again before the window is made)
+
 	return QVariant();
 }
 
@@ -74,7 +77,8 @@ bool AppSettings::needsRestart(const QString &name) const
 	return name.endsWith("Port") || name == "visionCommandAddress" || name == "bridgeRequestAddress" || name == "world"
 	       || name == "droneModel"
 	       || name == "visionDir"     // the catalogue and the presets are read when the interface opens
-	       || name == "autopilotDir"; // the routes, px4-commander's folder and the SİM blocks too (r5 AY)
+	       || name == "autopilotDir"  // the routes, px4-commander's folder and the SİM blocks too (r5 AY)
+	       || name == "uiScale";      // Qt takes the scale only when the application is made
 }
 
 QString AppSettings::set(const QString &name, const QVariant &v)
@@ -115,6 +119,10 @@ QString AppSettings::set(const QString &name, const QVariant &v)
 		if (!path.isEmpty() && !isExecutableFile(path)) { return QStringLiteral("Dosya yok ya da çalıştırılamıyor: %1").arg(path); }
 
 		value = path;
+	} else if (name == "uiScale") {
+		value = UiScale::choiceOf(v);
+
+		if (value.toInt() == 0) { return QStringLiteral("Ölçek şunlardan biri olmalı: %80, 90, 100, 110, 125, 150, 175, 200."); }
 	} else if (name == "visionCommandAddress" || name == "bridgeRequestAddress") {
 		const QStringList parts = v.toString().trimmed().split(':');
 

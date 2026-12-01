@@ -512,6 +512,28 @@ af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.
 af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
+# task group 12 (ol): Arayüz ölçeği (Ayarlar; QGC's UI Scaling): the saved scale (samples/olcek: 125 %) draws the whole
+# window larger when the interface opens; --olcek and QT_SCALE_FACTOR win over it; "Uygula" saves the choice and opens
+# the interface again with its own arguments (a stand-in restarter, checked by restart_check.sh: no second interface).
+# The four views must fit at 100, 125 and 150 % in the size a 1920×1080 screen gives (without Ubuntu's top bar); the
+# scaled windows are not pictured: Qt 5.15's off-screen platform draws them cut (their item sizes are right).
+add_test(NAME make_scale_layout COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/samples/olcek/olcek_125.ini
+	${AF_WORK}/olcek_125_kaynak.ini)
+set_tests_properties(make_scale_layout PROPERTIES FIXTURES_SETUP scale_layout)
+af_scenario_after(scenario_ui_scale_saved olcek_125_kaynak.ini ui_scale_saved.json ui_scale_saved.ini 150 --kip sim
+	--boyut 1920x1048)
+set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/restart_check.sh ${AF_WORK}/ui_scale_choice_yeniden.txt
+	${AF_WORK}/ui_scale_choice.ini uiScale=150 --)
+af_scenario(scenario_ui_scale_choice ui_scale_choice.json ui_scale_choice.ini 151 --kip sim --boyut 1920x1048
+	--yeniden-baslatici ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_yeniden_baslat)
+unset(AF_RUNNER)
+af_scenario_after(scenario_ui_scale_command olcek_125_kaynak.ini ui_scale_command.json ui_scale_command.ini 152 --kip sim
+	--boyut 1920x1048 --olcek 150)
+af_scenario_after(scenario_ui_scale_environment olcek_125_kaynak.ini ui_scale_environment.json ui_scale_environment.ini 153
+	--kip sim --boyut 1920x1080)
+set_property(TEST scenario_ui_scale_environment APPEND PROPERTY ENVIRONMENT QT_SCALE_FACTOR=0.9)
+set_tests_properties(scenario_ui_scale_saved scenario_ui_scale_command scenario_ui_scale_environment PROPERTIES
+	FIXTURES_REQUIRED scale_layout)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

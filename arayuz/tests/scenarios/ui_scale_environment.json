@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "OL4 · ol: QT_SCALE_FACTOR=0.9 ortam değişkeni kayıtlı ayarı (%125) ezer; açılan programlar kullanıcının değişkenini olduğu gibi alır"},
+  {"wait": 1000},
+  {"expect": "Math.abs(Screen.devicePixelRatio - 0.9) < 1e-6", "why": "pencere %90 çiziliyor (ortam değişkeninden)"},
+  {"expect": "uiScale.applied === 90 && uiScale.source === 'ortam'", "why": "ortam değişkeni ayarı ezer"},
+  {"expect": "uiScale.childEnvironment() === '0.9'", "why": "kullanıcının kendi değişkeni açılan programlara aynen geçer"},
+  {"key": "Ctrl+,"},
+  {"wait": 500},
+  {"hover_item": "setting_uiScale"},
+  {"expect": "!setupPage.settingsForm.scaleBox.enabled && setupPage.settingsForm.scaleNote.indexOf('QT_SCALE_FACTOR') >= 0", "why": "Ayarlar'da satır kapalı, notu ortam değişkenini söylüyor"},
+  {"quit": 0}
+]}
