@@ -185,6 +185,12 @@ af_clean(clean_new_block new_block.ini)
 af_scenario(scenario_new_block new_block.json new_block.ini 23 --kip sim --boyut 1920x1080
 	--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets_own)
 set_tests_properties(scenario_new_block PROPERTIES FIXTURES_REQUIRED clean_new_block)
+# task group 12 (r5 N): a template's copy edited outside the interface: its card follows at "Tak" (stand-in reader)
+af_clean(clean_block_template block_template.ini)
+af_chain_scenario(scenario_block_template sablon.json block_template.json block_template.ini 36 --kip sim --boyut 1920x1080
+	--vision-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/okuyucu
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+set_tests_properties(scenario_block_template PROPERTIES FIXTURES_REQUIRED clean_block_template)
 # task group 4B: the setup check and the route check (m06's own, stand-ins in samples/autopilot/tez/sim)
 af_clean(clean_setup_route setup_route.ini)
 af_scenario(scenario_setup_route setup_route.json setup_route.ini 24 --kip sim --boyut 1920x1080)

@@ -1,0 +1,21 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "kurallar": [
+  {"istek": {"komut": "template", "yuva": "pikselden_yon"},
+   "yaz": {"@CALISMA@/bloklar/yon_benim.py": "# adını_yaz Şablon egim -10 10\n"},
+   "cevap": {"tamam": true, "mesaj": "şablon kopyalandı: yon_benim.py", "yuva": "pikselden_yon",
+             "yol": "@CALISMA@/bloklar/yon_benim.py",
+             "kart": {"yazan": "adını_yaz", "ne_yapar": "Şablon",
+                      "ayarlar": {"egim": {"varsayilan": -10, "en_az": -10, "en_cok": 10, "adim": 0.5}}}}},
+  {"istek": {"komut": "sinama_dosyayi_duzenle"},
+   "yaz": {"@CALISMA@/bloklar/yon_benim.py": "# Zeynep Kaydırır kaydir -4 4\n"},
+   "cevap": {"tamam": true, "mesaj": "sınama: dosya kaydedildi (1)"}},
+  {"istek": {"komut": "blok", "blok": "pikselden_yon", "yol": "@CALISMA@/bloklar/yon_benim.py"},
+   "cevap": {"tamam": false, "mesaj": "5 s içinde bitmedi (takıldı); süreç kapatıldı"}},
+  {"istek": {"komut": "sinama_dosyayi_duzenle"},
+   "yaz": {"@CALISMA@/bloklar/yon_benim.py": "# Zeynep Düzeltilmiş kaydir -2 6\n"},
+   "cevap": {"tamam": true, "mesaj": "sınama: dosya kaydedildi (2)"}},
+  {"istek": {"komut": "blok", "blok": "pikselden_yon", "yol": "@CALISMA@/bloklar/yon_benim.py"},
+   "cevap": {"tamam": true, "mesaj": "Pikselden yön yon_benim.py (0,4 s'de sınandı)"}}
+ ]
+}
