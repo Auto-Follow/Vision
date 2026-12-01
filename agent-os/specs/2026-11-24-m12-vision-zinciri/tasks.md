@@ -1075,3 +1075,16 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 9. Görev Grupları 21–24 (yeni blok şablonları ve preset'i kaydetmek; yapım sırası 7)
 10. Görev Grubu 25 (r3'ün bağımsız incelemesinin bulguları; 30.11)
 11. Görev Grubu 6 (simde doğrulama; açık blokların alanları da)
+
+## Ekip denemesi için kurulum sabitlendi (01.12.2026; dal `deney/m12-paket-sabit`)
+
+- Vision'ın README laptop kurulumu boş `~/.local`'lı yeni bir kullanıcıda denendi (vs ajanı): eksik paket yok, pytest 298 geçti / 2 atlandı.
+  Ahmet'te `pymavlink` vb. `~/.local`'dan geliyordu (`--system-site-packages` venv kullanıcı paketlerini görür); yeni kullanıcıda pip hepsini venv'e kurar.
+- `requirements/laptop.txt`'e MAVProxy, pymavlink ve pytest'in 14 dolaylı paketi, 01.12'de boş `~/.local`'la inen sürümleriyle eklendi (var olan sürümler
+  aynı; `common.txt` / `pi.txt` değişmedi, Pi için cp313/aarch64 denetlenmedi). Yeni boş ortamda `pip check` temiz, `pip freeze --local`'daki 21 paketin
+  hepsi sabit (`971cb59`). Sistemden gelen beş paket (packaging, pygments, pillow, pyparsing, python-dateutil) sabitlenmedi.
+- `vision_ayar --help` / `-h` kullanım satırını çıkış 0 ile verir (önce çıkış 2; `test_vision_ayar_yardim` eski kodda kaldı) (`c8d2517`).
+- README: dal değişince `.venv/bin/pip install -e . --no-deps` yeniden koşulur; pybind11 "invalid metadata" ve PyYAML "Can't uninstall" zararsız (`99b6123`).
+- pytest 299 geçti / 2 atlandı; ruff temiz. Rapor: `Follow/3_m06_Simulasyon/Deneme/vision_paket/rapor.md` (kurulum denemesi: `Deneme/vision_kurulumu/`).
+- **Açık:** Pi'de `lxml` ve `fastcrc` sabit değil; CI'de `lxml`, `fastcrc`, `iniconfig`, `pluggy` sabitsiz; çatıdaki sürüm belgelerinin bu paketleri anıp anmayacağı
+  PR'da ekiple konuşulur.
