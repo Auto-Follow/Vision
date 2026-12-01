@@ -54,10 +54,13 @@ public:
 	// and mavlink_params.c): the boot clock in their ATTITUDE or GLOBAL_POSITION_INT went back and forth between two
 	// values in the last 10 s. The values shown are then a mix of the two. One PX4 has one clock, also when it is
 	// heard over two links at once (USB and a radio: two sequence counters, so the counters alone cannot tell).
+	// ak (r8): a false "two PX4" in flight is worse than a late or a missed one: named after about 4 s, and only if the
+	// two booted more than CLOCK_MATCH_MS apart (a radio's backlog beside USB can be 15 s late: clockAt())
 	bool duplicateSysId(double nowMs) const;
-	static constexpr double CLOCK_MATCH_MS = 3000;       // one clock: (arrival - time since boot) within this
+	static constexpr double CLOCK_MATCH_MS = 20000;      // one clock: (arrival - time since boot) within this
 	static constexpr double DUPLICATE_WINDOW_MS = 10000;
-	static constexpr int DUPLICATE_RETURNS = 4;          // returns to a clock left before, within the window
+	static constexpr int DUPLICATE_RETURNS = 4;          // steps back to a clock left before, within the window
+	static constexpr double DUPLICATE_STEP_MS = 1000;    // each this long or longer after the one counted before it
 	double altitude() const { return _v.altitude; }     // [m] above home (relative_alt)
 	double groundSpeed() const { return _v.groundSpeed; } // [m/s] from GLOBAL_POSITION_INT vx, vy
 	double roll() const { return _v.roll; }             // [rad] FRD body vs. NED
@@ -102,9 +105,9 @@ private:
 	};
 	// r6 K2: the boot moments of the clocks heard in one message kind (arrival - time since boot), the newest four
 	struct Clocks {
-		struct Slot { double offsetMs{0}, lastMs{0}; };
+		struct Slot { double offsetMs{0}, lastMs{0}; quint32 newestBootMs{0}; };
 		QVector<Slot> known;
-		int current{-1};      // the slot of the last time stamp
+		int current{-1};      // the slot of the last time stamp taken (a late one is not)
 	};
 	// everything shown of one PX4: another PX4 shown = all of it anew (r6 K3: no value of two vehicles mixed)
 	struct Values {
@@ -121,7 +124,7 @@ private:
 		health::IntervalTracker vibrationRate, ekfRate, batteryRate;
 		int landedState{0};            // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
 		Clocks attitudeClocks, positionClocks;
-		QList<double> clockReturns;    // when a clock left before came back (the newest DUPLICATE_RETURNS)
+		QList<double> clockReturns;    // when the time went back to a clock left before (the newest DUPLICATE_RETURNS)
 	};
 	struct Vehicle { int order{0}; double firstMs{0}, lastMs{0}; };
 	struct ModeList {

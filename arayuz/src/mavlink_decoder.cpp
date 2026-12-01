@@ -344,9 +344,15 @@ int MavlinkDecoder::otherSysId(double nowMs) const
 }
 
 // r6 K2: one time stamp (time_boot_ms) of the shown PX4. arrival - time since boot = when it booted, on this clock (plus
-// the link's delay, which wanders: within CLOCK_MATCH_MS it is the same clock). The nearest clock seen takes it. Going
-// back to a clock that was left = two clocks in turn = two PX4: one PX4 has one clock. A restart, a paused sim (its
-// clock stops: PX4 SITL runs on the sim's time), losses, repeats and frames out of order never go back to a clock left.
+// the link's delay, which wanders: within CLOCK_MATCH_MS it is the same clock). The nearest clock seen takes it. The time
+// going back to a clock that was left, again and again = two clocks in turn = two PX4: one PX4 has one clock. A restart,
+// a paused sim (its clock stops: PX4 SITL runs on the sim's time), losses, repeats and frames out of order never do that.
+// ak (r8): nor do one PX4's late frames (every return counted before, also a step forward; tolerance 3 s):
+//  - QGC stalls and sends its backlog: in order, so the time never goes back (only a step back counts, not one forward);
+//  - a radio beside USB gives out its backlog among USB's fresh frames: up to CLOCK_MATCH_MS late it is the same clock,
+//    and a frame not newer than its clock's newest says nothing (a restarted PX4's frames of before, still coming);
+//  - a longer backlog given out fast: the steps back count only DUPLICATE_STEP_MS or more apart.
+// Not told apart: two PX4 that booted less than CLOCK_MATCH_MS apart.
 void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
 {
 	const double offset = nowMs - double(bootMs);
@@ -358,7 +364,11 @@ void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
 		if (distance <= CLOCK_MATCH_MS && (best < 0 || distance < std::abs(offset - c.known[best].offsetMs))) { best = k; }
 	}
 
-	if (best >= 0 && best != c.current) { // back to a clock left before
+	if (best >= 0 && bootMs <= c.known[best].newestBootMs) { return; } // late (another link's), or repeated
+
+	const bool back = best >= 0 && best != c.current && bootMs + CLOCK_MATCH_MS < c.known[c.current].newestBootMs;
+
+	if (back && (_v.clockReturns.isEmpty() || nowMs - _v.clockReturns.last() >= DUPLICATE_STEP_MS)) {
 		_v.clockReturns << nowMs;
 
 		while (_v.clockReturns.size() > DUPLICATE_RETURNS) { _v.clockReturns.removeFirst(); }
@@ -375,7 +385,7 @@ void MavlinkDecoder::clockAt(Clocks &c, quint32 bootMs, double nowMs)
 		}
 	}
 
-	c.known[best] = Clocks::Slot{offset, nowMs};
+	c.known[best] = Clocks::Slot{offset, nowMs, bootMs};
 	c.current = best;
 }
 
