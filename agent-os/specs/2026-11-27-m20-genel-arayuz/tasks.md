@@ -1406,6 +1406,30 @@ kanıt programı koşuldu.
   - [x] 12.22 **Vision'ın CI'si (ruff; ana oturum):** CI her push'ta ruff'ı bütün depoda koşar; arayüz dalının 5 test betiği (`tests/samples`: üç örnek
     üretici, `saglik_ref.py`, `bin/parametre_yaziliyor.py`) 233 hata veriyordu. Ortak ruff ayarı değişmedi: `ruff format`, 100 sütun, tür bilgileri.
     `ruff format`tan sonra beş dosyanın da AST'si aynıydı; sonunda üreticilerin 43 çıktısı git'tekilerle bayt bayt aynı (`parametre_yaziliyor.py`'de yalnız biçim)
+  - [x] 12.23 **Arayüz gerçek simle uçtan uca (01.12, ua; dal `deney/m20-uctan-uca`, PX4 34, ekran dışı):** açılış, Simi aç, kalkış, Follow Target (köprü),
+    zincir shadow / active, AUTO FOLLOW, iki kayıt, kapatma ve `kill -9`'dan sonra sürme, karşılaştırma, kayıttan oynatma, Simi kapat çalıştı (tek koşu,
+    `Follow/3_m06_Simulasyon/Deneme/arayuz_uctan_uca/rapor.md`). Düzeltildi: liste gelmemişken mod menüsü ve Durum nedenini ve çaresini söyler (`7cd4fac`,
+    senaryo 105; ENGEL 1, kökü için mk ajanı köprüden listeyi istiyor); kartta tarif sözlükse preset adı okunur (`9576b3a`, `TestRecords::chainRecipeAsMap`;
+    ENGEL 2, m06 tarafı Adım 61). Uçuş yükünde pencere gecikmesi en kötü 19,2 ms (3 koşu, ölçüt 20 ms). 139/139 test. Açık: O1 (Durum penceresi fare
+    düğmeye inerken kapanır), O2, O3, oynatmada mor kutu (dp ajanı).
+  - [x] 12.24 **Sim yardımcılarını arayüz başlatır** (01.12, yb; dal `deney/m20-yardimci-baslat`, Vision-yardimci).
+    - Kod: `src/sim_helpers.{h,cpp}` (SimHelpers + HelperWatch).
+      - "Simi aç" → `startAll`.
+      - Saniyede bir çalışan zamanlayıcıda `watchSim`, OrphanWatch'tan önce.
+      - Dört kartın DURUM bölümünde Başlat / Durdur.
+      - Süreç bulucuya `px4_kopru.py`.
+    - Commit'ler:
+      - önce eski kodda kalan testler: `cdf2f37` (4/4 kaldı);
+      - sonra kod: `4022555`;
+      - metin: `c7b5815`, `666236e` (QGC 5.1.4 yolu "Application Settings → Telemetry → MAVLink Forwarding": Yardım,
+        README, Ayarlar notu).
+    - Testler: senaryo 110–112, `test_sim_helpers` (9 durum), `test_processes::findsThePx4Bridge`.
+    - Sonuçlar:
+      - bütün ctest 141/141;
+      - ASan (closing, processes, launcher, sim_helpers, helpers) 15/15;
+      - gerçek sim (örnek 35, claude_yb): üçü simle başladı, köprü 9 sn'de canlı, Follow Target seçilebilir, karttan
+        Durdur/Başlat çalıştı, Simi kapat ile üçü 2 sn'de durdu, artık süreç yok.
+    - Birleşik dalda (`e17cedc` = ua + yb + vp): derleme uyarısız, bütün ctest **143/143** (ana oturum, 01.12 ~21:55).
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla

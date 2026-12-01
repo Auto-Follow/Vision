@@ -186,7 +186,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   kataloğundan** (Vision `config/bloklar/<slot>.yaml`, m12 gereksinim 13; PX4 ve SİM blokları Autopilot `tez/sim/bloklar/`,
   m06, öneri): arayüz iki klasörü kendisi okur; Vision klasörü ayarlarda (yeni ayar).
 - **SİM satırı ve konum hattı canlı** (28.11; m06 gereksinim 13, Adım 51; şema "Varsayımlar"da). Her kutu bir **çip**:
-  durum noktası + ad + canlı özet; tıklanınca kendi kartı (katalog `tez/sim/bloklar/<slot>.yaml` + canlı değerler).
+  durum noktası + ad + canlı özet; tıklanınca kendi kartı (katalog `tez/sim/bloklar/<slot>.yaml` + canlı değerler). Çipler
+  durum gösterir; yardımcıyı başlatmak ve durdurmak kartın DURUM bölümünden yapılır (01.12).
   - Ground truth, Kayıt, Konum kaynağı: gz konusu `/auto_follow/sim_durum`'dan (her betik kendi slotunu saniyede 2 kez
     yollar). Arayüz bir kez abone olur, her slotun son mesajını ve geliş anını tutar. Nokta Vision'ınkiyle aynı kural
     (`running` yeşil, `warning` sarı, `stopped` kırmızı, `no_data` gri, `off` gri "kapalı"); bir slottan **2 sn** mesaj
@@ -200,6 +201,29 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     hesaplandı ▸" kartın `metrikler`'inden; birimi `pay` olan 0–1 sayılar % olarak), durum ve `reason`. **Kayıt**
     kartında ayrıca dosya listesi (✓ ad · MB, yoksa —), süre (sim ve duvar saatiyle), RTF, klasör ve uyarılar (sarı,
     her biri bir satır). Ground truth kartı açıkken kamerada ground truth kutusu (mor kesik).
+  - **Sim yardımcıları arayüzden başlar** (01.12, Ahmet: "İkisi birden"; yalnız sim kipinde).
+    - "Simi aç" `sim_px4_kopru`, `sim_kutu_paylas` ve `sim_konum_paylas`'ı da başlatır. Üçü de sim ve PX4 gelene kadar
+      kendisi bekler.
+    - Arayüzün her programı gibi kendi oturumunda (setsid) başlarlar. Günlük:
+      `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`.
+    - Çalışan ikinci kez başlatılmaz. "Çalışan": süreç bulucu onu görüyor ya da arayüzün başlattığı hâlâ yaşıyor.
+    - `sim_yon_paylas` hiçbir zaman kendiliğinden başlamaz (14540'ta Vision zinciriyle çakışır).
+    - Ground truth, Konum kaynağı, Takip modu ve Dron kartlarının DURUM bölümünde yardımcının durumu gösterilir: yeşil ya da
+      gri nokta, "<komut> çalışıyor / çalışmıyor". Yanında Başlat / Durdur düğmesi vardır (Durdur = Ctrl+C, SIGINT).
+    - Arayüzün açtığı ya da arayüzden kapatılan simin PX4'ü kaybolunca üçüne Ctrl+C gider. Arayüz kapanınca ya da
+      çökünce hiçbiri durmaz.
+    - Olaylar iletileri:
+      - "<komut> başlatılıyor (günlük …)";
+      - "<komut> başladı / durdu" (süreç bulucu);
+      - "<komut> zaten çalışıyor: ikincisi başlatılmadı";
+      - "<komut> başlatılamadı: komut bulunamadı … tez/sim/kur.sh";
+      - "<komut> başlatılamadı: <günlüğün son satırı>" (5 sn içinde kapanırsa);
+      - "Sim kapandı: sim yardımcılarına Ctrl+C …".
+    - Gerçek uçuşta hiçbiri başlatılmaz, düğmeler görünmez.
+    - Komutlar ayar dosyasında `bridgeCommand`, `truthCommand`, `positionCommand` adıyla durur (Ayarlar penceresinde yok).
+      Sınamada `--kopru-komutu`, `--kutu-komutu`, `--konum-komutu` kullanılır. Bir komutun adı PATH'te yoksa
+      `~/.local/bin`'e bakılır.
+    - Süreç bulucu köprüyü de tanır (`px4_kopru.py`, `sim_px4_kopru`).
   - **Konum kaynağı Üstten görünümde:** mesaj gelirken paylaşılan konum (turuncu, `output.position`) ve ground truth
     konumu (`input.position`; ikisi Gazebo dünyasında x doğu, y kuzey [m]) dronun eksenine çevrilip çizilir, aralarında
     kesik çizgi ve "paylaşılan ↔ ground truth: 2,3 m".
