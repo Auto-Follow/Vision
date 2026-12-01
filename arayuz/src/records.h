@@ -4,6 +4,10 @@
 // watched until they end. Everything is read on a worker thread: the window thread never opens a trial's file. The
 // interface deletes, moves and writes nothing in these folders.
 //
+// The window's close does not wait for a reading (as the playback's, see ReplayVideo's header): it cuts the reading
+// off, a program still running for it is killed, and the worker, which holds only its own Reading and reaches this
+// object only under that reading's lock while not cut, is waited for at most DRAIN_MS.
+//
 // Assumption (m06 requirement 8 and Adım 53; moves with H23): the card deneme.yaml (read with the system's python3 +
 // PyYAML in a process of its own, as the block catalogue), the summary ozet.json, the link denemeler/aktif while a
 // recording runs, and karsilastir's "Yazıldı: <folder>/" line.
@@ -17,7 +21,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
-#include <atomic>
+#include <functional>
+#include <memory>
 #include <thread>
 
 class Records : public QObject
@@ -40,6 +45,9 @@ class Records : public QObject
 public:
 	static constexpr double DEFAULT_LIMIT = 20e9; // m06 deneme_klasoru.STORAGE_WARNING
 	static constexpr int DISK_EVERY_MS = 5 * 60 * 1000;
+	// [ms] the longest the destructor waits for the worker (the program's end); one still waiting for a file then (the
+	// system does not answer) is left to the process's end, cut off from everything
+	static constexpr int DRAIN_MS = 2000;
 
 	// base: the records' folder (~/auto_follow_kayitlar); gazeboLogs: ~/.gz/sim/log
 	Records(const QString &base, const QString &gazeboLogs, double limitBytes = DEFAULT_LIMIT, QObject *parent = nullptr);
@@ -80,8 +88,9 @@ public:
 	// dropsManual, hasVideo, hasSummary, hasSummaryText, state, problem, sizeBytes
 	static QVariantMap trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
 				    const QByteArray &summaryJson, const QStringList &files, double sizeBytes);
-	// deneme.yaml files -> {path: card | {"__error__": why}}; problem: why python3 could not read them at all
-	static QVariantMap readCards(const QStringList &paths, QString *problem);
+	// deneme.yaml files -> {path: card | {"__error__": why}}; problem: why python3 could not read them at all. Once
+	// stop() says so python3 is killed and nothing is returned
+	static QVariantMap readCards(const QStringList &paths, QString *problem, const std::function<bool()> &stop = {});
 	// the size of a folder, every inode once (hard links: the session's Gazebo log in a trial is counted once)
 	static double folderBytes(const QString &dir, QSet<QString> *seen);
 	// karsilastir's "Yazıldı: <folder>/" line in a log; "" = not written
@@ -108,8 +117,9 @@ private:
 		QVariantMap extra;
 		qint64 startMs{0};
 	};
+	struct Reading;                    // one reading, shared with its worker (records.cpp)
 	void startWorker(bool disk);
-	Result work(bool disk) const;      // worker thread
+	static Result work(Reading &reading); // worker thread: touches only its reading
 	void apply(const Result &r);       // window thread
 	void checkJobs();
 
@@ -119,8 +129,8 @@ private:
 	QString _activeFolder, _problem;
 	bool _loading{false}, _loadedOnce{false}, _again{false}, _againDisk{false}, _warned{false};
 	double _trialBytes{-1}, _gazeboBytes{-1};
+	std::shared_ptr<Reading> _reading;    // the newest one, the worker's
 	std::thread _worker;
-	std::atomic<bool> _closing{false};
 	QFileSystemWatcher _watcher;
 	QTimer _settle;       // a burst of folder changes is read once
 	QTimer _diskTimer;

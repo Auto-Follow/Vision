@@ -11,11 +11,16 @@
 #include "block_file.h"
 #include "camera_item.h"
 #include "camera_source.h"
+#include "late_file.h"
 #include "presets.h"
+#include "records.h"
 #include "setup_check.h"
 
+#include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -25,8 +30,41 @@
 #include <QtTest/QtTest>
 
 #include <atomic>
+#include <cstdio>
 #include <deque>
+#include <memory>
 #include <thread>
+
+namespace
+{
+// [ms] what a close may take when only a program has to be killed (a loaded test machine stops the thread for a while)
+constexpr double CLOSE_MS = 1000;
+constexpr int LATE_CLOSE_MS = 5000; // the file that does not answer while Records closes, longer than its DRAIN_MS
+
+// Destroyed at the program's end after the statics of the code under test (this file is linked before its library, so
+// this one is made first). Holds what a case leaves there: the late file answers now, and the threads left end.
+struct ProgramsEnd {
+	~ProgramsEnd()
+	{
+		if (!late) { return; }
+
+		late.reset();                             // joined once the file has answered
+
+		for (int k = 0; k < 500 && ownThreads() > threads; k++) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+
+		std::fprintf(stderr, "the program's end: %d thread(s) left behind\n", ownThreads() - threads);
+	}
+
+	std::unique_ptr<QTemporaryDir> base;
+	std::unique_ptr<LateFile> late;
+	int threads{0};
+} programsEnd;
+}
+
+#ifdef __SANITIZE_ADDRESS__
+// Qt is not built with AddressSanitizer: what it reads from freed memory is only seen when that is overwritten
+extern "C" const char *__asan_default_options() { return "max_free_fill_size=65536"; }
+#endif
 
 class TestClosing : public QObject
 {
@@ -37,6 +75,9 @@ private slots:
 	void presetsDestroyedWhileReading();
 	void setupCheckDestroyedWhileRunning();
 	void blockFileDestroyedWhileReading();
+	void recordsClosedWhileTheCardsAreRead();
+	void recordsClosedWhileAFileDoesNotAnswer();
+	void recordsWorkerLeftToTheProgramsEnd();
 	void cameraFrameFromAnotherThreadIsDrawn();
 	void cameraItemsDestroyedWhileFramesArrive();
 
@@ -46,6 +87,48 @@ private:
 		QFile f(path);
 		const QByteArray bytes = text.toUtf8();
 		return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+	}
+	static bool copyTree(const QString &from, const QString &to)
+	{
+		QDir().mkpath(to);
+
+		for (const QFileInfo &f : QDir(from).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden)) {
+			const QString target = to + "/" + f.fileName();
+
+			if (f.isDir() ? !copyTree(f.absoluteFilePath(), target) : !QFile::copy(f.absoluteFilePath(), target)) { return false; }
+		}
+
+		return true;
+	}
+	// everything below a folder: its path, size and time of the last change
+	static QStringList listing(const QString &dir)
+	{
+		QStringList out;
+		QDirIterator it(dir, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+
+		while (it.hasNext()) {
+			const QFileInfo f(it.next());
+			out << QString("%1 %2 %3").arg(f.filePath()).arg(f.size()).arg(f.lastModified().toMSecsSinceEpoch());
+		}
+
+		out.sort();
+		return out;
+	}
+	// how many of this program's children run the program of that name (a zombie counts too)
+	static int children(const QByteArray &name)
+	{
+		int n = 0;
+
+		for (const QString &pid : QDir("/proc").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+			const QByteArray stat = pid[0].isDigit() ? contentOf("/proc/" + pid + "/stat") : QByteArray();
+			// "<pid> (<name>) <state> <parent> …"
+			const int end = stat.lastIndexOf(')');
+
+			if (end > 0 && stat.mid(end + 2).split(' ').value(1).toInt() == getpid()
+			    && stat.left(end).endsWith('(' + name)) { n++; }
+		}
+
+		return n;
 	}
 	// python3 first on PATH while it lives: the real one, or "exec sleep" once slow() was called
 	class SlowPython
@@ -170,6 +253,89 @@ void TestClosing::blockFileDestroyedWhileReading()
 	const int changes = changed.count();
 	delete reader;
 	QCOMPARE(changed.count(), changes);
+}
+
+// Kayıtlar reads the trials' cards (python3 runs on its worker thread and takes long) when the window closes. The old
+// code waited for the program (up to 5 s to start, 30 s to end, 1 s once killed). Now the program is killed, nothing
+// comes from the destroyed object, no program is left, and the reading cut short wrote nothing into the records.
+void TestClosing::recordsClosedWhileTheCardsAreRead()
+{
+	SlowPython python;
+	QVERIFY(python.ok());
+	QTemporaryDir base;
+	QVERIFY(copyTree(QStringLiteral(AF_TEST_DATA "/kayitlar"), base.path()));
+	const QStringList before = listing(base.path());
+	auto *records = new Records(base.path(), base.filePath("gz_log"));
+	QTRY_VERIFY_WITH_TIMEOUT(records->loadedOnce() && !records->loading() && records->trialBytes() >= 0, 10000);
+	QCOMPARE(records->trials().size(), 4);
+
+	python.slow();
+	QSignalSpy changed(records, &Records::changed);
+	records->refresh();
+	records->measureDisk();                   // asked while it reads: would be the next reading
+	QTRY_COMPARE_WITH_TIMEOUT(children("sleep"), 1, 5000);
+	QVERIFY(records->loading());
+	const double ms = msOf([records] { delete records; });
+	qInfo().noquote() << QString("Records closed while the cards are read (python3 takes 30 s): %1 ms").arg(ms, 0, 'f', 1);
+	QTest::qWait(200);
+	QCOMPARE(changed.count(), 0);
+	QCOMPARE(children("sleep"), 0);
+	QCOMPARE(listing(base.path()), before);
+	QVERIFY2(ms < CLOSE_MS, qPrintable(QString("the close waited %1 ms").arg(ms)));
+}
+
+// The same when a trial's file does not answer (a disk that spins up, a network folder): no limit of the program
+// reaches a reader waiting in open(). The old code closed only when the file answered, however late. Now the close
+// waits at most DRAIN_MS; the worker left behind outlives the object, reaches nothing of it and ends by itself.
+void TestClosing::recordsClosedWhileAFileDoesNotAnswer()
+{
+	QTemporaryDir base;
+	QVERIFY(copyTree(QStringLiteral(AF_TEST_DATA "/kayitlar"), base.path()));
+	const QString trial = base.filePath("denemeler/2026-11-30_12-00-00_gec");
+	QVERIFY(QDir().mkpath(trial));
+	auto *records = new Records(base.path(), base.filePath("gz_log"));
+	QTRY_VERIFY_WITH_TIMEOUT(records->loadedOnce() && !records->loading() && records->trialBytes() >= 0, 10000);
+	QCOMPARE(records->trials().size(), 5);
+	const int threads = ownThreads();
+	LateFile late(trial + "/ozet.json", "{}", LATE_CLOSE_MS);
+	QVERIFY(late.made());
+
+	records->refresh();
+	QTest::qWait(1000);                       // the cards are read (python3), the first trial's summary is waited for
+	QVERIFY(records->loading() && !late.answered());
+	const double ms = msOf([records] { delete records; });
+	qInfo().noquote() << QString("Records closed while a file does not answer (for %1 ms more): %2 ms")
+			  .arg(LATE_CLOSE_MS - 1000).arg(ms, 0, 'f', 1);
+	QVERIFY2(!late.answered() && ms < LATE_CLOSE_MS - 1000, qPrintable(QString("the close waited %1 ms").arg(ms)));
+	QTRY_VERIFY_WITH_TIMEOUT(late.answered(), LATE_CLOSE_MS);
+	QTRY_COMPARE_WITH_TIMEOUT(ownThreads(), threads, 5000); // the worker's, gone
+}
+
+// The worker left behind when the file answers while the program ends, its statics already destroyed: it must use none
+// of them (the pattern of a trial's folder name is one). ProgramsEnd makes that moment, after this case; a fault is the
+// process's exit code (77).
+void TestClosing::recordsWorkerLeftToTheProgramsEnd()
+{
+#ifndef __SANITIZE_ADDRESS__
+	QSKIP("needs AddressSanitizer (a build with -fsanitize=address)");
+#endif
+	programsEnd.base.reset(new QTemporaryDir);
+	const QString base = programsEnd.base->path();
+	QVERIFY(copyTree(QStringLiteral(AF_TEST_DATA "/kayitlar"), base));
+	const QString trial = base + "/denemeler/2026-11-30_12-00-00_gec";
+	QVERIFY(QDir().mkpath(trial));
+	auto *records = new Records(base, base + "/gz_log");
+	QTRY_VERIFY_WITH_TIMEOUT(records->loadedOnce() && !records->loading() && records->trialBytes() >= 0, 10000);
+	programsEnd.threads = ownThreads();
+	programsEnd.late.reset(new LateFile(trial + "/ozet.json", "{}", LATE_CLOSE_MS));
+	QVERIFY(programsEnd.late->made());
+
+	records->refresh();
+	QTest::qWait(1000);
+	QVERIFY(records->loading());
+	delete records;
+	QVERIFY(!programsEnd.late->answered());
+	QCOMPARE(ownThreads(), programsEnd.threads + 2); // the late file's and the worker left behind
 }
 
 // A frame published on another thread (the worker that shrinks gz frames, GStreamer's, a playback's) is drawn by a
