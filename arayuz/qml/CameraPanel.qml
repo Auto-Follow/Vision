@@ -16,8 +16,8 @@ Panel {
     property bool showBoxes: false
     property bool newestFrame: false   // "En yeni kare": no matching, the newest frame without the chain's boxes
     // frame matching (design §5.2): while boxes of the chain are drawn, the frame they belong to is shown
-    // r5 B5: Pikselden yön's cross and points belong to the chain's frame as well
-    readonly property bool wantsMatch: (showBoxes || boxesOfBlock || (blockView && blockSlot === "pikselden_yon")) && vision.live && !newestFrame
+    // r5 B5: Pikselden yön's cross and the two outputs of "A | B" (whatever card is open, "En yeni kare" or not) as well
+    readonly property bool wantsMatch: vision.live && (split || ((showBoxes || boxesOfBlock || crossOfBlock) && !newestFrame))
     onWantsMatchChanged: camera.setMatching(wantsMatch)
 
     // where the picture should come from, said when it does not come
@@ -46,6 +46,10 @@ Panel {
     onLiveCompareChanged: if (liveCompare === null) splitWanted = true   // the next comparison starts side by side again
     readonly property bool split: liveCompare !== null && splitWanted && (camera.live || camera.hasSample)
     readonly property var son: liveCompare !== null && liveCompare.son ? liveCompare.son : null
+    // r5 B5: what the cross and "A | B" draw. Live: the newest packet's (with frame matching the picture is its frame). In
+    // a playback the packet comes before the video's frame is decoded: the result of the frame on the screen ({}: none).
+    // root.replay is new with every packet, so this follows the packets and the video's frames
+    readonly property var played: (crossOfBlock || split) && root.replay !== null ? vision.playedResult(replayVideo.shownFrame) : null
 
     buttons: [
         AfButton { objectName: "camera_ab"; text: "A | B"; chosen: p.split; fontSize: 12; implicitHeight: 24
@@ -53,7 +57,7 @@ Panel {
                    tip: "Canlı karşılaştırma: aynı kare iki kez, solda A'nın, sağda B'nin çıktısı"
                    onClicked: p.splitWanted = !p.splitWanted },
         AfButton { objectName: "camera_newest"; text: "En yeni kare"; chosen: p.newestFrame; fontSize: 12; implicitHeight: 24
-                   visible: vision.live && (p.showBoxes || p.boxesOfBlock)
+                   visible: vision.live && !p.split && (p.showBoxes || p.boxesOfBlock || p.crossOfBlock)
                    tip: "Gecikmesiz en yeni kare, zincirin kutuları olmadan (kapalıyken kutular kendi karelerine çizilir: ~60 ms geride)"
                    onClicked: p.newestFrame = !p.newestFrame },
         AfButton { objectName: "camera_guides"; text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 12; implicitHeight: 24
@@ -146,6 +150,7 @@ Panel {
     readonly property bool blockView: root.isShown("blocks")
     readonly property string blockSlot: root.selectedBlock
     readonly property bool boxesOfBlock: blockView && (blockSlot === "algilayici" || blockSlot === "hedef_secici")
+    readonly property bool crossOfBlock: blockView && blockSlot === "pikselden_yon"
 
     // "Modelin gördüğü": the boxes of the newest status, from full-size pixels to the picture's place (ViewGeometry)
     Item {
@@ -208,11 +213,13 @@ Panel {
             c.fillText("◆ ground truth", r.x, r.y + r.height + 14)
         }
     }
-    // Pikselden yön's input: the point it turned into a direction
+    // Pikselden yön's input: the point it turned into a direction, with every status packet (the card's own lines stay
+    // five a second: root.blockInfo); not on the newest frame, which is not the packet's
     Text {
         objectName: "camera_uv_cross"
-        readonly property var uv: p.blockView && p.blockSlot === "pikselden_yon" && !p.split && p.root.blockInfo.input ? p.root.blockInfo.input.uv : undefined
-        visible: uv !== undefined && uv !== null
+        readonly property var uv: !p.crossOfBlock || p.split || p.newestFrame ? [] : p.played !== null ? (p.played.pixel || [])
+                                  : vision.live ? vision.directionPixel : []
+        visible: uv.length === 2
         text: "+"
         color: Theme.good
         font.pixelSize: 34
@@ -295,20 +302,22 @@ Panel {
         visible: p.split
         anchors.fill: parent
         readonly property bool chooser: p.liveCompare !== null && p.liveCompare.yuva === "hedef_secici"
-        readonly property var boxesNow: vision.live ? vision.boxes : []
+        readonly property var boxesNow: p.played !== null ? (p.played.boxes || []) : vision.live ? vision.boxes : []
+        readonly property int selectedNow: p.played === null ? vision.selected : p.played.selected !== undefined ? p.played.selected : -1
+        readonly property var outputs: p.played !== null ? (p.played.compare || null) : p.son
         function boxAt(i) { return i !== null && i !== undefined && i >= 0 && i < boxesNow.length ? boxesNow[i] : null }
         function pointOf(d) { return d ? geometry.pixelOf(d, p.root.frameW, p.root.frameH, Theme.hfov, Theme.cameraTilt) : null }
         Half {
             side: "A"; area: p.area; option: p.liveCompare ? p.liveCompare.a : ""; tone: Theme.good; chooser: abLayer.chooser
             frameW: p.root.frameW; frameH: p.root.frameH
-            box: !p.son ? null : abLayer.chooser ? abLayer.boxAt(p.son.a_kutu) : abLayer.boxAt(vision.selected)
-            point: abLayer.chooser || !p.son ? null : abLayer.pointOf(p.son.a)
+            box: !abLayer.outputs ? null : abLayer.boxAt(abLayer.chooser ? abLayer.outputs.a_kutu : abLayer.selectedNow)
+            point: abLayer.chooser || !abLayer.outputs ? null : abLayer.pointOf(abLayer.outputs.a)
         }
         Half {
             side: "B"; area: p.area2; option: p.liveCompare ? p.liveCompare.b : ""; tone: "#5ab0ff"; chooser: abLayer.chooser
             frameW: p.root.frameW; frameH: p.root.frameH
-            box: !p.son ? null : abLayer.chooser ? abLayer.boxAt(p.son.b_kutu) : abLayer.boxAt(vision.selected)
-            point: abLayer.chooser || !p.son ? null : abLayer.pointOf(p.son.b)
+            box: !abLayer.outputs ? null : abLayer.boxAt(abLayer.chooser ? abLayer.outputs.b_kutu : abLayer.selectedNow)
+            point: abLayer.chooser || !abLayer.outputs ? null : abLayer.pointOf(abLayer.outputs.b)
         }
         Rectangle {
             objectName: "camera_ab_difference"

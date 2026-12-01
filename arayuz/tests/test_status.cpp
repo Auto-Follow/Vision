@@ -1,5 +1,6 @@
 // Task group 2: the Vision chain's status read generally (missing field "bilinmiyor", > 8 KB thrown away), the Durum
 // headline (all well: one green "Durum"; else the worst item's name and "+n") and the sim speed over 10 s (< 0.95 slow).
+#include "camera_source.h" // nowMs
 #include "status_summary.h"
 #include "vision_status.h"
 #include "vision_status_source.h"
@@ -16,6 +17,8 @@ private slots:
 	void visionStatusFields();
 	void visionStatusMissingAndTooBig();
 	void sourceKeepsTheNewestGoodDatagram();
+	void directionPixelOfThePacket();
+	void playedResultsByFrame();
 	void headlineAllWellAndWorst();
 	void speedOverTenSeconds();
 };
@@ -73,6 +76,63 @@ void TestStatus::sourceKeepsTheNewestGoodDatagram()
 	QCOMPARE(source.error(), QString("kamera yok")); // only the newest one counts
 	QCOMPARE(source.boxes().size(), 0);
 	QCOMPARE(source.fieldText("yas_ms"), QString("bilinmiyor"));
+}
+
+// r5 B5: the point Pikselden yön turned into a direction, from the packet itself
+void TestStatus::directionPixelOfThePacket()
+{
+	auto pixel = [](const QByteArray & slots_) { return VisionStatus::parse("{\"yuvalar\": " + slots_ + "}").directionPixel(); };
+	QCOMPARE(pixel(R"([{"slot": "algilayici", "input": {"uv": [1, 2]}}, {"slot": "pikselden_yon", "input": {"uv": [1136.5, 587]}}])"),
+		 (QVariantList{1136.5, 587.0}));
+	QVERIFY(pixel(R"([{"slot": "pikselden_yon", "input": null}])").isEmpty());          // no chosen box in this frame
+	QVERIFY(pixel(R"([{"slot": "pikselden_yon", "input": {"uv": [1136.5]}}])").isEmpty());
+	QVERIFY(pixel(R"([{"slot": "pikselden_yon", "input": {"uv": [null, 587]}}])").isEmpty());
+	QVERIFY(pixel("[]").isEmpty());
+	QVERIFY(VisionStatus::parse(R"({"surum": 1})").directionPixel().isEmpty());
+}
+
+// r5 B5: a playback's results by the video's frame (the packet comes before its frame is on the screen)
+void TestStatus::playedResultsByFrame()
+{
+	auto packet = [](const QString & trial, int frame, double u, const QByteArray & more = QByteArray()) {
+		return QStringLiteral(R"({"oynatma": {"klasor": "%1", "kare_no": %2}, "kutular": [[0, 0, 1, 1, 0.5]], "secilen": 0,
+			"yuvalar": [{"slot": "pikselden_yon", "input": {"uv": [%3, 300]}}]%4})")
+		       .arg(trial, frame < 0 ? QStringLiteral("null") : QString::number(frame)).arg(u).arg(QString(more)).toUtf8();
+	};
+	VisionStatusSource source(0);
+	auto u = [&](int frame) { return source.playedResult(frame).value("pixel").toList().value(0).toDouble(); };
+	// two datagrams read together: both frames are kept, not only the newest
+	source.take({packet("/d/a", 7, 100), packet("/d/a", 8, 200, R"(, "karsilastirma": {"tur": "canli", "son": {"a": [1, 0, 0]}})")}, nowMs());
+	QCOMPARE(u(7), 100.0);
+	QCOMPARE(u(8), 200.0);
+	QCOMPARE(source.playedResult(8).value("selected").toInt(), 0);
+	QCOMPARE(source.playedResult(8).value("boxes").toList().size(), 1);
+	QCOMPARE(source.playedResult(8).value("compare").toMap().value("a").toList().size(), 3);
+	QVERIFY(source.playedResult(7).value("compare").isNull());
+	QVERIFY(source.playedResult(9).isEmpty());               // nothing about this frame: nothing drawn
+	QVERIFY(source.playedResult(-1).isEmpty());              // no frame on the screen
+	source.take({packet("/d/a", 7, 150)}, nowMs());          // the same frame again (another block): the new result
+	QCOMPARE(u(7), 150.0);
+	source.take({packet("/d/a", -1, 999)}, nowMs());         // a jump asked, its frame not worked yet: the old ones stay
+	QCOMPARE(u(7), 150.0);
+	QVERIFY(source.playedResult(-1).isEmpty());
+	source.take({packet("/d/b", 8, 300)}, nowMs());          // another trial
+	QVERIFY(source.playedResult(7).isEmpty());
+	QCOMPARE(u(8), 300.0);
+	source.take({R"({"yuvalar": []})"}, nowMs());            // no playback any more
+	QVERIFY(source.playedResult(8).isEmpty());
+
+	PlayedResults r;
+
+	for (int k = 0; k < 200; k++) { r.add(VisionStatus::parse(packet("/d/a", k, k))); }
+
+	QCOMPARE(r.size(), PlayedResults::KEEP);
+	QVERIFY(r.of(199) && r.of(200 - PlayedResults::KEEP) && !r.of(199 - PlayedResults::KEEP));
+
+	// the chain went quiet (1.5 s): the next chain's results are its own
+	source.take({packet("/d/a", 3, 400)}, nowMs());
+	QCOMPARE(u(3), 400.0);
+	QTRY_VERIFY_WITH_TIMEOUT(source.playedResult(3).isEmpty(), 4000);
 }
 
 void TestStatus::headlineAllWellAndWorst()

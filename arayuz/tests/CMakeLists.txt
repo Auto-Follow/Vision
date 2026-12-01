@@ -130,6 +130,10 @@ af_clean(clean_pipeline pipeline.ini)
 af_scenario(scenario_pipeline pipeline.json pipeline.ini 13 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_pipeline PROPERTIES FIXTURES_REQUIRED clean_pipeline)
+# task group 12 (r5 B5): Pikselden yön's cross with every status packet, one picture
+af_clean(clean_cross_single cross_single.ini)
+af_scenario(scenario_cross_single cross_single.json cross_single.ini 30 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_cross_single PROPERTIES FIXTURES_REQUIRED clean_cross_single)
 
 af_clean(clean_pipeline_small pipeline_small.ini)
 af_scenario(scenario_pipeline_small pipeline_small.json pipeline_small.ini 14 --kip sim --boyut 1366x768
@@ -192,6 +196,10 @@ set_tests_properties(scenario_real_battery PROPERTIES FIXTURES_REQUIRED clean_re
 af_clean(clean_review_replay review_replay.ini)
 af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_review_replay)
+# task group 12 (r5 B5): a playback's cross and A | B belong to the frame the video shows
+af_clean(clean_cross_replay cross_replay.ini)
+af_scenario(scenario_cross_replay cross_replay.json cross_replay.ini 32 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cross_replay)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)
@@ -204,3 +212,8 @@ af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 set_tests_properties(scenario_compare_ab PROPERTIES FIXTURES_REQUIRED clean_compare_ab)
+# task group 12 (r5 B5): a live A | B's two directions with every status packet
+af_clean(clean_cross_compare cross_compare.ini)
+af_scenario(scenario_cross_compare cross_compare.json cross_compare.ini 31 --kip sim --boyut 1920x1080
+	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+set_tests_properties(scenario_cross_compare PROPERTIES FIXTURES_REQUIRED clean_cross_compare)

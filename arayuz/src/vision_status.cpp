@@ -125,6 +125,25 @@ QVariantMap VisionStatus::slotById(const QString &id) const
 	return QVariantMap();
 }
 
+QVariantList VisionStatus::directionPixel() const
+{
+	for (const QJsonValue &v : _object.value("yuvalar").toArray()) {
+		const QJsonObject slot = v.toObject();
+
+		if (slot.value("slot").toString() != "pikselden_yon") { continue; }
+
+		const QJsonArray uv = slot.value("input").toObject().value("uv").toArray();
+		return uv.size() == 2 && uv[0].isDouble() && uv[1].isDouble() ? uv.toVariantList() : QVariantList();
+	}
+
+	return QVariantList();
+}
+
+int VisionStatus::playedFrame() const
+{
+	return _object.value("oynatma").toObject().value("kare_no").toInt(-1);
+}
+
 double VisionStatus::frameTime() const
 {
 	return _object.value("t_kare").toDouble(-1);
