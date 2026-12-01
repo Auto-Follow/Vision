@@ -2,7 +2,9 @@
 // (m06 Adım 33: PX4 starts Gazebo only when no /world/*/clock is in the topic list, and a subscriber alone puts it
 // there); the camera's frames only while the camera panel is shown. Runs in a GZ_PARTITION of its own on 127.0.0.1,
 // so no other sim sees it. 29.11: the readers can be destroyed while Gazebo's messages keep coming (the crash on
-// closing in the sim).
+// closing in the sim). 01.12 (nk): the frame matched to the chain's boxes is as sharp as the live one.
+#include "camera_image_provider.h"
+#include "camera_item.h"
 #include "camera_source.h"
 #include "scene_source.h"
 #include "sim_status.h"
@@ -11,6 +13,7 @@
 #include <QtTest/QtTest>
 
 #include <algorithm>
+#include <cstring>
 #include <atomic>
 #include <memory>
 #include <string>
@@ -42,6 +45,7 @@ private slots:
 	void imageOnlyWhileThePanelIsShown();
 	void readersDestroyedWhileMessagesArrive();
 	void aPlaybackNeverShowsAMatchedLiveFrame();
+	void aMatchedFrameIsAsSharpAsTheLiveOne();
 };
 
 void TestGzTopics::initTestCase()
@@ -155,6 +159,59 @@ void TestGzTopics::aPlaybackNeverShowsAMatchedLiveFrame()
 
 	camera.setReplay(false);
 	QVERIFY(!camera.matching());                         // nothing kept from before the playback
+}
+
+// 01.12 (nk, Ahmet: "canlı kadar net olsun"): while the chain runs, the frame its boxes belong to is shown at the live
+// frame's size (half of the camera's), not smaller; the boxes and the cross stay where they were on the picture. A sim
+// frame (2304 x 1296) black with a white box where the sample status's chosen box is ([1104, 498, 1168, 676]).
+void TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne()
+{
+	const int W = 2304, H = 1296;
+	const QRect box(QPoint(1104, 498), QPoint(1167, 675)); // [x1, y1, x2, y2) of the original frame
+	std::string pixels(size_t(W) * H * 3, '\0');
+
+	for (int y = box.top(); y <= box.bottom(); y++) {
+		std::memset(&pixels[(size_t(y) * W + box.left()) * 3], 0xff, size_t(box.width()) * 3);
+	}
+
+	CameraSource camera(QString::fromStdString(IMAGE), QString(), QString(), true);
+	camera.setMatching(true);
+	gz::transport::Node node;
+	auto pub = node.Advertise<gz::msgs::Image>(IMAGE);
+	gz::msgs::Image m;
+	m.mutable_header()->mutable_stamp()->set_sec(300);
+	m.set_width(W);
+	m.set_height(H);
+	m.set_step(3 * W);
+	m.set_pixel_format_type(gz::msgs::PixelFormatType::RGB_INT8);
+	m.set_data(pixels);
+	QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && camera.matching(), 10000);
+
+	const QImage live = camera.newest().image;           // no time asked yet: the newest frame
+	QCOMPARE(live.size(), QSize(W / 2, H / 2));
+	camera.setMatchTime(300.0);                           // the chain's status packet: t_kare of that frame
+	const QImage matched = camera.newest().image;
+	QVERIFY(camera.matchGapMs() >= 0 && camera.matchGapMs() < 1); // the matched frame, not the newest by chance
+	QCOMPARE(matched.size(), live.size());                // as sharp as the live one
+	QVERIFY(matched == live);                             // the very same picture
+
+	// the box lands where it did: in the picture (scaled from the original frame) and in the item (the picture's place
+	// in it does not depend on its pixel size)
+	const double k = double(matched.width()) / W;
+	const QPoint middle(qRound(box.center().x() * k), qRound(box.center().y() * k));
+	QCOMPARE(qRed(matched.pixel(middle)), 255);
+	QCOMPARE(qRed(matched.pixel(int(box.left() * k) - 2, middle.y())), 0);
+	QCOMPARE(qRed(matched.pixel(int(box.right() * k) + 3, middle.y())), 0);
+	QCOMPARE(qRed(matched.pixel(middle.x(), int(box.top() * k) - 2)), 0);
+	QCOMPARE(qRed(matched.pixel(middle.x(), int(box.bottom() * k) + 3)), 0);
+	QCOMPARE(CameraItem::fitted(QSizeF(1200, 500), matched.size(), false, false),
+		 CameraItem::fitted(QSizeF(1200, 500), live.size(), false, false));
+
+	// "Modelin gördüğü kare" (a block's details) gets the same frame
+	CameraImageProvider provider(&camera);
+	QSize given;
+	QVERIFY(provider.requestImage(QStringLiteral("1"), &given, QSize()) == live);
+	QCOMPARE(given, live.size());
 }
 
 QTEST_GUILESS_MAIN(TestGzTopics)
