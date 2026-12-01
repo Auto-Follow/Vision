@@ -52,7 +52,8 @@ function(af_scenario name file ini offset)
 	math(EXPR req "37612 + ${offset}")
 	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
-		COMMAND af_arayuz --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+		COMMAND ${AF_RUNNER} $<TARGET_FILE:af_arayuz>
+			--senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
@@ -66,6 +67,14 @@ function(af_scenario name file ini offset)
 	set_tests_properties(${name} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
+endfunction()
+
+# A scenario with the chain's side as well: samples/bin/sahte_zincir.py starts the interface, sends it the status packets
+# and answers its requests by the rules file (samples/zincir/<rules>); "@CALISMA@" in the arguments is its work folder.
+# af_chain_scenario(<test name> <rules file> <scenario file> <layout file> <port offset> [extra arguments...])
+function(af_chain_scenario name rules file ini offset)
+	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules} --)
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
 # a scenario that needs a layout file of its own from a previous run: clean it first
@@ -141,6 +150,11 @@ af_clean(clean_chain_controls chain_controls.ini)
 af_scenario(scenario_chain_controls chain_controls.json chain_controls.ini 15 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_controls PROPERTIES FIXTURES_REQUIRED clean_chain_controls)
+# task group 12 (r5 K): the chain's answers to "model" and "kip" in Olaylar, the refusals in yellow
+af_clean(clean_chain_answers chain_answers.ini)
+af_chain_scenario(scenario_chain_answers retler.json chain_answers.json chain_answers.ini 35 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
+set_tests_properties(scenario_chain_answers PROPERTIES FIXTURES_REQUIRED clean_chain_answers)
 
 
 # task group 5C: the SİM row live from recorded /auto_follow/sim_durum messages (sk's trial), its cards

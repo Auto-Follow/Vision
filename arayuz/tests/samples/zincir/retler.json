@@ -1,0 +1,15 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "kurallar": [
+  {"istek": {"komut": "model", "yol": "@SENARYO@/../samples/models/ok.onnx"},
+   "cevap": {"tamam": false, "mesaj": "ok.onnx geçerli bir ONNX dosyası değil (içinde ağ yok)"}},
+  {"istek": {"komut": "kip", "kip": "etkin"},
+   "cevap": {"tamam": false, "mesaj": "PX4'ün kalp atışı 10 s içinde gelmedi; shadow mode'da kalındı"}},
+  {"istek": {"komut": "kip", "kip": "etkin"},
+   "cevap": {"tamam": true, "mesaj": "PX4 bulundu: AF_LOS gönderiliyor (active mode)"},
+   "durum": {"kip": "etkin"}},
+  {"istek": {"komut": "kip", "kip": "golge"},
+   "cevap": {"tamam": true, "mesaj": "Shadow mode: PX4'e hiçbir şey gönderilmez"},
+   "durum": {"kip": "golge"}}
+ ]
+}
