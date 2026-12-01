@@ -410,3 +410,22 @@ set_tests_properties(scenario_vehicle_rule_real PROPERTIES FIXTURES_REQUIRED cle
 af_clean(clean_vehicle_rule_sim vehicle_rule_sim.ini)
 af_scenario(scenario_vehicle_rule_sim vehicle_rule_sim.json vehicle_rule_sim.ini 91 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_vehicle_rule_sim PROPERTIES FIXTURES_REQUIRED clean_vehicle_rule_sim)
+# task group 12 (yb): the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas) start with "Simi aç" (one
+# started from a terminal is not started again) and stop when that sim closes; the cards start and stop them; nothing in
+# real flight. Stand-in helpers (samples/bin/sahte_sim_*); a fake /proc tree that changes on the scenario's word
+# (samples/bin/sahte_surecler.py: PX4 comes and goes)
+set(AF_HELPERS --kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru
+	--kutu-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_kutu_paylas
+	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas)
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_surecler.py ${AF_WORK}/proc_yardimci_canli
+	${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_yardimci --)
+af_scenario(scenario_helpers_sim_open helpers_sim_open.json helpers_sim_open.ini 110 --kip sim --boyut 1920x1080
+	--proc-kok ${AF_WORK}/proc_yardimci_canli ${AF_HELPERS})
+unset(AF_RUNNER)
+af_scenario(scenario_helpers_cards helpers_cards.json helpers_cards.ini 111 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru --kutu-komutu yok_boyle_bir_komut_af
+	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_yardimci_hata)
+af_scenario(scenario_helpers_real helpers_real.json helpers_real.ini 112 --kip gercek --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	${AF_HELPERS})
