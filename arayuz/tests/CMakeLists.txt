@@ -39,8 +39,18 @@ af_unit_test(test_health)
 af_unit_test(test_measure)
 # task group 11: the review's findings (r4 O1, O2: px4-commander's requests are never dropped silently)
 af_unit_test(test_px4_command)
-# task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes, the camera)
-af_unit_test(test_closing)
+# task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes).
+# One process per case: AddressSanitizer (derle_sina.sh asan_*) ends a process at its first fault, which would hide the
+# cases after it.
+add_executable(test_closing test_closing.cpp)
+target_link_libraries(test_closing PRIVATE af_core Qt5::Test)
+target_compile_options(test_closing PRIVATE ${AF_WARNINGS})
+target_compile_definitions(test_closing PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+foreach(case IN ITEMS catalogueDestroyedWhileReading presetsDestroyedWhileReading setupCheckDestroyedWhileRunning
+		blockFileDestroyedWhileReading)
+	add_test(NAME test_closing_${case} COMMAND test_closing ${case})
+	set_tests_properties(test_closing_${case} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
+endforeach()
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
