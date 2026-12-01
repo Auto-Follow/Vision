@@ -156,6 +156,12 @@ def main() -> None:
                                              mavlink2.MAV_STATE_STANDBY, 3)
     (OUT / "v2_iki_arac.bin").write_bytes(hb1.pack(one) + hb2.pack(two) + hb1.pack(one) + hb2.pack(two))
 
+    # r4 D3: the sim's PX4 of instance 28 is system 29 (PX4 v1.17.0's rcS: MAV_SYS_ID = instance + 1): v2_px4.bin's
+    # frames from that system
+    (OUT / "v2_px4_sistem29.bin").write_bytes(
+        px4_frames(mavlink2.MAVLink(None, srcSystem=29, srcComponent=1))
+    )
+
     # QGC's own heartbeat (a ground station, system 255): not the autopilot's
     gcs = mavlink2.MAVLink(None, srcSystem=255, srcComponent=190)
     (OUT / "v2_gcs.bin").write_bytes(
