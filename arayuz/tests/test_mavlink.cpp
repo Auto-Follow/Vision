@@ -27,6 +27,8 @@ private slots:
 	void heartbeatTimeout();
 	void batteryWarningLevel();
 	void anotherPx4sModeList();
+	void aPauseKeepsTheModeList();
+	void aNewListOfTheSameLengthReplacesTheOld();
 	void textsOfFiftyAndHundred();
 	void twoAutopilots();
 };
@@ -163,6 +165,38 @@ void TestMavlink::anotherPx4sModeList()
 
 	QCOMPARE(autoFollow, (12u << 24) | (4u << 16)); // EXTERNAL2: not what "mode ext1" selects
 	QCOMPARE(e.modes().size(), 3);
+}
+
+// task group 12 (r6 K1): the sim paused for more than 3 s (PX4's heartbeat stops in lockstep), or the radio out of
+// reach. The same PX4 comes back and does not send its list again: PX4 sends AVAILABLE_MODES only on request, and QGC
+// asks at its first connection and when AVAILABLE_MODES_MONITOR's seq changes. So the list stays, as in QGC.
+void TestMavlink::aPauseKeepsTheModeList()
+{
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);
+	QCOMPARE(d.flightMode(), QString("AUTO FOLLOW"));
+
+	for (double at : {1000.0 + 3100, 4100.0 + 60000}) { // a pause of 3.1 s, then one of a minute
+		d.feed(sample("v2_heartbeat_follow.bin"), at);
+		QVERIFY(d.connected(at));
+		QCOMPARE(d.flightMode(), QString("AUTO FOLLOW"));  // old code: "Dış mod 1"
+		QCOMPARE(d.modes().size(), 3);                      // old code: none, so AUTO FOLLOW cannot be chosen
+	}
+}
+
+// task group 12: the list is kept, so a new one must replace it although it is as long as the old one (QGC asked again)
+void TestMavlink::aNewListOfTheSameLengthReplacesTheOld()
+{
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);                // a list of 4 with AUTO FOLLOW (its first mode not received)
+	d.feed(sample("v2_modes_yeni4.bin"), 1500);        // another list of 4, from its first mode
+	QStringList names;
+
+	for (const auto &m : d.modes()) { names << m.name; }
+
+	QVERIFY2(!names.contains("AUTO FOLLOW"), qPrintable(names.join(", ")));
+	QVERIFY2(names.contains("ANOTHER MODE"), qPrintable(names.join(", ")));
+	QCOMPARE(d.modes().size(), 4);
 }
 
 // r4 D2: texts of exactly 50 and 100 characters (no shorter last chunk) reach Olaylar 1 s after their last chunk

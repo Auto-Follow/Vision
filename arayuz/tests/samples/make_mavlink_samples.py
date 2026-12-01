@@ -149,6 +149,17 @@ def main() -> None:
                      (EXT2, b"AUTO FOLLOW", 0)])
     )
 
+    # task group 12 (r6 K1): the same PX4's heartbeat alone (AUTO FOLLOW, armed), as after a pause: no list with it;
+    # and a new list of the same length as v2_px4.bin's (4) without AUTO FOLLOW, from its first mode on
+    hb = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    (OUT / "v2_heartbeat_follow.bin").write_bytes(mavlink2.MAVLink_heartbeat_message(
+        mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, ARMED, EXT1, mavlink2.MAV_STATE_ACTIVE, 3,
+    ).pack(hb))
+    (OUT / "v2_modes_yeni4.bin").write_bytes(
+        modes_of(4, [(POSITION, b"", mavlink2.MAV_STANDARD_MODE_POSITION_HOLD), (HOLD, b"", 0), (FOLLOW_TARGET, b"", 0),
+                     (EXT1, b"ANOTHER MODE", 0)])
+    )
+
     # r4 D2: PX4 v1.17 sends a text of exactly 50 (or 100) characters with no shorter last chunk (STATUSTEXT.hpp)
     st = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     fifty, hundred = b"Preflight Fail: ekf2 missing data, check sensors!!", b"A" * 50 + b"B" * 50

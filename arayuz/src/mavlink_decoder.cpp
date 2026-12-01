@@ -138,9 +138,12 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			break;
 		}
 
-		// r4 D1: another autopilot, or PX4 back after its heartbeat stopped (restarted, maybe another build): its mode
-		// list is not the old one's
-		if ((_sysId != 0 && sysId != _sysId) || (_lastHeartbeatMs > 0 && nowMs - _lastHeartbeatMs >= HEARTBEAT_TIMEOUT_MS)) {
+		// r4 D1: another autopilot: its mode list is not the old one's. A pause of the same PX4 (a paused sim stops its
+		// heartbeat, a radio out of reach) keeps the list (task group 12, r6 K1): PX4 sends AVAILABLE_MODES only on
+		// request and QGC asks only at its first connection and when AVAILABLE_MODES_MONITOR's seq changes, so a list
+		// dropped here would never come back. Like QGC, a PX4 restarted with another build shows the old names until a
+		// new list comes (a new list always replaces the old one: below).
+		if (_sysId != 0 && sysId != _sysId) {
 			_modes.clear();
 			_modeIndex.clear();
 			_modeCount = 0;
@@ -272,8 +275,9 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	case AVAILABLE_MODES: {
 		if (!fromAutopilot) { break; }
 
-		// a list of another length is a new list (r4 D1: a shorter one must not keep the modes it no longer has)
-		if (_modeCount != 0 && full[8] != _modeCount) {
+		// a list of another length is a new list (r4 D1: a shorter one must not keep the modes it no longer has), and so
+		// is one that starts again from its first mode (task group 12: the same length, other modes)
+		if ((_modeCount != 0 && full[8] != _modeCount) || full[9] == 1) {
 			_modes.clear();
 			_modeIndex.clear();
 		}
