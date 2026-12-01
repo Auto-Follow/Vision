@@ -547,6 +547,8 @@ af_scenario(scenario_position_error position_error.json position_error.ini 160 -
 # the record window's optional "Amaç": sim_kayit <name> --amac "<text>", nothing when it is empty
 af_scenario(scenario_record_purpose record_purpose.json record_purpose.ini 161 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+# Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
+af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
