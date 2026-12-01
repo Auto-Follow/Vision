@@ -1,8 +1,12 @@
 // "Simi aç" (spec 5; ▶ while the sim is closed, or the Sim row of Durum): the person's height and the Autopilot folder
 // (a worktree may be chosen), then Ubuntu's terminal opens a window titled "PX4 SITL" with the standard command in it
 // (make px4_sitl gz_x500_kamera_35_duz_alan, INSAN_BOYU=<m> in front when the height is not 1.72). pxh> stays in that
-// window, exactly as when the command is typed by hand. The interface owns nothing: the terminal runs in a session
-// of its own (setsid), and the window only watches what runs (process finder, Gazebo's topics).
+// window, exactly as when the command is typed by hand (an interactive bash: ~/.bashrc's exports, e.g. the NVIDIA
+// PRIME lines, reach the sim). The interface owns nothing: the terminal runs in a session of its own (setsid), and the
+// window only watches what runs (process finder, Gazebo's topics).
+// "Gazebo penceresi" (gp, 01.12): off at every opening, as the height is 1,72 at every opening: the sim opens without
+// Gazebo's own window (HEADLESS=1, PX4's own switch; in Ahmet's trial B the window took ~1.4 cores). Paneller →
+// "Gazebo penceresini aç" opens it later on the running sim.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -21,9 +25,10 @@ Popup {
 
     property string heightText: "1,72"
     property string folder: settings.shortPath(settings.autopilotDir)
-    readonly property string line: simControl.commandLine(folder, heightText)
+    property bool gazeboWindow: false
+    readonly property string line: simControl.commandLine(folder, heightText, gazeboWindow)
     readonly property string error: simControl.commandError(folder, heightText)
-    onOpened: { heightText = "1,72"; folder = settings.shortPath(settings.autopilotDir) }
+    onOpened: { heightText = "1,72"; folder = settings.shortPath(settings.autopilotDir); gazeboWindow = false }
 
     contentItem: Column {
         spacing: 10
@@ -58,6 +63,35 @@ Popup {
                 refused: d.error !== "" && d.error.indexOf("klasör") >= 0
                 onTextEdited: d.folder = text
             }
+        }
+        Item {
+            // the whole row is the box: a click on the words ticks it too
+            objectName: "sim_gazebo_window"
+            width: windowRow.width; height: 24
+            Row {
+                id: windowRow
+                spacing: 10
+                anchors.verticalCenter: parent.verticalCenter
+                Text { width: 150; anchors.verticalCenter: parent.verticalCenter; text: "Gazebo penceresi"; color: Theme.textSecondary }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14; height: 14; radius: 2
+                    color: d.gazeboWindow ? Theme.accent : "transparent"
+                    border.color: d.gazeboWindow ? Theme.accent : Theme.line
+                    Text { anchors.centerIn: parent; text: d.gazeboWindow ? "✓" : ""; color: "white"; font.pixelSize: 11 }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "başta kapalı · sonra Paneller'den de açılır"
+                    color: Theme.textMuted
+                    font.pixelSize: 12
+                }
+            }
+            MouseArea { id: windowArea; anchors.fill: parent; hoverEnabled: true; onClicked: d.gazeboWindow = !d.gazeboWindow }
+            ToolTip.visible: windowArea.containsMouse
+            ToolTip.text: "Gazebo'nun kendi penceresi işlemci ve ekran kartı harcar. Kapalıyken sim yine çalışır, kamera görüntüsü "
+                          + "arayüzde görünür. Sonradan açmak için: Paneller → Gazebo penceresini aç."
+            ToolTip.delay: 400
         }
         Text {
             objectName: "sim_line"

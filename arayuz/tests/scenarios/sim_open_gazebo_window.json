@@ -1,0 +1,23 @@
+{"steps": [
+  {"print": "gp · Simi aç: Gazebo penceresi kutusu (başta kapalı, HEADLESS=1), simin komutu etkileşimli bash'te (~/.bashrc okunur)"},
+  {"wait": 800},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"expect": "simOpenDialog.opened && !simOpenDialog.gazeboWindow && simOpenDialog.line === 'HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "kutu başta boş: komut Gazebo penceresiz (PX4'ün kendi HEADLESS=1'i)"},
+  {"no_overflow": true},
+  {"shot": "simi_ac_kutu_bos.png"},
+  {"click_item": "sim_gazebo_window"}, {"wait": 100},
+  {"expect": "simOpenDialog.gazeboWindow && simOpenDialog.line === 'make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "kutu işaretlenince HEADLESS=1 kalkar"},
+  {"shot": "simi_ac_kutu_isaretli.png"},
+  {"click_item": "sim_height"}, {"key": "Ctrl+A"}, {"type": "1,85"}, {"wait": 100},
+  {"expect": "simOpenDialog.line === 'INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "boy öneki pencereyle"},
+  {"click_item": "sim_gazebo_window"}, {"wait": 100},
+  {"expect": "!simOpenDialog.gazeboWindow && simOpenDialog.line === 'HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "ikinci tık kutuyu boşaltır"},
+  {"expect": "JSON.stringify(simControl.terminalArguments('/a/Autopilot', simOpenDialog.line)) === JSON.stringify(['--title', 'PX4 SITL', '--working-directory', '/a/Autopilot', '--', 'bash', '-i', '-c', 'HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'])", "why": "terminal komutu etkileşimli bash'le çalıştırır (-i: ~/.bashrc'deki NVIDIA satırları sime geçer)"},
+  {"click_item": "sim_gazebo_window"}, {"wait": 100},
+  {"click_item": "sim_open_no"}, {"wait": 200},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"expect": "simOpenDialog.opened && !simOpenDialog.gazeboWindow && simOpenDialog.line === 'HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "her açılışta başa döner (boy 1,72, kutu boş): son seçim hatırlanmaz"},
+  {"click_item": "sim_open_yes"}, {"wait": 1300},
+  {"expect": "root.findEvent('Sim açılıyor: \"PX4 SITL\" penceresinde HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan') && simControl.ownSim()", "why": "Aç: olaylarda da gerçek komut"},
+  {"quit": 0}
+]}

@@ -1,6 +1,7 @@
 #include "px4_command.h"
 
 #include "launcher.h"
+#include "sim_control.h"
 
 #include <QFileInfo>
 
@@ -120,7 +121,18 @@ void Px4Command::done(const QString &answer, int kind, bool ok, bool started)
 
 bool Px4Command::openGazebo()
 {
-	// joins the running sim of this GZ_PARTITION; closing it does not stop the sim
-	const QString gz = programPath("gz");
-	return !gz.isEmpty() && QProcess::startDetached(gz, {"sim", "-g"});
+	// joins the running sim of this GZ_PARTITION; closing it does not stop the sim. Through an interactive bash in a
+	// session of its own (gp): ~/.bashrc's NVIDIA PRIME exports reach the window as they reach the sim; its output is
+	// dropped, as PX4's px4-rc.gzsim drops it
+	const QString gz = programPath("gz"), setsid = programPath("setsid");
+
+	if (gz.isEmpty() || setsid.isEmpty()) { return false; }
+
+	QProcess window;
+	window.setProgram(setsid);
+	window.setArguments(SimOpen::gazeboWindowArguments());
+	window.setStandardInputFile(QProcess::nullDevice());
+	window.setStandardOutputFile(QProcess::nullDevice());
+	window.setStandardErrorFile(QProcess::nullDevice());
+	return window.startDetached();
 }

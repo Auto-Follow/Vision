@@ -101,7 +101,9 @@ Popup {
 
             Heading { text: "Terminalde aynısı (kısa karşılıklar)" }
             Pairs {
-                pairs: ["make px4_sitl gz_x500_kamera_35_duz_alan", "Simi aç (Autopilot klasöründe; insan boyu için önüne INSAN_BOYU=1.85)",
+                pairs: ["HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan", "Simi aç (Autopilot klasöründe; insan boyu için önüne INSAN_BOYU=1.85). "
+                        + "HEADLESS=1 Gazebo'nun kendi penceresini açmaz: Simi aç'ta \"Gazebo penceresi\" kutusu boşken böyledir, "
+                        + "pencere sonradan Paneller → Gazebo penceresini aç ile açılır",
                         "commander takeoff", "Kalkış (pxh> satırında); iniş: commander land",
                         "commander mode ext1", "AUTO FOLLOW (pxh>); Hold: commander mode auto:loiter",
                         "sim_rota takip_testi", "Rotayı başlat (bölümden: sim_rota takip_testi duz); durdur: sim_dur",

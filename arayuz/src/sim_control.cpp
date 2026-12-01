@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-QString SimOpen::commandLine(const QString &folder, double height, QString *why)
+QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWindow, QString *why)
 {
 	auto refuse = [why](const QString & reason) {
 		if (why) { *why = reason; }
@@ -22,17 +22,31 @@ QString SimOpen::commandLine(const QString &folder, double height, QString *why)
 	}
 
 	const double rounded = std::round(height * 100) / 100; // a step of 1 cm
-	const QString make = QStringLiteral("make px4_sitl %1").arg(TARGET);
+	QString line = QStringLiteral("make px4_sitl %1").arg(TARGET);
 
-	if (std::abs(rounded - DEFAULT_HEIGHT) < 1e-9) { return make; }
+	if (std::abs(rounded - DEFAULT_HEIGHT) >= 1e-9) {
+		line.prepend(QStringLiteral("INSAN_BOYU=%1 ").arg(QString::number(rounded, 'f', 2))); // always a dot
+	}
 
-	return QStringLiteral("INSAN_BOYU=%1 %2").arg(QString::number(rounded, 'f', 2), make); // QString::number: always a dot
+	if (!gazeboWindow) { line.prepend(QStringLiteral("HEADLESS=1 ")); } // as PX4's documents write it: first
+
+	return line;
 }
 
 QStringList SimOpen::terminalArguments(const QString &folder, const QString &line)
 {
-	// the window's title is "PX4 SITL"; pxh> stays in it; closing it ends PX4 (and the orphan watch ends Gazebo)
-	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-c", line};
+	// the window's title is "PX4 SITL"; pxh> stays in it; closing it ends PX4 (and the orphan watch ends Gazebo).
+	// -i: ~/.bashrc is read (Ubuntu's returns at once in a shell that is not interactive), so the NVIDIA PRIME exports
+	// reach the sim as when the line is typed by hand; bash still execs the line's single command, so make holds the
+	// terminal and its Ctrl+C as before
+	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-i", "-c", line};
+}
+
+QStringList SimOpen::gazeboWindowArguments()
+{
+	// without a terminal bash -i says "no job control in this shell" once (to the dropped output); exec: gz sim -g
+	// takes its place
+	return {"bash", "-i", "-c", "exec gz sim -g"};
 }
 
 double SimOpen::parseHeight(const QString &text)
@@ -106,15 +120,15 @@ QString FlightModes::commanderWords(const QString &mode)
 	return QString();
 }
 
-QString SimControl::commandLine(const QString &folder, const QString &heightText) const
+QString SimControl::commandLine(const QString &folder, const QString &heightText, bool gazeboWindow) const
 {
-	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText));
+	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), gazeboWindow);
 }
 
 QString SimControl::commandError(const QString &folder, const QString &heightText) const
 {
 	QString why;
-	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), &why);
+	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), true, &why);
 	return why;
 }
 
