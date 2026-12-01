@@ -539,14 +539,15 @@ ApplicationWindow {
         if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
         records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
         logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
-        chainRecordAsked = false
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
     // Ö1: the running chain writes its record into the trial folder, once the folder exists
-    property bool chainRecordAsked: false
+    // once per trial folder, whoever started the recording (zb: a flag reset only by the Kayıt button asked the chain
+    // only in the first of two recordings started in a terminal)
+    property string chainRecordFolder: ""
     readonly property string activeTrial: records.activeFolder
-    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && !chainRecordAsked && !replaying) {
-        chainRecordAsked = true
+    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && activeTrial !== chainRecordFolder && !replaying) {
+        chainRecordFolder = activeTrial
         askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
     }
     function stopRecording() {
