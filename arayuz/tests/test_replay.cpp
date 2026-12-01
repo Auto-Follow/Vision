@@ -2,6 +2,7 @@
 // H.264 MKV (64 × 36, 4:4:4 like the sim's stream) whose frame n is grey 20 + 4n (so a decoded frame tells its number), the
 // CSVs and olaylar.txt in m06's form; the comparison's metrikler.json is ko's real one (Vision m12 GG18, run 1).
 #include "camera_source.h"
+#include "late_file.h"
 #include "recorded_scene.h"
 #include "replay_video.h"
 #include "trial_timeline.h"
@@ -14,16 +15,7 @@
 #include <QtTest/QtTest>
 
 #include <algorithm>
-#include <atomic>
-#include <chrono>
 #include <cmath>
-#include <csignal>
-#include <functional>
-#include <thread>
-
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 namespace
 {
@@ -54,95 +46,8 @@ bool waitShown(ReplayVideo &video, int frame, int ms = 10000)
 // [ms] what a call may hold the window thread in these tests: the spec's limit is 20, a loaded test machine may stop the
 // thread for longer; a call that waits for a late file holds it for LATE_MS
 constexpr double HELD_MS = 100;
-constexpr int LATE_MS = 1500;
 constexpr int DRAIN_MS = ReplayVideo::DRAIN_MS;
 static_assert(TrialTimeline::DRAIN_MS == DRAIN_MS, "the tests wait as long for both");
-
-double msOf(const std::function<void()> &call)
-{
-	QElapsedTimer t;
-	t.start();
-	call();
-	return t.nsecsElapsed() / 1e6;
-}
-
-// A file that answers late, like one on a USB disk that has to spin up or in a network folder: its reader (QFile,
-// GStreamer's filesrc) waits inside open(), in the kernel, where no time limit of the program's own reaches. Until lateMs
-// it is a FIFO without a writer; then, as with a disk that woke up, the path is an ordinary file (filesrc opens its file
-// twice: to try random access and to read) and the readers that were waiting get the same content from the FIFO.
-class LateFile
-{
-public:
-	LateFile(const QString &path, const QByteArray &content = QByteArray(), int lateMs = LATE_MS)
-		: _path(QFile::encodeName(path)), _fifo(_path + ".fifo"), _ready(_path + ".ready")
-	{
-		std::signal(SIGPIPE, SIG_IGN); // the reader may close first
-		QFile ready(QFile::decodeName(_ready));
-		_made = ready.open(QIODevice::WriteOnly) && ready.write(content) == content.size()
-			&& ::mkfifo(_path.constData(), 0600) == 0 && ::link(_path.constData(), _fifo.constData()) == 0;
-		ready.close();
-		_writer = std::thread([this, content, lateMs] { answer(content, lateMs); });
-	}
-
-	~LateFile() { _writer.join(); } // after lateMs: no reader is left waiting
-
-	bool made() const { return _made; }
-	bool answered() const { return _answered; }
-
-private:
-	void answer(const QByteArray &content, int lateMs)
-	{
-		std::this_thread::sleep_until(std::chrono::steady_clock::now() + std::chrono::milliseconds(lateMs));
-		::rename(_ready.constData(), _path.constData());
-		// the readers waiting in open() get the content; one that reached the FIFO just before the rename is waited for
-		int fd = -1;
-
-		for (int k = 0; k < 200 && (fd = ::open(_fifo.constData(), O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0; k++) {
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		}
-
-		if (fd >= 0) {
-			::fcntl(fd, F_SETFL, 0); // blocking from here: the content may be bigger than the pipe
-			qint64 written = 0;
-
-			while (written < content.size()) {
-				const ssize_t n = ::write(fd, content.constData() + written, size_t(content.size() - written));
-
-				if (n <= 0) { break; }
-
-				written += n;
-			}
-
-			::close(fd);
-		}
-
-		_answered = true;
-	}
-
-	const QByteArray _path, _fifo, _ready; // the FIFO keeps a second name: the first one becomes the ordinary file
-	bool _made{false};
-	std::atomic<bool> _answered{false};
-	std::thread _writer;
-};
-
-QByteArray contentOf(const QString &path)
-{
-	QFile f(path);
-	return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
-// this program's threads that carry its own name: the main thread and the std::threads (GStreamer names its own)
-int ownThreads()
-{
-	const QString name = QString::fromUtf8(contentOf("/proc/self/comm"));
-	int n = 0;
-
-	for (const QString &task : QDir("/proc/self/task").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-		if (QString::fromUtf8(contentOf("/proc/self/task/" + task + "/comm")) == name) { n++; }
-	}
-
-	return n;
-}
 
 // "median / worst" of the held times, for the report
 QString heldText(QVector<double> ms)
