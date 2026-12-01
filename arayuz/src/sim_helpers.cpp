@@ -63,6 +63,12 @@ QString SimHelpers::resolve(const QString &command)
 	return runnable(local) ? local.absoluteFilePath() : QString();
 }
 
+QString SimHelpers::notFound(const QString &kind, const QString &command)
+{
+	return kind + " başlatılamadı: komut bulunamadı (" + command + "). Autopilot klasöründe bir kez tez/sim/kur.sh çalıştırın: "
+	       "kısa komutları ~/.local/bin'e koyar";
+}
+
 QString SimHelpers::lastLine(const QString &logFile)
 {
 	QFile f(logFile);
@@ -142,8 +148,7 @@ bool SimHelpers::start(const QString &kind)
 	const QString program = resolve(command);
 
 	if (program.isEmpty()) {
-		emit event(kind + " başlatılamadı: komut bulunamadı (" + command + "). Autopilot klasöründe bir kez "
-			   "tez/sim/kur.sh çalıştırın: kısa komutları ~/.local/bin'e koyar", 3);
+		emit event(notFound(kind, command), 3);
 		return false;
 	}
 
@@ -212,7 +217,7 @@ int SimHelpers::signalAll(const QString &why)
 
 bool SimHelpers::watchSim(bool ownSim, bool px4Running)
 {
-	if (!_watch.update(ownSim, px4Running)) { return false; }
+	if (!_watch.update(ownSim, px4Running, nowMs())) { return false; }
 
 	signalAll("Sim kapandı");
 	return true;

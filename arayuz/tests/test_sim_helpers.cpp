@@ -64,6 +64,7 @@ private slots:
 	void aMissingCommandSaysWhatToDo();
 	void aHelperThatLeavesAtOnceSaysWhy();
 	void theSimClosingStopsTheStartedOnes();
+	void aMissedScanStopsNothing();
 };
 
 void TestSimHelpers::cardsShowTheirHelper()
@@ -79,21 +80,33 @@ void TestSimHelpers::cardsShowTheirHelper()
 
 void TestSimHelpers::theInterfacesSimClosing()
 {
+	const double wait = OrphanWatch::OWN_WAIT_MS;
 	HelperWatch ours; // opened here: PX4 comes after a while, then goes
-	QVERIFY(!ours.update(true, false));
-	QVERIFY(!ours.update(true, true));
-	QVERIFY(!ours.update(true, true));
-	QVERIFY(ours.update(true, false)); // its PX4 is gone: once
-	QVERIFY(!ours.update(true, false));
-	QVERIFY(!ours.update(false, false));
+	QVERIFY(!ours.update(true, false, 0));
+	QVERIFY(!ours.update(true, true, 1000));
+	QVERIFY(!ours.update(true, true, 2000));
+	QVERIFY(!ours.update(true, false, 3000)); // its PX4 missed: not yet (r10 D4)
+	QVERIFY(!ours.update(true, false, 3000 + wait - 1));
+	QVERIFY(ours.update(true, false, 3000 + wait)); // gone OrphanWatch's wait: once
+	QVERIFY(!ours.update(true, false, 4000 + wait));
+	QVERIFY(!ours.update(false, false, 5000 + wait));
 
 	HelperWatch other; // opened elsewhere and closed elsewhere: the helpers are not the interface's business
-	QVERIFY(!other.update(false, true));
-	QVERIFY(!other.update(false, false));
+	QVERIFY(!other.update(false, true, 0));
+	QVERIFY(!other.update(false, false, 1000));
+	QVERIFY(!other.update(false, false, 1000 + wait));
 
-	HelperWatch both; // PX4 and Gazebo gone in the same second: "ours" is read before OrphanWatch forgets it
-	QVERIFY(!both.update(true, true));
-	QVERIFY(both.update(true, false));
+	HelperWatch both; // PX4 and Gazebo gone in the same second: "ours" is remembered after OrphanWatch forgets it
+	QVERIFY(!both.update(true, true, 0));
+	QVERIFY(!both.update(true, false, 1000));
+	QVERIFY(both.update(false, false, 1000 + wait));
+
+	HelperWatch flicker; // one scan without PX4 stops nothing, and the wait starts again
+	QVERIFY(!flicker.update(true, true, 0));
+	QVERIFY(!flicker.update(true, false, 1000));
+	QVERIFY(!flicker.update(true, true, 2000));
+	QVERIFY(!flicker.update(true, false, 1000 + wait));
+	QVERIFY(flicker.update(true, false, 1000 + 2 * wait));
 }
 
 void TestSimHelpers::nothingInRealFlight()
@@ -248,10 +261,47 @@ void TestSimHelpers::theSimClosingStopsTheStartedOnes()
 	QTest::qWait(500); // their traps are set
 
 	QVERIFY(!helpers.watchSim(true, true));
+	QVERIFY(!helpers.watchSim(true, false)); // PX4 missed: OrphanWatch's wait first (r10 D4)
+	QTest::qWait(int(OrphanWatch::OWN_WAIT_MS) + 100);
 	QVERIFY(helpers.watchSim(true, false));
 	QVERIFY(texts(events).last().startsWith("Sim kapandı: sim yardımcılarına Ctrl+C (SIGINT): sim_px4_kopru, sim_konum_paylas"));
 	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
 	QVERIFY(QFile::exists(bridge + ".stopped") && QFile::exists(position + ".stopped"));
+}
+
+void TestSimHelpers::aMissedScanStopsNothing()
+{
+	// r10 D4 (sr, 01.12): one scan of the process finder without PX4 (a flicker) while the sim runs stops no helper; as
+	// OrphanWatch does with Gazebo, PX4 must have been missing OrphanWatch::OWN_WAIT_MS (5 s) before the sim is "closed"
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_sr_t", 0);
+	const QString bridge = waitingHelper(dir.path(), "kopru");
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}}, false);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_px4_kopru"));
+	const qint64 pid = helpers.ownPid("sim_px4_kopru");
+	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
+	QTest::qWait(500); // its trap is set
+
+	QVERIFY(!helpers.watchSim(true, true));
+	QVERIFY(!helpers.watchSim(true, false)); // one scan without PX4
+	QVERIFY(!helpers.watchSim(true, true));  // there again
+	QTest::qWait(300);
+	QCOMPARE(helpers.running(), QStringList({"sim_px4_kopru"}));
+	QVERIFY(!QFile::exists(bridge + ".stopped"));
+
+	// gone for good: stopped once PX4 has been missing 5 s, also when OrphanWatch has forgotten "ours" meanwhile (its
+	// Gazebo went too)
+	QVERIFY(!helpers.watchSim(true, false));
+	QTest::qWait(2500);
+	QVERIFY(!helpers.watchSim(true, false));
+	QTest::qWait(2800);
+	QVERIFY(helpers.watchSim(false, false));
+	QVERIFY(!helpers.watchSim(false, false)); // once
+	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
+	QVERIFY(QFile::exists(bridge + ".stopped"));
 }
 
 QTEST_GUILESS_MAIN(TestSimHelpers)

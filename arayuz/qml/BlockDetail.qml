@@ -25,6 +25,12 @@ Panel {
     // Takip modu and Dron: the PX4 bridge's message (sim, m06 Adım 52); without it QGC's forwarding
     readonly property bool bridgeNow: px4Side && info.output !== undefined && info.output !== null
     readonly property bool listenerOnly: bridgeNow && info.output.source === "px4_listener"
+    // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
+    readonly property string px4SourceText: replayPx4 ? "kayıttan oynatma · o uçuşun kaydı (denemenin dosyaları: olaylar.txt, gercek_degerler.csv)"
+                                            : bridgeNow ? (listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
+                                                                        : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
+                                            : root.sim ? "canlı akış yok: " + root.bridgeSilence + " · uçuş modu ve eğim QGC'den"
+                                            : "gerçek uçuş: uçuş modu, hız isteği, eğim canlı (QGC'den); iç durum uçuştan sonra ULog'dan"
     readonly property var follow: bridgeNow && slot === "takip_modu" && info.output.auto_follow ? info.output.auto_follow : null
     // the option that runs: the chain says it for its slots; Takip modu's is PX4's flight mode (the bridge names it as the
     // catalogue does); Dron has one option
@@ -345,11 +351,7 @@ Panel {
                 wrapMode: Text.WordWrap
                 font.pixelSize: 11
                 color: p.replayPx4 ? Theme.accent : p.bridgeNow && !p.listenerOnly ? Theme.good : Theme.warn
-                text: p.replayPx4 ? "kayıttan oynatma · o uçuşun kaydı (denemenin dosyaları: olaylar.txt, gercek_degerler.csv)"
-                      : p.bridgeNow ? (p.listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
-                                                    : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
-                      : p.root.sim ? "canlı akış yok: PX4 köprüsü çalışmıyor (sim_px4_kopru) · uçuş modu ve eğim QGC'den"
-                      : "gerçek uçuş: uçuş modu, hız isteği, eğim canlı (QGC'den); iç durum uçuştan sonra ULog'dan"
+                text: p.px4SourceText
             }
             // a playback: that moment of the recorded flight; Kurt's inside is in the ULog (PlotJuggler opens it)
             Column {
@@ -965,7 +967,7 @@ Panel {
             }
             Line {
                 visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0
-                text: p.px4Side ? (p.root.sim ? "metrik yok: PX4 köprüsü çalışmıyor (sim_px4_kopru)" : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
+                text: p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
                       : p.simSide ? (p.slot === "dunya_insan" || p.slot === "rota" ? "bu kutunun metriği yok" : "metrik yok: " + simBlocks.programOfSlot(p.slot) + " çalışmıyor")
                       : "zincir metrik bildirmiyor"
                 color: Theme.textMuted
