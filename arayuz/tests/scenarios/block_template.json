@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "GG12 · r5 N: şablondan başlanan dosya düzenlenince kart (YAZAN, NE_YAPAR, AYARLAR) Tak'ta dosyadan yeniden okunur; karşı uç sahte zincir (samples/zincir/sablon.json), başlık okuyucusu sahte (samples/okuyucu)"},
+  {"print": "GG12 · r5 N: şablondan başlanan dosya düzenlenince kart (YAZAN, NE_YAPAR, AYARLAR) kaydedilince (N2) ve Tak'ta dosyadan yeniden okunur; karşı uç sahte zincir (samples/zincir/sablon.json), başlık okuyucusu sahte (samples/okuyucu)"},
   {"wait_until": "presets.ready && catalog.ready && vision.live", "at_most": 15000, "must": true},
   {"qml": "root.setView('bloklar')"},
   {"wait": 300},
@@ -12,6 +12,8 @@
   {"expect": "(function f(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (f(c[i], t)) return true } return false })(blockDetail, 'YAZAN: adını_yaz\\nNE_YAPAR: Şablon') && (function f(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (f(c[i], t)) return true } return false })(blockDetail, 'AYAR egim: -10,00 (-10,00 … 10,00')", "why": "kopyanın kartı: şablonun YAZAN, NE_YAPAR ve AYARLAR'ı"},
   {"qml": "channel.request({ komut: 'sinama_dosyayi_duzenle' })"},
   {"wait_until": "channel.message === 'sınama: dosya kaydedildi (1)'", "at_most": 5000, "must": true},
+  {"wait_until": "(function f(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (f(c[i], t)) return true } return false })(blockDetail, 'YAZAN: Zeynep')", "at_most": 3000},
+  {"expect": "(function f(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (f(c[i], t)) return true } return false })(blockDetail, 'YAZAN: Zeynep\\nNE_YAPAR: Kaydırır') && (function f(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (f(c[i], t)) return true } return false })(blockDetail, 'AYAR kaydir: -4,00 (-4,00 … 4,00') && !(function f(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (f(c[i], t)) return true } return false })(blockDetail, 'adını_yaz')", "why": "N2: kaydedilen dosyanın kartı Tak'a basmadan, kendiliğinden yenilendi"},
   {"qml": "blockDetail.scrollTo(100000)"},
   {"wait": 300},
   {"click_item": "block_attach"},
