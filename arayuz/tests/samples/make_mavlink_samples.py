@@ -160,6 +160,12 @@ def main() -> None:
                      (EXT1, b"ANOTHER MODE", 0)])
     )
 
+    # task group 12 (r6 N8): the same PX4 disarmed (Hold), as on the ground before a take-off and after a landing
+    (OUT / "v2_heartbeat_disarmed.bin").write_bytes(mavlink2.MAVLink_heartbeat_message(
+        mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_PX4, mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, HOLD,
+        mavlink2.MAV_STATE_STANDBY, 3,
+    ).pack(mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)))
+
     # r4 D2: PX4 v1.17 sends a text of exactly 50 (or 100) characters with no shorter last chunk (STATUSTEXT.hpp)
     st = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     fifty, hundred = b"Preflight Fail: ekf2 missing data, check sensors!!", b"A" * 50 + b"B" * 50

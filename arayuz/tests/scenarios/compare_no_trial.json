@@ -1,0 +1,88 @@
+{
+ "steps": [
+  {
+   "print": "GG12 (r6 N9) · deneme seçili değilken ve oynatma yokken kart 'Son karşılaştırma başka bir denemenin' demez"
+  },
+  {
+   "wait_until": "records.loadedOnce",
+   "at_most": 15000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "qml": "timeline.loadCompare(records.root.substring(0, records.root.lastIndexOf('/')) + '/karsilastirmalar/2026-11-29_00-32-12_2026-11-28_02-11-31_tam_deneme_algilayici_coco_onnx_v02_onnx')"
+  },
+  {
+   "wait_until": "timeline.compare.rows !== undefined",
+   "at_most": 5000,
+   "must": true
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_result').visible && !(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_other_trial').visible",
+   "why": "tam_deneme oynarken kendi sonucu kartta (r5 A'nın doğru hâli)"
+  },
+  {
+   "wait_until": "!root.replaying",
+   "at_most": 5000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "root.chosenTrial === '' && timeline.compare.rows !== undefined && !(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_other_trial').visible",
+   "why": "r6 N9: oynatma bitti, Kayıtlar'da deneme seçili değil: 'başka bir denemenin … bu denemede karşılaştırılmadı' yazılmaz (bu deneme yok)"
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_result').visible",
+   "why": "deneme yokken sonuç tablosu da yok"
+  },
+  {
+   "qml": "root.chosenTrial = records.root + '/2026-11-27_17-59-04_ft_hizli'"
+  },
+  {
+   "wait": 200
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_other_trial').visible",
+   "why": "r5 A korunur: başka bir deneme seçiliyken 'başka bir denemenin' yazar"
+  },
+  {
+   "qml": "root.chosenTrial = records.root + '/2026-11-28_02-11-31_tam_deneme'"
+  },
+  {
+   "wait": 200
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_result').visible && !(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_other_trial').visible",
+   "why": "kendi denemesi seçiliyken sonuç tablosu"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}
