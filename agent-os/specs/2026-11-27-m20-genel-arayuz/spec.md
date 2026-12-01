@@ -400,6 +400,9 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 **10. Kasmama, sağlamlık, sürümler ve sınama**
 - Hiçbir dış veri pencere iş parçacığında beklenmez: kamera ayrı işçide, MAVLink kendi iş parçacığında (pencereye 5/sn
   özet), konumlar 10/sn, durum JSON'u yalnız en yeni paket, Üstten görünüm en çok 30/sn çizer.
+  **01.12 (se'nin H1'i, zb):** süreç bulucunun sonucu QML'de izlenen bir özellikten okunur (`ProcessFinder.kinds`): terminalden
+  başlatılan zincir ve `sim_kayit` de görünür (Durdur, `runningPreset`, Durum'un Kayıt kalemi), bitince söner. Zincirden kaydını deneme
+  klasörüne yazması her deneme klasörü için bir kez istenir, kaydı kim başlatmış olursa olsun (`chainRecordFolder`).
   **01.12 (r5 V, kz):** kayıttan oynatmanın videosu ve denemenin dosyaları kapatılırken ya da yenisi açılırken pencere işçiyi
   beklemez; eski işçi kesilir, sonuçları kuşak numarasıyla atılır; işçi nesneden uzun yaşayabilir ama kesildikten sonra nesneye ve
   kameraya ulaşmaz. Program kapanırken işçiler en çok 2 sn beklenir; dosyası hâlâ cevap vermeyen işçi Türkçe uyarıyla sürecin sonuna
@@ -460,6 +463,8 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   sa'nın kayıplı aracıyla bilinen kayıpta uçtan uca; kasmama.
 
 **12. Yeni blok ve preset'i kaydetmek (29.11, ar3; tasarım §4.4, §4.7, §4.8; Vision m12, y7)**
+- **01.12 (se'nin N2'si, zb):** okunan blok dosyası izlenir; editörde kaydedilince kartı kendiliğinden yeniden okunur (Tak beklenmez,
+  ~250 ms sonra; yerinde yazma da, editörün yeni dosyayı eskisinin üstüne taşıması da), okunurken eski kart görünür kalır.
 - Kartta "Şablondan başla…" (şablon `~/auto_follow_bloklar/`'a kopyalanır; kartta kopyanın yolu ve "Klasörü aç") ve
   "Kendi .py dosyam…" (Ubuntu'nun dosya penceresi + sürükle-bırak; dosyanın kartı `YAZAN` / `NE_YAPAR` / `AYARLAR`
   çalıştırılmadan okunur, `AYARLAR`'ın her sayısı kaydırıcı; zincirin sınaması geçmezse kutu kırmızı + Türkçe neden,

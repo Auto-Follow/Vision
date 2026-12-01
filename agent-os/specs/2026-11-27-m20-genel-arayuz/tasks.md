@@ -1325,8 +1325,15 @@ kanıt programı koşuldu.
     kodda (`ba1b12d`) K 4, N 3 denetimde, mor kutu B1 yüzünden kaldı; art arda 10'ar koşu temiz; ctest süresi +2,7 sn.
     Rapor `Deneme/arayuz_senaryo/rapor.md`. **Bulduğu:** H1 (`chainRunning` / `chainSends` hiç güncellenmiyor) ve N2 (şablon kartı
     Tak'tan önce eski) → zb
-  - [ ] 12.7 Açık (ayrı dallarda): N3 iki araç (ia), H1 + `recording` + `chainRecordAsked` + N2 (zb), N8–N10 (nd), N7'nin eşiği
-    (ölçülen aralık; ia bitince), ar4'ün ikinci gösterimdeki 26,3 ms'si; bağımsız inceleme (r7). Sonra bütün dalların birleşmesi,
+  - [x] 12.8 **H1, `recording`, `chainRecordAsked`, N2 (zb; dal `deney/m20-zincir-baglama` = se'nin dalı + `a7918e9`, `0b68a67`, `b8c4261`):**
+    `ProcessFinder.kinds` (izlenen özellik) → `chainRunning`, `chainSends`, `recording` (terminalden başlatılan `sim_kayit` görünür, bitince
+    kayıt durur); se'nin şüphesi GERÇEKTİ: terminalden ikinci kayıtta `kayit` isteği gitmiyordu → `chainRecordFolder`; N2 dosya izleme.
+    Eski kodda 5 test kaldı (`chain_answers` 6, `record_terminal` 4, `record_second` 7 denetim, `block_template`'in N2 denetimi,
+    `aSavedFileIsReadAgain`); yenide ctest 81/81, yeni 6 test 10'ar kez temiz. Kalan: `runningPreset`'in dar açığı (terminalde zincir 1 sn
+    içinde başka preset'le yeniden açılırsa durum paketi gelene dek eski ad). Rapor `Deneme/arayuz_zincir/rapor.md`
+  - [ ] 12.7 Açık (ayrı dallarda): N3 iki araç (ia), N8–N10 (nd), N7'nin eşiği
+    (ölçülen aralık; ia bitince), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik); bağımsız inceleme (r7);
+    test düzeneği: `--repeat` ile düzen dosyası saklayan senaryolar (`reopen_1`, `numbers_1`) ikinci koşuda kalıyor (temizlik yeniden koşmuyor; r7). Sonra bütün dalların birleşmesi,
     derleme, ctest, kasmama; ana dala alma Ahmet'in onayıyla
   - [x] 12.6 **r6'nın kesin bulguları (`Deneme/inceleme_arayuz_0112/rapor.md`) N1 = K1, N2 = K4, N4 = K5** (ana oturum, 01.12)
     - K1 (`f1c6e90`): aynı PX4'ün kalp atışı kesilince mod listesi silinmez; 1. modundan başlayan liste eskisinin yerine geçer
