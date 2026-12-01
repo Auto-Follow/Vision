@@ -1,14 +1,13 @@
 {
  "steps": [
   {"print": "mk (01.12, ENGEL 1's root): opened after QGC, PX4's mode list never comes through QGC; in the sim the PX4 bridge asks for it on its own link and sends it in its Dron message: AUTO FOLLOW can be chosen by name"},
+  {"print": "as in the sim: PX4's heartbeat once a second, the bridge's Dron message ten times a second (every_ms), so no check depends on how long a step takes under load"},
   {"wait": 800},
-  {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port"},
+  {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.connected && mavlink.armed", "at_most": 3000, "must": true},
   {"expect": "mavlink.modes.length === 0 && mavlink.flightMode === 'Dış mod 1'", "why": "ön koşul: QGC'den liste yok, mod adı 'Dış mod 1'"},
-  {"send_udp": "../samples/kopru/dron_modlar.json", "port_expr": "bridge.port"},
+  {"send_udp": "../samples/kopru/dron_modlar.json", "port_expr": "bridge.port", "every_ms": 100},
   {"wait_until": "mavlink.modes.length > 0", "at_most": 3000, "must": true},
-  {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port"},
-  {"send_udp": "../samples/kopru/dron_modlar.json", "port_expr": "bridge.port"},
   {"wait": 400},
   {"expect": "mavlink.modes.length === 15 && mavlink.modesSource === 'kopru'", "why": "liste köprüden: 15 mod"},
   {"expect": "mavlink.flightMode === 'AUTO FOLLOW' && root.statusItem('Uçuş modu').message === 'AUTO FOLLOW'", "why": "uçuş modu adıyla: AUTO FOLLOW (Durum'da da, nedensiz not yok)"},
@@ -16,16 +15,12 @@
   {"expect": "mavlink.modes[2].name === 'Position' && mavlink.modes[4].name === 'Hold'", "why": "standart modun adı PX4'ün sabit adı (köprü boş yollar, QGC yolundaki gibi)"},
   {"click_item": "flightMode"}, {"wait": 500},
   {"shot": "mod_listesi_kopruden.png"},
-  {"print": "the real bridge sends its Dron message ten times a second: send it again, so the time of the screenshot under load does not pass the 1 s silence rule"},
-  {"send_udp": "../samples/kopru/dron_modlar.json", "port_expr": "bridge.port"},
-  {"wait": 200},
   {"expect": "strip.modes[0].ready && strip.modes[0].note.indexOf('köprü') >= 0", "why": "AUTO FOLLOW seçilebiliyor; not listenin köprüden geldiğini söylüyor"},
   {"key": "Escape"}, {"wait": 200},
   {"print": "the bridge stops (1 s without a message): its list is not used any more, the note of 7cd4fac comes back"},
-  {"wait": 1300},
-  {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port"},
+  {"stop_udp": "../samples/kopru/dron_modlar.json"},
   {"wait_until": "mavlink.modes.length === 0", "at_most": 3000, "must": true},
-  {"expect": "mavlink.modesSource === '' && mavlink.flightMode === 'Dış mod 1' && !strip.modes[0].ready && strip.modes[0].note.indexOf('QGC') >= 0", "why": "köprü yokken eskisi gibi: neden ve çare yazıyor"},
+  {"expect": "mavlink.connected && mavlink.modesSource === '' && mavlink.flightMode === 'Dış mod 1' && !strip.modes[0].ready && strip.modes[0].note.indexOf('QGC') >= 0", "why": "köprü yokken eskisi gibi: neden ve çare yazıyor"},
   {"quit": 0}
  ]
 }

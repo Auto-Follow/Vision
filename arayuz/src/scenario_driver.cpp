@@ -378,7 +378,22 @@ void ScenarioDriver::step()
 
 			QUdpSocket socket;
 			socket.writeDatagram(bytes, QHostAddress::LocalHost, quint16(port));
+			const int every = a.value("every_ms").toInt();
+
+			if (every > 0) { // mk: on and on, as the real sender (a scenario under load must not outlast its 1 s rule)
+				const QString name = a.value("send_udp").toString();
+				delete _senders.take(name);
+				auto *timer = new QTimer(this);
+				connect(timer, &QTimer::timeout, this, [bytes, port] {
+					QUdpSocket again;
+					again.writeDatagram(bytes, QHostAddress::LocalHost, quint16(port));
+				});
+				timer->start(every);
+				_senders.insert(name, timer);
+			}
 		}
+	} else if (a.contains("stop_udp")) {
+		delete _senders.take(a.value("stop_udp").toString());
 	} else if (a.contains("sim_status")) {
 		// recorded SİM status messages (one JSON line each, m06 Adım 51) given to the interface as Gazebo would
 		QFile f(QDir(_scenarioDir).filePath(a.value("sim_status").toString()));
