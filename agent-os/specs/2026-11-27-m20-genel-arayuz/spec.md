@@ -126,7 +126,9 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   İstemcinin "Tamam"ı PX4'ün kabulü değildir (`commander` reddedilen komutta da 0 döner): kabul ya da red mod /
   motorlardan ve PX4'ün `STATUSTEXT`'inden ("PX4: …") görülür. Sim duraklatılmışken PX4'ün saati durur ve
   `commander takeoff` sim sürene dek bitmez: onay penceresi "Sim duraklatılmış: komut sim sürünce işlenir", bir komut
-  beklerken "önceki komut bitmedi: bu komut sıraya girer" der.
+  beklerken "önceki komut bitmedi: bu komut sıraya girer" der. **01.12 (r6 K4, K5):** istemci hiç başlatılamazsa (PX4
+  yeniden derlenirken klasörü yok) sıradakiler gönderilmez, her biri Olaylar'da "Gönderilmedi: …" (kırmızı) olur; hiçbiri
+  sonraki bir basışla birlikte gitmez. Arayüz kapanırken çalışan istemci sonlanır, sıradakiler gönderilmez.
 - Mod ▾ (onaylı; etkin mod işaretli): AUTO FOLLOW = `px4-commander … mode ext1` (yalnız PX4'ün mod listesinde varsa),
   Hold = `mode auto:loiter`, Follow Target = **PX4 köprüsü** üstünden `MAV_CMD_DO_SET_MODE` (1, 4, 8) (K12: arayüz
   MAVLink açmaz; köprü, airframe'in `.post`'undaki tek ek MAVLink bağlantısının sahibidir; **H27**). İstek köprünün istek
@@ -636,6 +638,11 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   ölçülmedi. m24 / m25'te gerçek telsizle ölçülüp gerekirse değiştirilir.
 - **Modlar.** AUTO FOLLOW, Kurt'un modülünün ilk dış modu (nav_state 23 = `EXTERNAL1`, `commander mode ext1`); adı
   `AVAILABLE_MODES`'tan, numarası koda gömülmez. Follow Target: `DO_SET_MODE` ana 4, alt 8. Hold: `auto:loiter`.
+  **01.12 (r6 K1):** mod listesi aynı PX4'ün kalp atışı kesilince **silinmez** (duraklatılmış sim, menzil dışı telsiz):
+  PX4 `AVAILABLE_MODES`'u yalnız istek gelince yollar, QGC 5.1.4 de onu yalnız ilk bağlantıda ve
+  `AVAILABLE_MODES_MONITOR`'un `seq`'i değişince ister (r6'nın kaynak okuması); silinen liste bir daha gelmezdi. Başka bir
+  sistem numarası, farklı uzunlukta ya da 1. modundan başlayan yeni bir liste eskisinin yerine geçer. **Sınırı (QGC'de
+  de aynı):** PX4 başka bir derlemeyle yeniden açılır ve yeni liste gelmezse eski adlar görünür.
 - **PX4 köprüsü (K12, H24, H27; m06'nın işi).** Arayüz MAVLink açmaz. Airframe'in `.post`'undaki tek ek MAVLink
   bağlantısının sahibi küçük bir köprü programıdır: ULog'un MAVLink akışını ister ve çözer, `auto_follow_status`'u (ve
   gerekince tutum, hız isteği, Follow Target'ın konularını) saniyede 10 JSON olarak arayüze yollar (öneri UDP 5613),

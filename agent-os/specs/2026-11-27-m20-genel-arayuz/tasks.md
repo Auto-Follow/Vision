@@ -1312,3 +1312,15 @@ kanıt programı koşuldu.
   - [ ] 12.2 r5 B5'in kalanı (yeşil artı) ve 12.3 r4 D3'ün kalanı (yanlış PX4)
   - [ ] 12.4 r5 V (oynatma kapanırken bekleme): testle üretilemezse düzeltme yok
   - [ ] 12.5 N ve K senaryoları, gerçek boyutlu videoyla mor kutunun yeri
+  - [x] 12.6 **r6'nın kesin bulguları (`Deneme/inceleme_arayuz_0112/rapor.md`) N1 = K1, N2 = K4, N4 = K5** (ana oturum, 01.12)
+    - K1 (`f1c6e90`): aynı PX4'ün kalp atışı kesilince mod listesi silinmez; 1. modundan başlayan liste eskisinin yerine geçer
+      (spec "Modlar", 01.12). Eski kodda `aPauseKeepsTheModeList` ("Dış mod 1") ve `aNewListOfTheSameLengthReplacesTheOld` (5 mod) kaldı.
+    - K4, K5 (`50ed9f7`): istemci başlatılamazsa sıradakiler gönderilmez, söylenir; yıkıcı `_process`'in sinyallerini koparır.
+      Eski kodda `aClientThatCannotStartLeavesNothingWaiting` (bekleyen `mode ext1` İniş'le gitti) kaldı;
+      `destroyedWhileTheClientRunsAndOneWaits` normal derlemede çöktü, AddressSanitizer'la heap-use-after-free
+      (`px4_command.cpp:97`).
+    - Yeni kod: derleme uyarısız, ctest **70/70** (03:46), AddressSanitizer'lı `test_px4_command` 9/9 temiz; r6'nın kanıt
+      programları yeni kodla: K1'de 3,1 ve 4 sn'lik kesintide liste duruyor, K4'te İniş'ten sonra yalnız `land` gitti,
+      K5'te hata yok (`Deneme/arayuz_r6_duzeltme/kanit/`).
+    - **Kalan (r6):** N3 (iki araç: K2 aynı sistem numarası, K3 susan araçtan sonra öbüründe kalma), N5 (oynatmada canlı kutu),
+      N6–N10 (düşük).
