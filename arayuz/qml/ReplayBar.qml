@@ -19,7 +19,11 @@ Rectangle {
     readonly property bool playing: r.durum === "oynuyor"
     readonly property bool realTime: r.hiz === "gercek"
     property double dragT: -1           // while the cursor is dragged: where it would go
-    height: 76
+    // r5 T, task group 12 (r6 N10): a file of the trial is missing. With no sections the empty strip says so; with
+    // sections (from olaylar.txt) a line of its own between the buttons and the track says it
+    readonly property bool missingFile: timeline.ready && timeline.problem !== ""
+    readonly property bool problemLine: missingFile && timeline.sections.length > 0
+    height: problemLine ? 92 : 76
     color: Theme.card
     radius: 3
     border.color: Theme.line
@@ -103,6 +107,20 @@ Rectangle {
         onClicked: b.root.endReplay()
     }
 
+    // why a strip is empty or thin: in the empty section strip, else on its own line above the track
+    Text {
+        objectName: "replay_problem"
+        visible: b.missingFile
+        x: b.problemLine ? 8 : track.x + 4
+        y: b.problemLine ? controls.y + 29 : track.y + (18 - height) / 2
+        width: b.problemLine ? b.width - 16 : track.width - 8
+        z: 4
+        text: "denemede eksik: " + timeline.problem + (timeline.sections.length === 0 ? " (bölüm, kayıp ve mod şeritleri boş)" : "")
+        elide: Text.ElideRight
+        color: Theme.warn
+        font.pixelSize: 11
+    }
+
     // the track
     Item {
         id: track
@@ -131,17 +149,6 @@ Rectangle {
         }
         Rectangle {
             visible: timeline.sections.length === 0; y: 0; width: parent.width; height: 18; color: "#2a2a2a"; border.color: Theme.line
-            // r5 T: why the strips are empty (a file of the trial is missing)
-            Text {
-                objectName: "replay_problem"
-                visible: timeline.ready && timeline.problem !== ""
-                anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
-                width: parent.width - 8
-                text: "denemede eksik: " + timeline.problem + " (bölüm, kayıp ve mod şeritleri boş)"
-                elide: Text.ElideRight
-                color: Theme.warn
-                font.pixelSize: 11
-            }
         }
         // losses: the person less than half in view (orange)
         Repeater {

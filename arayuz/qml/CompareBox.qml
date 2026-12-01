@@ -39,7 +39,9 @@ Column {
     readonly property string trialFolder: root.replaying ? root.replayFolder : root.chosenTrial
     readonly property bool forThisTrial: result.trial !== undefined && timeline.compareIsFor(trialFolder)
     readonly property bool hasResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot) && forThisTrial
+    // task group 12 (r6 N9): "another trial's" only while a trial plays or is chosen; with none there is no "this trial"
     readonly property bool otherTrialsResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot) && !forThisTrial
+                                              && trialFolder !== ""
     readonly property string trialName: root.replaying ? (root.replay.deneme || "") : root.chosenTrial !== ""
                                                           ? root.chosenTrial.substring(root.chosenTrial.lastIndexOf("/") + 1) : ""
     width: parent ? parent.width : 300

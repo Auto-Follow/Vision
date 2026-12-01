@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stand-in for PX4's px4-commander in the interface's tests (task group 12, r6 N8). make_commander_autopilot.cmake puts
+# it where the interface looks for it (<Autopilot>/build/px4_sitl_default/bin/px4-commander). "commander takeoff" takes
+# a while, as the real client waits for PX4 to handle it; every call goes to calls.log next to it; it exits 0 like the
+# real client (which returns 0 for a command PX4 refused, too).
+here=$(dirname "$0")
+echo "$*" >> "$here/calls.log"
+[ "${3:-}" = "takeoff" ] && sleep 0.8
+exit 0

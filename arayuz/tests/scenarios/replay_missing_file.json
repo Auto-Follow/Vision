@@ -1,0 +1,121 @@
+{
+ "steps": [
+  {
+   "print": "GG12 (r6 N10) · bölümleri olaylar.txt'den gelen ama bir dosyası eksik deneme: 'denemede eksik' yazısı şerit doluyken de görünür"
+  },
+  {
+   "wait_until": "records.loadedOnce",
+   "at_most": 15000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_karesiz'"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready && timeline.folder.indexOf('karesiz') >= 0",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_karesiz'"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "timeline.sections.length > 0 && timeline.problem.indexOf('kamera_kareler.csv yok') >= 0",
+   "why": "ön koşul: bölümler olaylar.txt'den, kamera_kareler.csv eksik (TrialTimeline biliyor)"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').visible && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').text.indexOf('kamera_kareler.csv yok') >= 0",
+   "why": "r6 N10: bölüm şeridi doluyken de oynatma şeridi 'denemede eksik: kamera_kareler.csv yok' der"
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_karesiz'"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function g(it, s) { if (!it) return false; if (it.visible && it.text !== undefined && String(it.text).indexOf(s) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (g(c[i], s)) return true } return false })(blockDetail, 'kamera_kareler.csv yok')",
+   "why": "r6 N10: Takip modu kartının 'o uçuşun kaydı' bölümü de eksik dosyayı söyler (deneme okunduktan sonra da)"
+  },
+  {
+   "shot": "ekran/gg12_n10_karesiz.png"
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_gercegi_yok'"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready && timeline.folder.indexOf('gercegi_yok') >= 0",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_gercegi_yok'"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "timeline.sections.length > 0 && timeline.problem.indexOf('gercek_degerler.csv yok') >= 0",
+   "why": "ön koşul: bölümler olaylar.txt'den, gercek_degerler.csv eksik"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').visible && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').text.indexOf('gercek_degerler.csv yok') >= 0",
+   "why": "r6 N10: gercek_degerler.csv'siz denemede de yazı görünür"
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_gercegi_yok'"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function g(it, s) { if (!it) return false; if (it.visible && it.text !== undefined && String(it.text).indexOf(s) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (g(c[i], s)) return true } return false })(blockDetail, 'gercek_degerler.csv yok')",
+   "why": "r6 N10: kartta da"
+  },
+  {
+   "shot": "ekran/gg12_n10_gercegi_yok.png"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

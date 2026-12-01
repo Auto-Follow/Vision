@@ -313,6 +313,29 @@ set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cr
 # task group 12 (r7 B1): a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
 # frame the video shows
 af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
+# task group 12 (r6 N8): the take-off check warns only when the motors never ran and nothing else was sent after it
+# (a stand-in px4-commander that takes 0.8 s for a take-off, in a stand-in Autopilot folder made at test time)
+add_test(NAME make_takeoff_watch_autopilot COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_commander
+	-DDST=${AF_WORK}/autopilot_takeoff_watch -P ${CMAKE_CURRENT_SOURCE_DIR}/make_commander_autopilot.cmake)
+set_tests_properties(make_takeoff_watch_autopilot PROPERTIES FIXTURES_SETUP takeoff_watch_autopilot)
+af_clean(clean_takeoff_watch takeoff_watch.ini)
+af_scenario(scenario_takeoff_watch takeoff_watch.json takeoff_watch.ini 65 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/autopilot_takeoff_watch)
+set_tests_properties(scenario_takeoff_watch PROPERTIES FIXTURES_REQUIRED "clean_takeoff_watch;takeoff_watch_autopilot")
+# task group 12 (r6 N9): with no trial playing or chosen, the card does not call the last comparison another trial's
+af_clean(clean_compare_no_trial compare_no_trial.ini)
+af_scenario(scenario_compare_no_trial compare_no_trial.json compare_no_trial.ini 66 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_compare_no_trial PROPERTIES FIXTURES_REQUIRED clean_compare_no_trial)
+# task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
+# missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
+add_test(NAME make_missing_trials COMMAND ${CMAKE_COMMAND}
+	-DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme
+	-DDST=${AF_WORK}/kayitlar_missing_file -P ${CMAKE_CURRENT_SOURCE_DIR}/make_missing_trials.cmake)
+set_tests_properties(make_missing_trials PROPERTIES FIXTURES_SETUP missing_trials)
+af_clean(clean_replay_missing_file replay_missing_file.ini)
+af_scenario(scenario_replay_missing_file replay_missing_file.json replay_missing_file.ini 67 --kip sim --boyut 1920x1080
+	--kayit-klasoru ${AF_WORK}/kayitlar_missing_file)
+set_tests_properties(scenario_replay_missing_file PROPERTIES FIXTURES_REQUIRED "clean_replay_missing_file;missing_trials")
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)
