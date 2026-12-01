@@ -3,7 +3,8 @@
 // from the interface's memory): PX4 (instance number and its Autopilot folder), Gazebo's server and window, our sim
 // commands (sim_yon_paylas, sim_konum_paylas, sim_kutu_paylas, sim_kayit), the Vision chain (vision_zinciri <tarif>),
 // Kurt's test sender (af_los_gonder.py) and QGroundControl. Only the processes of the interface's own GZ_PARTITION
-// count (QGC has none and always counts). Changes (started / stopped) come out as events.
+// count (QGC has none and always counts). Changes (started / stopped) come out as events. A child of a found process of
+// the same kind is that process (O3: sim_kayit's kayit.py runs gercek_degerler.py, itself a sim_kayit when alone).
 #pragma once
 
 #include <QList>
@@ -19,6 +20,7 @@ struct FoundProcess {
 	int instance{-1};  // px4: -i <n> (0 when not given)
 	int systemId{-1};  // px4: its MAVLink system id when its parameter file confirms instance + 1, -1 = not sure
 	QString partition; // GZ_PARTITION of the process ("" = none)
+	int parent{0};     // its parent's number (/proc/<pid>/stat), 0 = not known
 
 	QString label() const; // Turkish name for the screen and the events
 };
@@ -48,7 +50,9 @@ public:
 	static QList<FoundProcess> scan(const QString &procRoot, const QString &partition, int ownPid);
 	// What one process is, from its arguments (NUL-split cmdline), its short name and its working folder.
 	static bool classify(const QStringList &givenArgv, const QString &comm, const QString &cwd, FoundProcess &out);
-	// Events for the change between two scans: "<label> başladı" / "<label> durdu"
+	// Events for the change between two scans, with their Olaylar kind: "<label> başladı" (information), "<label> durdu"
+	// (a warning; a recording's stop is information: sim_kayit ends by Ctrl+C, the Kayıt button's or a terminal's, and
+	// when the window started it its own verdict follows as "sim_kayit bitti (…)": O3)
 	// r4 D3: the MAVLink system id of a SITL PX4 of this instance from its parameter file (parameters.bson in its working
 	// folder), only when it is certain. PX4 v1.17.0's rcS sets MAV_SYS_ID to instance + 1 at every start
 	// (ROMFS/px4fmu_common/init.d-posix/rcS:140) and mavlink takes it when it starts (mavlink_main.cpp:106-113); the
@@ -58,7 +62,7 @@ public:
 	// r7 B2: scan()'s system id when the parameter file is not a whole document (missing, empty or cut short: PX4 writes
 	// it in place). apply() keeps the same process's last certain id for it, or -1; it never leaves the finder
 	static constexpr int SYSTEM_ID_UNREAD = -2;
-	static QStringList changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after);
+	static QList<QPair<QString, int>> changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after);
 
 	QVariantList processes() const;
 	bool px4Running() const { return px4Instance() >= 0; }

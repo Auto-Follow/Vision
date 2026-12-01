@@ -8,6 +8,8 @@
 #include <QtEndian>
 #include <QVariantMap>
 
+#include <algorithm>
+
 #include <signal.h>
 
 namespace
@@ -33,6 +35,14 @@ QStringList splitNul(const QByteArray &data)
 	}
 
 	return parts;
+}
+
+// the parent's number from /proc/<pid>/stat: "pid (comm) state ppid ..."; comm may hold spaces and ')'
+int parentOf(const QByteArray &stat)
+{
+	const int close = stat.lastIndexOf(')');
+	const QList<QByteArray> fields = close < 0 ? QList<QByteArray>() : stat.mid(close + 2).split(' ');
+	return fields.size() > 1 ? fields[1].toInt() : 0;
 }
 
 QString baseName(const QString &path)
@@ -209,6 +219,8 @@ QList<FoundProcess> ProcessFinder::scan(const QString &procRoot, const QString &
 
 		if (p.kind != "qgc" && p.partition != partition) { continue; } // another sim's process
 
+		p.parent = parentOf(readSmall(dir + "/stat"));
+
 		if (p.kind == "px4") {
 			const QByteArray parameters = readSmall(dir + "/cwd/parameters.bson");
 			p.systemId = wholeDocument(parameters) ? systemIdOf(parameters, p.instance) : SYSTEM_ID_UNREAD;
@@ -217,6 +229,12 @@ QList<FoundProcess> ProcessFinder::scan(const QString &procRoot, const QString &
 		found << p;
 	}
 
+	// O3: a child of a found process of the same kind is that process (kayit.py's gercek_degerler.py; a wrapper that
+	// runs its program without exec); an exec keeps the number and is no new process either
+	const QList<FoundProcess> all = found;
+	found.erase(std::remove_if(found.begin(), found.end(), [&all](const FoundProcess & p) {
+		return std::any_of(all.begin(), all.end(), [&p](const FoundProcess & q) { return q.pid == p.parent && q.kind == p.kind; });
+	}), found.end());
 	std::sort(found.begin(), found.end(), [](const FoundProcess & a, const FoundProcess & b) { return a.pid < b.pid; });
 	return found;
 }
@@ -241,19 +259,19 @@ int ProcessFinder::systemIdOf(const QByteArray &file, int instance)
 	return int32At(at + name.size()) == instance + 1 ? instance + 1 : -1;
 }
 
-QStringList ProcessFinder::changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after)
+QList<QPair<QString, int>> ProcessFinder::changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after)
 {
 	auto contains = [](const QList<FoundProcess> &list, const FoundProcess & p) {
 		return std::any_of(list.begin(), list.end(), [&](const FoundProcess & q) { return q.pid == p.pid && q.kind == p.kind; });
 	};
-	QStringList events;
+	QList<QPair<QString, int>> events;
 
 	for (const auto &p : before) {
-		if (!contains(after, p)) { events << p.label() + " durdu"; }
+		if (!contains(after, p)) { events << qMakePair(p.label() + " durdu", p.kind == "sim_kayit" ? 1 : 2); }
 	}
 
 	for (const auto &p : after) {
-		if (!contains(before, p)) { events << p.label() + " başladı"; }
+		if (!contains(before, p)) { events << qMakePair(p.label() + " başladı", 1); }
 	}
 
 	return events;
@@ -294,7 +312,7 @@ void ProcessFinder::apply(const QList<FoundProcess> &scanned)
 		}
 	}
 
-	const QStringList events = _first ? QStringList() : changes(_found, found);
+	const QList<QPair<QString, int>> events = _first ? QList<QPair<QString, int>>() : changes(_found, found);
 	auto systemIds = [](const QList<FoundProcess> &list) {
 		QList<int> ids;
 
@@ -312,7 +330,7 @@ void ProcessFinder::apply(const QList<FoundProcess> &scanned)
 	_first = false;
 	_found = found;
 
-	for (const QString &e : events) { emit event(e, e.endsWith("durdu") ? 2 : 1); }
+	for (const auto &e : events) { emit event(e.first, e.second); }
 
 	if (!same) { emit changed(); }
 }
