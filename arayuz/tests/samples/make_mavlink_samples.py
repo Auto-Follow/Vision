@@ -67,6 +67,16 @@ def main() -> None:
     mav2 = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     (OUT / "v2_px4.bin").write_bytes(px4_frames(mav2))
 
+    # RADIO_STATUS: the ground radio hears well (fade margin 102 dB), the radio on the drone does not.
+    # Fields: rssi, remrssi, txbuf, noise, remnoise, rxerrors, fixed; margin = (signal - noise) / 2, 255 = not known
+    for name, fields in {
+        "v2_radio_remote_weak.bin": (234, 60, 90, 30, 52, 7, 0),  # 4 dB
+        "v2_radio_remote_noise.bin": (234, 50, 90, 30, 52, 7, 0),  # -1 dB: below the noise
+        "v2_radio_remote_unknown.bin": (234, 255, 90, 30, 255, 7, 0),
+    }.items():
+        sender = mavlink2.MAVLink(None, srcSystem=51, srcComponent=68)  # the SiK ground radio
+        (OUT / name).write_bytes(mavlink2.MAVLink_radio_status_message(*fields).pack(sender))
+
     mav1 = mavlink1.MAVLink(None, srcSystem=1, srcComponent=1)
     v1 = [
         mavlink1.MAVLink_heartbeat_message(

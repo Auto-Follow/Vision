@@ -387,6 +387,23 @@ void TestHealth::vibrationEkfRadioBehaviours()
 	QCOMPARE(*r.localFadeMargin, 40.0);
 	QVERIFY(!r.remoteFadeMargin);
 
+	// Durum's Telsiz: the worse direction decides, whichever it is; (signal - noise) / 2 at each limit and beside it
+	auto levelOf = [](int rssi, int noise, int remrssi, int remnoise) {
+		return radioLevel(radioView(rssi, remrssi, noise, remnoise, 90, 0, 0));
+	};
+	QCOMPARE(levelOf(200, 30, 200, 30), Good);
+	QCOMPARE(levelOf(200, 30, 60, 50), Good);   // 5 dB: not below the limit
+	QCOMPARE(levelOf(200, 30, 59, 50), Warn);   // 4.5 dB on the drone's side
+	QCOMPARE(levelOf(59, 50, 200, 30), Warn);   // the same on the ground's side
+	QCOMPARE(levelOf(200, 30, 51, 50), Warn);   // 0.5 dB
+	QCOMPARE(levelOf(200, 30, 50, 50), Bad);    // 0 dB: the signal is at the noise
+	QCOMPARE(levelOf(40, 50, 59, 50), Bad);     // -5 dB and 4.5 dB
+	QCOMPARE(levelOf(200, 30, 255, 30), None);  // the drone's side not known: never good
+	QCOMPARE(levelOf(200, 30, 200, 255), None); // its noise not known
+	QCOMPARE(levelOf(59, 50, 255, 255), Warn);  // the known direction is weak
+	QCOMPARE(levelOf(255, 255, 50, 50), Bad);
+	QCOMPARE(levelOf(255, 255, 255, 255), None);
+
 	IntervalTracker tr;
 
 	for (double t : {0.0, 10.0, 20.0, 30.2, 40.0}) { tr.onMessage(t); }

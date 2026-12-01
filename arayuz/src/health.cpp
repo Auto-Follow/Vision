@@ -243,6 +243,19 @@ RadioView radioView(int rssi, int remrssi, int noise, int remnoise, int txbuf, i
 	return RadioView{sikDbm(rssi), sikDbm(remrssi), margin(rssi, noise), margin(remrssi, remnoise), txbuf, rxErrors, fixed};
 }
 
+Level radioLevel(const RadioView &v)
+{
+	Level worst = None;
+
+	for (const auto &margin : {v.localFadeMargin, v.remoteFadeMargin}) {
+		if (!margin) { continue; }
+
+		worst = std::max(worst, *margin <= RADIO_MARGIN_LOST_DB ? Bad : *margin < RADIO_MARGIN_WARN_DB ? Warn : Good);
+	}
+
+	return worst == Good && !(v.localFadeMargin && v.remoteFadeMargin) ? None : worst;
+}
+
 // --- age and rate ---------------------------------------------------------------------------------------------------
 bool isStale(double ageS, double nominalIntervalS)
 {

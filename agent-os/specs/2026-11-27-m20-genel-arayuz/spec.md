@@ -379,7 +379,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   %35 sarı). MAVLink bağlantısı yokken (kalp atışı 3 sn yok) Batarya ve Telsiz gri ve "son değer %64 · n sn önce": son
   değer iyi görünmez.
   **01.12 (r4 O3'ün kalanı):** Telsiz, Sağlık panelinin hesapladığı paydan (fade margin) renklenir, iki yönün
-  **kötüsünden** (yerel: yer telsizinin duyduğu; uzak: drondaki telsizin duyduğu). < 5 dB sarı: Mission Planner kalan
+  **kötüsünden** ("yerde": yer telsizinin duyduğu; "dronda": drondaki telsizin duyduğu). < 5 dB sarı: Mission Planner kalan
   menzili küçük paydan 5 dB ayırarak hesaplıyor (`CurrentState.cs`, `DistRSSIRemain`). ≤ 0 dB kırmızı: sinyal gürültüye
   inince bağlantı kopar (ArduPilot, SiK Radio Advanced Configuration). Yalnız bir yön biliniyorsa o yön kullanılır ve
   öbürüne "bilinmiyor" yazılır; bilinen tek yön iyiyse renk gri kalır (bilinmeyen yön kötü olabilir), kötüyse uyarı

@@ -45,7 +45,7 @@ void TestMavlink::v2FramesOfOneDatagram()
 	QCOMPARE(d.altitude(), 9.2);
 	QVERIFY(d.attitudeSeen());
 	QVERIFY(qAbs(d.pitch() - (-0.1)) < 1e-6);
-	QCOMPARE(d.radio(), 234 * 100 / 254);
+	QCOMPARE(d.health(1000).value("radio").toMap().value("remoteMargin").toDouble(), 85.0);
 	QCOMPARE(d.radioErrors(), 7);
 	const auto texts = d.takeTexts();
 	QCOMPARE(texts.size(), 1);

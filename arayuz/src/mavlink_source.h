@@ -32,7 +32,6 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(double pitch READ pitch NOTIFY changed)             // [rad]
 	Q_PROPERTY(bool attitudeSeen READ attitudeSeen NOTIFY changed)
 	Q_PROPERTY(int battery READ battery NOTIFY changed)            // [%], -1 = not known
-	Q_PROPERTY(int radio READ radio NOTIFY changed)                // [%] RSSI of the telemetry radio, -1 = none
 	Q_PROPERTY(int radioErrors READ radioErrors NOTIFY changed)    // packets received with errors
 	Q_PROPERTY(int batteryState READ batteryState NOTIFY changed)  // PX4's warning level (MavlinkDecoder::batteryState)
 	Q_PROPERTY(double batteryAge READ batteryAge NOTIFY changed)   // [s] since the battery was last heard of, -1 = never
@@ -59,7 +58,6 @@ public:
 	double pitch() const { return _summary.pitch(); }
 	bool attitudeSeen() const { return _summary.attitudeSeen(); }
 	int battery() const { return _summary.battery(); }
-	int radio() const { return _summary.radio(); }
 	int radioErrors() const { return _summary.radioErrors(); }
 	int batteryState() const { return _summary.batteryState(); }
 	double batteryAge() const { return _batteryAge; }

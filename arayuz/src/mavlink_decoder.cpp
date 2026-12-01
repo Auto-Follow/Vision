@@ -189,7 +189,6 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 	case RADIO_STATUS: { // rxerrors u16, fixed u16, rssi, remrssi, txbuf, noise, remnoise u8; 255 = not known
 		_radioErrors = readLe<quint16>(full, 0);
-		_radio = full[4] == 255 ? -1 : int(full[4] * 100 / 254);
 		Radio r;
 		r.rxErrors = readLe<quint16>(full, 0);
 		r.fixed = readLe<quint16>(full, 2);
@@ -483,6 +482,7 @@ QVariantMap MavlinkDecoder::health(double nowMs) const
 			m["remoteDbm"] = optInt(r.remoteDbm);
 			m["localMargin"] = opt(r.localFadeMargin);
 			m["remoteMargin"] = opt(r.remoteFadeMargin);
+			m["level"] = level(radioLevel(r));
 			m["txbuf"] = r.txbuf;
 			m["rxErrors"] = r.rxErrors;
 			m["fixed"] = r.fixed;

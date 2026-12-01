@@ -729,12 +729,19 @@ ApplicationWindow {
         return { name: "Batarya", shortName: "Batarya " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),
                  message: known ? text : "—", level: known ? Math.max(own, px4) : 1 }
     }
+    // Telsiz (spec 9, r4 O3): coloured by the worse of the two fade margins the Sağlık panel shows (health.h, radioLevel):
+    // "yerde" is what the ground radio hears, "dronda" what the radio on the drone hears
     function radioItem() {
-        if (mavlink.radio >= 0 && (mavlink.radioAge > 5 || !mavlink.connected))
+        var r = mavlink.health.radio || ({})
+        if (!r.seen) return { name: "Telsiz", shortName: "Telsiz", message: "—", level: 1 }
+        var db = function (v) { return v === null || v === undefined ? "bilinmiyor" : Theme.num(v, 1) + " dB" }
+        var text = "pay: yerde " + db(r.localMargin) + " · dronda " + db(r.remoteMargin)
+        if (mavlink.radioAge > 5 || !mavlink.connected)
             return { name: "Telsiz", shortName: "Telsiz bilgisi eski", level: 1,
-                     message: "son değer %" + mavlink.radio + " · " + Theme.num(Math.max(0, mavlink.radioAge), 0) + " sn önce" }
-        return { name: "Telsiz", shortName: "Telsiz zayıf", message: mavlink.radio >= 0 ? "%" + mavlink.radio + " · hatalı paket " + mavlink.radioErrors : "—",
-                 level: mavlink.radio < 0 ? 1 : mavlink.radio < 30 ? 2 : 0 }
+                     message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.radioAge), 0) + " sn önce" }
+        return { name: "Telsiz", shortName: r.level === "bad" ? "Telsiz çok zayıf" : "Telsiz zayıf",
+                 message: text + " · hatalı paket " + mavlink.radioErrors,
+                 level: r.level === "bad" ? 3 : r.level === "warn" ? 2 : r.level === "good" ? 0 : 1 }
     }
     readonly property var statusHeadline: statusSummary.headline(statusItems)
     // Durum's Sağlık item: the worst of vibration (accel, clipping) and the EKF; old or missing values give no colour

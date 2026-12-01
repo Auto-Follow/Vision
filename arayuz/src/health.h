@@ -117,6 +117,12 @@ struct RadioView {
 	int txbuf{0}, rxErrors{0}, fixed{0};
 };
 RadioView radioView(int rssi, int remrssi, int noise, int remnoise, int txbuf, int rxErrors, int fixed);
+// Durum's Telsiz (spec 9): the worse of the two fade margins. Below 5 dB a warning: Mission Planner keeps that much of
+// the smaller margin back when it estimates the remaining range (CurrentState.cs, DistRSSIRemain). At 0 dB the signal
+// is down in the noise and the link is lost (ArduPilot, SiK Radio Advanced Configuration). Not measured on a real radio
+// yet. A direction that is not known may be the worse one: it never makes the other one's margin good (None).
+constexpr double RADIO_MARGIN_WARN_DB = 5.0, RADIO_MARGIN_LOST_DB = 0.0;
+Level radioLevel(const RadioView &v);
 
 // --- age and rate ---------------------------------------------------------------------------------------------------
 constexpr double STALE_INTERVALS = 3.0, STALE_MIN_S = 3.0;

@@ -47,7 +47,6 @@ public:
 	double yaw() const { return _yaw; }               // [rad]
 	bool attitudeSeen() const { return _attitudeSeen; }
 	int battery() const { return _battery; }          // [%], -1 = not known
-	int radio() const { return _radio; }              // [%] RSSI of the telemetry radio, -1 = none
 	int radioErrors() const { return _radioErrors; }  // received packets with errors (RADIO_STATUS rxerrors)
 	// PX4's battery warning level, BATTERY_STATUS.charge_state (MAV_BATTERY_CHARGE_STATE: 1 ok, 2 low, 3 critical,
 	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet
@@ -76,7 +75,7 @@ private:
 	double _lastHeartbeatMs{0};
 	quint32 _customMode{0};
 	bool _armed{false}, _attitudeSeen{false};
-	int _sysId{0}, _battery{-1}, _radio{-1}, _radioErrors{0}, _batteryState{-1};
+	int _sysId{0}, _battery{-1}, _radioErrors{0}, _batteryState{-1};
 	double _batteryMs{0}, _otherMs{0};
 	int _otherSysId{0};
 	double _altitude{0}, _groundSpeed{0}, _roll{0}, _pitch{0}, _yaw{0};
