@@ -45,7 +45,8 @@ af_unit_test(test_px4_command)
 # started programs in the work folder; a stand-in Autopilot folder and "true" as the terminal "Simi aç" opens.
 # af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
 # Every run starts with no layout file (fresh_layout.sh), so "ctest --repeat" runs a scenario again as it ran the first
-# time; af_scenario_after starts from a copy of another scenario's layout file instead.
+# time; af_scenario_after starts from a copy of another scenario's layout file instead. AF_RUNNER (a stand-in program
+# and its arguments, ending with "--"), when set, starts the interface and works beside it.
 set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
 	if(DEFINED AF_LAYOUT_FROM)
@@ -60,7 +61,7 @@ function(af_scenario name file ini offset)
 	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fresh_layout.sh ${AF_WORK}/${ini} ${from}
-			$<TARGET_FILE:af_arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+			${AF_RUNNER} $<TARGET_FILE:af_arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
@@ -129,6 +130,12 @@ af_clean(clean_px4_hand_set px4_hand_set.ini)
 af_scenario(scenario_px4_hand_set px4_hand_set.json px4_hand_set.ini 34 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28_hand_set)
 set_tests_properties(scenario_px4_hand_set PROPERTIES FIXTURES_REQUIRED clean_px4_hand_set)
+# task group 12 (r7 B2): PX4 rewrites its parameter file in place (O_TRUNC): a scan that reads it empty does not put
+# "Başka araç" out (a stand-in PX4 empties the file of a copy of proc_px4_28 for 2 s, then writes it back)
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/parametre_yaziliyor.py ${AF_WORK}/proc_px4_half_file --)
+af_scenario(scenario_px4_half_file px4_half_file.json px4_half_file.ini 76 --kip sim --boyut 1920x1080
+	--proc-kok ${AF_WORK}/proc_px4_half_file)
+unset(AF_RUNNER)
 
 af_clean(clean_status_no_qgc status_no_qgc.ini)
 af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)

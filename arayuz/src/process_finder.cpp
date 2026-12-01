@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
+#include <QtEndian>
 #include <QVariantMap>
 
 #include <signal.h>
@@ -15,6 +16,12 @@ QByteArray readSmall(const QString &file)
 {
 	QFile f(file);
 	return f.open(QIODevice::ReadOnly) ? f.read(64 * 1024) : QByteArray();
+}
+
+// a BSON document read whole: as long as its first int32 says (a file PX4 is writing is empty or shorter)
+bool wholeDocument(const QByteArray &file)
+{
+	return file.size() >= 5 && qFromLittleEndian<qint32>(file.constData()) == file.size();
 }
 
 QStringList splitNul(const QByteArray &data)
@@ -202,7 +209,10 @@ QList<FoundProcess> ProcessFinder::scan(const QString &procRoot, const QString &
 
 		if (p.kind != "qgc" && p.partition != partition) { continue; } // another sim's process
 
-		if (p.kind == "px4") { p.systemId = systemIdOf(readSmall(dir + "/cwd/parameters.bson"), p.instance); }
+		if (p.kind == "px4") {
+			const QByteArray parameters = readSmall(dir + "/cwd/parameters.bson");
+			p.systemId = wholeDocument(parameters) ? systemIdOf(parameters, p.instance) : SYSTEM_ID_UNREAD;
+		}
 
 		found << p;
 	}
@@ -267,8 +277,23 @@ void ProcessFinder::scanNow()
 	apply(scan(_procRoot, _partition, int(QCoreApplication::applicationPid())));
 }
 
-void ProcessFinder::apply(const QList<FoundProcess> &found)
+void ProcessFinder::apply(const QList<FoundProcess> &scanned)
 {
+	// r7 B2: PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan may
+	// read it empty or cut short. That is "not known", not "another number": the same process (pid, instance) keeps its
+	// last certain system id; a new process starts with none
+	QList<FoundProcess> found = scanned;
+
+	for (auto &p : found) {
+		if (p.systemId != SYSTEM_ID_UNREAD) { continue; }
+
+		p.systemId = -1;
+
+		for (const auto &q : _found) {
+			if (q.pid == p.pid && q.kind == p.kind && q.instance == p.instance) { p.systemId = q.systemId; }
+		}
+	}
+
 	const QStringList events = _first ? QStringList() : changes(_found, found);
 	auto systemIds = [](const QList<FoundProcess> &list) {
 		QList<int> ids;

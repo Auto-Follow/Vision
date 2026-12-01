@@ -52,6 +52,9 @@ public:
 	// parameter file keeps it (a value equal to the default 1 is not written). A file that is missing, cut short or says
 	// another number (set by hand, by an airframe or in pxh> after the start, which needs a restart) gives -1: no guess.
 	static int systemIdOf(const QByteArray &parameterFile, int instance);
+	// r7 B2: scan()'s system id when the parameter file is not a whole document (missing, empty or cut short: PX4 writes
+	// it in place). apply() keeps the same process's last certain id for it, or -1; it never leaves the finder
+	static constexpr int SYSTEM_ID_UNREAD = -2;
 	static QStringList changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after);
 
 	QVariantList processes() const;
@@ -79,7 +82,7 @@ signals:
 	void event(const QString &text, int kind);          // kind as Olaylar: 0 good, 1 information, 2 warning
 
 private:
-	void apply(const QList<FoundProcess> &found);       // window thread
+	void apply(const QList<FoundProcess> &scanned);     // window thread
 	int signalKind(const QString &kind, int signal);
 
 	QString _procRoot, _partition;

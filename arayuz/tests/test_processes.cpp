@@ -46,6 +46,7 @@ private slots:
 	void findsOnlyOurPartition();
 	void startedAndStoppedEvents();
 	void systemIdFromTheParameterFile();
+	void aParameterFileBeingWrittenKeepsTheSystemId();
 	void launcherStartsInANewSession();
 };
 
@@ -156,6 +157,64 @@ void TestProcesses::systemIdFromTheParameterFile()
 	QCOMPARE(finder.px4Instance(), 28);
 	QCOMPARE(finder.px4SystemId(), 29);
 	QCOMPARE(finder.processes().value(0).toMap().value("systemId").toInt(), 29);
+}
+
+// r7 B2: PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan in
+// between reads it empty or cut short. That is "not known", not "another number": the same PX4's last certain system id
+// stays (otherwise "Başka araç" goes out and comes back only 5 s later). A whole file with another number and another
+// PX4 (another process) are not helped by it
+void TestProcesses::aParameterFileBeingWrittenKeepsTheSystemId()
+{
+	QFile f(QStringLiteral(AF_TEST_DATA) + "/proc_px4_28/px4_rootfs/parameters.bson");
+	QVERIFY(f.open(QIODevice::ReadOnly));
+	const QByteArray real = f.readAll();
+	QFile h(QStringLiteral(AF_TEST_DATA) + "/proc_px4_28_hand_set/px4_rootfs/parameters.bson");
+	QVERIFY(h.open(QIODevice::ReadOnly));
+	const QByteArray handSet = h.readAll();
+	QTemporaryDir root;
+	const QString r = root.path();
+	const QString parameters = r + "/px4_rootfs/parameters.bson";
+	QDir().mkpath(r + "/px4_rootfs");
+	writeFile(parameters, real);
+	const QStringList px4{"/home/u/Autopilot/build/px4_sitl_default/bin/px4", "-i", "28"};
+	addProcess(r, 100, px4, "af_sinama", "px4", "../px4_rootfs");
+	ProcessFinder finder(r, "af_sinama", 0);
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
+
+	writeFile(parameters, QByteArray());                   // opened with O_TRUNC, nothing written yet
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
+	writeFile(parameters, real.left(200));                 // half written
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
+	QCOMPARE(finder.processes().value(0).toMap().value("systemId").toInt(), 29);
+	QFile::remove(parameters);                             // no file
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
+	writeFile(parameters, real);                           // whole again
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
+
+	writeFile(parameters, handSet);                        // whole, another number (7): not sure any more
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), -1);
+	writeFile(parameters, QByteArray());                   // and then being written: still not sure
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), -1);
+
+	writeFile(parameters, real);
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
+	QDir(r + "/100").removeRecursively();                  // PX4 restarted: another process, its file being written
+	addProcess(r, 200, px4, "af_sinama", "px4", "../px4_rootfs");
+	writeFile(parameters, QByteArray());
+	finder.scanNow();
+	QCOMPARE(finder.px4Instance(), 28);
+	QCOMPARE(finder.px4SystemId(), -1);                    // not the old process's number
+	writeFile(parameters, real);
+	finder.scanNow();
+	QCOMPARE(finder.px4SystemId(), 29);
 }
 
 void TestProcesses::launcherStartsInANewSession()
