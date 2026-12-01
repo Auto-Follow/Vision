@@ -1331,9 +1331,14 @@ kanıt programı koşuldu.
     Eski kodda 5 test kaldı (`chain_answers` 6, `record_terminal` 4, `record_second` 7 denetim, `block_template`'in N2 denetimi,
     `aSavedFileIsReadAgain`); yenide ctest 81/81, yeni 6 test 10'ar kez temiz. Kalan: `runningPreset`'in dar açığı (terminalde zincir 1 sn
     içinde başka preset'le yeniden açılırsa durum paketi gelene dek eski ad). Rapor `Deneme/arayuz_zincir/rapor.md`
-  - [ ] 12.7 Açık (ayrı dallarda): N3 iki araç (ia), N8–N10 (nd), N7'nin eşiği
+  - **12.4'e not (r7 B3):** kz'nin `closingAtEveryStage`, `openAndCloseManyTimes`, `endingLeavesNoThread` testleri **koruyucu**: varsayılan ctest'te eski
+    kodda da geçer (`closingAtEveryStage` yalnız gerçek kayıtla, `AF_GERCEK_DENEME`, kaldı). r5 V'nin gerilemesini `LateFile`'lı dört test,
+    `resultsOfAClosedVideoAreDropped` ve `workersOutliveTheirObjects` yakalar. 12.6'ya not: `scenario_replay_no_row` eski kodda kaldı ama yalnız
+    sahnenin kimliği ve başlıklar yüzünden; canlı simin çizildiğini test ortamı (Gazebo dinlenmiyor) göstermez, gösterim r6'nın J düzeneğinde.
+  - [ ] 12.7 Açık (ayrı dallarda): N3 iki araç (ia), N8–N10 (nd), r7'nin B1, B2, B6 ve `--repeat` düzeneği (rb), N7'nin eşiği
     (ölçülen aralık; ia bitince), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik); bağımsız inceleme (r7);
-    test düzeneği: `--repeat` ile düzen dosyası saklayan senaryolar (`reopen_1`, `numbers_1`) ikinci koşuda kalıyor (temizlik yeniden koşmuyor; r7). Sonra bütün dalların birleşmesi,
+    r7'nin düşük B4 (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta
+    yok"): güvenilir test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an), düzeltilmedi. Rapor `Deneme/inceleme_arayuz_0112b/rapor.md`. Sonra bütün dalların birleşmesi,
     derleme, ctest, kasmama; ana dala alma Ahmet'in onayıyla
   - [x] 12.6 **r6'nın kesin bulguları (`Deneme/inceleme_arayuz_0112/rapor.md`) N1 = K1, N2 = K4, N4 = K5** (ana oturum, 01.12)
     - K1 (`f1c6e90`): aynı PX4'ün kalp atışı kesilince mod listesi silinmez; 1. modundan başlayan liste eskisinin yerine geçer
