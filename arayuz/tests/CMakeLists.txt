@@ -174,6 +174,17 @@ af_clean(clean_record_second record_second.ini)
 af_chain_scenario(scenario_record_second kayit_iki.json record_second.json record_second.ini 61 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_second PROPERTIES FIXTURES_REQUIRED clean_record_second)
+# task group 12 (zk, r8 C3): a chain the finder sees after the trial folder is asked too, once its channel is open and
+# once per chain process and folder; a chain that already records there is not asked
+af_clean(clean_record_late_chain record_late_chain.ini)
+af_chain_scenario(scenario_record_late_chain kayit_gec_zincir.json record_late_chain.json record_late_chain.ini 95
+	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_late_chain PROPERTIES FIXTURES_REQUIRED clean_record_late_chain)
+# (zk) not asked: a link left by a crashed sim_kayit, a playback; a stopped chain's last packet is not the new chain's
+af_clean(clean_record_ask_guards record_ask_guards.ini)
+af_chain_scenario(scenario_record_ask_guards kayit_korumalari.json record_ask_guards.json record_ask_guards.ini 97
+	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_ask_guards PROPERTIES FIXTURES_REQUIRED clean_record_ask_guards)
 # task group 12 (zk, zb's runningPreset gap): a chain restarted with another preset shows the new preset before its first packet
 af_clean(clean_preset_restart preset_restart.ini)
 af_chain_scenario(scenario_preset_restart zincir_yeniden.json preset_restart.json preset_restart.ini 96 --kip sim

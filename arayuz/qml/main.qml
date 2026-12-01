@@ -541,13 +541,24 @@ ApplicationWindow {
         logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
-    // Ö1: the running chain writes its record into the trial folder, once the folder exists
-    // once per trial folder, whoever started the recording (zb: a flag reset only by the Kayıt button asked the chain
-    // only in the first of two recordings started in a terminal)
+    // Ö1: the running chain writes its record into the trial folder: asked whoever started the recording and whichever
+    // comes first, the folder or the chain (r8 C3: the finder sees a new chain up to 1 s late, and a chain started
+    // during a recording opens a folder of its own, it never reads denemeler/aktif), once per chain process and folder.
+    // Asked after the chain's first status packet: its settings channel opens with it, an earlier request is lost.
+    // Not asked: in a playback (replaying turns true only after the first packet, the packet itself says it), when the
+    // chain says it already records there (it would refuse), and a chain that comes after the folder while no sim_kayit
+    // runs (a crashed one leaves denemeler/aktif behind, an old trial; a new sim_kayit changes it a moment after its start)
     property string chainRecordFolder: ""
+    property int chainRecordPid: -1
     readonly property string activeTrial: records.activeFolder
-    onActiveTrialChanged: if (activeTrial !== "" && chainRunning && activeTrial !== chainRecordFolder && !replaying) {
+    onActiveTrialChanged: askChainRecord()
+    onChainSpokeChanged: if (processes.isRunning("sim_kayit")) askChainRecord()
+    function askChainRecord() {
+        if (activeTrial === "" || !chainSpoke || vision.replayPart) return
+        if (activeTrial === chainRecordFolder && chainPid === chainRecordPid) return
+        if (vision.fieldText("kayit") === activeTrial) return
         chainRecordFolder = activeTrial
+        chainRecordPid = chainPid
         askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
     }
     function stopRecording() {
