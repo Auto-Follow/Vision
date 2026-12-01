@@ -56,6 +56,14 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   PX4 kalemi sarı "Başka araç"; iki araç iletilirken "İki araç" metnine eklenir. Dosya yok, yarım ya da başka bir numara diyorsa (elle
   değişmiş) hiçbir şey söylenmez; gerçek uçuş kipi değişmez. Kaynak (PX4 v1.17.0): `ROMFS/px4fmu_common/init.d-posix/rcS:129-140`,
   `platforms/posix/src/px4/common/main.cpp:233-235, 551`, `px4-alias.sh_in:19-20`, `src/modules/mavlink/mavlink_main.cpp:106-113`.
+  **01.12 (r6 K2, K3; r9 B1, B3, B7):** PX4 kaleminin sırası: port açılamadı (kırmızı) → "Aynı numarada iki araç" (kırmızı: değerler ikisinden
+  karışık) → "İki araç" (sarı) → "Başka araç" (sarı) → bağlı → "Sistem N sessiz" (sarı: bilgi geliyor ama gösterilen araçtan değil) → "QGC kapalı" →
+  "PX4 bilgisi yok". "İki araç" hangisinin gösterildiğini söyler (ilk duyulan) ve QGC'de de onun seçili olup olmadığına baktırır: arayüz QGC'de
+  hangisinin seçili olduğunu bilmez. "Sistem N sessiz" arayüzü yeniden açmayı yalnız dron öbür numaradaysa önerir; değilse öbürü açık kalan bir sim
+  olabilir (yeniden açılan arayüz yoksa gerçek dron yerine simi gösterir, dron dönünce de onda kalır). Metinde sabit süre yoktur. "Aynı numarada iki
+  araç" uçuşta da güvenli olanı söyler: açık kalan sim kapatılır; sim yoksa `MAV_SYS_ID` yalnız yerde, motorlar dururken değiştirilir. Gerçek
+  uçuşta süreç bulucunun bulduğu SITL'in instance'ı ve klasörü gerçek dronunmuş gibi yazılmaz. Olaylar'a birer satır yazılır: gösterilen araç
+  değişince ve aynı numarada iki PX4 başlayınca (kırmızı); iki PX4 karışıkken uçuş modu ve motor satırı yazılmaz.
 - Hepsi iyiyse tek yeşil "Durum"; değilse en kötü kalemin adı ve "+n". Üstüne gelince ayrıntı; ayrıntıdaki satırlarda
   ilgili tek düğme (Simi aç / Simi kapat, QGC'yi aç, Gazebo'yu kapat).
 - Renkler v2'den (QGC koyu teması: zemin #222 / #282828 / #333, vurgu #3A9BDC, iyi #00e04b, uyarı #de8500, kötü
@@ -197,7 +205,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - 1366 × 768: kutular daralır, canlı satır kısalır; yine sığmazsa iki sıra (4 + 4). Yatay kaydırma çubuğu çıkmaz.
 - Gerçek uçuş kipinde (tasarım §4.11): aynı 8 kutu; SİM satırı ve Gecikme / gürültü gizli; metrikler "ground truth yok",
   yalnız ölçüler (süre, confidence, FPS); Takip modu kutusunda canlı olanlar uçuş modu, hız isteği, eğim, PX4'ün yazıları;
-  iç durum "uçuştan sonra ULog'dan". PX4 arm'lıyken ya da arm durumu bilinmezken hiçbir kutu değişmez (turuncu kenar,
+  iç durum "uçuştan sonra ULog'dan". PX4 arm'lıyken, arm durumu bilinmezken ya da aynı numarada iki PX4 varken (**01.12, r9 B2:** arm
+  durumu ikisinden karışık; açık kalan bir simin "disarmed"ı kilidi uçuşta açmasın) hiçbir kutu değişmez (turuncu kenar,
   "Motorlar çalışıyor: değişiklik yapılmaz"); kilit yokken istekler yalnız H19 kabul edilirse açılır.
 
 **7. Blok ayrıntısı ve değiştirme (tasarım §2, §4.3–4.9, §5.2)**
@@ -299,7 +308,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     SİM satırının Kayıt mesajının `duration_s`'inden (sim saati), mesaj yoksa arayüzün gördüğü ilk sim anından. İkinci
     basış `sim_kayit`'e SIGINT (Ctrl+C ile aynı; özeti `sim_kayit` yazar); 20 sn'de bitmezse Olaylar'a uyarı. Zincir
     çalışıyorsa `aktif` bağı görününce bir kez `{"komut": "kayit", "klasor": "<deneme klasörü>"}` (Ö1); çalışmıyorsa
-    Olaylar'a "zincirin kaydı bu denemeye girmez". Sim kapalıyken düğme soluk ("önce simi aç").
+    Olaylar'a "zincirin kaydı bu denemeye girmez" (klasörden sonra gelen zincire de sorulur: madde 10, 01.12). Sim kapalıyken düğme soluk ("önce simi aç").
   - **Kayıtlar paneli:** liste ayrı iş parçacığında okunur (pencere iş parçacığı hiç dosya okumaz): her alt klasör bir
     deneme (`aktif` bağı ayrı satır değil, o satır "kayıt sürüyor"); `deneme.yaml` sistemin `python3` + PyYAML'ıyla (ayrı
     süreç, kataloğun yöntemi), `ozet.json` Qt'nin JSON'uyla. Sütunlar: ad, tarih ve saat (`deneme.tarih`,
@@ -406,11 +415,20 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   özet), konumlar 10/sn, durum JSON'u yalnız en yeni paket, Üstten görünüm en çok 30/sn çizer.
   **01.12 (se'nin H1'i, zb):** süreç bulucunun sonucu QML'de izlenen bir özellikten okunur (`ProcessFinder.kinds`): terminalden
   başlatılan zincir ve `sim_kayit` de görünür (Durdur, `runningPreset`, Durum'un Kayıt kalemi), bitince söner. Zincirden kaydını deneme
-  klasörüne yazması her deneme klasörü için bir kez istenir, kaydı kim başlatmış olursa olsun (`chainRecordFolder`).
+  klasörüne yazması kaydı kim başlatmış olursa olsun istenir (`chainRecordFolder`).
+  **01.12 (r8 C3, zk):** bu istek aynı zincir süreci ve aynı klasör için bir kez gider; yeni bir zincir sürecine aynı klasör yeniden sorulur
+  (klasörde ilk zincirin dosyaları varsa zincir reddeder: Olaylar'da sarı). Klasörden sonra gelen zincire ilk durum paketinden sonra ve yalnız
+  `sim_kayit` çalışırken sorulur (çökmüş bir kayıttan kalan `aktif` bağı eski denemeye yazdırmasın). Kaydını zaten o klasöre yazan zincire ve
+  oynatma zincirine (paketin kendi "oynatma" alanı) sorulmaz. Preset'in adı (`runningPreset`) yeni zincirin ilk paketine dek komutun
+  argümanından okunur (yol verilmişse yalnız adı). Süreç numarası değişince ilk 300 ms'de okunan paketler eski zincirin sayılır. **Sınırı:**
+  pencere tam o arada bir kez daha 300 ms'den uzun takılırsa eski paket yine sayılabilir (üretilmedi).
   **01.12 (r5 V, kz):** kayıttan oynatmanın videosu ve denemenin dosyaları kapatılırken ya da yenisi açılırken pencere işçiyi
   beklemez; eski işçi kesilir, sonuçları kuşak numarasıyla atılır; işçi nesneden uzun yaşayabilir ama kesildikten sonra nesneye ve
   kameraya ulaşmaz. Program kapanırken işçiler en çok 2 sn beklenir; dosyası hâlâ cevap vermeyen işçi Türkçe uyarıyla sürecin sonuna
   bırakılır. Ölçülen: kapatma çağrısı en kötü 0,02 ms (eskisi sıradan kayıtta 119–129 ms, geç cevap veren dosyada 1,4 sn).
+  **01.12 (yk):** arayüz kapanırken süren bir okuma (blok kataloğu, preset'ler, Kurulum denetimi, rota denetimi) sonlandırılır; sonucu yok edilen
+  nesneye ulaşmaz. Kamera öğelerini yalnız pencere iş parçacığı çağırır: kareyi yayınlayan iş parçacığı "yeniden çiz" isteği bırakır; bekleyen
+  istek varsa yenisi eklenmez ve her zaman en yeni kare çizilir. (Bu değişikliğin pencere gecikmesi henüz ölçülmedi.)
 - Ölçütler ("Ölçütler" tablosu) ekran dışı ölçümle ve ekranda Hız ölçümü katmanıyla (Ctrl+D) gösterilir.
 - Kabul denemesi: arayüz `kill -9` ile öldürülür; sim, dron, zincir ve kayıt sürer; yeniden açılınca aynı durum görünür.
 - Sürümler (`planning/karar.md` §7) `VERSIONS.md`'ye kullanılmadan önce yazılır; yeni pip paketi yok.
@@ -426,7 +444,9 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   QGC'den hiç MAVLink gelmediyse gri boş çubuklar ve `—`. Üstüne gelince ayrıntı (azalan sayaçlarla kayıp / gelen,
   bağlantı açıldığından beri kayıp yüzdesi (QGC yöntemi), son paket kaç sn önce, boşluk ve geç paket sayısı, gerçekte
   telsiz satırları); tıklayınca Uçuş'un alt yuvasında Sağlık sekmesi açılır. Durum'da **Bağlantı** kalemi: 3 çubuk
-  yeşil, 2 çubuk sarı, ≤ 1 çubuk ya da çarpı kırmızı, veri yok gri.
+  yeşil, 2 çubuk sarı, ≤ 1 çubuk ya da çarpı kırmızı, veri yok gri. **01.12 (r9 B4):** güvenilmeyen kalite renk vermez; Durum'un kalemi, üst
+  şeridin çubukları ve Sağlık birlikte gri olur: kalp atışı 3 sn'dir yokken (Mission Planner'ın 10 sn'deki %0'ına dek, `linkOld`) ve aynı
+  numarada iki PX4 varken ("yüzde anlamsız", `linkUnsure`). 10 sn hiç paket gelmeyince çıkan %0 kırmızıdır.
 - **Algoritma: Mission Planner master** (kararlı 1.3.83 değil; master gerçek orana ≤ 0,5 puan, 1.3.83 kayıpta düşük
   gösteriyor). Gönderen (sysid, compid) başına: son sıra, 64 bitlik "alındı" maskesi, `lost`, `not_lost` (float), unutma
   zamanı, son paket zamanı; ilk paket kayıp saymaz. Her **tam çerçevede** (v1 ya da v2; kimliği çözücünün tablosundaysa
@@ -676,13 +696,15 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   `AVAILABLE_MODES_MONITOR`'un `seq`'i değişince ister (r6'nın kaynak okuması); silinen liste bir daha gelmezdi. Başka bir
   sistem numarası, farklı uzunlukta ya da 1. modundan başlayan yeni bir liste eskisinin yerine geçer. **Sınırı (QGC'de
   de aynı):** PX4 başka bir derlemeyle yeniden açılır ve yeni liste gelmezse eski adlar görünür.
-  **01.12 (r6 N3, ia) İki PX4 (QGC hepsini iletir):** QGC 5.1.4 gibi ilk duyulan gösterilir, susunca da gösterilmeye devam eder (QGC
-  "Communication lost" der, etkin aracı değiştirmez). Yalnız gösterilen 3 sn'dir susmuşken ilk kez duyulan bir PX4 onun yerine geçer (simde PX4
-  kapatılıp başka örnekle açıldı); yerine geçilen PX4 konuşunca yeniden o gösterilir. Başka PX4 gösterilince eskisinin hiçbir değeri kalmaz; mod
-  listesi her sistemin kendisinindir. Aynı sistem numarasıyla iki PX4: `ATTITUDE` / `GLOBAL_POSITION_INT`'in `time_boot_ms`'inden çıkan açılış
-  anı iki değer arasında gidip geliyorsa (3 sn tolerans, 10 sn'de 4 dönüş) `duplicateSysId` (seq ayıramaz: tek PX4 USB + telsizle iki dizi
-  yollar). **Sınırları:** önce bağlanan araç kapatılınca arayüz susan araçta kalır (araç seçici yok); 3 sn arayla açılmış iki PX4 ayırt
-  edilemez; SITL'in yeniden açılışının ≥ 3 sn sürdüğü ölçülmedi.
+  **01.12 (r6 N3, ia; r8 C1 ve saat şüphesi, ak) İki PX4 (QGC hepsini iletir):** QGC 5.1.4 gibi ilk duyulan gösterilir, susunca da gösterilmeye
+  devam eder (QGC "Communication lost" der, etkin aracı değiştirmez). Yalnız **sim kipinde**, gösterilen 3 sn'dir susmuşken ilk kez duyulan bir PX4
+  onun yerine geçer (simde PX4 kapatılıp başka örnekle açıldı); yerine geçilen PX4 konuşunca yeniden o gösterilir. Kip pencereden gelir (`--kip`,
+  hatırlanan kip, üst şerit); söylenmezse gerçek uçuş sayılır. Başka PX4 gösterilince eskisinin hiçbir değeri kalmaz; mod listesi her sistemin
+  kendisinindir. Aynı sistem numarasıyla iki PX4 (`duplicateSysId`; seq ayıramaz: tek PX4 USB + telsizle iki dizi yollar): `ATTITUDE` ya da
+  `GLOBAL_POSITION_INT`'in `time_boot_ms`'i, daha önce bırakılmış bir saate 20 sn'den fazla geri döner; aralarında en az 1 sn olan dört geri dönüş
+  10 sn içinde görülürse uyarı çıkar. Kendi saatinin en yenisinden yeni olmayan kare sayılmaz. **Sınırları:** önce bağlanan araç kapatılınca arayüz
+  susan araçta kalır (araç seçici yok); açılışları 20 sn'den yakın iki PX4 ayırt edilmez; ilk uyarı ~3,8 sn'de çıkar (yavaş telsizde daha geç);
+  20 sn'den uzun birikmiş telsiz verisi yanlış uyarı verebilir; iki mesaj da hiç gelmezse iki PX4 bulunamaz (r9). QGC ve gerçek telsizle denenmedi.
 - **PX4 köprüsü (K12, H24, H27; m06'nın işi).** Arayüz MAVLink açmaz. Airframe'in `.post`'undaki tek ek MAVLink
   bağlantısının sahibi küçük bir köprü programıdır: ULog'un MAVLink akışını ister ve çözer, `auto_follow_status`'u (ve
   gerekince tutum, hız isteği, Follow Target'ın konularını) saniyede 10 JSON olarak arayüze yollar (öneri UDP 5613),

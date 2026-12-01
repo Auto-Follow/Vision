@@ -1367,11 +1367,32 @@ kanıt programı koşuldu.
     `oneAutopilotOverTwoLinksIsOne` denetimi "boşluk + geç > 300" → "links == 2" (eski sayaç karışık akışı artık göstermiyor). **Birleşmede:**
     `batteryItem()` ana dalın N7'siyle (`cd7805b`) çakışır; bb'ninki onu kapsar. **Bekleyen:** Bağlantı kaleminin metni iki bağlantıyı söylemiyor
     (rapor §5'teki QML önerisi, birleştirmeden sonra). Rapor `Deneme/arayuz_baglanti/rapor.md`
-  - [ ] 12.7 **Açık:** ayrı dallarda sürenler: USB + telsiz birlikteyken Bağlantı %3 (ia'nın bulgusu) ve N7'nin eşiği (bb), kapanışta yıkıcılar (yk), iki araç kuralı
-    yalnız simde ve iki saat şüphesi (ak), zincirin kalanları (zk), ar4'ün ikinci gösterimdeki 26,3 ms'si ve uçuştaki yükte kasmama (ik). Düzeltilmeyenler: r7'nin B4
-    (şüphe: oynatmada `visible` sütunu boşsa insan noktasının rengi canlı simden) ve B5 (deneme okunana dek ~0,1 sn "kayıtta yok"): güvenilir
-    test kurulamadı (B4 örnek deneme ister, B5 0,1 sn'lik an). Sonra: bütün dalların birleşmesi (`birlestir.sh`), ia'nın Durum metni, derleme,
-    ctest, kasmama; ana dala alma Ahmet'in onayıyla
+  - [x] 12.14 **r8 C3 ve `runningPreset` (zk; dal `deney/m20-zincir-kalan`, zb'nin `b8c4261`'inden: `a935eeb`, `38cec0d`; birleşme `ae3939e`):** ikisi de
+    gerçekti (spec 10, 01.12). Eski kodda `scenario_record_late_chain` (istek hiç gitmedi) ve `scenario_preset_restart` (2 denetim) kaldı. İlk taslağın
+    açıkları da üretilip kapatıldı: eski zincirin bekleyen paketi, çökmüş kayıttan kalan `aktif` bağı, oynatma zinciri (`scenario_record_ask_guards`). Yenide
+    ctest 87/87; yeni üç test ve 35, 60, 61 10'ar kez. Rapor `Deneme/arayuz_zincir_kalan/rapor.md`
+  - [x] 12.15 **Kapanışta yıkıcılar (yk; dal `deney/m20-yikicilar`, `31baccb`'den: `bc7a5cf`, `7fd7f8c`, `c82dd51`, `05c0b6e`, `104285f`; birleşmeler `bf5049d`,
+    `b0e1ec0`):** K5'in aynısı üç sınıfta daha vardı (eski kodda ASan: heap-use-after-free). Kamera yarışı eski kodda 20 / 20 koşuda SEGV (5'inde yığın
+    `publishFrame`'i gösteriyor, 15'inde yığın yok), yenide 0 / 20; 101 kare için kuyruktaki çağrı 101 → 1. `104285f`'te olağan ve ASan'lı ctest 83/83.
+    **Açık:** kamera değişikliğinin pencere gecikmesi ölçülmedi. Rapor `Deneme/arayuz_yikicilar/rapor.md`
+  - [x] 12.16 **r8 C1 ve saat şüphesi (ak; dal `deney/m20-arac-kurali`: `da695a7`, `2a3c130`, `1d06503`, `0488e96`; birleşme `b662e34`):** susan aracın yerine
+    geçme yalnız sim kipinde (senaryo 90, 91; 91 eski kodda yalnız `simMode` özelliği olmadığı için kaldı, davranış kanıtı değil). Saat şüphesi gerçekti:
+    eski kod 6 kaydın 5'inde yanlış "aynı numarada iki PX4" dedi. Sınırlar spec "Modlar"da (01.12). Rapor `Deneme/arayuz_arac_kurali/rapor.md`
+  - [x] 12.17 **Metinler ve gri bağlantı (ana oturum, `106cefe`, `67c6430`):** Durum ve Olaylar aynı numarada iki PX4'ü, susan aracı ve iki bağlantıyı
+    söyler (eski metinlerle `scenario_two_vehicles`'ın 7, `scenario_two_links`'in 1 denetimi kaldı). Eski bağlantı kalitesi 3 sn'den %0'a dek gri (sabit
+    değerli özellik ve eski renklerle `scenario_link_silent`'ın 2 denetimi kaldı)
+  - [x] 12.18 **Birleşme (dal `deney/m20-grup12-birlesim`, `b662e34`):** Grup 12'nin 11 dalı; derleme uyarısız, bütün ctest 134/134 (01.12)
+  - [x] 12.19 **Birleşik kodun incelemesi (r9, yalnız okudu, `106cefe`; `Deneme/inceleme_arayuz_0112d/rapor.md`) ve düzeltmeler (ana oturum, `ccd4cc3`):**
+    - Düzeltilenler: B1 (yeniden açma önerisi), B2 (kilit ve Olaylar), B3 (SITL'in yeri), B4 (gri), B6 (metin), B7 (sabit "3 sn"; `MAV_SYS_ID` yalnız yerde);
+      spec 2, 6, 11, 01.12.
+    - Eski kod (`b662e34`; `linkUnsure` yerine sabit `false`): `two_vehicles` 9, `two_links` 1, `px4_other` 1 yeni denetimde kaldı, öbür denetimler geçti.
+      Gri denetimi tek başına da kaldı. Yeni kod: üçü ve `link_silent` geçti, uyarı 0; resimlere bakıldı (yazılar sığıyor). Kanıt
+      `Deneme/arayuz_birlesim/kanit/`
+    - **Bekleyenler, ilk gerçek uçuştan önce:** B5 (USB çekilince takılı "iki bağlantı", haksız yeşil), B8, B9, B10. Aynı numarada iki araç varken Durum'da
+      "Uçuş modu" ve "Motorlar" noktaları da yeşil kalıyor (en üstte kırmızı uyarı var)
+  - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
+    (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
+    rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
   - [x] 12.6 **r6'nın kesin bulguları (`Deneme/inceleme_arayuz_0112/rapor.md`) N1 = K1, N2 = K4, N4 = K5** (ana oturum, 01.12)
     - K1 (`f1c6e90`): aynı PX4'ün kalp atışı kesilince mod listesi silinmez; 1. modundan başlayan liste eskisinin yerine geçer
       (spec "Modlar", 01.12). Eski kodda `aPauseKeepsTheModeList` ("Dış mod 1") ve `aNewListOfTheSameLengthReplacesTheOld` (5 mod) kaldı.
