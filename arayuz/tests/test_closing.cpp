@@ -254,9 +254,9 @@ void TestClosing::cameraFramesDoNotPileUp()
 
 // Camera items are destroyed on the window thread (a panel closes, the window closes) while frames are published on
 // another thread. The old code checked an item's QPointer on that thread and then called the item: one destroyed in
-// between was reached (AddressSanitizer: a SEGV in QMetaObject::invokeMethod, Qt's own code is not instrumented;
-// without it, a crash at any moment). A race: eight items live at a time, one replaced every turn, frames without a
-// pause, so that it happens within the test.
+// between was reached. AddressSanitizer stopped all 20 runs of the old code with a SEGV (Qt's own code is not
+// instrumented): 5 in QMetaObject::invokeMethod on the frames' thread, 15 on the window thread without a stack. A
+// race: eight items live at a time, one replaced every turn, frames without a pause, so that it happens in the test.
 void TestClosing::cameraItemsDestroyedWhileFramesArrive()
 {
 	CameraSource camera(QStringLiteral("/sinama/yok"), QString(), QString(), false);
