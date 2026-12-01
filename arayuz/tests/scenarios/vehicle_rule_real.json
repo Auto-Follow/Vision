@@ -1,0 +1,23 @@
+{"steps": [
+  {"print": "GG12 (ak, r8) · gerçek uçuş: QGC gibi ilk araçta kalınır; dronun telsizi 3 sn kesikken ilk kez duyulan başka bir PX4 (arkada açık SITL) gösterilmez. Sim kipine geçince simin kuralı"},
+  {"wait": 600},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected && mavlink.sysId === 1 && mavlink.battery === 71", "at_most": 3000, "must": true},
+  {"wait_until": "!mavlink.connected", "at_most": 6000, "must": true},
+  {"wait": 300},
+  {"send_udp": "../samples/mavlink/v2_arac2.bin", "port_expr": "mavlink.port"},
+  {"wait": 600},
+  {"expect": "mavlink.sysId === 1 && !mavlink.connected && mavlink.otherSysId === 2 && mavlink.flightMode === 'AUTO FOLLOW' && mavlink.armed && mavlink.battery === 71", "why": "gerçek uçuş: sistem 1 susmuşken ilk kez duyulan sistem 2 gösterilmez (QGC'nin etkin aracı sistem 1 kalır); sistem 1'in son değerleri durur"},
+  {"expect": "root.statusItem('PX4').level !== 0", "why": "Durum 'bağlı' demez: gösterilen araç susuyor"},
+  {"expect": "mavlink.simMode === false", "why": "çözücü gerçek kipte (--kip gercek)"},
+  {"hover_item": "status"},
+  {"wait": 500},
+  {"shot": "ekran/ak_gercek_ilk_aracta.png"},
+  {"qml": "root.setMode('sim')"},
+  {"wait": 300},
+  {"expect": "mavlink.simMode === true", "why": "üst çubuktan Simülasyon'a geçildi: çözücü sim kipinde"},
+  {"send_udp": "../samples/mavlink/v2_arac2.bin", "port_expr": "mavlink.port"},
+  {"wait": 600},
+  {"expect": "mavlink.sysId === 2 && mavlink.connected && mavlink.flightMode === 'Position' && !mavlink.armed && mavlink.battery === -1", "why": "sim: sistem 1 kapatılmış, sonra açılan sistem 2 onun yerine gösterilir, sistem 1'in hiçbir değeri kalmaz"},
+  {"quit": 0}
+]}

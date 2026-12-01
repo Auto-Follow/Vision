@@ -87,6 +87,7 @@ private slots:
 	void twoAutopilots();
 	void aSilentVehicleStaysShown();
 	void aVehicleOpenedAfterTheOldOneClosedIsShown();
+	void inRealFlightTheFirstVehicleStaysShown();
 	void twoAutopilotsOnOneSystemId();
 	void oneAutopilotOverTwoLinksIsOne();
 	void aLossyLinkIsNotTwoAutopilots();
@@ -326,10 +327,12 @@ void TestMavlink::aSilentVehicleStaysShown()
 // heard together). The interface shows it with its own values only: no battery and no height of system 1's, its own
 // list. System 1 comes back while system 2 talks: QGC's active vehicle was system 1 all the time (QGC removes a vehicle
 // only when its link closes), so it is shown again, with its list (PX4 sends it only on request) and nothing of 2's.
+// ak: only in the sim mode (the interface opened with --kip sim, or Simülasyon chosen in the top bar)
 void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 {
 	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1);
 	MavlinkDecoder d;
+	d.setSimMode(true);
 	d.feed(sample("v2_px4.bin"), 1000);
 	d.feed(sample("v2_arac2.bin"), 5000);
 	QStringList names;
@@ -348,6 +351,51 @@ void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 	// old code: system 2 stays
 	QVERIFY2(d.sysId() == 1 && d.connected(8500) && d.otherSysId(8500) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
 		 && d.battery() == -1 && !d.attitudeSeen() && d.modes().size() == 3, qPrintable(shown(d, 8500)));
+}
+
+// ak (r8): real flight. The drone (system 1: AUTO FOLLOW, armed, 71 %, 9.2 m) is shown; its radio is out for 4 s and
+// meanwhile a SITL left open behind it (system 2) is heard for the first time. QGC 5.1.4 keeps its active vehicle (the
+// first one: MultiVehicleManager.cc:129-133, the second only gets "Connected to Vehicle n") and says "Communication
+// lost"; the interface must not show the SITL's mode and "disarmed" as the drone's, nor say "connected". A decoder not
+// told its mode keeps QGC's rule too. Chosen the sim mode later, the sim's exception holds from the next heartbeat.
+void TestMavlink::inRealFlightTheFirstVehicleStaysShown()
+{
+	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1);
+
+	for (const bool told : {true, false}) {
+		MavlinkDecoder d;
+
+		if (told) { d.setSimMode(false); }
+
+		d.feed(sample("v2_px4.bin"), 1000);
+		d.feed(sample("v2_arac2.bin"), 5000);
+		// old code: system 2, connected, "Position", disarmed, no battery, its list
+		QVERIFY2(d.sysId() == 1 && !d.connected(5000) && d.otherSysId(5000) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+			 && d.battery() == 71 && d.altitude() == 9.2 && d.modes().size() == 3, qPrintable(shown(d, 5000)));
+		QVERIFY(qAbs(d.pitch() - (-0.1)) < 1e-6);   // system 2's attitude not taken
+
+		for (double at : {6000.0, 7000.0, 8000.0}) { d.feed(two, at); }
+
+		QVERIFY2(d.sysId() == 1 && !d.connected(8000) && d.otherSysId(8000) == 2, qPrintable(shown(d, 8000)));
+		d.feed(sample("v2_heartbeat_follow.bin"), 8500);  // the radio back
+		QVERIFY2(d.sysId() == 1 && d.connected(8500) && d.otherSysId(8500) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+			 && d.battery() == 71, qPrintable(shown(d, 8500)));
+	}
+
+	// the mode changed while system 1 is silent: in the sim system 2 (first heard after 1 had been silent for 3 s) is
+	// shown at its next heartbeat; back in real flight, the vehicle shown stays
+	MavlinkDecoder d;
+	d.setSimMode(false);
+	d.feed(sample("v2_px4.bin"), 1000);
+	d.feed(two, 5000);
+	QCOMPARE(d.sysId(), 1);
+	d.setSimMode(true);
+	QVERIFY(d.simMode());
+	d.feed(two, 6000);
+	QVERIFY2(d.sysId() == 2 && d.connected(6000) && d.battery() == -1, qPrintable(shown(d, 6000)));
+	d.setSimMode(false);
+	d.feed(two, 7000);
+	QCOMPARE(d.sysId(), 2);
 }
 
 // r6 K2 (task group 12): a real drone (Hold, armed, over a SiK radio) and a SITL of instance 0 left open (Position,

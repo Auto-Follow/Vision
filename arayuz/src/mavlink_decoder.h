@@ -5,8 +5,8 @@
 // No socket, no thread and no clock of its own: the caller gives the time, so the tests run it on recorded bytes.
 // Assumption (update when m05/m24 is written): PX4 is system <any>, component 1, autopilot MAV_AUTOPILOT_PX4.
 // Two PX4 forwarded by QGC (task group 12, r6 K2 and K3): one is shown, the one QGC 5.1.4 shows by itself (the first
-// heard; see heartbeat()); another one shown = nothing of the old one's values stays. Two PX4 with the same system id
-// cannot be told apart (QGC cannot either): duplicateSysId() says so.
+// heard; see heartbeat(); in the sim one exception, setSimMode()); another one shown = nothing of the old one's values
+// stays. Two PX4 with the same system id cannot be told apart (QGC cannot either): duplicateSysId() says so.
 #pragma once
 
 #include "health.h"
@@ -34,6 +34,11 @@ public:
 	static constexpr double HEARTBEAT_TIMEOUT_MS = 3000; // spec 2: no heartbeat for 3 s = PX4 not there
 
 	void feed(const QByteArray &datagram, double nowMs);
+	// ak (r8): the interface's mode, sim or real flight (the window's: --kip, the top bar). The one exception to QGC's
+	// rule of which PX4 is shown (a PX4 first heard after the shown one fell silent takes its place: heartbeat()) holds
+	// only in the sim; in real flight QGC's rule alone. Not told: real flight (no vehicle shown that QGC does not show)
+	void setSimMode(bool sim) { _simMode = sim; }
+	bool simMode() const { return _simMode; }
 
 	// the PX4 shown: its heartbeat in the last 3 s
 	bool connected(double nowMs) const { return _v.lastHeartbeatMs > 0 && nowMs - _v.lastHeartbeatMs < HEARTBEAT_TIMEOUT_MS; }
@@ -131,6 +136,7 @@ private:
 	void clockAt(Clocks &clocks, quint32 bootMs, double nowMs);
 
 	int _sysId{0};
+	bool _simMode{false};
 	Values _v;
 	QHash<int, Vehicle> _vehicles;     // every PX4 heard (system id): its place in the order heard, first and last heartbeat
 	QHash<int, ModeList> _modeLists;   // every PX4's own (system id): PX4 sends it only on request (r6 K1)

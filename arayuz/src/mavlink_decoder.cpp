@@ -298,8 +298,9 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 // the sim, where it has no vehicle list to choose from:
 //  - the shown PX4 stays shown while it is silent, whatever another PX4 says (a real drone's radio out of reach and a
 //    SITL left open behind it: no value of the SITL's is shown);
-//  - a PX4 first heard when the shown one had already been silent for 3 s (not connected: PX4 closed in the sim and
-//    another instance opened) is shown in its place;
+//  - only in the sim mode (ak, r8: in real flight the drone's radio out for 3 s would show a SITL first heard
+//    meanwhile, "connected"; QGC does not): a PX4 first heard when the shown one had already been silent for 3 s (not
+//    connected: PX4 closed in the sim and another instance opened) is shown in its place;
 //  - a PX4 heard before the shown one (left by the rule above) is shown again as soon as it talks: QGC's active
 //    vehicle was it all the time.
 void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
@@ -314,7 +315,7 @@ void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
 	if (_sysId != 0 && sysId != _sysId) {
 		const Vehicle shown = _vehicles.value(_sysId);
 		const bool earlier = heard.order < shown.order;
-		const bool replaces = !connected(nowMs) && heard.firstMs >= shown.lastMs + HEARTBEAT_TIMEOUT_MS;
+		const bool replaces = _simMode && !connected(nowMs) && heard.firstMs >= shown.lastMs + HEARTBEAT_TIMEOUT_MS;
 
 		if (!earlier && !replaces) { return; }
 

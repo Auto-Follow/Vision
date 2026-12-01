@@ -221,3 +221,12 @@ set_tests_properties(scenario_battery_interval PROPERTIES FIXTURES_REQUIRED clea
 af_clean(clean_two_links two_links.ini)
 af_scenario(scenario_two_links two_links.json two_links.ini 81 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_two_links PROPERTIES FIXTURES_REQUIRED clean_two_links)
+# task group 12 (ak, r8): which PX4 is shown follows the mode. Real flight: QGC's rule only, the first vehicle stays
+# shown while silent (a SITL first heard meanwhile is not shown); the sim: a PX4 first heard after the shown one fell
+# silent takes its place. The mode reaches the decoder from the window (--kip, the top bar's switch)
+af_clean(clean_vehicle_rule_real vehicle_rule_real.ini)
+af_scenario(scenario_vehicle_rule_real vehicle_rule_real.json vehicle_rule_real.ini 90 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_vehicle_rule_real PROPERTIES FIXTURES_REQUIRED clean_vehicle_rule_real)
+af_clean(clean_vehicle_rule_sim vehicle_rule_sim.ini)
+af_scenario(scenario_vehicle_rule_sim vehicle_rule_sim.json vehicle_rule_sim.ini 91 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_vehicle_rule_sim PROPERTIES FIXTURES_REQUIRED clean_vehicle_rule_sim)

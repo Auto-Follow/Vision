@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "GG12 (ak) · simülasyon: PX4 kapatılıp başka örnekle açılınca (eskisi 3 sn susmuşken ilk kez duyulan) yenisi gösterilir"},
+  {"wait": 600},
+  {"expect": "mavlink.simMode === true", "why": "--kip sim: çözücü sim kipinde"},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected && mavlink.sysId === 1 && mavlink.battery === 71", "at_most": 3000, "must": true},
+  {"wait_until": "!mavlink.connected", "at_most": 6000, "must": true},
+  {"wait": 300},
+  {"send_udp": "../samples/mavlink/v2_arac2.bin", "port_expr": "mavlink.port"},
+  {"wait": 600},
+  {"expect": "mavlink.sysId === 2 && mavlink.connected && mavlink.otherSysId === 0 && mavlink.flightMode === 'Position' && mavlink.battery === -1", "why": "sim: sonra açılan sistem 2 gösterilir, sistem 1'in bataryası kalmaz"},
+  {"expect": "root.statusItem('PX4').level === 0", "why": "Durum: bağlı (sistem 2)"},
+  {"quit": 0}
+]}
