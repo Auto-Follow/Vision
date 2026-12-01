@@ -277,7 +277,7 @@ void TestClosing::recordsClosedWhileTheCardsAreRead()
 	SlowPython python;
 	QVERIFY(python.ok());
 	QTemporaryDir base;
-	QVERIFY(copyTree(QStringLiteral(AF_TEST_DATA "/kayitlar"), base.path()));
+	QVERIFY(copyTree(QStringLiteral(AF_MADE_DATA "/kayitlar"), base.path()));
 	const QStringList before = listing(base.path());
 	auto *records = new Records(base.path(), base.filePath("gz_log"));
 	QTRY_VERIFY_WITH_TIMEOUT(records->loadedOnce() && !records->loading() && records->trialBytes() >= 0, 10000);
@@ -304,7 +304,7 @@ void TestClosing::recordsClosedWhileTheCardsAreRead()
 void TestClosing::recordsClosedWhileAFileDoesNotAnswer()
 {
 	QTemporaryDir base;
-	QVERIFY(copyTree(QStringLiteral(AF_TEST_DATA "/kayitlar"), base.path()));
+	QVERIFY(copyTree(QStringLiteral(AF_MADE_DATA "/kayitlar"), base.path()));
 	const QString trial = base.filePath("denemeler/2026-11-30_12-00-00_gec");
 	QVERIFY(QDir().mkpath(trial));
 	auto *records = new Records(base.path(), base.filePath("gz_log"));
@@ -335,7 +335,7 @@ void TestClosing::recordsWorkerLeftToTheProgramsEnd()
 #endif
 	programsEnd.base.reset(new QTemporaryDir);
 	const QString base = programsEnd.base->path();
-	QVERIFY(copyTree(QStringLiteral(AF_TEST_DATA "/kayitlar"), base));
+	QVERIFY(copyTree(QStringLiteral(AF_MADE_DATA "/kayitlar"), base));
 	const QString trial = base + "/denemeler/2026-11-30_12-00-00_gec";
 	QVERIFY(QDir().mkpath(trial));
 	auto *records = new Records(base, base + "/gz_log");

@@ -5,14 +5,19 @@
 find_package(Qt5 5.15 REQUIRED COMPONENTS Test)
 
 # Samples that never go into the repository (rule 9: no video, no logs) are made at test time in the build folder
-# (AF_MADE_DATA), by a setup test the tests that read them require (a CTest fixture; "ctest -R <test>" runs it too):
+# (AF_MADE_DATA), by two setup tests the tests that read them require (CTest fixtures; "ctest -R <test>" runs them too):
 #   make_mavlink_samples: samples/make_mavlink_samples.py writes the telemetry logs (.tlog) into mavlink/ with python3
-#     from PATH and pymavlink 2.4.50 (the same as the existing tests' python3). It writes the same bytes at every run.
+#     from PATH and pymavlink 2.4.50 (the same as the existing tests' python3);
+#   make_sample_records: a copy of samples/kayitlar into kayitlar/, its sample trial's kamera.mkv made with ffmpeg
+#     (make_sample_records.cmake). Both write the same bytes at every run.
 set(AF_MADE_DATA ${CMAKE_CURRENT_BINARY_DIR}/samples_made)
 add_test(NAME make_mavlink_samples COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/make_mavlink_samples.py
 	${AF_MADE_DATA}/mavlink)
 set_tests_properties(make_mavlink_samples PROPERTIES FIXTURES_SETUP mavlink_samples TIMEOUT 60
 	ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+add_test(NAME make_sample_records COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar
+	-DDST=${AF_MADE_DATA}/kayitlar -P ${CMAKE_CURRENT_SOURCE_DIR}/make_sample_records.cmake)
+set_tests_properties(make_sample_records PROPERTIES FIXTURES_SETUP sample_records TIMEOUT 60)
 
 function(af_unit_test name)
 	add_executable(${name} ${name}.cpp)
@@ -43,8 +48,10 @@ af_unit_test(test_sim_blocks)
 af_unit_test(test_px4_bridge)
 # task group 6: the records (trial folders, comparisons, disk, programs started from the panel)
 af_unit_test(test_records)
+set_tests_properties(test_records PROPERTIES FIXTURES_REQUIRED sample_records)
 # task group 6B: playback of a trial (the recorded video's frames, the time line) and the comparison's result
 af_unit_test(test_replay)
+set_tests_properties(test_replay PROPERTIES FIXTURES_REQUIRED sample_records)
 # task group 9: the health indicators against sa's reference implementation (samples/saglik) and pymavlink's frames
 af_unit_test(test_health)
 # task group 10: what made the window thread late, and a scenario's sample step without QML
@@ -60,7 +67,8 @@ af_unit_test(test_sim_helpers)
 add_executable(test_closing test_closing.cpp)
 target_link_libraries(test_closing PRIVATE af_core Qt5::Test)
 target_compile_options(test_closing PRIVATE ${AF_WARNINGS})
-target_compile_definitions(test_closing PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+target_compile_definitions(test_closing PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples"
+	AF_MADE_DATA="${AF_MADE_DATA}")
 foreach(case IN ITEMS catalogueDestroyedWhileReading presetsDestroyedWhileReading setupCheckDestroyedWhileRunning
 		blockFileDestroyedWhileReading recordsClosedWhileTheCardsAreRead recordsClosedWhileAFileDoesNotAnswer
 		recordsWorkerLeftToTheProgramsEnd cameraFrameFromAnotherThreadIsDrawn cameraFramesDoNotPileUp
@@ -68,6 +76,8 @@ foreach(case IN ITEMS catalogueDestroyedWhileReading presetsDestroyedWhileReadin
 	add_test(NAME test_closing_${case} COMMAND test_closing ${case})
 	set_tests_properties(test_closing_${case} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
 endforeach()
+set_tests_properties(test_closing_recordsClosedWhileTheCardsAreRead test_closing_recordsClosedWhileAFileDoesNotAnswer
+	test_closing_recordsWorkerLeftToTheProgramsEnd PROPERTIES FIXTURES_REQUIRED sample_records)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
@@ -96,28 +106,30 @@ function(af_scenario name file ini offset)
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
 			--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot --terminal true --zincir-komutu true
 			--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets
-			--kayit-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar
-			--gazebo-kayitlari ${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar/gz_log
+			--kayit-klasoru ${AF_MADE_DATA}/kayitlar
+			--gazebo-kayitlari ${AF_MADE_DATA}/kayitlar/gz_log
 			--kayit-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_kayit
 			--ozet-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_ozet
 			--karsilastir-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_karsilastir ${ARGN})
 	set_tests_properties(${name} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
+	set_property(GLOBAL APPEND PROPERTY AF_SCENARIO_TESTS ${name})
 endfunction()
 
 # A scenario with the chain's side as well: samples/bin/sahte_zincir.py starts the interface, sends it the status packets
 # and answers its requests by the rules file (samples/zincir/<rules>); "@CALISMA@" in the arguments is its work folder.
 # af_chain_scenario(<test name> <rules file> <scenario file> <layout file> <port offset> [extra arguments...])
 function(af_chain_scenario name rules file ini offset)
-	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules} --)
+	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules}
+		--uretilen ${AF_MADE_DATA} --)
 	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
 # the same with the chain's work folder given ("@CALISMA@" is then <work>, kept after the run)
 function(af_chain_scenario_in name rules work file ini offset)
 	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules}
-		--calisma ${work} --)
+		--uretilen ${AF_MADE_DATA} --calisma ${work} --)
 	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
@@ -398,9 +410,9 @@ set_tests_properties(scenario_compare_no_trial PROPERTIES FIXTURES_REQUIRED clea
 # task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
 add_test(NAME make_missing_trials COMMAND ${CMAKE_COMMAND}
-	-DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme
+	-DSRC=${AF_MADE_DATA}/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme
 	-DDST=${AF_WORK}/kayitlar_missing_file -P ${CMAKE_CURRENT_SOURCE_DIR}/make_missing_trials.cmake)
-set_tests_properties(make_missing_trials PROPERTIES FIXTURES_SETUP missing_trials)
+set_tests_properties(make_missing_trials PROPERTIES FIXTURES_SETUP missing_trials FIXTURES_REQUIRED sample_records)
 af_clean(clean_replay_missing_file replay_missing_file.ini)
 af_scenario(scenario_replay_missing_file replay_missing_file.json replay_missing_file.ini 67 --kip sim --boyut 1920x1080
 	--kayit-klasoru ${AF_WORK}/kayitlar_missing_file)
@@ -483,3 +495,8 @@ af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.
 af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
+
+# Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
+# after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
+get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
+set_property(TEST ${af_scenarios} APPEND PROPERTY FIXTURES_REQUIRED sample_records)

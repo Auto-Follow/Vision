@@ -34,7 +34,7 @@
    "cevap": {"tamam": true, "mesaj": "sınama: zincir durdu"}},
   {"istek": {"komut": "sinama_oynatma"},
    "bagla": {"@CALISMA@/proc/105": "@SENARYO@/../samples/proc_chain_new/105"},
-   "durum": {"oynatma": {"deneme": "tam_deneme", "klasor": "@SENARYO@/../samples/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme", "durum": "duraklatildi", "hiz": "kare", "kare_no": 20, "toplam": 48, "t": 67.515, "t_bas": 66.848, "t_son": 68.415, "yayin_gecikmesi_ms": 60.0, "gecikme_kaynagi": "deneme.yaml", "px4": "kayittan", "px4_kaydi": ["px4.ulg"], "atlanan": 0, "not": "", "preset": "coco_onnx", "preset_kaynagi": "deneme.yaml", "degisen": []}},
+   "durum": {"oynatma": {"deneme": "tam_deneme", "klasor": "@URETILEN@/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme", "durum": "duraklatildi", "hiz": "kare", "kare_no": 20, "toplam": 48, "t": 67.515, "t_bas": 66.848, "t_son": 68.415, "yayin_gecikmesi_ms": 60.0, "gecikme_kaynagi": "deneme.yaml", "px4": "kayittan", "px4_kaydi": ["px4.ulg"], "atlanan": 0, "not": "", "preset": "coco_onnx", "preset_kaynagi": "deneme.yaml", "degisen": []}},
    "sus": 2.5,
    "cevap": {"tamam": true, "mesaj": "sınama: kayıt sürerken başka bir denemenin oynatması açıldı"}},
   {"istek": {"komut": "sinama_bitti"},
