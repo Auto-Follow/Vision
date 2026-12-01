@@ -378,3 +378,7 @@ set_tests_properties(scenario_two_links PROPERTIES FIXTURES_REQUIRED clean_two_l
 af_clean(clean_two_vehicles two_vehicles.ini)
 af_scenario(scenario_two_vehicles two_vehicles.json two_vehicles.ini 53 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_two_vehicles PROPERTIES FIXTURES_REQUIRED clean_two_vehicles)
+# task group 12: an old link quality is grey between 3 s (no heartbeat) and 10 s (0 %), never green
+af_clean(clean_link_silent link_silent.ini)
+af_scenario(scenario_link_silent link_silent.json link_silent.ini 54 --kip gercek --boyut 1920x1080)
+set_tests_properties(scenario_link_silent PROPERTIES FIXTURES_REQUIRED clean_link_silent)

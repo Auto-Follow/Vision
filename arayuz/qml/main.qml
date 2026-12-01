@@ -726,6 +726,9 @@ ApplicationWindow {
         var hq = hl.quality !== undefined ? hl.quality : -1
         var healthAction = { id: "health", text: "Sağlık'ı aç" }
         k.push(hq < 0 ? { name: "Bağlantı", level: 1, action: healthAction, message: hl.seen ? "PX4'ün kalp atışı yok" : "QGC'den MAVLink gelmiyor" }
+              : root.linkOld ? { name: "Bağlantı", shortName: "Bağlantı bilgisi eski", level: 1, action: healthAction,
+                                 message: "son değer %" + hq + " · kalp atışı yok, son paket " + Theme.num(Math.max(0, hl.lastAgo), 0)
+                                          + " sn önce (10 sn'de %0)" }
               : { name: "Bağlantı", shortName: hq === 0 ? "Bağlantı yok" : "Bağlantı %" + hq, action: healthAction,
                   level: hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,
                   message: (mavlink.duplicateSysId ? "aynı numarada iki araç, yüzde anlamsız · "
@@ -800,6 +803,9 @@ ApplicationWindow {
                  message: text + " · hatalı paket " + mavlink.radioErrors,
                  level: r.level === "bad" ? 3 : r.level === "warn" ? 2 : r.level === "good" ? 0 : 1 }
     }
+    // spec 11 (01.12): the last link quality is old from 3 s without a heartbeat (QGC: "Communication lost") until Mission
+    // Planner's 0 % at 10 s without a packet: grey, never green (the rule of Batarya and Telsiz, r4 O3)
+    readonly property bool linkOld: !mavlink.connected && mavlink.health.link !== undefined && mavlink.health.link.quality > 0
     readonly property var statusHeadline: statusSummary.headline(statusItems)
     // Durum's Sağlık item: the worst of vibration (accel, clipping) and the EKF; old or missing values give no colour
     function healthItem(action) {

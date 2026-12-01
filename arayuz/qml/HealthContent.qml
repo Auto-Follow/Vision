@@ -272,7 +272,7 @@ Item {
                                 x: index * 11
                                 anchors.bottom: parent.bottom
                                 width: 8; height: 12 + index * 9
-                                color: (hc.link.quality === undefined || hc.link.quality < 0) ? "transparent" : index < hc.link.bars ? Theme.good : "#4a4a4a"
+                                color: (hc.link.quality === undefined || hc.link.quality < 0) ? "transparent" : index < hc.link.bars ? (hc.root.linkOld ? Theme.textMuted : Theme.good) : "#4a4a4a"
                                 border.color: (hc.link.quality === undefined || hc.link.quality < 0) ? Theme.grey : "transparent"
                             }
                         }
@@ -280,7 +280,7 @@ Item {
                     Text {
                         objectName: "health_link_percent"
                         text: hc.link.quality === undefined || hc.link.quality < 0 ? "—" : "%" + hc.link.quality
-                        color: hc.link.quality === 0 ? Theme.bad : Theme.textPrimary
+                        color: hc.link.quality === 0 ? Theme.bad : hc.root.linkOld ? Theme.textMuted : Theme.textPrimary
                         font.pixelSize: 24; font.bold: true
                     }
                 }
