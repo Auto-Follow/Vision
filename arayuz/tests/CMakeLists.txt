@@ -196,6 +196,10 @@ set_tests_properties(scenario_real_radio PROPERTIES FIXTURES_REQUIRED clean_real
 af_clean(clean_review_replay review_replay.ini)
 af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_review_replay)
+# task group 12 (r6 N5): a playback's moment with no row of the recording (the CSV ends before the video): never the live sim
+af_clean(clean_replay_no_row replay_no_row.ini)
+af_scenario(scenario_replay_no_row replay_no_row.json replay_no_row.ini 50 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_replay_no_row PROPERTIES FIXTURES_REQUIRED clean_replay_no_row)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)

@@ -1,0 +1,77 @@
+{
+ "steps": [
+  {
+   "print": "GG12 (r6 N5) · oynatmada kayıtta satır olmayan an: paneller canlı sime düşmez, 'kayıtta yok' der"
+  },
+  {
+   "wait_until": "records.loadedOnce",
+   "at_most": 15000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_68_0.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_68_0.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "recordedScene.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "expect": "root.sceneFromRecord && root.sceneNow === recordedScene && numbersPanel.gauge('height').value === '9,2'",
+   "why": "t = 67,99 (kayıtta satır var): Sayılar kayıttan, 9,2 m"
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_68_3.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait": 500
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma_68_3.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"
+   }
+  },
+  {
+   "wait_until": "Math.abs(root.replayTime - 68.3) < 0.01 && !recordedScene.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "expect": "root.sceneNow === recordedScene",
+   "why": "t = 68,3 (CSV 68,0'da biter, video 68,4'e gider): sahne yine kayıttan, canlı sim değil (eski kod: canlı)"
+  },
+  {
+   "expect": "root.sceneFromRecord && numbersPanel.subtitle.indexOf('kayıttan') >= 0 && topViewPanel.subtitle.indexOf('kayıttan') >= 0",
+   "why": "Sayılar ve Üstten görünüm oynatma boyunca 'kayıttan' (eski kod: o an canlıya döndü)"
+  },
+  {
+   "expect": "numbersPanel.gauge('height').value === '—' && !cameraPanel.truthShown",
+   "why": "kayıtta bu an yok: yükseklik ve mor kutu yok"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

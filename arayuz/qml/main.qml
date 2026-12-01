@@ -262,8 +262,11 @@ ApplicationWindow {
     readonly property real replayTime: replay !== null && replay.t !== undefined && replay.t !== null ? replay.t : -1
     onReplayTimeChanged: recordedScene.setTime(replaying ? replayTime : -1)
     onReplayingChanged: recordedScene.setTime(replaying ? replayTime : -1)
-    readonly property bool sceneFromRecord: replaying && timeline.ready && recordedScene.live
-    readonly property var sceneNow: sceneFromRecord ? recordedScene : scene
+    // task group 12 (r6 N5): a playback never draws the live sim, also where the recording has no row (its CSV ends
+    // before the video, a gap, no file): in the sim mode the panels stay on the recording and say it has no such moment;
+    // in the real flight mode a moment without a row falls back to the estimate from the chain, never to Gazebo
+    readonly property bool sceneFromRecord: replaying && (sim || (timeline.ready && recordedScene.live))
+    readonly property var sceneNow: replaying ? recordedScene : scene
     property var pendingReplay: null
     // Kayıtlar → "Kayıttan oynat…": the chain opens with the trial folder, paused on its first frame, frame by frame
     // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation
