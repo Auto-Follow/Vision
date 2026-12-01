@@ -92,6 +92,22 @@
    "why": "r6 N10: gercek_degerler.csv'siz denemede de yazı görünür"
   },
   {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_gercegi_yok'"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
    "expect": "(function g(it, s) { if (!it) return false; if (it.visible && it.text !== undefined && String(it.text).indexOf(s) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) { if (g(c[i], s)) return true } return false })(blockDetail, 'gercek_degerler.csv yok')",
    "why": "r6 N10: kartta da"
   },
