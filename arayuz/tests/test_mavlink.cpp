@@ -1,6 +1,7 @@
 // Task group 2: the hand-written MAVLink decoder against frames written by pymavlink (tests/samples/mavlink, made once by
 // make_mavlink_samples.py): v1, v2, signed v2, a wrong checksum, QGC's own heartbeat; mode names from AVAILABLE_MODES
-// (no number tied to a name in the code); "no heartbeat for 3 s" = PX4 not there.
+// (no number tied to a name in the code); "no heartbeat for 3 s" = PX4 not there. Task group 12: two PX4 forwarded by
+// QGC (r6 K3).
 #include "mavlink_decoder.h"
 
 #include <QFile>
@@ -12,6 +13,35 @@ QByteArray sample(const QString &name)
 {
 	QFile f(QStringLiteral(AF_TEST_DATA "/mavlink/") + name);
 	return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// the size of the MAVLink frame (v1, v2, signed v2) that starts at at
+int frameSize(const QByteArray &bytes, int at)
+{
+	const int len = uchar(bytes[at + 1]);
+	return uchar(bytes[at]) == 0xFD ? 12 + len + ((uchar(bytes[at + 2]) & 0x01) ? 13 : 0) : 8 + len;
+}
+
+// the MAVLink frames of a byte file one by one
+QList<QByteArray> frames(const QByteArray &bytes)
+{
+	QList<QByteArray> out;
+
+	for (int i = 0; i + 2 < bytes.size(); i += frameSize(bytes, i)) { out << bytes.mid(i, frameSize(bytes, i)); }
+
+	return out;
+}
+
+// what the interface shows at now [ms], for the failure messages
+QString shown(const MavlinkDecoder &d, double nowMs)
+{
+	QStringList names;
+
+	for (const auto &m : d.modes()) { names << m.name; }
+
+	return QStringLiteral("system %1, connected %2, other %3, mode \"%4\", armed %5, battery %6, height %7, attitude %8, list [%9]")
+	       .arg(d.sysId()).arg(d.connected(nowMs)).arg(d.otherSysId(nowMs)).arg(d.flightMode()).arg(d.armed()).arg(d.battery())
+	       .arg(d.altitude()).arg(d.attitudeSeen()).arg(names.join(", "));
 }
 }
 
@@ -31,6 +61,8 @@ private slots:
 	void aNewListOfTheSameLengthReplacesTheOld();
 	void textsOfFiftyAndHundred();
 	void twoAutopilots();
+	void aSilentVehicleStaysShown();
+	void aVehicleOpenedAfterTheOldOneClosedIsShown();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -228,6 +260,62 @@ void TestMavlink::twoAutopilots()
 	QCOMPARE(d.flightMode(), QString("Hold"));
 	QCOMPARE(d.otherSysId(1500), 2);
 	QCOMPARE(d.otherSysId(5000), 0);           // gone for 3 s: no other any more
+}
+
+// r6 K3 (task group 12): QGC forwards system 1 (the real drone: AUTO FOLLOW, armed) and system 2 (a SITL left open:
+// Position, disarmed, with a mode list of its own). System 1's radio is out for 3.1 s while system 2 talks, then both
+// talk for a minute. QGC 5.1.4 keeps its active vehicle (the first one, MultiVehicleManager) and says "Communication
+// lost"; the interface stays with system 1 too and shows nothing of system 2's.
+void TestMavlink::aSilentVehicleStaysShown()
+{
+	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1); // system 2's heartbeat
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);
+	d.feed(sample("v2_arac2.bin"), 1500);
+
+	for (double at : {2500.0, 3500.0, 4100.0}) { d.feed(two, at); }
+
+	// old code: system 2, "Position", disarmed, battery 71 (system 1's), no list
+	QVERIFY2(d.sysId() == 1 && !d.connected(4100) && d.otherSysId(4100) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+		 && d.battery() == 71 && d.modes().size() == 3, qPrintable(shown(d, 4100)));
+	QVERIFY(qAbs(d.pitch() - (-0.1)) < 1e-6);   // system 2's attitude not taken
+
+	for (int k = 0; k < 60; k++) {
+		d.feed(sample("v2_heartbeat_follow.bin"), 4600 + 1000 * k);
+		d.feed(two, 5100 + 1000 * k);
+	}
+
+	// old code: system 2 for the whole minute
+	QVERIFY2(d.sysId() == 1 && d.connected(64200) && d.otherSysId(64200) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+		 && d.modes().size() == 3, qPrintable(shown(d, 64200)));
+}
+
+// r6 K3, the sim: PX4 closed, another instance opened (system 2; its first heartbeat 4 s after system 1's last: never
+// heard together). The interface shows it with its own values only: no battery and no height of system 1's, its own
+// list. System 1 comes back while system 2 talks: QGC's active vehicle was system 1 all the time (QGC removes a vehicle
+// only when its link closes), so it is shown again, with its list (PX4 sends it only on request) and nothing of 2's.
+void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
+{
+	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1);
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);
+	d.feed(sample("v2_arac2.bin"), 5000);
+	QStringList names;
+
+	for (const auto &m : d.modes()) { names << m.name; }
+
+	// old code: battery 71 and height 9.2, system 1's
+	QVERIFY2(d.sysId() == 2 && d.connected(5000) && d.otherSysId(5000) == 0 && d.flightMode() == "Position" && !d.armed()
+		 && d.battery() == -1 && d.batteryMs() == 0 && d.altitude() == 0 && d.groundSpeed() == 0
+		 && names == QStringList({"Position", "ANOTHER MODE"}), qPrintable(shown(d, 5000)));
+	QVERIFY(qAbs(d.pitch() - 0.3) < 1e-6);      // its own attitude
+
+	for (double at : {6000.0, 7000.0, 8000.0}) { d.feed(two, at); }
+
+	d.feed(sample("v2_heartbeat_follow.bin"), 8500);
+	// old code: system 2 stays
+	QVERIFY2(d.sysId() == 1 && d.connected(8500) && d.otherSysId(8500) == 2 && d.flightMode() == "AUTO FOLLOW" && d.armed()
+		 && d.battery() == -1 && !d.attitudeSeen() && d.modes().size() == 3, qPrintable(shown(d, 8500)));
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

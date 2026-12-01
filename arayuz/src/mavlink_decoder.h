@@ -4,6 +4,9 @@
 // for the health indicators (spec 11) VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE and the link quality of every frame.
 // No socket, no thread and no clock of its own: the caller gives the time, so the tests run it on recorded bytes.
 // Assumption (update when m05/m24 is written): PX4 is system <any>, component 1, autopilot MAV_AUTOPILOT_PX4.
+// Two PX4 forwarded by QGC (task group 12, r6 K2 and K3): one is shown, the one QGC 5.1.4 shows by itself (the first
+// heard; see heartbeat()); another one shown = nothing of the old one's values stays. Two PX4 with the same system id
+// cannot be told apart (QGC cannot either).
 #pragma once
 
 #include "health.h"
@@ -31,36 +34,37 @@ public:
 
 	void feed(const QByteArray &datagram, double nowMs);
 
-	bool connected(double nowMs) const { return _lastHeartbeatMs > 0 && nowMs - _lastHeartbeatMs < HEARTBEAT_TIMEOUT_MS; }
-	bool heartbeatSeen() const { return _lastHeartbeatMs > 0; }
-	QString flightMode() const { return heartbeatSeen() ? modeName(_customMode) : QString(); }
+	// the PX4 shown: its heartbeat in the last 3 s
+	bool connected(double nowMs) const { return _v.lastHeartbeatMs > 0 && nowMs - _v.lastHeartbeatMs < HEARTBEAT_TIMEOUT_MS; }
+	bool heartbeatSeen() const { return _v.lastHeartbeatMs > 0; }
+	QString flightMode() const { return heartbeatSeen() ? modeName(_v.customMode) : QString(); }
 	QString modeName(quint32 customMode) const;
-	quint32 customMode() const { return _customMode; }
-	bool armed() const { return _armed; }
-	int sysId() const { return _sysId; }
-	// another PX4's heartbeat in the last 3 s (its system id), 0 = none (r4 D3)
-	int otherSysId(double nowMs) const { return _otherSysId != 0 && nowMs - _otherMs < HEARTBEAT_TIMEOUT_MS ? _otherSysId : 0; }
-	double altitude() const { return _altitude; }     // [m] above home (relative_alt)
-	double groundSpeed() const { return _groundSpeed; } // [m/s] from GLOBAL_POSITION_INT vx, vy
-	double roll() const { return _roll; }             // [rad] FRD body vs. NED
-	double pitch() const { return _pitch; }           // [rad]
-	double yaw() const { return _yaw; }               // [rad]
-	bool attitudeSeen() const { return _attitudeSeen; }
-	int battery() const { return _battery; }          // [%], -1 = not known
-	int radioErrors() const { return _radioErrors; }  // received packets with errors (RADIO_STATUS rxerrors)
+	quint32 customMode() const { return _v.customMode; }
+	bool armed() const { return _v.armed; }
+	int sysId() const { return _sysId; }               // system id of the PX4 shown, 0 = none yet
+	// another PX4's heartbeat in the last 3 s (its system id; the newest one's), 0 = none (r4 D3)
+	int otherSysId(double nowMs) const;
+	double altitude() const { return _v.altitude; }     // [m] above home (relative_alt)
+	double groundSpeed() const { return _v.groundSpeed; } // [m/s] from GLOBAL_POSITION_INT vx, vy
+	double roll() const { return _v.roll; }             // [rad] FRD body vs. NED
+	double pitch() const { return _v.pitch; }           // [rad]
+	double yaw() const { return _v.yaw; }               // [rad]
+	bool attitudeSeen() const { return _v.attitudeSeen; }
+	int battery() const { return _v.battery; }          // [%], -1 = not known
+	int radioErrors() const { return _radioErrors; }    // received packets with errors (RADIO_STATUS rxerrors)
 	// PX4's battery warning level, BATTERY_STATUS.charge_state (MAV_BATTERY_CHARGE_STATE: 1 ok, 2 low, 3 critical,
 	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet
-	int batteryState() const { return _batteryState; }
-	double batteryMs() const { return _batteryMs; }   // when the battery was last heard of (SYS_STATUS / BATTERY_STATUS), 0 = never
-	double radioMs() const { return _radioMs; }       // when the last RADIO_STATUS came, 0 = never
-	quint64 frames() const { return _frames; }        // good frames of the messages decoded here
-	quint64 allFrames() const { return _allFrames; }  // every whole frame the link quality counted (spec 11)
+	int batteryState() const { return _v.batteryState; }
+	double batteryMs() const { return _v.batteryMs; }   // when the battery was last heard of (SYS_STATUS / BATTERY_STATUS), 0 = never
+	double radioMs() const { return _radioMs; }         // when the last RADIO_STATUS came, 0 = never
+	quint64 frames() const { return _frames; }          // good frames of the messages decoded here
+	quint64 allFrames() const { return _allFrames; }    // every whole frame the link quality counted (spec 11)
 	const health::LinkQuality &link() const { return _link; }
 	// the health indicators at this moment (spec 11): link, vibration, ekf, radio; levels as "good" / "warn" / "bad" /
 	// "none"; ages in seconds. now: the same steady clock as feed() [ms]
 	QVariantMap health(double nowMs) const;
 	quint64 badChecksums() const { return _badCrc; }
-	QList<Mode> modes() const;                        // in PX4's order (mode_index)
+	QList<Mode> modes() const;                        // the shown PX4's, in its order (mode_index)
 	static constexpr double CHUNK_WAIT_MS = 1000;     // a chunked text with no chunk for this long is whole
 	// STATUSTEXTs since the last call; with the time [ms], also the chunked ones whose end was not marked (r4 D2)
 	QList<Text> takeTexts(double nowMs = -1);
@@ -69,40 +73,55 @@ public:
 	static QString builtinModeName(quint32 customMode);
 
 private:
-	void frame(quint32 msgId, int sysId, int compId, int seq, const uchar *frame, int headerLen, int len, double nowMs);
-	void message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs);
-
-	double _lastHeartbeatMs{0};
-	quint32 _customMode{0};
-	bool _armed{false}, _attitudeSeen{false};
-	int _sysId{0}, _battery{-1}, _radioErrors{0}, _batteryState{-1};
-	double _batteryMs{0}, _otherMs{0};
-	int _otherSysId{0};
-	double _altitude{0}, _groundSpeed{0}, _roll{0}, _pitch{0}, _yaw{0};
-	quint64 _frames{0}, _badCrc{0};
-	QHash<quint32, Mode> _modes;       // by custom_mode
-	QHash<quint32, int> _modeIndex;    // custom_mode -> mode_index
-	int _modeCount{0};                 // number_modes of the list being read
-	QList<Text> _texts;
 	struct Chunked { QString text; int severity{6}; double ms{0}; };
-	QHash<int, Chunked> _chunks;       // STATUSTEXT id -> text so far (long texts come in chunks), when the last came
-
-	// spec 11: every whole frame counts for the link quality BEFORE the decoder's own id filter (an id it does not know
-	// is still a received packet: QGC checked its CRC when it forwarded it)
-	health::LinkQuality _link;
-	health::QgcLoss _qgc;
-	quint64 _allFrames{0};
-	double _lastFrameMs{0};
 	struct Vibration {
 		double x{0}, y{0}, z{0};
 		std::array<quint32, 3> clipping{};
 		std::optional<std::array<quint32, 3>> previous;
 	};
-	std::optional<Vibration> _vibration;
-	std::optional<health::EkfFields> _ekf;
+	// everything shown of one PX4: another PX4 shown = all of it anew (r6 K3: no value of two vehicles mixed)
+	struct Values {
+		double lastHeartbeatMs{0};
+		quint32 customMode{0};
+		bool armed{false}, attitudeSeen{false};
+		int battery{-1}, batteryState{-1};
+		double batteryMs{0};
+		double altitude{0}, groundSpeed{0}, roll{0}, pitch{0}, yaw{0};
+		QHash<int, Chunked> chunks;    // STATUSTEXT id -> text so far (long texts come in chunks), when the last came
+		std::optional<Vibration> vibration;
+		std::optional<health::EkfFields> ekf;
+		double vibrationMs{0}, ekfMs{0}, clipWarningMs{0};
+		health::IntervalTracker vibrationRate, ekfRate;
+		int landedState{0};            // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
+	};
+	struct Vehicle { int order{0}; double firstMs{0}, lastMs{0}; };
+	struct ModeList {
+		QHash<quint32, Mode> modes;    // by custom_mode
+		QHash<quint32, int> index;     // custom_mode -> mode_index
+		int count{0};                  // number_modes of the list being read
+	};
+
+	void frame(quint32 msgId, int sysId, int compId, int seq, const uchar *frame, int headerLen, int len, double nowMs);
+	void message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs);
+	void heartbeat(int sysId, const uchar *payload, double nowMs);
+
+	int _sysId{0};
+	Values _v;
+	QHash<int, Vehicle> _vehicles;     // every PX4 heard (system id): its place in the order heard, first and last heartbeat
+	QHash<int, ModeList> _modeLists;   // every PX4's own (system id): PX4 sends it only on request (r6 K1)
+
+	// the link's, not a vehicle's: kept when another PX4 is shown
+	quint64 _frames{0}, _badCrc{0};
+	QList<Text> _texts;
+	// spec 11: every whole frame counts for the link quality BEFORE the decoder's own id filter (an id it does not know
+	// is still a received packet: QGC checked its CRC when it forwarded it); per sender (system, component)
+	health::LinkQuality _link;
+	health::QgcLoss _qgc;
+	quint64 _allFrames{0};
+	double _lastFrameMs{0};
 	struct Radio { int rssi{255}, remrssi{255}, noise{255}, remnoise{255}, txbuf{0}, rxErrors{0}, fixed{0}; };
-	std::optional<Radio> _radioStatus;
-	double _vibrationMs{0}, _ekfMs{0}, _radioMs{0}, _clipWarningMs{0};
-	health::IntervalTracker _vibrationRate, _ekfRate, _radioRate;
-	int _landedState{0};               // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
+	std::optional<Radio> _radioStatus; // the SiK radio's (system 51), not PX4's
+	int _radioErrors{0};
+	double _radioMs{0};
+	health::IntervalTracker _radioRate;
 };

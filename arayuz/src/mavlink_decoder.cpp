@@ -121,7 +121,7 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	std::memcpy(full, payload, size_t(std::min(len, int(sizeof(full)))));
 	_frames++;
 
-	// only the autopilot's own messages count once its heartbeat was seen (not QGC's, not a camera's)
+	// only the shown PX4's own messages count once a heartbeat was seen (not QGC's, not a camera's, not another PX4's)
 	const bool fromAutopilot = _sysId == 0 || sysId == _sysId;
 
 	switch (msgId) {
@@ -130,62 +130,40 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 		if (autopilot != MAV_AUTOPILOT_PX4 || kind == MAV_TYPE_GCS || compId != MAV_COMP_ID_AUTOPILOT1) { break; }
 
-		// r4 D3: QGC forwarding two autopilots (a SITL left open behind a real flight): stay with the first one while its
-		// heartbeat comes, and say that there is another
-		if (_sysId != 0 && sysId != _sysId && connected(nowMs)) {
-			_otherSysId = sysId;
-			_otherMs = nowMs;
-			break;
-		}
-
-		// r4 D1: another autopilot: its mode list is not the old one's. A pause of the same PX4 (a paused sim stops its
-		// heartbeat, a radio out of reach) keeps the list (task group 12, r6 K1): PX4 sends AVAILABLE_MODES only on
-		// request and QGC asks only at its first connection and when AVAILABLE_MODES_MONITOR's seq changes, so a list
-		// dropped here would never come back. Like QGC, a PX4 restarted with another build shows the old names until a
-		// new list comes (a new list always replaces the old one: below).
-		if (_sysId != 0 && sysId != _sysId) {
-			_modes.clear();
-			_modeIndex.clear();
-			_modeCount = 0;
-		}
-
-		_lastHeartbeatMs = nowMs;
-		_sysId = sysId;
-		_armed = full[6] & 0x80; // MAV_MODE_FLAG_SAFETY_ARMED
-		_customMode = readLe<quint32>(full, 0);
+		heartbeat(sysId, full, nowMs);
 		break;
 	}
 
 	case SYS_STATUS:
 		if (fromAutopilot) {
-			_battery = qint8(full[30]); // battery_remaining [%], -1 = not known
-			_batteryMs = nowMs;
+			_v.battery = qint8(full[30]); // battery_remaining [%], -1 = not known
+			_v.batteryMs = nowMs;
 		}
 
 		break;
 
 	case BATTERY_STATUS: // battery_remaining int8 at 35; charge_state (extension) at 40: PX4's own warning level
 		if (fromAutopilot) {
-			_batteryState = full[40];
-			_batteryMs = nowMs;
+			_v.batteryState = full[40];
+			_v.batteryMs = nowMs;
 		}
 
 		break;
 
 	case ATTITUDE:
 		if (fromAutopilot) {
-			_roll = readLe<float>(full, 4);
-			_pitch = readLe<float>(full, 8);
-			_yaw = readLe<float>(full, 12);
-			_attitudeSeen = true;
+			_v.roll = readLe<float>(full, 4);
+			_v.pitch = readLe<float>(full, 8);
+			_v.yaw = readLe<float>(full, 12);
+			_v.attitudeSeen = true;
 		}
 
 		break;
 
 	case GLOBAL_POSITION_INT:
 		if (fromAutopilot) {
-			_altitude = readLe<qint32>(full, 16) / 1000.0; // relative_alt [mm]
-			_groundSpeed = std::hypot(readLe<qint16>(full, 20), readLe<qint16>(full, 22)) / 100.0; // vx, vy [cm/s]
+			_v.altitude = readLe<qint32>(full, 16) / 1000.0; // relative_alt [mm]
+			_v.groundSpeed = std::hypot(readLe<qint16>(full, 20), readLe<qint16>(full, 22)) / 100.0; // vx, vy [cm/s]
 		}
 
 		break;
@@ -215,11 +193,11 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		v.z = readLe<float>(full, 16);
 		v.clipping = {readLe<quint32>(full, 20), readLe<quint32>(full, 24), readLe<quint32>(full, 28)};
 
-		if (_vibration) { v.previous = _vibration->clipping; }
+		if (_v.vibration) { v.previous = _v.vibration->clipping; }
 
-		_vibration = v;
-		_vibrationMs = nowMs;
-		_vibrationRate.onMessage(nowMs / 1000.0);
+		_v.vibration = v;
+		_v.vibrationMs = nowMs;
+		_v.vibrationRate.onMessage(nowMs / 1000.0);
 		break;
 	}
 
@@ -236,14 +214,14 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		f.posHorizAccuracy = readLe<float>(full, 32);
 		f.posVertAccuracy = readLe<float>(full, 36);
 		f.flags = readLe<quint16>(full, 40);
-		_ekf = f;
-		_ekfMs = nowMs;
-		_ekfRate.onMessage(nowMs / 1000.0);
+		_v.ekf = f;
+		_v.ekfMs = nowMs;
+		_v.ekfRate.onMessage(nowMs / 1000.0);
 		break;
 	}
 
 	case EXTENDED_SYS_STATE:
-		if (fromAutopilot) { _landedState = full[1]; }
+		if (fromAutopilot) { _v.landedState = full[1]; }
 
 		break;
 
@@ -254,18 +232,18 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		const QString part = fixedText(full, 1, 50);
 
 		// PX4's own clipping warning (VehicleIMU.cpp: "Accel N clipping, not safe to fly!"): the clipping turns red
-		if (part.contains(QLatin1String("clipping, not safe to fly"))) { _clipWarningMs = nowMs; }
+		if (part.contains(QLatin1String("clipping, not safe to fly"))) { _v.clipWarningMs = nowMs; }
 		const int id = readLe<quint16>(full, 51);
 
 		if (id == 0) {
 			_texts << Text{severity, part};
 		} else { // a long text in chunks of 50: the last chunk is the shorter one
-			Chunked &c = _chunks[id];
+			Chunked &c = _v.chunks[id];
 			c.text += part;
 			c.severity = severity;
 			c.ms = nowMs;
 
-			if (part.size() < 50) { _texts << Text{severity, _chunks.take(id).text}; }
+			if (part.size() < 50) { _texts << Text{severity, _v.chunks.take(id).text}; }
 		}
 
 		_texts = _texts.mid(std::max(0, int(_texts.size()) - 100)); // nobody took them: keep the newest only
@@ -273,42 +251,107 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	}
 
 	case AVAILABLE_MODES: {
-		if (!fromAutopilot) { break; }
+		if (compId != MAV_COMP_ID_AUTOPILOT1) { break; }
 
-		// a list of another length is a new list (r4 D1: a shorter one must not keep the modes it no longer has), and so
-		// is one that starts again from its first mode (task group 12: the same length, other modes)
-		if ((_modeCount != 0 && full[8] != _modeCount) || full[9] == 1) {
-			_modes.clear();
-			_modeIndex.clear();
+		// every PX4's own list, also of one not shown now (r6 K3): PX4 sends it only on request (QGC asks when it first
+		// hears a PX4 and when AVAILABLE_MODES_MONITOR's seq changes), and that PX4 may be shown later. A pause of a PX4
+		// keeps its list (r6 K1). A list of another length is a new list (r4 D1: a shorter one must not keep the modes
+		// it no longer has), and so is one that starts again from its first mode (the same length, other modes). Like
+		// QGC, a PX4 restarted with another build shows the old names until a new list comes.
+		ModeList &list = _modeLists[sysId];
+
+		if ((list.count != 0 && full[8] != list.count) || full[9] == 1) {
+			list.modes.clear();
+			list.index.clear();
 		}
 
-		_modeCount = full[8];
+		list.count = full[8];
 		Mode mode;
 		mode.customMode = readLe<quint32>(full, 0);
 		const quint32 properties = readLe<quint32>(full, 4);
 		const QString name = fixedText(full, 11, 35);
 		mode.selectable = !(properties & MAV_MODE_PROPERTY_NOT_USER_SELECTABLE);
 		mode.name = name.isEmpty() || name.startsWith('(') ? builtinModeName(mode.customMode) : name;
-		_modes[mode.customMode] = mode;
-		_modeIndex[mode.customMode] = full[9];
+		list.modes[mode.customMode] = mode;
+		list.index[mode.customMode] = full[9];
 		break;
 	}
 	}
 }
 
+// A PX4's heartbeat: which PX4 is shown (task group 12, r6 K3). QGC 5.1.4 makes the first vehicle it hears the active
+// one; a later one only gets "Connected to Vehicle n" (MultiVehicleManager.cc:129-133). A silent vehicle is not
+// removed: after 3.5 s QGC says "Communication lost" and it stays the active one (VehicleLinkManager.cc:100-156,
+// _autoDisconnect false); QGC removes a vehicle only when its link closes (a UDP link: never by itself), then the
+// first one left becomes active (MultiVehicleManager.cc:200-205). The interface does the same, with one exception for
+// the sim, where it has no vehicle list to choose from:
+//  - the shown PX4 stays shown while it is silent, whatever another PX4 says (a real drone's radio out of reach and a
+//    SITL left open behind it: no value of the SITL's is shown);
+//  - a PX4 first heard when the shown one had already been silent for 3 s (not connected: PX4 closed in the sim and
+//    another instance opened) is shown in its place;
+//  - a PX4 heard before the shown one (left by the rule above) is shown again as soon as it talks: QGC's active
+//    vehicle was it all the time.
+void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
+{
+	auto found = _vehicles.find(sysId);
+
+	if (found == _vehicles.end()) { found = _vehicles.insert(sysId, Vehicle{int(_vehicles.size()), nowMs, nowMs}); }
+
+	Vehicle &heard = found.value();
+	heard.lastMs = nowMs;
+
+	if (_sysId != 0 && sysId != _sysId) {
+		const Vehicle shown = _vehicles.value(_sysId);
+		const bool earlier = heard.order < shown.order;
+		const bool replaces = !connected(nowMs) && heard.firstMs >= shown.lastMs + HEARTBEAT_TIMEOUT_MS;
+
+		if (!earlier && !replaces) { return; }
+
+		_v = Values(); // nothing of the old one's stays; its mode list stays its own (_modeLists)
+	}
+
+	_sysId = sysId;
+	_v.lastHeartbeatMs = nowMs;
+	_v.armed = full[6] & 0x80; // MAV_MODE_FLAG_SAFETY_ARMED
+	_v.customMode = readLe<quint32>(full, 0);
+}
+
+int MavlinkDecoder::otherSysId(double nowMs) const
+{
+	int other = 0;
+	double newest = 0;
+
+	for (auto it = _vehicles.constBegin(); it != _vehicles.constEnd(); ++it) {
+		if (it.key() != _sysId && nowMs - it->lastMs < HEARTBEAT_TIMEOUT_MS && it->lastMs > newest) {
+			other = it.key();
+			newest = it->lastMs;
+		}
+	}
+
+	return other;
+}
+
 QString MavlinkDecoder::modeName(quint32 customMode) const
 {
-	const auto found = _modes.constFind(customMode);
-	return found != _modes.constEnd() ? found->name : builtinModeName(customMode);
+	const auto list = _modeLists.constFind(_sysId);
+
+	if (list != _modeLists.constEnd()) {
+		const auto found = list->modes.constFind(customMode);
+
+		if (found != list->modes.constEnd()) { return found->name; }
+	}
+
+	return builtinModeName(customMode);
 }
 
 QList<MavlinkDecoder::Mode> MavlinkDecoder::modes() const
 {
-	QList<Mode> list = _modes.values();
-	std::sort(list.begin(), list.end(), [this](const Mode & a, const Mode & b) {
-		return _modeIndex.value(a.customMode) < _modeIndex.value(b.customMode);
+	const ModeList list = _modeLists.value(_sysId);
+	QList<Mode> out = list.modes.values();
+	std::sort(out.begin(), out.end(), [&list](const Mode & a, const Mode & b) {
+		return list.index.value(a.customMode) < list.index.value(b.customMode);
 	});
-	return list;
+	return out;
 }
 
 QList<MavlinkDecoder::Text> MavlinkDecoder::takeTexts(double nowMs)
@@ -316,10 +359,10 @@ QList<MavlinkDecoder::Text> MavlinkDecoder::takeTexts(double nowMs)
 	// r4 D2: a text of exactly 50 or 100 characters has no shorter last chunk (PX4 sends no empty one): MAVLink says it
 	// ends when no chunk comes for a while; QGC waits too. 1 s after its last chunk it is whole.
 	if (nowMs >= 0) {
-		for (auto it = _chunks.begin(); it != _chunks.end();) {
+		for (auto it = _v.chunks.begin(); it != _v.chunks.end();) {
 			if (nowMs - it->ms >= CHUNK_WAIT_MS) {
 				_texts << Text{it->severity, it->text};
-				it = _chunks.erase(it);
+				it = _v.chunks.erase(it);
 			} else {
 				++it;
 			}
@@ -409,19 +452,20 @@ QVariantMap MavlinkDecoder::health(double nowMs) const
 		out["link"] = m;
 	}
 
-	const bool inAir = _landedState == 2 || _landedState == 3 || _landedState == 4 || (_landedState == 0 && _armed);
-	const bool accelError = _ekf && (_ekf->flags & 2048);
+	const bool inAir = _v.landedState == 2 || _v.landedState == 3 || _v.landedState == 4 || (_v.landedState == 0 && _v.armed);
+	const bool accelError = _v.ekf && (_v.ekf->flags & 2048);
 	{
 		QVariantMap m;
-		m["seen"] = bool(_vibration);
+		m["seen"] = bool(_v.vibration);
 
-		if (_vibration) {
-			const VibrationView v = vibrationView(_vibration->x, _vibration->y, _vibration->z, _vibration->clipping, _vibration->previous,
-							      accelError, _clipWarningMs > 0 && nowMs - _clipWarningMs < 30000);
-			const double nominal = _vibrationRate.nominal(10.0);
-			m["age"] = age(_vibrationMs);
+		if (_v.vibration) {
+			const Vibration &vib = *_v.vibration;
+			const VibrationView v = vibrationView(vib.x, vib.y, vib.z, vib.clipping, vib.previous, accelError,
+							      _v.clipWarningMs > 0 && nowMs - _v.clipWarningMs < 30000);
+			const double nominal = _v.vibrationRate.nominal(10.0);
+			m["age"] = age(_v.vibrationMs);
 			m["nominal"] = nominal;
-			m["stale"] = isStale(age(_vibrationMs), nominal);
+			m["stale"] = isStale(age(_v.vibrationMs), nominal);
 			m["coning"] = v.coning;
 			m["gyro"] = v.gyro;
 			m["accel"] = v.accel;
@@ -443,15 +487,15 @@ QVariantMap MavlinkDecoder::health(double nowMs) const
 	}
 	{
 		QVariantMap m;
-		m["seen"] = bool(_ekf);
+		m["seen"] = bool(_v.ekf);
 		m["inAir"] = inAir;
 
-		if (_ekf) {
-			const EkfView e = ekfView(*_ekf, inAir);
-			const double nominal = _ekfRate.nominal(2.0);
-			m["age"] = age(_ekfMs);
+		if (_v.ekf) {
+			const EkfView e = ekfView(*_v.ekf, inAir);
+			const double nominal = _v.ekfRate.nominal(2.0);
+			m["age"] = age(_v.ekfMs);
 			m["nominal"] = nominal;
-			m["stale"] = isStale(age(_ekfMs), nominal);
+			m["stale"] = isStale(age(_v.ekfMs), nominal);
 			QVariantList ratios;
 
 			for (const auto &r : e.ratios) { ratios << QVariantMap{{"field", r.field}, {"value", opt(r.value)}, {"level", level(r.level)}}; }
