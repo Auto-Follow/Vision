@@ -77,6 +77,13 @@ function(af_chain_scenario name rules file ini offset)
 	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
+# the same with the chain's work folder given ("@CALISMA@" is then <work>, kept after the run)
+function(af_chain_scenario_in name rules work file ini offset)
+	set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir.py ${CMAKE_CURRENT_SOURCE_DIR}/samples/zincir/${rules}
+		--calisma ${work} --)
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
+endfunction()
+
 # a scenario that needs a layout file of its own from a previous run: clean it first
 function(af_clean name ini)
 	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -E rm -f ${AF_WORK}/${ini})
@@ -212,6 +219,29 @@ set_tests_properties(scenario_real_battery PROPERTIES FIXTURES_REQUIRED clean_re
 af_clean(clean_review_replay review_replay.ini)
 af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_review_replay)
+# task group 12 (r5 "Testin sınamadığı"): the purple box's place in a full-size picture. truth_box_tool makes the trial
+# with a 2304 × 1296 kamera.mkv in the build folder (never in the repository: rule 9), the stand-in chain plays it, the
+# scenario takes the window's picture, truth_box_tool checks the box's pixels there (and that a moved box would fail);
+# the video is deleted at the end.
+add_executable(truth_box_tool truth_box_tool.cpp)
+target_link_libraries(truth_box_tool PRIVATE af_core)
+target_compile_options(truth_box_tool PRIVATE ${AF_WARNINGS})
+target_compile_definitions(truth_box_tool PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+set(AF_TRUTH_BOX ${AF_WORK}/truth_box)
+add_test(NAME clean_truth_box COMMAND ${CMAKE_COMMAND} -E rm -rf ${AF_TRUTH_BOX} ${AF_WORK}/scenario_truth_box_full_size
+	${AF_WORK}/truth_box.ini)
+add_test(NAME make_truth_box_video COMMAND truth_box_tool make ${AF_TRUTH_BOX}/kayitlar)
+af_chain_scenario_in(scenario_truth_box_full_size oynatma_tam_boy.json ${AF_TRUTH_BOX} truth_box_full_size.json
+	truth_box.ini 37 --kip sim --boyut 1920x1080 --kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
+add_test(NAME check_truth_box COMMAND truth_box_tool check
+	${AF_WORK}/scenario_truth_box_full_size/ekran/mor_kutu_tam_boy.png 1500 700 1640 1050)
+add_test(NAME remove_truth_box_video COMMAND ${CMAKE_COMMAND} -E rm -rf ${AF_TRUTH_BOX})
+set_tests_properties(clean_truth_box PROPERTIES FIXTURES_SETUP truth_box_clean)
+set_tests_properties(make_truth_box_video PROPERTIES FIXTURES_REQUIRED truth_box_clean FIXTURES_SETUP truth_box_video
+	TIMEOUT 60 LABELS scenario)
+set_tests_properties(scenario_truth_box_full_size PROPERTIES FIXTURES_REQUIRED truth_box_video FIXTURES_SETUP truth_box_shot)
+set_tests_properties(check_truth_box PROPERTIES FIXTURES_REQUIRED "truth_box_video;truth_box_shot" TIMEOUT 60 LABELS scenario)
+set_tests_properties(remove_truth_box_video PROPERTIES FIXTURES_CLEANUP truth_box_video)
 # task group 11 (the stutter of Bloklar's first show): Qt says "material shaders prepared" for every shader it makes ready;
 # none may come after the first click on Bloklar (a run without OpenGL makes none and passes)
 af_clean(clean_first_show first_show.ini)
