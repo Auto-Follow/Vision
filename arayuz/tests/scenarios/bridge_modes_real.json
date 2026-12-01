@@ -1,0 +1,14 @@
+{
+ "steps": [
+  {"print": "mk (01.12): in real flight (no bridge there) a list on the bridge's port changes nothing: only QGC's list names the modes"},
+  {"wait": 800},
+  {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.connected", "at_most": 3000, "must": true},
+  {"send_udp": "../samples/kopru/dron_modlar.json", "port_expr": "bridge.port"},
+  {"wait_until": "bridge.live", "at_most": 2000, "must": true},
+  {"wait": 600},
+  {"send_udp": "../samples/kopru/dron_modlar.json", "port_expr": "bridge.port"},
+  {"expect": "!root.sim && mavlink.modes.length === 0 && mavlink.flightMode === 'Dış mod 1' && mavlink.modesSource === ''", "why": "gerçek uçuş kipinde köprünün listesi kullanılmıyor"},
+  {"quit": 0}
+ ]
+}

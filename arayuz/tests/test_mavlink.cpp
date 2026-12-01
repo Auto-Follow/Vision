@@ -100,6 +100,7 @@ private slots:
 	void theRadioAloneAfterTheUsbCableIsPulled();
 	void oneLossyLinkIsOneLinkAndItsLossIsShown();
 	void batteryOldAfterThreeOfItsIntervals();
+	void bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -786,6 +787,60 @@ void TestMavlink::batteryOldAfterThreeOfItsIntervals()
 	}
 
 	QVERIFY(!MavlinkDecoder().batteryStale(1e9));                      // never heard of: not "old" (Durum says "—")
+}
+
+// mk (01.12, m06 Adım 62; ENGEL 1 of ua): opened after QGC, the interface never gets PX4's AVAILABLE_MODES; in the sim
+// the PX4 bridge asks for them on its own link and sends them in its Dron message. Used only in the sim, only for the
+// PX4 shown (its system id), only while QGC's list did not come; named by the same rule as QGC's
+void TestMavlink::bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList()
+{
+	const quint32 ext1 = (11u << 24) | (4u << 16), ext2 = (12u << 24) | (4u << 16), position = 3u << 16;
+	auto mode = [](quint32 custom, const QString &name, bool selectable) {
+		return QVariantMap{{"custom_mode", double(custom)}, {"name", name}, {"selectable", selectable}};
+	};
+	QVariantMap available{{"system", 1}, {"seq", 1},
+		{"modes", QVariantList{mode(position, "", true), mode(ext1, "AUTO FOLLOW", true), mode(ext2, "(Mode not available)", false)}}};
+
+	MavlinkDecoder real; // real flight (no bridge there): QGC's rule alone
+	real.feed(sample("v2_heartbeat_follow.bin"), 1000);
+	real.setBridgeModes(available);
+	QCOMPARE(real.flightMode(), QString("Dış mod 1"));
+	QVERIFY(real.modes().isEmpty());
+	QCOMPARE(real.modesSource(), QString());
+
+	MavlinkDecoder d;
+	d.setSimMode(true);
+	d.feed(sample("v2_heartbeat_follow.bin"), 1000);
+	QCOMPARE(d.flightMode(), QString("Dış mod 1")); // old code: so, whatever the bridge says
+	d.setBridgeModes(available);
+	QCOMPARE(d.flightMode(), QString("AUTO FOLLOW"));
+	QCOMPARE(d.modesSource(), QString("kopru"));
+	const auto modes = d.modes();
+	QCOMPARE(modes.size(), 3);                          // in PX4's order
+	QCOMPARE(modes[0].name, QString("Position"));       // a standard mode has no name: PX4's fixed one
+	QVERIFY(modes[1].selectable);
+	QCOMPARE(modes[2].name, QString("Dış mod 2"));      // not registered: not offered
+	QVERIFY(!modes[2].selectable);
+
+	available["system"] = 29;                           // another PX4's list
+	d.setBridgeModes(available);
+	QCOMPARE(d.flightMode(), QString("Dış mod 1"));
+	QVERIFY(d.modes().isEmpty());
+
+	available["system"] = 1;
+	d.setBridgeModes(available);
+	d.feed(sample("v2_modes_ext2.bin"), 1500);          // QGC's list came too: it wins (EXT1 is ANOTHER MODE there)
+	QCOMPARE(d.modesSource(), QString("qgc"));
+	QCOMPARE(d.modeName(ext1), QString("ANOTHER MODE"));
+	QCOMPARE(d.modes().size(), 3);
+
+	MavlinkDecoder e;
+	e.setSimMode(true);
+	e.feed(sample("v2_heartbeat_follow.bin"), 1000);
+	e.setBridgeModes(available);
+	e.setBridgeModes({});                               // the bridge stopped
+	QCOMPARE(e.flightMode(), QString("Dış mod 1"));
+	QCOMPARE(e.modesSource(), QString());
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

@@ -159,6 +159,8 @@ int main(int argc, char **argv)
 	MavlinkSource mavlink(settings.mavlinkPort());
 	VisionStatusSource vision(settings.visionStatusPort());
 	Px4Bridge bridge(settings.bridgePort(), settings.bridgeRequestAddress()); // PX4's inside in the sim (m06 Adım 52)
+	// mk (01.12, m06 Adım 62): in the sim, PX4's mode list the bridge asked for, used when QGC's did not come
+	QObject::connect(&bridge, &Px4Bridge::changed, &mavlink, [&mavlink, &bridge] { mavlink.setBridgeModes(bridge.availableModes()); });
 	PortalFileChooser portal;
 	Metrics metrics;
 	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());

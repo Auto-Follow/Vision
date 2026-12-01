@@ -60,6 +60,10 @@ public:
 	// the newest message of a slot ("takip_modu", "dron"), empty when none came or it is older than STALE_MS
 	QVariantMap message(const QString &slot, double nowMs) const;
 	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
+	// mk (01.12, m06 Adım 62): PX4's mode list the bridge asked for on its own link (the Dron message's
+	// output.available_modes: {system, seq, modes}); empty without a fresh Dron message or a whole list
+	QVariantMap availableModes(double nowMs) const;
+	QVariantMap availableModes() const;
 	// the last SERIES_S seconds: {t: [s, 0 = the newest sample], speed: [m/s], tilt: [deg], state: [Kurt's state]}
 	Q_INVOKABLE QVariantMap series() const;
 	// how often each change of the state machine happened since PX4 opened: {"1>2": n, ...} (Kurt's numbers)

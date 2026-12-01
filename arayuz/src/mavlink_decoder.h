@@ -89,6 +89,13 @@ public:
 	QVariantMap health(double nowMs) const;
 	quint64 badChecksums() const { return _badCrc; }
 	QList<Mode> modes() const;                        // the shown PX4's, in its order (mode_index)
+	// mk (01.12, m06 Adım 62): only in the sim, PX4's mode list as the PX4 bridge asked for it on its own MAVLink link
+	// (the Dron message's output.available_modes: {system, seq, modes: [{custom_mode, name, selectable, ...}]}; empty:
+	// none). PX4 sends AVAILABLE_MODES only when asked and QGC asks only when it connects: an interface opened after QGC
+	// never gets QGC's (ENGEL 1, ua 01.12). Used only while QGC's list of the shown PX4 did not come, and only for the
+	// PX4 of that system id; a standard mode named as in QGC's list (builtinModeName)
+	void setBridgeModes(const QVariantMap &available);
+	QString modesSource() const;                      // whose list modes() is: "qgc", "kopru" or "" (none)
 	static constexpr double CHUNK_WAIT_MS = 1000;     // a chunked text with no chunk for this long is whole
 	// STATUSTEXTs since the last call; with the time [ms], also the chunked ones whose end was not marked (r4 D2)
 	QList<Text> takeTexts(double nowMs = -1);
@@ -143,6 +150,10 @@ private:
 	Values _v;
 	QHash<int, Vehicle> _vehicles;     // every PX4 heard (system id): its place in the order heard, first and last heartbeat
 	QHash<int, ModeList> _modeLists;   // every PX4's own (system id): PX4 sends it only on request (r6 K1)
+	int _bridgeSysId{0};               // the system id of the PX4 bridge's list (setBridgeModes), 0 = none
+	QList<Mode> _bridgeModes;          // in PX4's order
+	bool qgcListed() const { return !_modeLists.value(_sysId).modes.isEmpty(); }
+	bool bridgeListed() const { return _simMode && _bridgeSysId != 0 && _bridgeSysId == _sysId && !_bridgeModes.isEmpty(); }
 
 	// the link's, not a vehicle's: kept when another PX4 is shown
 	quint64 _frames{0}, _badCrc{0};

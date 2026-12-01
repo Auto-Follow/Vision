@@ -76,6 +76,8 @@ void MavlinkSource::refresh()
 	_radioAge = _summary.radioMs() > 0 ? (now - _summary.radioMs()) / 1000.0 : -1;
 	_otherSysId = _summary.otherSysId(now);
 	_duplicateSysId = _summary.duplicateSysId(now);
+
+	if (_duplicateSysId) { _summary.setBridgeModes({}); } // two PX4 with the shown id: whose list it is, nobody knows
 	const double duration = (now - _prevMs) / 1000.0;
 	_msgRate = duration > 0 ? (_summary.frames() - _prevFrames) / duration : 0;
 	_prevFrames = _summary.frames();
@@ -126,6 +128,15 @@ void MavlinkSource::followMode(QObject *window)
 void MavlinkSource::readWindowMode()
 {
 	if (_modeWindow) { setSimMode(_modeWindow->property("mode").toString() == QLatin1String("sim")); }
+}
+
+void MavlinkSource::setBridgeModes(const QVariantMap &available)
+{
+	if (available == _bridgeModes) { return; }
+
+	_bridgeModes = available;
+	QMutexLocker lock(&_lock);
+	_decoder.setBridgeModes(available);
 }
 
 QVariantList MavlinkSource::modes() const

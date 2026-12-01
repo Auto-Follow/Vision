@@ -48,6 +48,8 @@ class MavlinkSource : public QObject
 	// ak: the decoder's mode, the window's (sim: a PX4 first heard after the shown one fell silent takes its place)
 	Q_PROPERTY(bool simMode READ simMode NOTIFY changed)
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
+	// whose list modes is: "qgc" (forwarded by QGC), "kopru" (the PX4 bridge's, only in the sim: mk 01.12), "" none
+	Q_PROPERTY(QString modesSource READ modesSource NOTIFY changed)
 	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
 
 public:
@@ -81,7 +83,12 @@ public:
 	// ak: follows the window's "mode" property ("sim" / "real": --kip, the remembered one, the top bar's switch)
 	void followMode(QObject *window);
 	QVariantList modes() const;
+	QString modesSource() const { return _summary.modesSource(); }
 	QVariantMap health() const { return _health; }
+	// mk (01.12): the PX4 bridge's mode list (Px4Bridge::availableModes; empty: none), to the reader's decoder
+	// (MavlinkDecoder::setBridgeModes); not used while two PX4 send with the shown system id (duplicateSysId)
+	void setBridgeModes(const QVariantMap &available);
+	Q_INVOKABLE QString modeNameOf(double customMode) const { return _summary.modeName(quint32(customMode)); }
 
 	Q_INVOKABLE bool hasMode(const QString &name) const; // PX4's mode list has it and it can be selected
 	// the mode of this name is PX4's first external mode (EXTERNAL1): the only one "commander mode ext1" selects (r4 D1)
@@ -121,4 +128,5 @@ private:
 	quint64 _prevFrames{0};
 	double _prevMs{0}, _msgRate{0};
 	QVariantMap _health;
+	QVariantMap _bridgeModes;           // the last one given (setBridgeModes)
 };
