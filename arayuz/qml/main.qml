@@ -565,17 +565,18 @@ ApplicationWindow {
         if (!simUp) { logEvent("Kayıt: önce simi aç (sim_kayit açık bir PX4'ü kaydeder)", 2); return }
         recordDialog.ask(runningPreset !== "" && runningPreset.indexOf("/") < 0 ? runningPreset : "deneme")
     }
-    // purpose (ar1): optional, sim_kayit --amac "<purpose>" (onto the trial's card); empty: no option
+    // purpose (ar1): optional, sim_kayit --amac="<purpose>" (onto the trial's card); empty: no option. One word with "=":
+    // a purpose that starts with "-" would be another option to sim_kayit's argument reader
     function startRecording(name, purpose) {
         var clean = records.cleanName(name)
         if (clean === "") clean = "deneme"
         var aim = (purpose || "").trim()
         var program = m06Program("sim_kayit", settings.recordCommand)
         if (program === "") return
-        var pid = launcher.start("sim_kayit", program, aim !== "" ? [clean, "--amac", aim] : [clean])
+        var pid = launcher.start("sim_kayit", program, aim !== "" ? [clean, "--amac=" + aim] : [clean])
         if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
         records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
-        logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + (aim !== "" ? " --amac \"" + aim + "\"" : "")
+        logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + (aim !== "" ? " --amac=\"" + aim + "\"" : "")
                  + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }

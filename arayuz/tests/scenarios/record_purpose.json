@@ -8,7 +8,7 @@
   {"type": "FLW_TGT_MAX_VEL 5 ile"}, {"wait": 300},
   {"shot": "ekran/kayit_amac.png"},
   {"click_item": "record_dialog_yes"}, {"wait": 600},
-  {"expect": "root.recording && root.findEvent('Kayıt başlıyor: sahte_sim_kayit ft_hizli --amac \"FLW_TGT_MAX_VEL 5 ile\" (günlük ')", "why": "amaç sim_kayit'e --amac ile gitti"},
+  {"expect": "root.recording && root.findEvent('Kayıt başlıyor: sahte_sim_kayit ft_hizli --amac=\"FLW_TGT_MAX_VEL 5 ile\" (günlük ')", "why": "amaç sim_kayit'e --amac ile gitti"},
   {"click_item": "record"}, {"wait": 300},
   {"wait_until": "!root.recording && root.findEvent('sim_kayit bitti')", "at_most": 10000, "must": true},
   {"click_item": "record"}, {"wait": 300},
