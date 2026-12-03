@@ -58,6 +58,28 @@ int UiScale::largestFor(const QSize &room)
 	return std::max(50, std::min(wide, high) / 5 * 5);
 }
 
+QSize UiScale::roomFor(const QList<QSize> &screens, const QList<QSize> &available)
+{
+	if (screens.size() < 2) { return available.value(0); }
+
+	QSize room;
+
+	for (int i = 0; i < screens.size(); i++) {
+		const QSize one = available.value(i).boundedTo(screens[i] - QSize(kDock, kTopBar));
+
+		if (i == 0 || largestFor(one) < largestFor(room)) { room = one; }
+	}
+
+	return room;
+}
+
+QSize UiScale::windowRoom(int screens, const QSizeF &own, const QSizeF &desktop) const
+{
+	const double points = 100.0 / _choice.percent;
+	const QSizeF room = screens > 1 ? own - QSizeF(kDock, kTopBar) * points : desktop;
+	return QSize(int(room.width()) - edge(), int(room.height()) - frameHeight());
+}
+
 void UiScale::reopenToFit(const Choice &choice, const QSize &room, const QList<QByteArray> &arguments)
 {
 	if (choice.largest > 0 || choice.source == "ortam" || choice.percent <= largestFor(room)) { return; }

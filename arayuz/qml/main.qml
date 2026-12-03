@@ -18,8 +18,22 @@ ApplicationWindow {
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
     // never larger than the screen, the window's title bar included (olc): the window manager neither maximises a window
     // whose smallest size does not fit nor makes it smaller to fit
-    minimumWidth: Math.min(uiScale.minWidth, Screen.desktopAvailableWidth - uiScale.edge)
-    minimumHeight: Math.min(uiScale.minHeight, Screen.desktopAvailableHeight - uiScale.frameHeight)
+    // (kon: than the screen it is on; Screen.desktopAvailable… is all the screens together)
+    readonly property size screenRoom: uiScale.windowRoom(Qt.application.screens.length, Qt.size(Screen.width, Screen.height),
+                                                          Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight))
+    minimumWidth: Math.min(uiScale.minWidth, screenRoom.width)
+    minimumHeight: Math.min(uiScale.minHeight, screenRoom.height)
+    // moved to a smaller screen while not maximised: made smaller to fit it (the window manager does not)
+    onScreenRoomChanged: if (Qt.application.screens.length > 1 && appInfo.windowed) screenFit.restart()
+    Timer {
+        id: screenFit
+        interval: 300
+        onTriggered: {
+            if (root.visibility !== Window.Windowed) return
+            root.width = Math.min(root.width, root.screenRoom.width)
+            root.height = Math.min(root.height, root.screenRoom.height)
+        }
+    }
     color: Theme.page
     title: "Auto-Follow"
     font.pixelSize: 14

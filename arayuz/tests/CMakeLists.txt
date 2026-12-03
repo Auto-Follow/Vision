@@ -547,6 +547,8 @@ foreach(size 1370x724 1437x732 1854x1011)
 	af_scenario(scenario_ui_fit_${size} ui_fit.json ui_fit_${size}.ini ${AF_FIT} --kip sim --boyut ${size})
 	math(EXPR AF_FIT "${AF_FIT} + 1")
 endforeach()
+# kon (04.12): the scale and the smallest window with one and with several screens
+af_unit_test(test_ui_scale)
 add_test(NAME font_check COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/font_check.sh ${CMAKE_CURRENT_SOURCE_DIR}/../qml)
 # olc: a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
 # to fit: AF_ARAYUZ_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
