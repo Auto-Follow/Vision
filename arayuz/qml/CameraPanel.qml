@@ -197,7 +197,10 @@ Panel {
     // r5 B1: in a playback the recording's box, never the live sim's; r7 B1: of the moment of the frame on the screen
     // (kamera_kareler.csv), not of the newest packet's; r5 B4: while the frame the chain's boxes belong to is shown
     // (frame matching), the box of that frame, not the newest one
-    readonly property var truthBoxNow: p.root.replaying ? (timeline.ready ? recordedScene.boxAt(timeline.timeOf(replayVideo.shownFrame)) : [])
+    // mor: kamera_kareler.csv's time is when the frame arrived; its picture is older by the trial's stream delay, which the
+    // chain's status tells (the card's; 0 or none: the frame's own time)
+    readonly property real replayDelay: p.root.replay !== null && p.root.replay.yayin_gecikmesi_ms > 0 ? p.root.replay.yayin_gecikmesi_ms / 1000 : 0  // [s]
+    readonly property var truthBoxNow: p.root.replaying ? (timeline.ready ? recordedScene.boxAt(timeline.timeOf(replayVideo.shownFrame) - p.replayDelay) : [])
                                        : !p.root.sim || !scene.boxLive ? [] : camera.matching ? scene.boxAt(vision.frameTime) : scene.box
     readonly property bool truthShown: (p.boxesOfBlock || (p.blockView && p.blockSlot === "ground_truth")) && p.truthBoxNow.length >= 4 && !p.split
     Canvas {
