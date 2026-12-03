@@ -1062,7 +1062,9 @@ ApplicationWindow {
             confirmDialog.ask("Active mode'a geçilsin mi?", "PX4'e (14540) şu an " + processes.directionSender + " gönderiyor; aynı anda tek gönderici olur. "
                               + "Önce o durdurulur, sonra zincirin yönü PX4'e gider.", "Durdur ve geç", "activeAfterStop")
         else
-            confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider" + (following ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
+            confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider"
+                              // Follow Target does not use the chain's direction: nothing of it is interrupted
+                              + (following && mavlink.flightMode === "AUTO FOLLOW" ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
                               "Active mode", "active")
     }
     Timer { id: activeLater; interval: 1000; onTriggered: root.askChain({ komut: "kip", kip: "etkin" }, "active mode") }
