@@ -89,6 +89,8 @@ private slots:
 	void aNewChoiceRestartsTheRunningOne();
 	void aChoiceWhileItDoesNotRunWaitsForTheNextStart();
 	void oneThatDoesNotStopIsNotStartedTwice();
+	void theRunningOnesErrorIsShown();
+	void theShownErrorOfAnotherOneRestartsIt();
 };
 
 void TestSimHelpers::cardsShowTheirHelper()
@@ -441,6 +443,92 @@ void TestSimHelpers::oneThatDoesNotStopIsNotStartedTwice()
 	QCOMPARE(events.last().at(1).toInt(), 2);
 	QCOMPARE(helpers.ownPid("sim_konum_paylas"), pid);
 	QCOMPARE(lines(position + ".args").size(), 1);
+}
+
+namespace
+{
+// what sim_konum_paylas tells twice a second (its settings only)
+QVariantMap told(const QVariant &error, const QVariant &seed, const QString &status = QStringLiteral("running"))
+{
+	return {{"slot", "konum_kaynagi"}, {"status", status}, {"ayarlar", QVariantMap{{"hata", error}, {"tohum", seed}}}};
+}
+}
+
+void TestSimHelpers::theRunningOnesErrorIsShown()
+{
+	// kon, 04.12 (r11's O1): one that runs from elsewhere; the properties by name, so that the test also builds on the
+	// code before them
+	QTemporaryDir logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(AF_TEST_DATA "/proc_konum", "af_sinama", 0);
+	SimHelpers helpers(&launcher, &finder, {}, true);
+	helpers.setSimMode(true);
+	const auto shown = [&] { return helpers.property("positionErrorShown").toString(); };
+	const auto note = [&] { return helpers.property("positionErrorNote").toString(); };
+
+	QCOMPARE(shown(), QString("gercekci")); // none runs: the choice
+	finder.scanNow();
+	QCOMPARE(helpers.running(), QStringList({"sim_konum_paylas"}));
+	QVERIFY(helpers.property("positionErrorShown").isValid());
+	QCOMPARE(shown(), QString()); // it has told nothing: not made up
+	QVERIFY(note().contains("bilinmiyor"));
+
+	const auto tell = [&](const QVariantMap & message) { helpers.setProperty("positionPublished", message); };
+	tell(told(0.0, QVariant()));
+	QCOMPARE(shown(), QString("hatasiz"));
+	QCOMPARE(note(), QString());
+	tell(told(0.0, QVariant(), "no_data")); // it waits for PX4: its settings are the same
+	QCOMPARE(shown(), QString("hatasiz"));
+	tell(told(3.0, 1));
+	QCOMPARE(shown(), QString("gercekci"));
+	QCOMPARE(note(), QString());
+	tell(told(3.0, QVariant())); // a terminal's default
+	QCOMPARE(shown(), QString("gercekci"));
+	QVERIFY(note().contains("tohumsuz"));
+	tell(told(3.0, 7));
+	QVERIFY(note().contains("tohum 7"));
+	tell(told(1.5, 1));
+	QCOMPARE(shown(), QString());
+	QVERIFY(note().contains("~1,5 m"));
+
+	for (const QVariantMap &nothing : {QVariantMap(), told(0.0, QVariant(), "off"), told(QVariant(), 1), told("x", 1)}) {
+		tell(nothing);
+		QCOMPARE(shown(), QString());
+		QVERIFY(note().contains("bilinmiyor"));
+	}
+}
+
+void TestSimHelpers::theShownErrorOfAnotherOneRestartsIt()
+{
+	// kon, 04.12: the choice is Gerçekçi and the running one tells --hata 0: Gerçekçi's button starts it again
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_kon_t", 0);
+	const QString position = recordingHelper(dir.path(), "konum");
+	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
+	helpers.setSimMode(true);
+	auto cleanup = qScopeGuard([&helpers] {
+		const qint64 pid = helpers.ownPid("sim_konum_paylas");
+
+		if (pid > 0) { ::kill(pid_t(pid), SIGKILL); }
+	});
+	const auto tell = [&](const QVariantMap & message) { helpers.setProperty("positionPublished", message); };
+
+	tell(told(0.0, QVariant())); // an earlier one's last message, still new
+	QVERIFY(helpers.start("sim_konum_paylas"));
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1"}), 3000);
+	tell(told(0.0, QVariant()));
+	QCOMPARE(helpers.property("positionErrorShown").toString(), QString("gercekci")); // what it was started with
+	QTest::qWait(2300); // its own messages come now
+	tell(told(0.0, QVariant()));
+	QCOMPARE(helpers.property("positionErrorShown").toString(), QString("hatasiz"));
+
+	helpers.setPositionError("gercekci");
+	QCOMPARE(helpers.property("positionErrorShown").toString(), QString("gercekci")); // on its way
+	helpers.setPositionError("gercekci"); // pressed again meanwhile: nothing more
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1", "--tohum 1"}), 5000);
+	QTest::qWait(700);
+	QCOMPARE(lines(position + ".args").size(), 2);
 }
 
 QTEST_GUILESS_MAIN(TestSimHelpers)

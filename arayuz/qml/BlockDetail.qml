@@ -912,7 +912,7 @@ Panel {
                     AfButton {
                         objectName: modelData === "hatasiz" ? "position_error_none" : "position_error_real"
                         text: simHelpers.positionErrorName(modelData)
-                        chosen: simHelpers.positionError === modelData
+                        chosen: simHelpers.positionErrorShown === modelData
                         enabled: !p.lockedNow
                         fontSize: 13
                         implicitHeight: 24
@@ -920,9 +920,15 @@ Panel {
                              + (modelData === "hatasiz" ? "konum tam doğru; Follow Target'ın kendi davranışı, telefonun hatası olmadan"
                                                         : "telefonun GPS'i gibi ortalama ~3 m hata; sabit tohum: her denemede aynı hata dizisi")
                              + (helperRow.on ? " · seçince çalışan betik durur ve bununla yeniden başlar" : "")
-                        onClicked: simHelpers.positionError = modelData
+                        onClicked: p.root.askPositionError(modelData)
                     }
                 }
+            }
+            Line {
+                objectName: "position_error_note"
+                visible: helperRow.kind === "sim_konum_paylas" && text !== ""
+                text: simHelpers.positionErrorNote
+                color: Theme.warn
             }
 
             Heading { text: "KODUN YERİ VE SAHİBİ" }

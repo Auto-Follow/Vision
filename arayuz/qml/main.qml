@@ -252,6 +252,14 @@ ApplicationWindow {
     // the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas): "Simi aç" and the cards start them, only in
     // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
+    Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
+    // Konum kaynağı's "Konum hatası"; while following a restart of the running one asks first, as another preset does
+    function askPositionError(choice) {
+        if (following && simHelpers.positionErrorRestarts(choice))
+            confirmDialog.ask("Konum hatası değişsin mi?", "sim_konum_paylas yeniden başlarken insanın konumu birkaç saniye gelmez; "
+                              + "Follow Target bu konumu izler. Bu deneme iki ayrı konum hatasıyla uçmuş olur.", "Değiştir", "positionError", choice)
+        else simHelpers.positionError = choice
+    }
     Connections {
         target: simHelpers
         function onEvent(text, kind) { root.logEvent(text, kind) }
@@ -911,6 +919,7 @@ ApplicationWindow {
             if (actionId === "closeSim") root.closeSim()
             else if (actionId === "closeGazebo") root.closeGazebo()
             else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
+            else if (actionId === "positionError") simHelpers.positionError = confirmDialog.extra
             else if (actionId === "replay") { root.stopChain(); replayRestart.restart() }
             else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
             else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })

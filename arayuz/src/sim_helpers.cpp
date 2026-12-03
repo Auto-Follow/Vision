@@ -4,11 +4,12 @@
 #include "camera_source.h" // nowMs
 #include "launcher.h"
 #include "process_finder.h"
+#include "sim_blocks.h" // STALE_MS
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QVariantMap>
+#include <QLocale>
 
 #include <cerrno>
 #include <signal.h>
@@ -48,15 +49,23 @@ QString SimHelpers::positionErrorName(const QString &choice)
 
 void SimHelpers::setPositionError(const QString &choice)
 {
-	if (!POSITION_ERRORS.contains(choice) || choice == _positionError) { return; }
+	const QString kind = "sim_konum_paylas";
+	const bool restarts = positionErrorRestarts(choice);
+
+	if (!POSITION_ERRORS.contains(choice) || (choice == _positionError && !restarts)) { return; }
 
 	_positionError = choice;
+	refreshPositionError();
 	emit changed();
-	const QString kind = "sim_konum_paylas";
 	const QString what = "Konum hatası: " + positionErrorName(choice) + " (" + kind + " " + argumentsOf(kind, choice).join(' ') + ")";
 
 	if (!_simMode || !isRunning(kind)) {
 		emit event(what + "; " + kind + " çalışmıyor: bir sonraki başlatmada geçerli", 1);
+		return;
+	}
+
+	if (!restarts) {
+		emit event(what + ": çalışan " + kind + " zaten bu ayarla", 1);
 		return;
 	}
 
@@ -65,7 +74,65 @@ void SimHelpers::setPositionError(const QString &choice)
 	if (stop(kind) > 0) {
 		_restart[kind] = nowMs();
 		_timer.start();
+		refreshPositionError();
 	}
+}
+
+bool SimHelpers::positionErrorRestarts(const QString &choice) const
+{
+	const QString kind = "sim_konum_paylas";
+
+	if (!_simMode || !isRunning(kind)) { return false; }
+
+	return _restart.contains(kind) ? choice != _positionError : choice != _shown || !_exact;
+}
+
+void SimHelpers::setPositionPublished(const QVariantMap &message)
+{
+	_published = message;
+	refreshPositionError();
+}
+
+void SimHelpers::refreshPositionError()
+{
+	const QString kind = "sim_konum_paylas";
+	const QString shownBefore = _shown, noteBefore = _note;
+	_shown = _positionError;
+	_note.clear();
+	_exact = true;
+
+	if (isRunning(kind) && !_restart.contains(kind)) {
+		const QVariantMap told = _published.value("ayarlar").toMap();
+		const QVariant seed = told.value("tohum");
+		bool known = false;
+		const double error = told.value("hata").toDouble(&known);
+		known = known && !told.value("hata").isNull() && _published.value("status").toString() != "off";
+		const auto own = _own.constFind(kind);
+		const bool ours = own != _own.constEnd() && alive(own->pid);
+
+		// one of its own: what it was started with until it tells, and while a message may still be an earlier one's
+		if (ours && (!known || nowMs() - own->startedMs < SimBlocks::STALE_MS)) {
+			_shown = own->positionError;
+		} else if (!known) {
+			_shown.clear();
+			_note = QStringLiteral("Çalışan betiğin konum hatası bilinmiyor (ayarını yayınlamıyor)");
+		} else if (error == 0) {
+			_shown = QStringLiteral("hatasiz");
+		} else if (qAbs(error - REAL_ERROR_M) < 1e-6) {
+			_shown = QStringLiteral("gercekci");
+			_exact = !seed.isNull() && seed.toInt() == 1;
+
+			if (!_exact) {
+				_note = seed.isNull() ? QStringLiteral("Çalışan betik tohumsuz: her denemede başka hata dizisi")
+					: QStringLiteral("Çalışan betik: tohum %1").arg(seed.toString());
+			}
+		} else {
+			_shown.clear();
+			_note = QStringLiteral("Çalışan betiğin konum hatası ~%1 m").arg(QLocale(QLocale::Turkish).toString(error, 'g', 4));
+		}
+	}
+
+	if (_shown != shownBefore || _note != noteBefore) { emit changed(); }
 }
 
 QString SimHelpers::kindOfSlot(const QString &slot)
@@ -202,6 +269,7 @@ bool SimHelpers::start(const QString &kind)
 	own.pid = pid;
 	own.startedMs = nowMs();
 	own.log = _launcher->lastLog();
+	own.positionError = _positionError;
 	_own[kind] = own;
 	emit event(kind + " başlatılıyor" + (arguments.isEmpty() ? QString() : ": " + arguments.join(' ')) + " (günlük "
 		   + AppSettings::shortPath(own.log) + ")", 1);
@@ -325,4 +393,6 @@ void SimHelpers::refresh()
 		_running = now;
 		emit changed();
 	}
+
+	refreshPositionError();
 }
