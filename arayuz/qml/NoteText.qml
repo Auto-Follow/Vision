@@ -9,6 +9,6 @@ Text {
     Layout.fillWidth: true
     text: message
     color: tint
-    font.pixelSize: 12
+    font.pixelSize: 14
     wrapMode: Text.WordWrap
 }

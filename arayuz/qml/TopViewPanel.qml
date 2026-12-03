@@ -81,7 +81,7 @@ Panel {
 
             // rings 10 / 20 m
             c.strokeStyle = "#444"; c.lineWidth = 1
-            c.fillStyle = "#8c8c8c"; c.font = "12px Ubuntu"
+            c.fillStyle = "#8c8c8c"; c.font = "14px Ubuntu"
             for (var r = 10; r <= 30; r += 10) {
                 c.beginPath(); c.arc(ox, oy, r * m, Math.PI * 1.08, Math.PI * 1.92); c.stroke()
                 c.fillText(r + " m", ox + 6, oy - r * m + 14)

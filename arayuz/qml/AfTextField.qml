@@ -7,7 +7,7 @@ TextField {
     id: f
     property bool refused: false
     implicitHeight: 28
-    font.pixelSize: 13
+    font.pixelSize: 14
     color: Theme.textPrimary
     selectionColor: Theme.accentDark
     selectByMouse: true

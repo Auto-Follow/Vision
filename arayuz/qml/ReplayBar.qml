@@ -62,7 +62,7 @@ Rectangle {
                 AfButton {
                     objectName: modelData.real ? "replay_speed_real" : "replay_speed_frames"
                     text: modelData.t
-                    fontSize: 12; implicitHeight: 26
+                    fontSize: 14; implicitHeight: 26
                     chosen: b.realTime === modelData.real
                     tip: modelData.real ? "Kaydın kendi hızında; yetişilemeyen kareler atlanır" : "Her kare işlenir (yavaş olabilir, hiçbir kare atlanmaz)"
                     onClicked: b.root.replaySpeed(modelData.real)
@@ -73,7 +73,7 @@ Rectangle {
             objectName: "replay_prev_mark"
             visible: timeline.marks.length > 0
             text: "◀ önceki fark"
-            fontSize: 12; implicitHeight: 26
+            fontSize: 14; implicitHeight: 26
             tip: "B'nin kaçırıp A'nın bulduğu bir önceki kare"
             onClicked: b.root.replaySeekFrame(timeline.markNear(b.root.replayFrame, -1))
         }
@@ -81,7 +81,7 @@ Rectangle {
             objectName: "replay_next_mark"
             visible: timeline.marks.length > 0
             text: "sonraki fark ▶"
-            fontSize: 12; implicitHeight: 26
+            fontSize: 14; implicitHeight: 26
             tip: "B'nin kaçırıp A'nın bulduğu bir sonraki kare"
             onClicked: b.root.replaySeekFrame(timeline.markNear(b.root.replayFrame, 1))
         }
@@ -94,14 +94,14 @@ Rectangle {
                   + (b.r.atlanan > 0 ? " · atlanan " + b.r.atlanan : "")
                   + (b.root.replayValues.section ? " · bölüm " + b.root.replayValues.section : "")
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
     AfButton {
         objectName: "replay_end"
         anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 6 }
         text: "Oynatmayı bitir"
-        fontSize: 12; implicitHeight: 26
+        fontSize: 14; implicitHeight: 26
         danger: true
         tip: "Oynatan zinciri durdurur (Ctrl+C, SIGINT); kamera canlıya döner"
         onClicked: b.root.endReplay()
@@ -118,7 +118,7 @@ Rectangle {
         text: "denemede eksik: " + timeline.problem + (timeline.sections.length === 0 ? " (bölüm, kayıp ve mod şeritleri boş)" : "")
         elide: Text.ElideRight
         color: Theme.warn
-        font.pixelSize: 11
+        font.pixelSize: 13
     }
 
     // the track
@@ -143,7 +143,7 @@ Rectangle {
                     text: modelData.name
                     elide: Text.ElideRight
                     color: Theme.textSecondary
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
         }

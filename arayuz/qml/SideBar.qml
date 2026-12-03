@@ -8,7 +8,7 @@ import "."
 Rectangle {
     id: c
     property var root
-    width: 64
+    width: 72
     color: Theme.strip
 
     Column {
@@ -19,7 +19,7 @@ Rectangle {
             Rectangle {
                 objectName: "view_" + modelData.name
                 readonly property bool current: c.root.view === modelData.name
-                width: 56
+                width: 64
                 height: 58
                 radius: 4
                 color: current ? (area.containsMouse ? "#33536b" : "#2a4357") : area.containsMouse ? "#2c2c2c" : "transparent"
@@ -41,7 +41,7 @@ Rectangle {
                     anchors { bottom: parent.bottom; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
                     text: modelData.label
                     color: parent.current ? Theme.textPrimary : Theme.textMuted
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     font.bold: parent.current
                 }
                 MouseArea {

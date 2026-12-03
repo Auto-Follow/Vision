@@ -93,14 +93,14 @@ Rectangle {
             id: form
             width: flick.width - 12
             spacing: 6
-            Text { text: "Ayarlar"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
+            Text { text: "Ayarlar"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: "Alandan çıkınca (Enter ya da Tab) denetlenir ve kaydedilir; geçmeyen değerde eskisi kalır. Portlar ve "
                       + "adlar arayüz yeniden açılınca geçerli olur."
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
             Column {
                 width: form.width
@@ -113,7 +113,7 @@ Rectangle {
                         verticalAlignment: Text.AlignVCenter
                         text: "Arayüz ölçeği"
                         color: Theme.textPrimary
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         elide: Text.ElideRight
                     }
                     AfComboBox {
@@ -142,7 +142,7 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     text: sd.scaleNote
                     color: sd.scaleError !== "" ? "#ff8a92" : Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
             Repeater {
@@ -160,7 +160,7 @@ Rectangle {
                             verticalAlignment: Text.AlignVCenter
                             text: modelData.label
                             color: Theme.textPrimary
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             elide: Text.ElideRight
                         }
                         AfTextField {
@@ -180,7 +180,7 @@ Rectangle {
                               : settings.isOverridden(modelData.name) ? "Bu açılışta komut satırından verildi (kaydedilmez)."
                               : modelData.note
                         color: fieldRow.reason !== "" ? "#ff8a92" : Theme.textMuted
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                     }
                 }
             }
@@ -190,7 +190,7 @@ Rectangle {
                 elide: Text.ElideMiddle
                 text: "Dosya: " + settings.shortPath(appInfo.layoutFile)
                 color: Theme.textMuted
-                font.pixelSize: 11
+                font.pixelSize: 13
                 font.family: Theme.monoFont
             }
         }

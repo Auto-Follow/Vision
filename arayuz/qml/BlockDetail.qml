@@ -125,8 +125,8 @@ Panel {
     function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
     function scrollToCompare() { scrollTo(compareBox.y - 8) }
 
-    component Heading: Text { color: Theme.textMuted; font.pixelSize: 11; font.bold: true; topPadding: 8; bottomPadding: 2 }
-    component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 12 }
+    component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
+    component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
 
     Flickable {
         id: flick
@@ -148,7 +148,7 @@ Panel {
                 text: "Motorlar çalışıyor ya da durumu bilinmiyor: değişiklik yapılmaz (yalnız izleme)."
                 color: Theme.warn
                 font.bold: true
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
             Line { visible: p.hasCard; text: p.hasCard ? p.card.what : ""; color: Theme.textSecondary }
             Text {
@@ -159,7 +159,7 @@ Panel {
                 text: "Katalog kartı yok (" + (catalog.problems.length > 0 ? catalog.problems[0] : "yükleniyor")
                       + "): yalnız canlı değerler. Kartlar Vision config/bloklar ve Autopilot tez/sim/bloklar'dan okunur (Ayarlar → Vision klasörü)."
                 color: Theme.textMuted
-                font.pixelSize: 11
+                font.pixelSize: 13
             }
 
             Heading { text: "GİREN → ÇIKAN (canlı)" }
@@ -174,7 +174,7 @@ Panel {
                 readonly property var model: p.info.model || null
                 Column {
                     spacing: 2
-                    Text { text: "Giren: bu kare"; color: Theme.textMuted; font.pixelSize: 11 }
+                    Text { text: "Giren: bu kare"; color: Theme.textMuted; font.pixelSize: 13 }
                     Image {
                         objectName: "block_preview_in"
                         width: parent.parent.w; height: width * 9 / 16
@@ -190,7 +190,7 @@ Panel {
                     Text {
                         text: parent.input ? "Modelin gördüğü: " + parent.input[1] + " × " + parent.input[0] + " (ölçek " + Theme.num(parent.parent.model.scale, 3) + ")"
                                            : "Modelin gördüğü: giriş bilgisi yok"
-                        color: Theme.textMuted; font.pixelSize: 11
+                        color: Theme.textMuted; font.pixelSize: 13
                     }
                     Rectangle {
                         id: modelView
@@ -275,7 +275,7 @@ Panel {
                             text: (parent.now ? "▶ " : "  ") + String(modelData.line).padStart(3, " ") + "  " + modelData.text + "   [" + modelData.section + "]"
                             color: parent.now ? "white" : Theme.textSecondary
                             font.family: Theme.monoFont
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                     }
                 }
@@ -306,7 +306,7 @@ Panel {
                         readonly property var f: p.recordFiles[index] || ({})
                         text: (f.present ? "✓ " : "— ") + f.name + (f.present ? " · " + Theme.num(f.mb, 2) + " MB" : " · yok")
                         color: f.present ? Theme.textPrimary : Theme.textMuted
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         font.family: Theme.monoFont
                     }
                 }
@@ -320,7 +320,7 @@ Panel {
                 Line {
                     text: "~/auto_follow_kayitlar/denemeler/" + (parent.out.folder || "") + "/"
                     color: Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
                 Repeater {
                     model: p.recordWarnings.length
@@ -349,7 +349,7 @@ Panel {
                 visible: p.px4Side
                 width: column.width
                 wrapMode: Text.WordWrap
-                font.pixelSize: 11
+                font.pixelSize: 13
                 color: p.replayPx4 ? Theme.accent : p.bridgeNow && !p.listenerOnly ? Theme.good : Theme.warn
                 text: p.px4SourceText
             }
@@ -375,8 +375,8 @@ Panel {
                     topPadding: 4
                     Text { objectName: "replay_ulog_name"; anchors.verticalCenter: parent.verticalCenter
                            text: "iç durum (auto_follow_status): " + p.root.ulogNow.name + "'de"
-                           color: Theme.textSecondary; font.pixelSize: 12 }
-                    AfButton { objectName: "replay_ulog"; text: "PlotJuggler'da aç"; fontSize: 11; implicitHeight: 24
+                           color: Theme.textSecondary; font.pixelSize: 13 }
+                    AfButton { objectName: "replay_ulog"; text: "PlotJuggler'da aç"; fontSize: 13; implicitHeight: 24
                                onClicked: p.root.openUlog(p.root.replayFolder) }
                 }
                 Line { visible: p.root.ulogNow.count > 1; color: Theme.textMuted
@@ -402,14 +402,14 @@ Panel {
                 width: column.width
                 spacing: 6
                 topPadding: 4
-                Text { text: "Mod:"; color: Theme.textMuted; font.pixelSize: 12; height: 24; verticalAlignment: Text.AlignVCenter }
+                Text { text: "Mod:"; color: Theme.textMuted; font.pixelSize: 13; height: 24; verticalAlignment: Text.AlignVCenter }
                 Repeater {
                     model: [{ name: "AUTO FOLLOW", label: "AUTO FOLLOW (Kurt)" }, { name: "Follow Target", label: "Follow Target (PX4)" },
                             { name: "Hold", label: "Hold" }]
                     AfButton {
                         objectName: "follow_mode_" + index
                         text: modelData.label
-                        fontSize: 11
+                        fontSize: 13
                         implicitHeight: 24
                         chosen: mavlink.flightMode === modelData.name
                         enabled: p.root.sim && mavlink.connected && !p.lockedNow && mavlink.flightMode !== modelData.name
@@ -426,7 +426,7 @@ Panel {
                     verticalAlignment: Text.AlignVCenter
                     text: !p.root.sim ? "gerçek uçuşta mod QGC'den seçilir" : "Follow Target: " + bridge.answer
                     color: Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
 
@@ -457,13 +457,13 @@ Panel {
                         Text {
                             objectName: "follow_target_line_" + index
                             width: ftColumn.width; wrapMode: Text.WordWrap
-                            text: p.followTargetLines[index] || ""; color: Theme.textSecondary; font.pixelSize: 11
+                            text: p.followTargetLines[index] || ""; color: Theme.textSecondary; font.pixelSize: 13
                         }
                     }
                     Text {
                         width: ftColumn.width; wrapMode: Text.WordWrap
                         text: "Kurt'un modu açık değil: aşağıdaki durum makinesi onun bekleyişi."
-                        color: Theme.textMuted; font.pixelSize: 10
+                        color: Theme.textMuted; font.pixelSize: 13
                     }
                 }
             }
@@ -493,11 +493,11 @@ Panel {
                             x: 6; y: 5
                             width: parent.width - 12
                             spacing: 1
-                            Text { text: stepBox.d.title || ""; color: Theme.textMuted; font.pixelSize: 10 }
-                            Text { text: stepBox.d.head || ""; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                            Text { text: stepBox.d.title || ""; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { text: stepBox.d.head || ""; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
                             Repeater {
                                 model: stepBox.d.lines ? stepBox.d.lines.length : 0
-                                Text { width: stepColumn.width; wrapMode: Text.WordWrap; text: stepBox.d.lines[index] || ""; color: Theme.textSecondary; font.pixelSize: 11 }
+                                Text { width: stepColumn.width; wrapMode: Text.WordWrap; text: stepBox.d.lines[index] || ""; color: Theme.textSecondary; font.pixelSize: 13 }
                             }
                         }
                     }
@@ -532,11 +532,11 @@ Panel {
                                     anchors.centerIn: parent
                                     text: bridge.stateTextOf(modelData)
                                     color: Theme.textPrimary
-                                    font.pixelSize: 11
+                                    font.pixelSize: 13
                                     font.bold: machine.now === modelData
                                 }
                             }
-                            Text { visible: modelData < 3; text: "→"; color: Theme.textMuted; font.pixelSize: 12; width: 14; y: 4 }
+                            Text { visible: modelData < 3; text: "→"; color: Theme.textMuted; font.pixelSize: 13; width: 14; y: 4 }
                         }
                     }
                 }
@@ -544,7 +544,7 @@ Panel {
                     objectName: "follow_transitions"
                     width: column.width
                     wrapMode: Text.WordWrap
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                     color: Theme.textSecondary
                     text: "bu açılışta: mod seçildi " + p.count("0>1") + " · yön yok (TAKİP→KAYIP_BEKLE) " + p.count("1>2")
                           + " · yön döndü " + p.count("2>1") + " · Hold isteği " + p.count("2>3")
@@ -553,7 +553,7 @@ Panel {
                 Text {
                     width: column.width
                     wrapMode: Text.WordWrap
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                     color: Theme.textMuted
                     text: p.follow ? "son geçerli yönden beri " + p.show(parent.machine.time_since_valid) + " sn · kayıp sayacı "
                                      + p.show(parent.machine.lost_time) + " sn (AF_LOST_T'ye doğru) · Hold isteği " + p.show(parent.machine.hold_request_count)
@@ -575,7 +575,7 @@ Panel {
                     id: graph
                     objectName: "follow_graph"
                     width: column.width
-                    height: 110
+                    height: 72
                     renderStrategy: Canvas.Cooperative
                     readonly property var data: p.root.followSeries
                     onDataChanged: if (visible) requestPaint()
@@ -612,7 +612,7 @@ Panel {
                         }
                         line(ti, tiMax, "#e6e6e6")
                         line(sp, spMax, "#e8833a")
-                        c.font = "10px Ubuntu"
+                        c.font = "13px Ubuntu"
                         c.fillStyle = "#e8833a"; c.fillText(spMax + " m/sn", 0, top + 8)
                         c.fillStyle = "#e6e6e6"; c.fillText(tiMax + "°", w - 26, top + 8)
                         c.fillStyle = "#8c8c8c"; c.fillText("-10 sn", 22, h - 3); c.fillText("şimdi", w - 54, h - 3)
@@ -667,7 +667,7 @@ Panel {
                          : p.slot === "takip_modu" ? " · mod anında (Mod), parametre canlı (pxh>'te param set), kodu derlemeyle"
                          : " · seçenekler preset'le değişir (Pipeline → Preset ▾)")
                 color: Theme.textMuted
-                font.pixelSize: 11
+                font.pixelSize: 13
             }
             // İnsanı bul: another model file (Ubuntu's file window; the first bytes checked here, the rest by the chain)
             // ... or dropped here from the file manager; the five newest are kept (as file windows remember them)
@@ -697,19 +697,19 @@ Panel {
                         tip: ".onnx ya da .pt (simde); Ubuntu'nun dosya penceresi açılır ya da dosyayı buraya sürükle"
                         onClicked: { p.root.portalPurpose = "model"; portal.chooseFile("Model dosyası seç", "Model (.onnx, .pt)", ["*.onnx", "*.pt"]) }
                     }
-                    Text { visible: p.root.recentModels.length > 0; text: "Son kullanılanlar:"; color: Theme.textMuted; font.pixelSize: 11; height: 28; verticalAlignment: Text.AlignVCenter }
+                    Text { visible: p.root.recentModels.length > 0; text: "Son kullanılanlar:"; color: Theme.textMuted; font.pixelSize: 13; height: 28; verticalAlignment: Text.AlignVCenter }
                     Repeater {
                         model: p.root.recentModels
                         AfButton {
                             objectName: "model_recent_" + index
                             text: modelData.substring(modelData.lastIndexOf("/") + 1)
-                            fontSize: 11; implicitHeight: 24
+                            fontSize: 13; implicitHeight: 24
                             enabled: !p.lockedNow && vision.live
                             tip: modelData
                             onClicked: p.root.loadModel(modelData)
                         }
                     }
-                    Text { text: "ya da dosyayı buraya sürükle"; color: Theme.textMuted; font.pixelSize: 11; height: 28; verticalAlignment: Text.AlignVCenter }
+                    Text { text: "ya da dosyayı buraya sürükle"; color: Theme.textMuted; font.pixelSize: 13; height: 28; verticalAlignment: Text.AlignVCenter }
                 }
             }
             Text {
@@ -719,7 +719,7 @@ Panel {
                 wrapMode: Text.WordWrap
                 text: p.root.modelError + " · önceki model çalışmayı sürdürüyor"
                 color: Theme.bad
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
             // PX4'e gönder: shadow / active mode (spec requirement 7)
             Row {
@@ -749,7 +749,7 @@ Panel {
                 wrapMode: Text.WordWrap
                 text: channel.waiting ? "deneniyor…" : channel.message !== "" ? "zincir: " + channel.message : ""
                 color: channel.message === "zincir cevap vermiyor" ? Theme.bad : Theme.textMuted
-                font.pixelSize: 11
+                font.pixelSize: 13
             }
 
             Heading { text: "AYARLAR" }
@@ -772,7 +772,7 @@ Panel {
                 Text {
                     text: "Confidence eşiği: " + Theme.num(confidence.value, 2) + " · canlı: hemen uygulanır"
                     color: Theme.textPrimary
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
                 AfSlider {
                     id: confidence
@@ -790,7 +790,7 @@ Panel {
                     text: !vision.live ? "zincir çalışmıyor: eşik değiştirilemez"
                           : channel.waiting ? "deneniyor…" : channel.message !== "" ? "zincir: " + channel.message : ""
                     color: channel.message === "zincir cevap vermiyor" ? Theme.bad : Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
             Repeater {
@@ -813,7 +813,7 @@ Panel {
                         wrapMode: Text.WordWrap
                         text: parent.def && parent.def.what ? parent.def.what : ""
                         color: Theme.textMuted
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                     }
                 }
             }
@@ -827,7 +827,7 @@ Panel {
                     readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
                     text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ")"
                           + (p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
-                    color: Theme.textMuted; font.pixelSize: 11
+                    color: Theme.textMuted; font.pixelSize: 13
                 }
                 Repeater {
                     model: parent.all ? p.px4Params : p.px4Params.slice(0, 8)
@@ -838,14 +838,14 @@ Panel {
                             wrapMode: Text.WordWrap
                             text: "<b>" + modelData.name + "</b> — " + modelData.what
                             textFormat: Text.StyledText
-                            color: Theme.textPrimary; font.pixelSize: 12
+                            color: Theme.textPrimary; font.pixelSize: 13
                         }
                         Text {
                             objectName: "px4_param_" + modelData.name
                             readonly property var v: p.bridgeNow && p.info.ayarlar ? p.info.ayarlar[modelData.name] : undefined
                             text: v !== undefined && v !== null ? p.show(v) : "—"
                             color: v !== undefined && v !== null ? Theme.textPrimary : Theme.textMuted
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.family: Theme.monoFont
                         }
                     }
@@ -854,7 +854,7 @@ Panel {
                     objectName: "px4_params_more"
                     visible: p.px4Params.length > 8
                     text: parent.all ? "daha az ▴" : "+" + (p.px4Params.length - 8) + " parametre daha ▸"
-                    color: Theme.accent; font.pixelSize: 12
+                    color: Theme.accent; font.pixelSize: 13
                     MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
                 }
             }
@@ -884,12 +884,12 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     text: helperRow.kind + (helperRow.on ? " çalışıyor" : " çalışmıyor")
                     color: helperRow.on ? Theme.textPrimary : Theme.textMuted
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
                 AfButton {
                     objectName: "helper_button"
                     text: helperRow.on ? "Durdur" : "Başlat"
-                    fontSize: 11
+                    fontSize: 13
                     implicitHeight: 24
                     tip: helperRow.on ? "Ctrl+C (SIGINT) gönderir; sim açık kalır"
                                       : "arayüzden başlatır (günlüğü ~/auto_follow_kayitlar/arayuz/gunluk/'te); arayüzün açtığı sim kapanınca durur"
@@ -905,7 +905,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Konum hatası:"
                     color: Theme.textSecondary
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
                 Repeater {
                     model: ["gercekci", "hatasiz"]   // SimHelpers::POSITION_ERRORS
@@ -914,7 +914,7 @@ Panel {
                         text: simHelpers.positionErrorName(modelData)
                         chosen: simHelpers.positionError === modelData
                         enabled: !p.lockedNow
-                        fontSize: 11
+                        fontSize: 13
                         implicitHeight: 24
                         tip: "sim_konum_paylas " + simHelpers.argumentsOf("sim_konum_paylas", modelData).join(" ") + ": "
                              + (modelData === "hatasiz" ? "konum tam doğru; Follow Target'ın kendi davranışı, telefonun hatası olmadan"
@@ -937,13 +937,13 @@ Panel {
                         maximumLineCount: parent.all ? 100 : 2
                         elide: Text.ElideRight
                         text: modelData.code || "—"
-                        color: Theme.textPrimary; font.pixelSize: 11
+                        color: Theme.textPrimary; font.pixelSize: 13
                         MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
                     }
                     Text {
                         text: (modelData.owner || "") + (modelData.item ? " · " + modelData.item : "")
                               + ((modelData.code || "").length > 140 ? (parent.all ? "  · daha az ▴" : "  · tamamı ▸") : "")
-                        color: Theme.textSecondary; font.pixelSize: 11
+                        color: Theme.textSecondary; font.pixelSize: 13
                         MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
                     }
                 }
@@ -952,7 +952,7 @@ Panel {
                 visible: !p.hasCard
                 text: p.px4Side ? (p.slot === "takip_modu" ? "Kurt'un dalı: src/modules/auto_follow/ (dokunulmaz)" : "PX4 v1.17 (kilitli)")
                                 : p.simSide ? "Autopilot tez/sim/ (katalog kartı gelince ayrıntı)" : "Vision src/vision/zincir/ (katalog kartı gelince ayrıntı)"
-                font.pixelSize: 11
+                font.pixelSize: 13
             }
 
             Heading { text: !p.root.sim ? "METRİKLER (ground truth yok)" : p.anyTruthMetric ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (son 30 sn)" }
@@ -969,17 +969,17 @@ Panel {
                             elide: Text.ElideRight
                             text: (parent.parent.def && parent.parent.def.gercek ? "◆ " : "") + (parent.parent.def ? parent.parent.def.name : pipeline.metricLabelOf(modelData))
                             color: parent.parent.def && parent.parent.def.gercek ? "#c58cff" : Theme.textSecondary
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                         Text {
                             text: p.metricValue(modelData, p.info.metrikler[modelData], parent.parent.def ? parent.parent.def.unit : undefined)
-                            color: Theme.textPrimary; font.pixelSize: 12; font.family: Theme.monoFont
+                            color: Theme.textPrimary; font.pixelSize: 13; font.family: Theme.monoFont
                         }
                         Text {
                             visible: parent.parent.def !== undefined && parent.parent.def.how !== undefined
                             text: parent.parent.open ? "▾" : "nasıl hesaplandı ▸"
                             color: Theme.accent
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                             MouseArea { anchors.fill: parent; onClicked: parent.parent.parent.open = !parent.parent.parent.open }
                         }
                     }
@@ -989,7 +989,7 @@ Panel {
                         wrapMode: Text.WordWrap
                         text: parent.def && parent.def.how ? parent.def.how : ""
                         color: Theme.textMuted
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                     }
                 }
             }

@@ -32,14 +32,14 @@ Rectangle {
             text: p.heading
             color: Theme.textPrimary
             font.bold: true
-            font.pixelSize: 13
+            font.pixelSize: 14
         }
         Text {
             anchors { verticalCenter: parent.verticalCenter; left: headingText.right; leftMargin: 8
                       right: buttonRow.left; rightMargin: 8 }
             text: p.subtitle
             color: Theme.textMuted
-            font.pixelSize: 12
+            font.pixelSize: 13
             elide: Text.ElideRight
         }
         Row {
@@ -54,7 +54,7 @@ Rectangle {
             width: visible ? 22 : 0
             anchors { verticalCenter: parent.verticalCenter; right: parent.right }
             text: "×"
-            font.pixelSize: 17
+            font.pixelSize: 19
             horizontalAlignment: Text.AlignHCenter
             color: closeArea.containsMouse ? Theme.textPrimary : Theme.textMuted
             MouseArea {

@@ -52,8 +52,8 @@ Item {
                 spacing: 6
                 Row {
                     spacing: 10
-                    Text { text: "Kurulum denetimi"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
-                    Text { anchors.baseline: parent.children[0].baseline; text: "m06'nın sim_kur --denetle'si · arayüz yalnız çalıştırır, hiçbir şeyi düzeltmez"; color: Theme.textMuted; font.pixelSize: 12 }
+                    Text { id: checkTitle; text: "Kurulum denetimi"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
+                    Text { width: Math.min(implicitWidth, head.width - checkTitle.width - 10); elide: Text.ElideRight; anchors.baseline: checkTitle.baseline; text: "m06'nın sim_kur --denetle'si · arayüz yalnız çalıştırır, hiçbir şeyi düzeltmez"; color: Theme.textMuted; font.pixelSize: 14 }
                 }
                 Row {
                     spacing: 10
@@ -61,7 +61,7 @@ Item {
                         objectName: "setup_check_run"
                         text: setupCheck.running ? "Denetleniyor…" : setupCheck.finishedAt === "" ? "Denetle" : "Yeniden denetle"
                         enabled: !setupCheck.running
-                        fontSize: 12; implicitHeight: 26
+                        fontSize: 14; implicitHeight: 26
                         onClicked: setupCheck.run(settings.autopilotDir)
                     }
                     Text {
@@ -70,7 +70,7 @@ Item {
                         readonly property var c: checkCard.r.counts || ({})
                         text: setupCheck.finishedAt === "" ? "" : setupCheck.finishedAt + " · " + (c.ok || 0) + " ✓ · " + (c.warning || 0) + " uyarı · " + (c.error || 0) + " HATA"
                         color: (c.error || 0) > 0 ? Theme.bad : (c.warning || 0) > 0 ? Theme.warn : Theme.good
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         font.bold: true
                     }
                 }
@@ -82,7 +82,7 @@ Item {
                     text: "Depo: " + settings.shortPath(repo.path || "") + " · dal " + (repo.branch || "—") + " · " + (repo.commit || "")
                           + (repo.worktree ? " · bu bir git worktree'si; asıl klon: " + settings.shortPath(repo.main || "") : "")
                     color: repo.worktree ? Theme.warn : Theme.textSecondary
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 Text {
                     visible: setupCheck.error !== ""
@@ -90,7 +90,7 @@ Item {
                     wrapMode: Text.WordWrap
                     text: setupCheck.error
                     color: Theme.bad
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
             }
             ListView {
@@ -103,7 +103,7 @@ Item {
                 delegate: Column {
                     width: ListView.view.width - 12
                     spacing: 2
-                    Text { visible: modelData.heading !== undefined; text: modelData.heading || ""; color: Theme.textMuted; font.pixelSize: 12; font.bold: true; topPadding: 6 }
+                    Text { visible: modelData.heading !== undefined; text: modelData.heading || ""; color: Theme.textMuted; font.pixelSize: 14; font.bold: true; topPadding: 6 }
                     Row {
                         visible: modelData.heading === undefined
                         spacing: 8
@@ -114,7 +114,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: modelData.status === "ok" ? "✓" : modelData.status === "warning" ? "uyarı" : "HATA"
                                 color: modelData.status === "ok" ? Theme.good : modelData.status === "warning" ? Theme.warn : Theme.bad
-                                font.pixelSize: 12; font.bold: true
+                                font.pixelSize: 14; font.bold: true
                             }
                         }
                         Text {
@@ -122,7 +122,7 @@ Item {
                             wrapMode: Text.WordWrap
                             text: modelData.text || ""
                             color: Theme.textPrimary
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                         }
                     }
                     // what to do: the first line says it, the rest are commands (selectable, and a copy button)
@@ -136,7 +136,7 @@ Item {
                             wrapMode: Text.WordWrap
                             text: modelData.fix && modelData.fix.length > 0 ? "ne yapılmalı: " + modelData.fix[0] : ""
                             color: Theme.textSecondary
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                         Row {
                             visible: modelData.fix !== undefined && modelData.fix.length > 1
@@ -150,11 +150,11 @@ Item {
                                 color: "#d9e6f2"
                                 selectionColor: Theme.accentDark
                                 font.family: Theme.monoFont
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                             }
                             AfButton {
                                 text: "Kopyala"
-                                fontSize: 11; implicitHeight: 22
+                                fontSize: 13; implicitHeight: 22
                                 onClicked: checkCard.copy(modelData.fix.slice(1).join("\n"))
                             }
                         }

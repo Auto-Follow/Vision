@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontInfo>
 #include <QJSValue>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -258,6 +259,39 @@ QStringList ScenarioDriver::cutItems(QQuickWindow *window)
 	return found;
 }
 
+namespace
+{
+void eachText(QQuickItem *item, const std::function<void(QQuickItem *)> &visit)
+{
+	if (!item->isVisible() || item->opacity() <= 0) { return; }
+
+	if (item->inherits("QQuickText") && !item->property("text").toString().isEmpty()) { visit(item); }
+
+	for (QQuickItem *child : item->childItems()) { eachText(child, visit); }
+}
+}
+
+QStringList ScenarioDriver::smallTexts(QQuickWindow *window, int pixels)
+{
+	QStringList found;
+	eachText(window->contentItem(), [&](QQuickItem *item) {
+		const int size = QFontInfo(item->property("font").value<QFont>()).pixelSize();
+
+		if (size < pixels) { found << QStringLiteral("%1 \"%2\"").arg(size).arg(item->property("text").toString().left(40)); }
+	});
+	return found;
+}
+
+QStringList ScenarioDriver::elidedTexts(QQuickWindow *window)
+{
+	QStringList found;
+	eachText(window->contentItem(), [&](QQuickItem *item) {
+		// a one-letter button ("+") counts as elided to Qt, though it is drawn whole
+		if (item->property("truncated").toBool() && item->property("text").toString().size() > 1) { found << item->property("text").toString().left(40); }
+	});
+	return found;
+}
+
 void ScenarioDriver::step()
 {
 	if (_index >= _steps.size()) {
@@ -305,6 +339,18 @@ void ScenarioDriver::step()
 		} else {
 			fail(QStringLiteral("%1 öğe okunamıyor ya da erişilemiyor: %2").arg(found.size()).arg(found.mid(0, 12).join("; ")));
 		}
+	} else if (a.contains("smallest_text")) {
+		const int least = a.value("smallest_text").toInt();
+		const QStringList found = smallTexts(_window, least);
+
+		if (found.isEmpty()) { printf("geçti: %d pikselden küçük yazı yok\n", least); }
+		else { fail(QStringLiteral("%1 yazı %2 pikselden küçük: %3").arg(found.size()).arg(least).arg(found.mid(0, 8).join("; "))); }
+	} else if (a.contains("elided_at_most")) {
+		const QStringList found = elidedTexts(_window);
+		const int most = a.value("elided_at_most").toInt();
+
+		if (found.size() > most) { fail(QStringLiteral("%1 yazı \"…\" ile kısalıyor (en çok %2): %3").arg(found.size()).arg(most).arg(found.join("; "))); }
+		else { printf("geçti: \"…\" ile kısalan yazı %d (en çok %d): %s\n", found.size(), most, qPrintable(found.join("; "))); }
 	} else if (a.contains("mouse")) {
 		const QJsonArray n = a.value("mouse").toArray();
 		QTest::mouseMove(_window, QPoint(n[0].toInt(), n[1].toInt()));

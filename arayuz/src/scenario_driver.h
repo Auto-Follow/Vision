@@ -6,7 +6,7 @@
 //              {"hover_item": "status"}, {"click_item": "side_blocks"}, {"key": "Ctrl+D"}, {"type": "text"},
 //              {"key_press": "W"}, {"key_release": "W"},
 //              {"expect": "root.isOpen.camera", "why": "the camera is open by default"},
-//              {"no_overflow": true}, {"no_cut": true}, {"wait_until": "mavlink.connected", "at_most": 20000},
+//              {"no_overflow": true}, {"no_cut": true}, {"smallest_text": 13}, {"elided_at_most": 4}, {"wait_until": "mavlink.connected", "at_most": 20000},
 //              {"drag_item": "rightDock", "dx": 260, "duration": 1000}, {"shot": "ekran/01.png"},
 //              {"measure_start": "empty"}, {"measure_end": true}, {"measure_save": "olcum/x.json"},
 //              {"send_udp": "../data/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
@@ -51,6 +51,9 @@ public:
 	// Visible texts and buttons that cannot be read or reached whole: cut by an ancestor that does not scroll that way,
 	// painted wider than their own button, or buttons lying over each other.
 	static QStringList cutItems(QQuickWindow *window);
+	// Visible texts smaller than pixels, as "size \"text\""; elided: the visible texts that end in "…" instead.
+	static QStringList smallTexts(QQuickWindow *window, int pixels);
+	static QStringList elidedTexts(QQuickWindow *window);
 
 private:
 	void step();

@@ -10,7 +10,7 @@ Button {
     property bool chosen: false
     property bool danger: false
     property string tip: ""
-    property int fontSize: 13
+    property int fontSize: 14
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
     implicitHeight: 28

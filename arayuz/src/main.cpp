@@ -141,7 +141,7 @@ int main(int argc, char **argv)
 	UiScale uiScale(scale, parser.value("yeniden-baslatici"), offscreen); // destroyed after the rest: opens it again
 
 	QFont uiFont("Ubuntu");
-	uiFont.setPixelSize(13);
+	uiFont.setPixelSize(14);
 	QGuiApplication::setFont(uiFont);
 	QQuickStyle::setStyle("Default");
 

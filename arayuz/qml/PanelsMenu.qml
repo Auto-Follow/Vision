@@ -21,7 +21,7 @@ Popup {
             bottomPadding: 6
             text: "Paneller · " + m.root.viewLabel(m.root.view) + " (tıkla: aç / kapat)"
             color: Theme.textMuted
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
         Repeater {
             model: m.root.panelList
@@ -47,7 +47,7 @@ Popup {
                         visible: m.root.isOpen[modelData.name]
                         text: "✓"
                         color: "white"
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         font.bold: true
                     }
                 }
@@ -56,7 +56,7 @@ Popup {
                     anchors { left: box.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
                     text: modelData.label
                     color: Theme.textPrimary
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                 }
                 Rectangle {
                     visible: modelData.simOnly
@@ -65,14 +65,14 @@ Popup {
                     height: 17
                     radius: 2
                     color: "#203a20"
-                    Text { id: label; anchors.centerIn: parent; text: "yalnız sim"; color: "#7fdc7f"; font.pixelSize: 11 }
+                    Text { id: label; anchors.centerIn: parent; text: "yalnız sim"; color: "#7fdc7f"; font.pixelSize: 13 }
                 }
                 Text {
                     visible: modelData.name === "metrics"
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     text: "Ctrl+D"
                     color: Theme.textMuted
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 MouseArea {
                     id: rowArea
@@ -101,7 +101,7 @@ Popup {
                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                     text: modelData.message
                     color: Theme.textPrimary
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                 }
                 MouseArea {
                     id: actionArea

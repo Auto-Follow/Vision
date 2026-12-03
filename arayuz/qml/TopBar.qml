@@ -50,7 +50,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "Auto-Follow"
             color: Theme.textPrimary
-            font.pixelSize: 17
+            font.pixelSize: 19
             font.bold: true
         }
 
@@ -71,7 +71,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: modelData.t
                         color: s.root.mode === modelData.k ? "white" : Theme.textSecondary
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.bold: s.root.mode === modelData.k
                     }
                     MouseArea {
@@ -185,10 +185,10 @@ Rectangle {
                                     Text {
                                         text: (mavlink.flightMode === modelData.name ? "● " : "") + modelData.name
                                         color: modelData.ready ? Theme.textPrimary : Theme.textMuted
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         font.bold: mavlink.flightMode === modelData.name
                                     }
-                                    Text { text: modelData.note; color: Theme.textMuted; font.pixelSize: 11 }
+                                    Text { text: modelData.note; color: Theme.textMuted; font.pixelSize: 13 }
                                 }
                                 MouseArea {
                                     id: itemArea
@@ -269,7 +269,7 @@ Rectangle {
                                      : confirm.command === "takeoff" ? "Kalkış yapılsın mı?" : "İniş yapılsın mı?"
                 color: Theme.textPrimary
                 font.bold: true
-                font.pixelSize: 14
+                font.pixelSize: 15
             }
             Text {
                 width: 410

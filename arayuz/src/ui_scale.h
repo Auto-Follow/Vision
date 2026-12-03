@@ -25,6 +25,8 @@ class UiScale : public QObject
 	Q_PROPERTY(int applied READ applied CONSTANT)          // the percent this opening is drawn with
 	Q_PROPERTY(int selected READ selected CONSTANT)        // the chosen percent (applied is smaller when it does not fit)
 	Q_PROPERTY(int largest READ largest CONSTANT)          // the largest percent that fits the screen; 0: not known
+	Q_PROPERTY(int minWidth READ minWidth CONSTANT)
+	Q_PROPERTY(int minHeight READ minHeight CONSTANT)
 	Q_PROPERTY(int frameHeight READ frameHeight CONSTANT)  // the room left for the window's title bar, in points
 	Q_PROPERTY(int edge READ edge CONSTANT)                // how much smaller than the screen the smallest window stays, in points
 	Q_PROPERTY(QString source READ source CONSTANT)        // "ayar", "komut" (--olcek) or "ortam" (QT_SCALE_FACTOR)
@@ -33,7 +35,7 @@ class UiScale : public QObject
 public:
 	// the smallest window the interface's layout fits (the ui_fit scenarios), in points; the title bar's room, in pixels
 	// (Ubuntu 24.04: 37)
-	static constexpr int kMinWidth{1280}, kMinHeight{672}, kFrameHeight{40};
+	static constexpr int kMinWidth{1380}, kMinHeight{724}, kFrameHeight{40};
 	// pixels: at a fractional scale Qt lets the window grow in steps only (at 150 %: 2, odd sizes), so a smallest width of
 	// 1920 asks for 1921 and the window manager does not fit it on 1920
 	static constexpr int kEdge{4};
@@ -72,6 +74,8 @@ public:
 	int applied() const { return _choice.percent; }
 	int selected() const { return _choice.selected; }
 	int largest() const { return _choice.largest; }
+	int minWidth() const { return kMinWidth; }
+	int minHeight() const { return kMinHeight; }
 	int edge() const { return (kEdge * 100 + _choice.percent - 1) / _choice.percent; }
 	int frameHeight() const { return (kFrameHeight * 100 + _choice.percent - 1) / _choice.percent; }
 	QString source() const { return _choice.source; }

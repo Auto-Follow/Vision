@@ -17,13 +17,13 @@ Rectangle {
     Column {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
         spacing: 2
-        Text { text: g.name; color: Theme.textSecondary; font.pixelSize: 12; width: parent.width; elide: Text.ElideRight }
+        Text { text: g.name; color: Theme.textSecondary; font.pixelSize: 14; width: parent.width; elide: Text.ElideRight }
         Row {
             spacing: 4
             Text { text: g.valueText; color: Theme.textPrimary; font.pixelSize: 30; font.bold: true }
-            Text { text: g.unit; color: Theme.textSecondary; font.pixelSize: 15; anchors.baseline: parent.children[0].baseline }
+            Text { text: g.unit; color: Theme.textSecondary; font.pixelSize: 17; anchors.baseline: parent.children[0].baseline }
         }
-        Text { text: g.below; color: Theme.textMuted; font.pixelSize: 11; width: parent.width; elide: Text.ElideRight }
+        Text { text: g.below; color: Theme.textMuted; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
     }
     Rectangle {
         visible: g.bar >= 0

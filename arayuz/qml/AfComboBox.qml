@@ -6,7 +6,7 @@ import "."
 ComboBox {
     id: s
     implicitHeight: 30
-    font.pixelSize: 13
+    font.pixelSize: 14
     focusPolicy: Qt.NoFocus
 
     contentItem: Text {
@@ -23,7 +23,7 @@ ComboBox {
         y: (s.height - height) / 2
         text: "▾"
         color: Theme.textSecondary
-        font.pixelSize: 13
+        font.pixelSize: 14
     }
     background: Rectangle {
         radius: 3
@@ -39,7 +39,7 @@ ComboBox {
         contentItem: Text {
             text: s.textAt(index)
             color: Theme.textPrimary
-            font.pixelSize: 13
+            font.pixelSize: 14
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }

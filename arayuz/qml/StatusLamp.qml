@@ -54,7 +54,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: d.headline.text
             color: Theme.textPrimary
-            font.pixelSize: 13
+            font.pixelSize: 14
             font.bold: d.worst >= 2
         }
         Text {
@@ -62,13 +62,13 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "+" + d.headline.more
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "▾"
             color: Theme.textMuted
-            font.pixelSize: 11
+            font.pixelSize: 13
         }
     }
     MouseArea {
@@ -115,7 +115,7 @@ Rectangle {
                 Text {
                     text: d.root.sim ? "Durum · simülasyon" : "Durum · gerçek uçuş"
                     color: Theme.textMuted
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 Repeater {
                     // a count, not the array: the rows stay and only their texts change (the array is new on every
@@ -137,13 +137,13 @@ Rectangle {
                             width: 110
                             text: entry.name
                             color: Theme.textSecondary
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                         }
                         Text {
                             width: entry.action ? 300 : 410
                             text: entry.message
                             color: Theme.textPrimary
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.bold: entry.level >= 2
                             wrapMode: Text.WordWrap
                         }
@@ -151,7 +151,7 @@ Rectangle {
                             objectName: entry.action ? "status_action_" + entry.action.id : ""
                             visible: entry.action !== undefined
                             text: entry.action ? entry.action.text : ""
-                            fontSize: 12
+                            fontSize: 14
                             implicitHeight: 24
                             onClicked: {   // as a menu's item: the details close (O2); a click on a row does not
                                 details.close()
@@ -167,7 +167,7 @@ Rectangle {
                     text: "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (tek yönlü: arayüz bu yoldan drona yazamaz). "
                           + "Simde Kalkış, İniş ve Mod ▾ PX4'ün kendi istemcisiyle (px4-commander) gider; gerçek uçuşta arayüz drona hiçbir şey göndermez."
                     color: Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
         }

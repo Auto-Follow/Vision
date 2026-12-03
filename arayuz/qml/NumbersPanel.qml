@@ -27,7 +27,7 @@ Panel {
     heading: "Sayılar"
     subtitle: shown.length + " gösterge · " + (fromRecord ? "kayıttan · o uçuşun kaydı (ground truth)"
                                                 : root.sim ? "ground truth (simin bildiği)" : "algılamadan tahmin")
-    buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 12; implicitHeight: 24; chosen: editor.opened
+    buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 14; implicitHeight: 24; chosen: editor.opened
                           tip: "Göstergeleri seç ve sırala (düzenle birlikte hatırlanır)"; onClicked: editor.opened ? editor.close() : editor.open() } ]
 
     function load() {
@@ -195,7 +195,7 @@ Panel {
         background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
         contentItem: Column {
             spacing: 2
-            Text { text: "Göstergeler (işaretliler, bu sırayla)"; color: Theme.textMuted; font.pixelSize: 12; bottomPadding: 4 }
+            Text { text: "Göstergeler (işaretliler, bu sırayla)"; color: Theme.textMuted; font.pixelSize: 14; bottomPadding: 4 }
             Repeater {
                 // the chosen ones first, in their order, then the rest
                 model: p.selected.concat(p.catalog.map(function (c) { return c.id }).filter(function (id) { return p.selected.indexOf(id) < 0 }))
@@ -211,12 +211,12 @@ Panel {
                             anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
                             text: (parent.parent.on ? "☑  " : "☐  ") + p.catalog.filter(function (c) { return c.id === modelData })[0].name
                             color: parent.parent.on ? Theme.textPrimary : Theme.textSecondary
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                         }
                         MouseArea { id: pickArea; anchors.fill: parent; hoverEnabled: true; onClicked: p.toggle(modelData) }
                     }
-                    AfButton { text: "▲"; implicitWidth: 28; implicitHeight: 22; fontSize: 10; visible: parent.on; onClicked: p.move(modelData, -1) }
-                    AfButton { text: "▼"; implicitWidth: 28; implicitHeight: 22; fontSize: 10; visible: parent.on; onClicked: p.move(modelData, 1) }
+                    AfButton { text: "▲"; implicitWidth: 28; implicitHeight: 22; fontSize: 13; visible: parent.on; onClicked: p.move(modelData, -1) }
+                    AfButton { text: "▼"; implicitWidth: 28; implicitHeight: 22; fontSize: 13; visible: parent.on; onClicked: p.move(modelData, 1) }
                 }
             }
         }

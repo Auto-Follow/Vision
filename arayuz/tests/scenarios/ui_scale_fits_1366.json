@@ -1,13 +1,13 @@
 {"steps": [
-  {"print": "OLC2 · olc: kayıtlı %175, 1366×736 piksellik ekran: %100 uygulanır; seçim durur"},
+  {"print": "OLC2 · olc: kayıtlı %175, 1366×736 piksellik ekran: %95 uygulanır; seçim durur"},
   {"wait": 1000},
-  {"expect": "Math.abs(Screen.devicePixelRatio - 1) < 1e-6", "why": "pencere %100 çiziliyor: seçilen %175 bu ekrana sığmaz"},
-  {"expect": "uiScale.selected === 175 && uiScale.applied === 100 && uiScale.largest === 100", "why": "seçim %175 olarak duruyor, sığan %100 uygulanmış"},
+  {"expect": "Math.abs(Screen.devicePixelRatio - 0.95) < 1e-6", "why": "pencere %95 çiziliyor: seçilen %175 bu ekrana sığmaz"},
+  {"expect": "uiScale.selected === 175 && uiScale.applied === 95 && uiScale.largest === 95", "why": "seçim %175 olarak duruyor, sığan %95 uygulanmış"},
   {"expect": "Number(settings.value('uiScale')) === 175", "why": "kayıtlı seçim değişmedi: büyük ekranda o uygulanır"},
   {"expect": "uiScale.childEnvironment() === ''", "why": "açılan programlara ölçek geçmiyor"},
-  {"expect": "uiScale.edge > 0 && root.minimumWidth <= 1280", "why": "en küçük genişlik ekrandan birkaç piksel dar"},
+  {"expect": "uiScale.edge > 0 && root.minimumWidth <= uiScale.minWidth", "why": "en küçük genişlik ekrandan birkaç piksel dar"},
   {"expect": "uiScale.frameHeight * Screen.devicePixelRatio >= 40", "why": "başlık çubuğuna yer ayrılmış"},
-  {"qml": "root.width = 1366; root.height = 696"},
+  {"qml": "root.width = 1437; root.height = 732"},
   {"wait": 500},
   {"no_overflow": true},
   {"no_cut": true},
@@ -24,6 +24,6 @@
   {"no_overflow": true},
   {"no_cut": true},
   {"hover_item": "setting_uiScale"},
-  {"expect": "setupPage.settingsForm.scaleBox.displayText === '%175' && setupPage.settingsForm.scaleNote.indexOf('Bu ekrana en çok %100 sığar') === 0 && !setupPage.settingsForm.scaleApply.enabled", "why": "Ayarlar satırı seçimi ve uygulananı söylüyor"},
+  {"expect": "setupPage.settingsForm.scaleBox.displayText === '%175' && setupPage.settingsForm.scaleNote.indexOf('Bu ekrana en çok %95 sığar') === 0 && !setupPage.settingsForm.scaleApply.enabled", "why": "Ayarlar satırı seçimi ve uygulananı söylüyor"},
   {"quit": 0}
 ]}

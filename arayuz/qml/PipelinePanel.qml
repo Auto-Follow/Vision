@@ -41,14 +41,14 @@ Panel {
                 id: badgeRow
                 anchors.centerIn: parent
                 spacing: 6
-                Text { text: parent.parent.st ? parent.parent.st.ad : ""; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
-                Text { text: parent.parent.st ? parent.parent.st.etiket : ""; color: Theme.textMuted; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: parent.parent.st ? parent.parent.st.ad : ""; color: Theme.textPrimary; font.pixelSize: 14; font.bold: true }
+                Text { text: parent.parent.st ? parent.parent.st.etiket : ""; color: Theme.textMuted; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     objectName: "preset_changed"
                     visible: parent.parent.st !== null && parent.parent.st.degisti === true
                     text: "● değişti"
                     color: Theme.warn
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                     font.bold: true
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -63,7 +63,7 @@ Panel {
             objectName: "preset_save"
             visible: p.root.presetState !== null
             text: "Kaydet"
-            fontSize: 12; implicitHeight: 24
+            fontSize: 14; implicitHeight: 24
             enabled: p.root.presetState !== null && p.root.presetState.kaydet === true
             tip: p.root.presetState && p.root.presetState.kaydet ? "Senin preset'inin üstüne yaz (Ctrl+S)" : (p.root.presetState ? p.root.presetState.kaydet_neden || "" : "")
             onClicked: p.root.savePreset()
@@ -72,7 +72,7 @@ Panel {
             objectName: "preset_save_as"
             visible: p.root.presetState !== null
             text: "Farklı kaydet…"
-            fontSize: 12; implicitHeight: 24
+            fontSize: 14; implicitHeight: 24
             tip: "Kendi adınla ~/auto_follow_kayitlar/tarifler/'e (Ctrl+Shift+S)"
             onClicked: p.root.askSaveAs()
         },
@@ -80,7 +80,7 @@ Panel {
             objectName: "preset_revert"
             visible: p.root.presetState !== null
             text: p.root.reverting ? "Geri alınıyor…" : "Geri al"
-            fontSize: 12; implicitHeight: 24
+            fontSize: 14; implicitHeight: 24
             enabled: p.root.presetState !== null && p.root.presetState.degisti === true && !p.root.reverting && !p.root.lockedNow
             tip: "Preset'in kaydedilmiş hâline dön (değişen bloklar; yeniden başlayanlarda yön ~1–2 sn gelmeyebilir)"
             onClicked: p.root.revertPreset()
@@ -89,7 +89,7 @@ Panel {
             id: presetButton
             objectName: "pipeline_presets"
             text: p.root.chainRunning ? "Preset: " + p.root.runningPreset + " ▾" : "Preset ▾"
-            fontSize: 12; implicitHeight: 24
+            fontSize: 14; implicitHeight: 24
             chosen: presetMenu.opened
             tip: "Bütün blokların seçeneklerinin adlı listesi; seçince önce ne değişeceği görünür"
             onClicked: presetMenu.opened ? presetMenu.close() : presetMenu.open()
@@ -107,7 +107,7 @@ Panel {
                 background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
                 contentItem: Column {
                     spacing: 2
-                    Text { text: presets.presets.length + " preset" + (presets.problems.length > 0 ? " · " + presets.problems[0] : ""); color: Theme.textMuted; font.pixelSize: 11 }
+                    Text { text: presets.presets.length + " preset" + (presets.problems.length > 0 ? " · " + presets.problems[0] : ""); color: Theme.textMuted; font.pixelSize: 13 }
                     Repeater {
                         model: presets.presets
                         Column {
@@ -117,7 +117,7 @@ Panel {
                                 visible: parent.firstOfGroup
                                 topPadding: index === 0 ? 2 : 8
                                 text: modelData.source === "git" ? "Herkeste aynı (git)" : "Senin (~/auto_follow_kayitlar/tarifler/)"
-                                color: Theme.textSecondary; font.pixelSize: 11; font.bold: true
+                                color: Theme.textSecondary; font.pixelSize: 13; font.bold: true
                             }
                         Rectangle {
                             objectName: "preset_" + modelData.name
@@ -129,9 +129,9 @@ Panel {
                                 Text {
                                     text: (p.root.runningPreset === modelData.name ? "● " : "") + modelData.name
                                           + (modelData.profile === "pi" ? " (Pi)" : "") + " · " + (modelData.mode === "etkin" ? "active" : "shadow") + " mode'da başlar"
-                                    color: Theme.textPrimary; font.pixelSize: 12; font.bold: p.root.runningPreset === modelData.name
+                                    color: Theme.textPrimary; font.pixelSize: 14; font.bold: p.root.runningPreset === modelData.name
                                 }
-                                Text { width: 490; elide: Text.ElideRight; text: modelData.hidden ? "git'teki aynı adlı preset açılır (bu dosya: " + modelData.file + ")" : modelData.description; color: Theme.textMuted; font.pixelSize: 11 }
+                                Text { width: 490; elide: Text.ElideRight; text: modelData.hidden ? "git'teki aynı adlı preset açılır (bu dosya: " + modelData.file + ")" : modelData.description; color: Theme.textMuted; font.pixelSize: 13 }
                             }
                             MouseArea { id: presetArea; anchors.fill: parent; hoverEnabled: true; onClicked: presetMenu.chosen = modelData }
                         }
@@ -145,17 +145,17 @@ Panel {
                         readonly property var changes: presetMenu.chosen ? presets.changes(presetMenu.chosen, vision.packet) : []
                         Text {
                             text: presetMenu.chosen ? (p.root.chainRunning ? presetMenu.chosen.name + " seçilirse ne değişir:" : presetMenu.chosen.name + ": zincir bununla başlar") : ""
-                            color: Theme.textSecondary; font.pixelSize: 12; font.bold: true
+                            color: Theme.textSecondary; font.pixelSize: 14; font.bold: true
                         }
                         Repeater {
                             model: p.root.chainRunning ? parent.changes : []
                             Text {
                                 text: "· " + pipeline.slotNameOf(modelData.slot) + ": " + modelData.now + " → " + modelData.then
                                       + ((catalog.cards[modelData.slot] || {}).swap === "live" ? " (canlı)" : " (yeniden başlar ~1–2 sn)")
-                                color: Theme.textPrimary; font.pixelSize: 12
+                                color: Theme.textPrimary; font.pixelSize: 14
                             }
                         }
-                        Text { visible: p.root.chainRunning && parent.changes.length === 0; text: "blokların seçenekleri aynı kalır"; color: Theme.textMuted; font.pixelSize: 12 }
+                        Text { visible: p.root.chainRunning && parent.changes.length === 0; text: "blokların seçenekleri aynı kalır"; color: Theme.textMuted; font.pixelSize: 14 }
                         AfButton {
                             objectName: "preset_apply"
                             text: p.root.chainRunning ? "Zinciri bununla yeniden başlat" : "Başlat"
@@ -171,7 +171,7 @@ Panel {
             objectName: "pipeline_stop"
             visible: p.root.chainRunning
             enabled: !p.root.lockedNow
-            text: "Durdur"; danger: true; fontSize: 12; implicitHeight: 24
+            text: "Durdur"; danger: true; fontSize: 14; implicitHeight: 24
             tip: "Zincire Ctrl+C (SIGINT): vision_zinciri'yi terminalde durdurmakla aynı"
             onClicked: p.root.stopChain()
         }
@@ -212,13 +212,13 @@ Panel {
                             width: parent.width
                             elide: Text.ElideRight
                             text: parent.parent.b ? parent.parent.b.order + " · " + parent.parent.b.name : ""
-                            color: Theme.textPrimary; font.bold: true; font.pixelSize: 12
+                            color: Theme.textPrimary; font.bold: true; font.pixelSize: 14
                         }
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
                             text: parent.parent.b ? parent.parent.b.optionText : ""
-                            color: Theme.textSecondary; font.pixelSize: 11
+                            color: Theme.textSecondary; font.pixelSize: 13
                         }
                         Row {
                             spacing: 5
@@ -231,7 +231,7 @@ Panel {
                                 width: parent.width - 14
                                 elide: Text.ElideRight
                                 text: parent.parent.parent.b ? parent.parent.parent.b.live : ""
-                                color: Theme.textPrimary; font.pixelSize: 11
+                                color: Theme.textPrimary; font.pixelSize: 13
                             }
                         }
                         Text {
@@ -239,7 +239,7 @@ Panel {
                             elide: Text.ElideRight
                             text: parent.parent.b ? parent.parent.b.metrics : ""
                             color: parent.parent.b && parent.parent.b.groundTruth ? "#c58cff" : Theme.textMuted
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                         }
                     }
                     MouseArea {
@@ -267,7 +267,7 @@ Panel {
                         elide: Text.ElideRight
                         text: parent.parent.a ? parent.parent.a.text : ""
                         color: parent.flowing ? Theme.textSecondary : Theme.textMuted
-                        font.pixelSize: 10
+                        font.pixelSize: 13
                     }
                     Row {
                         id: line
@@ -280,7 +280,7 @@ Panel {
                                 color: line.parent.flowing ? Theme.accent : "#666"
                             }
                         }
-                        Text { text: "▸"; color: line.parent.flowing ? Theme.accent : "#666"; font.pixelSize: 11 }
+                        Text { text: "▸"; color: line.parent.flowing ? Theme.accent : "#666"; font.pixelSize: 13 }
                     }
                 }
             }
@@ -294,6 +294,7 @@ Panel {
         id: chip
         property var c: null
         property real maxWidth: 220
+        readonly property real want: 18 + 13 + 5 + chipName.implicitWidth + chipLive.implicitWidth   // with its whole text
         readonly property bool chosen: c !== null && p.root.isShown("blocks") && p.root.selectedBlock === c.slot
         objectName: c ? "sim_" + c.slot : ""
         height: 22
@@ -312,16 +313,17 @@ Panel {
                 id: chipName
                 text: chip.c ? (chip.c.truthSource ? "◆ " : "") + chip.c.chipName : ""
                 color: chip.c && chip.c.truthSource ? "#c58cff" : Theme.textSecondary
-                font.pixelSize: 11
+                font.pixelSize: 13
                 font.bold: true
             }
             Text {
+                id: chipLive
                 objectName: chip.c ? "sim_live_" + chip.c.slot : ""
                 width: Math.max(0, Math.min(implicitWidth, chip.maxWidth - 18 - 13 - chipName.implicitWidth - 5))
                 elide: Text.ElideRight
                 text: chip.c ? chip.c.live : ""
                 color: chip.c && chip.c.groundTruth ? "#c58cff" : Theme.textPrimary
-                font.pixelSize: 11
+                font.pixelSize: 13
             }
         }
         MouseArea {
@@ -343,27 +345,37 @@ Panel {
         height: 22
         readonly property var chips: p.root.simChips
         readonly property bool showLoop: !p.twoRows
-        // six chips share what the labels leave
-        readonly property real chipMax: Math.max(110, (width - simLabel.implicitWidth - lineLabel.implicitWidth - arrowLabel.implicitWidth
-                                                       - (showLoop ? loopLabel.implicitWidth + 8 : 0) - 10 * 6) / 6)
+        // six chips share what the labels leave; the room a short chip does not need goes to the long ones
+        readonly property real chipMax: {
+            var left = width - simLabel.implicitWidth - lineLabel.implicitWidth - arrowLabel.implicitWidth
+                       - (showLoop ? loopLabel.implicitWidth + 8 : 0) - 10 * 6
+            var wants = [chipSource.want, chipTarget.want]
+            for (var i = 0; i < simChipRepeater.count; i++) { var it = simChipRepeater.itemAt(i); if (it) wants.push(it.want) }
+            wants.sort(function (a, b) { return a - b })
+            for (var n = wants.length; n > 1 && wants[wants.length - n] <= left / n; n--) left -= wants[wants.length - n]
+            return Math.max(110, left / n)
+        }
         function chipOf(slot) {
             for (var i = 0; i < chips.length; i++) { if (chips[i].slot === slot) return chips[i] }
             return null
         }
         Row {
             spacing: 6
-            Text { id: simLabel; y: 4; text: "SİM"; color: Theme.textMuted; font.pixelSize: 11; font.bold: true }
+            Text { id: simLabel; y: 4; text: "SİM"; color: Theme.textMuted; font.pixelSize: 13; font.bold: true }
             Repeater {
+                id: simChipRepeater
                 model: ["dunya_insan", "rota", "ground_truth", "kayit"]
                 SimChip { c: simRow.chipOf(modelData); maxWidth: simRow.chipMax }
             }
-            Text { id: lineLabel; y: 4; leftPadding: 6; text: "Konum hattı"; color: Theme.textMuted; font.pixelSize: 11 }
+            Text { id: lineLabel; y: 4; leftPadding: 6; text: "Konum hattı"; color: Theme.textMuted; font.pixelSize: 13 }
             SimChip {
+                id: chipSource
                 readonly property bool faint: c !== null && simRow.chipOf("follow_target") !== null && simRow.chipOf("follow_target").level === 1
                 c: simRow.chipOf("konum_kaynagi"); maxWidth: simRow.chipMax; opacity: faint ? 0.6 : 1
             }
-            Text { id: arrowLabel; y: 3; text: "→"; color: Theme.textMuted; font.pixelSize: 12 }
+            Text { id: arrowLabel; y: 3; text: "→"; color: Theme.textMuted; font.pixelSize: 14 }
             SimChip {
+                id: chipTarget
                 c: simRow.chipOf("follow_target"); maxWidth: simRow.chipMax; opacity: c !== null && c.level === 1 ? 0.6 : 1
             }
             Text {
@@ -371,7 +383,7 @@ Panel {
                 visible: simRow.showLoop
                 y: 4; leftPadding: 8
                 text: "↺ dron dönünce görüntü de döner"
-                color: Theme.textMuted; font.pixelSize: 11
+                color: Theme.textMuted; font.pixelSize: 13
             }
         }
     }

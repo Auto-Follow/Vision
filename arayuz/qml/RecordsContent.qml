@@ -48,11 +48,11 @@ Item {
         return m + ":" + ("0" + Math.floor(s % 60)).slice(-2)
     }
     // the last column (a note) gives way on a narrow window; its whole text is in its tooltip
-    readonly property int noteW: Math.max(150, Math.min(260, width - 958))
+    readonly property int noteW: Math.max(150, Math.min(260, width - 1052))
     readonly property var columns: [
-        { title: "", w: 26 }, { title: "Ad", w: 190 }, { title: "Tarih", w: 118 }, { title: "Süre", w: 52 },
-        { title: "Yön kaynağı · model", w: 210 }, { title: "Takipçi", w: 110 }, { title: "Yarısı görüntüde", w: 112 },
-        { title: "Uzaklık", w: 70 }, { title: "Düşüş", w: 70 }, { title: "", w: noteW }
+        { title: "", w: 26 }, { title: "Ad", w: 200 }, { title: "Tarih", w: 132 }, { title: "Süre", w: 58 },
+        { title: "Yön kaynağı · model", w: 240 }, { title: "Takipçi", w: 120 }, { title: "Yarısı görüntüde", w: 126 },
+        { title: "Uzaklık", w: 76 }, { title: "Düşüş", w: 74 }, { title: "", w: noteW }
     ]
 
     ColumnLayout {
@@ -102,7 +102,7 @@ Item {
                 text: rc.comparison.path ? "karşılaştırma: " + settings.shortPath(rc.comparison.path)
                       : rc.count >= 2 ? "bu denemelerin karşılaştırması yok" : "seç: tık · birden çok: Ctrl+tık"
                 color: Theme.textMuted
-                font.pixelSize: 12
+                font.pixelSize: 14
                 elide: Text.ElideMiddle
                 width: Math.min(implicitWidth, 420)
             }
@@ -125,7 +125,7 @@ Item {
                 height: 20
                 Repeater {
                     model: rc.columns
-                    Text { width: modelData.w; text: modelData.title; color: Theme.textMuted; font.pixelSize: 12; elide: Text.ElideRight }
+                    Text { width: modelData.w; text: modelData.title; color: Theme.textMuted; font.pixelSize: 14; elide: Text.ElideRight }
                 }
             }
             ListView {
@@ -161,33 +161,33 @@ Item {
                                 width: 14; height: 14; radius: 2
                                 color: rowItem.chosen ? Theme.accent : "transparent"
                                 border.color: rowItem.chosen ? Theme.accent : Theme.line
-                                Text { anchors.centerIn: parent; text: rowItem.chosen ? "✓" : ""; color: "white"; font.pixelSize: 11 }
+                                Text { anchors.centerIn: parent; text: rowItem.chosen ? "✓" : ""; color: "white"; font.pixelSize: 13 }
                                 MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: rc.select(rowItem.t.folder, true) }
                             }
                         }
                         Text {
-                            width: rc.columns[1].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 13
+                            width: rc.columns[1].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14
                             text: (rowItem.t.active ? "● " : "") + rowItem.t.name
                             color: rowItem.t.active ? Theme.bad : Theme.textPrimary
                             ToolTip.visible: nameTip.containsMouse; ToolTip.text: rowItem.t.dir + (rowItem.t.purpose ? "\n" + rowItem.t.purpose : "")
                             MouseArea { id: nameTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
-                        Text { width: rc.columns[2].w; text: rowItem.t.when; color: Theme.textSecondary; font.pixelSize: 13 }
-                        Text { width: rc.columns[3].w; text: rowItem.t.active ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 13 }
+                        Text { width: rc.columns[2].w; text: rowItem.t.when; color: Theme.textSecondary; font.pixelSize: 14 }
+                        Text { width: rc.columns[3].w; text: rowItem.t.active ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 14 }
                         Text {
-                            width: rc.columns[4].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 13; color: Theme.textPrimary
+                            width: rc.columns[4].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14; color: Theme.textPrimary
                             text: (rowItem.t.source || "—") + (rowItem.t.preset ? " · " + rowItem.t.preset : "") + (rowItem.t.model ? " · " + rowItem.t.model : "")
                         }
-                        Text { width: rc.columns[5].w; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 13 }
-                        Text { width: rc.columns[6].w; text: rowItem.t.halfInView < 0 ? "—" : "%" + Theme.num(rowItem.t.halfInView, 1); color: Theme.textPrimary; font.pixelSize: 13 }
-                        Text { width: rc.columns[7].w; text: rc.num(rowItem.t.distance, 1, " m"); color: Theme.textPrimary; font.pixelSize: 13 }
+                        Text { width: rc.columns[5].w; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 14 }
+                        Text { width: rc.columns[6].w; text: rowItem.t.halfInView < 0 ? "—" : "%" + Theme.num(rowItem.t.halfInView, 1); color: Theme.textPrimary; font.pixelSize: 14 }
+                        Text { width: rc.columns[7].w; text: rc.num(rowItem.t.distance, 1, " m"); color: Theme.textPrimary; font.pixelSize: 14 }
                         Text {
-                            width: rc.columns[8].w; font.pixelSize: 13
+                            width: rc.columns[8].w; font.pixelSize: 14
                             text: rowItem.t.drops < 0 ? "—" : rowItem.t.drops + (rowItem.t.dropsManual > 0 ? " (" + (rowItem.t.dropsManual === rowItem.t.drops ? "elle" : rowItem.t.dropsManual + " elle") + ")" : "")
                             color: rowItem.t.drops > rowItem.t.dropsManual ? Theme.warn : Theme.textPrimary
                         }
                         Text {
-                            width: rc.columns[9].w; elide: Text.ElideRight; font.pixelSize: 12
+                            width: rc.columns[9].w; elide: Text.ElideRight; font.pixelSize: 14
                             text: rowItem.t.active ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
                                   : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""
                             color: rowItem.t.problem !== "" ? Theme.warn : Theme.textMuted
@@ -203,7 +203,7 @@ Item {
                     text: "Henüz kayıt yok: " + settings.shortPath(records.root) + "/ boş ya da yok. Şeritteki ● Kayıt bir denemeyi "
                           + "oraya tek klasör olarak yazar (deneme.yaml, px4.ulg, kamera.mkv, CSV'ler, ozet.json)."
                     color: Theme.textMuted
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                 }
             }
         }
@@ -213,7 +213,7 @@ Item {
             objectName: "records_disk"
             Layout.fillWidth: true
             elide: Text.ElideRight
-            font.pixelSize: 12
+            font.pixelSize: 14
             readonly property double used: records.trialBytes + Math.max(0, records.gazeboBytes)
             text: (records.trialBytes < 0 ? "disk ölçülüyor…"
                    : "kayıtlar " + Theme.num(records.trialBytes / 1e9, 2) + " GB · Gazebo kayıtları " + Theme.num(Math.max(0, records.gazeboBytes) / 1e9, 2)
