@@ -547,6 +547,8 @@ foreach(size 1370x724 1437x732 1854x1011)
 	af_scenario(scenario_ui_fit_${size} ui_fit.json ui_fit_${size}.ini ${AF_FIT} --kip sim --boyut ${size})
 	math(EXPR AF_FIT "${AF_FIT} + 1")
 endforeach()
+# kon (04.12): the scale and the smallest window with one and with several screens
+af_unit_test(test_ui_scale)
 add_test(NAME font_check COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/font_check.sh ${CMAKE_CURRENT_SOURCE_DIR}/../qml)
 # olc: a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
 # to fit: AF_ARAYUZ_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
@@ -568,6 +570,12 @@ set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AF_ARAYUZ
 af_scenario(scenario_position_error position_error.json position_error.ini 160 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas)
+# kon (04.12): the interface opened again while a sim_konum_paylas of another start runs: the buttons show what that one
+# tells (ayarlar.hata), "bilinmiyor" when it tells nothing; while following a change asks first
+af_scenario(scenario_position_error_running position_error_running.json position_error_running.ini 185 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_konum)
 # the record window's optional "Amaç": sim_kayit <name> --amac "<text>", nothing when it is empty
 af_scenario(scenario_record_purpose record_purpose.json record_purpose.ini 161 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)

@@ -15,8 +15,11 @@
 //    sim_konum_paylas with --tohum 1 (its default error, the same error sequence in every trial and on every computer:
 //    two A trials are comparable), Hatasız with --hata 0 (Follow Target's own behaviour, without the phone's error).
 //    A change stops the running one with Ctrl+C and starts it again with the new choice; one that does not run only
-//    starts with it next time ("Simi aç" too). The choice is not saved: every opening of the interface starts with
-//    Gerçekçi, as "Simi aç"'s own choices start with their defaults (a forgotten Hatasız never flies the next day's A).
+//    starts with it next time ("Simi aç" too). The buttons show the running one's error (kon, 04.12), as it tells it in
+//    /auto_follow/sim_durum (ayarlar.hata): one started from a terminal or before the interface was opened again may
+//    have another than the choice. Neither button when it tells none, or another error. The choice is not saved: every
+//    opening of the interface starts with Gerçekçi, as "Simi aç"'s own choices start with their defaults (a forgotten
+//    Hatasız never flies the next day's A).
 // The rules are here, out of QML, so that they are tested without a window.
 #pragma once
 
@@ -26,6 +29,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
+#include <QVariantMap>
 
 class Launcher;
 class ProcessFinder;
@@ -71,6 +75,12 @@ class SimHelpers : public QObject
 	Q_PROPERTY(bool simMode READ simMode WRITE setSimMode NOTIFY changed)
 	// Konum kaynağı's position error: "gercekci" (--tohum 1) or "hatasiz" (--hata 0); a change restarts a running one
 	Q_PROPERTY(QString positionError READ positionError WRITE setPositionError NOTIFY changed)
+	// sim_konum_paylas's newest message (empty: none in the last 2 s; bound from QML)
+	Q_PROPERTY(QVariantMap positionPublished READ positionPublished WRITE setPositionPublished NOTIFY changed)
+	// the error that is in use: the running one's ("" = not known, or neither choice), the choice when none runs
+	Q_PROPERTY(QString positionErrorShown READ positionErrorShown NOTIFY changed)
+	// what the buttons do not say of the running one ("çalışan betiğin ayarı bilinmiyor"); "" = nothing
+	Q_PROPERTY(QString positionErrorNote READ positionErrorNote NOTIFY changed)
 
 public:
 	static const QStringList KINDS;            // sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas
@@ -78,6 +88,7 @@ public:
 	static constexpr int CHECK_MS = 500;       // [ms] how often a started helper is looked at while it lives
 	static constexpr double RESTART_MS = 5000; // [ms] a helper stopped for a new choice and still there: not started again
 	static const QStringList POSITION_ERRORS;  // gercekci, hatasiz
+	static constexpr double REAL_ERROR_M = 3;  // [m] sim_konum_paylas's own default error (POSITION_ERROR): Gerçekçi
 
 	// commands: kind -> its command (a bare name on PATH or in ~/.local/bin, or a path); a kind missing: its own name.
 	// offscreen: an off-screen run (tests) never starts the real commands, only stand-ins given by path or another name.
@@ -89,6 +100,12 @@ public:
 	void setSimMode(bool sim);
 	QString positionError() const { return _positionError; }
 	void setPositionError(const QString &choice);
+	QVariantMap positionPublished() const { return _published; }
+	void setPositionPublished(const QVariantMap &message);
+	QString positionErrorShown() const { return _shown; }
+	QString positionErrorNote() const { return _note; }
+	// choosing it would stop the running one and start it again
+	Q_INVOKABLE bool positionErrorRestarts(const QString &choice) const;
 
 	// what a helper is started with: sim_konum_paylas by the position error, the others nothing
 	Q_INVOKABLE static QStringList argumentsOf(const QString &kind, const QString &positionError);
@@ -125,6 +142,7 @@ private:
 		qint64 pid{-1};
 		double startedMs{0};
 		QString log;
+		QString positionError; // the choice it was started with (sim_konum_paylas)
 		bool seen{false};     // the process finder has seen it (it says "başladı" / "durdu" itself)
 		bool stopping{false}; // the interface sent it Ctrl+C
 	};
@@ -135,6 +153,7 @@ private:
 	int signalAll(const QString &why);
 	void check();   // the started ones still live?
 	void refresh(); // running, and which started ones the finder sees
+	void refreshPositionError(); // _shown, _note and _exact
 	static bool alive(qint64 pid);
 
 	Launcher *_launcher;
@@ -143,6 +162,9 @@ private:
 	bool _offscreen;
 	bool _simMode{false};
 	QString _positionError{"gercekci"};
+	QVariantMap _published;
+	QString _shown{"gercekci"}, _note;
+	bool _exact{true}; // the running one has just what the shown choice starts it with (Gerçekçi: its seed too)
 	QMap<QString, double> _restart; // kind -> when it was stopped to start again with a new choice [ms]
 	QMap<QString, Own> _own;
 	QStringList _running;

@@ -51,6 +51,7 @@
 #include <QScreen>
 
 #include <cstdio>
+#include <algorithm>
 #include <cstring>
 
 namespace
@@ -80,10 +81,20 @@ int main(int argc, char **argv)
 
 	TimedApplication app(argc, argv);
 
-	if (!offscreen && app.primaryScreen()) { // the screen without its panels; off screen there is none to fit
-		const QScreen *screen = app.primaryScreen();
-		const QSizeF room = QSizeF(screen->availableGeometry().size()) * screen->devicePixelRatio();
-		const QSize pixels(qRound(room.width()), qRound(room.height()));
+	QSize room; // of several screens the one the window must fit, in pixels
+
+	if (!offscreen && app.primaryScreen()) { // the screens without their panels; off screen there is none to fit
+		QList<QSize> whole, available; // of every screen, in pixels
+
+		for (const QScreen *screen : app.screens()) {
+			whole << (QSizeF(screen->geometry().size()) * screen->devicePixelRatio()).toSize();
+			available << (QSizeF(screen->availableGeometry().size()) * screen->devicePixelRatio()).toSize();
+		}
+
+		const QSize pixels = UiScale::roomFor(whole, available);
+
+		if (whole.size() > 1) { room = pixels; }
+
 		UiScale::reopenToFit(scale, pixels, arguments);
 
 		if (scale.largest == 0 && scale.source != "ortam") { scale.largest = UiScale::largestFor(pixels); }
@@ -230,6 +241,12 @@ int main(int argc, char **argv)
 	appInfo["maximized"] = !offscreen && !parser.isSet("boyut");
 	appInfo["winWidth"] = parser.isSet("boyut") ? windowSize.value(0).toInt() : 1920;
 	appInfo["winHeight"] = parser.isSet("boyut") ? windowSize.value(1).toInt() : 1080;
+
+	if (appInfo["maximized"].toBool() && room.isValid()) { // the size it has when it is not maximised
+		appInfo["winWidth"] = std::min(1920, room.width() * 100 / scale.percent - uiScale.edge());
+		appInfo["winHeight"] = std::min(1080, room.height() * 100 / scale.percent - uiScale.frameHeight());
+	}
+
 	appInfo["scenario"] = parser.isSet("senaryo");
 	appInfo["layoutFile"] = layoutStore.file();
 	appInfo["home"] = QDir::homePath();

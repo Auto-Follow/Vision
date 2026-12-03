@@ -18,8 +18,22 @@ ApplicationWindow {
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
     // never larger than the screen, the window's title bar included (olc): the window manager neither maximises a window
     // whose smallest size does not fit nor makes it smaller to fit
-    minimumWidth: Math.min(uiScale.minWidth, Screen.desktopAvailableWidth - uiScale.edge)
-    minimumHeight: Math.min(uiScale.minHeight, Screen.desktopAvailableHeight - uiScale.frameHeight)
+    // (kon: than the screen it is on; Screen.desktopAvailable… is all the screens together)
+    readonly property size screenRoom: uiScale.windowRoom(Qt.application.screens.length, Qt.size(Screen.width, Screen.height),
+                                                          Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight))
+    minimumWidth: Math.min(uiScale.minWidth, screenRoom.width)
+    minimumHeight: Math.min(uiScale.minHeight, screenRoom.height)
+    // moved to a smaller screen while not maximised: made smaller to fit it (the window manager does not)
+    onScreenRoomChanged: if (Qt.application.screens.length > 1 && appInfo.windowed) screenFit.restart()
+    Timer {
+        id: screenFit
+        interval: 300
+        onTriggered: {
+            if (root.visibility !== Window.Windowed) return
+            root.width = Math.min(root.width, root.screenRoom.width)
+            root.height = Math.min(root.height, root.screenRoom.height)
+        }
+    }
     color: Theme.page
     title: "Auto-Follow"
     font.pixelSize: 14
@@ -252,6 +266,14 @@ ApplicationWindow {
     // the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas): "Simi aç" and the cards start them, only in
     // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
+    Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
+    // Konum kaynağı's "Konum hatası"; while following a restart of the running one asks first, as another preset does
+    function askPositionError(choice) {
+        if (following && simHelpers.positionErrorRestarts(choice))
+            confirmDialog.ask("Konum hatası değişsin mi?", "sim_konum_paylas yeniden başlarken insanın konumu birkaç saniye gelmez; "
+                              + "Follow Target bu konumu izler. Bu deneme iki ayrı konum hatasıyla uçmuş olur.", "Değiştir", "positionError", choice)
+        else simHelpers.positionError = choice
+    }
     Connections {
         target: simHelpers
         function onEvent(text, kind) { root.logEvent(text, kind) }
@@ -911,6 +933,7 @@ ApplicationWindow {
             if (actionId === "closeSim") root.closeSim()
             else if (actionId === "closeGazebo") root.closeGazebo()
             else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
+            else if (actionId === "positionError") simHelpers.positionError = confirmDialog.extra
             else if (actionId === "replay") { root.stopChain(); replayRestart.restart() }
             else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
             else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })
