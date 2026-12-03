@@ -17,7 +17,7 @@ Panel {
     readonly property real singleBoxWidth: (width - 2 * bodyMargin - 7 * arrowWidth - 14 * 4) / 8
     readonly property bool twoRows: singleBoxWidth < 150
     readonly property real boxWidth: twoRows ? (width - 2 * bodyMargin - 4 * arrowWidth - 7 * 4) / 4 : singleBoxWidth
-    readonly property int boxHeight: 76
+    readonly property int boxHeight: 92
     readonly property var ownerColors: ({ us: "#3A9BDC", ortatepe: "#e8c34a", kurt: "#e8833a", px4: "#8c8c8c" })
 
     heading: "Pipeline"
@@ -176,7 +176,7 @@ Panel {
             onClicked: p.root.stopChain()
         }
     ]
-    implicitHeight: 36 + (twoRows ? 2 * boxHeight + 4 : boxHeight) + (root.sim ? 30 : 0) + 2 * bodyMargin
+    implicitHeight: 36 + (twoRows ? 2 * boxHeight + 4 : boxHeight) + (root.sim ? 30 : 0) + bodyMargin + 2
 
     Grid {
         id: grid
@@ -206,7 +206,7 @@ Panel {
                     // a playback: the chain's own blocks run again on the recorded frames (spec 8b)
                     Rectangle { visible: parent.b !== undefined && parent.b !== null && parent.b.rerun === true; x: 4; width: parent.width - 8; height: 2; color: Theme.accent }
                     Column {
-                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 6; topMargin: 5 }
+                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 3; topMargin: 5 }
                         spacing: 1
                         Text {
                             width: parent.width
@@ -228,7 +228,7 @@ Panel {
                                 color: parent.parent.parent.b ? Theme.levelColor(parent.parent.parent.b.level) : Theme.grey
                             }
                             Text {
-                                width: parent.width - 14
+                                width: parent.width - 13
                                 elide: Text.ElideRight
                                 text: parent.parent.parent.b ? parent.parent.parent.b.live : ""
                                 color: Theme.textPrimary; font.pixelSize: 13
@@ -236,6 +236,8 @@ Panel {
                         }
                         Text {
                             width: parent.width
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                             elide: Text.ElideRight
                             text: parent.parent.b ? parent.parent.b.metrics : ""
                             color: parent.parent.b && parent.parent.b.groundTruth ? "#c58cff" : Theme.textMuted

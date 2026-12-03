@@ -575,7 +575,7 @@ Panel {
                     id: graph
                     objectName: "follow_graph"
                     width: column.width
-                    height: 72
+                    height: 62
                     renderStrategy: Canvas.Cooperative
                     readonly property var data: p.root.followSeries
                     onDataChanged: if (visible) requestPaint()
