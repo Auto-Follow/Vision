@@ -18,7 +18,7 @@ ApplicationWindow {
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
     // never larger than the screen, the window's title bar included (olc): the window manager neither maximises a window
     // whose smallest size does not fit nor makes it smaller to fit
-    minimumWidth: Math.min(1280, Screen.desktopAvailableWidth)
+    minimumWidth: Math.min(1280, Screen.desktopAvailableWidth - uiScale.edge)
     minimumHeight: Math.min(720, Screen.desktopAvailableHeight - uiScale.frameHeight)
     color: Theme.page
     title: "Auto-Follow"

@@ -539,10 +539,10 @@ set_property(TEST scenario_ui_scale_environment APPEND PROPERTY ENVIRONMENT QT_S
 set_tests_properties(scenario_ui_scale_saved scenario_ui_scale_command scenario_ui_scale_environment PROPERTIES
 	FIXTURES_REQUIRED scale_layout)
 # olc (03.12): the interface fits the window: no text or button is cut or lies over another one in the four views, Durum,
-# the menus, Yardım, "Simi aç" and the record window, at the smallest size the scale leaves (UiScale::kMinWidth ×
-# kMinHeight) and at the sizes of a maximised window on 1366 × 768 and 1920 × 1080
+# the menus, Yardım, "Simi aç" and the record window, a little under the smallest size the scale leaves
+# (UiScale::kMinWidth × kMinHeight; the smallest window is a few points narrower) and at the sizes of a maximised window on 1366 × 768 and 1920 × 1080
 set(AF_FIT 170)
-foreach(size 1280x672 1366x699 1854x1011)
+foreach(size 1270x672 1366x699 1854x1011)
 	af_scenario(scenario_ui_fit_${size} ui_fit.json ui_fit_${size}.ini ${AF_FIT} --kip sim --boyut ${size})
 	math(EXPR AF_FIT "${AF_FIT} + 1")
 endforeach()
