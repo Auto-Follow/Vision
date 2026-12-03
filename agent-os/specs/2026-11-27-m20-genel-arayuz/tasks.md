@@ -1477,6 +1477,11 @@ kanıt programı koşuldu.
     senaryo da kaldı. Derleme uyarısı 0; bütün ctest 173/175, kalan ikisi (`make_mavlink_samples`, `test_mavlink`) ayrılmış HOME
     `pymavlink`'i gizlediği için; paketin yeri verilip yeniden koşulunca 2/2. **Denenmedi:** gerçek sim, ASan, kasma ölçümü. Cumartesi
     dalına birleşti (`2fa55ca`). Rapor `Deneme/arayuz_eksik_ar1/rapor.md`.
+  - [ ] 12.34 **Pencere gecikmesi (02–03.12, tz; dal `deney/m20-zamanlayicilar`; Cumartesi'ye ALINMADI):** uçuş yükünde en kötü gecikme 20 ms'yi
+    aşabiliyor (eski kod: yük 11,65'te 24,4 ms, yük 5,6'da bir an 80,8 ms). Kaynak `pipeline_refresh` ve çöp toplama. Daldaki iki düzeltme
+    (`91edb94`, `2385752`) JavaScript çöpünü 2,0 → 0,89 MB/sn indirir, ama en kötü gecikmede kazancı kanıtlanmadı ve `cross_replay`,
+    `boxes_replay`, `cross_compare` senaryolarını bozar (ctest 164/167; üçü eski kodda geçti). Sıradaki: duyuru sırası (olası neden,
+    denenmedi), 167/167 ctest, 3 + 3 A/B. Rapor `Deneme/zamanlayicilar/rapor.md`.
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
