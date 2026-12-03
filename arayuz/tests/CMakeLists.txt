@@ -571,6 +571,12 @@ af_scenario(scenario_position_error position_error.json position_error.ini 160 -
 # the record window's optional "Amaç": sim_kayit <name> --amac "<text>", nothing when it is empty
 af_scenario(scenario_record_purpose record_purpose.json record_purpose.ini 161 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+# (kuc, r11 K2) the terminal line the record window and the event show, copied, gives the purpose as it was typed
+set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/terminal_line_check.sh "5 \"hizli\" $HOME `date` it's a\\b !x <b>k</b>"
+	${AF_WORK}/scenario_record_purpose_terminal/gunluk --)
+af_scenario(scenario_record_purpose_terminal record_purpose_terminal.json record_purpose_terminal.ini 190 --kip sim
+	--boyut 1920x1080 --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+unset(AF_RUNNER)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 

@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "GG12 (kuc, r11 K2) · Amaç metninde \" $ ` ' \\ ! ve <b> varken gösterilen terminal satırı kopyalanınca aynı metni verir (terminal_line_check.sh satırları bash'e verir); arayüzün kendi çalıştırması değişmez"},
+  {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
+  {"wait": 600},
+  {"click_item": "record"}, {"wait": 300},
+  {"click_item": "record_purpose"}, {"wait": 100},
+  {"type": "5 \"hizli\" $HOME `date` it's a\\b !x <b>k</b>"}, {"wait": 300},
+  {"expect": "recordDialog.purpose === '5 \"hizli\" $HOME `date` it\\'s a\\\\b !x <b>k</b>'", "why": "metin pencereye yazıldı"},
+  {"shot": "ekran/kayit_amac_terminal.png"},
+  {"qml": "(function () { var c = recordDialog.contentItem.children; for (var i = 0; i < c.length; i++) if (c[i].text !== undefined && c[i].text.indexOf('Terminalde: ') === 0) return c[i].text })()", "show": true},
+  {"expect": "(function () { var c = recordDialog.contentItem.children; for (var i = 0; i < c.length; i++) if (c[i].text !== undefined && c[i].text.indexOf('Terminalde: ') === 0) return c[i].textFormat === Text.PlainText; return false })()", "why": "satır düz metin: <b> ekranda kaybolmaz"},
+  {"click_item": "record_dialog_yes"}, {"wait": 600},
+  {"expect": "root.recording", "why": "kayıt başladı"},
+  {"qml": "(function () { for (var i = 0; i < eventList.count; i++) if (eventList.get(i).message.indexOf('Kayıt başlıyor: ') === 0) return eventList.get(i).message })()", "show": true},
+  {"click_item": "record"}, {"wait": 300},
+  {"wait_until": "!root.recording", "at_most": 10000, "must": true},
+  {"quit": 0}
+]}
