@@ -50,8 +50,12 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `arayuz.ini` `settings/uiScale`). Bütün arayüz (yazı, denetim, panel, resim) Qt'nin `QT_SCALE_FACTOR`'ıyla birlikte ölçeklenir.
   Yalnız açılışta uygulanabildiği için **Uygula** kaydeder ve arayüzü aynı komut satırıyla yeniden açar (sim, zincir, kayıt sürer).
   `--olcek` ve kullanıcının `QT_SCALE_FACTOR`'ı ayarı ezer (satır kapalı); arayüzün koyduğu değişken açtığı programlara geçmez.
-  Ekran 1280 noktadan dar kalırsa (1920×1080'de %175, %200) not uyarır. Pencerenin en küçük boyu (1280×720) ekrandan büyük
-  olamaz (%150'de 1280×698).
+  **03.12 (olc; Ahmet: "pencere ekrandan taştı, QGC gibi kendiliğinden sığmalı"):** seçilen yüzde ekrana sığmıyorsa açılışta sığan en
+  büyük yüzde (5'in katı, en az %50) uygulanır; seçim kayıtlı kalır, Ayarlar satırı iki yüzdeyi de söyler. En küçük yerleşim 1380×724;
+  hesap başlık çubuğunu ve 4 piksel payı sayar. 1920×1080'de en büyük %135 (dock görünürken %130), 1366×768'de %90–95. Ortam
+  değişkeninden (`QT_SCALE_FACTOR`) gelen ölçek sınırlanmaz.
+  **Yazılar (03.12, olc; Ahmet: "%100'de yazılar kolayca okunabilir olsun"):** %100'de hiçbir yazı 13 pikselden küçük değil, gövde 14.
+  Soluk gri yazı `#a6a6a6` (kartta fark 6,1; eskisi 4,4); kapalı düğme ve listeler eski grisinde (`textDisabled`).
 - Ekrandaki her yazı Türkçe (ondalık virgül, birimli); kod içi adlar İngilizce.
 
 **2. Üst şerit ve Durum lamba grubu**

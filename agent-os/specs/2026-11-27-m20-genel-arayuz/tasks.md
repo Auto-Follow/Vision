@@ -1482,6 +1482,15 @@ kanıt programı koşuldu.
     (`91edb94`, `2385752`) JavaScript çöpünü 2,0 → 0,89 MB/sn indirir, ama en kötü gecikmede kazancı kanıtlanmadı ve `cross_replay`,
     `boxes_replay`, `cross_compare` senaryolarını bozar (ctest 164/167; üçü eski kodda geçti). Sıradaki: duyuru sırası (olası neden,
     denenmedi), 167/167 ctest, 3 + 3 A/B. Rapor `Deneme/zamanlayicilar/rapor.md`.
+  - [x] 12.35 **Ölçek ekrana sığar (03.12, olc; dal `deney/m20-olcek-sigma`; Ahmet'in denemesi):** en küçük pencere boyu ölçekle büyüyordu ve başlık
+    çubuğunu saymıyordu; ekranı aşınca pencere yöneticisi küçültmüyordu (eski kod: 60 durumun 40'ı taştı). Düzeltme `14c760e`, `6aeea12`,
+    README `341eea7`. Başsız gerçek mutter'da 128/128 durum sığdı (8'i Uygula ile). Testler `ui_scale_fits_1920`, `ui_scale_fits_1366`,
+    `ui_fit`: eski kodda kaldı. **Denenmedi:** Ahmet'in gerçek ekranı, iki ekran.
+  - [x] 12.36 **Yazılar %100'de okunur (03.12, olc; Ahmet resimlere bakıp onayladı):** en küçük yazı 9 → 13, gövde 14 piksel (`cccac9a`, `a5a1b2e`,
+    `ed77d99`, `aa6b1ef`, `5b785a8`; geri alınırsa beşi birlikte); soluk gri açıldı, kapalı düğmeler aynı (`8e82552`). Test `font_check` eski
+    kodda kaldı (223 satır). Dalda ctest 182/182 (`aa6b1ef`). Takip modu kartındaki grafik 110 → 62 piksel. **Bilinen kusur:** küçük
+    pencerede üstten görünümde "10 m" ile "kameranın yerde gördüğü alan" üst üste biner (eskiden de). Simle, uçuş yüküyle denenmedi.
+    Rapor `Deneme/olcek_sigma/rapor.md`.
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
