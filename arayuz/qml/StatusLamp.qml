@@ -92,7 +92,7 @@ Rectangle {
         property bool pinned: false
         y: d.height + 6
         x: 0
-        width: 560
+        width: 600
         padding: 0
         // a press outside closes them; on the lamp it is the lamp's own click (as a combo box's list)
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
@@ -140,7 +140,7 @@ Rectangle {
                             font.pixelSize: 14
                         }
                         Text {
-                            width: entry.action ? 300 : 410
+                            width: entry.action ? 330 : 440
                             text: entry.message
                             color: Theme.textPrimary
                             font.pixelSize: 14
@@ -162,7 +162,7 @@ Rectangle {
                 }
                 Text {
                     topPadding: 4
-                    width: 536
+                    width: 576
                     wrapMode: Text.WordWrap
                     text: "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (tek yönlü: arayüz bu yoldan drona yazamaz). "
                           + "Simde Kalkış, İniş ve Mod ▾ PX4'ün kendi istemcisiyle (px4-commander) gider; gerçek uçuşta arayüz drona hiçbir şey göndermez."

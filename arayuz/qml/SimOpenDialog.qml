@@ -18,7 +18,7 @@ Popup {
     parent: Overlay.overlay
     x: (parent.width - width) / 2
     y: Math.max(20, (parent.height - height) / 3)
-    width: 560
+    width: 620
     padding: 18
     modal: true
     background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }

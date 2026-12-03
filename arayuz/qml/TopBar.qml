@@ -166,7 +166,7 @@ Rectangle {
                 Popup {
                     id: modeMenu
                     y: modeButton.height + 6
-                    width: 360
+                    width: 480
                     padding: 6
                     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
                     background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
@@ -176,11 +176,12 @@ Rectangle {
                             model: s.modes
                             Rectangle {
                                 objectName: "mode_item_" + index
-                                width: 348
-                                height: 40
+                                width: 468
+                                height: Math.max(40, itemTexts.implicitHeight + 6)
                                 radius: 3
                                 color: itemArea.containsMouse && modelData.ready ? "#3a3a3a" : "transparent"
                                 Column {
+                                    id: itemTexts
                                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                                     Text {
                                         text: (mavlink.flightMode === modelData.name ? "● " : "") + modelData.name
@@ -188,7 +189,7 @@ Rectangle {
                                         font.pixelSize: 14
                                         font.bold: mavlink.flightMode === modelData.name
                                     }
-                                    Text { text: modelData.note; color: Theme.textMuted; font.pixelSize: 13 }
+                                    Text { width: 448; wrapMode: Text.WordWrap; text: modelData.note; color: Theme.textMuted; font.pixelSize: 13 }
                                 }
                                 MouseArea {
                                     id: itemArea
