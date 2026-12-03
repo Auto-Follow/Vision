@@ -23,7 +23,7 @@ Button {
     contentItem: Text {
         text: d.text
         font: d.font
-        color: !d.enabled ? Theme.textMuted : (d.primary || d.chosen) ? "white" : d.danger ? "#ffb3b8" : Theme.textPrimary
+        color: !d.enabled ? Theme.textDisabled : (d.primary || d.chosen) ? "white" : d.danger ? "#ffb3b8" : Theme.textPrimary
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

@@ -10,7 +10,8 @@ QtObject {
     readonly property color line: "#474747"
     readonly property color textPrimary: "#ffffff"
     readonly property color textSecondary: "#bfbfbf"
-    readonly property color textMuted: "#8c8c8c"
+    readonly property color textMuted: "#a6a6a6"     // 5.9 against a card (4.4 before: Ahmet, 03.12, texts easy to read)
+    readonly property color textDisabled: "#8c8c8c"  // closed buttons and lists: still look closed
     readonly property color accent: "#3A9BDC"
     readonly property color accentDark: "#1f4f70"
     readonly property color good: "#00e04b"

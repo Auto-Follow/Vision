@@ -14,7 +14,7 @@ ComboBox {
         rightPadding: s.indicator.width + 4
         text: s.displayText
         font: s.font
-        color: s.enabled ? Theme.textPrimary : Theme.textMuted
+        color: s.enabled ? Theme.textPrimary : Theme.textDisabled
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }
