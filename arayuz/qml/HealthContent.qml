@@ -89,15 +89,13 @@ Item {
                     y: parent.height * (1 - modelData.v / parent.parent.max) - 1
                     width: parent.width; height: 2
                     color: modelData.color
-                    Text { y: -12; x: 2; text: modelData.text; color: modelData.color; font.pixelSize: 13 }
+                    Text { y: -16; x: 2; text: modelData.text; color: modelData.color; font.pixelSize: 13 }
                 }
             }
             Text {
                 visible: parent.parent.absent
                 anchors.centerIn: parent
-                width: parent.width - 4
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                rotation: -90       // the word is longer than the bar is wide
                 text: "kullanılmıyor"
                 color: Theme.textMuted
                 font.pixelSize: 13
@@ -185,7 +183,7 @@ Item {
             // ---- EKF durumu ----------------------------------------------------------------------------------------
             Card {
                 objectName: "health_ekf"
-                width: 500
+                width: 526
                 title: "EKF durumu"
                 note: "innovation test ratio: 1 = ölçüm reddedilir"
                 stale: hc.ekf.seen === true && hc.ekf.stale === true
@@ -223,7 +221,7 @@ Item {
                                 readonly property bool bad: (flag.name === "gps_glitch" || flag.name === "accel_error") ? flag.on
                                                             : (hc.ekf.inAir && ((needed && !flag.on) || (flag.name === "const_pos_mode" && flag.on)))
                                 Rectangle { width: 7; height: 7; radius: 4; y: 4; color: hc.ekf.stale ? Theme.grey : parent.bad ? Theme.bad : flag.on ? Theme.good : "#555" }
-                                Text { width: 112; text: flag.name; color: Theme.textSecondary; font.pixelSize: 13; elide: Text.ElideRight }
+                                Text { width: 136; text: flag.name; color: Theme.textSecondary; font.pixelSize: 13; elide: Text.ElideRight }
                                 Text { text: flag.on ? "On" : "Off"; color: parent.bad ? Theme.bad : Theme.textSecondary; font.pixelSize: 13 }
                             }
                         }
@@ -259,7 +257,7 @@ Item {
             // ---- Telemetri bağlantısı ------------------------------------------------------------------------------
             Card {
                 objectName: "health_link"
-                width: Math.max(400, Math.min(520, cards.width - 330 - 500 - 16))
+                width: Math.max(400, Math.min(520, cards.width - 330 - 526 - 16))
                 title: "Telemetri bağlantısı"
                 note: hc.root.sim && !hc.radio.seen ? "simde telsiz yok" : ""
                 Row {

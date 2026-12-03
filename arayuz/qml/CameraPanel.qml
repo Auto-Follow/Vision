@@ -463,7 +463,7 @@ Panel {
     Rectangle {
         visible: p.root.isShown("metrics")
         anchors { right: parent.right; top: parent.top; margins: 10 }
-        width: 300
+        width: 360
         height: metricsColumn.implicitHeight + 16
         radius: 3
         color: "#e0141414"
@@ -484,7 +484,7 @@ Panel {
                     ["İşlemci (bu program)", "%" + Math.round(metrics.cpuPercent)]
                 ]
                 Row {
-                    Text { width: 190; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: 14 }
+                    Text { width: 212; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: 14 }
                     Text { text: modelData[1]; color: Theme.textPrimary; font.pixelSize: 14; font.family: Theme.monoFont }
                 }
             }

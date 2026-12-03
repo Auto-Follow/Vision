@@ -140,7 +140,7 @@ ApplicationWindow {
     // Sağlık (spec 11): the link indicator, the Durum items and ☰ Paneller open it in front, tall enough for its three boxes
     function openHealth() {
         setPanelOpen("health", true)
-        if (bottomDock.height < 330) bottomDock.SplitView.preferredHeight = small ? 300 : 340
+        if (bottomDock.height < 370) bottomDock.SplitView.preferredHeight = small ? 340 : 382
     }
     readonly property bool rightDockOpen: isShown("topView") || isShown("numbers")
     readonly property bool middleOpen: isShown("camera") || bottomDockOpen
