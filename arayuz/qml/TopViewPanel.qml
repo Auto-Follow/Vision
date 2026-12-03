@@ -109,10 +109,10 @@ Panel {
             c.lineTo(nearRight[0], nearRight[1]); c.lineTo(nearLeft[0], nearLeft[1]); c.closePath()
             c.fillStyle = "rgba(58,155,220,0.16)"; c.fill()
             c.strokeStyle = "#3A9BDC"; c.lineWidth = 1.5; c.stroke()
+            // the area's name in its colour, in the corner below the drone (where the sentence above is on the ground): at the
+            // near edge it lay over the rings' labels in a small window, and it would move with the height
             c.fillStyle = "#9fd0f2"
-            // the label at the near edge: the far edge is where a far person's label goes
-            var areaText = "kameranın yerde gördüğü alan"
-            c.fillText(areaText, Math.max(8, (nearLeft[0] + nearRight[0]) / 2 - c.measureText(areaText).width / 2), nearLeft[1] - 8)
+            c.fillText("kameranın yerde gördüğü alan", 10, h - 12)
             }
 
             // the wanted distance
