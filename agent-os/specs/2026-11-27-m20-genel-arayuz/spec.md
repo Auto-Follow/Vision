@@ -46,6 +46,12 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Ayarlar (Paneller menüsünün altında): Autopilot klasörü, QGC ve PlotJuggler dosyaları (önce `~/Applications`,
   `~/Desktop`'ta aranır, yoksa dosya penceresiyle bir kez seçilir), portlar ve adresler, gerçek kipin görüntü kaynağı;
   `~/.config/Auto-Follow/arayuz.ini`.
+  **Arayüz ölçeği (02.12, ol; Ahmet; QGC'deki UI Scaling gibi):** %80, 90, 100, 110, 125, 150, 175, 200 (varsayılan 100;
+  `arayuz.ini` `settings/uiScale`). Bütün arayüz (yazı, denetim, panel, resim) Qt'nin `QT_SCALE_FACTOR`'ıyla birlikte ölçeklenir.
+  Yalnız açılışta uygulanabildiği için **Uygula** kaydeder ve arayüzü aynı komut satırıyla yeniden açar (sim, zincir, kayıt sürer).
+  `--olcek` ve kullanıcının `QT_SCALE_FACTOR`'ı ayarı ezer (satır kapalı); arayüzün koyduğu değişken açtığı programlara geçmez.
+  Ekran 1280 noktadan dar kalırsa (1920×1080'de %175, %200) not uyarır. Pencerenin en küçük boyu (1280×720) ekrandan büyük
+  olamaz (%150'de 1280×698).
 - Ekrandaki her yazı Türkçe (ondalık virgül, birimli); kod içi adlar İngilizce.
 
 **2. Üst şerit ve Durum lamba grubu**
@@ -54,6 +60,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   (son 3 sn kalp atışı; yoksa "QGC kapalı ya da yönlendirme kapalı"), Uçuş modu (ad `AVAILABLE_MODES`'tan), Hedef bilgisi
   (yön kaynağı; zincirse kip, kare/sn, yaş), Motorlar (çalışıyor + yükseklik), Kamera (kare/sn), Kayıt, Disk (20 GB);
   gerçekte ek olarak Batarya ve Telsiz.
+  **01.12 (hk; Ahmet'in denemesi):** simde Hedef bilgisi iki kaynağı sayar: yön (zincir, `sim_yon_paylas`, Kurt'un göndericisi) ve
+  konum (`sim_konum_paylas`, Follow Target için; süreç bulucunun listesinden). Biri varsa yeşil; ileti ikisini de söyler. Takipteyken
+  etkin moda göre: AUTO FOLLOW'da yön yoksa turuncu "Yön gönderen yok", Follow Target'ta konum yoksa turuncu "Konum gönderen yok".
+  "İki yön gönderici" ve "Vision hatası" önce gelir; ikisi de yokken ve takipte değilken gri. Gerçek uçuş kipi değişmez.
   **01.12 (r4 D3'ün kalanı, ya):** simde süreç bulucunun bulduğu PX4'ün sistem numarası kesin biliniyorsa (çalışma klasöründeki
   `parameters.bson`'da `MAV_SYS_ID` = örnek + 1; örnek 0'da alan yazılmaz, 1) ve QGC'nin ilettiği araç 5 sn boyunca başka bir sistemse
   PX4 kalemi sarı "Başka araç"; iki araç iletilirken "İki araç" metnine eklenir. Dosya yok, yarım ya da başka bir numara diyorsa (elle
@@ -133,6 +143,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   (varsayılan `~/Desktop/Projects/Auto-Follow/Autopilot`, worktree seçilebilir). "Aç": Ubuntu'nun terminalinde "PX4 SITL"
   başlıklı pencere, içinde standart komut (`make px4_sitl gz_x500_kamera_35_duz_alan`; boy 1,72 değilse önünde
   `INSAN_BOYU=<m>`, nokta ile). pxh> o pencerede durur. Sim açıkken ▶ / ❚❚ / ▸\| Gazebo'nun dünya denetimi.
+  **02.12 (gp):** "Gazebo penceresi" kutusu (her açılışta boş, hatırlanmaz): boşken komutun önünde PX4'ün `HEADLESS=1`'i olur,
+  Gazebo'nun kendi penceresi açılmaz (sonradan Paneller → "Gazebo penceresini aç"). Terminal komutu etkileşimli bash'te çalıştırır
+  (`bash -i -c`): `~/.bashrc` okunur, NVIDIA PRIME satırları sime geçer. "Gazebo penceresini aç" da
+  `setsid bash -i -c 'exec gz sim -g'` ile açar.
 - "Simi kapat" (Durum ayrıntısı): PX4'e SIGINT (pxh>'te Ctrl+C ile aynı); 10 sn'de kapanmazsa bildirir.
 - **Yetim Gazebo koruması:** arayüzün açtığı simde PX4 çıkınca o simin Gazebo süreçleri 5 sn sonra hâlâ varsa kapatılır
   (SIGINT, 5 sn sonra SIGTERM) ve Olaylar'a yazılır; başka yerden açılmış simde PX4 yokken Gazebo 10 sn sürerse yalnız
@@ -266,7 +280,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   (girdi, çıktı); PX4'e gönder → son AF_LOS'un 6 alanı; Takip modu → iç görünüm (aşağıda); Dron → istenen ↔ ölçülen hız,
   eğim.
 - **Kare eşleme (tasarım §5.2):** zincir resim yollamaz; arayüz kendi aldığı kamera karesine çizer. Son ~1 sn'nin kareleri
-  çeyrek boyda tutulur, kutular `t_kare` / `kare_no` ile eşleşen kareye çizilir (görüntü ~60 ms geride: panelde yazılı;
+  canlı görüntüyle aynı boyda (yarım boy, 1152 × 648) tutulur; saklanan kare canlı karenin kendisidir, kopyalanmaz (02.12, nk;
+  Ahmet: "canlı kadar net olsun"; bedeli ~+65 MB bellek, ölçüldü); kutular `t_kare` / `kare_no` ile eşleşen kareye çizilir (görüntü ~60 ms geride: panelde yazılı;
   "En yeni kare" düğmesi gecikmesiz kareyi kutusuz gösterir). "Modelin gördüğü kare": model kartının ölçek ve kenar
   boşluğuyla (`model.scale`, `model.offset`).
 - **Bir bloğu değiştirmek (§4.4):** kartta seçenek seç ya da "Model yükle…" / "Kendi .py dosyam…": masaüstü portalının
@@ -483,7 +498,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Kabul denemesi: arayüz `kill -9` ile öldürülür; sim, dron, zincir ve kayıt sürer; yeniden açılınca aynı durum görünür.
 - Sürümler (`planning/karar.md` §7) `VERSIONS.md`'ye kullanılmadan önce yazılır; yeni pip paketi yok.
 - Sınamalar: C++ birimleri QtTest ile, davranış ekran dışı senaryolarla (u1'in sürücüsü), ikisi `ctest`'te; donanımsız,
-  simsiz, ağ yalnız `127.0.0.1`. Sim gereken denemeler yalıtılmış deneme simiyle (kendi `GZ_PARTITION`'ı, `GZ_IP=127.0.0.1`,
+  simsiz, ağ yalnız `127.0.0.1`. Testlerin örnek videosu ve telemetri kayıtları repoda durmaz (kural 9; 02.12, k9): ctest onları her
+  koşuda derleme klasöründe aynı baytlarla üretir (ffmpeg 6.1.1, pymavlink 2.4.50). Sim gereken denemeler yalıtılmış deneme simiyle (kendi `GZ_PARTITION`'ı, `GZ_IP=127.0.0.1`,
   kendi PX4 örneği, pencere yok).
 
 **11. Sağlık göstergeleri (29.11, ar3; Ahmet: Mission Planner'ın Vibration, EKF Status ve HUD'daki bağlantı kalitesinin

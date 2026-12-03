@@ -286,7 +286,7 @@ Mod ▾ → AUTO FOLLOW (onay "pxh> satırında `commander mode ext1` ile aynı"
     - Senaryo: 1366 × 768'de pipeline + blok ayrıntısı açıkken taşma yok, kamera ≥ 480 px; sığmazsa 4 + 4
     - Senaryo: kutuya tıkla → blok ayrıntısı; kamera katmanında yalnız o bloğun çıktısı (İnsanı bul: kutular +
       confidence, ground truth kutusu mor kesik)
-    - Kare eşleme: `t_kare`'si eşleşen kare seçilir (son ~1 sn, çeyrek boy); eşleşen yoksa en yakını ve "eşleşmedi" sayacı
+    - Kare eşleme: `t_kare`'si eşleşen kare seçilir (son ~1 sn, canlı boy: 02.12 nk); eşleşen yoksa en yakını ve "eşleşmedi" sayacı
     - Confidence kaydırıcısı: sürüklerken ≤ 5 istek/sn, bırakınca son değer; görünen değer cevaptaki ayar (sahte UDP
       sunucusuyla); 15 sn cevapsız → "zincir cevap vermiyor"
     - Kilit: gerçek kipte arm'lı ya da arm bilinmezken istek düğmeleri kapalı
@@ -789,7 +789,7 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - **Sapma:** katalog YAML'ı C++'ta okunamıyor (yaml-cpp kurulu değil, paket kurulmaz): sistemin `python3` + PyYAML'ı
   (`python3-yaml` 6.0.1, Autopilot `VERSIONS.md`'de kayıt için zaten sabit) ayrı süreçte JSON'a çeviriyor. m12'nin
   katalog dosyaları henüz yazılmadı (m12 GG8): kartlar şimdilik yerleşik metinle.
-- Bekleyen (5.4b–5.6): kare eşleme (`t_kare`, son ~1 sn'nin çeyrek boy kareleri), "modelin gördüğü kare", "En yeni kare";
+- Bekleyen (5.4b–5.6): kare eşleme (`t_kare`, son ~1 sn'nin canlı boy kareleri (02.12 nk)), "modelin gördüğü kare", "En yeni kare";
   shadow / active düğmesi; preset listesi ve Başlat / Durdur; Model yükle…; kilit senaryosu.
 - Kasmama (pipeline açık, ekran dışı, makine yükü 5,4): en kötü pencere gecikmesi 13,9 ms (kenar sürüklerken), < 20 ms.
 - Blok ayrıntısında her metrik ve ayar okunur adıyla (katalogda varsa oradan, yoksa arayüzdeki eşleme; bilinmeyen
@@ -1448,6 +1448,29 @@ kanıt programı koşuldu.
     Birleşik dalda (`3ff802b` = ua + yb + vp + dp + sr + mk) bütün ctest 3 kez arka arkaya **156/156**. Sınır: gerçek uçuşta
     (köprü yok) QGC'den sonra açılan arayüze liste yine gelmez; çare QGC'yi kapatıp açmak (`7cd4fac`'nin notu). 690–693'teki açık
     soru böylece simde kapandı.
+  - [x] 12.28 **Hedef bilgisi Follow Target'ın konumunu da sayar (01.12, hk; dal `deney/m20-hedef-bilgisi`; Ahmet'in denemesi):** simde
+    `sim_konum_paylas` da sayılır; takipte etkin modun eksiği turuncu; gerçek kip değişmedi (`e5d02c8`). Senaryolar 130–133 (`b95b7d4`,
+    `83063ca`): eski kodda 130–132 kaldı, 133 (gerçek kip, bekçi) geçti; yenide 8/8. Bütün ctest 164/164, uyarı 0.
+  - [x] 12.29 **Kural 9 (02.12, k9; dal `deney/m20-kural9`):** testlerin yapay videosu (`kamera.mkv`) ve 14 telemetri kaydı (`.tlog`) git'ten
+    çıktı; ctest'in iki hazırlık testi (`make_mavlink_samples`, `make_sample_records`) onları her koşuda `<build>/tests/samples_made/`
+    içinde üretir (`47620f6`, `1131a1b`, `27ec70b`). `.tlog`'lar eskileriyle bayt bayt aynı; `kamera.mkv`'nin H.264 akışı ve 48 karesi
+    eskisiyle aynı, kabı her koşuda aynı 2680 bayt. ctest 156 → 158, hepsi geçti. Gerekenler: ffmpeg 6.1.1, `python3` + pymavlink
+    2.4.50 (kurulumda var).
+  - [x] 12.30 **Gazebo penceresi kutusu ve NVIDIA (02.12, gp; dal `deney/m20-gazebo-penceresi`):** "Simi aç"ta "Gazebo penceresi" kutusu,
+    her açılışta boş: `HEADLESS=1 make px4_sitl …` (`1e6f521`); simin terminali `bash -i -c` (`3ac198d`); Paneller → Gazebo penceresini
+    aç da `setsid bash -i -c` (`d39667f`). Senaryo 140 `sim_open_gazebo_window` eski kodda kaldı (9 denetim). Bütün ctest eski 156/156,
+    yeni 157/157. Gerçek simde (PX4 39, sözde terminal, sahte HOME): `.bashrc` işareti eski kodda PX4'e ve Gazebo'ya ulaşmadı, yenide
+    ulaştı; `gz sim -g` yenide istenmedi; Ctrl+C'yle PX4 0,19 sn, Gazebo 0,37 sn'de kapandı, artık süreç yok. **Kanıtlanmadı:**
+    NVIDIA'nın gerçekten kullanıldığı (bu laptopta NVIDIA yok; 05.12'de `nvidia-smi` ile bakılacak).
+  - [x] 12.31 **Kare eşlemede net görüntü (02.12, nk; dal `deney/m20-net-kare`; Ahmet'in denemesi):** saklanan kare canlı kadar net: çeyrek boy
+    kopya yerine canlı yarım boy kare (paylaşılır, kopyalanmaz). Eski kodda kalan test `TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne`
+    (`f7787b6`), değişiklik `5077c93`. Ölçüm (gerçek sim, zincir `kusursuz`, eski ↔ yeni iç içe 3+3 koşu): bellek +65 MB, işçi kare başına
+    ~0,4 ms daha az. **Pencere gecikmesi en kötü eski 23,3 / yeni 27,8 ms: 20 ms ölçütü iki kodda da aşıldı;** nedeni kare işi değil, QML
+    zamanlayıcıları ve makine yükü (`Deneme/net_kare/rapor.md`; tz'nin işi). Bütün ctest 156/156, ASan kamera testleri 6/6.
+  - [x] 12.32 **Arayüz ölçeği (02.12, ol; dal `deney/m20-arayuz-olcegi`; Ahmet; QGC UI Scaling gibi):** `ui_scale.{h,cpp}`, Uygula ile yeniden
+    açılış, `--olcek` (`95d8c05`); en küçük pencere ekrana sığar (`9fb11e5`); %175 / %200 uyarısı (`7a855b9`). Senaryolar 150–153 eski
+    kodda kaldı, yenide geçti; ctest 171/171. En kötü pencere gecikmesi %100 / 125 / 150'de 16,3 / 18,3 / 18,8 ms (gerçek sim, 3'er koşu).
+    **Denenmedi:** Uygula'nın gerçek pencerede yeniden açılışı (Ahmet'in denemesi). Cumartesi dalının ucu `1aaf7ac`: ctest 172/172, uyarı 0.
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
