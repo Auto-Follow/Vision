@@ -3,6 +3,7 @@
   {"wait": 800},
   {"key": "F1"}, {"wait": 300},
   {"expect": "help.opened", "why": "F1 Yardım'ı açar"},
+  {"expect": "(function() { function find(i) { if (i.pairs && i.pairs.indexOf('W A S D') >= 0) return i.pairs; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k]); if (f) return f } return null } var p = find(help.contentItem), name = root.panelList.filter(function(x) { return x.name === 'keyboard' })[0].label; return p[p.indexOf('W A S D') + 1].indexOf(name) >= 0 })()", "why": "Yardım'daki panel adı Paneller menüsündekiyle aynı"},
   {"hover_item": "help_close"},
   {"key": "Escape"}, {"wait": 300},
   {"expect": "!help.opened", "why": "Esc Yardım'ı kapatır"},

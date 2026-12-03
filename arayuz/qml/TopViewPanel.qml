@@ -24,6 +24,7 @@ Panel {
     // (shared position, the mode's estimate, the speed request) are not drawn then: they are not in the recording
     readonly property bool fromRecord: root.sceneFromRecord
     readonly property var sc: root.sceneNow
+    property var live: scene     // the running sim's scene (a test gives its own)
     readonly property bool truth: root.sim || fromRecord
     readonly property real altitude: truth ? (sc.droneSeen ? sc.droneHeight : 9) : (mavlink.connected ? mavlink.altitude : 9)
     // real flight: the estimate (the chain's direction turned level with PX4's attitude, flat ground; root.estimate)
@@ -32,29 +33,29 @@ Panel {
     readonly property real personRight: truth ? sc.rightM : (root.estimate.valid ? root.estimate.right : 0)
     // the position line (sim): the shared position and the ground truth position of the same message, in the drone's frame
     readonly property var position: root.positionInfo
-    readonly property bool sharedSeen: root.sim && !fromRecord && scene.droneSeen && position.status === "running" && position.output !== undefined
+    readonly property bool sharedSeen: root.sim && !fromRecord && live.droneSeen && position.status === "running" && position.output !== undefined
                                        && position.output !== null && position.output.position !== undefined && position.input !== undefined
                                        && position.input !== null && position.input.position !== undefined
     readonly property var shared: sharedSeen ? simBlocks.droneFrame(position.output.position[0], position.output.position[1],
-                                                                    scene.droneX, scene.droneY, scene.droneYaw) : null
+                                                                    live.droneX, live.droneY, live.droneYaw) : null
     readonly property var truthAtShare: sharedSeen ? simBlocks.droneFrame(position.input.position[0], position.input.position[1],
-                                                                          scene.droneX, scene.droneY, scene.droneYaw) : null
+                                                                          live.droneX, live.droneY, live.droneYaw) : null
     readonly property real sharedError: sharedSeen ? Math.sqrt(Math.pow(position.output.position[0] - position.input.position[0], 2)
                                                                + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
     // the flying mode's estimate of the person against the ground truth (design §4.9, r6), from the PX4 bridge: Kurt's
     // (target_est_ned) while AUTO FOLLOW flies, PX4's Follow Target estimator's (pos_est) while that flies
     readonly property var followMsg: root.followInfo
-    readonly property var modeEstimate: root.sim && !fromRecord && scene.droneSeen && followMsg.output !== undefined && followMsg.output !== null
-                                        ? bridge.modeEstimateOf(followMsg, root.droneInfo, scene.droneX, scene.droneY) : ({})
+    readonly property var modeEstimate: root.sim && !fromRecord && live.droneSeen && followMsg.output !== undefined && followMsg.output !== null
+                                        ? bridge.modeEstimateOf(followMsg, root.droneInfo, live.droneX, live.droneY) : ({})
     readonly property bool modeEstimateSeen: modeEstimate.x !== undefined
-    readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, scene.droneX, scene.droneY,
-                                                                             scene.droneYaw) : null
+    readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, live.droneX, live.droneY,
+                                                                             live.droneYaw) : null
     // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame (r6)
     readonly property var modeCommand: modeEstimateSeen && modeEstimate.who === "AUTO FOLLOW" && followMsg.output.auto_follow.guidance
                                        && followMsg.output.auto_follow.guidance.vel_cmd ? followMsg.output.auto_follow.guidance.vel_cmd : null
     readonly property var commandPoint: modeCommand && modeCommand.length >= 2
-                                        ? simBlocks.droneFrame(scene.droneX + modeCommand[1], scene.droneY + modeCommand[0], scene.droneX,
-                                                               scene.droneY, scene.droneYaw) : null
+                                        ? simBlocks.droneFrame(live.droneX + modeCommand[1], live.droneY + modeCommand[0], live.droneX,
+                                                               live.droneY, live.droneYaw) : null
     readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
                                     modePoint ? Math.round(modePoint.ahead * 10) + ":" + Math.round(modePoint.right * 10) : "",
                                     commandPoint ? Math.round(commandPoint.ahead * 10) + ":" + Math.round(commandPoint.right * 10) : "",
@@ -78,13 +79,30 @@ Panel {
             var ox = w / 2, oy = h - 46                          // the drone
             var m = Math.min((h - 76) / 36, w * 0.45 / 14) * p.zoom   // [px per m]: 36 m ahead fit (the far edge at 9 m height)
             function point(ahead, rightM) { return [ox + rightM * m, oy - ahead * m] }
+            // the texts: "put" writes one where it is told; "write" moves it up or down to the nearest free line when an
+            // earlier text is there (the fixed ones come first; where no line is free it stays)
+            var taken = [[ox - 17, oy - 4, 34], [ox - 17, oy + 12, 34]]   // [x, line, width]; first the drone's drawing
+            function put(text, x, y) {
+                taken.push([x, y, c.measureText(text).width])
+                c.fillText(text, x, y)
+            }
+            function write(text, x, y) {
+                var width = c.measureText(text).width
+                function free(line) {
+                    return line >= 14 && line <= h - 4 && !taken.some(function(o) {
+                        return x < o[0] + o[2] && o[0] < x + width && Math.abs(line - o[1]) < 16 })
+                }
+                var line = y
+                for (var step = 0; step <= 100 && !free(line); step += 4) line = free(y + step) ? y + step : y - step
+                put(text, x, free(line) ? line : y)
+            }
 
             // rings 10 / 20 m
             c.strokeStyle = "#444"; c.lineWidth = 1
             c.fillStyle = "#8c8c8c"; c.font = "14px Ubuntu"
             for (var r = 10; r <= 30; r += 10) {
                 c.beginPath(); c.arc(ox, oy, r * m, Math.PI * 1.08, Math.PI * 1.92); c.stroke()
-                c.fillText(r + " m", ox + 6, oy - r * m + 14)
+                put(r + " m", ox + 6, oy - r * m + 14)
             }
 
             // the ground the camera sees: rays at the picture's corners down to the ground
@@ -100,7 +118,7 @@ Panel {
             var tanY = Math.tan(hhalf)
             if (hy < 1.0) {   // on the ground: the camera sees no ground area worth drawing
                 c.fillStyle = "#8c8c8c"
-                c.fillText("dron yerde: kameranın yerde gördüğü alan kalkıştan sonra çizilir", 10, h - 12)
+                put("dron yerde: kameranın yerde gördüğü alan kalkıştan sonra çizilir", 10, h - 12)
             } else {
             var farLeft = groundPoint(tilt - vhalf, -tanY), farRight = groundPoint(tilt - vhalf, tanY)
             var nearRight = groundPoint(tilt + vhalf, tanY), nearLeft = groundPoint(tilt + vhalf, -tanY)
@@ -109,10 +127,10 @@ Panel {
             c.lineTo(nearRight[0], nearRight[1]); c.lineTo(nearLeft[0], nearLeft[1]); c.closePath()
             c.fillStyle = "rgba(58,155,220,0.16)"; c.fill()
             c.strokeStyle = "#3A9BDC"; c.lineWidth = 1.5; c.stroke()
+            // the area's name in its colour, in the corner below the drone (where the sentence above is on the ground): at the
+            // near edge it lay over the rings' labels in a small window, and it would move with the height
             c.fillStyle = "#9fd0f2"
-            // the label at the near edge: the far edge is where a far person's label goes
-            var areaText = "kameranın yerde gördüğü alan"
-            c.fillText(areaText, Math.max(8, (nearLeft[0] + nearRight[0]) / 2 - c.measureText(areaText).width / 2), nearLeft[1] - 8)
+            put("kameranın yerde gördüğü alan", 10, h - 12)
             }
 
             // the wanted distance
@@ -127,7 +145,7 @@ Panel {
                 c.beginPath(); c.arc(ox + Math.cos(a2) * 11, oy + Math.sin(a2) * 11, 6, 0, 2 * Math.PI); c.stroke()
             }
             c.fillStyle = Theme.textSecondary
-            c.fillText("dron · " + Theme.num(hy, 1) + " m yükseklikte", ox + 24, oy + 5)
+            put("dron · " + Theme.num(hy, 1) + " m yükseklikte", ox + 24, oy + 5)
 
             // the person
             if (p.personSeen) {
@@ -144,10 +162,10 @@ Panel {
                 var ang = Math.round(Math.atan2(p.personRight, p.personAhead) * 180 / Math.PI)
                 var personText = (p.root.sim ? "insan · " : "insan (tahmin) · ") + Theme.num(dist, 1) + " m · "
                         + Math.abs(ang) + "° " + (ang > 0 ? "sağda" : ang < 0 ? "solda" : "") + (outside ? " (görünüm dışında)" : "")
-                c.fillText(personText, Math.max(8, Math.min(n[0] + 12, w - c.measureText(personText).width - 8)), Math.max(n[1] - 8, 14))
+                write(personText, Math.max(8, Math.min(n[0] + 12, w - c.measureText(personText).width - 8)), Math.max(n[1] - 8, 14))
             } else {
                 c.fillStyle = "#8c8c8c"
-                c.fillText(p.fromRecord ? "insan görünmüyor (kayıtta dron ya da insan yok)"
+                write(p.fromRecord ? "insan görünmüyor (kayıtta dron ya da insan yok)"
                            : p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
             }
 
@@ -163,7 +181,7 @@ Panel {
                     c.lineTo(tip[0] - uy * 5, tip[1] + ux * 5); c.lineTo(tip[0] + uy * 5, tip[1] - ux * 5); c.closePath(); c.fill()
                     c.fillStyle = "#f0a86a"
                     var cmdText = "hız isteği " + Theme.num(cmdSpeed, 1) + " m/sn"
-                    if (h >= 320) c.fillText(cmdText, Math.max(8, Math.min(tip[0] + 10, w - c.measureText(cmdText).width - 8)), tip[1] + 4)
+                    if (h >= 320) write(cmdText, Math.max(8, Math.min(tip[0] + 10, w - c.measureText(cmdText).width - 8)), tip[1] + 4)
                 }
             }
 
@@ -175,7 +193,7 @@ Panel {
                 c.beginPath(); c.moveTo(e[0] - 7, e[1] - 7); c.lineTo(e[0] + 7, e[1] + 7); c.moveTo(e[0] + 7, e[1] - 7); c.lineTo(e[0] - 7, e[1] + 7); c.stroke()
                 var estimateRange = Math.sqrt(p.modePoint.ahead * p.modePoint.ahead + p.modePoint.right * p.modePoint.right)
                 var who = p.modeEstimate.who === "Follow Target" ? "Follow Target'ın tahmini " : "modun tahmini "
-                var words = [who + Theme.num(estimateRange, 1) + " m ↔ ◆ " + Theme.num(scene.groundDistance, 1) + " m",
+                var words = [who + Theme.num(estimateRange, 1) + " m ↔ ◆ " + Theme.num(p.live.groundDistance, 1) + " m",
                              "tahmin " + Theme.num(estimateRange, 1) + " m"]
                 var ex = -1, word = words[1]
                 for (var q = 0; q < words.length && ex < 0; q++) {
@@ -184,10 +202,10 @@ Panel {
                     else if (q === words.length - 1) { ex = Math.min(e[0] + 12, w - ww - 8); word = words[q] }
                 }
                 c.fillStyle = "#f0a86a"
-                if (h >= 320) c.fillText(word, ex, e[1] + 16)   // below: the person's label is above its dot
+                if (h >= 320) write(word, ex, e[1] + 16)   // below: the person's label is above its dot
                 if (p.modeEstimate.assumed && h >= 320) {
                     c.fillStyle = "#8c8c8c"
-                    c.fillText("modun tahmini: PX4'ün yerel ekseni Gazebo'nun (0, 0)'ı varsayıldı", 10, 18)
+                    write("modun tahmini: PX4'ün yerel ekseni Gazebo'nun (0, 0)'ı varsayıldı", 10, 18)
                 }
             }
 
@@ -212,7 +230,7 @@ Panel {
                     else if (k === labels.length - 1) { lx = Math.min(s[0] + 14, w - lw - 8); label = labels[k] }
                 }
                 c.fillStyle = "#f0a86a"
-                if (h >= 320) c.fillText(label, lx, Math.min(h - 8, s[1] + 4))   // a small view keeps only the marks
+                if (h >= 320) write(label, lx, Math.min(h - 8, s[1] + 4))   // a small view keeps only the marks
             }
         }
     }

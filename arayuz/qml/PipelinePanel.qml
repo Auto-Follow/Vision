@@ -260,6 +260,8 @@ Panel {
                     visible: !parent.isBox
                     anchors.fill: parent
                     readonly property bool flowing: parent.a ? parent.a.flowing : false
+                    // "hız isteği 3,4 m/sn": the number is below the line (all of it does not fit above)
+                    readonly property var speed: parent.a ? parent.a.text.match(/^(.*) (\S+ m\/sn)$/) : null
                     Text {
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: line.top; bottomMargin: 2 }
                         width: parent.width + 6
@@ -267,7 +269,17 @@ Panel {
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
-                        text: parent.parent.a ? parent.parent.a.text : ""
+                        text: parent.speed ? parent.speed[1] : parent.parent.a ? parent.parent.a.text : ""
+                        color: parent.flowing ? Theme.textSecondary : Theme.textMuted
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        anchors { horizontalCenter: parent.horizontalCenter; top: line.bottom }
+                        visible: parent.speed !== null
+                        width: parent.width + 6
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: parent.speed ? parent.speed[2] : ""
                         color: parent.flowing ? Theme.textSecondary : Theme.textMuted
                         font.pixelSize: 13
                     }
