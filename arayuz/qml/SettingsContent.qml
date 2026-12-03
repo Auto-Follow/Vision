@@ -5,7 +5,6 @@
 // opens the interface again: Qt scales the whole window only when it opens (ui_scale.h).
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Window 2.15
 import "."
 
 Rectangle {
@@ -44,19 +43,17 @@ Rectangle {
     // Arayüz ölçeği: the chosen percent, the reason a choice was refused, the row's note
     readonly property alias scaleBox: scaleBox
     readonly property alias scaleApply: scaleApply
-    readonly property int chosenScale: scaleBox.currentIndex >= 0 ? uiScale.percents[scaleBox.currentIndex] : uiScale.applied
+    readonly property int chosenScale: scaleBox.currentIndex >= 0 ? uiScale.percents[scaleBox.currentIndex] : uiScale.selected
     property string scaleError: ""
     readonly property string scaleNote: scaleError !== "" ? scaleError
         : uiScale.source === "komut" ? "Bu açılışta komut satırından verildi (--olcek; kaydedilmez)."
+          + (uiScale.applied < uiScale.selected ? " Bu ekrana en çok %" + uiScale.largest + " sığar: %" + uiScale.applied + " uygulandı." : "")
         : uiScale.source === "ortam" ? "QT_SCALE_FACTOR ortam değişkeni verildi (%" + uiScale.applied + "); bu ayar kullanılmıyor."
-        : (chosenScale !== uiScale.applied && !fitsScreen(chosenScale)
-           ? "Dikkat: %" + chosenScale + "'te bu ekran " + Math.round(screenPixels * 100 / chosenScale) + " noktaya iner (arayüz "
-             + "1280 için yapıldı); üst şerit ve paneller sığmayabilir. " : "")
+        : (uiScale.largest > 0 && chosenScale > uiScale.largest
+           ? "Bu ekrana en çok %" + uiScale.largest + " sığar: %" + chosenScale + " seçilince %" + uiScale.largest
+             + " uygulanır (daha büyük ekranda %" + chosenScale + "). " : "")
           + "Yazı, düğme ve paneller birlikte büyür ya da küçülür (QGC'deki UI Scaling gibi). Ölçek yalnız açılışta "
           + "uygulanabilir: Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer."
-    // the screen's width in its own pixels; a scale fits when the window is still 1280 wide (its design width)
-    readonly property real screenPixels: Screen.width * Screen.devicePixelRatio
-    function fitsScreen(percent) { return percent <= 100 || screenPixels * 100 / percent >= 1280 }
     function applyScale() {
         var percent = chosenScale
         var reason = settings.set("uiScale", percent)
@@ -96,14 +93,14 @@ Rectangle {
             id: form
             width: flick.width - 12
             spacing: 6
-            Text { text: "Ayarlar"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
+            Text { text: "Ayarlar"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: "Alandan çıkınca (Enter ya da Tab) denetlenir ve kaydedilir; geçmeyen değerde eskisi kalır. Portlar ve "
                       + "adlar arayüz yeniden açılınca geçerli olur."
                 color: Theme.textSecondary
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
             Column {
                 width: form.width
@@ -116,7 +113,7 @@ Rectangle {
                         verticalAlignment: Text.AlignVCenter
                         text: "Arayüz ölçeği"
                         color: Theme.textPrimary
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         elide: Text.ElideRight
                     }
                     AfComboBox {
@@ -125,8 +122,8 @@ Rectangle {
                         width: 110
                         implicitHeight: 28
                         model: uiScale.percents.map(function (p) { return "%" + p })
-                        currentIndex: uiScale.percents.indexOf(uiScale.applied)
-                        displayText: currentIndex >= 0 ? currentText : "%" + uiScale.applied
+                        currentIndex: uiScale.percents.indexOf(uiScale.selected)
+                        displayText: currentIndex >= 0 ? currentText : "%" + uiScale.selected
                         enabled: uiScale.source === "ayar"
                         onActivated: sd.scaleError = ""
                     }
@@ -135,7 +132,7 @@ Rectangle {
                         objectName: "setting_uiScale_apply"
                         text: "Uygula"
                         primary: enabled
-                        enabled: scaleBox.enabled && sd.chosenScale !== uiScale.applied
+                        enabled: scaleBox.enabled && sd.chosenScale !== uiScale.selected
                         onClicked: sd.applyScale()
                     }
                 }
@@ -145,7 +142,7 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     text: sd.scaleNote
                     color: sd.scaleError !== "" ? "#ff8a92" : Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
             Repeater {
@@ -163,7 +160,7 @@ Rectangle {
                             verticalAlignment: Text.AlignVCenter
                             text: modelData.label
                             color: Theme.textPrimary
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             elide: Text.ElideRight
                         }
                         AfTextField {
@@ -183,7 +180,7 @@ Rectangle {
                               : settings.isOverridden(modelData.name) ? "Bu açılışta komut satırından verildi (kaydedilmez)."
                               : modelData.note
                         color: fieldRow.reason !== "" ? "#ff8a92" : Theme.textMuted
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                     }
                 }
             }
@@ -193,7 +190,7 @@ Rectangle {
                 elide: Text.ElideMiddle
                 text: "Dosya: " + settings.shortPath(appInfo.layoutFile)
                 color: Theme.textMuted
-                font.pixelSize: 11
+                font.pixelSize: 13
                 font.family: Theme.monoFont
             }
         }

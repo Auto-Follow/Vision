@@ -44,7 +44,7 @@ Rectangle {
                     text: modelData.label
                     color: parent.inFront ? Theme.textPrimary : Theme.textSecondary
                     font.bold: parent.inFront
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                 }
                 MouseArea { id: tabArea; anchors.fill: parent; hoverEnabled: true; onClicked: dock.root.setBottomTab(modelData.name) }
                 Text {
@@ -52,7 +52,7 @@ Rectangle {
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     text: "×"
                     color: closeArea.containsMouse ? Theme.textPrimary : Theme.textMuted
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     MouseArea { id: closeArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true
                                 onClicked: dock.root.setPanelOpen(modelData.name, false) }
                 }
@@ -76,9 +76,9 @@ Rectangle {
             delegate: Row {
                 spacing: 10
                 height: 20
-                Text { width: 76; text: clockText; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12 }
+                Text { width: 76; text: clockText; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 14 }
                 Rectangle { y: 6; width: 8; height: 8; radius: 4; color: Theme.levelColor(kind === 1 ? 1 : kind) }
-                Text { text: message; color: Theme.textPrimary; font.pixelSize: 13 }
+                Text { text: message; color: Theme.textPrimary; font.pixelSize: 14 }
             }
         }
 

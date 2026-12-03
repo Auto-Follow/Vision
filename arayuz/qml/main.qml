@@ -16,12 +16,13 @@ ApplicationWindow {
     height: appInfo.winHeight
     visible: true
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
-    // never larger than the screen: at Arayüz ölçeği 150 % a 1920×1080 screen is 1280×698 below Ubuntu's top bar (ol)
-    minimumWidth: Math.min(1280, Screen.desktopAvailableWidth)
-    minimumHeight: Math.min(720, Screen.desktopAvailableHeight)
+    // never larger than the screen, the window's title bar included (olc): the window manager neither maximises a window
+    // whose smallest size does not fit nor makes it smaller to fit
+    minimumWidth: Math.min(uiScale.minWidth, Screen.desktopAvailableWidth - uiScale.edge)
+    minimumHeight: Math.min(uiScale.minHeight, Screen.desktopAvailableHeight - uiScale.frameHeight)
     color: Theme.page
     title: "Auto-Follow"
-    font.pixelSize: 13
+    font.pixelSize: 14
 
     // --- mode: "sim" or "real" (remembered) ---------------------------------------------------------------------------
     property string mode: ""
@@ -139,7 +140,7 @@ ApplicationWindow {
     // Sağlık (spec 11): the link indicator, the Durum items and ☰ Paneller open it in front, tall enough for its three boxes
     function openHealth() {
         setPanelOpen("health", true)
-        if (bottomDock.height < 330) bottomDock.SplitView.preferredHeight = small ? 300 : 340
+        if (bottomDock.height < 370) bottomDock.SplitView.preferredHeight = small ? 340 : 382
     }
     readonly property bool rightDockOpen: isShown("topView") || isShown("numbers")
     readonly property bool middleOpen: isShown("camera") || bottomDockOpen
@@ -147,10 +148,10 @@ ApplicationWindow {
     // default sizes of the docks [px]; dragging a border changes them, "Varsayılan düzene dön" puts them back.
     // Small screens (1366 × 768) get narrower docks so that the camera keeps its room.
     readonly property bool small: width < 1600
-    readonly property int defBlocks: small ? 420 : 560
-    readonly property int defRight: small ? 330 : 430
-    readonly property int defBottom: small ? 130 : 140
-    readonly property int defNumbers: small ? 210 : 230
+    readonly property int defBlocks: small ? 460 : 660
+    readonly property int defRight: small ? 395 : 470
+    readonly property int defBottom: small ? 136 : 146
+    readonly property int defNumbers: small ? 240 : 250
 
     function applyDefaultSizes() {
         blocksDock.SplitView.preferredWidth = defBlocks
@@ -1377,7 +1378,7 @@ ApplicationWindow {
         anchors.centerIn: mainSplit
         text: "Bu görünümün bütün panelleri kapalı. ☰ Paneller menüsünden açabilirsiniz."
         color: Theme.textMuted
-        font.pixelSize: 15
+        font.pixelSize: 17
     }
 
     // Kurulum: the settings (once a window) and the setup check, a page of their own (spec 3b, 13)

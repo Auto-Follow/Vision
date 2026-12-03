@@ -17,7 +17,7 @@ Popup {
     modal: true
     background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
 
-    component Heading: Text { color: Theme.textPrimary; font.bold: true; font.pixelSize: 14; topPadding: 6 }
+    component Heading: Text { color: Theme.textPrimary; font.bold: true; font.pixelSize: 15; topPadding: 6 }
     component Pairs: Grid {
         property var pairs: []
         property int keyWidth: 260
@@ -32,7 +32,7 @@ Popup {
                 wrapMode: Text.WordWrap
                 color: index % 2 === 0 ? "#9fd0f2" : Theme.textPrimary
                 font.family: index % 2 === 0 ? Theme.monoFont : "Ubuntu"
-                font.pixelSize: 13
+                font.pixelSize: 14
             }
         }
     }
@@ -48,8 +48,8 @@ Popup {
             spacing: 8
             Row {
                 spacing: 10
-                Text { text: "Yardım"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
-                Text { anchors.baseline: parent.children[0].baseline; text: "Esc ile kapanır"; color: Theme.textMuted; font.pixelSize: 12 }
+                Text { text: "Yardım"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 19 }
+                Text { anchors.baseline: parent.children[0].baseline; text: "Esc ile kapanır"; color: Theme.textMuted; font.pixelSize: 14 }
             }
             Text {
                 width: parent.width
@@ -73,7 +73,7 @@ Popup {
                     Row {
                         spacing: 6
                         Rectangle { y: 4; width: 10; height: 10; radius: 5; color: Theme.levelColor(modelData[0]) }
-                        Text { text: modelData[1]; color: Theme.textPrimary; font.pixelSize: 13 }
+                        Text { text: modelData[1]; color: Theme.textPrimary; font.pixelSize: 14 }
                     }
                 }
             }

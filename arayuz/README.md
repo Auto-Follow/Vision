@@ -69,7 +69,8 @@ af_arayuz
 ya da uygulama menüsünden "Auto-Follow".
 
 Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → **Arayüz ölçeği** (%80–200, QGC'deki UI Scaling gibi; yazı, düğme ve
-paneller birlikte büyür). Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer. Bir kez denemek için:
+paneller birlikte büyür). Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer. Seçilen yüzde
+ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satırı söyler; seçim durur). Bir kez denemek için:
 `af_arayuz --olcek 125` (kaydedilmez).
 
 Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip modu ve Dron kartları, Mod ▾'da Follow Target),

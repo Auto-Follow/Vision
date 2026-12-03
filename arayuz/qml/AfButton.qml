@@ -10,7 +10,7 @@ Button {
     property bool chosen: false
     property bool danger: false
     property string tip: ""
-    property int fontSize: 13
+    property int fontSize: 14
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
     implicitHeight: 28
@@ -23,7 +23,7 @@ Button {
     contentItem: Text {
         text: d.text
         font: d.font
-        color: !d.enabled ? Theme.textMuted : (d.primary || d.chosen) ? "white" : d.danger ? "#ffb3b8" : Theme.textPrimary
+        color: !d.enabled ? Theme.textDisabled : (d.primary || d.chosen) ? "white" : d.danger ? "#ffb3b8" : Theme.textPrimary
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

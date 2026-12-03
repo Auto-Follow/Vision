@@ -489,7 +489,7 @@ set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_surecler.py 
 af_scenario(scenario_helpers_sim_open helpers_sim_open.json helpers_sim_open.ini 110 --kip sim --boyut 1920x1080
 	--proc-kok ${AF_WORK}/proc_yardimci_canli ${AF_HELPERS})
 unset(AF_RUNNER)
-af_scenario(scenario_helpers_cards helpers_cards.json helpers_cards.ini 111 --kip sim --boyut 1920x1080
+af_scenario(scenario_helpers_cards helpers_cards.json helpers_cards.ini 111 --kip sim --boyut 1920x1011
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru --kutu-komutu yok_boyle_bir_komut_af
 	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_yardimci_hata)
@@ -509,7 +509,7 @@ af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.
 	--karsilastir-komutu af_yok_karsilastir_sr)
 # task group 12 (sr): sim_px4_kopru runs but has sent nothing yet (it waits for PX4): the Takip modu and Dron cards, the
 # box and Mod ▾ say "no message from the bridge", not "the bridge does not run" (the card's DURUM says it runs)
-af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1080
+af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1011
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
 # task group 12 (gp): "Simi aç"'s "Gazebo penceresi" box: off at every opening (HEADLESS=1, PX4's own switch), the line
@@ -538,6 +538,30 @@ af_scenario_after(scenario_ui_scale_environment olcek_125_kaynak.ini ui_scale_en
 set_property(TEST scenario_ui_scale_environment APPEND PROPERTY ENVIRONMENT QT_SCALE_FACTOR=0.9)
 set_tests_properties(scenario_ui_scale_saved scenario_ui_scale_command scenario_ui_scale_environment PROPERTIES
 	FIXTURES_REQUIRED scale_layout)
+# olc (03.12): the interface fits the window: no text or button is cut or lies over another one, no text is smaller than 13
+# pixels and no more texts end in "…" than before the texts grew, in the four views, Durum, the menus, Yardım, "Simi aç"
+# and the record window; a little under the smallest size the scale leaves (UiScale::kMinWidth × kMinHeight; the smallest
+# window is a few points narrower), and in a maximised window on 1366 × 768 (drawn at 95 %) and 1920 × 1080
+set(AF_FIT 170)
+foreach(size 1370x724 1437x732 1854x1011)
+	af_scenario(scenario_ui_fit_${size} ui_fit.json ui_fit_${size}.ini ${AF_FIT} --kip sim --boyut ${size})
+	math(EXPR AF_FIT "${AF_FIT} + 1")
+endforeach()
+add_test(NAME font_check COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/font_check.sh ${CMAKE_CURRENT_SOURCE_DIR}/../qml)
+# olc: a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
+# to fit: AF_ARAYUZ_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/samples_made/olcek_175.ini "[settings]\nuiScale=175\n")
+add_test(NAME make_scale_layout_175 COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/samples_made/olcek_175.ini
+	${AF_WORK}/olcek_175_kaynak.ini)
+set_tests_properties(make_scale_layout_175 PROPERTIES FIXTURES_SETUP scale_layout_175)
+af_scenario_after(scenario_ui_scale_fits_1920 olcek_175_kaynak.ini ui_scale_fits_1920.json ui_scale_fits_1920.ini 173 --kip sim
+	--boyut 1920x1008)
+set_property(TEST scenario_ui_scale_fits_1920 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
+af_scenario_after(scenario_ui_scale_fits_1366 olcek_175_kaynak.ini ui_scale_fits_1366.json ui_scale_fits_1366.ini 174 --kip sim
+	--boyut 1366x696)
+set_property(TEST scenario_ui_scale_fits_1366 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1366x736)
+set_tests_properties(scenario_ui_scale_fits_1920 scenario_ui_scale_fits_1366 PROPERTIES FIXTURES_REQUIRED scale_layout_175)
+set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
 # task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
 # Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --tohum 1, Hatasız = --hata 0; a change restarts
 # the running helper with Ctrl+C, a helper that does not run only starts with it next time

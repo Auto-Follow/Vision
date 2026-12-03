@@ -81,7 +81,7 @@ Panel {
 
             // rings 10 / 20 m
             c.strokeStyle = "#444"; c.lineWidth = 1
-            c.fillStyle = "#8c8c8c"; c.font = "12px Ubuntu"
+            c.fillStyle = "#8c8c8c"; c.font = "14px Ubuntu"
             for (var r = 10; r <= 30; r += 10) {
                 c.beginPath(); c.arc(ox, oy, r * m, Math.PI * 1.08, Math.PI * 1.92); c.stroke()
                 c.fillText(r + " m", ox + 6, oy - r * m + 14)
@@ -111,7 +111,8 @@ Panel {
             c.strokeStyle = "#3A9BDC"; c.lineWidth = 1.5; c.stroke()
             c.fillStyle = "#9fd0f2"
             // the label at the near edge: the far edge is where a far person's label goes
-            c.fillText("kameranın yerde gördüğü alan", Math.max(8, (nearLeft[0] + nearRight[0]) / 2 - 80), nearLeft[1] - 8)
+            var areaText = "kameranın yerde gördüğü alan"
+            c.fillText(areaText, Math.max(8, (nearLeft[0] + nearRight[0]) / 2 - c.measureText(areaText).width / 2), nearLeft[1] - 8)
             }
 
             // the wanted distance

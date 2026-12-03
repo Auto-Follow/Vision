@@ -69,23 +69,23 @@ Column {
         return "kalan ~" + (m > 0 ? m + " dk " : "") + Math.round(s % 60) + " sn"
     }
 
-    Text { text: "KARŞILAŞTIR (aynı kareler, iki seçenek)"; color: Theme.textMuted; font.pixelSize: 11; font.bold: true; topPadding: 8 }
+    Text { text: "KARŞILAŞTIR (aynı kareler, iki seçenek)"; color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 8 }
     Text {
         width: c.width; wrapMode: Text.WordWrap
         text: "A: " + (c.currentOption !== "" ? c.currentOption : "—") + " (şimdi çalışan) · kareler: "
               + (c.root.replaying ? "oynayan deneme (" + c.trialName + ")" : c.trialName !== "" ? "Kayıtlar'da seçili deneme (" + c.trialName + ")"
                  : "Kayıtlar'da bir deneme seç ya da kayıttan oynat")
-        color: Theme.textSecondary; font.pixelSize: 12
+        color: Theme.textSecondary; font.pixelSize: 14
     }
     Row {
         spacing: 6
-        Text { text: "B:"; color: Theme.textSecondary; font.pixelSize: 12; height: 28; verticalAlignment: Text.AlignVCenter }
+        Text { text: "B:"; color: Theme.textSecondary; font.pixelSize: 14; height: 28; verticalAlignment: Text.AlignVCenter }
         AfComboBox {
             id: bChoice
             objectName: "compare_b"
             width: Math.min(260, c.width - 30)
             implicitHeight: 28
-            font.pixelSize: 12
+            font.pixelSize: 14
             model: c.choices
             textRole: "text"
             enabled: !c.root.comparing
@@ -97,7 +97,7 @@ Column {
         AfButton {
             objectName: "compare_recorded"
             text: "Kayıttan karşılaştır"
-            fontSize: 12; implicitHeight: 26
+            fontSize: 14; implicitHeight: 26
             enabled: c.chainThere && !c.root.comparing && bChoice.currentIndex >= 0 && c.currentOption !== ""
                      && (c.root.replaying || c.root.chosenTrial !== "")
             tip: "A ve B aynı kayıtlı karelerde sırayla koşar; PX4'e hiçbir şey gitmez"
@@ -107,7 +107,7 @@ Column {
             objectName: "compare_live"
             visible: c.liveAllowed
             text: "Canlı karşılaştır"
-            fontSize: 12; implicitHeight: 26
+            fontSize: 14; implicitHeight: 26
             enabled: c.chainThere && !c.root.comparing && bChoice.currentIndex >= 0
             tip: "B, A'nın yanında shadow olarak her karede koşar (ucuz slotlar)"
             onClicked: c.root.startCompare(c.slot, c.currentOption, c.choices[bChoice.currentIndex].key, true)
@@ -117,7 +117,7 @@ Column {
             visible: c.root.comparing
             text: "Durdur"
             danger: true
-            fontSize: 12; implicitHeight: 26
+            fontSize: 14; implicitHeight: 26
             onClicked: c.root.stopCompare()
         }
     }
@@ -125,7 +125,7 @@ Column {
         visible: !c.chainThere
         width: c.width; wrapMode: Text.WordWrap
         text: "Zincir çalışmıyor: karşılaştırma zincirin içinde koşar (önce kayıttan oynat ya da bir preset başlat)"
-        color: Theme.textMuted; font.pixelSize: 11
+        color: Theme.textMuted; font.pixelSize: 13
     }
 
     // progress of a recorded comparison
@@ -141,7 +141,7 @@ Column {
         Text {
             text: "%" + Math.round(c.k.yuzde || 0) + " · " + c.minutes(c.k.kalan_s) + " · " + c.phase(c.k.evre)
                   + (c.k.kare !== undefined && c.k.toplam ? " · kare " + c.k.kare + " / " + c.k.toplam : "")
-            color: Theme.textSecondary; font.pixelSize: 12
+            color: Theme.textSecondary; font.pixelSize: 14
         }
     }
     // a live comparison: the newest frame's two outputs and the last 30 s
@@ -150,19 +150,19 @@ Column {
         visible: c.liveRun
         width: c.width
         spacing: 2
-        Text { text: "canlı · B shadow olarak koşuyor"; color: Theme.good; font.pixelSize: 12 }
+        Text { text: "canlı · B shadow olarak koşuyor"; color: Theme.good; font.pixelSize: 14 }
         Text {
             width: c.width; wrapMode: Text.WordWrap
             readonly property var son: c.k.son || ({})
             text: "son kare: A " + JSON.stringify(son.a !== undefined ? son.a : "—") + " · B " + JSON.stringify(son.b !== undefined ? son.b : "—")
                   + (son.fark_deg !== undefined && son.fark_deg !== null ? " · fark " + Theme.num(son.fark_deg, 1) + "°" : "")
-            color: Theme.textPrimary; font.pixelSize: 12; font.family: Theme.monoFont
+            color: Theme.textPrimary; font.pixelSize: 14; font.family: Theme.monoFont
         }
         Repeater {
             model: c.k.metrikler ? Object.keys(c.k.metrikler) : []
             Text {
                 text: pipeline.metricLabelOf(modelData) + ": " + JSON.stringify(c.k.metrikler[modelData])
-                color: Theme.textSecondary; font.pixelSize: 12
+                color: Theme.textSecondary; font.pixelSize: 14
             }
         }
     }
@@ -170,7 +170,7 @@ Column {
         visible: c.mine && (c.k.durum === "hata" || c.k.durum === "durduruldu")
         width: c.width; wrapMode: Text.WordWrap
         text: c.k.durum === "hata" ? "karşılaştırma yarıda kaldı: " + (c.k.mesaj || c.k.neden || "zincirin günlüğüne bak") : "karşılaştırma durduruldu"
-        color: c.k.durum === "hata" ? Theme.bad : Theme.textMuted; font.pixelSize: 12
+        color: c.k.durum === "hata" ? Theme.bad : Theme.textMuted; font.pixelSize: 14
     }
 
     Text {
@@ -178,7 +178,7 @@ Column {
         visible: c.otherTrialsResult && !c.root.comparing
         width: c.width; wrapMode: Text.WordWrap
         text: "Son karşılaştırma başka bir denemenin (" + (c.result.trial || "denemesi bilinmiyor") + "): bu denemede karşılaştırılmadı"
-        color: Theme.textMuted; font.pixelSize: 12
+        color: Theme.textMuted; font.pixelSize: 14
     }
     // the result: A, B, B − A; section by section; the frames B missed
     Column {
@@ -190,17 +190,17 @@ Column {
             width: c.width; wrapMode: Text.WordWrap
             text: (c.root.comparing ? "Önceki sonuç: A " : "Sonuç: A ") + (c.result.a || "") + " ↔ B " + (c.result.b || "") + (c.result.routeName ? " · rota " + c.result.routeName : "")
                   + (c.result.frames ? " · " + c.result.frames + " kare" : "")
-            color: Theme.textPrimary; font.pixelSize: 12; font.bold: true; topPadding: 4
+            color: Theme.textPrimary; font.pixelSize: 14; font.bold: true; topPadding: 4
         }
         GridLayout {
             width: c.width
             columns: 4
             columnSpacing: 10
             rowSpacing: 2
-            Text { text: "ölçü"; color: Theme.textMuted; font.pixelSize: 11; Layout.fillWidth: true }
-            Text { text: "A"; color: Theme.textMuted; font.pixelSize: 11 }
-            Text { text: "B"; color: Theme.textMuted; font.pixelSize: 11 }
-            Text { text: "B − A"; color: Theme.textMuted; font.pixelSize: 11 }
+            Text { text: "ölçü"; color: Theme.textMuted; font.pixelSize: 13; Layout.fillWidth: true }
+            Text { text: "A"; color: Theme.textMuted; font.pixelSize: 13 }
+            Text { text: "B"; color: Theme.textMuted; font.pixelSize: 13 }
+            Text { text: "B − A"; color: Theme.textMuted; font.pixelSize: 13 }
             Repeater {
                 model: c.hasResult ? c.result.rows.length * 4 : 0
                 Text {
@@ -213,7 +213,7 @@ Column {
                     text: col === 0 ? row.label : col === 1 ? c.val(row.a, row.unit) : col === 2 ? c.val(row.b, row.unit) : c.diff(row.diff, row.unit)
                     color: col === 3 && row.diff !== undefined && row.diff !== null && row.diff !== 0 ? (better ? Theme.good : Theme.warn)
                            : (col > 0 && (col === 1 ? row.a : row.b) === null) ? Theme.textMuted : Theme.textPrimary
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     elide: Text.ElideRight
                 }
             }
@@ -222,14 +222,14 @@ Column {
             visible: c.result.why !== undefined && c.result.why !== ""
             width: c.width; wrapMode: Text.WordWrap
             text: "yön: " + c.result.why
-            color: Theme.textMuted; font.pixelSize: 11
+            color: Theme.textMuted; font.pixelSize: 13
         }
-        Text { visible: c.hasResult && c.result.sections.length > 0; text: "Bölüm bölüm bulma oranı (A üstte, B altta)"; color: Theme.textMuted; font.pixelSize: 11; topPadding: 4 }
+        Text { visible: c.hasResult && c.result.sections.length > 0; text: "Bölüm bölüm bulma oranı (A üstte, B altta)"; color: Theme.textMuted; font.pixelSize: 13; topPadding: 4 }
         Repeater {
             model: c.hasResult ? c.result.sections : []
             Row {
                 spacing: 6
-                Text { width: 64; text: modelData.name; color: Theme.textSecondary; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { width: 64; text: modelData.name; color: Theme.textSecondary; font.pixelSize: 13; elide: Text.ElideRight }
                 Column {
                     spacing: 1
                     anchors.verticalCenter: parent.verticalCenter
@@ -240,7 +240,7 @@ Column {
                 Text {
                     text: c.pct(modelData.a) + " · " + c.pct(modelData.b)
                     color: modelData.b !== null && modelData.a !== null && modelData.b < modelData.a - 0.02 ? Theme.warn : Theme.textSecondary
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
         }
@@ -251,12 +251,12 @@ Column {
             text: "B'nin kaçırıp A'nın bulduğu kare: " + c.result.missedByB
                   + (c.result.missedByA >= 0 ? " (A'nın kaçırıp B'nin bulduğu: " + c.result.missedByA + ")" : "")
                   + (c.root.replaying ? " · zaman çizgisinde kırmızı; tıklayınca o kare" : " · kayıttan oynatınca zaman çizgisinde kırmızı")
-            color: Theme.textPrimary; font.pixelSize: 12; topPadding: 2
+            color: Theme.textPrimary; font.pixelSize: 14; topPadding: 2
         }
         AfButton {
             objectName: "compare_folder"
             text: "Klasörü aç"
-            fontSize: 11; implicitHeight: 24
+            fontSize: 13; implicitHeight: 24
             onClicked: c.root.openPath(timeline.compareFolder, "Karşılaştırma klasörü")
         }
     }

@@ -34,16 +34,16 @@ Popup {
 
     contentItem: Column {
         spacing: 10
-        Text { text: "Preset'i farklı kaydet"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 16 }
+        Text { text: "Preset'i farklı kaydet"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 18 }
         Text {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "Şimdi çalışan blokların seçenekleri ve ayarları kendi adınla ~/auto_follow_kayitlar/tarifler/'e yazılır "
                   + "(\"senin\"); git'teki preset'ler (\"herkeste aynı\") değişmez. Açmak: vision_zinciri <ad>."
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
-        Text { text: "Ad (harf, rakam, _ ve -)"; color: Theme.textSecondary; font.pixelSize: 12 }
+        Text { text: "Ad (harf, rakam, _ ve -)"; color: Theme.textSecondary; font.pixelSize: 14 }
         AfTextField {
             id: nameField
             objectName: "save_as_name"
@@ -51,7 +51,7 @@ Popup {
             refused: d.sent && d.answer.tamam === false && d.answer.var !== true
             onAccepted: d.accept()
         }
-        Text { text: "Açıklama (isteğe bağlı, tek satır)"; color: Theme.textSecondary; font.pixelSize: 12 }
+        Text { text: "Açıklama (isteğe bağlı, tek satır)"; color: Theme.textSecondary; font.pixelSize: 14 }
         AfTextField { id: noteField; objectName: "save_as_note"; width: d.availableWidth; onAccepted: d.accept() }
         Text {
             visible: d.sent
@@ -59,7 +59,7 @@ Popup {
             wrapMode: Text.WordWrap
             text: d.answer.mesaj ? d.answer.mesaj : "zincire soruluyor…"
             color: d.answer.tamam === false ? "#ff8a92" : Theme.textMuted
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
         Row {
             spacing: 8

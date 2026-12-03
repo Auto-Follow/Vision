@@ -56,8 +56,8 @@ Item {
             opacity: parent.stale ? 0.45 : 1
             Row {
                 spacing: 8
-                Text { text: title; color: Theme.textPrimary; font.bold: true; font.pixelSize: 13 }
-                Text { text: note; color: Theme.textMuted; font.pixelSize: 11; anchors.baseline: parent.children[0].baseline }
+                Text { text: title; color: Theme.textPrimary; font.bold: true; font.pixelSize: 14 }
+                Text { text: note; color: Theme.textMuted; font.pixelSize: 13; anchors.baseline: parent.children[0].baseline }
             }
         }
     }
@@ -89,29 +89,27 @@ Item {
                     y: parent.height * (1 - modelData.v / parent.parent.max) - 1
                     width: parent.width; height: 2
                     color: modelData.color
-                    Text { y: -12; x: 2; text: modelData.text; color: modelData.color; font.pixelSize: 9 }
+                    Text { y: -16; x: 2; text: modelData.text; color: modelData.color; font.pixelSize: 13 }
                 }
             }
             Text {
                 visible: parent.parent.absent
                 anchors.centerIn: parent
-                width: parent.width - 4
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                rotation: -90       // the word is longer than the bar is wide
                 text: "kullanılmıyor"
                 color: Theme.textMuted
-                font.pixelSize: 9
+                font.pixelSize: 13
             }
         }
-        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.valueText; color: Theme.textPrimary; font.bold: true; font.pixelSize: 12 }
-        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: parent.label; color: Theme.textSecondary; font.pixelSize: 10 }
-        Text { visible: parent.unit !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.unit; color: Theme.textMuted; font.pixelSize: 10 }
+        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.valueText; color: Theme.textPrimary; font.bold: true; font.pixelSize: 14 }
+        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: parent.label; color: Theme.textSecondary; font.pixelSize: 13 }
+        Text { visible: parent.unit !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.unit; color: Theme.textMuted; font.pixelSize: 13 }
     }
     component Age: Text {
         width: parent ? parent.width : 100
         wrapMode: Text.WordWrap
         color: Theme.textMuted
-        font.pixelSize: 11
+        font.pixelSize: 13
     }
     component How: Column {
         property string text
@@ -120,10 +118,10 @@ Item {
         Text {
             text: (parent.open ? "nasıl hesaplandı ▾" : "nasıl hesaplandı ▸")
             color: Theme.accent
-            font.pixelSize: 11
+            font.pixelSize: 13
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.parent.open = !parent.parent.open }
         }
-        Text { visible: parent.open; width: parent.width; wrapMode: Text.WordWrap; text: parent.text; color: Theme.textSecondary; font.pixelSize: 11 }
+        Text { visible: parent.open; width: parent.width; wrapMode: Text.WordWrap; text: parent.text; color: Theme.textSecondary; font.pixelSize: 13 }
     }
 
     Flickable {
@@ -165,7 +163,7 @@ Item {
                     function part(i) { return "IMU " + i + ": " + Math.round(c[i]) + (inc[i] === null || inc[i] === undefined ? "" : " (+" + Math.round(inc[i]) + ")") }
                     text: "Clipping (birikimli, son mesajdan beri): " + part(0) + " · " + part(1) + " · " + part(2)
                     color: hc.vib.stale ? Theme.textMuted : hc.vib.clippingLevel === "good" ? Theme.textSecondary : hc.levelColor(hc.vib.clippingLevel)
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
                 Age {
                     text: hc.vib.seen ? "VIBRATION · " + hc.ago(hc.vib.age) + " · " + hc.every(hc.vib.nominal) + (hc.vib.stale ? " · bayat: renk verilmez" : "")
@@ -185,7 +183,7 @@ Item {
             // ---- EKF durumu ----------------------------------------------------------------------------------------
             Card {
                 objectName: "health_ekf"
-                width: 500
+                width: 526
                 title: "EKF durumu"
                 note: "innovation test ratio: 1 = ölçüm reddedilir"
                 stale: hc.ekf.seen === true && hc.ekf.stale === true
@@ -223,8 +221,8 @@ Item {
                                 readonly property bool bad: (flag.name === "gps_glitch" || flag.name === "accel_error") ? flag.on
                                                             : (hc.ekf.inAir && ((needed && !flag.on) || (flag.name === "const_pos_mode" && flag.on)))
                                 Rectangle { width: 7; height: 7; radius: 4; y: 4; color: hc.ekf.stale ? Theme.grey : parent.bad ? Theme.bad : flag.on ? Theme.good : "#555" }
-                                Text { width: 112; text: flag.name; color: Theme.textSecondary; font.pixelSize: 10; elide: Text.ElideRight }
-                                Text { text: flag.on ? "On" : "Off"; color: parent.bad ? Theme.bad : Theme.textSecondary; font.pixelSize: 10 }
+                                Text { width: 136; text: flag.name; color: Theme.textSecondary; font.pixelSize: 13; elide: Text.ElideRight }
+                                Text { text: flag.on ? "On" : "Off"; color: parent.bad ? Theme.bad : Theme.textSecondary; font.pixelSize: 13 }
                             }
                         }
                     }
@@ -238,7 +236,7 @@ Item {
                           + " · konum belirsizliği: yatay ±" + (hc.has(hc.ekf.posHorizAccuracy) ? Theme.num(hc.ekf.posHorizAccuracy, 1) : "—")
                           + " m · dikey ±" + (hc.has(hc.ekf.posVertAccuracy) ? Theme.num(hc.ekf.posVertAccuracy, 1) : "—") + " m"
                     color: hc.ekf.problems && hc.ekf.problems.length > 0 && !hc.ekf.stale ? Theme.bad : Theme.textSecondary
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
                 Age {
                     text: hc.ekf.seen ? "ESTIMATOR_STATUS · " + hc.ago(hc.ekf.age) + " · " + hc.every(hc.ekf.nominal) + " · hava hızı (tas) multicopter'da yok: gizli"
@@ -259,7 +257,7 @@ Item {
             // ---- Telemetri bağlantısı ------------------------------------------------------------------------------
             Card {
                 objectName: "health_link"
-                width: Math.max(400, Math.min(520, cards.width - 330 - 500 - 16))
+                width: Math.max(400, Math.min(520, cards.width - 330 - 526 - 16))
                 title: "Telemetri bağlantısı"
                 note: hc.root.sim && !hc.radio.seen ? "simde telsiz yok" : ""
                 Row {
@@ -316,7 +314,7 @@ Item {
                             Layout.fillWidth: index % 2 === 0
                             text: index % 2 === 0 ? parent.labels[index / 2] : parent.values[(index - 1) / 2]
                             color: index % 2 === 0 ? Theme.textSecondary : Theme.textPrimary
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                             elide: Text.ElideRight
                         }
                     }

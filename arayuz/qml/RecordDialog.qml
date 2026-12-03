@@ -25,16 +25,16 @@ Popup {
 
     contentItem: Column {
         spacing: 10
-        Text { text: "Denemeyi kaydet"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 16 }
+        Text { text: "Denemeyi kaydet"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 18 }
         Text {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "PX4'ün kaydı (ULog), ground truth, kamera videosu ve olaylar tek klasöre yazılır. Durdurmak için şeritteki ■'e bas "
                   + "(Ctrl+C ile aynı); özeti sim_kayit yazar. Arayüzü kapatmak kaydı durdurmaz."
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
-        Text { text: "Denemenin adı"; color: Theme.textSecondary; font.pixelSize: 12 }
+        Text { text: "Denemenin adı"; color: Theme.textSecondary; font.pixelSize: 14 }
         AfTextField {
             id: nameField
             objectName: "record_name"
@@ -48,9 +48,9 @@ Popup {
             text: "Klasör: " + settings.shortPath(records.root) + "/<tarih>_<saat>_" + (d.clean !== "" ? d.clean : "…")
                   + (d.clean !== nameField.text.trim() && d.clean !== "" ? "   (yalnız harf, rakam, _ ve -)" : "")
             color: Theme.textMuted
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
-        Text { text: "Amaç (isteğe bağlı; kayıt kartına yazılır)"; color: Theme.textSecondary; font.pixelSize: 12 }
+        Text { text: "Amaç (isteğe bağlı; kayıt kartına yazılır)"; color: Theme.textSecondary; font.pixelSize: 14 }
         AfTextField {
             id: purposeField
             objectName: "record_purpose"
@@ -63,7 +63,7 @@ Popup {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "Terminalde: sim_kayit " + d.clean + (d.purpose !== "" ? " --amac=\"" + d.purpose + "\"" : "")
-            color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12
+            color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 14
         }
         Row {
             spacing: 8

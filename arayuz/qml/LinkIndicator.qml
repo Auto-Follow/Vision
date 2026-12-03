@@ -52,7 +52,7 @@ Rectangle {
                 objectName: "link_quality_text"
                 text: li.none ? "—" : "%" + li.q
                 color: li.none || li.unsure ? Theme.textMuted : Theme.textPrimary
-                font.pixelSize: 14
+                font.pixelSize: 15
                 font.bold: true
             }
             // Mission Planner's red cross over 0 %

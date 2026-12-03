@@ -18,7 +18,7 @@ Popup {
     parent: Overlay.overlay
     x: (parent.width - width) / 2
     y: Math.max(20, (parent.height - height) / 3)
-    width: 560
+    width: 620
     padding: 18
     modal: true
     background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
@@ -32,14 +32,14 @@ Popup {
 
     contentItem: Column {
         spacing: 10
-        Text { text: "Simi aç"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 16 }
+        Text { text: "Simi aç"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 18 }
         Text {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "Ubuntu'nun terminalinde \"PX4 SITL\" başlıklı bir pencere açılır ve içinde simin standart komutu çalışır; "
                   + "pxh> o pencerede durur. Arayüzü kapatmak simi durdurmaz."
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
         Row {
             spacing: 10
@@ -51,7 +51,7 @@ Popup {
                 refused: d.error !== "" && d.error.indexOf("boyu") >= 0
                 onTextEdited: d.heightText = text
             }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "1,50 – 2,00 · başta 1,72"; color: Theme.textMuted; font.pixelSize: 12 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "1,50 – 2,00 · başta 1,72"; color: Theme.textMuted; font.pixelSize: 14 }
         }
         Row {
             spacing: 10
@@ -78,13 +78,13 @@ Popup {
                     width: 14; height: 14; radius: 2
                     color: d.gazeboWindow ? Theme.accent : "transparent"
                     border.color: d.gazeboWindow ? Theme.accent : Theme.line
-                    Text { anchors.centerIn: parent; text: d.gazeboWindow ? "✓" : ""; color: "white"; font.pixelSize: 11 }
+                    Text { anchors.centerIn: parent; text: d.gazeboWindow ? "✓" : ""; color: "white"; font.pixelSize: 13 }
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "başta kapalı · sonra Paneller'den de açılır"
                     color: Theme.textMuted
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
             }
             MouseArea { id: windowArea; anchors.fill: parent; hoverEnabled: true; onClicked: d.gazeboWindow = !d.gazeboWindow }
@@ -100,7 +100,7 @@ Popup {
             text: d.error !== "" ? d.error : "Terminalde çalışacak:  " + d.line
             color: d.error !== "" ? Theme.bad : Theme.textPrimary
             font.family: d.error !== "" ? font.family : Theme.monoFont
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
         Row {
             spacing: 8

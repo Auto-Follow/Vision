@@ -24,7 +24,7 @@ Popup {
     background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 6 }
     contentItem: Column {
         spacing: 10
-        Text { text: c.title; color: Theme.textPrimary; font.bold: true; font.pixelSize: 14 }
+        Text { text: c.title; color: Theme.textPrimary; font.bold: true; font.pixelSize: 15 }
         Text { width: c.availableWidth; wrapMode: Text.WordWrap; text: c.text; color: Theme.textSecondary }
         Row {
             spacing: 8

@@ -56,17 +56,17 @@ Panel {
     readonly property int shownSelected: played === null ? vision.selected : played.selected !== undefined ? played.selected : -1
 
     buttons: [
-        AfButton { objectName: "camera_ab"; text: "A | B"; chosen: p.split; fontSize: 12; implicitHeight: 24
+        AfButton { objectName: "camera_ab"; text: "A | B"; chosen: p.split; fontSize: 14; implicitHeight: 24
                    visible: p.liveCompare !== null
                    tip: "Canlı karşılaştırma: aynı kare iki kez, solda A'nın, sağda B'nin çıktısı"
                    onClicked: p.splitWanted = !p.splitWanted },
-        AfButton { objectName: "camera_newest"; text: "En yeni kare"; chosen: p.newestFrame; fontSize: 12; implicitHeight: 24
+        AfButton { objectName: "camera_newest"; text: "En yeni kare"; chosen: p.newestFrame; fontSize: 14; implicitHeight: 24
                    visible: vision.live && !p.split && (p.showBoxes || p.boxesOfBlock || p.crossOfBlock)
                    tip: "Gecikmesiz en yeni kare, zincirin kutuları olmadan (kapalıyken kutular kendi karelerine çizilir: ~60 ms geride)"
                    onClicked: p.newestFrame = !p.newestFrame },
-        AfButton { objectName: "camera_guides"; text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 12; implicitHeight: 24
+        AfButton { objectName: "camera_guides"; text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 14; implicitHeight: 24
                    tip: "Yerdeki uzaklık yayları ve görüntünün ortası"; onClicked: p.showGuides = !p.showGuides },
-        AfButton { objectName: "camera_boxes"; text: "Modelin gördüğü"; chosen: p.showBoxes; fontSize: 12; implicitHeight: 24
+        AfButton { objectName: "camera_boxes"; text: "Modelin gördüğü"; chosen: p.showBoxes; fontSize: 14; implicitHeight: 24
                    tip: "Vision zincirinin bulduğu kutular (durum paketlerinden)"; onClicked: p.showBoxes = !p.showBoxes }
     ]
 
@@ -99,7 +99,7 @@ Panel {
         wrapMode: Text.WordWrap
         text: "Görüntü gelmiyor: " + p.sourceText
         color: Theme.textSecondary
-        font.pixelSize: 15
+        font.pixelSize: 17
     }
 
     // "Yardımcı çizgiler": rings on flat ground at 10, 20, 30 m around the drone, seen through the camera (35° down,
@@ -121,7 +121,7 @@ Panel {
             var tilt = Theme.cameraTilt * Math.PI / 180
             var hy = p.guideHeight
             c.lineWidth = 1.5
-            c.font = "12px Ubuntu"
+            c.font = "14px Ubuntu"
             if (hy > 1.0) {
                 for (var r = 10; r <= 30; r += 10) {
                     c.strokeStyle = "rgba(255,255,255,0.55)"
@@ -178,7 +178,7 @@ Panel {
                 Text {
                     y: -18
                     text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(parent.b[4] * 100)
-                    color: "white"; font.pixelSize: 11; font.bold: true
+                    color: "white"; font.pixelSize: 13; font.bold: true
                     style: Text.Outline; styleColor: "black"
                 }
             }
@@ -187,7 +187,7 @@ Panel {
             visible: !vision.live
             x: p.area.x + 10; y: p.area.y + 10
             text: "Modelin gördüğü: Vision zincirinden durum gelmiyor (port " + vision.port + ")"
-            color: "white"; font.pixelSize: 12
+            color: "white"; font.pixelSize: 14
             style: Text.Outline; styleColor: "black"
         }
     }
@@ -215,7 +215,7 @@ Panel {
             if (!visible) return
             c.strokeStyle = "#c58cff"; c.lineWidth = 2; c.setLineDash([6, 4])
             c.strokeRect(r.x, r.y, r.width, r.height)
-            c.fillStyle = "#c58cff"; c.font = "bold 11px Ubuntu"
+            c.fillStyle = "#c58cff"; c.font = "bold 13px Ubuntu"
             c.fillText("◆ ground truth", r.x, r.y + r.height + 14)
         }
     }
@@ -265,7 +265,7 @@ Panel {
                 width: Math.min(implicitWidth, parent.width - 12)
                 elide: Text.ElideMiddle
                 text: half.side + " · " + half.optionName
-                color: "white"; font.pixelSize: 12; font.bold: true
+                color: "white"; font.pixelSize: 14; font.bold: true
             }
         }
         Rectangle {
@@ -280,7 +280,7 @@ Panel {
             visible: half.chooser && half.box === null
             x: half.area.x + (half.area.width - width) / 2; y: half.area.y + 38
             text: "kutu seçmedi"
-            color: "white"; font.pixelSize: 12; style: Text.Outline; styleColor: "black"
+            color: "white"; font.pixelSize: 14; style: Text.Outline; styleColor: "black"
         }
         Text {
             id: mark
@@ -298,7 +298,7 @@ Panel {
             x: Math.max(half.area.x + 4, Math.min(half.area.x + half.area.width - width - 4, mark.x + mark.width / 2 - width / 2))
             y: half.pv < 0.5 ? mark.y + mark.height : mark.y - height
             text: (half.pv < 0 ? "↑ " : half.pv > 1 ? "↓ " : half.pu < 0 ? "← " : "→ ") + "yön resmin dışında"
-            color: half.tone; font.pixelSize: 12; font.bold: true
+            color: half.tone; font.pixelSize: 14; font.bold: true
             style: Text.Outline; styleColor: "black"
         }
     }
@@ -341,7 +341,7 @@ Panel {
                       : "son kare: yön farkı " + (has(s.fark_deg) ? Theme.num(s.fark_deg, 1) + "°" : "—")
                         + (abLayer.chooser ? " · IoU " + (has(s.iou) ? Theme.num(s.iou, 2) : "—") + (s.ayni ? " · aynı kutu" : " · farklı kutu") : "")
                         + (has(s.hata) ? " · B'nin hatası: " + s.hata : "")
-                color: Theme.textPrimary; font.pixelSize: 12
+                color: Theme.textPrimary; font.pixelSize: 14
             }
         }
     }
@@ -365,7 +365,7 @@ Panel {
                     + " bloğunun çıktısı"
                     + (p.truthShown ? " · ◆ mor kesik: ground truth" + (p.root.replaying ? " (kayıttan)" : camera.matching ? " (aynı kare)" : "") : "")
             color: Theme.textPrimary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
 
@@ -380,7 +380,7 @@ Panel {
         radius: 2
         color: "#d0141414"
         border.color: Theme.warn
-        Text { id: sampleText; anchors.centerIn: parent; text: "ÖRNEK KARE · canlı değil"; color: "#ffcf8a"; font.pixelSize: 12; font.bold: true }
+        Text { id: sampleText; anchors.centerIn: parent; text: "ÖRNEK KARE · canlı değil"; color: "#ffcf8a"; font.pixelSize: 14; font.bold: true }
     }
 
     // the badge
@@ -413,7 +413,7 @@ Panel {
                   : p.badgeState === "KAYIP" ? "✕  KAYIP" + (p.badgeEdge !== "" ? " · " + p.edgeWords[p.badgeEdge] : "")
                   : "✕  YOK"
             color: "white"
-            font.pixelSize: 14
+            font.pixelSize: 15
             font.bold: true
         }
     }
@@ -439,7 +439,7 @@ Panel {
         radius: 3
         color: "#d0141414"
         border.color: Theme.line
-        Text { id: hintText; anchors.centerIn: parent; text: "sim_kutu_paylas çalışmıyor: kadraj rozeti yok"; color: Theme.textSecondary; font.pixelSize: 12 }
+        Text { id: hintText; anchors.centerIn: parent; text: "sim_kutu_paylas çalışmıyor: kadraj rozeti yok"; color: Theme.textSecondary; font.pixelSize: 14 }
     }
 
     // bottom right: how old the picture is and how fast the window draws
@@ -455,7 +455,7 @@ Panel {
             text: (camera.live && camera.simDelayMs >= 0 ? "gecikme " + Math.round(camera.simDelayMs) + " ms · " : "")
                   + (metrics.frameRate < 1 ? "arayüz boşta (çizecek değişiklik yok)" : "arayüz " + Math.round(metrics.frameRate) + " FPS")
             color: Theme.textSecondary
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
 
@@ -463,7 +463,7 @@ Panel {
     Rectangle {
         visible: p.root.isShown("metrics")
         anchors { right: parent.right; top: parent.top; margins: 10 }
-        width: 300
+        width: 360
         height: metricsColumn.implicitHeight + 16
         radius: 3
         color: "#e0141414"
@@ -472,7 +472,7 @@ Panel {
             id: metricsColumn
             anchors { left: parent.left; top: parent.top; margins: 8 }
             spacing: 2
-            Text { text: "Hız ölçümü (Ctrl+D) · son 0,5 sn"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 12 }
+            Text { text: "Hız ölçümü (Ctrl+D) · son 0,5 sn"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 14 }
             Repeater {
                 model: [
                     ["Ekran yenileme", Math.round(metrics.frameRate) + " FPS"],
@@ -484,8 +484,8 @@ Panel {
                     ["İşlemci (bu program)", "%" + Math.round(metrics.cpuPercent)]
                 ]
                 Row {
-                    Text { width: 190; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: 12 }
-                    Text { text: modelData[1]; color: Theme.textPrimary; font.pixelSize: 12; font.family: Theme.monoFont }
+                    Text { width: 212; text: modelData[0]; color: Theme.textSecondary; font.pixelSize: 14 }
+                    Text { text: modelData[1]; color: Theme.textPrimary; font.pixelSize: 14; font.family: Theme.monoFont }
                 }
             }
         }

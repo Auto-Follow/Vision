@@ -48,6 +48,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScreen>
 
 #include <cstdio>
 #include <cstring>
@@ -72,8 +73,22 @@ int main(int argc, char **argv)
 	if (offscreen) { qputenv("QT_QPA_PLATFORM", "offscreen"); } // a test never opens a window on the user's screen
 
 	QGuiApplication::setAttribute(Qt::AA_EnableHighDpiScaling, false);
-	const UiScale::Choice scale = UiScale::prepare(argc, argv); // Arayüz ölçeği: Qt reads it while the application is made
+	UiScale::Choice scale = UiScale::prepare(argc, argv); // Arayüz ölçeği: Qt reads it while the application is made
+	QList<QByteArray> arguments; // as given: QGuiApplication takes its own ones out of argv
+
+	for (int i = 0; i < argc; i++) { arguments << argv[i]; }
+
 	TimedApplication app(argc, argv);
+
+	if (!offscreen && app.primaryScreen()) { // the screen without its panels; off screen there is none to fit
+		const QScreen *screen = app.primaryScreen();
+		const QSizeF room = QSizeF(screen->availableGeometry().size()) * screen->devicePixelRatio();
+		const QSize pixels(qRound(room.width()), qRound(room.height()));
+		UiScale::reopenToFit(scale, pixels, arguments);
+
+		if (scale.largest == 0 && scale.source != "ortam") { scale.largest = UiScale::largestFor(pixels); }
+	}
+
 	app.setApplicationName("Auto-Follow arayüzü");
 	app.setOrganizationName("Auto-Follow");
 	app.setDesktopFileName("auto-follow-arayuz"); // the menu entry written by derle.sh (its icon on Wayland)
@@ -126,7 +141,7 @@ int main(int argc, char **argv)
 	UiScale uiScale(scale, parser.value("yeniden-baslatici"), offscreen); // destroyed after the rest: opens it again
 
 	QFont uiFont("Ubuntu");
-	uiFont.setPixelSize(13);
+	uiFont.setPixelSize(14);
 	QGuiApplication::setFont(uiFont);
 	QQuickStyle::setStyle("Default");
 
@@ -144,7 +159,7 @@ int main(int argc, char **argv)
 		if (parser.isSet(o.first)) { overrides[o.second] = parser.value(o.first); }
 	}
 
-	if (scale.source == "komut") { overrides["uiScale"] = scale.percent; }
+	if (scale.source == "komut") { overrides["uiScale"] = scale.selected; }
 
 	AppSettings settings(parser.value("duzen"), overrides);
 	LayoutStore layoutStore(parser.value("duzen"));

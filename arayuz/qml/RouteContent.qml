@@ -19,20 +19,31 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Text { text: "insan ne yapsın · bir bölüme tıklayınca oradan başlar"; color: Theme.textMuted; font.pixelSize: 12 }
+            // the hint is the part that gives way on a narrow window: the buttons stay whole
+            Text {
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                text: r.root.small ? "bölüme tıklayınca oradan başlar" : "insan ne yapsın · bir bölüme tıklayınca oradan başlar"
+                color: Theme.textMuted
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
             Text {
                 objectName: "route_height"
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                elide: Text.ElideRight
                 text: scene.personHeight > 0 ? "· insanın boyu " + Theme.num(scene.personHeight, 2) + " m (değiştirmek: simi yeniden aç)"
                       : r.root.simHeightText !== "" ? "· insanın boyu " + r.root.simHeightText + " m (simi açarken)" : ""
                 color: Theme.textMuted
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
             Item { Layout.fillWidth: true }
             Text {
                 text: scene.routeText === "" ? (appInfo.gz ? "rota bilgisi gelmiyor" : "Gazebo dinlenmiyor")
                       : r.isThisRoute && scene.percent >= 0 ? "rotanın %" + scene.percent + "'i bitti" : "eklenti: " + scene.routeText
                 color: Theme.textMuted
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
             AfComboBox {
                 Layout.preferredWidth: 160
@@ -44,7 +55,7 @@ Item {
             AfButton {
                 text: "▶ Baştan başlat"
                 implicitHeight: 26
-                fontSize: 12
+                fontSize: 14
                 enabled: simStatus.running && r.chosen !== ""
                 tip: "sim_rota " + r.chosen
                 onClicked: { scene.startRoute(r.chosen); r.root.logEvent("Rota başlatıldı: " + r.chosen, 1) }
@@ -52,7 +63,7 @@ Item {
             AfButton {
                 text: "■ Durdur"
                 implicitHeight: 26
-                fontSize: 12
+                fontSize: 14
                 danger: true
                 enabled: simStatus.running
                 tip: "sim_dur: insan durur"
@@ -63,7 +74,7 @@ Item {
                 objectName: "route_own"
                 text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Kendi rota dosyam…"
                 implicitHeight: 26
-                fontSize: 12
+                fontSize: 14
                 enabled: simStatus.running && !(setupCheck.routeRunning && r.root.pendingOwnRoute !== "")
                 tip: "Ubuntu'nun dosya penceresi; dosya önce satır satır denetlenir (sim_rota --denetle), hata yoksa insan onu yürür"
                 onClicked: r.root.chooseOwnRoute()
@@ -90,7 +101,7 @@ Item {
                         anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter; right: parent.right }
                         text: modelData + (parent.isCurrent && scene.percent >= 0 ? " · %" + scene.percent : "")
                         color: "white"
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.bold: parent.isCurrent
                         elide: Text.ElideRight
                     }
@@ -105,6 +116,8 @@ Item {
             }
             Text {
                 visible: r.sections.length === 0
+                width: strip.width
+                elide: Text.ElideMiddle
                 text: "Rota dosyası bulunamadı: " + scene.routeFolder
                 color: Theme.textMuted
             }
@@ -131,7 +144,7 @@ Item {
             text: "Gönderilmedi (" + settings.shortPath(setupCheck.routeResult.file || "") + "): "
                   + (setupCheck.routeResult.errors || []).map(function (e) { return "satır " + e.line + ": " + e.text }).join(" · ")
             color: Theme.bad
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
 }
