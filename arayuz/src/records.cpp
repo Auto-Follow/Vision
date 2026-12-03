@@ -383,7 +383,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["hasVideo"] = !video.isEmpty() && files.contains(video);
 	row["hasSummary"] = files.contains("ozet.json");
 	row["hasSummaryText"] = files.contains("ozet.txt");
-	row["hasKurtAnalysis"] = files.contains("af_log_analiz.txt"); // m15's af_log_analiz.py on px4.ulg, which ozet runs
+	bool kurt = files.contains("af_log_analiz.txt"); // m15's af_log_analiz.py on px4.ulg, which ozet runs
 	row["sizeBytes"] = sizeBytes;
 	// the camera stream as the card says it (m06 Adım 53q; spec 14c): null stays null ("not measured", never 0)
 	QVariantMap stream;
@@ -420,6 +420,11 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 			problems << QStringLiteral("ozet.json bozuk");
 		} else {
 			const QVariantMap s = doc.object().toVariantMap();
+
+			// ozet.py writes the file even when the analysis failed, with the error text in it; the field, the file's
+			// name or null, tells them apart (older summaries do not have it)
+			if (s.contains("kurt_analizi")) { kurt = kurt && !text(s.value("kurt_analizi")).isEmpty(); }
+
 			half = number(at(s, "genel.en_az_yarisi_goruntude_yuzde"));
 			distance = number(at(s, "genel.uzaklik_ortanca_m"));
 
@@ -442,6 +447,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["distance"] = distance;
 	row["drops"] = drops;
 	row["dropsManual"] = manual;
+	row["hasKurtAnalysis"] = kurt;
 	row["problem"] = problems.join(" · ");
 	return row;
 }

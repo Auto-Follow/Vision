@@ -78,7 +78,7 @@ Rectangle {
                 height: 20
                 Text { width: 76; text: clockText; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 14 }
                 Rectangle { y: 6; width: 8; height: 8; radius: 4; color: Theme.levelColor(kind === 1 ? 1 : kind) }
-                Text { text: message; color: Theme.textPrimary; font.pixelSize: 14 }
+                Text { text: message; textFormat: Text.PlainText; color: Theme.textPrimary; font.pixelSize: 14 }
             }
         }
 

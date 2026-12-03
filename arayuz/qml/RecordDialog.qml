@@ -62,7 +62,8 @@ Popup {
         Text {
             width: d.availableWidth
             wrapMode: Text.WordWrap
-            text: "Terminalde: sim_kayit " + d.clean + (d.purpose !== "" ? " --amac=\"" + d.purpose + "\"" : "")
+            textFormat: Text.PlainText // a purpose with <b> is shown as it was typed
+            text: "Terminalde: sim_kayit " + d.clean + (d.purpose !== "" ? " --amac=" + d.root.terminalWord(d.purpose) : "")
             color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 14
         }
         Row {
