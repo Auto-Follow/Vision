@@ -232,6 +232,11 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     - `sim_yon_paylas` hiçbir zaman kendiliğinden başlamaz (14540'ta Vision zinciriyle çakışır).
     - Ground truth, Konum kaynağı, Takip modu ve Dron kartlarının DURUM bölümünde yardımcının durumu gösterilir: yeşil ya da
       gri nokta, "<komut> çalışıyor / çalışmıyor". Yanında Başlat / Durdur düğmesi vardır (Durdur = Ctrl+C, SIGINT).
+    - **Konum hatası (03.12, ar1; Ahmet):** Konum kaynağı kartının DURUM bölümünde "Gerçekçi (~3 m)" (`sim_konum_paylas --tohum 1`)
+      ve "Hatasız" (`--hata 0`). Seçim değişince çalışan betik Ctrl+C ile durur, durunca yeni ayarla başlar; 5 sn'de durmazsa
+      ikincisi açılmaz ve nedeni Olaylar'a yazılır. Çalışmıyorsa yalnız sonraki başlatma ("Simi aç" dahil) değişir. Seçim
+      kaydedilmez: her açılış Gerçekçi. Yalnız sim kipinde. Aynı tohum aynı hata dizisini verir, ama dizi rotayla değil betikle
+      başlar: rota daha geç başlarsa aynı hata rotanın daha erken bir yerine denk gelir.
     - Arayüzün açtığı ya da arayüzden kapatılan simin PX4'ü kaybolunca üçüne Ctrl+C gider. Arayüz kapanınca ya da
       çökünce hiçbiri durmaz.
     - Olaylar iletileri:
@@ -350,6 +355,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   kartı; sonra kayıttan oynat + karşılaştır; sonra yeni blok (tasarım §7.2).
 
 **8. Kayıt ve Kayıtlar**
+- **Amaç (03.12, ar1):** kayıt penceresinde isteğe bağlı satır; doluysa `sim_kayit <ad> --amac="<metin>"`, boşsa seçenek verilmez.
+  Her açılışta boş. Kayıtlar'da denemenin adının üstüne gelince görünür.
 - Kayıt (sim): ad penceresi (varsayılan tarifin adı) → `sim_kayit <ad>` ayrı oturumda; şeritte süre (sim saatiyle);
   ikinci basış SIGINT (Ctrl+C ile aynı; özeti `sim_kayit` yazar). Zincir çalışıyorsa `kayit` isteği (Ö1); yoksa "zincirin
   kaydı bu denemeye girmez: zinciri yeniden başlat" uyarısı.
@@ -378,7 +385,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     `ozet.modlar.takipten_dusus`), video var mı. Olmayan ya da bozuk alan "—", satır yine görünür; okunamayan
     `deneme.yaml` satırın sonunda Türkçe neden. Yeni üstte (klasör adının tarih-saati). Klasör değişince
     (QFileSystemWatcher) ve kayıt sürerken 5 sn'de bir yenilenir.
-  - **Düğmeler** (seçime göre etkin): Özeti aç (`ozet.txt`; yoksa önce `ozet <klasör>`, bitince açılır), Klasörü aç,
+  - **Düğmeler** (seçime göre etkin): Özeti aç (`ozet.txt`; yoksa önce `ozet <klasör>`, bitince açılır), Kurt'un analizini aç (03.12, ar1: `af_log_analiz.txt`;
+    yalnız tek deneme seçiliyken ve dosya varken görünür; sistemin programıyla açılır), Klasörü aç,
     Kayıttan oynat… (bir seçili ve videolu; gereksinim 8b), Karşılaştır (2–3 seçili; `karsilastir <klasör1> <klasör2>
     [<klasör3>]`, tam yollarla; sürerken geçen süre ve "rapor yazılıyor…", bitince günlükteki `Yazıldı: <klasör>/`
     satırından çıktı klasörü), Raporu aç (`rapor.pdf`, yoksa `rapor.html`), Yan yana videoyu aç (`yan_yana.mp4`),

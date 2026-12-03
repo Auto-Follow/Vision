@@ -1471,6 +1471,12 @@ kanıt programı koşuldu.
     açılış, `--olcek` (`95d8c05`); en küçük pencere ekrana sığar (`9fb11e5`); %175 / %200 uyarısı (`7a855b9`). Senaryolar 150–153 eski
     kodda kaldı, yenide geçti; ctest 171/171. En kötü pencere gecikmesi %100 / 125 / 150'de 16,3 / 18,3 / 18,8 ms (gerçek sim, 3'er koşu).
     **Denenmedi:** Uygula'nın gerçek pencerede yeniden açılışı (Ahmet'in denemesi). Cumartesi dalının ucu `1aaf7ac`: ctest 172/172, uyarı 0.
+  - [x] 12.33 **Arayüz eksikleri 1 (02–03.12, ar1; dal `deney/m20-eksikler-1`; kaynak eks'in öneri 1–3):** Konum kaynağı kartında "Konum hatası"
+    (`0f64dce`; senaryo 160, `test_sim_helpers`'ta 4 durum), kayıt penceresinde "Amaç" (`8bffe2a`, `ad049c5`; senaryo 161), Kayıtlar'da
+    "Kurt'un analizini aç" (`94ffb6e`; senaryo 162, `test_records`). Önce testler (`12d27ff`, `b3dc1ba`, `4e31a3d`, `7fe2758`): eski kodda üç
+    senaryo da kaldı. Derleme uyarısı 0; bütün ctest 173/175, kalan ikisi (`make_mavlink_samples`, `test_mavlink`) ayrılmış HOME
+    `pymavlink`'i gizlediği için; paketin yeri verilip yeniden koşulunca 2/2. **Denenmedi:** gerçek sim, ASan, kasma ölçümü. Cumartesi
+    dalına birleşti (`2fa55ca`). Rapor `Deneme/arayuz_eksik_ar1/rapor.md`.
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
