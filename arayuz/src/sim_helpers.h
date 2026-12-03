@@ -12,8 +12,10 @@
 //  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
 //    records' sim_kayit does from its button.
 //  - Konum kaynağı's "Konum hatası" (ar1, 02.12; Ahmet: "hata seçeneklerinden seçim"): Gerçekçi (~3 m) starts
-//    sim_konum_paylas with --tohum 1 (its default error, the same error sequence in every trial and on every computer:
-//    two A trials are comparable), Hatasız with --hata 0 (Follow Target's own behaviour, without the phone's error).
+//    sim_konum_paylas with --tohum 1 (its default error, the same error sequence at every start of the script and on
+//    every computer; it starts with the script, not with the route: two A trials meet the same errors only if the route
+//    starts as long after the script in both), Hatasız with --hata 0 (Follow Target's own behaviour, without
+//    the phone's error).
 //    A change stops the running one with Ctrl+C and starts it again with the new choice; one that does not run only
 //    starts with it next time ("Simi aç" too). The choice is not saved: every opening of the interface starts with
 //    Gerçekçi, as "Simi aç"'s own choices start with their defaults (a forgotten Hatasız never flies the next day's A).
