@@ -896,6 +896,34 @@ Panel {
                     onClicked: helperRow.on ? simHelpers.stop(helperRow.kind) : simHelpers.start(helperRow.kind)
                 }
             }
+            // Konum kaynağı (ar1): the position error sim_konum_paylas starts with; a change restarts a running one
+            Row {
+                objectName: "position_error_row"
+                visible: helperRow.kind === "sim_konum_paylas"
+                spacing: 6
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Konum hatası:"
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                }
+                Repeater {
+                    model: ["gercekci", "hatasiz"]   // SimHelpers::POSITION_ERRORS
+                    AfButton {
+                        objectName: modelData === "hatasiz" ? "position_error_none" : "position_error_real"
+                        text: simHelpers.positionErrorName(modelData)
+                        chosen: simHelpers.positionError === modelData
+                        enabled: !p.lockedNow
+                        fontSize: 11
+                        implicitHeight: 24
+                        tip: "sim_konum_paylas " + simHelpers.argumentsOf("sim_konum_paylas", modelData).join(" ") + ": "
+                             + (modelData === "hatasiz" ? "konum tam doğru; Follow Target'ın kendi davranışı, telefonun hatası olmadan"
+                                                        : "telefonun GPS'i gibi ortalama ~3 m hata; sabit tohum: her denemede aynı hata dizisi")
+                             + (helperRow.on ? " · seçince çalışan betik durur ve bununla yeniden başlar" : "")
+                        onClicked: simHelpers.positionError = modelData
+                    }
+                }
+            }
 
             Heading { text: "KODUN YERİ VE SAHİBİ" }
             Repeater {

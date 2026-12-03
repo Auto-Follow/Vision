@@ -35,6 +35,26 @@ QString waitingHelper(const QString &dir, const QString &name)
 	return path;
 }
 
+// a stand-in that writes the options it was given as a line of <file>.args, then waits as waitingHelper; deaf: it does
+// not leave on Ctrl+C (only after 30 s)
+QString recordingHelper(const QString &dir, const QString &name, bool deaf = false)
+{
+	const QString path = dir + "/" + name;
+	writeFile(path, QStringLiteral("#!/usr/bin/env bash\necho \"$*\" >> \"%1.args\"\n%2echo \"%3 bekliyor\"\n"
+				       "for _ in $(seq 150); do sleep 0.2; done\n")
+		  .arg(path, deaf ? QStringLiteral("trap '' INT\n") : QStringLiteral("trap 'exit 0' INT\n"), name).toUtf8(), true);
+	return path;
+}
+
+QStringList lines(const QString &path)
+{
+	QFile f(path);
+
+	if (!f.open(QIODevice::ReadOnly)) { return {}; }
+
+	return QString::fromUtf8(f.readAll()).split('\n', Qt::SkipEmptyParts);
+}
+
 QStringList texts(const QSignalSpy &spy)
 {
 	QStringList list;
@@ -65,6 +85,10 @@ private slots:
 	void aHelperThatLeavesAtOnceSaysWhy();
 	void theSimClosingStopsTheStartedOnes();
 	void aMissedScanStopsNothing();
+	void thePositionErrorsOptions();
+	void aNewChoiceRestartsTheRunningOne();
+	void aChoiceWhileItDoesNotRunWaitsForTheNextStart();
+	void oneThatDoesNotStopIsNotStartedTwice();
 };
 
 void TestSimHelpers::cardsShowTheirHelper()
@@ -302,6 +326,121 @@ void TestSimHelpers::aMissedScanStopsNothing()
 	QVERIFY(!helpers.watchSim(false, false)); // once
 	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
 	QVERIFY(QFile::exists(bridge + ".stopped"));
+}
+
+void TestSimHelpers::thePositionErrorsOptions()
+{
+	// ar1, 02.12: Gerçekçi = sim_konum_paylas's own error with a fixed seed, Hatasız = no error; the others get nothing
+	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "gercekci"), QStringList({"--tohum", "1"}));
+	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "hatasiz"), QStringList({"--hata", "0"}));
+	QCOMPARE(SimHelpers::argumentsOf("sim_kutu_paylas", "hatasiz"), QStringList());
+	QCOMPARE(SimHelpers::argumentsOf("sim_px4_kopru", "gercekci"), QStringList());
+	QCOMPARE(SimHelpers::positionErrorName("gercekci"), QString("Gerçekçi (~3 m)"));
+	QCOMPARE(SimHelpers::positionErrorName("hatasiz"), QString("Hatasız"));
+
+	QTemporaryDir logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	SimHelpers helpers(&launcher, &finder, {}, true);
+	QCOMPARE(helpers.positionError(), QString("gercekci")); // every opening: not saved
+	helpers.setPositionError("baska");
+	QCOMPARE(helpers.positionError(), QString("gercekci"));
+}
+
+void TestSimHelpers::aNewChoiceRestartsTheRunningOne()
+{
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	const QString position = recordingHelper(dir.path(), "konum");
+	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_konum_paylas")); // as "Simi aç" starts it: Gerçekçi
+	const qint64 first = helpers.ownPid("sim_konum_paylas");
+	QVERIFY(first > 0);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1"}), 3000);
+	QVERIFY(anyContains(texts(events), "sim_konum_paylas başlatılıyor: --tohum 1 (günlük "));
+
+	helpers.setPositionError("hatasiz");
+	QCOMPARE(helpers.positionError(), QString("hatasiz"));
+	QVERIFY(anyContains(texts(events), "Konum hatası: Hatasız (sim_konum_paylas --hata 0): çalışan sim_konum_paylas durdurulup"));
+	QVERIFY(anyContains(texts(events), "Durdur: sim_konum_paylas (Ctrl+C"));
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1", "--hata 0"}), 5000);
+	const qint64 second = helpers.ownPid("sim_konum_paylas");
+	auto cleanup = qScopeGuard([&helpers] {
+		const qint64 pid = helpers.ownPid("sim_konum_paylas");
+
+		if (pid > 0) { ::kill(pid_t(pid), SIGKILL); }
+	});
+	QVERIFY(second > 0 && second != first);
+	QVERIFY(anyContains(texts(events), "sim_konum_paylas başlatılıyor: --hata 0 (günlük "));
+	QCOMPARE(helpers.running(), QStringList({"sim_konum_paylas"}));
+
+	helpers.setPositionError("hatasiz"); // the same: nothing
+	QTest::qWait(700);
+	QCOMPARE(helpers.ownPid("sim_konum_paylas"), second);
+	QCOMPARE(lines(position + ".args").size(), 2);
+}
+
+void TestSimHelpers::aChoiceWhileItDoesNotRunWaitsForTheNextStart()
+{
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	const QString position = recordingHelper(dir.path(), "konum");
+	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	helpers.setPositionError("hatasiz");
+	QVERIFY(texts(events).last().endsWith("sim_konum_paylas çalışmıyor: bir sonraki başlatmada geçerli"));
+	QTest::qWait(700);
+	QVERIFY(helpers.running().isEmpty());
+	QVERIFY(!QFile::exists(position + ".args"));
+
+	QVERIFY(helpers.start("sim_konum_paylas")); // the card's Başlat
+	const qint64 pid = helpers.ownPid("sim_konum_paylas");
+	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--hata 0"}), 3000);
+
+	// stopped by Durdur, then the sim closing: a choice made between them starts nothing
+	QVERIFY(helpers.stop("sim_konum_paylas") > 0);
+	QTRY_VERIFY_WITH_TIMEOUT(helpers.running().isEmpty(), 5000);
+	helpers.setPositionError("gercekci");
+	QTest::qWait(700);
+	QVERIFY(helpers.running().isEmpty());
+	QCOMPARE(lines(position + ".args").size(), 1);
+
+	helpers.setSimMode(false); // real flight: a choice never starts it
+	helpers.setPositionError("hatasiz");
+	QTest::qWait(700);
+	QVERIFY(helpers.running().isEmpty());
+}
+
+void TestSimHelpers::oneThatDoesNotStopIsNotStartedTwice()
+{
+	// a helper that does not leave on Ctrl+C within RESTART_MS: no second one (it holds UDP 14030), the reason in Olaylar
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	const QString position = recordingHelper(dir.path(), "konum", true);
+	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_konum_paylas"));
+	const qint64 pid = helpers.ownPid("sim_konum_paylas");
+	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1"}), 3000);
+
+	helpers.setPositionError("hatasiz");
+	QTRY_VERIFY_WITH_TIMEOUT(texts(events).last().startsWith("sim_konum_paylas 5 sn'de durmadı: yeni ayarla başlatılmadı"),
+				 int(SimHelpers::RESTART_MS) + 2000);
+	QCOMPARE(events.last().at(1).toInt(), 2);
+	QCOMPARE(helpers.ownPid("sim_konum_paylas"), pid);
+	QCOMPARE(lines(position + ".args").size(), 1);
 }
 
 QTEST_GUILESS_MAIN(TestSimHelpers)

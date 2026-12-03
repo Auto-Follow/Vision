@@ -1,0 +1,11 @@
+# AUTO FOLLOW log analizi: px4.ulg (sınama örneği; m15'in af_log_analiz.py'sinin biçimi, kısaltıldı)
+
+- Log: 1672.7–1705.5 s (PX4 açılışından beri)
+- Bulunan AUTO FOLLOW bölümü: 1
+
+## Bölüm 1: 1672.724–1699.624 s (26.9 s)
+
+| Grup | Ölçü | Değer | Birim | Not |
+|---|---|---|---|---|
+| Genel | Süre | 26.900 | s |  |
+| Durum | TAKIP süresi | 21.920 | s |  |

@@ -85,7 +85,7 @@ public:
 
 	// --- the worker's pieces (public for the tests) ---
 	// one row: folder, dir, name, when, durationS, source, preset, model, follower, halfInView, distance, drops,
-	// dropsManual, hasVideo, hasSummary, hasSummaryText, state, problem, sizeBytes
+	// dropsManual, hasVideo, hasSummary, hasSummaryText, hasKurtAnalysis, state, problem, sizeBytes
 	static QVariantMap trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
 				    const QByteArray &summaryJson, const QStringList &files, double sizeBytes);
 	// deneme.yaml files -> {path: card | {"__error__": why}}; problem: why python3 could not read them at all. Once

@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "GG12 (ar1) · Kayıtlar: seçili denemede af_log_analiz.txt varsa Kurt'un analizini aç (Özeti aç'ın yolu: sistemin programı); yoksa ya da birden çok seçiliyse düğme görünmez"},
+  {"qml": "root.setPanelOpen('records', true)"},
+  {"qml": "bottomDock.SplitView.preferredHeight = 330"},
+  {"wait_until": "records.loadedOnce && records.trials.length === 4", "at_most": 15000, "must": true},
+  {"absent_item": "rec_kurt"},
+  {"click_item": "record_row_0"}, {"wait": 200},
+  {"expect": "records.trials[0].hasKurtAnalysis === true && records.trials[1].hasKurtAnalysis === false", "why": "af_log_analiz.txt yalnız tam_deneme'de"},
+  {"click_item": "rec_kurt"}, {"wait": 200},
+  {"expect": "root.findEvent('Açılmadı (ekran dışı): xdg-open ' + records.root + '/2026-11-28_02-11-31_tam_deneme/af_log_analiz.txt')", "why": "Kurt'un analizi: af_log_analiz.txt (ekran dışında açılmaz, komut yazılır)"},
+  {"shot": "ekran/kurt_analizi.png"},
+  {"click_item": "record_row_1"}, {"wait": 200},
+  {"absent_item": "rec_kurt"},
+  {"click_item": "record_row_0"}, {"click_item": "record_check_1"}, {"wait": 200},
+  {"absent_item": "rec_kurt"},
+  {"no_overflow": true},
+  {"quit": 0}
+]}
