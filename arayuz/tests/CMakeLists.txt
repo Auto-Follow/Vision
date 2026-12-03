@@ -411,6 +411,9 @@ set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cr
 # task group 12 (r7 B1): a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
 # frame the video shows
 af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
+# task group 12 (mor): in a playback the purple box is of the picture's moment: the frame's time less the delay the status
+# tells (60, 100, 0 ms and none: no fixed number)
+af_scenario(scenario_truth_box_delay truth_box_delay.json truth_box_delay.ini 175 --kip sim --boyut 1920x1080)
 # task group 12 (r6 N8): the take-off check warns only when the motors never ran and nothing else was sent after it
 # (a stand-in px4-commander that takes 0.8 s for a take-off, in a stand-in Autopilot folder made at test time)
 add_test(NAME make_takeoff_watch_autopilot COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_commander
