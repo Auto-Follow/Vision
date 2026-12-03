@@ -13,6 +13,7 @@
   {"expect": "root.boxOf('takip_modu').live === 'TAKİP · 12,7 m · hız isteği 3,4 m/sn' && root.boxOf('takip_modu').owner === 'kurt'", "why": "7. kutu köprüden"},
   {"expect": "root.boxOf('dron').live === 'eğim 6° · istenen 3,4 ↔ ölçülen 3,3 m/sn'", "why": "8. kutu köprüden"},
   {"expect": "root.pipelineArrows[6].text === 'hız isteği 3,4 m/sn'", "why": "ok: hız isteği"},
+  {"expect": "(function() { function find(i) { if (!i.visible) return false; if (i.text !== undefined && i.truncated === false && i.width < 60 && i.text.indexOf('3,4 m/sn') >= 0) return true; for (var k = 0; k < i.children.length; k++) if (find(i.children[k])) return true; return false } return find(pipelinePanel) })()", "why": "okta sayı görünür (kısalmaz)"}, {"shot": "ok.png"},
   {"expect": "strip.modes[2].ready", "why": "köprü varken Follow Target seçilebilir"},
   {"click_item": "box_takip_modu"}, {"wait": 300},
   {"send_udp": "../samples/kopru/takip_modu_kayip.json", "port_expr": "bridge.port"},
