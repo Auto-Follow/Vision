@@ -191,6 +191,73 @@ QStringList ScenarioDriver::overflowing(QQuickWindow *window)
 	return found;
 }
 
+QStringList ScenarioDriver::cutItems(QQuickWindow *window)
+{
+	QStringList found;
+
+	// one layer (the window's content, then each pop-up) at a time: a pop-up lies over the content on purpose
+	for (QQuickItem *layer : window->contentItem()->childItems()) {
+		QList<QPair<QQuickItem *, QRectF>> buttons;
+		// visible: the part of the scene the ancestors leave; a Flickable does not cut the way it scrolls
+		std::function<void(QQuickItem *, QRectF, bool)> walk = [&](QQuickItem *item, QRectF visible, bool inButton) {
+			if (!item->isVisible() || item->opacity() <= 0) { return; }
+
+			const bool button = item->inherits("QQuickAbstractButton"), field = item->inherits("QQuickTextInput"),
+				   text = item->inherits("QQuickText");
+			QRectF own(0, 0, item->width(), item->height());
+			QString words = item->property("text").toString().simplified().left(40);
+
+			// a text is painted at its own content size, which can be larger than the item
+			if (text && !words.isEmpty()) {
+				own.setWidth(std::max(item->width(), item->property("contentWidth").toReal()));
+				own.setHeight(item->property("contentHeight").toReal());
+			}
+
+			const QRectF r = item->mapRectToScene(own);
+
+			if ((button || field || (text && !words.isEmpty())) && !r.isEmpty()
+			    && !visible.adjusted(-1.5, -1.5, 1.5, 1.5).contains(r)) {
+				found << QStringLiteral("kesik: \"%1\" %2 (%3,%4 %5×%6)").arg(words, item->objectName()).arg(r.x()).arg(r.y())
+				      .arg(r.width()).arg(r.height());
+				return;
+			}
+
+			if (text && inButton && words.size() > 1 && item->property("truncated").toBool()) {
+				found << QStringLiteral("düğme yazısı kısaldı: \"%1\"").arg(words);
+			}
+
+			if (button) { buttons << qMakePair(item, r); }
+
+			if (item->clip()) {
+				const QRectF part = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+				const bool scrolls = item->inherits("QQuickFlickable");
+				const bool across = scrolls && item->property("contentWidth").toReal() > item->width() + 0.5;
+				const bool down = scrolls && item->property("contentHeight").toReal() > item->height() + 0.5;
+				const qreal far = 1e6; // what scrolls into view is not cut
+				const QRectF kept = visible.intersected(part);
+				visible = QRectF(QPointF(across ? -far : kept.left(), down ? -far : kept.top()),
+						 QPointF(across ? far : kept.right(), down ? far : kept.bottom()));
+			}
+
+			for (QQuickItem *child : item->childItems()) { walk(child, visible, inButton || button); }
+		};
+		walk(layer, QRectF(0, 0, window->width(), window->height()), false);
+
+		for (int i = 0; i < buttons.size(); i++) {
+			for (int j = i + 1; j < buttons.size(); j++) {
+				const QRectF over = buttons[i].second.intersected(buttons[j].second);
+
+				if (over.width() > 1.5 && over.height() > 1.5 && !buttons[i].first->isAncestorOf(buttons[j].first)) {
+					found << QStringLiteral("üst üste: \"%1\" ile \"%2\"").arg(buttons[i].first->property("text").toString(),
+						 buttons[j].first->property("text").toString());
+				}
+			}
+		}
+	}
+
+	return found;
+}
+
 void ScenarioDriver::step()
 {
 	if (_index >= _steps.size()) {
@@ -229,6 +296,14 @@ void ScenarioDriver::step()
 			printf("geçti: %d × %d pencerede taşan öğe yok\n", _window->width(), _window->height());
 		} else {
 			fail(QStringLiteral("%1 öğe pencereden taşıyor: %2").arg(found.size()).arg(found.mid(0, 8).join("; ")));
+		}
+	} else if (a.contains("no_cut")) {
+		const QStringList found = cutItems(_window);
+
+		if (found.isEmpty()) {
+			printf("geçti: %d × %d pencerede kesik ya da üst üste binen öğe yok\n", _window->width(), _window->height());
+		} else {
+			fail(QStringLiteral("%1 öğe okunamıyor ya da erişilemiyor: %2").arg(found.size()).arg(found.mid(0, 12).join("; ")));
 		}
 	} else if (a.contains("mouse")) {
 		const QJsonArray n = a.value("mouse").toArray();

@@ -4,17 +4,23 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QSettings>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <vector>
+
+#include <unistd.h>
 
 namespace
 {
 constexpr char kVariable[] = "QT_SCALE_FACTOR";
+constexpr char kRoom[] = "AF_ARAYUZ_EKRAN"; // "<width>x<height>": the screen's room, from the start before this one
 
 // The value of "--name value" or "--name=value" (QCommandLineParser's forms); empty when not given
 QString argumentValue(int argc, char **argv, const char *name)
@@ -46,6 +52,32 @@ int UiScale::choiceOf(const QVariant &value)
 	return ok && choices().contains(percent) ? percent : 0;
 }
 
+int UiScale::largestFor(const QSize &room)
+{
+	const int wide = room.width() * 100 / kMinWidth, high = (room.height() - kFrameHeight) * 100 / kMinHeight;
+	return std::max(50, std::min(wide, high) / 5 * 5);
+}
+
+void UiScale::reopenToFit(const Choice &choice, const QSize &room, const QList<QByteArray> &arguments)
+{
+	if (choice.largest > 0 || choice.source == "ortam" || choice.percent <= largestFor(room)) { return; }
+
+	// the environment as the user had it: prepare() reads it again
+	if (choice.setHere && choice.hadVariable) { qputenv(kVariable, choice.variable); }
+	else if (choice.setHere) { qunsetenv(kVariable); }
+
+	qputenv(kRoom, QByteArray::number(room.width()) + 'x' + QByteArray::number(room.height()));
+	QList<QByteArray> copies = arguments;
+	std::vector<char *> list;
+
+	for (QByteArray &a : copies) { list.push_back(a.data()); }
+
+	list.push_back(nullptr);
+	execv(QFile::encodeName(QCoreApplication::applicationFilePath()).constData(), list.data());
+	qunsetenv(kRoom);
+	fprintf(stderr, "Arayüz ekrana sığan ölçekle yeniden açılamadı\n");
+}
+
 UiScale::Choice UiScale::prepare(int argc, char **argv)
 {
 	Choice c;
@@ -53,6 +85,8 @@ UiScale::Choice UiScale::prepare(int argc, char **argv)
 	c.variable = qgetenv(kVariable);
 	const QString given = argumentValue(argc, argv, "olcek");
 	const double factor = c.variable.toDouble();
+	const QList<QByteArray> room = qgetenv(kRoom).split('x');
+	qunsetenv(kRoom);
 
 	if (!given.isEmpty() && choiceOf(given) == 0) {
 		fprintf(stderr, "--olcek şunlardan biri olmalı: 80 90 100 110 125 150 175 200 (verilen: %s); yok sayıldı\n",
@@ -64,6 +98,7 @@ UiScale::Choice UiScale::prepare(int argc, char **argv)
 		c.source = QStringLiteral("komut");
 	} else if (c.hadVariable && factor > 0) {
 		c.percent = int(std::lround(factor * 100)); // Qt uses the variable itself; the percent is only shown
+		c.selected = c.percent;
 		c.source = QStringLiteral("ortam");
 		return c;
 	} else {
@@ -71,6 +106,13 @@ UiScale::Choice UiScale::prepare(int argc, char **argv)
 		const int saved = choiceOf(QSettings(file.isEmpty() ? LayoutStore::defaultFile() : file, QSettings::IniFormat)
 					   .value("settings/uiScale"));
 		c.percent = saved > 0 ? saved : 100;
+	}
+
+	c.selected = c.percent;
+
+	if (room.size() == 2 && room[0].toInt() > 0 && room[1].toInt() > 0) {
+		c.largest = largestFor(QSize(room[0].toInt(), room[1].toInt()));
+		c.percent = std::min(c.percent, c.largest);
 	}
 
 	if (c.percent != 100 || c.hadVariable) { // a variable of the user's that is not a number is not left to Qt either

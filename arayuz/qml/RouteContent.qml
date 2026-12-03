@@ -19,9 +19,20 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Text { text: "insan ne yapsın · bir bölüme tıklayınca oradan başlar"; color: Theme.textMuted; font.pixelSize: 12 }
+            // the hint is the part that gives way on a narrow window: the buttons stay whole
+            Text {
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                text: "insan ne yapsın · bir bölüme tıklayınca oradan başlar"
+                color: Theme.textMuted
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
             Text {
                 objectName: "route_height"
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                elide: Text.ElideRight
                 text: scene.personHeight > 0 ? "· insanın boyu " + Theme.num(scene.personHeight, 2) + " m (değiştirmek: simi yeniden aç)"
                       : r.root.simHeightText !== "" ? "· insanın boyu " + r.root.simHeightText + " m (simi açarken)" : ""
                 color: Theme.textMuted
@@ -105,6 +116,8 @@ Item {
             }
             Text {
                 visible: r.sections.length === 0
+                width: strip.width
+                elide: Text.ElideMiddle
                 text: "Rota dosyası bulunamadı: " + scene.routeFolder
                 color: Theme.textMuted
             }

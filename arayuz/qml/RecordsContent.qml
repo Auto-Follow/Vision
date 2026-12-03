@@ -47,10 +47,12 @@ Item {
         var m = Math.floor(s / 60)
         return m + ":" + ("0" + Math.floor(s % 60)).slice(-2)
     }
+    // the last column (a note) gives way on a narrow window; its whole text is in its tooltip
+    readonly property int noteW: Math.max(150, Math.min(260, width - 958))
     readonly property var columns: [
         { title: "", w: 26 }, { title: "Ad", w: 190 }, { title: "Tarih", w: 118 }, { title: "Süre", w: 52 },
         { title: "Yön kaynağı · model", w: 210 }, { title: "Takipçi", w: 110 }, { title: "Yarısı görüntüde", w: 112 },
-        { title: "Uzaklık", w: 70 }, { title: "Düşüş", w: 70 }, { title: "", w: 260 }
+        { title: "Uzaklık", w: 70 }, { title: "Düşüş", w: 70 }, { title: "", w: noteW }
     ]
 
     ColumnLayout {
@@ -189,6 +191,8 @@ Item {
                             text: rowItem.t.active ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
                                   : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""
                             color: rowItem.t.problem !== "" ? Theme.warn : Theme.textMuted
+                            ToolTip.visible: truncated && noteTip.containsMouse; ToolTip.text: text
+                            MouseArea { id: noteTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
                     }
                 }
