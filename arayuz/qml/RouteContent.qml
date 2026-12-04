@@ -2,6 +2,7 @@
 // only); the one the person is in comes from the plugin (/model/insan/bolum). A click on a section starts there, as
 // "sim_rota <route> <section>" does. The person's height is shown (it is set when the sim opens).
 import QtQuick 2.15
+import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import "."
 
@@ -31,12 +32,14 @@ Item {
             Text {
                 objectName: "route_height"
                 Layout.fillWidth: true
-                Layout.maximumWidth: implicitWidth
+                Layout.maximumWidth: Math.ceil(implicitWidth)   // a whole number: rounded down, the last word was cut to "…"
                 elide: Text.ElideRight
                 text: scene.personHeight > 0 ? "· insanın boyu " + Theme.num(scene.personHeight, 2) + " m (değiştirmek: simi yeniden aç)"
                       : r.root.simHeightText !== "" ? "· insanın boyu " + r.root.simHeightText + " m (simi açarken)" : ""
                 color: Theme.textMuted
                 font.pixelSize: 14
+                ToolTip.visible: truncated && heightTip.containsMouse; ToolTip.text: text
+                MouseArea { id: heightTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             }
             Item { Layout.fillWidth: true }
             Text {
