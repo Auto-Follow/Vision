@@ -54,12 +54,19 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   büyük yüzde (5'in katı, en az %50) uygulanır; seçim kayıtlı kalır, Ayarlar satırı iki yüzdeyi de söyler. En küçük yerleşim 1380×724;
   hesap başlık çubuğunu ve 4 piksel payı sayar. 1920×1080'de en büyük %135 (dock görünürken %130), 1366×768'de %90–95. Ortam
   değişkeninden (`QT_SCALE_FACTOR`) gelen ölçek sınırlanmaz.
+  **04.12 (kon) birden çok ekran:** ölçek, bağlı ekranlardan en az yer kalanına sığacak kadar seçilir (Ayarlar satırı bunu söyler); bu
+  yüzden büyük ekranda da küçülür (1920×1080'in yanında 1366×768 varsa en çok %90). Qt iki ekranda dock'u ve üst çubuğu bildirmediği için her
+  ekranda 72 ve 32 piksel ayrılır. En küçük pencere her ekranda aynıdır; kaplı olmayan pencere küçük ekrana taşınınca 300 ms sonra ona
+  sığacak kadar küçülür. Ölçek yalnız açılışta seçilir: sonradan takılan ekran için arayüz kapatılıp açılır. Tek ekranda hesap eskisiyle
+  aynıdır. Sınırlar (r13): çıkarılan ekrandan sonra büyük pencere kendiliğinden küçülmez; ekran takılıp çıkarılınca Ayarlar'daki
+  yüzde açılıştakini göstermeye devam eder.
   **Yazılar (03.12, olc; Ahmet: "%100'de yazılar kolayca okunabilir olsun"):** %100'de hiçbir yazı 13 pikselden küçük değil, gövde 14.
   Soluk gri yazı `#a6a6a6` (kartta fark 6,1; eskisi 4,4); kapalı düğme ve listeler eski grisinde (`textDisabled`).
 - Ekrandaki her yazı Türkçe (ondalık virgül, birimli); kod içi adlar İngilizce.
 
 **2. Üst şerit ve Durum lamba grubu**
 - Soldan: ad · kip · **Durum** · (sim) ▶ ❚❚ ▸\| · Kalkış · İniş · Mod ▾ · … · (sim) Kayıt · ☰ Paneller · Yardım.
+  `Mod ▾` ve `Preset ▾` düğmelerinin ipucu, kendi menüleri açıkken çıkmaz (04.12, kuc2).
 - Durum kalemleri: Sim (çalışıyor / duraklatıldı / hız, son 10 sn ortalaması 0,95'in altında sarı / görünmüyor), PX4
   (son 3 sn kalp atışı; yoksa "QGC kapalı ya da yönlendirme kapalı"), Uçuş modu (ad `AVAILABLE_MODES`'tan), Hedef bilgisi
   (yön kaynağı; zincirse kip, kare/sn, yaş), Motorlar (çalışıyor + yükseklik), Kamera (kare/sn), Kayıt, Disk (20 GB);
@@ -141,6 +148,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Simde sayılar ve Üstten görünüm gerçek konumlardan (`/world/<dünya>/pose/info`); gerçekte "(tahmin)": zincirin yönü +
   PX4'ün tutumu ve yüksekliği, düz zemin (Varsayımlar).
 - Üstten görünüm: dron, insan, kameranın yerde gördüğü alan, istenen uzaklık yayı; insan görüş dışındaysa kenarda işaret.
+  **04.12 (ust):** alan yazısı ("kameranın yerde gördüğü alan") hep sol alt köşededir. İnsan, tahmin, paylaşılan konum ve hız isteği yazıları,
+  yerleri doluysa en yakın boş satıra kayar (en çok 100 piksel; bulunamazsa yerinde kalır) ve dronun çizimine binmez. Sabit
+  yazılar (10 / 20 / 30 m, dronun yüksekliği) yer değiştirmez. Kural yalnız yazı–yazı ve yazı–dron içindir: insan noktası
+  ya da çarpı bir yazının üstüne gelebilir.
 
 **5. Sim denetimi (yalnız Simülasyon kipi)**
 - ▶ sim kapalıyken "Simi aç" penceresi: İnsanın boyu (1,50–2,00 m, adım 0,01, varsayılan 1,72), Autopilot klasörü
@@ -183,7 +194,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Gazebo penceresini aç (Paneller menüsü): aynı partition'da `gz sim -g`; kapatmak simi durdurmaz.
 - Rota: katalog simin konusundan (Ö3; yoksa Autopilot klasöründeki `rotalar/`), rota seçimi, bölüme tıkla
   (`/model/insan/rota` ← "<rota> <bölüm>"), Baştan başlat, Durdur, ilerleme (`/model/insan/bolum`); insanın boyu bilgi
-  olarak ("değiştirmek: simi yeniden aç").
+  olarak ("değiştirmek: simi yeniden aç"). İnsanın boyu sığmazsa ipucunda tam okunur (04.12, kuc2).
 - Klavye (`panel.md` "Klavyeyle yönetme" aynen): W A S D fiziksel tuş yeri, Shift koşu, tuş basılıyken `cmd_yon` ≥ 10 Hz,
   bırakınca hız 0, pencere odağı gidince hepsi bırakılmış sayılır, tuş rotayı keser, "Rotaya dön"; yürüme 1,6 / koşu
   3,0 m/s.
@@ -200,7 +211,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   değişmişse sarı); canlı özet (ör. "1 kutu · 55 ms · 17,8 FPS"); durum noktası (yeşil `running`, sarı `warning`,
   kırmızı `stopped`, gri `off` / `no_data` / bilgi yok); sahip rengi (mavi biz, sarı Ortatepe, turuncu Kurt, gri PX4);
   metrikler satırı (◆ = ground truth'a göre, son 30 sn; gerçek uçuşta "ground truth yok").
-- Kutular arasındaki okun üstünde ne aktığı (kare 30 FPS, 1 kutu, AF_LOS 30/sn, hız isteği); akmıyorsa kesik ve gri;
+- Kutular arasındaki okun üstünde ne aktığı (kare 30 FPS, 1 kutu, AF_LOS 30/sn, hız isteği); hız isteğinin sayısı okun altında, kesilmeden
+  (04.12, ust); akmıyorsa kesik ve gri;
   üstüne gelince son değer (ör. "yön 0,5° sol, 33,0° aşağı").
 - Altında **SİM satırı** (yalnız sim): Dünya ve insan (boy), Rota (rota ve bölüm), Ground truth (`sim_kutu_paylas`), Kayıt;
   **konum hattı**: Konum kaynağı → Follow Target (Takip modu Follow Target değilse soluk); Dron'dan Kamera'ya ince **döngü
@@ -237,7 +249,14 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     - Ground truth, Konum kaynağı, Takip modu ve Dron kartlarının DURUM bölümünde yardımcının durumu gösterilir: yeşil ya da
       gri nokta, "<komut> çalışıyor / çalışmıyor". Yanında Başlat / Durdur düğmesi vardır (Durdur = Ctrl+C, SIGINT).
     - **Konum hatası (03.12, ar1; Ahmet):** Konum kaynağı kartının DURUM bölümünde "Gerçekçi (~3 m)" (`sim_konum_paylas --tohum 1`)
-      ve "Hatasız" (`--hata 0`). Seçim değişince çalışan betik Ctrl+C ile durur, durunca yeni ayarla başlar; 5 sn'de durmazsa
+      ve "Hatasız" (`--hata 0`).
+      **04.12 (kon):** betik çalışırken düğmeler onun yayınladığı ayarı (`ayarlar.hata`, `tohum`) gösterir: 0 m Hatasız, 3 m Gerçekçi
+      (tohum 1 değilse altında yazar), başka değerde iki düğme de seçili değil ("~10 m" yazar). Arayüzün başlatmadığı betik görüldükten
+      sonraki 5 sn mesajsızsa "bekleniyor", sonra "bilinmiyor"; 2 sn'den eski mesaj sayılmaz. Arayüzün başlattığı betikte ilk 2 sn
+      ve mesaj gelmedikçe verilen ayar görünür. Betik çalışmıyorsa seçim görünür. Çalışan betikle uyuşmayan düğme betiği yeniden başlatır;
+      uçuş modu Follow Target ise önce onay sorulur (o modun izlediği konum budur; AUTO FOLLOW'da sorulmaz).
+      "bekleniyor" ya da "bilinmiyor" iken basmak da yeniden başlatır.
+      Uyuşmayan düğmeye basınca çalışan betik Ctrl+C ile durur, durunca yeni ayarla başlar; 5 sn'de durmazsa
       ikincisi açılmaz ve nedeni Olaylar'a yazılır. Çalışmıyorsa yalnız sonraki başlatma ("Simi aç" dahil) değişir. Seçim
       kaydedilmez: her açılış Gerçekçi. Yalnız sim kipinde. Aynı tohum aynı hata dizisini verir, ama dizi rotayla değil betikle
       başlar: rota daha geç başlarsa aynı hata rotanın daha erken bir yerine denk gelir.
@@ -321,6 +340,8 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - **Kayıttan oynat (§4.6):** Kayıtlar'dan bir deneme → Kamera kutusu "kayıttan", öbürleri o denemenin preset'iyle; ▶ ❚❚,
   gerçek zaman hızında ya da kare kare; zaman çizgisi (bölümler, kayıp anları, mod değişimleri; tıklayınca o kare).
   PX4'e gönder, Takip modu ve Dron yeniden çalışmaz: o uçuşun kaydını gri gösterir.
+  Kayıttan oynat ve preset onaylarında "Kurt'un modu Hold ister" yalnız AUTO FOLLOW'da yazar; Follow Target'ta preset onayı "Follow Target bu yönü
+  kullanmaz" der. Soru iki modda da sorulur (04.12, kuc2).
 - **Yeni blok (§4.8):** şablondan (`~/auto_follow_bloklar/`, repo dışı, A4) ya da dosya seç → dosyanın kartı (`YAZAN`,
   `NE_YAPAR`, `AYARLAR` çalıştırılmadan okunur, m12 gereksinim 14) → ayrı süreçte sınama → shadow mode'da deneme.
 - **Takip modu kartı (§4.9):** mod seçimi (AUTO FOLLOW, Hold: `px4-commander`; Follow Target: PX4 köprüsü), Kurt'un modunun
@@ -346,21 +367,36 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   - Dron kartı (`dron` mesajı): istenen ↔ ölçülen yatay hız ve farkı, eğim, açısal hız, aynı 10 sn grafiği; metrikler
     hız farkı (ortanca), en büyük eğim.
   - Pipeline'ın 7. ve 8. kutusu köprü varken onun mesajından ("TAKİP · 11,8 m · hız isteği 1,4 m/sn"; "◆ yarısı
-    görüntüde %96,4 · kayıp 2"), ok "hız isteği 1,4 m/sn". **Köprüden 1 sn mesaj yoksa** kutular QGC yönlendirmesinin
+    görüntüde %96,4 · kayıp 2"), 7 → 8 okunda hız isteği (aşağıda). **Köprüden 1 sn mesaj yoksa** kutular QGC yönlendirmesinin
     standart mesajlarıyla (bugünkü gibi) ve kartta "canlı akış yok: PX4 köprüsü çalışmıyor (`sim_px4_kopru`)"; köprü
     yol C'deyse (`output.source` `px4_listener`) sarı ve "canlı akış yok: px4-listener, saniyede ~5"; gerçek uçuşta
     "iç durum: uçuştan sonra ULog'dan".
+  - **7 → 8 okundaki "hız isteği" (04.12, hiz):** uçan modun isteğidir: AUTO FOLLOW'da Kurt'un `guidance.vel_cmd`'sinin yatay boyu, Follow
+    Target ve Hold'da Dron kutusundaki "istenen" (`speed_sp`). Kalkışta, inişte, öbür modlarda, gerçek uçuşta, köprü yokken ya da değer
+    boşken yalnız "hız isteği" yazar. Gerçek 0,0 yazılır. Takip modu mesajı `stopped` ise (sim duraklatıldı, PX4 kapandı) ok kesik,
+    gri ve sayısızdır. Köprü kapanırken son sayı en çok 1 sn kalabilir. Üstten görünümdeki turuncu ok yalnız AUTO FOLLOW'dadır (aşağıda).
+    Follow Target'taki sayı modun isteğidir, PX4'ün son isteği (`vehicle_local_position_setpoint`) değil.
   - Üstten görünümde modun tahmini (`target_est_ned`) turuncu çarpı, ground truth insanın yanında; aralarındaki fark
     yazılır; modun hız isteği (`guidance.vel_cmd`) dronun önünden 2 sn'lik uçuş uzunluğunda turuncu ok (tasarım r6).
+    Takip modu mesajı `stopped` ise bu ok ve sayısı çizilmez; tahminin çarpısı kalır (04.12, tst). Takip modu ve Dron kutuları son
+    sayıyı yazmayı sürdürür, yalnız rengi "durdu" olur.
   - **Uçan moda göre (29.11):** dört adım AUTO FOLLOW uçarken (ya da takip modu yokken); Follow Target uçarken PX4'ün
     kendi konuları (`output.follow_target`: tahmincinin geçerliliği, insanın tahmini yeri ve hızı, takip ve yörünge
     açısı) ve üstten görünümde tahmincinin `pos_est`'i; Hold'da tek satır. Durum makinesi hep görünür (Kurt'un bekleyişi).
+  - **Boş değer 0 değildir (04.12, bos):** PX4 köprüsünün ve zincirin boş (`null`) yolladığı değer 0 diye gösterilmez: "—" yazılır ya da
+    o parça yazılmaz; vektörde yalnız boş eleman "—" olur. Gerçek 0, 0 yazılır. Kapsam: Takip modu ve Dron kartları, dört adım,
+    Follow Target satırları, pipeline'ın 2. ve 6. kutusu, 1 → 2 → 3 ve 6 → 7 okları, zincir kartlarının Giren / Çıkan satırları.
+    Modun tahmini boşsa üstten görünümde çarpı da hız oku da çizilmez. Adım 3 tahmin boşken, adım 4 hız isteği boşken gridir
+    (KAYIP_BEKLE'de istek gerçekten 0'dır, adım 4 yeşil kalır). Ayrı: Hedef seç'te boş "hedef yok" demektir; `hz` boşken
+    "0 FPS" doğrudur ("son 2 sn'de kare yok"). Sağlık'ın titreşimleri, SİM kutularının konumu ve köprüsüz Dron kutusu kapsamda değil.
 - Yapım sırası (A5): önce canlı pipeline + İnsanı bul kartı + preset'ler; sonra öbür kartlar; köprü gelince Takip modu
   kartı; sonra kayıttan oynat + karşılaştır; sonra yeni blok (tasarım §7.2).
 
 **8. Kayıt ve Kayıtlar**
 - **Amaç (03.12, ar1):** kayıt penceresinde isteğe bağlı satır; doluysa `sim_kayit <ad> --amac="<metin>"`, boşsa seçenek verilmez.
   Her açılışta boş. Kayıtlar'da denemenin adının üstüne gelince görünür.
+  Gösterilen terminal satırında, metinde `"`, `$`, ters tırnak, `\` ya da `!` varsa amaç tek tırnaklıdır; bash'e verilince yazılan
+  metnin aynısı çıkar. Satır düz metindir (`<b>` olduğu gibi görünür). Arayüzün kendi çalıştırması değişmedi (04.12, kuc).
 - Kayıt (sim): ad penceresi (varsayılan tarifin adı) → `sim_kayit <ad>` ayrı oturumda; şeritte süre (sim saatiyle);
   ikinci basış SIGINT (Ctrl+C ile aynı; özeti `sim_kayit` yazar). Zincir çalışıyorsa `kayit` isteği (Ö1); yoksa "zincirin
   kaydı bu denemeye girmez: zinciri yeniden başlat" uyarısı.
@@ -385,12 +421,15 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     süreç, kataloğun yöntemi), `ozet.json` Qt'nin JSON'uyla. Sütunlar: ad, tarih ve saat (`deneme.tarih`,
     `baslangic_yerel`), süre (`saat.kayit_sonu_sim_s − kayit_basi_sim_s`, yoksa `ozet.genel.sure_s`), yön kaynağı
     (`bloklar.yon_kaynagi.ad`; zincirse preset `bloklar.vision_zinciri.tarif` ve modelin dosya adı), takipçi
-    (`bloklar.takipci.ad`), üç ölçüt (`ozet.genel.en_az_yarisi_goruntude_yuzde` %, `ozet.genel.uzaklik_ortanca_m`,
+    (`bloklar.takipci.ad`; sığmayan ad ipucunda tam okunur: 04.12, kuc2), üç ölçüt (`ozet.genel.en_az_yarisi_goruntude_yuzde` %,
+    `ozet.genel.uzaklik_ortanca_m`,
     `ozet.modlar.takipten_dusus`), video var mı. Olmayan ya da bozuk alan "—", satır yine görünür; okunamayan
     `deneme.yaml` satırın sonunda Türkçe neden. Yeni üstte (klasör adının tarih-saati). Klasör değişince
     (QFileSystemWatcher) ve kayıt sürerken 5 sn'de bir yenilenir.
   - **Düğmeler** (seçime göre etkin): Özeti aç (`ozet.txt`; yoksa önce `ozet <klasör>`, bitince açılır), Kurt'un analizini aç (03.12, ar1: `af_log_analiz.txt`;
-    yalnız tek deneme seçiliyken ve dosya varken görünür; sistemin programıyla açılır), Klasörü aç,
+    yalnız tek deneme seçiliyken ve dosya varken görünür; sistemin programıyla açılır; `ozet.json`'da `kurt_analizi` `null` ise düğme
+    görünmez (analiz başarısız), alan yoksa ya da `ozet.json` okunamıyorsa yalnız
+    dosyanın varlığına bakılır (04.12, kuc)), Klasörü aç,
     Kayıttan oynat… (bir seçili ve videolu; gereksinim 8b), Karşılaştır (2–3 seçili; `karsilastir <klasör1> <klasör2>
     [<klasör3>]`, tam yollarla; sürerken geçen süre ve "rapor yazılıyor…", bitince günlükteki `Yazıldı: <klasör>/`
     satırından çıktı klasörü), Raporu aç (`rapor.pdf`, yoksa `rapor.html`), Yan yana videoyu aç (`yan_yana.mp4`),
@@ -436,6 +475,9 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   başıdır; kartta hangi dosya olduğu yazar.
 - **Oynatmada ground truth kutusu (30.11, r5 B1):** kamera panelindeki mor kesik kutu oynatmada kaydın o anının kutusu
   (`gercek_degerler.csv`, `sceneNow`), canlı simin değil; kutu çizilmiyorsa "mor kesik: ground truth" yazısı da yok.
+  **04.12 (mor):** karenin kayıttaki zamanı kaydediciye vardığı andır; görüntü ondan eskidir. Kutu, o zamandan durumun
+  `oynatma.yayin_gecikmesi_ms` değeri düşülerek seçilir (yayın videosunda 60; 720p, 1080p ve tam boyda 0). Değer yoksa ya da 0 ise
+  karenin kendi zamanı kullanılır. Koda sabit sayı yazılmadı. Gecikme kareden kareye oynar: hızlı anda birkaç piksel kayma kalabilir.
 - **Zaman çizgisi** (kameranın altında, oynatma kipinde): uzunluk `t_bas … t_son`, imleç `oynatma.t` (beyaz); rotanın
   bölümleri (`olaylar.txt`'nin "rota: <rota>, bölüm <ad>" satırları; yoksa `gercek_degerler.csv`'nin `section`'ı), o
   uçuştaki kayıp anları (turuncu: görünen pay 0,5'in altına indiği aralıklar), mod değişimleri (mavi), karşılaştırma
@@ -494,6 +536,13 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   oynatma zincirine (paketin kendi "oynatma" alanı) sorulmaz. Preset'in adı (`runningPreset`) yeni zincirin ilk paketine dek komutun
   argümanından okunur (yol verilmişse yalnız adı). Süreç numarası değişince ilk 300 ms'de okunan paketler eski zincirin sayılır. **Sınırı:**
   pencere tam o arada bir kez daha 300 ms'den uzun takılırsa eski paket yine sayılabilir (üretilmedi).
+  **04.12 (zkl):** kayıt bitince zincir denemeden çıkar. `denemeler/aktif` yok olduktan 1,5 sn sonra, çalışan zincir durum paketinin
+  `kayit` alanında hâlâ o denemenin klasörünü söylüyorsa arayüz bir kez `{"komut": "kayit", "klasor": null}` yollar (m12 gereksinim 8;
+  zincir yeni, tarih adlı bir klasörde sürer). İstek gitmez: zincirin kaydı başka klasördeyse (kullanıcı değiştirdiyse), zincir
+  çalışmıyorsa, bağ 1,5 sn içinde geri geldiyse ya da yeni bir kayıt başladıysa, arayüz o kaydı hiç görmediyse. Cevap gelmezse Olaylar'a sarı
+  satır yazılır, yeniden sorulmaz; zincir eski klasörde kalır. Zincir kayıttan sonra yaklaşık 2 sn daha eski klasöre yazar
+  (ölçülen son satır: sim saatiyle +1,6–1,9 sn); o satırları `ozet` saymaz (m06 Adım 61a). Sim kapanınca zincir açık kalır: istek o zaman da gider
+  ve zincir boş bir klasör açar (zgd K1).
   **01.12 (r5 V, kz):** kayıttan oynatmanın videosu ve denemenin dosyaları kapatılırken ya da yenisi açılırken pencere işçiyi
   beklemez; eski işçi kesilir, sonuçları kuşak numarasıyla atılır; işçi nesneden uzun yaşayabilir ama kesildikten sonra nesneye ve
   kameraya ulaşmaz. Program kapanırken işçiler en çok 2 sn beklenir; dosyası hâlâ cevap vermeyen işçi Türkçe uyarıyla sürecin sonuna
@@ -646,7 +695,8 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   QML paketin `t_kare`'sini (`vision.frameTime`) okur (önceden okuyamıyordu; gerçek simle görülmedi).
   **01.12 (r7 B1, rb):** oynatmada kamera kutusunun bütün çizimleri ekrandaki karenindir: İnsanı bul / Hedefi seç kartının ve "Modelin
   gördüğü"nün kutuları zincirin o kare için gönderdiği sonuçtan (sonucu olmayan karede kutu yok), mor ground truth kutusu kaydın o karenin
-  anındaki satırından (`kamera_kareler.csv` → `gercek_degerler.csv`). **(r7 B2):** "Başka araç" için PX4 parametre dosyası yerinde yazılırken
+  görüntü anındaki satırından (`kamera_kareler.csv`'nin zamanı eksi yayın gecikmesi →
+  `gercek_degerler.csv`; 04.12, mor). **(r7 B2):** "Başka araç" için PX4 parametre dosyası yerinde yazılırken
   (`O_TRUNC`) okunan boş ya da yarım dosya "bilinmiyor" sayılır, aynı PX4 süreci son kesin numarasını korur.
 - **14a'''''. Sınama (01.12, se):** kayıttan oynatmada mor ground truth kutusu, test sırasında üretilen 2304 × 1296 videoda pencere
   resminin pikselleriyle denetlenir (video repoya girmez); zincirle konuşan senaryolar sahte zincirle (gerçek UDP) koşar.

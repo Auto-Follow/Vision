@@ -1485,12 +1485,122 @@ kanıt programı koşuldu.
   - [x] 12.35 **Ölçek ekrana sığar (03.12, olc; dal `deney/m20-olcek-sigma`; Ahmet'in denemesi):** en küçük pencere boyu ölçekle büyüyordu ve başlık
     çubuğunu saymıyordu; ekranı aşınca pencere yöneticisi küçültmüyordu (eski kod: 60 durumun 40'ı taştı). Düzeltme `14c760e`, `6aeea12`,
     README `341eea7`. Başsız gerçek mutter'da 128/128 durum sığdı (8'i Uygula ile). Testler `ui_scale_fits_1920`, `ui_scale_fits_1366`,
-    `ui_fit`: eski kodda kaldı. **Denenmedi:** Ahmet'in gerçek ekranı, iki ekran.
+    `ui_fit`: eski kodda kaldı. **Denenmedi:** Ahmet'in gerçek ekranı, iki ekran (iki ekran 12.38'de ele alındı; gerçek iki
+    ekranla yine denenmedi).
   - [x] 12.36 **Yazılar %100'de okunur (03.12, olc; Ahmet resimlere bakıp onayladı):** en küçük yazı 9 → 13, gövde 14 piksel (`cccac9a`, `a5a1b2e`,
     `ed77d99`, `aa6b1ef`, `5b785a8`; geri alınırsa beşi birlikte); soluk gri açıldı, kapalı düğmeler aynı (`8e82552`). Test `font_check` eski
     kodda kaldı (223 satır). Dalda ctest 182/182 (`aa6b1ef`). Takip modu kartındaki grafik 110 → 62 piksel. **Bilinen kusur:** küçük
-    pencerede üstten görünümde "10 m" ile "kameranın yerde gördüğü alan" üst üste biner (eskiden de). Simle, uçuş yüküyle denenmedi.
+    pencerede üstten görünümde "10 m" ile "kameranın yerde gördüğü alan" üst üste biner (eskiden de; 12.39'da giderildi). Simle, uçuş yüküyle
+    denenmedi.
     Rapor `Deneme/olcek_sigma/rapor.md`.
+  - [x] 12.37 **Konum hatası kartı çalışan betiği gösterir (04.12, kon; dal `deney/m20-konum-ekran`; r11 O1, K1; r12 K1, K5):** düğmeler çalışan
+    `sim_konum_paylas`'ın yayınladığı hatayı gösterir (`49929a6`); onay yalnız Follow Target'ta (`9c6082f`); ilk mesaja dek "bekleniyor",
+    5 sn sonra "bilinmiyor" (`f90007a`). Senaryo 185 `position_error_running` eski kodda 14 denetimde, `test_sim_helpers` 2 testte kaldı.
+    Dalda ctest 184/184 (12.38 ile birlikte). Gerçek simde yalnız ilk hâli (`49929a6`) denendi: prova `8cd14b0`, kart yedi durumda
+    doğru. Son hâliyle (`7cb3ad3`) kart dört sim açılışında
+    "Gerçekçi" gösterdi (pr2). **Denenmedi:** Follow Target'taki onay ve "bekleniyor" yazısı gerçek simde; kartın "bilinmiyor" ve "~N m"
+    yazıları (yalnız testte). Küçük kusurlar:
+    Durdur'a basınca ~1 sn "bilinmiyor" görünebilir; "bekleniyor" iken düğmeye basmak doğru ayardaki betiği de yeniden başlatır.
+    Rapor `Deneme/konum_ekran_0412/rapor.md`.
+  - [x] 12.38 **Birden çok ekran (04.12, kon; aynı dal; r11 O2; r12 K-a, K-c):** ölçek en küçük ekrana sığar (`6a004a8`); arayüz en çok bir kez
+    yeniden açılır, yeri olmayan ekran sayılmaz (`f6cc7b7`); en küçük pencere her ekranda aynı (`9067ff7`: sınırdaki titreme 5 sn'de 24 → 1).
+    Eski kod ilk
+    ölçümde 20 satırın 14'ünde taştı; yeni kod (başsız gerçek mutter) 1920 + 1366 ve 1366 + 1920'de 17'şer durumda 0. Tek ekranda 120
+    ölçüm satırı eskisiyle aynı. Testler: `test_ui_scale` (yeni), `ui_scale_fits_1920`, `ui_scale_fits_1366`, `ui_fit`. `9067ff7`'nin
+    `main.qml` satırını ctest sınamaz, yalnız ölçüm. **Denenmedi:** gerçek iki ekran, fareyle sürükleme, açıkken ekran takıp çıkarma,
+    Ubuntu ölçeği %200. Cumartesi'den önce iki gerçek ekranla 2 dakikalık elle deneme önerilir (r12, r13).
+  - [x] 12.39 **Üstten görünümde yazılar üst üste binmiyor (04.12, ust; dal `deney/m20-ust-gorunum`; 12.36'nın bilinen kusuru):** alan yazısı köşede
+    (`b9c4141`), panel sahneyi özellikten okur (`01948ed`), yazı en yakın boş satıra kayar (`23ac1ed`). Senaryolar 180, 181
+    `top_view_labels` eski kodda 3 / 1, 183, 184 `top_view_overlap` (karşılaştırma `01948ed` ile) 18 / 17 denetimde kaldı. Dalda ctest
+    187/187 (12.40 ile birlikte). Gerçek simde 12 ana gözle bakıldı (prova `8cd14b0`). Kalan: işaret yazıya değebilir; küçük pencerede iki uzun yazı
+    sağdan kesilir. **Pencere gecikmesi:** ilk provada dört koşunun
+    ikisi 20 ms'yi geçmişti (22,4 ve 20,3). gec'in ölçümünde tekrarlanmadı: `5d9c337` ile `7cb3ad3` arasında dört karşılaştırmada da fark yok
+    (görünüm değişimi ikisinde ort. 15,1 ms; en çok 20,1 eski, 18,7 yeni). 1–2 ms'lik fark kesin dışlanamaz. Rapor `Deneme/gecikme_0412/rapor.md`.
+    Rapor `Deneme/ust_gorunum_0412/rapor.md`.
+  - [x] 12.40 **Küçük yazılar (04.12, ust; aynı dal):** hız isteğinin sayısı okun altında (`32109f3`; `follow_card` 1 denetim kaldı); F1'deki
+    klavye panelinin adı menüdekiyle aynı (`742de6e`; `help_settings` 1 kaldı); "takas takibi keser" yalnız AUTO FOLLOW'da (`f9596f0`;
+    senaryo 182 `active_mode_text` 1 kaldı); `sim_helpers.h` yorumu (`1cf4fa7`; testi yok). Gerçek simde: Follow Target'ta onay yalnız
+    "Zincirin yönü PX4'e (AF_LOS) gider." dedi (pr2, `7cb3ad3`).
+    Okun sayısı 9,9'a kadar tek satır; 10 ve üstü "10,2 m/" + "sn" diye bölünür, okunur (sek, simsiz ölçüm).
+  - [x] 12.41 **Oynatmada mor kutu yayın gecikmesini düşer (04.12, mor; dal `deney/m20-mor-kutu`):** kutu `oynatma.yayin_gecikmesi_ms` kadar eski
+    ana göre çizilir (test `68569fb`, düzeltme `a313685`). Senaryo 175 `truth_box_delay` eski kodda 4 denetimde kaldı; koda sabit 60 yazılınca
+    6. Dalda ctest 183/183. Gerçek zincirle oynatma (prova `8cd14b0`, sim kapalı): dört hızlı karede kutu insanın üstünde, eski kodda
+    91–116 piksel kayık. `bi_deneme`'de iki merkez arasındaki ortanca fark 10,7 → 4,3 piksel. Birleşik hâlde (`7cb3ad3`) bakılan 8 karede
+    (sek) ve 16 karede (pr2, C ve B) kutu yerinde. Kalan: insan alttan çıkarken kutu siyah şeridin ve
+    oynatma çubuğunun üstüne taşıyor (pr2); hızlı anda ortanca ~5 piksel; oynatma çubuğunun
+    başı (`ReplayBar.qml`) 60 ms geride. Rapor `Deneme/mor_kutu_0412/rapor.md`.
+  - [x] 12.42 **r11'in küçükleri (04.12, kuc; dal `deney/m20-kucuk-r11`):** Amaç'ın terminal satırı (`f615aaf`; senaryo 190
+    `record_purpose_terminal`, satırlar gerçek bash'e verilir, eski kodda kaldı); başarısız Kurt analizinde düğme yok (`a50c974`;
+    `kurtAnalysisOnlyWhenItSucceeded`, eski kodda kaldı). K4 değmez: açılış klasörü silinmişken de yeniden açılıyor (denendi).
+    Dalda ctest 183/183. **Denenmedi:** sim, zsh, başarısız analizli gerçek kayıt. Gösterilen satır fareyle seçilemiyor.
+    Rapor `Deneme/kucuk_r11_0412/rapor.md`.
+  - [x] 12.43 **Kalan küçük yazılar ve ipuçları (04.12, kuc2; dal `deney/m20-kucuk-2`, `8cd14b0`'ın üstünde):** Mod ▾ / Preset ▾ ipucu
+    (`b450485`; senaryo 195
+    `menu_tips`); onaylarda Hold yalnız AUTO FOLLOW'da (`a7fdbf1`; 196 `replay_preset_text`); "betik her başladığında aynı hata dizisi"
+    (`0a6502b`; `position_error`); takipçi adı (`25caaef`; 197 `record_tips`); insan boyu (`43b1f4c`; 198, 199 `route_height_tip`): hepsi eski kodda
+    kaldı. `top_view_overlap` yazıların çizildiğini de denetler (`7cd2d98`; bozuk kopyada eski test geçti, yenisi kaldı).
+    `<b>`'nin Amaç ipucunda kaybolduğu iddiası doğru değil (kod değişmedi). Dalda ctest 196/196. **Denenmedi:** sim, gerçek pencere ve fare.
+    Rapor `Deneme/kucuk_2_0412/rapor.md`.
+  - [x] 12.44 **7 → 8 okunda hız isteği (04.12, hiz; dal `deney/m20-hiz-istegi`, `8cd14b0`'ın üstünde; prova KÜÇÜK 1):** Follow Target, Hold,
+    kalkış ve inişte yanlış
+    0,0 yazıyordu (Kurt'un o an boş alanı okunuyordu). Artık uçan modun isteği (`470cc89` test, `b3016c3`); ilk hâl ekrana ulaşmıyordu
+    (r14 O1), `fd90bd7` düzeltti; köprü `stopped` iken sayı yok (`b725d01`). Senaryolar 200 ve 202 eski kodda kaldı, 201 koruma
+    testi (`821c3cf`). Dalda ctest 194/194. Kayıtlardan: Kurt'un alanı Follow Target'ta %100 boş; AUTO FOLLOW'da `trajectory_setpoint` ile
+    farkı 0,000.
+    **Gerçek simde denendi** (sek, `7cb3ad3`, Follow Target): 14 anın 12'sinde sayı vardı (1,3–7,1) ve Dron kutusuyla aynıydı; kalan ikisinde
+    iki yer de boştu.
+    AUTO FOLLOW'da üstten görünümün oku gerçek simde çalıştı (pr2, C).
+    **Denenmedi:** AUTO FOLLOW'da 7 → 8 okunun sayısı gerçek simde; 10 m/sn üstü simde. Rapor `Deneme/hiz_istegi_0412/rapor.md`.
+  - [x] 12.45 **Boş değer 0 görünmez (04.12, bos; dal `deney/m20-bos-deger`, `b3016c3`'ün üstünde):** köprünün kartları ve adımları, üstten
+    görünümdeki
+    tahmin çarpısı (`01a0a9c` test, `159c590`); zincirin kutuları, okları, kartları (`cb0232b` test, `7b74ab6`); `dd01d4a` yalnız bir yorum
+    satırını kısaltır (ruff). Örnek köprü mesajları
+    gerçeğe uyduruldu. Eski kodda 5 + 1 test kaldı; 14 yerin hepsi tek tek ölçülmedi (bir test ilk hatada durur). Dalda ctest
+    191/191 (`7b74ab6`). Küçük (r15): active modda mesaj gitmiyorsa okta "AF_LOS" yazar (eskiden "0/sn"). Ekran senaryosu: 220 (12.47).
+    Gerçek simde (pr2, C; AUTO FOLLOW, insan
+    kayıpken) Takip modu kartı "Giren: —" yazdı, uydurma 0 görülmedi. **Denenmedi:** 14 yerin hepsi gerçek simde.
+    Rapor `Deneme/bos_deger_0412/rapor.md`.
+  - [x] 12.46 **Kayıt bitince zincir denemeden çıkar (04.12, zkl; dal `deney/m20-kayit-sonu`, `8cd14b0`'ın üstünde):** `askChainLeave`
+    (`214d5e0` testler, `1fe9066`
+    düzeltme). Senaryolar 205 `record_end` (eski kodda kaldı), 206 `record_end_closed` (koruma), 207 `record_end_silent`; düzeltme
+    bozulunca 205 ve 206 kaldı. Zincir kodu değişmedi. Dalda ctest 197/197. Autopilot `90895f6117` (m06 Adım 61a) ile birlikte alınır.
+    **Gerçek simde, gerçek zincirle denendi** (zgd; r15'in koşulu): art arda üç kayıtta zincir 2–3 sn'de çıktı (sim saatiyle 2,1–2,2 sn);
+    dosya ezilmedi, satır kaybolmadı (3855 = 3855). Fazla 49, 51 ve 53 satırı özet saymadı; kayıt yeniden özetlenince 0 fark. Altı
+    karşılaştırma bitti.
+    Active mode'da tam rota (pr2, B): bir istek, bir cevap; 5353 satırın 5303'ü sayıldı. **Beklenmeyen (K1, KÜÇÜK):** sim kapanınca zincir
+    kapanmıyor, istek yine gidiyor, boş bir klasör oluşuyor; zarar görülmedi. Öbür KÜÇÜK'ler: kayıt sürerken zincir yeniden başlarsa kaydın
+    kalanında
+    zincir satırı yok (sarı satır söyler); sim kayıt sürerken kapanırsa ilk özet 7–8 / 22–23 satır eksik (yeniden özetlenince düzelir).
+    **Zincir açık bırakılıp sim yeniden açılınca (zgd 2. bölüm):** zincir doğru klasöre yazıyor, dosyalar sağlam; ama yön göndermiyor
+    (12.50). Bu işin
+    hatası değil: zincirin kodu (`src/`) `5d9c337`'den beri aynı. **Denenmedi:** modelle, iki arayüzle, `sim_kayit` çökerken; sarı satır
+    (zincir cevap vermezse) gerçek simde. Raporlar `Deneme/kayit_sonu_zincir_0412/`, `Deneme/zincir_gercek_0412/`.
+  - [x] 12.47 **Ekrandan sınayan dört senaryo (04.12, tst; dal `deney/m20-test-bosluk`, `3612513`'ün üstünde; r17'nin üç test boşluğu):** 220
+    `estimate_missing` (AUTO FOLLOW'da boş tahmin: çarpı, yer ve uydurma uzaklık yok; `e4ef35d`), 221 `bridge_stopped_screen` (köprü
+    "stopped" iken bütün ekran; `ee6ee7c`,
+    son hâli `91fe3b0`), 222 `record_end_mode` (kayıt biterken kip değişir; `4863796`), 223 `replay_exit_arrow` (oynatmadan çıkınca ok
+    sayısı; `704270c`).
+    Dördü de iki turda bozulan 10 satırda kaldı. Birleşik hâlde ctest **210/210** (222,5 sn). Köprü ve zincir verisi gerçek UDP kapısından;
+    220 ve 221'de dronun yeri testten.
+    Küçük (r18): 220–222'de süreye bağlı üç bekleme çok yüklü bilgisayarda yanlış alarm verebilir. **Denenmedi:** gerçek sim, köprü, zincir
+    ve duraklatma; art arda çok koşu.
+    Rapor `Deneme/test_bosluk_0412/rapor.md`, inceleme r18: girebilir.
+  - [x] 12.48 **Sim duraklayınca üstten görünümde eski hız oku kalmıyor (04.12, tst; `91fe3b0`; r17 K1):** takip modu mesajı `stopped` ise ok
+    ve sayı
+    çizilmez; çarpı kalır. Tek koşul (`TopViewPanel.qml`). 221 düzeltmesiz kodda kaldı. Kalan: Takip modu ve Dron kutuları son sayıyı yazar,
+    yalnız renk "durdu".
+    **Denenmedi:** gerçek duraklatma. Bu commit bölünmez: 221'in yeni hâli ve düzeltme birlikte.
+  - [x] 12.49 **README ve bir ipucu (04.12, tst; `1a26c80`, `f6bd01d`; r17 K2, K3):** README başarısız analizde düğmenin gizlendiğini söyler;
+    Konum hatası
+    ipucu, betik zaten o ayardaysa yeniden başlamadığını söyler. Testi yok; dalda ctest 210/210.
+  - [ ] 12.50 **Açık (04.12; pr2 ve zgd'nin gerçek simli denemeleri, `7cb3ad3`):** Cumartesi'yi durduran yok.
+    - **ORTA (zgd O1; m12'nin işi):** zincir açıkken sim kapatılıp açılırsa zincir yön göndermez (shadow 744 / 744, active 609 / 609 ret),
+      AUTO FOLLOW
+      2–3 sn'de Hold'a döner; arayüz uyarmaz (zgd K6). Çare denendi: Durdur → Başlat → Active mode. Kılavuz, simi kapatmadan zinciri
+      durdurtur. Aday düzeltme `deney/m12-sim-saati` (`e36746f`; testler geçti, simde denenmedi) Cumartesi'ye alınmadı.
+    - **KÜÇÜK (pr2):** Takip modu kartı önceki simin cevabını ("Follow Target: PX4 kabul etti") yeni simde de gösteriyor; oynatmada
+      Hedef bilgisi uzun klasör yolunu yazıyor; Gecikme kartı hedef yokken "Giren: yön" diyor; mor kutunun taşması (12.41).
+    - **KÜÇÜK (tst, r18):** sim duraklayınca iki kutu son sayıyı yazar (12.48); 220–222'de süreye bağlı üç bekleme (12.47).
   - [ ] 12.7 **Açık (01.12 akşamı):** uçuştaki yükte kasmama ve ar4'ün 26,3 ms'si (ik; ekip denemesinden sonra), kamera değişikliğinin pencere gecikmesi
     (12.15), cevap vermeyen dosya art arda açılınca biriken iş parçacıkları (12.4), r7'nin B4'ü (şüphe: oynatmada `visible` sütunu boşsa insan noktasının
     rengi canlı simden) ve B5'i (deneme okunana dek ~0,1 sn "kayıtta yok"), 12.19'un bekleyenleri. Ana dala alma Ahmet'in onayıyla
