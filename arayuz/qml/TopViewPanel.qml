@@ -50,9 +50,10 @@ Panel {
     readonly property bool modeEstimateSeen: modeEstimate.x !== undefined
     readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, live.droneX, live.droneY,
                                                                              live.droneYaw) : null
-    // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame (r6)
-    readonly property var modeCommand: modeEstimateSeen && modeEstimate.who === "AUTO FOLLOW" && followMsg.output.auto_follow.guidance
-                                       && followMsg.output.auto_follow.guidance.vel_cmd ? followMsg.output.auto_follow.guidance.vel_cmd : null
+    // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame (r6); not
+    // while the bridge tells "stopped" (the sim paused, PX4 closed): the last request is not shown as live (r15 K1)
+    readonly property var modeCommand: modeEstimateSeen && modeEstimate.who === "AUTO FOLLOW" && followMsg.status !== "stopped"
+                                       && followMsg.output.auto_follow.guidance && followMsg.output.auto_follow.guidance.vel_cmd ? followMsg.output.auto_follow.guidance.vel_cmd : null
     readonly property var commandPoint: modeCommand && modeCommand.length >= 2
                                         ? simBlocks.droneFrame(live.droneX + modeCommand[1], live.droneY + modeCommand[0], live.droneX,
                                                                live.droneY, live.droneYaw) : null
