@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "Görev grubu 12 (hiz) · Gerçek uçuş kipi: köprünün portuna mesaj gelse de okta sayı yok"},
+  {"wait": 800},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port", "every_ms": 500},
+  {"wait_until": "mavlink.connected", "at_most": 3000, "must": true},
+  {"send_udp": "../samples/kopru/takip_modu_ft.json", "port_expr": "bridge.port", "every_ms": 100, "replace": {"\"vel_cmd\": [0.0, 0.0]": "'\"vel_cmd\": [null, null]'"}},
+  {"send_udp": "../samples/kopru/dron.json", "port_expr": "bridge.port", "every_ms": 100, "replace": {"\"speed_sp\": 3.4": "'\"speed_sp\": 1.2'"}},
+  {"wait_until": "bridge.live", "at_most": 2000, "must": true},
+  {"wait": 600},
+  {"expect": "!root.sim && root.pipelineArrows[6].text === 'hız isteği'", "why": "gerçek uçuş kipi: sayı yok"},
+  {"quit": 0}
+]}

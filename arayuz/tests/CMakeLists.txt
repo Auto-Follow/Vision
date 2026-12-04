@@ -601,6 +601,15 @@ unset(AF_RUNNER)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 
+# hiz (04.12): the speed request on the arrow Takip modu -> Dron, through the window (a unit test alone missed that QML did
+# not give Dron's message): the flying mode's, no number when Takip modu does not fly, in a playback and in real flight
+af_scenario(scenario_speed_request_arrow speed_request_arrow.json speed_request_arrow.ini 200 --kip sim --boyut 1920x1080)
+af_scenario(scenario_speed_request_arrow_real speed_request_arrow_real.json speed_request_arrow_real.ini 201 --kip gercek
+	--boyut 1920x1080)
+# (r14 K1) the bridge tells "stopped" (the sim paused, PX4 closed) and keeps sending the last values: not shown as live
+af_scenario(scenario_speed_request_arrow_stopped speed_request_arrow_stopped.json speed_request_arrow_stopped.ini 202 --kip sim
+	--boyut 1920x1080)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
