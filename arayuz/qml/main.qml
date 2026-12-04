@@ -996,7 +996,7 @@ ApplicationWindow {
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
-        pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo)
+        pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo, droneInfo)
         if (replaying) {
             pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)
             pipelineArrows = pipeline.arrowsInReplay(pipelineArrows, replay)

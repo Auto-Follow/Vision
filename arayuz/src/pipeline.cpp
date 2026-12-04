@@ -469,7 +469,7 @@ QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const
 }
 
 QVariantList Pipeline::arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, bool px4Connected,
-			      const QString &flightMode, const QVariantMap &follow) const
+			      const QString &flightMode, const QVariantMap &follow, const QVariantMap &drone) const
 {
 	PipelineInputs in;
 	in.sim = sim;
@@ -479,6 +479,7 @@ QVariantList Pipeline::arrows(bool sim, bool chainRunning, bool statusLive, cons
 	in.px4Connected = px4Connected;
 	in.flightMode = flightMode;
 	in.follow = follow;
+	in.drone = drone;
 	return arrows(in);
 }
 
