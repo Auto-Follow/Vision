@@ -13,7 +13,8 @@ apps_dir="$HOME/.local/share/applications"
 icon_dir="$HOME/.local/share/icons/hicolor/scalable/apps"
 
 cmake -S "$here" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
-ninja -C "$build"
+# the progress of a long first build in percent: [ 46%]
+NINJA_STATUS="[%p] " ninja -C "$build"
 
 # a link of ours may be replaced; anything else with the same name is left alone
 link="$bin_dir/af_arayuz"
