@@ -8,6 +8,7 @@
   {"click_item": "helper_button"},
   {"wait_until": "simHelpers.ownPid('sim_konum_paylas') > 0", "at_most": 3000, "must": true},
   {"expect": "root.findEvent('sim_konum_paylas başlatılıyor: --tohum 1 (günlük ')", "why": "Başlat: Gerçekçi = --tohum 1"},
+  {"expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } var t = find(root.contentItem, 'position_error_real').tip; return t.indexOf('betik her başladığında aynı hata dizisi') > 0 && t.indexOf('her denemede') < 0 })()", "why": "Gerçekçi'nin ipucu: hata dizisi betikle başlar (her denemede aynı değil)"},
   {"hover_item": "position_error_none"}, {"wait": 700},
   {"shot": "ekran/konum_hatasi_gercekci.png"},
   {"click_item": "position_error_none"},

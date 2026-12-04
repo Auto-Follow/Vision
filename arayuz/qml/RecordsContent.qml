@@ -178,7 +178,11 @@ Item {
                             width: rc.columns[4].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14; color: Theme.textPrimary
                             text: (rowItem.t.source || "—") + (rowItem.t.preset ? " · " + rowItem.t.preset : "") + (rowItem.t.model ? " · " + rowItem.t.model : "")
                         }
-                        Text { width: rc.columns[5].w; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 14 }
+                        Text {
+                            width: rc.columns[5].w; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 14
+                            ToolTip.visible: truncated && followerTip.containsMouse; ToolTip.text: text
+                            MouseArea { id: followerTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                        }
                         Text { width: rc.columns[6].w; text: rowItem.t.halfInView < 0 ? "—" : "%" + Theme.num(rowItem.t.halfInView, 1); color: Theme.textPrimary; font.pixelSize: 14 }
                         Text { width: rc.columns[7].w; text: rc.num(rowItem.t.distance, 1, " m"); color: Theme.textPrimary; font.pixelSize: 14 }
                         Text {

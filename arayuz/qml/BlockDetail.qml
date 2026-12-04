@@ -918,7 +918,7 @@ Panel {
                         implicitHeight: 24
                         tip: "sim_konum_paylas " + simHelpers.argumentsOf("sim_konum_paylas", modelData).join(" ") + ": "
                              + (modelData === "hatasiz" ? "konum tam doğru; Follow Target'ın kendi davranışı, telefonun hatası olmadan"
-                                                        : "telefonun GPS'i gibi ortalama ~3 m hata; sabit tohum: her denemede aynı hata dizisi")
+                                                        : "telefonun GPS'i gibi ortalama ~3 m hata; sabit tohum: betik her başladığında aynı hata dizisi")
                              + (helperRow.on ? " · seçince çalışan betik durur ve bununla yeniden başlar" : "")
                         onClicked: p.root.askPositionError(modelData)
                     }

@@ -91,6 +91,7 @@ Panel {
             text: p.root.chainRunning ? "Preset: " + p.root.runningPreset + " ▾" : "Preset ▾"
             fontSize: 14; implicitHeight: 24
             chosen: presetMenu.opened
+            menuOpen: presetMenu.opened
             tip: "Bütün blokların seçeneklerinin adlı listesi; seçince önce ne değişeceği görünür"
             onClicked: presetMenu.opened ? presetMenu.close() : presetMenu.open()
             Popup {

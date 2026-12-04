@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "Görev grubu 12 (kuc2) · Rota panelinde sığmayan insan boyu yazısı ipucunda tam okunur; sığınca ipucu çıkmaz"},
+  {"wait": 600},
+  {"qml": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } function at(n) { return find(root.contentItem, n) } var t = at('status').ToolTip.toolTip; return at('route_height').text = '· 1,72 m' })()"},
+  {"wait": 200},
+  {"hover_item": "route_height"},
+  {"wait": 700},
+  {"expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } function at(n) { return find(root.contentItem, n) } var t = at('status').ToolTip.toolTip; return at('route_height').truncated === t.visible && (root.width < 1800 || !t.visible) })()", "why": "ipucu yalnız yazı kısalıyorsa çıkar"},
+  {"mouse": [5, 5]},
+  {"wait": 200},
+  {"qml": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } function at(n) { return find(root.contentItem, n) } var t = at('status').ToolTip.toolTip; return at('route_height').text = '· insanın boyu 1,72 m (değiştirmek: simi yeniden aç)' })()"},
+  {"wait": 200},
+  {"hover_item": "route_height"},
+  {"wait": 700},
+  {"expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } function at(n) { return find(root.contentItem, n) } var t = at('status').ToolTip.toolTip; return (root.width > 1800 ? !at('route_height').truncated && !t.visible : at('route_height').truncated && t.visible && t.text === '· insanın boyu 1,72 m (değiştirmek: simi yeniden aç)') })()", "why": "küçük pencerede insan boyu ipucunda tam; büyük pencerede yazının kendisi tam"},
+  {"shot": "boy.png"},
+  {"quit": 0}
+]}

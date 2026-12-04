@@ -82,7 +82,7 @@ sonraki simde yeniden kendiniz açın). Terminalden açılıp terminalden kapat�
 durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
 
 Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --tohum 1` ile başlatır (telefon GPS'i gibi
-hata, her denemede aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
+hata; betik her başladığında aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
 ve yeni ayarla yeniden başlar (Follow Target sürerken önce onay sorar). Betik çalışırken düğmeler betiğin yayınladığı ayarı gösterir;
 betik ayarını henüz yayınlamadıysa "bekleniyor", hiç yayınlamıyorsa "bilinmiyor" yazar. Çalışmıyorsa seçim görünür. Seçim kaydedilmez: arayüz her açılışta Gerçekçi ile
 başlar.
