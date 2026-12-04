@@ -318,6 +318,11 @@ af_clean(clean_record_end_closed record_end_closed.ini)
 af_chain_scenario(scenario_record_end_closed kayit_sonu_kapali.json record_end_closed.json record_end_closed.ini 206
 	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_end_closed PROPERTIES FIXTURES_REQUIRED clean_record_end_closed)
+# (tst, r17) the mode changes while a recording ends: asked once, for the ended trial only
+af_clean(clean_record_end_mode record_end_mode.ini)
+af_chain_scenario(scenario_record_end_mode kayit_sonu_kip.json record_end_mode.json record_end_mode.ini 222 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_end_mode PROPERTIES FIXTURES_REQUIRED clean_record_end_mode)
 # task group 12 (zk, zb's runningPreset gap): a chain restarted with another preset shows the new preset before its first packet
 af_clean(clean_preset_restart preset_restart.ini)
 af_chain_scenario(scenario_preset_restart zincir_yeniden.json preset_restart.json preset_restart.ini 96 --kip sim
