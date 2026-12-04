@@ -1,0 +1,13 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "klasorler": ["@CALISMA@/proc", "@CALISMA@/kayitlar/denemeler"],
+ "kurallar": [
+  {"istek": {"komut": "sinama_zincir_terminalden"}, "bagla": {"@CALISMA@/proc/101": "@SENARYO@/../samples/proc_chain/101"}, "cevap": {"tamam": true, "mesaj": "sınama: zincir terminalden başladı"}},
+  {"istek": {"komut": "sinama_kayit_1"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-00-00_bir"}, "cevap": {"tamam": true, "mesaj": "sınama: 1. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-00-00_bir"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-00-00_bir"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-00-00_bir"}},
+  {"istek": {"komut": "sinama_kayit_bitti"}, "sil": ["@CALISMA@/proc/200", "@CALISMA@/proc/101", "@CALISMA@/kayitlar/denemeler/aktif"], "sus": 3, "cevap": {"tamam": true, "mesaj": "sınama: sim kapandı, sim_kayit ve zincir aynı anda bitti"}},
+  {"istek": {"komut": "sinama_zincir_yeniden"}, "bagla": {"@CALISMA@/proc/102": "@SENARYO@/../samples/proc_chain_new/102"}, "cevap": {"tamam": true, "mesaj": "sınama: zincir yeniden başladı"}, "durum": {"kayit": "@CALISMA@/kayitlar/vision/2026-12-01_08-15-00_yeni"}},
+  {"istek": {"komut": "sinama_kayit_2"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-10-00_iki"}, "cevap": {"tamam": true, "mesaj": "sınama: 2. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-10-00_iki"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-10-00_iki"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-10-00_iki"}}
+ ]
+}
