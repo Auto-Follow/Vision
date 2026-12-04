@@ -600,6 +600,9 @@ af_scenario(scenario_record_purpose_terminal record_purpose_terminal.json record
 unset(AF_RUNNER)
 # kuc2 (04.12): a menu button's tip is not over the menu it opened
 af_scenario(scenario_menu_tips menu_tips.json menu_tips.ini 195 --kip sim --boyut 1920x1080)
+# kuc2: the replay and preset questions say that Kurt's mode asks for Hold only in AUTO FOLLOW
+af_scenario(scenario_replay_preset_text replay_preset_text.json replay_preset_text.ini 196 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 

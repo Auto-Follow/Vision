@@ -329,7 +329,8 @@ ApplicationWindow {
             pendingReplay = row
             confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
                               + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
-                              + (following && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, Kurt'un modu 1 sn sonra Hold ister." : ""),
+                              // Follow Target does not use the chain's direction: nothing of it is interrupted
+                              + (following && mavlink.flightMode === "AUTO FOLLOW" && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, Kurt'un modu 1 sn sonra Hold ister." : ""),
                               "Durdur ve oynat", "replay")
             return
         }
@@ -1075,8 +1076,9 @@ ApplicationWindow {
         if (!chainRunning) { startChain(preset); return }
         pendingPreset = preset
         if (following && chainActive)
-            confirmDialog.ask("Preset değişsin mi?", "Zincir yeniden başlarken yön ~1,5 sn gelmez; Kurt'un modu 1 sn'yi geçerse Hold ister. "
-                              + "İstersen önce Mod ▾ → Hold.", "Değiştir", "switchPreset")
+            confirmDialog.ask("Preset değişsin mi?", "Zincir yeniden başlarken yön ~1,5 sn gelmez"
+                              + (mavlink.flightMode === "AUTO FOLLOW" ? "; Kurt'un modu 1 sn'yi geçerse Hold ister. İstersen önce Mod ▾ → Hold."
+                                                                      : "; Follow Target bu yönü kullanmaz."), "Değiştir", "switchPreset")
         else { stopChain(); presetRestart.restart() }
     }
     Timer { id: presetRestart; interval: 500; repeat: true
