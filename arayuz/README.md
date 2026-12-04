@@ -89,7 +89,7 @@ başlar.
 
 Kayıt penceresindeki **Amaç** satırı isteğe bağlıdır; doluysa `sim_kayit <ad> --amac="<metin>"` olur ve Kayıtlar'da denemenin
 adının üstüne gelince görünür. Kayıtlar'da seçili denemede `af_log_analiz.txt` varsa (ozet yazar) **Kurt'un analizini aç**
-düğmesi görünür.
+düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir.
 
 ## Modeller
 
