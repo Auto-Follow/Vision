@@ -55,10 +55,10 @@ Popup {
           text: "İnsanı yürütür: rotayı seçin, ▶ Baştan başlat ile başlatın; bir bölüme tıklayınca oradan başlar. "
                 + "■ Durdur insanı durdurur." },
         { title: "Hazırsınız", targets: [],
-          text: "Sırada: üstteki ▶ ile simi açın. Adım adım tarif için Hızlı Yol kılavuzuna bakın. Bu tur Yardım (F1) ya da "
-                + "Kurulum → Ayarlar'dan yeniden açılır.",
-          realText: "Simülasyon için üstten Simülasyon'u seçin, sonra ▶ ile simi açın. Adım adım tarif için Hızlı Yol "
-                    + "kılavuzuna bakın. Bu tur Yardım (F1) ya da Kurulum → Ayarlar'dan yeniden açılır." }
+          text: "Sırada: üstteki ▶ ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, 2. bölüm Açılış. Bu tur Yardım (F1) "
+                + "ya da Kurulum → Ayarlar'dan yeniden açılır.",
+          realText: "Simülasyon için üstten Simülasyon'u seçin, sonra ▶ ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, "
+                    + "2. bölüm Açılış. Bu tur Yardım (F1) ya da Kurulum → Ayarlar'dan yeniden açılır." }
     ]
     readonly property var steps: allSteps.filter(function (s) { return t.sim || !s.simOnly })
     property int index: 0

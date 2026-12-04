@@ -18,6 +18,7 @@
   {"key": "Return"}, {"key": "Return"}, {"key": "Return"}, {"key": "Return"}, {"key": "Return"}, {"wait": 300},
   {"expect": "tour.index === 11 && tour.counterText === '12 / 12' && tour.nextText === 'Bitir'", "why": "son adımda İleri yerine Bitir"},
   {"expect": "!tour.hasTarget", "why": "bitiş adımı ortada"},
+  {"expect": "tour.bodyText.indexOf('Simülasyon Kılavuzu, 2. bölüm Açılış') >= 0", "why": "bitiş adımı ekibin kılavuzunu adıyla söylüyor"},
   {"click_item": "tour_next"}, {"wait": 300},
   {"expect": "!tour.opened", "why": "Bitir turu kapatır"},
   {"qml": "root.setPanelOpen('camera', false)"}, {"wait": 300},
