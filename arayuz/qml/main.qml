@@ -21,8 +21,18 @@ ApplicationWindow {
     // (kon: than the screen it is on; Screen.desktopAvailable… is all the screens together)
     readonly property size screenRoom: uiScale.windowRoom(Qt.application.screens.length, Qt.size(Screen.width, Screen.height),
                                                           Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight))
-    minimumWidth: Math.min(uiScale.minWidth, screenRoom.width)
-    minimumHeight: Math.min(uiScale.minHeight, screenRoom.height)
+    // the same on every screen: were it larger on the larger one, a window between the two would grow on the one, move to
+    // the other by it, be made smaller there and move back, again and again (a small screen plugged in later)
+    minimumWidth: Math.min.apply(null, [uiScale.minWidth, screenRoom.width].concat(otherRooms.map(function (r) { return r.width })))
+    minimumHeight: Math.min.apply(null, [uiScale.minHeight, screenRoom.height].concat(otherRooms.map(function (r) { return r.height })))
+    readonly property var otherRooms: {
+        var rooms = [], screens = Qt.application.screens
+        for (var i = 0; screens.length > 1 && i < screens.length; i++) {
+            var r = uiScale.windowRoom(screens.length, Qt.size(screens[i].width, screens[i].height), Qt.size(0, 0))
+            if (r.width > 0 && r.height > 0) rooms.push(r)
+        }
+        return rooms
+    }
     // moved to a smaller screen while not maximised: made smaller to fit it (the window manager does not)
     onScreenRoomChanged: if (Qt.application.screens.length > 1 && appInfo.windowed) screenFit.restart()
     Timer {
@@ -267,9 +277,10 @@ ApplicationWindow {
     // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
     Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
-    // Konum kaynağı's "Konum hatası"; while following a restart of the running one asks first, as another preset does
+    // Konum kaynağı's "Konum hatası"; in Follow Target, the mode that uses this position, a
+    // restart of the running one asks first, as another preset does
     function askPositionError(choice) {
-        if (following && simHelpers.positionErrorRestarts(choice))
+        if (mavlink.connected && mavlink.flightMode === "Follow Target" && simHelpers.positionErrorRestarts(choice))
             confirmDialog.ask("Konum hatası değişsin mi?", "sim_konum_paylas yeniden başlarken insanın konumu birkaç saniye gelmez; "
                               + "Follow Target bu konumu izler. Bu deneme iki ayrı konum hatasıyla uçmuş olur.", "Değiştir", "positionError", choice)
         else simHelpers.positionError = choice

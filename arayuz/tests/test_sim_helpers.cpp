@@ -470,10 +470,16 @@ void TestSimHelpers::theRunningOnesErrorIsShown()
 	finder.scanNow();
 	QCOMPARE(helpers.running(), QStringList({"sim_konum_paylas"}));
 	QVERIFY(helpers.property("positionErrorShown").isValid());
-	QCOMPARE(shown(), QString()); // it has told nothing: not made up
-	QVERIFY(note().contains("bilinmiyor"));
-
 	const auto tell = [&](const QVariantMap & message) { helpers.setProperty("positionPublished", message); };
+	QCOMPARE(shown(), QString()); // it has told nothing: not made up
+	QVERIFY2(note().contains("bekleniyor"), qPrintable(note())); // just seen: its first message may be on its way
+	QTest::qWait(3000);
+	tell(QVariantMap());
+	QVERIFY(note().contains("bekleniyor"));
+	QTest::qWait(2300); // 5 s: it tells nothing
+	tell(QVariantMap());
+	QCOMPARE(shown(), QString());
+	QVERIFY(note().contains("bilinmiyor"));
 	tell(told(0.0, QVariant()));
 	QCOMPARE(shown(), QString("hatasiz"));
 	QCOMPARE(note(), QString());

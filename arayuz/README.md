@@ -83,8 +83,8 @@ durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir.
 
 Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --tohum 1` ile başlatır (telefon GPS'i gibi
 hata, her denemede aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
-ve yeni ayarla yeniden başlar (takip sürerken önce onay sorar). Betik çalışırken düğmeler betiğin yayınladığı ayarı gösterir;
-betik ayarını yayınlamıyorsa "bilinmiyor" yazar. Çalışmıyorsa seçim görünür. Seçim kaydedilmez: arayüz her açılışta Gerçekçi ile
+ve yeni ayarla yeniden başlar (Follow Target sürerken önce onay sorar). Betik çalışırken düğmeler betiğin yayınladığı ayarı gösterir;
+betik ayarını henüz yayınlamadıysa "bekleniyor", hiç yayınlamıyorsa "bilinmiyor" yazar. Çalışmıyorsa seçim görünür. Seçim kaydedilmez: arayüz her açılışta Gerçekçi ile
 başlar.
 
 Kayıt penceresindeki **Amaç** satırı isteğe bağlıdır; doluysa `sim_kayit <ad> --amac="<metin>"` olur ve Kayıtlar'da denemenin

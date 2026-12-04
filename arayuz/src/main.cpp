@@ -97,7 +97,7 @@ int main(int argc, char **argv)
 
 		UiScale::reopenToFit(scale, pixels, arguments);
 
-		if (scale.largest == 0 && scale.source != "ortam") { scale.largest = UiScale::largestFor(pixels); }
+		if (scale.largest == 0 && !pixels.isEmpty() && scale.source != "ortam") { scale.largest = UiScale::largestFor(pixels); }
 	}
 
 	app.setApplicationName("Auto-Follow arayüzü");
@@ -242,7 +242,7 @@ int main(int argc, char **argv)
 	appInfo["winWidth"] = parser.isSet("boyut") ? windowSize.value(0).toInt() : 1920;
 	appInfo["winHeight"] = parser.isSet("boyut") ? windowSize.value(1).toInt() : 1080;
 
-	if (appInfo["maximized"].toBool() && room.isValid()) { // the size it has when it is not maximised
+	if (appInfo["maximized"].toBool() && !room.isEmpty()) { // the size it has when it is not maximised
 		appInfo["winWidth"] = std::min(1920, room.width() * 100 / scale.percent - uiScale.edge());
 		appInfo["winHeight"] = std::min(1080, room.height() * 100 / scale.percent - uiScale.frameHeight());
 	}

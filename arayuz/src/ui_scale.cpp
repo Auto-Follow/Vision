@@ -67,7 +67,9 @@ QSize UiScale::roomFor(const QList<QSize> &screens, const QList<QSize> &availabl
 	for (int i = 0; i < screens.size(); i++) {
 		const QSize one = available.value(i).boundedTo(screens[i] - QSize(kDock, kTopBar));
 
-		if (i == 0 || largestFor(one) < largestFor(room)) { room = one; }
+		if (one.isEmpty()) { continue; } // no window fits it: it decides nothing
+
+		if (room.isEmpty() || largestFor(one) < largestFor(room)) { room = one; }
 	}
 
 	return room;
@@ -82,7 +84,8 @@ QSize UiScale::windowRoom(int screens, const QSizeF &own, const QSizeF &desktop)
 
 void UiScale::reopenToFit(const Choice &choice, const QSize &room, const QList<QByteArray> &arguments)
 {
-	if (choice.largest > 0 || choice.source == "ortam" || choice.percent <= largestFor(room)) { return; }
+	// largest: this start came from a reopening and was told its room (never an empty one): it does not reopen again
+	if (choice.largest > 0 || room.isEmpty() || choice.source == "ortam" || choice.percent <= largestFor(room)) { return; }
 
 	// the environment as the user had it: prepare() reads it again
 	if (choice.setHere && choice.hadVariable) { qputenv(kVariable, choice.variable); }

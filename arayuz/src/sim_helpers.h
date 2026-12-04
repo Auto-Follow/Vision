@@ -90,6 +90,7 @@ public:
 	static constexpr int CHECK_MS = 500;       // [ms] how often a started helper is looked at while it lives
 	static constexpr double RESTART_MS = 5000; // [ms] a helper stopped for a new choice and still there: not started again
 	static const QStringList POSITION_ERRORS;  // gercekci, hatasiz
+	static constexpr double TELL_MS = 5000;    // [ms] one just seen running has this long to tell its error
 	static constexpr double REAL_ERROR_M = 3;  // [m] sim_konum_paylas's own default error (POSITION_ERROR): Gerçekçi
 
 	// commands: kind -> its command (a bare name on PATH or in ~/.local/bin, or a path); a kind missing: its own name.
@@ -166,6 +167,7 @@ private:
 	QString _positionError{"gercekci"};
 	QVariantMap _published;
 	QString _shown{"gercekci"}, _note;
+	double _seenMs{-1}; // [ms] when sim_konum_paylas was first seen running, -1 = it does not run
 	bool _exact{true}; // the running one has just what the shown choice starts it with (Gerçekçi: its seed too)
 	QMap<QString, double> _restart; // kind -> when it was stopped to start again with a new choice [ms]
 	QMap<QString, Own> _own;

@@ -10,7 +10,7 @@
 // The screen is known only after QGuiApplication, the scale is read by it: when the scale must be smaller, main() starts
 // the program again in the same process (execv) before any window is made, with the screen's room in AF_ARAYUZ_EKRAN.
 // With several screens (kon, 04.12) the scale fits the one with the least room, as the window may be moved to it, and the
-// smallest window follows the screen the window is on.
+// smallest window is the same on all of them.
 //
 // The variable the interface sets for itself is removed once the application is made, so the programs it starts (QGC,
 // the terminal of "Simi aç") keep their own size; a QT_SCALE_FACTOR the user gave is left to them as it was.
