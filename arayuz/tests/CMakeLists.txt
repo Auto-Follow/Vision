@@ -636,6 +636,8 @@ af_scenario(scenario_speed_request_arrow_stopped speed_request_arrow_stopped.jso
 # tst (04.12, r17): on the screen, the bridge's messages through its port. No estimate in AUTO FOLLOW (null): no cross and
 # no distance in the top view, "—" in the cards; the estimate back: shown again
 af_scenario(scenario_estimate_missing estimate_missing.json estimate_missing.ini 220 --kip sim --boyut 1920x1080)
+# the bridge tells "stopped": the arrow, the Takip modu and Dron boxes and the top view together
+af_scenario(scenario_bridge_stopped_screen bridge_stopped_screen.json bridge_stopped_screen.ini 221 --kip sim --boyut 1920x1080)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
