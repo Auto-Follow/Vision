@@ -603,6 +603,8 @@ af_scenario(scenario_menu_tips menu_tips.json menu_tips.ini 195 --kip sim --boyu
 # kuc2: the replay and preset questions say that Kurt's mode asks for Hold only in AUTO FOLLOW
 af_scenario(scenario_replay_preset_text replay_preset_text.json replay_preset_text.ini 196 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
+# kuc2: a text that does not fit is read whole in its tip: the follower's name in Kayıtlar, the person's height in Rota
+af_scenario(scenario_record_tips record_tips.json record_tips.ini 197 --kip sim --boyut 1920x1080)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 
