@@ -137,6 +137,12 @@ static QString followTargetState(const QVariantMap &out)
 	return estimator.value("stale").toBool() ? QStringLiteral("eski") : QStringLiteral("geçerli");
 }
 
+// the horizontal length of a (north, east) velocity; null when it is not told (PX4's NaN comes as null, which is not 0)
+static QVariant speedOf(const QVariantList &v)
+{
+	return v.size() >= 2 && !v[0].isNull() && !v[1].isNull() ? QVariant(std::hypot(v[0].toDouble(), v[1].toDouble())) : QVariant();
+}
+
 // Takip modu and Dron from the PX4 bridge's message (m06 requirement 14): their live line and metrics
 void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 {
@@ -152,8 +158,8 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 		const QVariantMap af = out.value("auto_follow").toMap(), guidance = af.value("guidance").toMap();
 		box["owner"] = option == "auto_follow" ? "kurt" : "px4";
 		box["optionText"] = mode.isEmpty() ? QStringLiteral("—") : mode;
-		const QVariantList cmd = guidance.value("vel_cmd").toList();
-		const QString speed = cmd.size() >= 2 ? trNumber(std::hypot(cmd[0].toDouble(), cmd[1].toDouble()), 1) : QStringLiteral("—");
+		const QVariant asked = speedOf(guidance.value("vel_cmd").toList());
+		const QString speed = asked.isNull() ? QStringLiteral("—") : trNumber(asked.toDouble(), 1);
 		box["live"] = option == "auto_follow" && !af.isEmpty()
 			      ? QStringLiteral("%1 · %2 m · hız isteği %3 m/sn").arg(Px4Bridge::stateText(af.value("state_machine").toMap().value("state").toInt()),
 					      has(guidance, "range_est") ? trNumber(guidance.value("range_est").toDouble(), 1) : QStringLiteral("—"), speed)
@@ -352,9 +358,12 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	list << arrow("yön", flowing && hasDirection);
 	list << arrow(active ? "AF_LOS " + trNumber(sender.value("metrikler").toMap().value("msg_hz").toDouble(), 0) + "/sn"
 		      : (flowing ? "shadow: gitmez" : "AF_LOS"), flowing && active);
-	const QVariantList cmd = in.follow.value("output").toMap().value("auto_follow").toMap().value("guidance").toMap().value("vel_cmd").toList();
-	list << (cmd.size() >= 2 ? arrow("hız isteği " + trNumber(std::hypot(cmd[0].toDouble(), cmd[1].toDouble()), 1) + " m/sn", true)
-		 : arrow("hız isteği", in.px4Connected));
+	// what the flying mode asks: Kurt's vel_cmd in AUTO FOLLOW; in PX4's Follow Target and Hold the number of Dron's "istenen"
+	const QString mode = in.follow.value("option").toString();
+	const QVariantMap followOut = in.follow.value("output").toMap();
+	const QVariant asked = mode == "auto_follow" ? speedOf(followOut.value("auto_follow").toMap().value("guidance").toMap().value("vel_cmd").toList())
+			       : mode == "follow_target" || mode == "hold" ? in.drone.value("output").toMap().value("speed_sp") : QVariant();
+	list << (asked.isNull() ? arrow("hız isteği", in.px4Connected) : arrow("hız isteği " + trNumber(asked.toDouble(), 1) + " m/sn", true));
 	return list;
 }
 
