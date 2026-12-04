@@ -10,6 +10,7 @@
 #include "settings_channel.h"
 
 #include <cstdio>
+#include <functional>
 
 #include <QFile>
 #include <QJsonDocument>
@@ -47,6 +48,7 @@ private slots:
 	void boxesFromVersion2();
 	void boxesWithoutAChain();
 	void arrowsShowWhatFlows();
+	void missingIsNotZero();
 	void boxesInAPlayback();
 	void catalogueThroughPython();
 	void sliderRequestsAreLimited();
@@ -131,6 +133,67 @@ void TestPipeline::arrowsShowWhatFlows()
 
 	in.statusLive = false;
 	QVERIFY(!Pipeline::arrows(in)[0].toMap().value("flowing").toBool());
+}
+
+// 04.12: what the chain did not tell is "—", never 0. The slots' input and output are null before the first frame and in
+// a packet made smaller (durum.py, kirp step 4); ms and msg_hz are null until they were measured. A real 0 stays 0.
+void TestPipeline::missingIsNotZero()
+{
+	auto chain = [](const std::function<void(const QString &, QVariantMap &)> &change) {
+		PipelineInputs in;
+		in.chainRunning = in.statusLive = true;
+		in.packet = samplePacket("durum_v2.json");
+		QVariantList slotList = in.packet.value("yuvalar").toList();
+
+		for (QVariant &v : slotList) {
+			QVariantMap slot = v.toMap();
+			change(slot.value("slot").toString(), slot);
+			v = slot;
+		}
+
+		in.packet["yuvalar"] = slotList;
+		return in;
+	};
+	const QVariant null = QVariant::fromValue(nullptr);
+	PipelineInputs in = chain([null](const QString & id, QVariantMap & slot) {
+		slot["input"] = slot["output"] = null;
+		slot["ms"] = null;
+
+		if (id == "gonderici") {
+			slot["mode"] = "active";
+			slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", null}};
+		}
+	});
+	QVariantList boxes = Pipeline::boxes(in), arrows = Pipeline::arrows(in);
+	QVERIFY(box(boxes, "algilayici").value("live").toString().startsWith("— kutu · — ms · "));
+	QVERIFY(box(boxes, "gonderici").value("live").toString().endsWith("gecikme — ms"));
+	QCOMPARE(arrows[1].toMap().value("text").toString(), QString("kutular"));
+	QCOMPARE(arrows[5].toMap().value("text").toString(), QString("AF_LOS"));
+	QVERIFY(Pipeline::flowText("kare_kaynagi", in.packet).endsWith("Çıkan: —"));
+	QVERIFY(Pipeline::flowText("algilayici", in.packet).startsWith("Giren: —\nÇıkan: —"));
+	QCOMPARE(Pipeline::flowText("hedef_secici", in.packet).section('\n', 0, 0), QString("Giren: —"));
+	QCOMPARE(Pipeline::flowText("bozucu", in.packet).section('\n', 0, 0), QString("Giren: —"));
+	QCOMPARE(Pipeline::flowText("gonderici", in.packet), QString("Giren: —\nÇıkan: —"));
+
+	// told, and 0
+	in = chain([](const QString & id, QVariantMap & slot) {
+		if (id == "algilayici") {
+			slot["output"] = QVariantMap{{"boxes", 0}};
+			slot["ms"] = 0.0;
+		} else if (id == "gonderici") {
+			slot["mode"] = "active";
+			slot["output"] = QVariantMap{{"seq", 0}, {"age_ms", 0.0}, {"target", 0}};
+			slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", 0.0}};
+		}
+	});
+	boxes = Pipeline::boxes(in);
+	arrows = Pipeline::arrows(in);
+	QVERIFY(box(boxes, "algilayici").value("live").toString().startsWith("0 kutu · 0 ms · "));
+	QVERIFY(box(boxes, "gonderici").value("live").toString().endsWith("gecikme 0 ms"));
+	QCOMPARE(arrows[1].toMap().value("text").toString(), QString("0 kutu"));
+	QCOMPARE(arrows[5].toMap().value("text").toString(), QString("AF_LOS 0/sn"));
+	QVERIFY(Pipeline::flowText("algilayici", in.packet).contains("Çıkan: 0 kutu"));
+	QVERIFY(Pipeline::flowText("gonderici", in.packet).contains("Çıkan: AF_LOS sıra 0, gecikme 0 ms, hedef 0"));
 }
 
 // spec 8b: Kamera says which frame of kamera.mkv, PX4'e gönder sends nothing, Takip modu and Dron are the flight's record
