@@ -267,9 +267,10 @@ ApplicationWindow {
     // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
     Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
-    // Konum kaynağı's "Konum hatası"; while following a restart of the running one asks first, as another preset does
+    // Konum kaynağı's "Konum hatası"; in Follow Target, the mode that uses this position, a
+    // restart of the running one asks first, as another preset does
     function askPositionError(choice) {
-        if (following && simHelpers.positionErrorRestarts(choice))
+        if (mavlink.connected && mavlink.flightMode === "Follow Target" && simHelpers.positionErrorRestarts(choice))
             confirmDialog.ask("Konum hatası değişsin mi?", "sim_konum_paylas yeniden başlarken insanın konumu birkaç saniye gelmez; "
                               + "Follow Target bu konumu izler. Bu deneme iki ayrı konum hatasıyla uçmuş olur.", "Değiştir", "positionError", choice)
         else simHelpers.positionError = choice
