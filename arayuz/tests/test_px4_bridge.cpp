@@ -49,6 +49,7 @@ private slots:
 	void pipelineBoxesFromTheBridge();
 	void flowDroneAndEstimate();
 	void followTargetFlies();
+	void speedRequestOfTheFlyingMode();
 	void followTargetRequest();
 	void availableModesFromTheDronMessage();
 };
@@ -223,6 +224,58 @@ void TestPx4Bridge::followTargetFlies()
 	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("owner").toString(), QString("px4"));
 	in.follow = hold;
 	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("live").toString(), QString("Hold (PX4) · yerinde bekliyor"));
+}
+
+void TestPx4Bridge::speedRequestOfTheFlyingMode()
+{
+	// The arrow from Takip modu to Dron tells what the flying mode asks. Kurt's module runs beside every mode and leaves
+	// vel_cmd NaN while his mode is not active: null in the message (measured 04.12, Follow Target: all samples), not 0
+	auto withCommand = [](QVariantMap message, const QVariantList & cmd) {
+		QVariantMap out = message.value("output").toMap(), af = out.value("auto_follow").toMap(), guidance = af.value("guidance").toMap();
+		guidance["vel_cmd"] = cmd;
+		af["guidance"] = guidance;
+		out["auto_follow"] = af;
+		message["output"] = out;
+		return message;
+	};
+	auto asked = [](const QVariant & speed) {
+		QVariantMap drone = sampleMap("dron.json"), out = drone.value("output").toMap();
+		out["speed_sp"] = speed;
+		drone["output"] = out;
+		return drone;
+	};
+	const QVariant null = QVariant::fromValue(nullptr);
+	auto arrow = [](const PipelineInputs & in) { return Pipeline::arrows(in).at(6).toMap().value("text").toString(); };
+
+	PipelineInputs in;
+	in.px4Connected = true;
+	in.follow = withCommand(sampleMap("takip_modu_ft.json"), {null, null});
+	in.drone = asked(1.2);
+	QCOMPARE(arrow(in), QString("hız isteği 1,2 m/sn")); // PX4's Follow Target: the same number as Dron's "istenen"
+	QVERIFY(box(Pipeline::boxes(in), "dron").value("live").toString().contains("istenen 1,2 "));
+	in.follow = withCommand(in.follow, {0.0, 0.0});
+	QCOMPARE(arrow(in), QString("hız isteği 1,2 m/sn")); // a number of the mode that does not fly is not shown
+	in.drone = asked(0.0);
+	QCOMPARE(arrow(in), QString("hız isteği 0,0 m/sn")); // asked to stand still: a real 0
+	in.drone = asked(null);
+	QCOMPARE(arrow(in), QString("hız isteği"));          // nothing asked: no number
+	in.drone.clear();
+	QCOMPARE(arrow(in), QString("hız isteği"));
+
+	QVariantMap other = withCommand(sampleMap("takip_modu_ft.json"), {null, null});
+	other["option"] = "hold";
+	in.follow = other;
+	in.drone = asked(0.4);
+	QCOMPARE(arrow(in), QString("hız isteği 0,4 m/sn")); // Hold
+	other["option"] = "yok";
+	in.follow = other;
+	QCOMPARE(arrow(in), QString("hız isteği"));          // takeoff, landing …: Takip modu asks for nothing
+
+	in.follow = sampleMap("takip_modu.json");
+	QCOMPARE(arrow(in), QString("hız isteği 3,4 m/sn")); // AUTO FOLLOW flies: Kurt's number
+	in.follow = withCommand(in.follow, {null, null});
+	QCOMPARE(arrow(in), QString("hız isteği"));          // … which he has not told yet
+	QVERIFY(box(Pipeline::boxes(in), "takip_modu").value("live").toString().endsWith("hız isteği — m/sn"));
 }
 
 void TestPx4Bridge::followTargetRequest()
