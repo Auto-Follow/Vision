@@ -646,6 +646,42 @@ af_scenario(scenario_bridge_stopped_screen bridge_stopped_screen.json bridge_sto
 # a playback ends (its chain closed, or a live chain came): the number is on the arrow again
 af_scenario(scenario_replay_exit_arrow replay_exit_arrow.json replay_exit_arrow.ini 223 --kip sim --boyut 1920x1080)
 
+# tur (04.12, Ahmet: "ilk yükleyip açan birisi için ekrandaki şeylerin ne olduğunu açıklayan, İleri diyerek geçilen
+# pop-up"): the introduction tour. Off screen it starts by itself only with --tanitim-turu, so no other scenario sees it.
+# The first opening in the sim shows it and writes that it was seen; the next opening (that layout file) does not, Yardım
+# and Kurulum → Ayarlar open it again; real flight never by itself, from Yardım without the sim's steps; nothing under it
+# can be clicked, hovered or reached by a shortcut
+af_scenario(scenario_tour_first tour_first.json tour_first.ini 230 --kip sim --boyut 1920x1080 --tanitim-turu)
+set_tests_properties(scenario_tour_first PROPERTIES FIXTURES_SETUP tour_seen)
+af_scenario_after(scenario_tour_again tour_first.ini tour_again.json tour_again.ini 231 --kip sim --boyut 1920x1080
+	--tanitim-turu)
+set_tests_properties(scenario_tour_again PROPERTIES FIXTURES_REQUIRED tour_seen)
+af_scenario(scenario_tour_real tour_real.json tour_real.ini 232 --kip gercek --boyut 1920x1080 --tanitim-turu)
+add_test(NAME make_tour_autopilot COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_commander
+	-DDST=${AF_WORK}/autopilot_tour -P ${CMAKE_CURRENT_SOURCE_DIR}/make_commander_autopilot.cmake)
+set_tests_properties(make_tour_autopilot PROPERTIES FIXTURES_SETUP tour_autopilot)
+af_scenario(scenario_tour_clicks tour_clicks.json tour_clicks.ini 233 --kip sim --boyut 1920x1080 --tanitim-turu
+	--autopilot ${AF_WORK}/autopilot_tour)
+set_tests_properties(scenario_tour_clicks PROPERTIES FIXTURES_REQUIRED tour_autopilot)
+# every step: the highlight on its item, the box inside the window over nothing it tells about, no text cut; in the
+# smallest window the layout fits, 1366 × 768's maximised window (drawn at 95 %), 1920 × 1080's maximised and whole one
+set(AF_TOUR 234)
+foreach(size 1370x724 1437x732 1854x1011 1920x1080)
+	af_scenario(scenario_tour_steps_${size} tour_steps.json tour_steps_${size}.ini ${AF_TOUR} --kip sim --boyut ${size})
+	math(EXPR AF_TOUR "${AF_TOUR} + 1")
+endforeach()
+# the same with a saved scale larger than the screen allows: 135 % on 1920 × 1080, 95 % on 1366 × 768 (as ui_scale_fits_*)
+af_scenario_after(scenario_tour_scaled_135 olcek_175_kaynak.ini tour_scaled_135.json tour_scaled_135.ini 238 --kip sim
+	--boyut 1920x1008)
+set_property(TEST scenario_tour_scaled_135 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
+af_scenario_after(scenario_tour_scaled_95 olcek_175_kaynak.ini tour_scaled_95.json tour_scaled_95.ini 239 --kip sim
+	--boyut 1366x696)
+set_property(TEST scenario_tour_scaled_95 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1366x736)
+set_tests_properties(scenario_tour_scaled_135 scenario_tour_scaled_95 PROPERTIES FIXTURES_REQUIRED scale_layout_175)
+# a picture of every step at 1600 × 900 (work/scenario_tour_pictures/tur_NN.png), the sample frame in the camera
+af_scenario(scenario_tour_pictures tour_pictures.json tour_pictures.ini 240 --kip sim --boyut 1600x900
+	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
