@@ -628,7 +628,7 @@ ApplicationWindow {
     property string chainRecordFolder: ""
     property int chainRecordPid: -1
     readonly property string activeTrial: records.activeFolder
-    onActiveTrialChanged: askChainRecord()
+    onActiveTrialChanged: { if (activeTrial !== "") lastTrial = activeTrial; trialEnd.restart(); askChainRecord() }
     onChainSpokeChanged: if (processes.isRunning("sim_kayit")) askChainRecord()
     function askChainRecord() {
         if (activeTrial === "" || !chainSpoke || vision.replayPart) return
@@ -637,6 +637,16 @@ ApplicationWindow {
         chainRecordFolder = activeTrial
         chainRecordPid = chainPid
         askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
+    }
+    // the recording ended (denemeler/aktif is gone): a chain that still writes into that trial is asked once to go on in
+    // a new folder of its own (m12 requirement 8: klasor null). Not asked when its record is elsewhere by then (the user
+    // moved it). 1.5 s later: the finder (every 1 s) has seen a chain that ended with the recording, and a link that was
+    // missing only for a moment is back (the chain could not return: it never overwrites its files)
+    property string lastTrial: ""
+    Timer { id: trialEnd; interval: 1500; onTriggered: root.askChainLeave() }
+    function askChainLeave() {
+        if (activeTrial !== "" || lastTrial === "" || !chainSpoke || vision.fieldText("kayit") !== lastTrial) return
+        askChain({ komut: "kayit", klasor: null }, "biten denemeye artık yazma (" + shortPath(lastTrial) + ")")
     }
     function stopRecording() {
         var n = processes.interrupt("sim_kayit")
