@@ -19,7 +19,7 @@ The rules file: {"durum_dosyasi": "<status json, relative to the rules file>", "
 merged into it}, "klasorler": [folders to make first], "kurallar": [rule, ...]}. The rules are used
 in order, once each:
     "istek":    the fields the request must have, all of them but "no"
-    "cevap":    the answer's fields
+    "cevap":    the answer's fields (null: no answer at all, a chain that hangs)
     "yaz":      {file: text} written before the answer
     "bagla":    {link: folder}: the folder is made, the link points at it (an old link is replaced)
     "sil":      [link or file, ...]: removed (a program ends, sim_kayit removes denemeler/aktif)
@@ -117,6 +117,8 @@ class FakeChain:
         merge(self.status, rule.get("durum", {}))
         if "sus" in rule:
             self.quiet_until = time.monotonic() + float(rule["sus"])
+        if rule["cevap"] is None:
+            return None
         return {**rule["cevap"], "no": request.get("no")}
 
 

@@ -162,6 +162,7 @@ Rectangle {
                 enabled: mavlink.connected
                 tip: "Uçuş modunu seç (onaylı)"
                 chosen: modeMenu.opened
+                menuOpen: modeMenu.opened
                 onClicked: modeMenu.opened ? modeMenu.close() : modeMenu.open()
                 Popup {
                     id: modeMenu

@@ -45,12 +45,13 @@ Rectangle {
     readonly property alias scaleApply: scaleApply
     readonly property int chosenScale: scaleBox.currentIndex >= 0 ? uiScale.percents[scaleBox.currentIndex] : uiScale.selected
     property string scaleError: ""
+    readonly property string screenText: Qt.application.screens.length > 1 ? "Bağlı ekranların en küçüğüne" : "Bu ekrana"
     readonly property string scaleNote: scaleError !== "" ? scaleError
         : uiScale.source === "komut" ? "Bu açılışta komut satırından verildi (--olcek; kaydedilmez)."
-          + (uiScale.applied < uiScale.selected ? " Bu ekrana en çok %" + uiScale.largest + " sığar: %" + uiScale.applied + " uygulandı." : "")
+          + (uiScale.applied < uiScale.selected ? " " + screenText + " en çok %" + uiScale.largest + " sığar: %" + uiScale.applied + " uygulandı." : "")
         : uiScale.source === "ortam" ? "QT_SCALE_FACTOR ortam değişkeni verildi (%" + uiScale.applied + "); bu ayar kullanılmıyor."
         : (uiScale.largest > 0 && chosenScale > uiScale.largest
-           ? "Bu ekrana en çok %" + uiScale.largest + " sığar: %" + chosenScale + " seçilince %" + uiScale.largest
+           ? screenText + " en çok %" + uiScale.largest + " sığar: %" + chosenScale + " seçilince %" + uiScale.largest
              + " uygulanır (daha büyük ekranda %" + chosenScale + "). " : "")
           + "Yazı, düğme ve paneller birlikte büyür ya da küçülür (QGC'deki UI Scaling gibi). Ölçek yalnız açılışta "
           + "uygulanabilir: Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer."

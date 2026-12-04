@@ -10,6 +10,7 @@ Button {
     property bool chosen: false
     property bool danger: false
     property string tip: ""
+    property bool menuOpen: false   // a menu button: its tip is not over the menu it opened
     property int fontSize: 14
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
@@ -36,7 +37,7 @@ Button {
         border.color: d.danger ? Theme.bad : (d.primary || d.chosen) ? Theme.accent : Theme.line
         opacity: d.enabled ? 1 : 0.6
     }
-    ToolTip.visible: tip !== "" && hovered
+    ToolTip.visible: tip !== "" && hovered && !menuOpen
     ToolTip.text: tip
     ToolTip.delay: 400
 }

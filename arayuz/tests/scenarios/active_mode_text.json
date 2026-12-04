@@ -1,0 +1,20 @@
+{"steps": [
+  {"print": "Görev grubu 12 (ust) · Active mode onayı: takibin kesileceği yalnız AUTO FOLLOW'da yazar (Follow Target zincirin yönünü kullanmaz)"},
+  {"wait": 600},
+  {"qml": "root.setChainMode(true)"}, {"wait": 200},
+  {"expect": "confirmDialog.opened && confirmDialog.actionId === 'active' && confirmDialog.text.indexOf('takibi') < 0", "why": "takip yokken: kesilir yazmaz"},
+  {"click_item": "confirm_dialog_no"}, {"wait": 200},
+  {"send_udp": "../samples/mavlink/v2_signed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
+  {"wait_until": "mavlink.connected && mavlink.flightMode === 'Follow Target'", "at_most": 3000, "must": true},
+  {"qml": "root.setChainMode(true)"}, {"wait": 200},
+  {"expect": "confirmDialog.opened && confirmDialog.actionId === 'active' && confirmDialog.text.indexOf('AF_LOS') > 0 && confirmDialog.text.indexOf('takibi') < 0", "why": "Follow Target'ta: kesilir yazmaz"},
+  {"shot": "follow_target.png"},
+  {"click_item": "confirm_dialog_no"}, {"wait": 200},
+  {"stop_udp": "../samples/mavlink/v2_signed.bin"},
+  {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port", "every_ms": 1000},
+  {"wait_until": "mavlink.flightMode === 'AUTO FOLLOW'", "at_most": 3000, "must": true},
+  {"qml": "root.setChainMode(true)"}, {"wait": 200},
+  {"expect": "confirmDialog.opened && confirmDialog.text.indexOf('takas takibi ~1,5 sn keser, Hold\\'a geçebilir.') > 0", "why": "AUTO FOLLOW'da: kesilir yazar"},
+  {"shot": "auto_follow.png"},
+  {"quit": 0}
+]}

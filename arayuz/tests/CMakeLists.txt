@@ -303,6 +303,26 @@ af_clean(clean_record_ask_guards record_ask_guards.ini)
 af_chain_scenario(scenario_record_ask_guards kayit_korumalari.json record_ask_guards.json record_ask_guards.ini 97
 	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_ask_guards PROPERTIES FIXTURES_REQUIRED clean_record_ask_guards)
+# (zkl) the recording ended: a chain that still writes into that trial is asked to leave it, once
+af_clean(clean_record_end record_end.ini)
+af_chain_scenario(scenario_record_end kayit_sonu.json record_end.json record_end.ini 205 --kip sim --boyut 1920x1080
+	--proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_end PROPERTIES FIXTURES_REQUIRED clean_record_end)
+# (zkl) the chain does not answer it: one yellow event, the record stays where it is, the next recording is asked again
+af_clean(clean_record_end_silent record_end_silent.ini)
+af_chain_scenario(scenario_record_end_silent kayit_sonu_cevapsiz.json record_end_silent.json record_end_silent.ini 207
+	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_end_silent PROPERTIES FIXTURES_REQUIRED clean_record_end_silent)
+# (zkl) not asked: a chain that ended with the recording (the simulation closed), the window closed during a recording
+af_clean(clean_record_end_closed record_end_closed.ini)
+af_chain_scenario(scenario_record_end_closed kayit_sonu_kapali.json record_end_closed.json record_end_closed.ini 206
+	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_end_closed PROPERTIES FIXTURES_REQUIRED clean_record_end_closed)
+# (tst, r17) the mode changes while a recording ends: asked once, for the ended trial only
+af_clean(clean_record_end_mode record_end_mode.ini)
+af_chain_scenario(scenario_record_end_mode kayit_sonu_kip.json record_end_mode.json record_end_mode.ini 222 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
+set_tests_properties(scenario_record_end_mode PROPERTIES FIXTURES_REQUIRED clean_record_end_mode)
 # task group 12 (zk, zb's runningPreset gap): a chain restarted with another preset shows the new preset before its first packet
 af_clean(clean_preset_restart preset_restart.ini)
 af_chain_scenario(scenario_preset_restart zincir_yeniden.json preset_restart.json preset_restart.ini 96 --kip sim
@@ -411,6 +431,9 @@ set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cr
 # task group 12 (r7 B1): a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
 # frame the video shows
 af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
+# task group 12 (mor): in a playback the purple box is of the picture's moment: the frame's time less the delay the status
+# tells (60, 100, 0 ms and none: no fixed number)
+af_scenario(scenario_truth_box_delay truth_box_delay.json truth_box_delay.ini 175 --kip sim --boyut 1920x1080)
 # task group 12 (r6 N8): the take-off check warns only when the motors never ran and nothing else was sent after it
 # (a stand-in px4-commander that takes 0.8 s for a take-off, in a stand-in Autopilot folder made at test time)
 add_test(NAME make_takeoff_watch_autopilot COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_commander
@@ -547,6 +570,8 @@ foreach(size 1370x724 1437x732 1854x1011)
 	af_scenario(scenario_ui_fit_${size} ui_fit.json ui_fit_${size}.ini ${AF_FIT} --kip sim --boyut ${size})
 	math(EXPR AF_FIT "${AF_FIT} + 1")
 endforeach()
+# kon (04.12): the scale and the smallest window with one and with several screens
+af_unit_test(test_ui_scale)
 add_test(NAME font_check COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/font_check.sh ${CMAKE_CURRENT_SOURCE_DIR}/../qml)
 # olc: a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
 # to fit: AF_ARAYUZ_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
@@ -562,17 +587,64 @@ af_scenario_after(scenario_ui_scale_fits_1366 olcek_175_kaynak.ini ui_scale_fits
 set_property(TEST scenario_ui_scale_fits_1366 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1366x736)
 set_tests_properties(scenario_ui_scale_fits_1920 scenario_ui_scale_fits_1366 PROPERTIES FIXTURES_REQUIRED scale_layout_175)
 set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
+# ust (04.12): the top view's texts (drawn on a Canvas, so no_cut does not see them): the words on the camera's ground area
+# lie over no other text, in the smallest window and a maximised one
+af_scenario(scenario_top_view_labels_small top_view_labels.json top_view_labels_small.ini 180 --kip sim --boyut 1380x724)
+af_scenario(scenario_top_view_labels_large top_view_labels.json top_view_labels_large.ini 181 --kip sim --boyut 1854x1011)
+# ust: no text of the top view lies over another: the person, the mode's estimate, the shared position, the speed request
+af_scenario(scenario_top_view_overlap_small top_view_overlap.json top_view_overlap_small.ini 183 --kip sim --boyut 1380x724)
+af_scenario(scenario_top_view_overlap_large top_view_overlap.json top_view_overlap_large.ini 184 --kip sim --boyut 1854x1011)
+# ust: the Active mode confirmation says the follow is interrupted only in AUTO FOLLOW (Follow Target does not use the
+# chain's direction)
+af_scenario(scenario_active_mode_text active_mode_text.json active_mode_text.ini 182 --kip sim --boyut 1920x1080)
 # task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
 # Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --tohum 1, Hatasız = --hata 0; a change restarts
 # the running helper with Ctrl+C, a helper that does not run only starts with it next time
 af_scenario(scenario_position_error position_error.json position_error.ini 160 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas)
+# kon (04.12): the interface opened again while a sim_konum_paylas of another start runs: the buttons show what that one
+# tells (ayarlar.hata), "bilinmiyor" when it tells nothing; while following a change asks first
+af_scenario(scenario_position_error_running position_error_running.json position_error_running.ini 185 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
+	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_konum)
 # the record window's optional "Amaç": sim_kayit <name> --amac "<text>", nothing when it is empty
 af_scenario(scenario_record_purpose record_purpose.json record_purpose.ini 161 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+# (kuc, r11 K2) the terminal line the record window and the event show, copied, gives the purpose as it was typed
+set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/terminal_line_check.sh "5 \"hizli\" $HOME `date` it's a\\b !x <b>k</b>"
+	${AF_WORK}/scenario_record_purpose_terminal/gunluk --)
+af_scenario(scenario_record_purpose_terminal record_purpose_terminal.json record_purpose_terminal.ini 190 --kip sim
+	--boyut 1920x1080 --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+unset(AF_RUNNER)
+# kuc2 (04.12): a menu button's tip is not over the menu it opened
+af_scenario(scenario_menu_tips menu_tips.json menu_tips.ini 195 --kip sim --boyut 1920x1080)
+# kuc2: the replay and preset questions say that Kurt's mode asks for Hold only in AUTO FOLLOW
+af_scenario(scenario_replay_preset_text replay_preset_text.json replay_preset_text.ini 196 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
+# kuc2: a text that does not fit is read whole in its tip: the follower's name in Kayıtlar, the person's height in Rota
+af_scenario(scenario_record_tips record_tips.json record_tips.ini 197 --kip sim --boyut 1920x1080)
+af_scenario(scenario_route_height_tip_small route_height_tip.json route_height_tip_small.ini 198 --kip sim --boyut 1437x732)
+af_scenario(scenario_route_height_tip_large route_height_tip.json route_height_tip_large.ini 199 --kip sim --boyut 1920x1080)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
+
+# hiz (04.12): the speed request on the arrow Takip modu -> Dron, through the window (a unit test alone missed that QML did
+# not give Dron's message): the flying mode's, no number when Takip modu does not fly, in a playback and in real flight
+af_scenario(scenario_speed_request_arrow speed_request_arrow.json speed_request_arrow.ini 200 --kip sim --boyut 1920x1080)
+af_scenario(scenario_speed_request_arrow_real speed_request_arrow_real.json speed_request_arrow_real.ini 201 --kip gercek
+	--boyut 1920x1080)
+# (r14 K1) the bridge tells "stopped" (the sim paused, PX4 closed) and keeps sending the last values: not shown as live
+af_scenario(scenario_speed_request_arrow_stopped speed_request_arrow_stopped.json speed_request_arrow_stopped.ini 202 --kip sim
+	--boyut 1920x1080)
+# tst (04.12, r17): on the screen, the bridge's messages through its port. No estimate in AUTO FOLLOW (null): no cross and
+# no distance in the top view, "—" in the cards; the estimate back: shown again
+af_scenario(scenario_estimate_missing estimate_missing.json estimate_missing.ini 220 --kip sim --boyut 1920x1080)
+# the bridge tells "stopped": the arrow, the Takip modu and Dron boxes and the top view together
+af_scenario(scenario_bridge_stopped_screen bridge_stopped_screen.json bridge_stopped_screen.ini 221 --kip sim --boyut 1920x1080)
+# a playback ends (its chain closed, or a live chain came): the number is on the arrow again
+af_scenario(scenario_replay_exit_arrow replay_exit_arrow.json replay_exit_arrow.ini 223 --kip sim --boyut 1920x1080)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

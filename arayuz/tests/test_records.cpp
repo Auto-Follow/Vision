@@ -325,6 +325,25 @@ private slots:
 		QCOMPARE(r.trials()[0].toMap().value("preset").toString(), QString("kusursuz"));
 	}
 
+	// kuc (r11 K3): ozet.py writes af_log_analiz.txt even when Kurt's analysis fails (the error text is in it); its
+	// ozet.json then says "kurt_analizi": null. The file counts as an analysis only when the field names it; a record
+	// from before the field (or a summary that cannot be read) is as before: the file's being there decides
+	void kurtAnalysisOnlyWhenItSucceeded()
+	{
+		const auto shown = [](const QByteArray &summary, const QStringList &files) {
+			return Records::trialRow("/x/2026-12-04_02-00-00_kuc", QVariantMap(), QString(), summary, files, 0)
+			       .value("hasKurtAnalysis").toBool();
+		};
+		const QStringList with{"deneme.yaml", "ozet.json", "af_log_analiz.txt"}, without{"deneme.yaml", "ozet.json"};
+		QVERIFY(shown("{\"deneme\": \"kuc\", \"kurt_analizi\": \"af_log_analiz.txt\"}", with));
+		QVERIFY(!shown("{\"deneme\": \"kuc\", \"kurt_analizi\": \"af_log_analiz.txt\"}", without)); // the file is gone
+		QVERIFY(shown("{\"deneme\": \"kuc\"}", with)); // an old record: no field
+		QVERIFY(!shown("{\"deneme\": \"kuc\"}", without));
+		QVERIFY(shown(QByteArray(), with));
+		QVERIFY(shown("{bozuk", with));
+		QVERIFY2(!shown("{\"deneme\": \"kuc\", \"kurt_analizi\": null}", with), "a failed analysis is offered");
+	}
+
 	void cleanName()
 	{
 		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));

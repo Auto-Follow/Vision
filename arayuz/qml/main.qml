@@ -18,8 +18,32 @@ ApplicationWindow {
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
     // never larger than the screen, the window's title bar included (olc): the window manager neither maximises a window
     // whose smallest size does not fit nor makes it smaller to fit
-    minimumWidth: Math.min(uiScale.minWidth, Screen.desktopAvailableWidth - uiScale.edge)
-    minimumHeight: Math.min(uiScale.minHeight, Screen.desktopAvailableHeight - uiScale.frameHeight)
+    // (kon: than the screen it is on; Screen.desktopAvailable… is all the screens together)
+    readonly property size screenRoom: uiScale.windowRoom(Qt.application.screens.length, Qt.size(Screen.width, Screen.height),
+                                                          Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight))
+    // the same on every screen: were it larger on the larger one, a window between the two would grow on the one, move to
+    // the other by it, be made smaller there and move back, again and again (a small screen plugged in later)
+    minimumWidth: Math.min.apply(null, [uiScale.minWidth, screenRoom.width].concat(otherRooms.map(function (r) { return r.width })))
+    minimumHeight: Math.min.apply(null, [uiScale.minHeight, screenRoom.height].concat(otherRooms.map(function (r) { return r.height })))
+    readonly property var otherRooms: {
+        var rooms = [], screens = Qt.application.screens
+        for (var i = 0; screens.length > 1 && i < screens.length; i++) {
+            var r = uiScale.windowRoom(screens.length, Qt.size(screens[i].width, screens[i].height), Qt.size(0, 0))
+            if (r.width > 0 && r.height > 0) rooms.push(r)
+        }
+        return rooms
+    }
+    // moved to a smaller screen while not maximised: made smaller to fit it (the window manager does not)
+    onScreenRoomChanged: if (Qt.application.screens.length > 1 && appInfo.windowed) screenFit.restart()
+    Timer {
+        id: screenFit
+        interval: 300
+        onTriggered: {
+            if (root.visibility !== Window.Windowed) return
+            root.width = Math.min(root.width, root.screenRoom.width)
+            root.height = Math.min(root.height, root.screenRoom.height)
+        }
+    }
     color: Theme.page
     title: "Auto-Follow"
     font.pixelSize: 14
@@ -252,6 +276,15 @@ ApplicationWindow {
     // the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas): "Simi aç" and the cards start them, only in
     // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
+    Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
+    // Konum kaynağı's "Konum hatası"; in Follow Target, the mode that uses this position, a
+    // restart of the running one asks first, as another preset does
+    function askPositionError(choice) {
+        if (mavlink.connected && mavlink.flightMode === "Follow Target" && simHelpers.positionErrorRestarts(choice))
+            confirmDialog.ask("Konum hatası değişsin mi?", "sim_konum_paylas yeniden başlarken insanın konumu birkaç saniye gelmez; "
+                              + "Follow Target bu konumu izler. Bu deneme iki ayrı konum hatasıyla uçmuş olur.", "Değiştir", "positionError", choice)
+        else simHelpers.positionError = choice
+    }
     Connections {
         target: simHelpers
         function onEvent(text, kind) { root.logEvent(text, kind) }
@@ -307,7 +340,8 @@ ApplicationWindow {
             pendingReplay = row
             confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
                               + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
-                              + (following && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, Kurt'un modu 1 sn sonra Hold ister." : ""),
+                              // Follow Target does not use the chain's direction: nothing of it is interrupted
+                              + (following && mavlink.flightMode === "AUTO FOLLOW" && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, Kurt'un modu 1 sn sonra Hold ister." : ""),
                               "Durdur ve oynat", "replay")
             return
         }
@@ -566,6 +600,9 @@ ApplicationWindow {
         if (!simUp) { logEvent("Kayıt: önce simi aç (sim_kayit açık bir PX4'ü kaydeder)", 2); return }
         recordDialog.ask(runningPreset !== "" && runningPreset.indexOf("/") < 0 ? runningPreset : "deneme")
     }
+    // a text as one word of a terminal line that is shown (kuc, r11 K2): inside "…" bash changes $ ` \ and !, inside '…'
+    // nothing (only a ' must be written outside). Never used to start a program: its arguments go as they are
+    function terminalWord(text) { return /["$`\\!]/.test(text) ? "'" + text.replace(/'/g, "'\\''") + "'" : "\"" + text + "\"" }
     // purpose (ar1): optional, sim_kayit --amac="<purpose>" (onto the trial's card); empty: no option. One word with "=":
     // a purpose that starts with "-" would be another option to sim_kayit's argument reader
     function startRecording(name, purpose) {
@@ -577,7 +614,7 @@ ApplicationWindow {
         var pid = launcher.start("sim_kayit", program, aim !== "" ? [clean, "--amac=" + aim] : [clean])
         if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
         records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
-        logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + (aim !== "" ? " --amac=\"" + aim + "\"" : "")
+        logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + (aim !== "" ? " --amac=" + terminalWord(aim) : "")
                  + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
@@ -591,7 +628,7 @@ ApplicationWindow {
     property string chainRecordFolder: ""
     property int chainRecordPid: -1
     readonly property string activeTrial: records.activeFolder
-    onActiveTrialChanged: askChainRecord()
+    onActiveTrialChanged: { if (activeTrial !== "") lastTrial = activeTrial; trialEnd.restart(); askChainRecord() }
     onChainSpokeChanged: if (processes.isRunning("sim_kayit")) askChainRecord()
     function askChainRecord() {
         if (activeTrial === "" || !chainSpoke || vision.replayPart) return
@@ -600,6 +637,16 @@ ApplicationWindow {
         chainRecordFolder = activeTrial
         chainRecordPid = chainPid
         askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
+    }
+    // the recording ended (denemeler/aktif is gone): a chain that still writes into that trial is asked once to go on in
+    // a new folder of its own (m12 requirement 8: klasor null). Not asked when its record is elsewhere by then (the user
+    // moved it). 1.5 s later: the finder (every 1 s) has seen a chain that ended with the recording, and a link that was
+    // missing only for a moment is back (the chain could not return: it never overwrites its files)
+    property string lastTrial: ""
+    Timer { id: trialEnd; interval: 1500; onTriggered: root.askChainLeave() }
+    function askChainLeave() {
+        if (activeTrial !== "" || lastTrial === "" || !chainSpoke || vision.fieldText("kayit") !== lastTrial) return
+        askChain({ komut: "kayit", klasor: null }, "biten denemeye artık yazma (" + shortPath(lastTrial) + ")")
     }
     function stopRecording() {
         var n = processes.interrupt("sim_kayit")
@@ -911,6 +958,7 @@ ApplicationWindow {
             if (actionId === "closeSim") root.closeSim()
             else if (actionId === "closeGazebo") root.closeGazebo()
             else if (actionId === "switchPreset") { root.stopChain(); presetRestart.restart() }
+            else if (actionId === "positionError") simHelpers.positionError = confirmDialog.extra
             else if (actionId === "replay") { root.stopChain(); replayRestart.restart() }
             else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
             else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })
@@ -970,7 +1018,7 @@ ApplicationWindow {
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
-        pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo)
+        pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo, droneInfo)
         if (replaying) {
             pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)
             pipelineArrows = pipeline.arrowsInReplay(pipelineArrows, replay)
@@ -1049,8 +1097,9 @@ ApplicationWindow {
         if (!chainRunning) { startChain(preset); return }
         pendingPreset = preset
         if (following && chainActive)
-            confirmDialog.ask("Preset değişsin mi?", "Zincir yeniden başlarken yön ~1,5 sn gelmez; Kurt'un modu 1 sn'yi geçerse Hold ister. "
-                              + "İstersen önce Mod ▾ → Hold.", "Değiştir", "switchPreset")
+            confirmDialog.ask("Preset değişsin mi?", "Zincir yeniden başlarken yön ~1,5 sn gelmez"
+                              + (mavlink.flightMode === "AUTO FOLLOW" ? "; Kurt'un modu 1 sn'yi geçerse Hold ister. İstersen önce Mod ▾ → Hold."
+                                                                      : "; Follow Target bu yönü kullanmaz."), "Değiştir", "switchPreset")
         else { stopChain(); presetRestart.restart() }
     }
     Timer { id: presetRestart; interval: 500; repeat: true
@@ -1062,7 +1111,9 @@ ApplicationWindow {
             confirmDialog.ask("Active mode'a geçilsin mi?", "PX4'e (14540) şu an " + processes.directionSender + " gönderiyor; aynı anda tek gönderici olur. "
                               + "Önce o durdurulur, sonra zincirin yönü PX4'e gider.", "Durdur ve geç", "activeAfterStop")
         else
-            confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider" + (following ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
+            confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider"
+                              // Follow Target does not use the chain's direction: nothing of it is interrupted
+                              + (following && mavlink.flightMode === "AUTO FOLLOW" ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
                               "Active mode", "active")
     }
     Timer { id: activeLater; interval: 1000; onTriggered: root.askChain({ komut: "kip", kip: "etkin" }, "active mode") }

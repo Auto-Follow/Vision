@@ -70,7 +70,8 @@ ya da uygulama menüsünden "Auto-Follow".
 
 Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → **Arayüz ölçeği** (%80–200, QGC'deki UI Scaling gibi; yazı, düğme ve
 paneller birlikte büyür). Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer. Seçilen yüzde
-ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satırı söyler; seçim durur). Bir kez denemek için:
+ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satırı söyler; seçim durur). İki ekranda küçük
+ekrana sığan ölçek kullanılır: pencere öbür ekrana da taşınabilir. Bir kez denemek için:
 `af_arayuz --olcek 125` (kaydedilmez).
 
 Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip modu ve Dron kartları, Mod ▾'da Follow Target),
@@ -81,12 +82,14 @@ sonraki simde yeniden kendiniz açın). Terminalden açılıp terminalden kapat�
 durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
 
 Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --tohum 1` ile başlatır (telefon GPS'i gibi
-hata, her denemede aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
-ve yeni ayarla yeniden başlar. Seçim kaydedilmez: arayüz her açılışta Gerçekçi ile başlar.
+hata; betik her başladığında aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
+ve yeni ayarla yeniden başlar (Follow Target sürerken önce onay sorar). Betik çalışırken düğmeler betiğin yayınladığı ayarı gösterir;
+betik ayarını henüz yayınlamadıysa "bekleniyor", hiç yayınlamıyorsa "bilinmiyor" yazar. Çalışmıyorsa seçim görünür. Seçim kaydedilmez: arayüz her açılışta Gerçekçi ile
+başlar.
 
 Kayıt penceresindeki **Amaç** satırı isteğe bağlıdır; doluysa `sim_kayit <ad> --amac="<metin>"` olur ve Kayıtlar'da denemenin
 adının üstüne gelince görünür. Kayıtlar'da seçili denemede `af_log_analiz.txt` varsa (ozet yazar) **Kurt'un analizini aç**
-düğmesi görünür.
+düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir.
 
 ## Modeller
 

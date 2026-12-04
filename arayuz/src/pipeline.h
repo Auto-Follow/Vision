@@ -56,7 +56,8 @@ public:
 				       const QVariantMap &cards, bool px4Connected, const QString &flightMode, double tiltDeg,
 				       double altitude, const QVariantMap &follow, const QVariantMap &drone, bool bridgeRunning = false) const;
 	Q_INVOKABLE QVariantList arrows(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet,
-					bool px4Connected, const QString &flightMode, const QVariantMap &follow) const;
+					bool px4Connected, const QString &flightMode, const QVariantMap &follow,
+					const QVariantMap &drone) const;
 	Q_INVOKABLE QString slotNameOf(const QString &slot) const { return slotName(slot); }
 	Q_INVOKABLE QString metricLabelOf(const QString &key) const { return metricLabel(key); }
 	Q_INVOKABLE QString metricUnitOf(const QString &key) const { return metricUnit(key); }

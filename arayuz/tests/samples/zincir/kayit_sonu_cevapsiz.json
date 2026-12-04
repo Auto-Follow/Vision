@@ -1,0 +1,15 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "klasorler": ["@CALISMA@/proc", "@CALISMA@/kayitlar/denemeler"],
+ "kurallar": [
+  {"istek": {"komut": "sinama_zincir_terminalden"}, "bagla": {"@CALISMA@/proc/101": "@SENARYO@/../samples/proc_chain/101"}, "cevap": {"tamam": true, "mesaj": "sınama: zincir terminalden başladı"}},
+  {"istek": {"komut": "sinama_kayit_4"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-30-00_dort"}, "cevap": {"tamam": true, "mesaj": "sınama: 4. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-30-00_dort"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-30-00_dort"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-30-00_dort"}},
+  {"istek": {"komut": "sinama_kayit_bitti"}, "sil": ["@CALISMA@/proc/200", "@CALISMA@/kayitlar/denemeler/aktif"], "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit bitti"}},
+  {"istek": {"komut": "kayit", "klasor": null}, "cevap": null},
+  {"istek": {"komut": "sinama_kayit_5"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-40-00_bes"}, "cevap": {"tamam": true, "mesaj": "sınama: 5. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-40-00_bes"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-40-00_bes"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-40-00_bes"}},
+  {"istek": {"komut": "sinama_kayit_bitti"}, "sil": ["@CALISMA@/proc/200", "@CALISMA@/kayitlar/denemeler/aktif"], "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit bitti"}},
+  {"istek": {"komut": "kayit", "klasor": null}, "durum": {"kayit": "@CALISMA@/kayitlar/vision/2026-12-01_08-55-00_coco_onnx"}, "cevap": {"tamam": true, "mesaj": "kayıt artık vision/2026-12-01_08-55-00_coco_onnx"}}
+ ]
+}

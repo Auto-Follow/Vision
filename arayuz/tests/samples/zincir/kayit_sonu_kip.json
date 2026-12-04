@@ -1,0 +1,19 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "klasorler": ["@CALISMA@/proc", "@CALISMA@/kayitlar/denemeler"],
+ "kurallar": [
+  {"istek": {"komut": "sinama_zincir_terminalden"}, "bagla": {"@CALISMA@/proc/101": "@SENARYO@/../samples/proc_chain/101"}, "cevap": {"tamam": true, "mesaj": "sınama: zincir terminalden başladı"}},
+  {"istek": {"komut": "sinama_kayit_1"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-00-00_bir"}, "cevap": {"tamam": true, "mesaj": "sınama: 1. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-00-00_bir"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-00-00_bir"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-00-00_bir"}},
+  {"istek": {"komut": "sinama_kayit_bitti"}, "sil": ["@CALISMA@/proc/200", "@CALISMA@/kayitlar/denemeler/aktif"], "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit bitti"}},
+  {"istek": {"komut": "kayit", "klasor": null}, "durum": {"kayit": "@CALISMA@/kayitlar/vision/2026-12-01_08-15-00_coco_onnx"}, "cevap": {"tamam": true, "mesaj": "kayıt artık vision/2026-12-01_08-15-00_coco_onnx"}},
+  {"istek": {"komut": "sinama_kayit_2"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-10-00_iki"}, "cevap": {"tamam": true, "mesaj": "sınama: 2. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-10-00_iki"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-10-00_iki"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-10-00_iki"}},
+  {"istek": {"komut": "sinama_kayit_bitti"}, "sil": ["@CALISMA@/proc/200", "@CALISMA@/kayitlar/denemeler/aktif"], "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit bitti"}},
+  {"istek": {"komut": "kayit", "klasor": null}, "durum": {"kayit": "@CALISMA@/kayitlar/vision/2026-12-01_08-25-00_coco_onnx"}, "cevap": {"tamam": true, "mesaj": "kayıt artık vision/2026-12-01_08-25-00_coco_onnx"}},
+  {"istek": {"komut": "sinama_kayit_3"}, "bagla": {"@CALISMA@/proc/200": "@SENARYO@/../samples/proc_kayit/200", "@CALISMA@/kayitlar/denemeler/aktif": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-20-00_uc"}, "cevap": {"tamam": true, "mesaj": "sınama: 3. sim_kayit başladı"}},
+  {"istek": {"komut": "kayit", "klasor": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-20-00_uc"}, "durum": {"kayit": "@CALISMA@/kayitlar/denemeler/2026-12-01_08-20-00_uc"}, "cevap": {"tamam": true, "mesaj": "kayıt artık 2026-12-01_08-20-00_uc"}},
+  {"istek": {"komut": "sinama_kayit_bitti"}, "sil": ["@CALISMA@/proc/200", "@CALISMA@/kayitlar/denemeler/aktif"], "cevap": {"tamam": true, "mesaj": "sınama: sim_kayit bitti"}},
+  {"istek": {"komut": "sinama_baska_klasor"}, "durum": {"kayit": "@CALISMA@/kullanicinin_klasoru"}, "cevap": {"tamam": true, "mesaj": "sınama: kullanıcı zincire başka klasör verdi (vision_ayar kayit)"}}
+ ]
+}

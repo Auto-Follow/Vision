@@ -36,6 +36,18 @@ QVariantMap box(const QVariantList &boxes, const QString &slot)
 
 	return QVariantMap();
 }
+
+// Kurt's filter before its first measurement: NaN in his topic, null in the message
+QVariantMap withoutEstimate(QVariantMap message)
+{
+	const QVariant null = QVariant::fromValue(nullptr);
+	QVariantMap out = message.value("output").toMap(), af = out.value("auto_follow").toMap();
+	af["filter"] = QVariantMap{{"target_est_ned", QVariantList{null, null}}, {"target_vel_ned", QVariantList{null, null}},
+		{"filter_updated", false}};
+	out["auto_follow"] = af;
+	message["output"] = out;
+	return message;
+}
 }
 
 class TestPx4Bridge : public QObject
@@ -49,6 +61,11 @@ private slots:
 	void pipelineBoxesFromTheBridge();
 	void flowDroneAndEstimate();
 	void followTargetFlies();
+	void speedRequestOfTheFlyingMode();
+	void missingIsNotZeroInTheSteps();
+	void missingIsNotZeroInTheFlow();
+	void missingEstimateIsNotAPlace();
+	void followTargetEstimatorNotStarted();
 	void followTargetRequest();
 	void availableModesFromTheDronMessage();
 };
@@ -170,7 +187,7 @@ void TestPx4Bridge::flowDroneAndEstimate()
 		 QString("Giren: AF_LOS sıra 3381, yaş 16 ms, hedef var\n"
 			 "Çıkan: hız isteği (3,38; 0,36) m/sn (kuzey, doğu) · burun yönü 7° · yükseklik 9,2 m"));
 	QCOMPARE(Px4Bridge::flowText("dron", sampleMap("dron.json")),
-		 QString("Giren: hız isteği (3,38; 0,36; 0,00) m/sn (kuzey, doğu, aşağı)\n"
+		 QString("Giren: hız isteği (3,38; 0,36; —) m/sn (kuzey, doğu, aşağı)\n"
 			 "Çıkan: ölçülen hız (3,29; 0,31; 0,01) m/sn · eğim 6,0° · açısal hız 12°/sn"));
 	QCOMPARE(Px4Bridge::flowText("dron", QVariantMap()), QString("Giren: —\nÇıkan: — (PX4 köprüsü çalışmıyor: sim_px4_kopru)"));
 	QCOMPARE(Px4Bridge::droneLines(sampleMap("dron.json")).at(0), QString("istenen 3,40 m/sn ↔ ölçülen 3,30 m/sn (fark 0,10)"));
@@ -223,6 +240,129 @@ void TestPx4Bridge::followTargetFlies()
 	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("owner").toString(), QString("px4"));
 	in.follow = hold;
 	QCOMPARE(box(Pipeline::boxes(in), "takip_modu").value("live").toString(), QString("Hold (PX4) · yerinde bekliyor"));
+}
+
+void TestPx4Bridge::speedRequestOfTheFlyingMode()
+{
+	// The arrow from Takip modu to Dron tells what the flying mode asks. Kurt's module runs beside every mode and leaves
+	// vel_cmd NaN while his mode is not active: null in the message (measured 04.12, Follow Target: all samples), not 0
+	auto withCommand = [](QVariantMap message, const QVariantList & cmd) {
+		QVariantMap out = message.value("output").toMap(), af = out.value("auto_follow").toMap(), guidance = af.value("guidance").toMap();
+		guidance["vel_cmd"] = cmd;
+		af["guidance"] = guidance;
+		out["auto_follow"] = af;
+		message["output"] = out;
+		return message;
+	};
+	auto asked = [](const QVariant & speed) {
+		QVariantMap drone = sampleMap("dron.json"), out = drone.value("output").toMap();
+		out["speed_sp"] = speed;
+		drone["output"] = out;
+		return drone;
+	};
+	const QVariant null = QVariant::fromValue(nullptr);
+	auto arrow = [](const PipelineInputs & in) { return Pipeline::arrows(in).at(6).toMap().value("text").toString(); };
+
+	PipelineInputs in;
+	in.px4Connected = true;
+	in.follow = sampleMap("takip_modu_ft.json"); // vel_cmd: null, null
+	in.drone = asked(1.2);
+	QCOMPARE(arrow(in), QString("hız isteği 1,2 m/sn")); // PX4's Follow Target: the same number as Dron's "istenen"
+	QVERIFY(box(Pipeline::boxes(in), "dron").value("live").toString().contains("istenen 1,2 "));
+	in.follow = withCommand(in.follow, {0.0, 0.0});
+	QCOMPARE(arrow(in), QString("hız isteği 1,2 m/sn")); // a number of the mode that does not fly is not shown
+	in.drone = asked(0.0);
+	QCOMPARE(arrow(in), QString("hız isteği 0,0 m/sn")); // asked to stand still: a real 0
+	in.drone = asked(null);
+	QCOMPARE(arrow(in), QString("hız isteği"));          // nothing asked: no number
+	in.drone.clear();
+	QCOMPARE(arrow(in), QString("hız isteği"));
+
+	QVariantMap other = sampleMap("takip_modu_ft.json");
+	other["option"] = "hold";
+	in.follow = other;
+	in.drone = asked(0.4);
+	QCOMPARE(arrow(in), QString("hız isteği 0,4 m/sn")); // Hold
+	other["option"] = "yok";
+	in.follow = other;
+	QCOMPARE(arrow(in), QString("hız isteği"));          // takeoff, landing …: Takip modu asks for nothing
+
+	in.follow = sampleMap("takip_modu.json");
+	QCOMPARE(arrow(in), QString("hız isteği 3,4 m/sn")); // AUTO FOLLOW flies: Kurt's number
+	in.follow = withCommand(in.follow, {null, null});
+	QCOMPARE(arrow(in), QString("hız isteği"));          // … which he has not told yet
+	QVERIFY(box(Pipeline::boxes(in), "takip_modu").value("live").toString().endsWith("hız isteği — m/sn"));
+}
+
+// PX4's NaN comes as null: "—", never a 0 nobody told (04.12). A real 0 stays 0.
+void TestPx4Bridge::missingIsNotZeroInTheSteps()
+{
+	// KAYIP_BEKLE: Kurt asks to stand still (a real 0) and has no law, no range
+	QVariantList steps = Px4Bridge::stepBoxes(sampleMap("takip_modu_kayip_bekle.json"), -1, -1);
+	QStringList guidance = steps[3].toMap().value("lines").toStringList();
+	QCOMPARE(guidance.at(0), QString("tahmini — m → istenen — m (fark — m)"));
+	QCOMPARE(guidance.at(1), QString("hız isteği 0,00 m/sn (sınır öncesi —)"));
+	QCOMPARE(steps[3].toMap().value("level").toInt(), 0);
+
+	// his mode does not fly: it asks for nothing
+	steps = Px4Bridge::stepBoxes(sampleMap("takip_modu_ft.json"), -1, -1);
+	guidance = steps[3].toMap().value("lines").toStringList();
+	QCOMPARE(guidance.at(1), QString("hız isteği — m/sn (sınır öncesi —)"));
+	QCOMPARE(steps[3].toMap().value("level").toInt(), 1);
+
+	// no measurement yet, or none for AF_DATA_TOUT: the filter has no estimate
+	steps = Px4Bridge::stepBoxes(withoutEstimate(sampleMap("takip_modu_kayip_bekle.json")), -1, -1);
+	const QStringList filter = steps[2].toMap().value("lines").toStringList();
+	QCOMPARE(filter.at(0), QString("tahmini uzaklık — m"));
+	QCOMPARE(filter.at(1), QString("tahmini hedef hızı — m/sn"));
+	QCOMPARE(steps[2].toMap().value("level").toInt(), 1);
+}
+
+void TestPx4Bridge::missingIsNotZeroInTheFlow()
+{
+	// AUTO FOLLOW asks for a height, not for a vertical speed: only the third number is missing
+	QVariantMap drone = sampleMap("dron.json");
+	QVERIFY(Px4Bridge::flowText("dron", drone).startsWith("Giren: hız isteği (3,38; 0,36; —) m/sn"));
+	drone["input"] = QVariantMap{{"vel_sp", QVariantList{0.0, 0.0, 0.0}}};
+	QVERIFY(Px4Bridge::flowText("dron", drone).startsWith("Giren: hız isteği (0,00; 0,00; 0,00) m/sn")); // a real 0
+	const QVariant null = QVariant::fromValue(nullptr);
+	drone["input"] = QVariantMap{{"vel_sp", QVariantList{null, null, null}}};
+	QVERIFY(Px4Bridge::flowText("dron", drone).startsWith("Giren: hız isteği — m/sn"));
+
+	QVariantMap takeoff = sampleMap("takip_modu_ft.json"); // takeoff: no following mode flies, Kurt's asks for nothing
+	takeoff["option"] = "yok";
+	QVERIFY(Px4Bridge::flowText("takip_modu", takeoff).endsWith("Çıkan: hız isteği — m/sn (kuzey, doğu) · burun yönü —° · yükseklik — m"));
+}
+
+void TestPx4Bridge::missingEstimateIsNotAPlace()
+{
+	// the top view draws a cross where x is told: without an estimate none (old code: at PX4's start)
+	const QVariantMap drone = sampleMap("dron.json");
+	QVERIFY(!Px4Bridge::modeEstimate(withoutEstimate(sampleMap("takip_modu.json")), drone, 5, 12).contains("x"));
+	QVERIFY(Px4Bridge::modeEstimate(sampleMap("takip_modu.json"), drone, 5, 12).contains("x"));
+
+	// a drone position that is not told is not (0, 0): the start is assumed and said
+	QVariantMap unknown = drone, out = unknown.value("output").toMap();
+	out["pos"] = QVariantList{QVariant::fromValue(nullptr), QVariant::fromValue(nullptr)};
+	unknown["output"] = out;
+	const QVariantMap world = Px4Bridge::estimateInWorld(sampleMap("takip_modu.json"), unknown, 5, 12);
+	QVERIFY(world.value("assumed").toBool());
+	QVERIFY(qAbs(world.value("x").toDouble() - 13.0) < 1e-9);
+}
+
+void TestPx4Bridge::followTargetEstimatorNotStarted()
+{
+	// PX4's estimator right after its mode starts: all NaN until the person's first position comes
+	const QVariant null = QVariant::fromValue(nullptr);
+	QVariantMap message = sampleMap("takip_modu_ft.json"), out = message.value("output").toMap(), ft = out.value("follow_target").toMap();
+	QVariantMap estimator = ft.value("estimator").toMap();
+	estimator["valid"] = false;
+	estimator["pos_est"] = QVariantList{null, null, null};
+	estimator["vel_est"] = QVariantList{null, null, null};
+	ft["estimator"] = estimator;
+	out["follow_target"] = ft;
+	message["output"] = out;
+	QCOMPARE(Px4Bridge::followTargetLines(message).at(1), QString("insanın tahmini yeri — · hızı — m/sn"));
 }
 
 void TestPx4Bridge::followTargetRequest()
