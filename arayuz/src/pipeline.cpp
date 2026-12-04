@@ -41,11 +41,17 @@ bool has(const QVariantMap &m, const QString &key)
 	return m.contains(key) && !m.value(key).isNull();
 }
 
+// a number the chain told, "—" when it did not (null is not 0)
+QString told(const QVariantMap &m, const QString &key, int digits)
+{
+	return has(m, key) ? trNumber(m.value(key).toDouble(), digits) : QStringLiteral("—");
+}
+
 // what is on the box's live line, from the slot's own report (m12 requirement 12)
 QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &packet)
 {
 	const QVariantMap out = slot.value("output").toMap(), settings = slot.value("ayarlar").toMap();
-	const double hz = slot.value("hz").toDouble(), ms = slot.value("ms").toDouble();
+	const double hz = slot.value("hz").toDouble();
 
 	if (slot.value("status").toString() == "off") { return slot.value("reason").toString(); }
 
@@ -55,7 +61,7 @@ QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &
 	}
 
 	if (id == "algilayici") {
-		return QStringLiteral("%1 kutu · %2 ms · %3 FPS").arg(out.value("boxes").toInt()).arg(trNumber(ms, 0), trNumber(hz, 1));
+		return QStringLiteral("%1 kutu · %2 ms · %3 FPS").arg(told(out, "boxes", 0), told(slot, "ms", 0), trNumber(hz, 1));
 	}
 
 	if (id == "hedef_secici") {
@@ -80,7 +86,7 @@ QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &
 	if (id == "gonderici") {
 		const bool active = slot.value("mode").toString() == "active";
 		return (active ? QStringLiteral("active mode · AF_LOS %1/sn").arg(trNumber(hz, 1))
-			: QStringLiteral("shadow mode: PX4'e gitmez")) + QStringLiteral(" · gecikme %1 ms").arg(trNumber(out.value("age_ms").toDouble(), 0));
+			: QStringLiteral("shadow mode: PX4'e gitmez")) + QStringLiteral(" · gecikme %1 ms").arg(told(out, "age_ms", 0));
 	}
 
 	return QString();
@@ -344,7 +350,7 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	const QVariantMap camera = slotOf(in.packet, "kare_kaynagi"), detector = slotOf(in.packet, "algilayici"),
 			  chooser = slotOf(in.packet, "hedef_secici"), direction = slotOf(in.packet, "pikselden_yon"),
 			  sender = slotOf(in.packet, "gonderici");
-	const int boxes = detector.value("output").toMap().value("boxes").toInt();
+	const QVariantMap found = detector.value("output").toMap(), sent = sender.value("metrikler").toMap();
 	const bool chosen = !chooser.value("output").toMap().value("selected").isNull()
 			    && chooser.value("output").toMap().contains("selected");
 	const bool hasDirection = direction.value("output").toMap().contains("dir")
@@ -352,11 +358,11 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	const bool active = sender.value("mode").toString() == "active";
 
 	list << arrow(flowing ? "kare " + trNumber(camera.value("hz").toDouble(), 0) + " FPS" : "kare", flowing && camera.value("hz").toDouble() > 0);
-	list << arrow(flowing ? QStringLiteral("%1 kutu").arg(boxes) : "kutular", flowing);
+	list << arrow(flowing && has(found, "boxes") ? told(found, "boxes", 0) + " kutu" : "kutular", flowing);
 	list << arrow(flowing ? (chosen ? "1 kutu" : "hedef yok") : "seçilen kutu", flowing && chosen);
 	list << arrow("yön", flowing && hasDirection);
 	list << arrow("yön", flowing && hasDirection);
-	list << arrow(active ? "AF_LOS " + trNumber(sender.value("metrikler").toMap().value("msg_hz").toDouble(), 0) + "/sn"
+	list << arrow(active && has(sent, "msg_hz") ? "AF_LOS " + told(sent, "msg_hz", 0) + "/sn" : active ? "AF_LOS"
 		      : (flowing ? "shadow: gitmez" : "AF_LOS"), flowing && active);
 	// what the flying mode asks: Kurt's vel_cmd in AUTO FOLLOW; in PX4's Follow Target and Hold the number of Dron's "istenen"
 	const QString mode = in.follow.value("option").toString();
@@ -542,13 +548,18 @@ QString Pipeline::flowText(const QString &slot, const QVariantMap &packet)
 
 	if (slot == "kare_kaynagi") {
 		input = QStringLiteral("kamera (%1)").arg(optionText(slot, s.value("option").toString(), QString()));
-		output = QStringLiteral("kare %1 (renkli, %2), sim %3 sn · atlanan %4").arg(out.value("frame").toInt()).arg(sizeText)
-			 .arg(trNumber(out.value("t").toDouble(), 1)).arg(out.value("dropped").toInt());
+
+		if (!out.isEmpty()) {
+			output = QStringLiteral("kare %1 (renkli, %2), sim %3 sn · atlanan %4")
+				 .arg(told(out, "frame", 0), sizeText, told(out, "t", 1), told(out, "dropped", 0));
+		}
 	} else if (slot == "algilayici") {
-		input = QStringLiteral("kamera karesi %1 (renkli, %2)").arg(in.value("frame").toInt()).arg(sizeText);
-		output = QStringLiteral("%1 kutu (u0, v0, u1, v1, confidence)").arg(out.value("boxes").toInt());
+		if (has(in, "frame")) { input = QStringLiteral("kamera karesi %1 (renkli, %2)").arg(told(in, "frame", 0), sizeText); }
+
+		if (has(out, "boxes")) { output = QStringLiteral("%1 kutu (u0, v0, u1, v1, confidence)").arg(told(out, "boxes", 0)); }
 	} else if (slot == "hedef_secici") {
-		input = QStringLiteral("%1 kutu").arg(in.value("boxes").toInt());
+		if (has(in, "boxes")) { input = told(in, "boxes", 0) + " kutu"; }
+
 		const QVariant chosen = out.value("selected");
 		output = !out.contains("selected") || chosen.isNull() ? QStringLiteral("hedef yok")
 			 : QStringLiteral("seçilen %1. kutu (confidence %2)").arg(chosen.toInt() + 1)
@@ -563,14 +574,18 @@ QString Pipeline::flowText(const QString &slot, const QVariantMap &packet)
 			      trNumber(dir[0].toDouble(), 3), trNumber(dir[1].toDouble(), 3), trNumber(dir[2].toDouble(), 3))
 			 : QStringLiteral("yön yok");
 	} else if (slot == "bozucu") {
-		input = QStringLiteral("yön, kare zamanı %1 sn").arg(trNumber(in.value("t").toDouble(), 1));
+		if (has(in, "t")) { input = QStringLiteral("yön, kare zamanı %1 sn").arg(told(in, "t", 1)); }
+
 		output = s.value("status").toString() == "off" ? QStringLiteral("aynı yön (kapalı: olduğu gibi geçer)")
-			 : QStringLiteral("aynı yön, gecikmeli · kuyrukta %1 yön").arg(out.value("queued").toInt());
+			 : QStringLiteral("aynı yön, gecikmeli · kuyrukta %1 yön").arg(told(out, "queued", 0));
 	} else if (slot == "gonderici") {
-		input = in.value("target").toInt() ? QStringLiteral("yön, hedef var") : QStringLiteral("yön, hedef yok");
-		output = QStringLiteral("AF_LOS sıra %1, gecikme %2 ms, hedef %3%4").arg(out.value("seq").toInt())
-			 .arg(trNumber(out.value("age_ms").toDouble(), 0)).arg(out.value("target").toInt())
-			 .arg(s.value("mode").toString() == "active" ? QString() : QStringLiteral(" (shadow mode: PX4'e gitmez)"));
+		if (has(in, "target")) { input = in.value("target").toInt() ? QStringLiteral("yön, hedef var") : QStringLiteral("yön, hedef yok"); }
+
+		if (!out.isEmpty()) {
+			output = QStringLiteral("AF_LOS sıra %1, gecikme %2 ms, hedef %3%4")
+				 .arg(told(out, "seq", 0), told(out, "age_ms", 0), told(out, "target", 0),
+				      s.value("mode").toString() == "active" ? QString() : QStringLiteral(" (shadow mode: PX4'e gitmez)"));
+		}
 	}
 
 	return QStringLiteral("Giren: %1\nÇıkan: %2").arg(input, output);
