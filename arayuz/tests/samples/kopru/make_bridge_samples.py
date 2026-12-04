@@ -19,7 +19,8 @@ def follow(t0: float, states: list[int], check_name: str = "CHECK_OK") -> dict:
     t = [round(t0 - 0.02 * (n - 1 - i), 2) for i in range(n)]
     state_now = states[-1]
     # Kurt's module leaves NaN where it has nothing to say (AutoFollow.cpp); the bridge sends NaN as
-    # null. KAYIP_BEKLE and HOLD: it asks to stand still (a real 0), no law, no range. PASİF: nothing.
+    # null. KAYIP_BEKLE and HOLD: it asks to stand still (a real 0), no law, no range.
+    # PASİF: nothing.
     following, passive = state_now == 1, state_now == 0
     return {
         "surum": 1,
