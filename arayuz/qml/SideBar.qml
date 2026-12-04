@@ -7,6 +7,7 @@ import "."
 
 Rectangle {
     id: c
+    objectName: "sideBar"
     property var root
     width: 72
     color: Theme.strip

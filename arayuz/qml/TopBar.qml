@@ -38,6 +38,13 @@ Rectangle {
     // r4 D1: the command is "mode ext1": offered only when AUTO FOLLOW is PX4's first external mode
     readonly property bool autoFollowAvailable: autoFollowListed && mavlink.modes.length >= 0 && mavlink.isFirstExternalMode("AUTO FOLLOW")
     property alias statusLamp: statusLamp // the scenarios read whether Durum's details are open
+    // the items the introduction tour points at (IntroTour)
+    property alias modeSwitch: modeSwitch
+    property alias simControls: simControlsRow
+    property alias flightButtons: flightRow
+    property alias recordButton: recordButton
+    property alias panelsButton: panelsButton
+    property alias helpButton: helpButton
     height: 52
     color: Theme.strip
 
@@ -56,6 +63,8 @@ Rectangle {
 
         // Simülasyon | Gerçek uçuş
         Row {
+            id: modeSwitch
+            objectName: "modeSwitch"
             anchors.verticalCenter: parent.verticalCenter
             Repeater {
                 model: [{ k: "sim", t: "Simülasyon" }, { k: "real", t: "Gerçek uçuş" }]
@@ -99,6 +108,7 @@ Rectangle {
 
         // ▶ ❚❚ ▸| : the simulation's own play / pause / step (Gazebo's world control), as in Unity
         Row {
+            id: simControlsRow
             objectName: "simControls"
             visible: s.root.sim
             anchors.verticalCenter: parent.verticalCenter
@@ -137,6 +147,7 @@ Rectangle {
 
         // take-off / landing / mode: sim only (K6); real flight stays with QGC and the RC (H6)
         Row {
+            id: flightRow
             objectName: "flightButtons"
             visible: s.root.sim
             anchors.verticalCenter: parent.verticalCenter
@@ -218,6 +229,7 @@ Rectangle {
         spacing: 8
 
         AfButton {
+            id: recordButton
             objectName: "record"
             visible: s.root.sim   // spec 8: hidden in real flight (the ground station's record is m24/m26)
             text: s.root.recording ? "■ " + ("0" + Math.floor(s.root.recordSeconds / 60)).slice(-2) + ":"
@@ -242,6 +254,7 @@ Rectangle {
             }
         }
         AfButton {
+            id: helpButton
             objectName: "help"
             text: "Yardım (F1)"
             onClicked: s.root.openHelp()

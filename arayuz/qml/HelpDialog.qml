@@ -51,6 +51,17 @@ Popup {
                 Text { text: "Yardım"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 19 }
                 Text { anchors.baseline: parent.children[0].baseline; text: "Esc ile kapanır"; color: Theme.textMuted; font.pixelSize: 14 }
             }
+            // the introduction tour again (IntroTour): this window closes, the tour starts in Uçuş
+            Row {
+                spacing: 10
+                AfButton { objectName: "help_tour"; text: "Tanıtım turunu başlat"; primary: true; onClicked: hp.root.startTour() }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "ekrandaki parçaları adım adım gösterir (~1 dk)"
+                    color: Theme.textMuted
+                    font.pixelSize: 14
+                }
+            }
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap

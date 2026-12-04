@@ -147,6 +147,7 @@ int main(int argc, char **argv)
 		{"konum-komutu", "İnsanın konumunu paylaşan komut (sim_konum_paylas yerine; sınamada sahte).", "komut"},
 		{"olcek", "Arayüz ölçeği, yüzde: 80 90 100 110 125 150 175 200 (ayarı ezer; kaydedilmez).", "yüzde"},
 		{"yeniden-baslatici", "Arayüz ölçeğinin Uygula'sı arayüz yerine bunu açar (yalnız sınama).", "program"},
+		{"tanitim-turu", "İlk açılışın tanıtım turu ekran dışında da kendiliğinden açılsın (yalnız sınama ve resim)."},
 	});
 	parser.process(app);
 	UiScale uiScale(scale, parser.value("yeniden-baslatici"), offscreen); // destroyed after the rest: opens it again
@@ -251,6 +252,8 @@ int main(int argc, char **argv)
 	appInfo["layoutFile"] = layoutStore.file();
 	appInfo["home"] = QDir::homePath();
 	appInfo["px4Instance"] = parser.value("px4-ornek").toInt(); // the instance px4-commander uses when none runs
+	// the introduction tour opens by itself at the first opening in a window; off screen only when asked (its scenarios)
+	appInfo["introTour"] = parser.isSet("tanitim-turu");
 
 	if (parser.isSet("senaryo")) { ScenarioDriver::watchQmlWarnings(); }
 
