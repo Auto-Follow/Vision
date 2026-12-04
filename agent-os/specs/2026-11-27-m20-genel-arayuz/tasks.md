@@ -1508,7 +1508,8 @@ kanıt programı koşuldu.
     ölçümde 20 satırın 14'ünde taştı; yeni kod (başsız gerçek mutter) 1920 + 1366 ve 1366 + 1920'de 17'şer durumda 0. Tek ekranda 120
     ölçüm satırı eskisiyle aynı. Testler: `test_ui_scale` (yeni), `ui_scale_fits_1920`, `ui_scale_fits_1366`, `ui_fit`. `9067ff7`'nin
     `main.qml` satırını ctest sınamaz, yalnız ölçüm. **Denenmedi:** gerçek iki ekran, fareyle sürükleme, açıkken ekran takıp çıkarma,
-    Ubuntu ölçeği %200. Cumartesi'den önce iki gerçek ekranla 2 dakikalık elle deneme önerilir (r12, r13).
+    Ubuntu ölçeği %200. Cumartesi'den önce iki gerçek ekranla 2 dakikalık elle deneme önerilir (r12, r13). 04.12 06:30 (`3787bc6`): Ahmet arayüzü kendi
+    bilgisayarında açtı, pencere ekrandan taşmıyor; ikinci ekranla denenip denenmediği bilinmiyor.
   - [x] 12.39 **Üstten görünümde yazılar üst üste binmiyor (04.12, ust; dal `deney/m20-ust-gorunum`; 12.36'nın bilinen kusuru):** alan yazısı köşede
     (`b9c4141`), panel sahneyi özellikten okur (`01948ed`), yazı en yakın boş satıra kayar (`23ac1ed`). Senaryolar 180, 181
     `top_view_labels` eski kodda 3 / 1, 183, 184 `top_view_overlap` (karşılaştırma `01948ed` ile) 18 / 17 denetimde kaldı. Dalda ctest
