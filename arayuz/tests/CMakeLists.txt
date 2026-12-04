@@ -633,6 +633,9 @@ af_scenario(scenario_speed_request_arrow_real speed_request_arrow_real.json spee
 # (r14 K1) the bridge tells "stopped" (the sim paused, PX4 closed) and keeps sending the last values: not shown as live
 af_scenario(scenario_speed_request_arrow_stopped speed_request_arrow_stopped.json speed_request_arrow_stopped.ini 202 --kip sim
 	--boyut 1920x1080)
+# tst (04.12, r17): on the screen, the bridge's messages through its port. No estimate in AUTO FOLLOW (null): no cross and
+# no distance in the top view, "—" in the cards; the estimate back: shown again
+af_scenario(scenario_estimate_missing estimate_missing.json estimate_missing.ini 220 --kip sim --boyut 1920x1080)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
