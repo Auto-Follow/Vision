@@ -598,6 +598,8 @@ set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/terminal_line_check.sh "5 \"hizli\"
 af_scenario(scenario_record_purpose_terminal record_purpose_terminal.json record_purpose_terminal.ini 190 --kip sim
 	--boyut 1920x1080 --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 unset(AF_RUNNER)
+# kuc2 (04.12): a menu button's tip is not over the menu it opened
+af_scenario(scenario_menu_tips menu_tips.json menu_tips.ini 195 --kip sim --boyut 1920x1080)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 
