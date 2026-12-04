@@ -18,6 +18,9 @@ def follow(t0: float, states: list[int], check_name: str = "CHECK_OK") -> dict:
     n = len(states)
     t = [round(t0 - 0.02 * (n - 1 - i), 2) for i in range(n)]
     state_now = states[-1]
+    # Kurt's module leaves NaN where it has nothing to say (AutoFollow.cpp); the bridge sends NaN as
+    # null. KAYIP_BEKLE and HOLD: it asks to stand still (a real 0), no law, no range. PASİF: nothing.
+    following, passive = state_now == 1, state_now == 0
     return {
         "surum": 1,
         "program": "sim_px4_kopru",
@@ -75,13 +78,17 @@ def follow(t0: float, states: list[int], check_name: str = "CHECK_OK") -> dict:
                     "filter_updated": True,
                 },
                 "guidance": {
-                    "range_est": 12.7,
-                    "range_desired": 11.4,
-                    "vel_cmd_law": [3.6, 0.4],
-                    "vel_cmd": [3.38, 0.36],
-                    "yaw_cmd": math.radians(7.0),
+                    "range_est": 12.7 if following else None,
+                    "range_desired": 11.4 if following else None,
+                    "vel_cmd_law": [3.6, 0.4] if following else [None, None],
+                    "vel_cmd": [3.38, 0.36]
+                    if following
+                    else [None, None]
+                    if passive
+                    else [0.0, 0.0],
+                    "yaw_cmd": None if passive else math.radians(7.0),
                     "yaw_frozen": False,
-                    "alt_hold_z": -9.2,
+                    "alt_hold_z": None if passive else -9.2,
                 },
                 "state_machine": {
                     "mode_nav_state": 23,
@@ -96,7 +103,7 @@ def follow(t0: float, states: list[int], check_name: str = "CHECK_OK") -> dict:
             "follow_target": None,
             "series": {
                 "t": t,
-                "speed_cmd": [3.4 if s == 1 else 0.0 for s in states],
+                "speed_cmd": [3.4 if s == 1 else None if s == 0 else 0.0 for s in states],
                 "tilt_deg": [6.0 if s == 1 else 21.0 for s in states],
                 "state": states,
             },
@@ -140,7 +147,8 @@ def drone(t: float) -> dict:
         "reason": None,
         "hz": 50.0,
         "ms": None,
-        "input": {"vel_sp": [3.38, 0.36, 0.0]},
+        # Kurt's mode asks for a height, not for a vertical speed
+        "input": {"vel_sp": [3.38, 0.36, None]},
         "output": {
             "source": "ulog_akisi",
             "mode": "AUTO FOLLOW",
@@ -188,7 +196,6 @@ ft["option"] = "follow_target"
 ft["output"]["mode"] = "Follow Target"
 ft["output"]["nav_state"] = 19
 ft["output"]["auto_follow"]["state_machine"]["mode_active"] = False
-ft["output"]["auto_follow"]["guidance"]["vel_cmd"] = [0.0, 0.0]
 ft["output"]["follow_target"] = {
     "target": {"lat": 47.3977, "lon": 8.5456, "alt": 488.1, "vx": 1.5, "vy": 0.3, "vz": 0.0},
     "estimator": {
