@@ -31,33 +31,33 @@ Popup {
           text: "Tek lamba her şeyin özetidir: her şey iyiyse yeşil \"Durum\" yanar, değilse en önemli sorunun adı yazar. "
                 + "Üstüne gelince bütün kalemler açılır; \"QGC'yi aç\" düğmesi de orada." },
         { title: "▶  ❚❚  ▸|", targets: ["simControls"], simOnly: true,
-          text: "▶ simi açar (sim kapalıyken \"Simi aç\" penceresini getirir). Sim çalışırken ❚❚ duraklatır, ▸| tek adım "
+          text: "▶\u00a0simi açar (sim kapalıyken \"Simi aç\" penceresini getirir). Sim çalışırken ❚❚\u00a0duraklatır, ▸|\u00a0tek adım "
                 + "ilerletir (P ve N tuşları)." },
         { title: "Kalkış · İniş · Mod ▾", targets: ["flightButtons"], simOnly: true,
           text: "Simdeki drona kalkış, iniş ve uçuş modu komutu gönderir; her biri önce onay sorar. QGC açık ve PX4 "
                 + "bağlıyken çalışır." },
         { title: "● Kayıt", targets: ["record"], simOnly: true,
           text: "Denemeyi kaydeder. Rotayı başlatmadan önce kaydı başlatın; yeniden basınca kayıt durur ve özeti yazılır." },
-        { title: "☰ Paneller ve Yardım", targets: ["panels", "help"],
-          text: "☰ Paneller bu görünümün panellerini açıp kapatır; Olaylar paneli (ne oldu, hangi komut gitti) de buradan "
+        { title: "☰\u00a0Paneller ve Yardım", targets: ["panels", "help"],
+          text: "☰\u00a0Paneller bu görünümün panellerini açıp kapatır; Olaylar paneli (ne oldu, hangi komut gitti) de buradan "
                 + "açılır. Yardım (F1) kısayolları ve bu turu açar." },
         { title: "Sol çubuk: görünümler", targets: ["sideBar"],
           text: "Uçuş (şu an açık), Bloklar, Kayıtlar ve Kurulum arasında geçer (Ctrl+1…4). Ayarlar Kurulum'dadır." },
         { title: "Kamera", targets: ["camera"], panel: "camera",
-          text: "Dronun kamerası. İnsan görüntüdeyse sol üstte ✓ KADRAJDA yazar. \"Modelin gördüğü\" Vision zincirinin "
+          text: "Dronun kamerası. İnsan görüntüdeyse sol üstte ✓\u00a0KADRAJDA yazar. \"Modelin gördüğü\" Vision zincirinin "
                 + "bulduğu kutuları çizer.",
           realText: "Dronun kamerası (gerçek uçuşta görüntü aktarımı henüz yok). Model insanı bulunca sol üstte "
-                    + "✓ ALGILANDI yazar." },
+                    + "✓\u00a0ALGILANDI yazar." },
         { title: "Üstten görünüm ve Sayılar", targets: ["rightDock"], panel: "rightDock",
           text: "Üstten görünüm dronu, insanı ve kameranın gördüğü alanı yukarıdan çizer. Sayılar insana olan uzaklığı, "
-                + "sağ-sol açısını, görünen kısmı ve son kaybı gösterir (✎ Düzenle ile değişir)." },
+                + "sağ-sol açısını, görünen kısmı ve son kaybı gösterir (✎\u00a0Düzenle ile değişir)." },
         { title: "Rota", targets: ["bottomDock"], panel: "route", simOnly: true,
-          text: "İnsanı yürütür: rotayı seçin, ▶ Baştan başlat ile başlatın; bir bölüme tıklayınca oradan başlar. "
-                + "■ Durdur insanı durdurur." },
+          text: "İnsanı yürütür: rotayı seçin, ▶\u00a0Baştan başlat ile başlatın; bir bölüme tıklayınca oradan başlar. "
+                + "■\u00a0Durdur insanı durdurur." },
         { title: "Hazırsınız", targets: [],
-          text: "Sırada: üstteki ▶ ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, 2. bölüm Açılış. Bu tur Yardım (F1) "
+          text: "Sırada: üstteki ▶\u00a0ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, 2. bölüm Açılış. Bu tur Yardım (F1) "
                 + "ya da Kurulum → Ayarlar'dan yeniden açılır.",
-          realText: "Simülasyon için üstten Simülasyon'u seçin, sonra ▶ ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, "
+          realText: "Simülasyon için üstten Simülasyon'u seçin, sonra ▶\u00a0ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, "
                     + "2. bölüm Açılış. Bu tur Yardım (F1) ya da Kurulum → Ayarlar'dan yeniden açılır." }
     ]
     readonly property var steps: allSteps.filter(function (s) { return t.sim || !s.simOnly })
@@ -69,7 +69,7 @@ Popup {
     readonly property string nextText: last ? "Bitir" : "İleri"
     readonly property bool backEnabled: index > 0
     readonly property string bodyText: !sim && step.realText !== undefined ? step.realText : step.text
-    readonly property string noteText: closedPanel ? "Bu panel şu an kapalı: ☰ Paneller'den açılır." : ""
+    readonly property string noteText: closedPanel ? "Bu panel şu an kapalı: ☰\u00a0Paneller'den açılır." : ""
 
     property var shown: []                   // the step's items on the screen
     property bool closedPanel: false         // the step's panel is closed: in the middle, with where it opens
