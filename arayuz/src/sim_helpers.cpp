@@ -100,8 +100,13 @@ void SimHelpers::refreshPositionError()
 	_shown = _positionError;
 	_note.clear();
 	_exact = true;
+	const bool running = isRunning(kind);
+	const double now = nowMs();
 
-	if (isRunning(kind) && !_restart.contains(kind)) {
+	if (!running) { _seenMs = -1; }
+	else if (_seenMs < 0) { _seenMs = now; }
+
+	if (running && !_restart.contains(kind)) {
 		const QVariantMap told = _published.value("ayarlar").toMap();
 		const QVariant seed = told.value("tohum");
 		bool known = false;
@@ -111,11 +116,12 @@ void SimHelpers::refreshPositionError()
 		const bool ours = own != _own.constEnd() && alive(own->pid);
 
 		// one of its own: what it was started with until it tells, and while a message may still be an earlier one's
-		if (ours && (!known || nowMs() - own->startedMs < SimBlocks::STALE_MS)) {
+		if (ours && (!known || now - own->startedMs < SimBlocks::STALE_MS)) {
 			_shown = own->positionError;
 		} else if (!known) {
 			_shown.clear();
-			_note = QStringLiteral("Çalışan betiğin konum hatası bilinmiyor (ayarını yayınlamıyor)");
+			_note = now - _seenMs < TELL_MS ? QStringLiteral("Çalışan betiğin konum hatası bekleniyor")
+				: QStringLiteral("Çalışan betiğin konum hatası bilinmiyor (ayarını yayınlamıyor)");
 		} else if (error == 0) {
 			_shown = QStringLiteral("hatasiz");
 		} else if (qAbs(error - REAL_ERROR_M) < 1e-6) {
