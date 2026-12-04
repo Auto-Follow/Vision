@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QUdpSocket>
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -21,22 +22,32 @@ QString num(const QVariantMap &m, const QString &key, int digits, double scale =
 	return has(m, key) ? trNumber(m.value(key).toDouble() * scale, digits) : QStringLiteral("—");
 }
 
-// the length of a 2- or 3-vector of a message, -1 when it is missing
+// the first numbers of a vector are all told (PX4's NaN comes as null, which is not 0)
+bool known(const QVariantList &v, int count)
+{
+	return v.size() >= count && std::none_of(v.cbegin(), v.cbegin() + count, [](const QVariant & x) { return x.isNull(); });
+}
+
+// the horizontal length of a 2- or 3-vector of a message, -1 when it is not told
 double norm2(const QVariantMap &m, const QString &key)
 {
 	const QVariantList v = m.value(key).toList();
-	return v.size() >= 2 ? std::hypot(v[0].toDouble(), v[1].toDouble()) : -1.0;
+	return known(v, 2) ? std::hypot(v[0].toDouble(), v[1].toDouble()) : -1.0;
 }
 
 QString vec(const QVariantMap &m, const QString &key, int digits, int count)
 {
 	const QVariantList v = m.value(key).toList();
 
-	if (v.size() < count) { return QStringLiteral("—"); }
-
 	QStringList parts;
+	bool any = false;
 
-	for (int i = 0; i < count; i++) { parts << trNumber(v[i].toDouble(), digits); }
+	for (int i = 0; i < count; i++) {
+		any = any || known(v.mid(i), 1);
+		parts << (known(v.mid(i), 1) ? trNumber(v[i].toDouble(), digits) : QStringLiteral("—"));
+	}
+
+	if (v.size() < count || !any) { return QStringLiteral("—"); }
 
 	return "(" + parts.join("; ") + ")";
 }
@@ -368,7 +379,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 	// 3 · filter: the alpha-beta filter's estimate, beside the ground truth (sim)
 	const double speedEst = norm2(filter, "target_vel_ned");
 	const QVariantList est = filter.value("target_est_ned").toList();
-	const QString place = est.size() >= 2 ? QStringLiteral(" (yer: kuzey %1 · doğu %2 m)").arg(trNumber(est[0].toDouble(), 1),
+	const QString place = known(est, 2) ? QStringLiteral(" (yer: kuzey %1 · doğu %2 m)").arg(trNumber(est[0].toDouble(), 1),
 			      trNumber(est[1].toDouble(), 1)) : QString();
 	QStringList filterLines = {QStringLiteral("tahmini uzaklık %1 m%2").arg(num(guidance, "range_est", 1), place),
 				   QStringLiteral("tahmini hedef hızı %1 m/sn%2").arg(speedEst >= 0 ? trNumber(speedEst, 1) : QStringLiteral("—"),
@@ -377,19 +388,20 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 	filterLines << (truthRange >= 0 ? QStringLiteral("◆ ground truth: %1 m · %2 m/sn").arg(trNumber(truthRange, 1),
 			truthSpeed >= 0 ? trNumber(truthSpeed, 1) : QStringLiteral("—"))
 			: QStringLiteral("ground truth yok"));
-	list << box("filter", "adım 3 · süzgeç (alfa-beta)", "Hedefin yeri ve hızı", filterLines, has(filter, "target_est_ned") ? 0 : 1);
+	list << box("filter", "adım 3 · süzgeç (alfa-beta)", "Hedefin yeri ve hızı", filterLines, known(est, 2) ? 0 : 1);
 
 	// 4 · guidance: from the estimated range to the speed request and the nose (compute_guidance)
 	const double law = norm2(guidance, "vel_cmd_law"), cmd = norm2(guidance, "vel_cmd");
 	const double gap = guidance.value("range_est").toDouble() - guidance.value("range_desired").toDouble();
+	const bool gapKnown = has(guidance, "range_est") && has(guidance, "range_desired");
 	list << box("guidance", "adım 4 · yönlendirme", "Hız isteği",
 		    {QStringLiteral("tahmini %1 m → istenen %2 m (fark %3%4 m)").arg(num(guidance, "range_est", 1), num(guidance, "range_desired", 1),
-				    gap >= 0 ? "+" : "", trNumber(gap, 1)),
+				    gapKnown && gap >= 0 ? "+" : "", gapKnown ? trNumber(gap, 1) : QStringLiteral("—")),
 		     QStringLiteral("hız isteği %1 m/sn (sınır öncesi %2)").arg(cmd >= 0 ? trNumber(cmd, 2) : QStringLiteral("—"),
 				     law >= 0 ? trNumber(law, 2) : QStringLiteral("—")),
 		     QStringLiteral("burun dönüşü: %1 · burun yönü %2°").arg(guidance.value("yaw_frozen").toBool()
 				     ? QStringLiteral("donmuş (insan çok yakın, AF_YAW_MIN_D)") : QStringLiteral("serbest"),
-				     num(guidance, "yaw_cmd", 0, DEG))}, has(guidance, "vel_cmd") ? 0 : 1);
+				     num(guidance, "yaw_cmd", 0, DEG))}, cmd >= 0 ? 0 : 1);
 	return list;
 }
 
@@ -447,17 +459,17 @@ namespace
 // from the drone's local position when told, else Gazebo's (0, 0) (the airframe gives no spawn pose)
 QVariantMap toWorld(const QVariantList &ned, const QVariantMap &drone, double droneX, double droneY)
 {
-	if (ned.size() < 2) { return QVariantMap(); }
+	if (!known(ned, 2)) { return QVariantMap(); }
 
 	double startX = 0, startY = 0;
 	const QVariantList pos = drone.value("output").toMap().value("pos").toList();
 
-	if (pos.size() >= 2) {
+	if (known(pos, 2)) {
 		startX = droneX - pos[1].toDouble();
 		startY = droneY - pos[0].toDouble();
 	}
 
-	return QVariantMap{{"x", startX + ned[1].toDouble()}, {"y", startY + ned[0].toDouble()}, {"assumed", pos.size() < 2}};
+	return QVariantMap{{"x", startX + ned[1].toDouble()}, {"y", startY + ned[0].toDouble()}, {"assumed", !known(pos, 2)}};
 }
 }
 
@@ -508,7 +520,7 @@ QStringList Px4Bridge::followTargetLines(const QVariantMap &follow)
 			   estimator.value("stale").toBool() ? QStringLiteral(" (eski: yeni konum gelmiyor)") : QString(),
 			   group(estimator.value("fusion_count").toInt()));
 		lines << QStringLiteral("insanın tahmini yeri %1 · hızı %2 m/sn")
-		      .arg(p.size() >= 2 ? QStringLiteral("kuzey %1 · doğu %2 m").arg(trNumber(p[0].toDouble(), 1), trNumber(p[1].toDouble(), 1))
+		      .arg(known(p, 2) ? QStringLiteral("kuzey %1 · doğu %2 m").arg(trNumber(p[0].toDouble(), 1), trNumber(p[1].toDouble(), 1))
 			   : QStringLiteral("—"), speed >= 0 ? trNumber(speed, 1) : QStringLiteral("—"));
 	}
 
