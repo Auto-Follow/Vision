@@ -363,7 +363,9 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	const QVariantMap followOut = in.follow.value("output").toMap();
 	const QVariant asked = mode == "auto_follow" ? speedOf(followOut.value("auto_follow").toMap().value("guidance").toMap().value("vel_cmd").toList())
 			       : mode == "follow_target" || mode == "hold" ? in.drone.value("output").toMap().value("speed_sp") : QVariant();
-	list << (asked.isNull() ? arrow("hız isteği", in.px4Connected) : arrow("hız isteği " + trNumber(asked.toDouble(), 1) + " m/sn", true));
+	// "stopped": the sim is paused or PX4 closed, the bridge goes on sending the last values
+	const bool stopped = in.follow.value("status").toString() == "stopped";
+	list << (asked.isNull() || stopped ? arrow("hız isteği", in.px4Connected && !stopped) : arrow("hız isteği " + trNumber(asked.toDouble(), 1) + " m/sn", true));
 	return list;
 }
 
