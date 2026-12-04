@@ -643,6 +643,8 @@ af_scenario(scenario_speed_request_arrow_stopped speed_request_arrow_stopped.jso
 af_scenario(scenario_estimate_missing estimate_missing.json estimate_missing.ini 220 --kip sim --boyut 1920x1080)
 # the bridge tells "stopped": the arrow, the Takip modu and Dron boxes and the top view together
 af_scenario(scenario_bridge_stopped_screen bridge_stopped_screen.json bridge_stopped_screen.ini 221 --kip sim --boyut 1920x1080)
+# a playback ends (its chain closed, or a live chain came): the number is on the arrow again
+af_scenario(scenario_replay_exit_arrow replay_exit_arrow.json replay_exit_arrow.ini 223 --kip sim --boyut 1920x1080)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
