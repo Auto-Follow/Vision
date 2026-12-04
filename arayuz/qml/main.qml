@@ -221,6 +221,9 @@ ApplicationWindow {
         logEvent("Arayüz açıldı", 1)
         if (portal.portalAvailable()) logEvent(portal.status, 1)
         else logEvent(portal.status, 2)
+        // the introduction tour: once, by itself, at the first opening in the sim; off screen (tests, pictures) only when
+        // --tanitim-turu asks for it
+        if (sim && (appInfo.windowed || appInfo.introTour) && !isYes(layoutStore.read("tour/seen"), false)) tourFirst.start()
     }
     onClosing: saveLayout()
 
@@ -593,8 +596,8 @@ ApplicationWindow {
         if (presetState === null) return
         saveAsDialog.ask(presetState.kaynak === "kendi" ? presetState.ad : presetState.ad + "_benim")
     }
-    Shortcut { sequence: "Ctrl+S"; enabled: root.presetState !== null && root.presetState.kaydet === true; onActivated: root.savePreset() }
-    Shortcut { sequence: "Ctrl+Shift+S"; enabled: root.presetState !== null; onActivated: root.askSaveAs() }
+    Shortcut { sequence: "Ctrl+S"; enabled: !root.tourOpen && root.presetState !== null && root.presetState.kaydet === true; onActivated: root.savePreset() }
+    Shortcut { sequence: "Ctrl+Shift+S"; enabled: !root.tourOpen && root.presetState !== null; onActivated: root.askSaveAs() }
     function toggleRecording() {
         if (recording) { stopRecording(); return }
         if (!simUp) { logEvent("Kayıt: önce simi aç (sim_kayit açık bir PX4'ü kaydeder)", 2); return }
@@ -1276,19 +1279,19 @@ ApplicationWindow {
         logEvent(pid > 0 ? "QGC açılıyor (günlük " + shortPath(launcher.lastLog) + ")" : "QGC açılamadı: " + settings.qgcPath, pid > 0 ? 1 : 3)
     }
 
-    // --- shortcuts ----------------------------------------------------------------------------------------------------
-    Shortcut { sequence: "Ctrl+D"; onActivated: root.setPanelOpen("metrics", !openState.metrics) }
-    Shortcut { sequence: "F1"; onActivated: help.open() }
-    Shortcut { sequence: "Ctrl+,"; onActivated: root.setView("kurulum") }
+    // --- shortcuts (none while the introduction tour is shown: nothing under it is reached) ------------------------------
+    Shortcut { sequence: "Ctrl+D"; enabled: !root.tourOpen; onActivated: root.setPanelOpen("metrics", !openState.metrics) }
+    Shortcut { sequence: "F1"; enabled: !root.tourOpen; onActivated: help.open() }
+    Shortcut { sequence: "Ctrl+,"; enabled: !root.tourOpen; onActivated: root.setView("kurulum") }
     // the views: Ctrl+1…4 (the side bar's order), Ctrl+Tab / Ctrl+Shift+Tab the next / previous one (as tabs elsewhere)
-    Shortcut { sequence: "Ctrl+1"; onActivated: root.setView("ucus") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: root.setView("bloklar") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: root.setView("kayitlar") }
-    Shortcut { sequence: "Ctrl+4"; onActivated: root.setView("kurulum") }
-    Shortcut { sequence: "Ctrl+Tab"; onActivated: root.stepView(1) }
-    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]; onActivated: root.stepView(-1) }
-    Shortcut { sequence: "P"; enabled: root.sim; onActivated: simStatus.paused ? simStatus.resume() : simStatus.pause() }
-    Shortcut { sequence: "N"; enabled: root.sim; onActivated: simStatus.step() }
+    Shortcut { sequence: "Ctrl+1"; enabled: !root.tourOpen; onActivated: root.setView("ucus") }
+    Shortcut { sequence: "Ctrl+2"; enabled: !root.tourOpen; onActivated: root.setView("bloklar") }
+    Shortcut { sequence: "Ctrl+3"; enabled: !root.tourOpen; onActivated: root.setView("kayitlar") }
+    Shortcut { sequence: "Ctrl+4"; enabled: !root.tourOpen; onActivated: root.setView("kurulum") }
+    Shortcut { sequence: "Ctrl+Tab"; enabled: !root.tourOpen; onActivated: root.stepView(1) }
+    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]; enabled: !root.tourOpen; onActivated: root.stepView(-1) }
+    Shortcut { sequence: "P"; enabled: root.sim && !root.tourOpen; onActivated: simStatus.paused ? simStatus.resume() : simStatus.pause() }
+    Shortcut { sequence: "N"; enabled: root.sim && !root.tourOpen; onActivated: simStatus.step() }
 
     // --- the window ---------------------------------------------------------------------------------------------------
     TopBar {
@@ -1443,6 +1446,24 @@ ApplicationWindow {
 
     HelpDialog { id: help; root: root }
     function openHelp() { help.open() }
+
+    // --- the introduction tour (Ahmet 04.12): the window's parts, step by step with İleri. Once by itself at the first
+    // opening in the sim (Component.onCompleted), again from Yardım (F1) and Kurulum → Ayarlar; it starts in Uçuş
+    IntroTour {
+        id: tour
+        root: root
+        items: ({ mode: strip.modeSwitch, status: strip.statusLamp, simControls: strip.simControls,
+                  flightButtons: strip.flightButtons, record: strip.recordButton, panels: strip.panelsButton,
+                  help: strip.helpButton, sideBar: sideBar, camera: cameraPanel, rightDock: rightDock, bottomDock: bottomDock })
+    }
+    readonly property bool tourOpen: tour.visible
+    function startTour() {
+        help.close()
+        setView("ucus")
+        tour.begin()
+    }
+    // a moment after the opening: the window has its size and its panels are laid out
+    Timer { id: tourFirst; interval: 700; onTriggered: if (root.sim && !tour.visible) root.startTour() }
     function openSettings() { setView("kurulum") }
     // Gazebo's own window ("gz sim -g") joins the running sim; never opened by an off-screen test run
     function openGazebo() {

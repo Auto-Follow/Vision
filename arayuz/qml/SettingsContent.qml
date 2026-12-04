@@ -146,6 +146,33 @@ Rectangle {
                     font.pixelSize: 13
                 }
             }
+            // the introduction tour again (IntroTour; it opens by itself only at the first opening in the sim)
+            Column {
+                width: form.width
+                spacing: 2
+                Row {
+                    spacing: 10
+                    Text {
+                        width: sd.labelW
+                        height: 28
+                        verticalAlignment: Text.AlignVCenter
+                        text: "Tanıtım turu"
+                        color: Theme.textPrimary
+                        font.pixelSize: 14
+                        elide: Text.ElideRight
+                    }
+                    AfButton { objectName: "setting_tour"; text: "Turu başlat"; onClicked: sd.root.startTour() }
+                }
+                Text {
+                    x: sd.labelW + 10
+                    width: parent.width - sd.labelW - 10
+                    wrapMode: Text.WordWrap
+                    text: "Ekrandaki parçaları adım adım gösterir (~1 dk). Simde ilk açılışta bir kez kendiliğinden açılır; "
+                          + "Yardım (F1) içinden de açılır."
+                    color: Theme.textMuted
+                    font.pixelSize: 13
+                }
+            }
             Repeater {
                 model: sd.fields
                 Column {

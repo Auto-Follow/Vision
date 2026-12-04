@@ -374,6 +374,42 @@ void ScenarioDriver::step()
 			if (click) { QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, place); }
 			else { QTest::mouseMove(_window, place); }
 		}
+	} else if (a.contains("rect_of")) {
+		// the window rectangle of an item found by its objectName (of several: the rectangle around them all) against a
+		// QML rect, within 1 px: the introduction tour's highlight is where the item is on the screen
+		const QJsonValue names = a.value("rect_of");
+		const QStringList list = names.isArray() ? names.toVariant().toStringList() : QStringList{names.toString()};
+		QRectF wanted;
+		QString missing;
+
+		for (const QString &name : list) {
+			QQuickItem *item = findItem(_window->contentItem(), name);
+
+			if (!item) { missing = name; break; }
+
+			const QRectF r = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+			wanted = wanted.isNull() ? r : wanted.united(r);
+		}
+
+		wanted = wanted.intersected(QRectF(0, 0, _window->width(), _window->height()));
+		QQmlExpression expr(qmlContext(_window), _window, a.value("is").toString());
+		const QRectF got = expr.evaluate().toRectF();
+		const QString why = a.value("why").toString(list.join(" + "));
+		const auto far = [](const QRectF &x, const QRectF &y) {
+			return std::abs(x.left() - y.left()) > 1 || std::abs(x.top() - y.top()) > 1 || std::abs(x.right() - y.right()) > 1
+			       || std::abs(x.bottom() - y.bottom()) > 1;
+		};
+
+		if (!missing.isEmpty()) {
+			fail(QStringLiteral("%1 — '%2' adında görünür öğe yok").arg(why, missing));
+		} else if (expr.hasError()) {
+			fail(why + " — qml hatası: " + expr.error().toString());
+		} else if (far(wanted, got)) {
+			fail(QStringLiteral("%1 — öğe %2,%3 %4×%5, bulunan %6,%7 %8×%9").arg(why).arg(wanted.x()).arg(wanted.y())
+			     .arg(wanted.width()).arg(wanted.height()).arg(got.x()).arg(got.y()).arg(got.width()).arg(got.height()));
+		} else {
+			printf("geçti: %s\n", qPrintable(why));
+		}
 	} else if (a.contains("absent_item")) {
 		// no visible item of this objectName (hidden in real flight, not only greyed)
 		const QString name = a.value("absent_item").toString();

@@ -1594,6 +1594,19 @@ kanıt programı koşuldu.
   - [x] 12.49 **README ve bir ipucu (04.12, tst; `1a26c80`, `f6bd01d`; r17 K2, K3):** README başarısız analizde düğmenin gizlendiğini söyler;
     Konum hatası
     ipucu, betik zaten o ayardaysa yeniden başlamadığını söyler. Testi yok; dalda ctest 210/210.
+  - [x] 12.51 **Tanıtım turu (04.12, tur; Ahmet: "ilk yükleyip açan birisi için ekrandaki şeylerin ne olduğunu açıklayan, İleri
+    diyerek geçilen pop-up"; inceleme r22: girebilir):** `IntroTour.qml`: pencere kararır, anlatılan öğe vurgulanır, yanında kutu
+    (başlık, 1–3 cümle, "n / 12", Turu kapat, Geri, İleri / Bitir; → Enter ← Esc). Simde 12 adım (Hoş geldiniz, Kip, Durum, ▶ ❚❚ ▸|,
+    Kalkış · İniş · Mod ▾, ● Kayıt, ☰ Paneller ve Yardım, Sol çubuk, Kamera, Üstten görünüm ve Sayılar, Rota, Hazırsınız), gerçek uçuşta 8.
+    İlk açılışta bir kez, yalnız simde ve yalnız pencerede kendiliğinden açılır (`arayuz.ini`'de `tour/seen`, açıldığı anda yazılır);
+    Yardım (F1) ve Kurulum → Ayarlar'dan yeniden açılır. Tur açıkken alttaki arayüze tıklama, üstüne gelme ve kısayol geçmez (iki katlı:
+    modal pencere ve kısayollarda `!tourOpen`; r22'nin mutantları). Kapalı panelin adımı ortada, "☰ Paneller'den açılır". Kutu her zaman
+    pencerenin içinde; vurgu pencere boyunu izler; sürekli zamanlayıcı yok. Ekran dışında tur yalnız `--tanitim-turu` ile açılır (öbür
+    testler etkilenmez). Testler: 11 senaryo (ilk açılış, ikinci açılış, gerçek uçuş, tıklama engeli, 4 boyda bütün adımlar, kayıtlı ölçek
+    %95 ve %135, her adımın resmi); senaryo sürücüsüne `rect_of`. Eski kodda 11/11 kaldı; yenide ctest **222/222**, uyarı 0.
+    Commit'ler `8322098` (testler), `65e3b51`, `03b12cd`, `46a794f`, `67bae31`. **Denenmedi:** ekranda gerçek pencere, tekerlek, iki ekran.
+    **Küçük (r22):** Rota adımında önde başka sekme varsa vurgu yanlış içeriği gösterir (K1) ve 6 küçük daha. Raporlar
+    `Deneme/tanitim_turu_0412/rapor.md`, `Deneme/inceleme_r22_0412/rapor.md`.
   - [ ] 12.50 **Açık (04.12; pr2 ve zgd'nin gerçek simli denemeleri, `7cb3ad3`):** Cumartesi'yi durduran yok.
     - **ORTA (zgd O1; m12'nin işi):** zincir açıkken sim kapatılıp açılırsa zincir yön göndermez (shadow 744 / 744, active 609 / 609 ret),
       AUTO FOLLOW
