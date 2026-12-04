@@ -49,8 +49,8 @@ Popup {
           realText: "Dronun kamerası (gerçek uçuşta görüntü aktarımı henüz yok). Model insanı bulunca sol üstte "
                     + "✓ ALGILANDI yazar." },
         { title: "Üstten görünüm ve Sayılar", targets: ["rightDock"], panel: "rightDock",
-          text: "Üstten görünüm dronu, insanı ve kameranın gördüğü alanı yukarıdan çizer. Sayılar uzaklık, yükseklik gibi "
-                + "değerleri gösterir (✎ Düzenle ile seçilir)." },
+          text: "Üstten görünüm dronu, insanı ve kameranın gördüğü alanı yukarıdan çizer. Sayılar insana olan uzaklığı, "
+                + "sağ-sol açısını, görünen kısmı ve son kaybı gösterir (✎ Düzenle ile değişir)." },
         { title: "Rota", targets: ["bottomDock"], panel: "route", simOnly: true,
           text: "İnsanı yürütür: rotayı seçin, ▶ Baştan başlat ile başlatın; bir bölüme tıklayınca oradan başlar. "
                 + "■ Durdur insanı durdurur." },
