@@ -319,8 +319,10 @@ def metrikleri_yaz(
     if d.gercek_yolu is None:
         raise TarifError(f"{deneme}: gercek_degerler.csv yok: metrikler hesaplanamaz")
     gercek = km.Gercek(d.gercek_yolu)
-    a = {k["kare_no"]: k for k in km.kare_sonuclari(cikti / "a", gercek)}
-    b = {k["kare_no"]: k for k in km.kare_sonuclari(cikti / "b", gercek)}
+    k = d.kamera
+    boyut = km.ESKI_KAMERA if k is None else (int(k["genislik"]), int(k["yukseklik"]))
+    a = {k["kare_no"]: k for k in km.kare_sonuclari(cikti / "a", gercek, boyut)}
+    b = {k["kare_no"]: k for k in km.kare_sonuclari(cikti / "b", gercek, boyut)}
     yon_nedeni = {}
     for etiket, x in (("a", a), ("b", b)):
         if kosular[etiket].get("yuvalar", {}).get("pikselden_yon") == "sim_gercek_yon":

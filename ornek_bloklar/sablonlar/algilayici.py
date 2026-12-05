@@ -4,7 +4,7 @@ Zincir her karede algila(resim, ayarlar=...) çağırır; dosya ayrı bir süre�
 sürer), her kare için en çok 5 sn.
 
 Girdi
-  resim    kamera karesi: numpy dizisi, yükseklik × genişlik × 3, uint8, RGB (simde 1296 × 2304);
+  resim    kamera karesi: numpy dizisi, yükseklik × genişlik × 3, uint8, RGB (simde 1080 × 1920);
            salt okunur (değiştirmek gerekirse resim.copy())
   ayarlar  AYARLAR'daki ayarların şimdiki değerleri (arayüzde kaydırıcı; canlı değişir)
 Çıktı

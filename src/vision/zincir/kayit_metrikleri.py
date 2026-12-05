@@ -27,7 +27,9 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-G, Y = 2304, 1296  # [px] the simulation's frame
+# [px] the camera of a record that does not tell its own (they all are older than 05.12, when the
+# sim's camera became 1920 x 1080): the true boxes are cut to the record's camera (kare_sonuclari)
+ESKI_KAMERA = (2304, 1296)
 ESLESME_S = 0.011
 BULDU_IOU, BULDU5_IOU, YANLIS_IOU = 0.3, 0.5, 0.1
 GORUNUR_PAY = 0.5
@@ -98,12 +100,14 @@ class Gercek:
         return (ad, t[0], t[-1]) if t else None
 
 
-def dogru_kutu(g: dict[str, str]) -> tuple[float, float, float, float] | None:
-    """The true box cut to the picture; None without one."""
+def dogru_kutu(
+    g: dict[str, str], boyut: tuple[int, int] = ESKI_KAMERA
+) -> tuple[float, float, float, float] | None:
+    """The true box cut to the picture of boyut (W, H) [px]; None without one."""
     if not g.get("box_u_min"):
         return None
     u0, v0, u1, v1 = (float(g[c]) for c in ("box_u_min", "box_v_min", "box_u_max", "box_v_max"))
-    u0, u1, v0, v1 = max(0.0, u0), min(float(G), u1), max(0.0, v0), min(float(Y), v1)
+    u0, u1, v0, v1 = max(0.0, u0), min(float(boyut[0]), u1), max(0.0, v0), min(float(boyut[1]), v1)
     return (u0, v0, u1, v1) if u1 > u0 and v1 > v0 else None
 
 
@@ -150,10 +154,12 @@ def _yon(satir: dict[str, str]) -> tuple[float, float, float] | None:
     return (x, y, z)
 
 
-def kare_sonuclari(kosu: Path, gercek: Gercek) -> list[dict[str, Any]]:
+def kare_sonuclari(
+    kosu: Path, gercek: Gercek, boyut: tuple[int, int] = ESKI_KAMERA
+) -> list[dict[str, Any]]:
     """One row per frame of a run (algilama.csv), with its decision (af_los.csv: one row per
     frame, by the frame's kare_no; a record without that column by the frame's time) and its
-    truth row."""
+    truth row. boyut (W, H) [px]: the camera of the record (its card)."""
     af_los = csv_oku(kosu / "af_los.csv")
     anahtar = "kare_no" if af_los and af_los[0].get("kare_no") else "t_kare"  # r3 D6
     kararlar = {r[anahtar]: r for r in af_los}
@@ -162,7 +168,7 @@ def kare_sonuclari(kosu: Path, gercek: Gercek) -> list[dict[str, Any]]:
         t = float(r["t_kare"])
         g = gercek.satir(t)
         kutular = kutular_coz(r["kutular"])
-        dk = None if g is None else dogru_kutu(g)
+        dk = None if g is None else dogru_kutu(g, boyut)
         gorunen = 0.0 if g is None else float(g.get("visible") or 0)
         en_iyi = max((iou(b[:4], dk) for b in kutular), default=0.0) if dk else 0.0
         yanlis = [b for b in kutular if dk is None or gorunen == 0 or iou(b[:4], dk) < YANLIS_IOU]

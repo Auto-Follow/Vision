@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWindow, QString *why)
+QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWindow, QString *why, const QString &camera)
 {
 	auto refuse = [why](const QString & reason) {
 		if (why) { *why = reason; }
@@ -17,12 +17,19 @@ QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWi
 		return refuse(QStringLiteral("İnsanın boyu 1,50 ile 2,00 m arasında olmalı."));
 	}
 
+	if (!cameraSizes().contains(camera)) {
+		return refuse(QStringLiteral("Kameranın çözünürlüğü 1920×1080 ya da 2304×1296 olmalı."));
+	}
+
 	if (!AppSettings::isAutopilotDir(folder)) {
 		return refuse(QStringLiteral("Bu klasörde PX4'ün Makefile'ı ya da tez/sim yok: %1").arg(AppSettings::shortPath(folder)));
 	}
 
 	const double rounded = std::round(height * 100) / 100; // a step of 1 cm
 	QString line = QStringLiteral("make px4_sitl %1").arg(TARGET);
+
+	// the camera's size after the height: "INSAN_BOYU=1.85 KAMERA_BOYUTU=2304x1296 make ..."
+	if (camera != DEFAULT_CAMERA) { line.prepend(QStringLiteral("KAMERA_BOYUTU=%1 ").arg(camera)); }
 
 	if (std::abs(rounded - DEFAULT_HEIGHT) >= 1e-9) {
 		line.prepend(QStringLiteral("INSAN_BOYU=%1 ").arg(QString::number(rounded, 'f', 2))); // always a dot
@@ -120,15 +127,17 @@ QString FlightModes::commanderWords(const QString &mode)
 	return QString();
 }
 
-QString SimControl::commandLine(const QString &folder, const QString &heightText, bool gazeboWindow) const
+QString SimControl::commandLine(const QString &folder, const QString &heightText, bool gazeboWindow,
+				const QString &camera) const
 {
-	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), gazeboWindow);
+	return SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), gazeboWindow,
+				    nullptr, camera);
 }
 
-QString SimControl::commandError(const QString &folder, const QString &heightText) const
+QString SimControl::commandError(const QString &folder, const QString &heightText, const QString &camera) const
 {
 	QString why;
-	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), true, &why);
+	SimOpen::commandLine(AppSettings::expandPath(folder), SimOpen::parseHeight(heightText), true, &why, camera);
 	return why;
 }
 

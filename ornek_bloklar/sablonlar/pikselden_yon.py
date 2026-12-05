@@ -3,8 +3,8 @@
 Zincir her karede seçilen kutunun ortası için piksel_to_yon(u, v, kamera, ayarlar=...) çağırır.
 
 Girdi
-  u, v     kutunun ortası [piksel], tam çözünürlükte (simde 2304 × 1296): u soldan sağa, v yukarıdan
-           aşağı
+  u, v     kutunun ortası [piksel], tam çözünürlükte (simde 1920 × 1080; KAMERA_BOYUTU ile açılan
+           simde ve 05.12'den önceki kayıtlarda 2304 × 1296): u soldan sağa, v yukarıdan aşağı
   kamera   sözlük: fx, fy (odak uzaklığı) ve cx, cy (görüntünün ortası) [piksel], genislik,
            yukseklik [piksel], egim_deg (kameranın aşağı eğimi [derece], aşağı artı; simde 35)
   ayarlar  AYARLAR'daki ayarların şimdiki değerleri (arayüzde kaydırıcı; canlı değişir)

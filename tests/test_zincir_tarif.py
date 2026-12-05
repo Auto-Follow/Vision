@@ -43,7 +43,7 @@ def test_oncelik_komut_satiri_tarif_profil(tmp_path, monkeypatch):
     assert ayar["gonderici"]["en_eski_s"] == 0.5  # code default
     assert ayar["algilayici"] == {"tur": "kusursuz_kutu", "gorunen_esigi": 0.5}
     # paths made absolute under the repository root
-    assert ayar["kamera_profili"] == str(depo_koku() / "config" / "kamera" / "sitl.yaml")
+    assert ayar["kamera_profili"] == str(depo_koku() / "config" / "kamera" / "sitl_1920x1080.yaml")
     assert Path(ayar["kamera_profili"]).is_file()
     assert ayar["kayit"]["kok"] == str(Path("~/auto_follow_kayitlar/vision").expanduser())
     # without the command line the recipe's kip (default golge) stays

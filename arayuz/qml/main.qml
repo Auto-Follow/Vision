@@ -1204,9 +1204,10 @@ ApplicationWindow {
     SimOpenDialog { id: simOpenDialog; root: root }
     function openSimDialog() { simOpenDialog.open() }
     property string simHeightText: ""   // the height the interface opened the sim with ("" = not opened here)
+    property string simCameraSize: ""   // and its camera's size ("1920x1080", "2304x1296"; k1080)
     // Ubuntu's terminal ("PX4 SITL") with the standard command, in a session of its own; an off-screen run never opens
     // a real terminal (a test gives a fake one with --terminal)
-    function openSim(folder, line, heightText) {
+    function openSim(folder, line, heightText, cameraSize) {
         var dir = settings.expandPath(folder)
         if (!appInfo.windowed && settings.terminal === "gnome-terminal") {
             logEvent("Sim açılmadı: ekran dışı çalıştırma (terminalde: " + line + ")", 1); return
@@ -1215,6 +1216,7 @@ ApplicationWindow {
         if (pid > 0) {
             simControl.openedByUs()
             simHeightText = heightText
+            simCameraSize = cameraSize || "1920x1080"
             logEvent("Sim açılıyor: \"PX4 SITL\" penceresinde " + line, 1)
             simHelpers.startAll()   // they wait for PX4 and Gazebo themselves
         } else {

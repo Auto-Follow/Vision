@@ -1,0 +1,42 @@
+# Kamera profili: SITL, simin VARSAYILAN kamerasi 1920x1080 (05.12.2026'dan beri).
+# Bicim m10'un (Yusuf Ortatepe) config/kamera/sitl.yaml'i ile ayni; yukleme:
+# vision.kamera_modeli.kamera_modeli_yukle("<yol>/config/kamera/sitl_1920x1080.yaml").
+# Bu dosya Ahmet + Claude'un (m06/m12); Ortatepe'nin sitl.yaml'i degismedi ve simin 2304x1296 secenegidir
+# (KAMERA_BOYUTU=2304x1296 ile acilan sim ve 05.12'den onceki kayitlar). Hangisinin kullanilacagini zincir
+# kaynagin kamerasina gore secer: config/profil/sim.yaml -> kamera_profilleri.
+#
+# Kaynak (degerler elle, YALNIZCA DEGER OLARAK kopyalandi; kod bu dosyalari okumaz, kural 7):
+#   Autopilot repo, branch deney/m06-kamera-1080, commit 504539f62a
+#   - tez/sim/models/x500_kamera_35/model.sdf (camera_link pozu ve imager sensoru: 1920x1080, HFOV 1.151917)
+#   Gercek kamera (Ortatepe, 05.12): Pi 5 + Camera Module 3 Standard, 1920x1080, 30 FPS, tam aci (kirpma yok).
+# Montaj ve frame kurallari sitl.yaml ile ayni (yalniz piksel sayisi ve ona bagli fx, fy, cx, cy degisti).
+#
+# Frame ve birimler (varsayim; ortak spec madde 3/5 yazilinca guncellenecek):
+#   - Optik frame OpenCV: x saga, y asagi, z ileri; piksel orijini sol ust, tam sayi = piksel merkezi.
+#   - Govde frame PX4 FRD: x ileri (burun), y saga, z asagi; orijin base_link.
+#   - Acilar [rad], uzunluk [m], ic parametreler [piksel].
+
+kamera:
+  # Raspberry Pi Camera Module 3 Standard (Wide degil) benzetimi; ideal pinhole.
+  genislik: 1920          # w [piksel]  (model.sdf <width>)
+  yukseklik: 1080         # h [piksel]  (model.sdf <height>)
+  # Gazebo kurali (varsayim, sitl.yaml'daki gibi): kare piksel, fx = fy = (w / 2) / tan(HFOV / 2),
+  # HFOV = 1.151917 rad (66.0 derece, model.sdf <horizontal_fov>)
+  # -> fx = 960 / tan(0.5759585) = 1478.270861 [piksel]; dikey FOV ~40.1 derece (2304x1296 ile ayni).
+  fx: 1478.270861         # [piksel]
+  fy: 1478.270861         # [piksel]
+  cx: 960.0               # w / 2 [piksel] (varsayim: Gazebo ile OpenCV arasindaki olasi yarim piksel farki ihmal)
+  cy: 540.0               # h / 2 [piksel]
+  distorsiyon: []         # OpenCV katsayilari [birimsiz]; sim kamerasinda distorsiyon yok
+  yer_tutucu: false       # sim degerleri modelin kendisidir, yer tutucu degil
+
+montaj:
+  # model.sdf camera_link pozu (base_link'e gore, Gazebo FLU): 0.09 0 -0.035 0 0.610865 0
+  # 35 derece asagi egim, bu repodaki kuralla pitch = -35 derece = -0.610865 rad (sitl.yaml'daki aciklama).
+  roll: 0.0               # [rad]
+  pitch: -0.610865        # [rad] (-35.0 derece, asagi)
+  yaw: 0.0                # [rad]
+  # FLU (0.09, 0.0, -0.035) -> FRD (0.09, 0.0, 0.035) [m]: model.sdf'in bugunku yeri (sitl.yaml'daki 0.151 eski
+  # x500_tez modelinindir). Saklanir, gorus dogrultusu hesabina girmez.
+  oteleme: [0.09, 0.0, 0.035]   # govde FRD (x, y, z) [m]
+  yer_tutucu: false       # sim montaji modelin kendisidir, yer tutucu degil

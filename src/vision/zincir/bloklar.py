@@ -205,6 +205,37 @@ def kamera_sozlugu(kamera_profili: str) -> dict[str, float]:
     }
 
 
+KAMERA_FARKI_PX = 0.5  # [px] camera_info and the camera profile are the same within this
+KameraBilgisi = tuple[int, int, float, float, float, float]  # W, H [px], fx, fy, cx, cy [px]
+
+
+def kamera_farki(kamera: dict[str, float], bilgi: KameraBilgisi) -> float | None:
+    """The largest difference [px] of fx, fy, cx, cy between a camera profile (kamera_sozlugu) and
+    the camera of the frames (W, H, fx, fy, cx, cy: camera_info, a record's card); None when the
+    picture sizes differ."""
+    g, y, fx, fy, cx, cy = bilgi
+    if (int(g), int(y)) != (int(kamera["genislik"]), int(kamera["yukseklik"])):
+        return None
+    return max(
+        abs(fx - kamera["fx"]),
+        abs(fy - kamera["fy"]),
+        abs(cx - kamera["cx"]),
+        abs(cy - kamera["cy"]),
+    )
+
+
+def kamera_profili_sec(profiller: list[str], bilgi: KameraBilgisi) -> str | None:
+    """The first of the camera profiles whose camera is that of the frames (the same picture size,
+    fx, fy, cx, cy within KAMERA_FARKI_PX); None when none is. The simulation's camera is chosen
+    when it opens (1920x1080, or 2304x1296 with KAMERA_BOYUTU; records of before 05.12:
+    2304x1296), and m10's direction is right only with the profile of that camera."""
+    for yol in profiller:
+        fark = kamera_farki(kamera_sozlugu(yol), bilgi)
+        if fark is not None and fark < KAMERA_FARKI_PX:
+            return yol
+    return None
+
+
 class OrtatepeM10Yon:
     """Yusuf Ortatepe's m10 (Vision, src/vision/gorus_dogrultusu.py): bbox_merkezi and
     pikselden_govde_dogrultusu with the camera profile, called as they are (not copied, not
