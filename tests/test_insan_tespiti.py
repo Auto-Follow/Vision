@@ -1,0 +1,381 @@
+"""İnsan tespiti ana programı: sahte kamera ve sahte modelle kısa döngü, JSONL ve çıkış kodları.
+
+Kamera ve model ``vision.insan_tespiti``'nin ``Protocol`` arayüzlerine uyan sahtelerdir;
+picamera2, libcamera, hailo_platform, kamera ve Hailo gerekmez. Ayarlar repodaki
+``config/tespit/pi.yaml``'dan okunur; HEF, JSONL ve kayıt yolları ``tmp_path``'e çevrilir.
+"""
+
+import hashlib
+import json
+import logging
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from vision.ham_kayit import ParcaliMjpegYazici, pts_metni
+from vision.insan_tespiti import CikisKodu, DurmaIstegi, calistir, sinyalleri_bagla
+from vision.pi_donanim import (
+    LORES_BICIMI,
+    LORES_YEDEK_BICIMI,
+    HailoHatasi,
+    KameraHatasi,
+    KameraKaresi,
+    KameraMesgulHatasi,
+    kamera_acma_hatasi,
+    kareyi_yaziciya_ilet,
+    lores_rgb_yap,
+)
+from vision.tespit_ayarlari import COCO_SINIF_SAYISI
+from vision.yolo_nms import NmsBicimHatasi
+
+AYAR_DOSYASI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
+T0_NS = 5_000_000_000  # ilk karenin SensorTimestamp'i [ns]
+KARE_ARALIGI_NS = 33_333_000  # [ns] µs'ye tam bölünür: pts.txt ile birebir karşılaştırılabilir
+
+
+def nms_ciktisi(kutular=()):
+    """80 sınıflı sahte Hailo NMS çıktısı; ``kutular`` sınıf 0'a (insan) yazılır."""
+    cikti = [np.zeros((0, 5), dtype=np.float32) for _ in range(COCO_SINIF_SAYISI)]
+    cikti[0] = np.asarray(kutular, dtype=np.float32).reshape(-1, 5)
+    return cikti
+
+
+# Lores 640x360 → letterbox üst dolgu 140. Lores kutusu x 160..320, y 90..270 → model girişi
+# y 230..410; ana akışta (x3) x 480..960, y 270..810, merkez (720, 540).
+INSAN = (230 / 640, 160 / 640, 410 / 640, 320 / 640, 0.9)
+ESIK_ALTI = (0.4, 0.4, 0.5, 0.5, 0.3)
+
+
+class SahteKamera:
+    """``Kamera`` arayüzüne uyan sahte kamera; ``kare_sayisi`` kareden sonra durma ister.
+
+    Kayıt başlatılmışsa her karede kodlayıcı iş parçacığı gibi sahte bir JPEG'i yazıcıya
+    verir (pts: ilk kareye göre göreli µs).
+    """
+
+    def __init__(self, durma, olaylar, kare_sayisi=5, kok=None):
+        self._durma = durma
+        self._olaylar = olaylar
+        self._kare_sayisi = kare_sayisi
+        self._kok = kok
+        self._sayac = 0
+        self._yazici = None
+        self.kayit_basladi = False
+        self.overlay_sayisi = 0
+
+    @property
+    def ana_boyut(self):
+        return (1920, 1080)
+
+    def yapilandirma(self):
+        return {"main": {"size": (1920, 1080), "format": "YUV420"}, "lores": {"size": (640, 360)}}
+
+    def scaler_crop(self):
+        return (0, 0, 4608, 2592)
+
+    def kare_al(self):
+        ts = T0_NS + self._sayac * KARE_ARALIGI_NS
+        if self._yazici is not None:
+            jpeg = b"\xff\xd8" + f"kare-{self._sayac}".encode() + b"\xff\xd9"
+            kareyi_yaziciya_ilet(self._yazici, jpeg, (ts - T0_NS) // 1000)
+        self._sayac += 1
+        if self._sayac >= self._kare_sayisi:
+            self._durma.iste("test")
+        return KameraKaresi(lores=np.zeros((360, 640, 3), dtype=np.uint8), sensor_ts_ns=ts)
+
+    def kodlayici_ilk_zaman_us(self):
+        return T0_NS // 1000
+
+    def kaydi_baslat(self, yazici):
+        self.kayit_basladi = True
+        self._yazici = yazici
+
+    def kaydi_durdur(self):
+        self._olaylar.append("kodlayici")
+        self._yazici = None
+
+    def overlay_ayarla(self, katman):
+        assert katman.dtype == np.uint8 and katman.shape == (540, 960, 4)
+        self.overlay_sayisi += 1
+
+    def onizlemeyi_kapat(self):
+        # Ham kayıt dosyaları önizlemeden önce kapanmış olmalı (kayit.log son satırı BITTI).
+        if self._kok is not None:
+            loglar = list(self._kok.glob("oturum_*/kayit.log"))
+            if loglar and loglar[0].read_text().rstrip().endswith("BITTI"):
+                self._olaylar.append("dosyalar")
+        self._olaylar.append("onizleme")
+
+    def kapat(self):
+        self._olaylar.append("kamera")
+
+
+class SahteModel:
+    """``Model`` arayüzüne uyan sahte Hailo modeli; her karede aynı NMS çıktısını verir."""
+
+    def __init__(self, olaylar, cikti):
+        self._olaylar = olaylar
+        self._cikti = cikti
+
+    def cikar(self, giris):
+        assert giris.shape == (640, 640, 3) and giris.dtype == np.uint8
+        return self._cikti
+
+    def kapat(self):
+        self._olaylar.append("hailo")
+
+
+def argumanlar(tmp_path, *ek):
+    """Repodaki ayar dosyası + tmp_path'teki sahte HEF, JSONL ve kayıt kökü."""
+    hef = tmp_path / "sahte.hef"
+    hef.write_bytes(b"sahte hef")
+    return [
+        "--ayar",
+        str(AYAR_DOSYASI),
+        "--hef",
+        str(hef),
+        "--sha256",
+        hashlib.sha256(b"sahte hef").hexdigest(),
+        "--ekran",
+        "kapali",
+        "--ayarla",
+        f"tespit.jsonl_klasoru={tmp_path / 'tespit'}",
+        "--ayarla",
+        f"kayit.kok={tmp_path / 'kayitlar'}",
+        "--ayarla",
+        "kayit.en_az_bos_alan_mb=0",
+        *ek,
+    ]
+
+
+def calistir_sahteyle(tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None):
+    """Programı sahte kamera ve modelle çalıştırır: (çıkış kodu, kamera, kapanış olayları)."""
+    durma = DurmaIstegi()
+    olaylar = []
+    kameralar = []
+
+    def kamera_ac(ayarlar, pencere):
+        kamera = SahteKamera(durma, olaylar, kare_sayisi, kok=tmp_path / "kayitlar")
+        kamera.pencere = pencere
+        kameralar.append(kamera)
+        return kamera
+
+    def model_ac(model):
+        return SahteModel(olaylar, nms_ciktisi([INSAN, ESIK_ALTI]) if cikti is None else cikti)
+
+    kod = calistir(
+        argumanlar(tmp_path, *ek),
+        kamera_ac=kamera_ac,
+        model_ac=model_ac,
+        durma=durma,
+        ortam={} if ortam is None else ortam,
+    )
+    return kod, (kameralar[0] if kameralar else None), olaylar
+
+
+def jsonl_satirlari(tmp_path):
+    (dosya,) = (tmp_path / "tespit").glob("*.jsonl")
+    return dosya, [json.loads(satir) for satir in dosya.read_text(encoding="utf-8").splitlines()]
+
+
+def test_pi_donanim_ve_ana_program_pi_kutuphaneleri_olmadan_import_edilir():
+    # Ayrı süreçte: bu test sürecinde başka bir test bu modülleri yüklemiş olabilir.
+    kod = (
+        "import sys, vision.pi_donanim, vision.insan_tespiti\n"
+        "yuklu = {'picamera2', 'libcamera', 'hailo_platform'} & set(sys.modules)\n"
+        "assert not yuklu, yuklu\n"
+    )
+    sonuc = subprocess.run(
+        [sys.executable, "-c", kod], capture_output=True, text=True, timeout=60, check=False
+    )
+    assert sonuc.returncode == 0, sonuc.stderr
+
+
+def test_kisa_dongu_jsonl_kayit_ve_overlay(tmp_path):
+    kod, kamera, _ = calistir_sahteyle(
+        tmp_path, "--ekran", "otomatik", ortam={"WAYLAND_DISPLAY": "wayland-0"}
+    )
+
+    assert kod == CikisKodu.NORMAL == 0
+    assert kamera.pencere and kamera.overlay_sayisi == 5  # overlay_her_n_kare = 1
+    dosya, satirlar = jsonl_satirlari(tmp_path)
+    (oturum,) = (tmp_path / "kayitlar").iterdir()
+    assert dosya.name == f"{oturum.name}.jsonl"
+
+    assert satirlar[0]["tur"] == "baslik"
+    assert satirlar[0]["oturum_klasoru"] == str(oturum)
+    assert satirlar[0]["kamera"]["scaler_crop"] == [0, 0, 4608, 2592]
+    assert satirlar[0]["ayarlar"]["kayit"]["en_az_bos_alan_mb"] == 0
+    kareler = [s for s in satirlar if s["tur"] == "kare"]
+    assert [k["kare_no"] for k in kareler] == [1, 2, 3, 4, 5]
+    assert kareler[0]["insanlar"] == [
+        {"x1": 480.0, "y1": 270.0, "x2": 960.0, "y2": 810.0, "cx": 720.0, "cy": 540.0, "conf": 0.9}
+    ]
+    assert set(kareler[0]["sureler_ms"]) == {"kare_alma", "on_isleme", "cikarim", "son_isleme"}
+    assert satirlar[-1] == {**satirlar[-1], "tur": "bitis", "sebep": "test", "kare_sayisi": 5}
+
+    # Kayıt olayları ve pts eşleşmesi: (sensor_ts_ns − pts_sifiri_ns) → pts.txt satırı.
+    olaylar = [s for s in satirlar if s["tur"] == "kayit"]
+    assert [o["olay"] for o in olaylar] == ["basladi", "parca_acildi", "durdu"]
+    assert olaylar[0]["pts_sifiri_ns"] == T0_NS
+    assert olaylar[2]["sebep"] == "test"
+    pts = (oturum / "pts.txt").read_text().splitlines()[1:]
+    beklenen = [pts_metni((k["sensor_ts_ns"] - T0_NS) // 1000) for k in kareler]
+    assert pts == beklenen
+    assert (oturum / "parca_0000.mjpeg").read_bytes().count(b"\xff\xd8") == 5
+    log = (oturum / "kayit.log").read_text()
+    assert " BASLA 1920x1080@30 " in log and "DURDUR (test)" in log
+
+
+def test_durma_istegi_kapanis_sirasi_ve_sinyal(tmp_path):
+    kod, _, olaylar = calistir_sahteyle(tmp_path)
+
+    assert kod == 0
+    assert olaylar == ["kodlayici", "dosyalar", "onizleme", "kamera", "hailo"]
+    _, satirlar = jsonl_satirlari(tmp_path)
+    assert satirlar[-1]["tur"] == "bitis"
+
+    # SIGTERM/SIGINT işleyicisi yalnızca durma isteğini işaretler; geri alınınca eskisi döner.
+    durma = DurmaIstegi()
+    eski = signal.getsignal(signal.SIGTERM)
+    geri_al = sinyalleri_bagla(durma)
+    try:
+        signal.raise_signal(signal.SIGTERM)
+    finally:
+        geri_al()
+    assert durma.istendi and durma.sebep == "sinyal (SIGTERM)"
+    assert signal.getsignal(signal.SIGTERM) == eski
+
+
+@pytest.mark.parametrize(
+    ("durum", "beklenen"),
+    [
+        ("hef_yok", CikisKodu.HEF),
+        ("ayarla_gecersiz", CikisKodu.AYAR),
+        ("ayarla_bicimsiz", CikisKodu.AYAR),
+        ("kamera_mesgul", CikisKodu.KAMERA_MESGUL),
+        ("hailo_mesgul", CikisKodu.HAILO),
+        ("nms_bicimi_bozuk", CikisKodu.CALISMA_HATASI),
+        ("ekran_acik_soket_yok", CikisKodu.CALISMA_HATASI),
+    ],
+)
+def test_cikis_kodlari(tmp_path, caplog, durum, beklenen):
+    assert [int(k) for k in CikisKodu] == [0, 1, 2, 3, 4, 5]
+    olaylar = []
+    ek = []
+    kamera_ac_hatasi = model_ac_hatasi = None
+    cikti = nms_ciktisi()
+    if durum == "hef_yok":
+        ek = ["--hef", str(tmp_path / "yok.hef")]
+    elif durum == "ayarla_gecersiz":
+        ek = ["--ayarla", "tespit.esik=2"]
+    elif durum == "ayarla_bicimsiz":
+        ek = ["--ayarla", "tespit.esik"]
+    elif durum == "kamera_mesgul":
+        kamera_ac_hatasi = KameraMesgulHatasi("Failed to acquire camera: Device or resource busy")
+    elif durum == "hailo_mesgul":
+        model_ac_hatasi = HailoHatasi("HAILO_OUT_OF_PHYSICAL_DEVICES", mesgul=True)
+    elif durum == "nms_bicimi_bozuk":
+        cikti = cikti[:79]
+    elif durum == "ekran_acik_soket_yok":
+        ek = ["--ekran", "acik"]
+
+    durma = DurmaIstegi()
+
+    def kamera_ac(ayarlar, pencere):
+        if kamera_ac_hatasi is not None:
+            raise kamera_ac_hatasi
+        return SahteKamera(durma, olaylar)
+
+    def model_ac(model):
+        if model_ac_hatasi is not None:
+            raise model_ac_hatasi
+        return SahteModel(olaylar, cikti)
+
+    with caplog.at_level(logging.ERROR):
+        kod = calistir(
+            [*argumanlar(tmp_path), *ek],
+            kamera_ac=kamera_ac,
+            model_ac=model_ac,
+            durma=durma,
+            ortam={},
+        )
+
+    assert kod == beklenen
+    if durum == "hef_yok":
+        assert str(tmp_path / "yok.hef") in caplog.text and "sha256sum" in caplog.text
+    if durum == "kamera_mesgul":
+        assert "sudo systemctl stop kamera-kayit" in caplog.text
+        assert "systemctl --user stop insan-tespiti" in caplog.text
+    if durum == "hailo_mesgul":
+        # Kamera açılmıştı: Hailo hatasında da kapatılır.
+        assert olaylar == ["onizleme", "kamera"]
+    if durum == "nms_bicimi_bozuk":
+        # Döngüdeki biçim hatası ayar hatası (2) değildir: servis yeniden başlatır (1).
+        assert isinstance(NmsBicimHatasi("x"), ValueError)
+        _, satirlar = jsonl_satirlari(tmp_path)
+        assert satirlar[-1]["tur"] == "bitis" and satirlar[-1]["sebep"].startswith("hata")
+        assert olaylar == ["kodlayici", "onizleme", "kamera", "hailo"]
+
+
+def test_kayit_kapaliyken_kayit_dosyasi_olusmaz_tespit_surer(tmp_path):
+    kod, kamera, _ = calistir_sahteyle(tmp_path, "--kayitsiz")
+
+    assert kod == 0
+    assert not kamera.kayit_basladi
+    assert not (tmp_path / "kayitlar").exists()
+    dosya, satirlar = jsonl_satirlari(tmp_path)
+    assert dosya.name.startswith("oturum_0001_") and dosya.name.endswith("_kayitsiz.jsonl")
+    assert satirlar[0]["oturum_klasoru"] is None
+    assert [s["tur"] for s in satirlar] == ["baslik"] + ["kare"] * 5 + ["bitis"]
+
+
+def test_baslangicta_disk_azsa_kayit_baslamaz_jsonl_durdu_olayiyla_surer(tmp_path):
+    kod, kamera, _ = calistir_sahteyle(tmp_path, "--ayarla", "kayit.en_az_bos_alan_mb=999999999")
+
+    assert kod == 0
+    assert not kamera.kayit_basladi
+    (oturum,) = (tmp_path / "kayitlar").iterdir()
+    assert [p.name for p in oturum.iterdir()] == ["kayit.log"]
+    _, satirlar = jsonl_satirlari(tmp_path)
+    assert satirlar[0]["oturum_klasoru"] == str(oturum)
+    olaylar = [s for s in satirlar if s["tur"] == "kayit"]
+    assert [o["olay"] for o in olaylar] == ["durdu"]  # "basladi" yok: kayıt hiç başlamadı
+    assert olaylar[0]["sebep"].startswith("yetersiz disk alanı")
+    assert sum(s["tur"] == "kare" for s in satirlar) == 5
+
+
+def test_pi_donanim_yardimcilari_hata_esleme_kanal_ve_kodlayici_baglantisi(tmp_path, caplog):
+    # Kamera meşgul sezgisi istisna zincirine bakar (picamera2 asıl hatayı sarar).
+    try:
+        try:
+            raise RuntimeError("Failed to acquire camera: Device or resource busy")
+        except RuntimeError as ic:
+            raise RuntimeError("Camera __init__ sequence did not complete.") from ic
+    except RuntimeError as hata:
+        assert isinstance(kamera_acma_hatasi(hata), KameraMesgulHatasi)
+    assert type(kamera_acma_hatasi(IndexError("list index out of range"))) is KameraHatasi
+
+    # Lores: seçili biçim (bellekte RGB) aynen, YUV420 yedeği cvtColor ile RGB'ye çevrilir.
+    kirmizi = np.zeros((360, 640, 3), dtype=np.uint8)
+    kirmizi[..., 0] = 255
+    assert np.array_equal(lores_rgb_yap(kirmizi, LORES_BICIMI, (640, 360)), kirmizi)
+    yuv = cv2.cvtColor(kirmizi, cv2.COLOR_RGB2YUV_I420)
+    rgb = lores_rgb_yap(yuv, LORES_YEDEK_BICIMI, (640, 360))
+    assert rgb.shape == (360, 640, 3) and rgb[180, 320, 0] > 200 and rgb[180, 320, 2] < 50
+
+    # pts sıfırı okunamazsa kodlayıcı iş parçacığına istisna geçmez: loglanır, kayıt durur.
+    def bozuk_sifir():
+        raise TypeError("firsttimestamp None")
+
+    yazici = ParcaliMjpegYazici(tmp_path, parca_suresi_s=60, pts_sifiri_ns_oku=bozuk_sifir)
+    with caplog.at_level(logging.ERROR):
+        kareyi_yaziciya_ilet(yazici, b"\xff\xd8x\xff\xd9", 0)
+        kareyi_yaziciya_ilet(yazici, b"\xff\xd8y\xff\xd9", 33_333)
+    assert yazici.durdu and "firsttimestamp None" in yazici.durma_sebebi
+    assert "ham kayıt" in caplog.text and caplog.text.count("Traceback") == 1

@@ -267,20 +267,21 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 8: `pi_donanim.py`, `insan_tespiti.py` ve Hailo duman testi [Laptop/CI; duman testi yalnızca Pi]
 **Bağımlılık:** Görev Grupları 3–7
 
-- [ ] 8.0 Donanım katmanını ve ana programı tamamla
-  - [ ] 8.1 `tests/test_insan_tespiti.py` için 2–8 odaklı test yaz (sahte kamera ve sahte model kullanılır; `Protocol` arayüzüne uyarlar):
+- [x] 8.0 Donanım katmanını ve ana programı tamamla
+  - [x] 8.1 `tests/test_insan_tespiti.py` için 2–8 odaklı test yaz (sahte kamera ve sahte model kullanılır; `Protocol` arayüzüne uyarlar):
     - `vision.pi_donanim` CI'da `picamera2`, `libcamera` ve `hailo_platform` olmadan import edilebilir.
     - Birkaç karelik kısa ana döngü sonunda JSONL'de `baslik`, kare sayısı kadar `kare` satırı ve `bitis` satırı bulunur.
     - HEF yoksa çıkış kodu 3, geçersiz `--ayarla` için çıkış kodu 2 döner.
     - Sahte kamera "meşgul" hatası verirse çıkış kodu 4, sahte model "cihaz yok/meşgul" hatası verirse çıkış kodu 5 döner. Program servisi durdurmaz.
     - Durma isteği (SIGINT/SIGTERM yerine geçen bayrak) gelince kapanış sırası kodlayıcı → dosyalar → önizleme → kamera → Hailo'dur. Sonunda `bitis` yazılır.
     - `kayit.etkin: false` ile kayıt dosyası oluşmaz, tespit sürer.
-  - [ ] 8.2 `tests/test_hailo_duman.py` dosyasını yaz (**Pi'de çalışır, CI'da atlanır**):
+  - [x] 8.2 `tests/test_hailo_duman.py` dosyasını yaz (**Pi'de çalışır, CI'da atlanır**):
     - `pytest.importorskip("hailo_platform")` kullanılır.
     - Cihaz açılır, varsayılan HEF yüklenir, sıfırlarla dolu 640x640x3 kareyle `infer` yapılır ve çıktı `yolo_nms` ayrıştırıcısından geçirilir. Kamera kullanılmaz.
     - HEF yoksa FAIL verir ve mesajda indirme adresi yazar.
     - Hailo cihazı başka bir süreç (servis) tarafından tutuluyorsa sebebi yazarak `skip` eder.
-  - [ ] 8.3 `src/vision/pi_donanim.py` dosyasını yaz. `picamera2`, `libcamera` ve `hailo_platform` yalnızca fonksiyon/sınıf içinde import edilir; tip ipuçlarında `Any` ya da `TYPE_CHECKING` kullanılır. İçerik:
+    - Not: Dosya yazıldı ve laptopta/CI'da `skip` olduğu görüldü. Pi'de çalıştığı (atlanmadığı) 11.2'de, meşgulken `skip` ettiği 11.9'da doğrulanır.
+  - [x] 8.3 `src/vision/pi_donanim.py` dosyasını yaz. `picamera2`, `libcamera` ve `hailo_platform` yalnızca fonksiyon/sınıf içinde import edilir; tip ipuçlarında `Any` ya da `TYPE_CHECKING` kullanılır. İçerik:
     - **Kamera:**
       - Tek `Picamera2` örneği ve `create_video_configuration` kullanılır.
       - Ana akış 1920x1080 YUV420, lores 640x360 `"BGR888"`, sensör `output_size` 2304x1296.
@@ -297,18 +298,18 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - **Önizleme:** `Preview.QTGL` ya da `Preview.NULL` kullanılır; overlay `set_overlay` ile verilir.
     - **Hailo:** m02 sırası izlenir: `VDevice` → HEF → `configure` → `InferVStreams` → `activate`; döngü boyunca açık kalır. Giriş/çıkış adları HEF'ten okunur; tek çıkış beklenir, değilse açık hata verilir.
     - **Hata eşleme:** Kamera meşgul ve Hailo yok/meşgul istisnaları programın kendi istisna tiplerine çevrilir. İlk sürüm makul bir sezgiyle yazılır; kesin istisna tipleri ve mesajları Pi'de 11.9'da doğrulanır.
-  - [ ] 8.4 `src/vision/insan_tespiti.py` dosyasını yaz (`python -m vision.insan_tespiti --ayar <yol>`):
+  - [x] 8.4 `src/vision/insan_tespiti.py` dosyasını yaz (`python -m vision.insan_tespiti --ayar <yol>`):
     - Kamera ve modeli `Protocol` arayüzleri üzerinden alır.
     - Başlangıç sırası: ayarlar → HEF sha256 → ekran kararı → kamera → Hailo → kayıt (boş alan kontrolüyle) → JSONL.
     - Döngü: kare alma → letterbox → `infer` → ayrıştırma → geri dönüşüm → JSONL → overlay. Aşama süreleri `time.perf_counter_ns` ile ölçülür; overlay süresi ayrıca ölçülür.
     - Kayıt durursa tespit sürer.
     - Saniyelik özet `logging` ile yazılır.
-  - [ ] 8.5 Çıkış kodlarını tek bir yerde sabit olarak tanımla: 0 normal, 1 çalışma hatası, 2 ayar/argüman, 3 HEF, 4 kamera meşgul, 5 Hailo.
+  - [x] 8.5 Çıkış kodlarını tek bir yerde sabit olarak tanımla: 0 normal, 1 çalışma hatası, 2 ayar/argüman, 3 HEF, 4 kamera meşgul, 5 Hailo.
     - Mesajlar Türkçedir ve ne yapılacağını söyler. Kamera meşgul mesajı olası sahipleri (`kamera-kayit`, tespit servisi) ve durdurma komutunu söyler.
     - Etkin ayarlar JSONL başlığına ve `kayit.log` `BASLA` satırına yazılır.
-  - [ ] 8.6 SIGINT/SIGTERM işleyicisini ve sıralı kapanışı yaz. Disk ya da sinyal nedeniyle kapanışta parça ve pts dosyalarına `flush` + `os.fsync` uygulanır. Kutulu görüntü hiçbir zaman kaydedilmez.
-  - [ ] 8.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_insan_tespiti.py tests/test_hailo_duman.py`. Laptopta duman testinin `skipped` göründüğü kontrol edilir.
-  - [ ] 8.8 Commit:
+  - [x] 8.6 SIGINT/SIGTERM işleyicisini ve sıralı kapanışı yaz. Disk ya da sinyal nedeniyle kapanışta parça ve pts dosyalarına `flush` + `os.fsync` uygulanır. Kutulu görüntü hiçbir zaman kaydedilmez.
+  - [x] 8.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_insan_tespiti.py tests/test_hailo_duman.py`. Laptopta duman testinin `skipped` göründüğü kontrol edilir.
+  - [x] 8.8 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/pi_donanim.py src/vision/insan_tespiti.py tests/test_insan_tespiti.py tests/test_hailo_duman.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 8 — donanım katmanı, ana program ve Hailo duman testi`
