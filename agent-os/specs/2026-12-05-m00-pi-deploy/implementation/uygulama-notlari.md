@@ -138,3 +138,47 @@ Tam kontrol: 54 passed (grubun 17 testi, 8 test fonksiyonunda + mevcut 37). Grup
 - `ekran.pencere_*` varsayılanı (960x540) HDMI ekranda denenmedi; Grup 12'de pencere boyutu ve `set_overlay` ölçeklemesiyle birlikte gözden geçirilir.
 - `config/tespit/pi.yaml`'deki HEF sha256 değerleri `planning/requirements.md`'den alındı; Pi'de indirilen dosyalarla karşılaştırma Grup 11.1'de yapılır.
 - `--hef` ile listede olmayan bir dosyada indirme adresi bilinmez; ileride kendi eğittiğimiz model (madde 7, 28) için `modeller` listesine yeni bir girdi eklenmesi beklenir.
+
+## Görev Grubu 4 — Letterbox, NMS ayrıştırma ve koordinat dönüşümü (`src/vision/letterbox.py`, `src/vision/yolo_nms.py`)
+
+Tam kontrol: 73 passed (grubun 19 testi, 7 test fonksiyonunda + mevcut 54). Grup testleri: `.venv/bin/pytest -q tests/test_letterbox.py tests/test_yolo_nms.py` → 19 passed. Hailo çıktısı testte sentetik üretilir (80 sınıflı liste, float32 `(N, 5)`); Pi, kamera, `hailo_platform` veya HEF gerekmez.
+
+### Kararlar
+
+- **Arayüz (sonraki gruplar bunu kullanır):**
+
+  | Ad | Yer | Ne |
+  |---|---|---|
+  | `letterbox(kare, dolgu_degeri, giris_boyutu=640) -> (giris, LetterboxParametreleri)` | `letterbox.py` | HxWx3 uint8 → bitişik 640x640x3 uint8 (HWC) |
+  | `LetterboxParametreleri` | `letterbox.py` | frozen: `olcek`, `dolgu_x`, `dolgu_y`, `icerik_genislik/yukseklik`, `kaynak_genislik/yukseklik`, `giris_boyutu`; `olcek_x`, `olcek_y`, `kaynaga_cevir(x, y)` |
+  | `MODEL_GIRIS_BOYUTU = 640` | `letterbox.py` | |
+  | `nms_ayristir(cikti, sinif, esik) -> np.ndarray` | `yolo_nms.py` | tek karenin 80'lik listesi → `(K, 5)` float64, Hailo sütun düzeni, girdi sırası |
+  | `ana_akisa_donustur(tespitler, letterbox, ana_boyut) -> list[Kutu]` | `yolo_nms.py` | normalize → ana akış pikseli, kırpma, süzme, conf'a göre azalan sıra |
+  | `Kutu` | `yolo_nms.py` | frozen: `x1, y1, x2, y2, cx, cy, conf` (float) — Grup 5 ve 7'nin "kutu veri tipi" |
+  | `NmsBicimHatasi(ValueError)` | `yolo_nms.py` | yapı beklenenden farklı |
+
+  Ana döngüde (Grup 8) kullanım: `giris, lb = letterbox(lores, ayarlar.tespit.letterbox_dolgu)` → `infer({ad: giris[np.newaxis]})` → `nms_ayristir(sonuc[cikis_adi][0], ayarlar.tespit.sinif, ayarlar.tespit.esik)` → `ana_akisa_donustur(tespitler, lb, (ana_genislik, ana_yukseklik))`. Ana boyut `camera_configuration()`'dan okunan gerçek değerdir; lores boyutu `lb`'deki gerçek kare boyutundan alınır.
+- **Letterbox çıktısı HWC'dir** (640x640x3). Spec "UINT8 NHWC 640x640x3" diyor; toplu boyutu (`N`) çağıran `giris[np.newaxis]` ile ekler (kopyasız). Gerekçe: saf fonksiyon tek kareyle çalışır, test ve overlay için doğal şekil HWC'dir.
+- **Dolgu bölünmesi:** toplam dolgu tekse küçük yarı üstte/solda (`dolgu_y = toplam // 2`), büyük yarı altta/sağdadır (640x361 → 139 / 140). `dolgu_x`/`dolgu_y` sol ve üst dolgudur; geri dönüşte yalnızca bunlar gerekir.
+- **Ölçek:** `olcek = min(640/w, 640/h)` (spec). İçerik boyutu `round(w * olcek)`'tur; yuvarlama olan boyutlarda geri dönüş gerçekleşen eksen ölçeklerini (`olcek_x = icerik_genislik / kaynak_genislik`) kullanır. `cv2.resize` kenar koordinatını tam bu oranla taşıdığı için böylesi kesindir; 640x360 ve 1920x1080'de `olcek_x = olcek_y = olcek`. Spec'teki "dolgu çıkarılır, ölçeğe bölünür" adımı budur.
+- **Enterpolasyon `cv2.INTER_LINEAR`** (Ultralytics YOLOv8 ön işlemesiyle aynı). Pi'de lores 640x360 olduğu için `resize` çağrılmaz; kare yalnızca dolgulanır. Ölçek 1'den büyükse (küçük kare) spec formülü gereği büyütülür.
+- **Dolgu `cv2.copyMakeBorder` ile;** çıktı her zaman yeni ve bitişik bir dizidir (kamera dizisinin adım/stride'lı görünümü de kabul edilir). Dolgu değeri zorunlu argümandır; varsayılan 114 yalnızca ayarda (`tespit.letterbox_dolgu`) durur.
+- **Girdi doğrulaması:** kare HxWx3 uint8 değilse ya da boşsa `ValueError`. Kanal sırası değiştirilmez (RGB/BGR kararı Grup 8 ve 11.5'te).
+- **NMS yapısı katıdır** (spec: "yapı beklenenden farklıysa açık hata"): uzunluk tam 80 olmalı, her eleman 2 boyutlu, 5 sütunlu ve kayan noktalı olmalı. Toplu boyutu ayıklanmamış çıktı (`[[80 dizi]]`, uzunluk 1), `(80, 5)` dizi, tam sayı (nicemlenmiş) dizi reddedilir. Yalnızca sınıf 0 kullanılsa da 80 elemanın hepsi doğrulanır: yanlış HEF ilk karede yakalanır. Hata `NmsBicimHatasi`'dır; mesaj sınıf indeksini, şekli ve tipi söyler.
+- **Eşik karşılaştırması çıktının kendi tipinde** (float32) yapılır: `skor >= float32(esik)`. Gerekçe: `float32(0.7) = 0.69999999…` float64'te 0.7'nin altında kalır ve eşiğe eşit skor atılırdı. Test 0.4 ve 0.7 eşikleriyle bunu kontrol eder.
+- **Sonlu olmayan satırlar** (NaN/Inf) sessizce atılır (doğrulama standardı: geçersiz veri kullanılmaz). Hailo float32 NMS çıktısında beklenmez; sayılıp loglanmaz.
+- **Geri dönüşte kırpma** `[0, genişlik] x [0, yükseklik]` aralığınadır: köşeler sürekli koordinattır, `i` numaralı piksel `[i, i + 1)`'i kaplar (Ultralytics ile aynı). Kırpma sonrası `x2 <= x1` ya da `y2 <= y1` olan kutu atılır (tamamen dolguda kalan ve ters köşeli kutular). `cx, cy` kırpılmış kutunun merkezidir. Sıralama `conf`'a göre azalan, eşitlerde girdi sırası korunur (`argsort(kind="stable")`).
+- **Yuvarlama yok:** `Kutu` alanları tam float'tır; JSONL'deki 1/3 ondalık yuvarlaması Grup 5'in işidir.
+- **`COCO_SINIF_SAYISI` `tespit_ayarlari.py`'den import edilir** (tek kaynak; Grup 3'te bu amaçla tanımlanmıştı). Bunun sonucu `yolo_nms` dolaylı olarak PyYAML'i de import eder; spec saf modüllere PyYAML'e izin verir.
+- **`NmsBicimHatasi` `ValueError`'dan türer** (yapı hatası, girdi değeri hatasıdır). Ruff N818 için önceki gruplardaki gibi `noqa` yorumu var.
+- Piksel kuralı ve "lores ile ana akış aynı görüş alanını gösterir" kabulü her iki modülün docstring'inde **varsayım** olarak yazılıdır (ortak spec madde 3, 4, 5 yazılmadı).
+
+### Açık noktalar
+
+- **Grup 8'de çıkış koduna eşleme:** `NmsBicimHatasi` bir `ValueError`'dır. Grup 8 ayar hatalarını (2) yalnızca ayar yükleme adımında yakalamalı; döngüdeki `NmsBicimHatasi` 2'ye düşmemeli (servis yeniden başlamaz) ya da bilinçli olarak 2/1 seçilip notlara yazılmalı.
+- **HailoRT 4.23.0 çıktı yapısı Pi'de doğrulanacak** (Grup 8.2 duman testi, Grup 11). Spec'teki biçim uygulandı; aşağıdakiler kesin değil:
+  - `InferVStreams.infer` sonucunun `{çıkış_adı: [kare][sınıf] -> (N, 5) float32}` olduğu, yani ayrıştırıcıya `sonuc[ad][0]` verileceği.
+  - Boş sınıfların `(0, 5)` şeklinde geldiği. `(0,)` ya da başka bir şekil gelirse ayrıştırıcı her karede `NmsBicimHatasi` verir; duman testi (sıfır kare → büyük olasılıkla bütün sınıflar boş) bunu ilk denemede gösterir. O durumda spec'e not düşülüp boş eleman kuralı genişletilir.
+  - Sütun sırasının `y_min, x_min, y_max, x_max, skor` ve koordinatların letterbox'lı 640x640'a göre normalize olduğu (`planning/requirements.md` HEF notlarından). Giriş/çıkış biçimi 11.4'te `hailortcli parse-hef` ile okunur; kutunun ekrandaki yeri kabul testinde (12.5) bilinen bir kişiyle kontrol edilir.
+- HEF içindeki NMS skor/IoU eşikleri (`hailortcli parse-hef`) henüz okunmadı (spec madde 5, Pi'de). `tespit.esik` bunların üstüne uygulanır; HEF eşiği 0.4'ten yüksekse ayar etkisiz kalır.
+- m10'un piksel → body frame dönüşümü 2304x1296 profilini kullanıyor; bağlandığında `Kutu` koordinatlarına bir ölçek dönüşümü gerekecek (spec Varsayımlar).

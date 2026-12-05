@@ -140,25 +140,25 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 4: Letterbox, NMS ayrıştırma ve koordinat geri dönüşümü [Laptop/CI]
 **Bağımlılık:** Yok (paralel yapılabilir)
 
-- [ ] 4.0 Görüntü işleme çekirdeğini tamamla
-  - [ ] 4.1 `tests/test_letterbox.py` ve `tests/test_yolo_nms.py` için toplam 2–8 odaklı test yaz:
+- [x] 4.0 Görüntü işleme çekirdeğini tamamla
+  - [x] 4.1 `tests/test_letterbox.py` ve `tests/test_yolo_nms.py` için toplam 2–8 odaklı test yaz:
     - 640x360 girişte ölçek 1, üst ve alt dolgu 140 px'tir; çıktı UINT8 640x640x3 ve dolgu değeri 114'tür.
     - 1920x1080 ve tek sayılı dolgu üreten bir boyutta gidiş-dönüş yapılır: bilinen bir kutu letterbox'a, oradan geri çevrilir ve 1 px içinde aynı çıkar.
     - Sentetik "HAILO NMS BY CLASS" çıktısında yalnızca sınıf 0 alınır. `skor == eşik` tutulur, eşiğin altı atılır.
     - Boş çıktı boş liste verir. Bozuk yapı (sınıf sayısı ≠ 80, eleman şekli ≠ (N, 5)) açık bir hata verir.
     - Geri dönüşümde kutular görüntü sınırına kırpılır, alanı sıfır olan kutular atılır, sonuç conf'a göre azalan sıradadır ve `cx, cy` doğrudur.
-  - [ ] 4.2 `src/vision/letterbox.py` dosyasını yaz (saf fonksiyon):
+  - [x] 4.2 `src/vision/letterbox.py` dosyasını yaz (saf fonksiyon):
     - Ölçek `min(640/w, 640/h)`; gerekirse `cv2.resize` yapılır.
     - Dolgu ortalanır; dolgu değeri parametredir.
     - Çıktı dizi ve parametrelerdir (ölçek, dolgu x/y).
-  - [ ] 4.3 `src/vision/yolo_nms.py` dosyasına ayrıştırıcıyı yaz:
+  - [x] 4.3 `src/vision/yolo_nms.py` dosyasına ayrıştırıcıyı yaz:
     - Girdi 80 sınıflı listedir; her eleman (N, 5) = `y_min, x_min, y_max, x_max, skor` biçimindedir ve normalize edilmiştir.
     - Kare başına kutu sınırı yoktur. Yapı beklenenden farklıysa açık hata verilir.
-  - [ ] 4.4 Geri dönüşümü yaz (saf fonksiyon). Zincir: normalize → 640 px → dolgu çıkarılır, ölçeğe bölünür → lores pikseli → ana akış/lores oranıyla çarpılır → ana akış pikseli.
+  - [x] 4.4 Geri dönüşümü yaz (saf fonksiyon). Zincir: normalize → 640 px → dolgu çıkarılır, ölçeğe bölünür → lores pikseli → ana akış/lores oranıyla çarpılır → ana akış pikseli.
     - Oran, sabit değerler yerine parametre olarak gelen **gerçek** akış boyutlarından hesaplanır (spec madde 4).
     - Çıktı alanları `x1, y1, x2, y2, cx, cy, conf`'tur. Piksel kuralı varsayımdır (OpenCV: sol üst orijin); docstring'de böyle belirtilir.
-  - [ ] 4.5 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_letterbox.py tests/test_yolo_nms.py`.
-  - [ ] 4.6 Commit:
+  - [x] 4.5 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_letterbox.py tests/test_yolo_nms.py`.
+  - [x] 4.6 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/letterbox.py src/vision/yolo_nms.py tests/test_letterbox.py tests/test_yolo_nms.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 4 — letterbox, NMS ayrıştırma ve koordinat dönüşümü`
