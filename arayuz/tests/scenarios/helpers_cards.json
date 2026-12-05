@@ -12,6 +12,8 @@
   {"wait_until": "root.findEvent('sim_konum_paylas başlatılamadı: HATA: UDP 14030 kullanımda')", "at_most": 4000, "must": true},
   {"expect": "simHelpers.running.indexOf('sim_konum_paylas') < 0", "why": "hemen kapanan: nedeni günlüğünün son satırından"},
   {"click_item": "box_takip_modu"}, {"wait": 300},
+  {"print": "(kurtk2) Kurt'un ayarları kartı uzattı: DURUM'daki Başlat'a kaydır"},
+  {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'helper_button').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"}, {"wait": 150},
   {"expect": "simHelpers.running.indexOf('sim_px4_kopru') < 0", "why": "köprü çalışmıyor"},
   {"click_item": "helper_button"}, {"wait": 800},
   {"expect": "simHelpers.running.indexOf('sim_px4_kopru') >= 0 && root.findEvent('sim_px4_kopru başlatılıyor')", "why": "Takip modu kartından köprü başladı"},

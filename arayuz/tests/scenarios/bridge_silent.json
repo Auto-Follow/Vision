@@ -4,6 +4,8 @@
   {"qml": "root.setView('bloklar')"}, {"wait": 300},
   {"wait_until": "catalog.ready", "at_most": 10000, "must": true},
   {"click_item": "box_takip_modu"}, {"wait": 300},
+  {"print": "(kurtk2) Kurt'un ayarları kartı uzattı: DURUM'daki Başlat'a kaydır"},
+  {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'helper_button').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"}, {"wait": 150},
   {"expect": "simHelpers.running.indexOf('sim_px4_kopru') < 0 && !bridge.live", "why": "köprü yok"},
   {"expect": "root.boxOf('takip_modu').metrics === 'canlı akış yok: PX4 köprüsü çalışmıyor'", "why": "köprü yokken bugünkü metin (kutu)"},
   {"expect": "strip.modes[2].note === 'PX4 köprüsü çalışmıyor (sim_px4_kopru); QGC\\'nin mod listesinden seçilebilir'", "why": "köprü yokken bugünkü metin (Mod ▾)"},
