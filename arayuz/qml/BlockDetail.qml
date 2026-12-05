@@ -124,6 +124,7 @@ Panel {
     // the scenarios' pictures of a long card (Takip modu): its lower part
     function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
     function scrollToCompare() { scrollTo(compareBox.y - 8) }
+    property alias kurtSettings: kurtSettings   // Kurt's AF_ settings (kurtk): the scenarios read its texts
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
@@ -138,6 +139,7 @@ Panel {
 
         Column {
             id: column
+            objectName: "block_column"
             width: flick.width - 12
             spacing: 2
 
@@ -664,7 +666,7 @@ Panel {
                 text: "Takas türü: " + p.swapText(p.hasCard ? p.card.swap : "")
                       + (p.simSide ? " · seçenek betiğin kısa komutuyla değişir (Yardım: F1)"
                          : p.slot === "dron" ? " · PX4 kilitli: yalnız izlenir"
-                         : p.slot === "takip_modu" ? " · mod anında (Mod), parametre canlı (pxh>'te param set), kodu derlemeyle"
+                         : p.slot === "takip_modu" ? " · mod anında (Mod), Kurt'un ayarları canlı (AYARLAR → PX4'e yaz), kodu derlemeyle"
                          : " · seçenekler preset'le değişir (Pipeline → Preset ▾)")
                 color: Theme.textMuted
                 font.pixelSize: 13
@@ -817,9 +819,21 @@ Panel {
                     }
                 }
             }
+            // Takip modu: Kurt's AF_ settings, read from PX4 and written to it in the sim (kurtk, KurtSettings.qml)
+            KurtSettings {
+                id: kurtSettings
+                visible: p.slot === "takip_modu"
+                width: column.width
+                root: p.root
+                card: p.card
+                info: p.info
+                bridgeNow: p.bridgeNow
+                locked: p.lockedNow
+            }
+            // the running option's PX4 parameters when they are not Kurt's (Follow Target's FLW_TGT_*): read only
             Column {
                 objectName: "px4_params"
-                visible: p.px4Params.length > 0
+                visible: p.px4Params.length > 0 && !(p.slot === "takip_modu" && p.currentOption === "auto_follow")
                 width: column.width
                 spacing: 3
                 property bool all: false
@@ -858,7 +872,7 @@ Panel {
                     MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
                 }
             }
-            Line { visible: (!p.info.ayarlar || Object.keys(p.info.ayarlar).length === 0) && p.px4Params.length === 0; text: "—"; color: Theme.textMuted }
+            Line { visible: (!p.info.ayarlar || Object.keys(p.info.ayarlar).length === 0) && p.px4Params.length === 0 && p.slot !== "takip_modu"; text: "—"; color: Theme.textMuted }
 
             Heading { text: "DURUM" }
             Line {
@@ -932,6 +946,25 @@ Panel {
             }
 
             Heading { text: "KODUN YERİ VE SAHİBİ" }
+            // Takip modu: Kurt's module in a read-only window (kurtk, CodeViewer.qml)
+            Row {
+                visible: p.slot === "takip_modu"
+                spacing: 8
+                AfButton {
+                    objectName: "code_open"
+                    text: "Kodu aç"
+                    fontSize: 13
+                    implicitHeight: 26
+                    tip: "Kurt'un src/modules/auto_follow/ dosyaları ve msg/AutoFollowStatus.msg, arayüzün içinde salt okunur (değiştirilemez)"
+                    onClicked: p.root.openCode()
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "salt okunur · " + p.root.shortPath(p.root.px4TargetFolder)
+                    color: Theme.textMuted
+                    font.pixelSize: 13
+                }
+            }
             Repeater {
                 model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption }) : []
                 Column {

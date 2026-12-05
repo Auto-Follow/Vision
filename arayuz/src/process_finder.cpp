@@ -135,7 +135,8 @@ bool ProcessFinder::classify(const QStringList &givenArgv, const QString &comm, 
 		}
 
 		const QString path = argv[0].contains("/build/") ? argv[0] : cwd;
-		out.detail = path.contains("/build/") ? path.section("/build/", 0, 0) : QString();
+		// the last "/build/": the Autopilot folder may itself lie under a folder named build (a test's work folder)
+		out.detail = path.contains("/build/") ? path.section("/build/", 0, -2) : QString();
 		return true;
 	}
 

@@ -41,6 +41,8 @@ options:
       AF_MIN_DEP: bundan küçük aşağı bakış açısında örnek reddedilir
       AF_MAX_RNG: bundan uzak yatay uzaklıkta örnek reddedilir
       AF_GND_OFS: insanın durduğu yerin kalkış noktasına göre yüksekliği
+      AF_LOW_BAT: mod açıkken batarya kritik düzeye inince ne yapılacağı (0 yalnız uyarı, 1 eve dön, 2 in)
+      AF_GPS_LOSS: mod açıkken GPS 0,5 sn kaybolunca ne yapılacağı (0 yalnız uyarı, 1 in)
   - option: follow_target
     name: Follow Target (PX4'ün)
     owner: PX4
