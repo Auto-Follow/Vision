@@ -216,6 +216,7 @@ ApplicationWindow {
         setMode(m === "real" ? "real" : "sim")
         camera.setImageListening(cameraWanted)
         px4.setTarget(px4TargetFolder, px4TargetInstance)
+        params.setTarget(px4TargetFolder, px4TargetInstance)
         var recent = layoutStore.read("recentModels", "")
         recentModels = recent === "" || recent === undefined ? [] : String(recent).split("\n")
         logEvent("Arayüz açıldı", 1)
@@ -967,8 +968,45 @@ ApplicationWindow {
             else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })
             else if (actionId === "active") activeLater.start()
             else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("kurt_sender"); activeLater.start() }
+            else if (actionId === "paramWrite") params.write(confirmDialog.extra.name, confirmDialog.extra.text)
+            else if (actionId === "paramReset") params.reset(confirmDialog.extra.name)
         }
     }
+
+    // --- Kurt's AF_ settings on the Takip modu card (kurtk, 05.12): sim only, PX4's own px4-param (px4_params.h) -------
+    // AUTO FOLLOW flies now (the bridge names the running option, else QGC's flight mode): a change is asked first
+    readonly property bool kurtFollowing: sim && ((bridge.live && followInfo.option === "auto_follow")
+                                                  || (mavlink.connected && mavlink.flightMode === "AUTO FOLLOW"))
+    function askParamWrite(name, typed) {
+        var c = params.check(name, typed)
+        if (!c.ok || !kurtFollowing) { params.write(name, typed); return }   // refused: the row says why, nothing is sent
+        var now = params.values[name]
+        confirmDialog.ask(name + " değişsin mi?", "AUTO FOLLOW şu an uçuyor: Kurt'un modu yeni değeri canlı, en geç ~1 sn içinde kullanır ("
+                          + (now !== undefined ? params.shortText(name, now) + " → " : "") + params.shortText(name, c.value)
+                          + "). pxh>'te param set " + name + " " + c.text + " yazmakla aynıdır.", "PX4'e yaz", "paramWrite",
+                          { name: name, text: typed })
+    }
+    function askParamReset(name) {
+        if (!kurtFollowing) { params.reset(name); return }
+        confirmDialog.ask(name + " varsayılana dönsün mü?", "AUTO FOLLOW şu an uçuyor: Kurt'un modu varsayılan değeri canlı, en geç ~1 sn içinde kullanır. "
+                          + "pxh>'te param reset " + name + " yazmakla aynıdır.", "Varsayılana dön", "paramReset", { name: name })
+    }
+    Connections {
+        target: params
+        function onReport(text, kind) { root.logEvent(text, kind) }
+    }
+    // the card's values come from PX4 while it is open (5 s: a change made in QGC or pxh> shows too, and a PX4 built or
+    // rebuilt since: its client and parameters.json are looked for again); none without PX4
+    Timer {
+        interval: 5000
+        repeat: true
+        triggeredOnStart: true
+        running: root.sim && processes.px4Running && root.selectedBlock === "takip_modu" && root.isShown("blocks")
+        onTriggered: { params.setTarget(root.px4TargetFolder, root.px4TargetInstance); params.refresh() }
+    }
+    readonly property bool px4There: processes.px4Running
+    onPx4ThereChanged: if (!px4There) params.forget()
+    function openCode() { codeViewer.openFor(px4TargetFolder) }
 
     // --- the pipeline and a block's details (open blocks, K12) -------------------------------------------------------
     property string selectedBlock: "algilayici"
@@ -1217,8 +1255,8 @@ ApplicationWindow {
     // px4-commander goes to the PX4 that runs (its folder and instance), else to the settings' folder
     readonly property string px4TargetFolder: processes.px4Running && processes.px4Folder !== "" ? processes.px4Folder : settings.autopilotDir
     readonly property int px4TargetInstance: processes.px4Running ? processes.px4Instance : appInfo.px4Instance
-    onPx4TargetFolderChanged: px4.setTarget(px4TargetFolder, px4TargetInstance)
-    onPx4TargetInstanceChanged: px4.setTarget(px4TargetFolder, px4TargetInstance)
+    onPx4TargetFolderChanged: { px4.setTarget(px4TargetFolder, px4TargetInstance); params.setTarget(px4TargetFolder, px4TargetInstance) }
+    onPx4TargetInstanceChanged: { px4.setTarget(px4TargetFolder, px4TargetInstance); params.setTarget(px4TargetFolder, px4TargetInstance) }
 
     // --- the person by keyboard (panel.md "Klavyeyle yönetme"; sim only) ---------------------------------------------
     property bool keyboardOn: false
@@ -1447,6 +1485,7 @@ ApplicationWindow {
     }
 
     HelpDialog { id: help; root: root }
+    CodeViewer { id: codeViewer; root: root }   // "Kodu aç": Kurt's module, read only (kurtk)
     function openHelp() { help.open() }
 
     // --- the introduction tour (Ahmet 04.12): the window's parts, step by step with İleri. Once by itself at the first

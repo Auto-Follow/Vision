@@ -15,6 +15,7 @@
 #include "layout_store.h"
 #include "mavlink_source.h"
 #include "model_check.h"
+#include "module_code.h"
 #include "metrics.h"
 #include "portal_file_chooser.h"
 #include "presets.h"
@@ -22,6 +23,7 @@
 #include "pipeline.h"
 #include "px4_bridge.h"
 #include "px4_command.h"
+#include "px4_params.h"
 #include "recorded_scene.h"
 #include "records.h"
 #include "replay_video.h"
@@ -198,6 +200,8 @@ int main(int argc, char **argv)
 	PortalFileChooser portal;
 	Metrics metrics;
 	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());
+	Px4Params params;          // Kurt's AF_ settings, sim only: px4-param show / set / reset (kurtk)
+	ModuleCode moduleCode;      // "Kodu aç": his module's files, read only (kurtk)
 	ProcessFinder processes(parser.value("proc-kok"), QString::fromLocal8Bit(qgetenv("GZ_PARTITION")));
 	Launcher launcher(parser.value("gunluk-klasoru"));
 	// the sim's helpers: "Simi aç" and the cards start them (yb)
@@ -272,6 +276,8 @@ int main(int argc, char **argv)
 	context->setContextProperty("uiScale", &uiScale);
 	context->setContextProperty("metrics", &metrics);
 	context->setContextProperty("px4", &px4);
+	context->setContextProperty("params", &params);
+	context->setContextProperty("moduleCode", &moduleCode);
 	context->setContextProperty("processes", &processes);
 	context->setContextProperty("launcher", &launcher);
 	context->setContextProperty("simHelpers", &simHelpers);
