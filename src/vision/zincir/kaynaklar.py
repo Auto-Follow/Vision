@@ -128,9 +128,10 @@ class GzKaynagi:
         self._yeni.set()
 
     def _bilgi_geldi(self, mesaj: Any) -> None:
-        if self.kamera_bilgisi is None:
-            k = mesaj.intrinsics.k
-            self.kamera_bilgisi = (mesaj.width, mesaj.height, k[0], k[4], k[2], k[5])
+        """Every camera_info: a sim opened again with the other camera size (KAMERA_BOYUTU) while
+        the chain runs tells it here, and the chain takes that camera's profile (dongu)."""
+        k = mesaj.intrinsics.k
+        self.kamera_bilgisi = (mesaj.width, mesaj.height, k[0], k[4], k[2], k[5])
 
     def al(self, bekle_s: float, resim_gerekli: bool) -> Kare | None:
         """The newest frame newer than the last one handed on, waiting at most bekle_s."""

@@ -2,7 +2,8 @@
 // also in a Turkish locale; out of range and a wrong folder refused; HEADLESS=1 without Gazebo's window; run in an
 // interactive bash), the orphan Gazebo watch (ours: SIGINT after 5 s, SIGTERM 5 s later; someone else's: a warning
 // after 10 s; another partition's Gazebo is never seen), the keyboard (W + D diagonal, W + S nothing, Shift runs), the
-// mode words and the route request.
+// mode words and the route request. k1080 (05.12): the camera's size (1920x1080 by default, no prefix; 2304x1296:
+// KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; any other refused).
 #include "process_finder.h"
 #include "scene_source.h"
 #include "sim_control.h"
@@ -22,6 +23,7 @@ class TestSimControl : public QObject
 
 private slots:
 	void openCommand();
+	void openCommandCameraSize();
 	void orphanOfOurSim();
 	void orphanOfSomeoneElsesSim();
 	void keyboardDirections();
@@ -65,6 +67,30 @@ void TestSimControl::openCommand()
 				    "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
 	// and so is Gazebo's window opened later (Paneller), in a session of its own
 	QCOMPARE(SimOpen::gazeboWindowArguments(), QStringList({"bash", "-i", "-c", "exec gz sim -g"}));
+}
+
+void TestSimControl::openCommandCameraSize()
+{
+	QTemporaryDir dir;
+	QDir(dir.path()).mkpath("tez/sim");
+	QFile make(dir.filePath("Makefile"));
+	QVERIFY(make.open(QIODevice::WriteOnly));
+	make.close();
+
+	// the two sizes of Autopilot's KameraBoyutu plugin, the default (the real camera) first
+	QCOMPARE(SimOpen::cameraSizes(), QStringList({"1920x1080", "2304x1296"}));
+	QCOMPARE(QString(SimOpen::DEFAULT_CAMERA), QString("1920x1080"));
+	// the default: no prefix, as without the argument (model.sdf's 1920x1080)
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72, true, nullptr, "1920x1080"), QString("make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72, true, nullptr, "2304x1296"),
+		 QString("KAMERA_BOYUTU=2304x1296 make px4_sitl gz_x500_kamera_35_duz_alan"));
+	QCOMPARE(SimOpen::commandLine(dir.path(), 1.85, false, nullptr, "2304x1296"),
+		 QString("HEADLESS=1 INSAN_BOYU=1.85 KAMERA_BOYUTU=2304x1296 make px4_sitl gz_x500_kamera_35_duz_alan"));
+
+	QString why;
+	QVERIFY(SimOpen::commandLine(dir.path(), 1.72, false, &why, "1280x720").isEmpty());
+	QVERIFY(why.contains("1920×1080") && why.contains("2304×1296"));
+	QVERIFY(SimOpen::commandLine(dir.path(), 1.72, false, &why, "").isEmpty());
 }
 
 void TestSimControl::orphanOfOurSim()

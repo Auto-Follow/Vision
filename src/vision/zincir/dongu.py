@@ -40,7 +40,16 @@ from vision.zincir.algilayici_sureci import (
     SurecAlgilayici,
 )
 from vision.zincir.blok_dosyasi import dene
-from vision.zincir.bloklar import DosyaSecici, DosyaYon, kamera_sozlugu, sure_ms
+from vision.zincir.bloklar import (
+    KAMERA_FARKI_PX,
+    DosyaSecici,
+    DosyaYon,
+    OrtatepeM10Yon,
+    kamera_farki,
+    kamera_profili_sec,
+    kamera_sozlugu,
+    sure_ms,
+)
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.durum import DurumYayini, durum_paketi
 from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
@@ -55,7 +64,6 @@ from vision.zincir.tarif import TUR_VARSAYILAN
 _log = logging.getLogger(__name__)
 
 HATA_SURESI_S = 1.0  # [s, the source's clock] failed frames without a break -> sending stops
-KAMERA_FARKI_PX = 0.5  # [px] camera_info and the camera profile are the same within this
 EKRAN_ARALIGI_S = 1.0  # [s, wall] one line on the terminal
 BEKLEME_SATIRI_S = 5.0  # [s, wall] "PX4 bekleniyor" while the start waits for PX4
 DURUM_ARALIGI_S = 1.0  # [s, wall] the status while no frame comes
@@ -183,6 +191,7 @@ class Zincir:
         self.bozucu = Bozucu(ayar["bozucu"]["gecikme_ms"], ayar["bozucu"]["her"])
         self.kamera = kamera_sozlugu(ayar["kamera_profili"])
         self.kamera_ayni: bool | None = None  # camera_info vs the camera profile; None: unknown
+        self._denetlenen_kamera: tuple | None = None  # the source's camera last checked
         self.son_yon: Yon = (1.0, 0.0, 0.0)  # sent with "no target" until a target is seen
         self.onceki: Kutu | None = None
         self.hata_baslangic: float | None = None  # [s] first failed frame of the current run
@@ -221,6 +230,7 @@ class Zincir:
         kare = self.kaynak.al(bekle_s, self.algilayici.kare_gerekli)
         if kare is None:
             return None
+        self._kamera_bak()  # camera_info may come with the frame: it gets its camera's values
         sicrama = getattr(self.kaynak, "sicrama_no", 0)
         if sicrama != self._sicrama_no:
             self._sicrama_no = sicrama
@@ -1296,8 +1306,7 @@ class Zincir:
             self.oynatma_sonu()
         if time.monotonic() - self._son_durum >= DURUM_ARALIGI_S:
             self._durum_gonder()
-        if self.kamera_ayni is None and self.kaynak.kamera_bilgisi is not None:
-            self._kamera_denetle(self.kaynak.kamera_bilgisi)
+        self._kamera_bak()
         if time.monotonic() - self._ekran >= EKRAN_ARALIGI_S:
             self._ekran_satiri()
 
@@ -1322,11 +1331,25 @@ class Zincir:
             f"{self.sayaclar['islenen']} kare işlendi" + (f"; {kisa}" if kisa else ""),
         )
 
+    def _kamera_bak(self) -> None:
+        """The camera check once the source tells its camera, and again whenever it tells another
+        one (the sim opened again with the other size while the chain runs)."""
+        bilgi = self.kaynak.kamera_bilgisi
+        if bilgi is not None and bilgi != self._denetlenen_kamera:
+            self._denetlenen_kamera = bilgi
+            self._kamera_denetle(bilgi)
+
     def _kamera_denetle(self, bilgi: tuple[int, int, float, float, float, float]) -> None:
         """camera_info of the source vs the camera profile: the same picture size and fx, fy, cx,
-        cy within KAMERA_FARKI_PX. A wrong profile would give wrong directions: with FARKLI the
-        active kip is not entered."""
+        cy within KAMERA_FARKI_PX. Another camera of the profile's list (kamera_profilleri: the
+        sim's 1920x1080 and 2304x1296) is taken first, if it is the source's. A wrong profile would
+        give wrong directions: with FARKLI the active kip is not entered."""
         g, y, fx, fy, cx, cy = bilgi
+        once = kamera_farki(self.kamera, bilgi)
+        if once is None or once >= KAMERA_FARKI_PX:
+            yol = kamera_profili_sec(self.ayar.get("kamera_profilleri") or [], bilgi)
+            if yol is not None and yol != self.ayar["kamera_profili"]:
+                self._kamera_profili_degistir(yol, g, y)
         k = self.kamera
         fark = max(abs(fx - k["fx"]), abs(fy - k["fy"]), abs(cx - k["cx"]), abs(cy - k["cy"]))
         self.kamera_ayni = (g, y) == (k["genislik"], k["yukseklik"]) and fark < KAMERA_FARKI_PX
@@ -1339,6 +1362,30 @@ class Zincir:
             f"(kaynak {g}×{y}, fx {sayi(fx, 3)}, cx {sayi(cx)}, cy {sayi(cy)}; "
             f"profil {k['genislik']}×{k['yukseklik']}; en büyük fark {sayi(fark, 3)} px)"
         )
+
+    def _kamera_profili_degistir(self, yol: str, g: int, y: int) -> None:
+        """The frames come from another camera of the profile (kamera_profilleri): the camera
+        values, m10's direction blocks (the slot's and the recipe's own, the shadow comparison's)
+        and a user's direction file take that camera's profile, before the next frame."""
+        eski = self.ayar["kamera_profili"]
+        self.ayar["kamera_profili"] = yol
+        self.kamera = kamera_sozlugu(yol)
+        yeniler: dict[int, Any] = {}
+
+        def yeni(blok: Any) -> Any:
+            if isinstance(blok, OrtatepeM10Yon):
+                return yeniler.setdefault(id(blok), OrtatepeM10Yon(yol))
+            if isinstance(getattr(blok, "kamera", None), dict):
+                blok.kamera = dict(self.kamera)  # DosyaYon: the camera values of every call
+            return blok
+
+        self.yon_blogu = yeni(self.yon_blogu)
+        self.yerlesik["pikselden_yon"] = yeni(self.yerlesik["pikselden_yon"])
+        if self.golge is not None:
+            self.golge.m10 = yeni(self.golge.m10)
+        metin = f"kaynağın kamerası {g}×{y}: {Path(yol).name} (önceki {Path(eski).name})"
+        self.olay("kamera profili seçildi", metin)
+        self.yaz(f"Kamera profili seçildi: {metin}")
 
     def _ekran_satiri(self) -> None:
         simdi = time.monotonic()

@@ -34,7 +34,7 @@ HESAP_ARALIGI_S = 0.5  # [s, wall] the metrics are worked out again at most this
 GORUNUR_PAY = 0.5  # sim_yon_paylas' rule: at least half of the person in the picture
 BULDU_IOU = 0.3
 YANLIS_IOU = 0.1
-G, Y = 2304, 1296  # [px] the simulation's frame, unless a record says otherwise
+G, Y = 1920, 1080  # [px] the simulation's frame by default (the chain gives each frame's own)
 
 METRIK_ADLARI: dict[str, tuple[str, ...]] = {
     "kare_kaynagi": ("fps", "dropped", "latency_ms", "camera_same"),
