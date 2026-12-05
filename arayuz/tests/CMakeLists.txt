@@ -60,6 +60,8 @@ af_unit_test(test_measure)
 af_unit_test(test_px4_command)
 # task group 12 (yb): the sim's helpers the interface starts itself
 af_unit_test(test_sim_helpers)
+# kurtk (05.12): Kurt's AF_ settings (px4-param show / set / reset, the limits, the read-back) and "Kodu aç"'s files
+af_unit_test(test_px4_params)
 # task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes, the camera),
 # and (kd) the close does not wait for the records' reading.
 # One process per case: AddressSanitizer (derle_sina.sh asan_*) ends a process at its first fault, which would hide the
@@ -699,11 +701,13 @@ foreach(case kurt_ayar_yaz:285:sim kurt_ayar_kapali:286:sim kurt_ayar_gercek:287
 	endif()
 	set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/${name} ${extra} --)
 	af_scenario(scenario_${name} ${name}.json ${name}.ini ${offset} --kip ${mode} --boyut 1920x1080
-		--autopilot ${AF_WORK}/${name}/autopilot --proc-kok ${AF_WORK}/${name}/proc)
+		--autopilot ${AF_WORK}/${name}/autopilot --proc-kok ${AF_WORK}/${name}/proc
+		--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 endforeach()
 unset(AF_RUNNER)
 af_scenario(scenario_kurt_kod_yok kurt_kod_yok.json kurt_kod_yok.ini 289 --kip sim --boyut 1920x1080
-	--autopilot ${AF_WORK}/kurt_kod_yok_autopilot)
+	--autopilot ${AF_WORK}/kurt_kod_yok_autopilot
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

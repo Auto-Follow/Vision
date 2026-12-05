@@ -37,12 +37,14 @@ add_library(af_core STATIC
 	src/mavlink_source.cpp
 	src/metrics.cpp
 	src/model_check.cpp
+	src/module_code.cpp
 	src/pipeline.cpp
 	src/portal_file_chooser.cpp
 	src/presets.cpp
 	src/process_finder.cpp
 	src/px4_bridge.cpp
 	src/px4_command.cpp
+	src/px4_params.cpp
 	src/recorded_scene.cpp
 	src/records.cpp
 	src/replay_video.cpp
