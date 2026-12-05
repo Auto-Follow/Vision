@@ -4,3 +4,8 @@ opencv-python-headless==5.0.0.93
 # Isletim sistemi: Raspberry Pi OS (64-bit) masaustlu, Debian 13 Trixie, imaj 2026-09-15 (Python 3.13).
 # Pi kamera kutuphanesi apt'den kurulur (pip ile degil): sudo apt install python3-picamera2
 # venv --system-site-packages ile olusturulmali ki picamera2 gorunsun.
+# Pi'de kullanilan apt paketleri (pip ile degil; 2026-12-05 dpkg-query ile okundu, m00-pi-deploy 11.11):
+#   python3-picamera2 0.3.39-1, python3-pyqt5 5.15.11+dfsg-2, python3-opengl 3.1.9+dfsg-2,
+#   python3-kms++ 0~git20250807.1813ada-1, python3-simplejpeg 1.8.1-1+trixie, rpicam-apps 1.15.0-1,
+#   hailo-all 5.1.1, hailort 4.23.0, python3-hailort 4.23.0-1, hailo-tappas-core 5.1.0.
+#   qtwayland5 kurulu DEGIL (onizleme XWayland/xcb ile acilir). VERSIONS.md'ye yazilmasi repo sorumlusunun karari.

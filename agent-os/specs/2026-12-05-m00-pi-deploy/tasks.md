@@ -393,13 +393,13 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 **Bağımlılık:** Görev Grupları 1–10, branch'in push edilmesi (kullanıcı onayı)
 
 - [ ] 11.0 Pi'de deploy et ve spec'teki "Pi'de doğrulanacak" maddelerini kontrol et
-  - [ ] 11.1 (Pi, elle) HEF'leri indir ve doğrula. `~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/` altına `yolov8s.hef` ve `yolov8n.hef` `wget` ile indirilir, `sha256sum` YAML'deki değerlerle karşılaştırılır. Deploy aracı bunu yapmaz.
-  - [ ] 11.2 (Laptop → Pi) `python3 pi/deploy/deploy.py ozellik/m00-pi-deploy` ile deploy et.
+  - [x] 11.1 (Pi, elle) HEF'leri indir ve doğrula. `~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/` altına `yolov8s.hef` ve `yolov8n.hef` `wget` ile indirilir, `sha256sum` YAML'deki değerlerle karşılaştırılır. Deploy aracı bunu yapmaz.
+  - [x] 11.2 (Laptop → Pi) `python3 pi/deploy/deploy.py ozellik/m00-pi-deploy` ile deploy et.
     - Pi testlerinin geçtiği ve Hailo duman testinin **çalıştığı** (atlanmadığı) görülür.
     - `deploy.log` satırı kontrol edilir.
     - Durma kuralları en az bir kez denenir: laptopta kirli ağaç ve olmayan ref. Sonuç kodları not edilir.
-  - [ ] 11.3 (Pi, elle) `kamera-kayit` servisini kullanıcı onayıyla geçici olarak durdur (`sudo systemctl stop kamera-kayit`). Bu grupta disable edilmez; disable Grup 12'de `kur.sh` ile yapılır.
-  - [ ] 11.4 (Pi, elle) `hailortcli parse-hef <yolov8s.hef>` ile HEF içindeki NMS skor/IoU eşiklerini, giriş/çıkış adlarını ve biçimlerini oku; notlara yaz.
+  - [x] 11.3 (Pi, elle) `kamera-kayit` servisini kullanıcı onayıyla geçici olarak durdur (`sudo systemctl stop kamera-kayit`). Bu grupta disable edilmez; disable Grup 12'de `kur.sh` ile yapılır.
+  - [x] 11.4 (Pi, elle) `hailortcli parse-hef <yolov8s.hef>` ile HEF içindeki NMS skor/IoU eşiklerini, giriş/çıkış adlarını ve biçimlerini oku; notlara yaz.
   - [ ] 11.5 (Pi, elle) **Lores kanal sırasını doğrula** (bilinen açık nokta, spec madde 4):
     - Pi 5'te lores için `"BGR888"` ve `"RGB888"` biçimlerinin kabul edilip edilmediğini dene.
     - Kadraja düz renkli (ör. kırmızı) bir nesne tutulur ve her iki biçimde lores dizisinin ilgili bölgesinde hangi kanal indeksinin baskın olduğu ölçülür. Beklenen: `"BGR888"` → bellekte R,G,B (indeks 0 kırmızı); `"RGB888"` → B,G,R.
@@ -407,11 +407,11 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - Lores RGB desteklenmiyorsa YUV420 + `cv2.cvtColor` yedeğinin doğru renk verdiği kontrol edilir.
     - m02 örneğinin `"RGB888"` ile kanalları ters vermiş olup olmadığı not edilir.
     - Sonuca göre `pi_donanim.py` düzeltilir ya da "Pi'de doğrulanacak" yorumu "doğrulandı (tarih)" olarak güncellenir.
-  - [ ] 11.6 (Pi, elle) Kamera yapılandırmasını doğrula:
+  - [x] 11.6 (Pi, elle) Kamera yapılandırmasını doğrula:
     - `output_size` 2304x1296 ile seçilen sensör modu, `ScalerCrop` değeri ve tam görüş açısı kontrol edilir.
     - Lores'un ana akışla aynı görüş alanını gösterdiği, aynı nesnenin iki akışta orantılı konumda olmasıyla kontrol edilir.
     - `camera_configuration()`'dan okunan gerçek boyutlar not edilir.
-  - [ ] 11.7 (Pi, elle) Kodlayıcıyı doğrula:
+  - [x] 11.7 (Pi, elle) Kodlayıcıyı doğrula:
     - Pi 5'te `MJPEGEncoder` → `LibavMjpegEncoder` eşlemesi kontrol edilir.
     - `JpegEncoder(q=75)`'in YUV420 ana akışı doğrudan kodladığı kontrol edilir.
     - `Output.outputframe(frame, keyframe, timestamp, packet, audio)` imzası doğrulanır.
@@ -421,15 +421,15 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - `Preview.QTGL`'in YUV420 ana akışı gösterip göstermediği kontrol edilir; gösteremezse ana akış XBGR8888 yapılır ve not edilir.
     - `WAYLAND_DISPLAY` varken `QT_QPA_PLATFORM=wayland` seçildiği, labwc'deki soket adı ve `qtwayland5`'in kurulu olduğu kontrol edilir.
     - `set_overlay`'in RGBA katmanı pencereye ölçeklediği ve her karede çağrılmasının maliyeti ölçülür.
-  - [ ] 11.9 (Pi, elle) Hata yollarını doğrula:
+  - [x] 11.9 (Pi, elle) Hata yollarını doğrula:
     - Kamera başka süreçte açıkken (ör. `rpicam-hello -t 0` çalışırken) ve Hailo cihazı başka süreçteyken atılan istisnaların tipi ve mesajı not edilir.
     - Programın 4 ve 5 çıkış kodlarını verdiği doğrulanır.
     - Gerekirse `pi_donanim.py`'deki eşleme düzeltilir.
     - Hailo meşgulken duman testinin `skip` ettiği görülür.
-  - [ ] 11.10 (Pi, elle) Eski bir `~/kayitlar/oturum_*` klasöründe parça numaralamasının başlangıcını (`parca_0000` mı, `parca_0001` mi) kontrol et. `ham_kayit.py`'deki sabit buna göre ayarlanır.
-  - [ ] 11.11 (Pi, elle) Kullanılan apt paketlerinin sürümlerini oku: `dpkg-query -W python3-picamera2 python3-pyqt5 python3-opengl python3-kms++ python3-simplejpeg qtwayland5` (ve Hailo paketleri). Sürümler `requirements/pi.txt` yorumuna yazılır.
+  - [x] 11.10 (Pi, elle) Eski bir `~/kayitlar/oturum_*` klasöründe parça numaralamasının başlangıcını (`parca_0000` mı, `parca_0001` mi) kontrol et. `ham_kayit.py`'deki sabit buna göre ayarlanır.
+  - [x] 11.11 (Pi, elle) Kullanılan apt paketlerinin sürümlerini oku: `dpkg-query -W python3-picamera2 python3-pyqt5 python3-opengl python3-kms++ python3-simplejpeg qtwayland5` (ve Hailo paketleri). Sürümler `requirements/pi.txt` yorumuna yazılır.
     - `VERSIONS.md`, `docs/02` ve `tech-stack.md`'ye yazılıp yazılmayacağı repo sorumlusunun kararıdır (kural 4). Bu görevde bu dosyalara dokunulmaz; karar bekleyen nokta olarak notlara yazılır.
-  - [ ] 11.12 (Laptop) 11.5–11.10'daki bulgular kod değişikliği gerektirdiyse:
+  - [x] 11.12 (Laptop) 11.5–11.10'daki bulgular kod değişikliği gerektirdiyse:
     - Değişikliği yakalayan bir CI testi eklenir ya da güncellenir.
     - Yalnızca ilgili testler çalıştırılır.
     - Değişiklik tekrar deploy edilir. Bunun için push gerekir; kullanıcıya sorulur.
