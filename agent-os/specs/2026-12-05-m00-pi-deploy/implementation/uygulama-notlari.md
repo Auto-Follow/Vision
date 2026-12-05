@@ -95,3 +95,46 @@ Tam kontrol: 37 passed (grubun 18 testi, 8 test fonksiyonunda + mevcut 19).
 - Laptop origin'i ile `--klon-adresi` karşılaştırılmaz. Laptop bir fork'a bakıyorsa erişilebilirlik kontrolü fork'a göre yapılır, Pi ise `--klon-adresi`'nden çeker; bu durumda Pi 15 ile durur.
 - Gerçek ssh ile deneme (BatchMode, ConnectTimeout, canlı çıktı, `systemctl --user is-active`'in SSH oturumunda kullanıcı bus'ına erişmesi) Grup 11'de Pi'de yapılır.
 - Ctrl-C'de ssh kapanır; Pi'deki adımların yarıda kesilip kesilmediği ve log satırı Pi'de denenmedi.
+
+## Görev Grubu 3 — Tespit ayarları ve HEF doğrulaması (`src/vision/tespit_ayarlari.py`, `config/tespit/pi.yaml`)
+
+Tam kontrol: 54 passed (grubun 17 testi, 8 test fonksiyonunda + mevcut 37). Grup testleri: `.venv/bin/pytest -q tests/test_tespit_ayarlari.py` → 17 passed. Testler `HOME`'u `tmp_path`'e çevirir; sha256 testleri `tmp_path`'teki küçük sahte dosyalarla yapılır, gerçek HEF yok.
+
+### Kararlar
+
+- **Adlar (spec'te öneri olanlar):** ayar dosyası `config/tespit/pi.yaml`, modül `src/vision/tespit_ayarlari.py`. Kök dataclass `TespitAyarlari`; bölümler `ModelBolumu`, `TespitBolumu`, `KameraBolumu`, `KayitBolumu`, `EkranBolumu`; `ModelTanimi` (listedeki bir model) ve `EtkinModel` (yüklenecek HEF).
+- **YAML anahtarları** (sonraki gruplar bu adları kullanır):
+
+  | Bölüm | Anahtarlar |
+  |---|---|
+  | `model` | `secili`, `modeller.<ad>.{yol, sha256, adres}`, `hef`, `sha256` |
+  | `tespit` | `sinif`, `esik`, `jsonl_klasoru`, `letterbox_dolgu` |
+  | `kamera` | `ana_genislik`, `ana_yukseklik`, `lores_genislik`, `lores_yukseklik`, `fps`, `sensor_genislik`, `sensor_yukseklik`, `lens_konumu`, `buffer_count` |
+  | `kayit` | `etkin`, `kok`, `kalite`, `parca_suresi_s`, `en_az_bos_alan_mb`, `durum_araligi_s`, `disk_kontrol_araligi_s` |
+  | `ekran` | `mod`, `wayland_bekleme_s`, `soket`, `pencere_genislik`, `pencere_yukseklik`, `overlay_genislik`, `overlay_yukseklik`, `overlay_her_n_kare` |
+
+  Boyutlar liste yerine ayrı tam sayılardır: `--ayarla kamera.lores_genislik=...` kabuk tırnağı gerektirmez. `buffer_count` picamera2 adıyla bırakıldı (spec ve görev 8.3/12.6 bu adı kullanıyor). Grup 12.9'daki disk eşiği denemesi: `--ayarla kayit.en_az_bos_alan_mb=<değer>`.
+- **Şema dataclass'ların kendisidir.** Yükleyici alanları ve tip ipuçlarını `dataclasses.fields` / `typing.get_type_hints` ile okur: eksik ve bilinmeyen anahtar bundan bulunur, değer kontrolleri her bölümün `__post_init__`'indedir (m10 deseni). Ayrı bir şema tablosu yoktur; yeni anahtar yalnızca dataclass'a ve YAML'e eklenir.
+- **Tek doğrulama yolu:** Dosya önce tek başına doğrulanır (hata dosya adıyla). Sonra `--ayarla` ve kısa bayraklar YAML'den okunan ham sözlüğe yazılır ve sözlük aynı fonksiyonla yeniden doğrulanır (hata `komut satırı değişiklikleri (...)` önekiyle). Kısa bayraklar `--ayarla`'nın takma adıdır (`--model` → `model.secili`, `--hef` → `model.hef`, `--sha256` → `model.sha256`, `--esik` → `tespit.esik`, `--ekran` → `ekran.mod`, `--kayit/--kayitsiz` → `kayit.etkin`). argparse yalnızca metin toplar; `--ekran` için `choices` bile verilmez ki hata mesajı tek yerden gelsin.
+- **Sıra:** dosya → `--ayarla` (verildiği sırayla) → kısa bayraklar. Aynı anahtar ikisinde de verilirse kısa bayrak kazanır.
+- **Değer okuma:** Hedef alan metin/yol ise komut satırı değeri aynen alınır, değilse YAML skaler olarak okunur (`0.5`, `10`, `false`). Gerekçe: tamamı rakamdan oluşan bir sha256 ya da adı sayıya benzeyen bir yol sayıya dönmesin. Seçimlik alanlarda (`model.hef`, `model.sha256`) boş değer ya da `null` değeri kaldırır.
+- **`model.hef` / `model.sha256` YAML'e eklendi** (varsayılan `null`); `--hef`/`--sha256` bunların kısa bayrağıdır. Kurallar:
+  - `hef` listedeki bir modelin yoluysa (`Path.resolve()` ile karşılaştırılır) o modelin sha256'sı ve adresi kullanılır; seçili model önce denenir.
+  - `hef` listede değilse `sha256` zorunludur; model adı dosya adının gövdesidir, indirme adresi yoktur (`adres=None`) ve hata mesajı bunu söyler.
+  - `sha256` tek başına (`hef` olmadan) verilirse hata. Seçili modelin beklenen değerini değiştirmek için `--ayarla model.modeller.<ad>.sha256=...` kullanılır.
+- **Tipler katıdır:** `bool` yalnızca `true/false` (0/1 değil); tam sayı alanına `8.5` ya da `true` girmez; sayılar sonlu olmalıdır; sha256 64 haneli onaltılıktır ve küçük harfe çevrilir; `adres` `https://` ile başlar; `ekran.soket` `/` içermez; lores ana akıştan büyük olamaz (picamera2 kısıtı); `tespit.sinif` 0..79, `tespit.esik` 0..1, `letterbox_dolgu` 0..255, `kayit.kalite` 1..100. `fps` ve süreler float'a çevrilir (YAML'deki `30` → `30.0`).
+- **Ayar dosyası okunamazsa da `ValueError`** (m10'da `OSError` geçiyordu). Gerekçe: ana program bütün ayar hatalarını tek tipte yakalayıp 2'ye eşlesin.
+- **HEF:** `hef_dogrula(EtkinModel)` dosyayı 1 MiB'lık parçalarla okuyup sha256 hesaplar (`dosya_sha256`). Hata `HefHatasi` istisnasıdır; `ValueError`'dan türemez, böylece ana program ayar hatasını (2) ve HEF hatasını (3) ayırır. Çıkış kodu sabitleri burada tanımlanmaz, Grup 8'de `insan_tespiti.py`'de tek yerde tanımlanır. Mesaj: yol, beklenen sha256, bulunan sha256 (dosya yoksa `yok (dosya yok)`), indirme adresi ve `mkdir -p`, `wget -O <yol> <adres>`, `sha256sum <yol>` komutları; yollar `shlex.quote` ile.
+- **`ayarlar_sozlugu(ayarlar)`** JSON'a çevrilebilir sözlük döndürür (yollar metin, model eşlemi sözlük). Sonuç `ayarlari_dogrula` ile aynı ayarlara geri yüklenir (testte kontrol edilir). Etkin modelin adı/yolu/sha256'sı bu sözlükte ayrı alan değildir; JSONL başlığı (Grup 5) bunları `ayarlar.model.etkin_model()`'den alır.
+- `modeller` eşlemi `types.MappingProxyType` ile salt okunurdur: ayarlar frozen ve gerçekten değişmez. Sonuç: `TespitAyarlari` `copy.deepcopy` ve `hash` ile kullanılamaz; değişiklik için `dataclasses.replace` kullanılır.
+
+### Spec ile görev listesi arasındaki fark
+
+- Görev 3.2 `ekran` bölümünde yalnızca overlay boyutunu sayıyor; spec madde 3 "pencere ve overlay boyutu" diyor. Spec'e uyuldu: `pencere_genislik`/`pencere_yukseklik` (960x540) eklendi (`Preview.QTGL` pencere boyutu).
+- `kamera.lens_konumu` (dioptri, 0 = sonsuz) ve `ekran.overlay_her_n_kare` (1 = her işlenen kare) adları uygulamada seçildi; spec'te yalnızca "lens 0" ve "overlay güncelleme sıklığı" yazıyor.
+
+### Açık noktalar
+
+- `ekran.pencere_*` varsayılanı (960x540) HDMI ekranda denenmedi; Grup 12'de pencere boyutu ve `set_overlay` ölçeklemesiyle birlikte gözden geçirilir.
+- `config/tespit/pi.yaml`'deki HEF sha256 değerleri `planning/requirements.md`'den alındı; Pi'de indirilen dosyalarla karşılaştırma Grup 11.1'de yapılır.
+- `--hef` ile listede olmayan bir dosyada indirme adresi bilinmez; ileride kendi eğittiğimiz model (madde 7, 28) için `modeller` listesine yeni bir girdi eklenmesi beklenir.

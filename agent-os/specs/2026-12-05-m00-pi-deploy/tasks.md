@@ -107,27 +107,27 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 3: Ayarlar, komut satırı override'ı ve HEF doğrulaması [Laptop/CI]
 **Bağımlılık:** Yok (Grup 1–2 ile paralel yapılabilir)
 
-- [ ] 3.0 Ayar katmanını tamamla
-  - [ ] 3.1 `tests/test_tespit_ayarlari.py` için 2–8 odaklı test yaz:
+- [x] 3.0 Ayar katmanını tamamla
+  - [x] 3.1 `tests/test_tespit_ayarlari.py` için 2–8 odaklı test yaz:
     - Repodaki `config/tespit/pi.yaml` hatasız yüklenir ve `~` genişletilir.
     - Eksik anahtar, yanlış tip ve bilinmeyen anahtar, alanın adını söyleyen bir `ValueError` üretir.
     - `--ayarla bolum.anahtar=deger` aynı doğrulamadan geçer; hatalı değer reddedilir.
     - Kısa bayraklar (`--model yolov8n`, `--esik`, `--kayitsiz` vb.) doğru alanı değiştirir.
     - Listede olmayan bir `--hef` yolu `--sha256` olmadan verilirse hata verilir.
     - sha256 tutmuyorsa ya da dosya yoksa üretilen hata mesajında şunlar bulunur: yol, beklenen ve bulunan sha256, `https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.18.0/hailo8/<model>.hef` adresi, örnek `wget` ve `sha256sum` komutları. Testte `tmp_path`'te küçük sahte bir dosya kullanılır.
-  - [ ] 3.2 `config/tespit/pi.yaml` dosyasını oluştur (`src/` dışında). Bölümler:
+  - [x] 3.2 `config/tespit/pi.yaml` dosyasını oluştur (`src/` dışında). Bölümler:
     - `model`: seçili ad (`yolov8s`) ve `modeller` sözlüğü. yolov8s ve yolov8n için yol, tam sha256 ve indirme adresi bulunur. Tam sha256 değerleri `planning/requirements.md`'den alınır. Varsayılan yol `~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/<model>.hef`.
     - `tespit`: sınıf 0, eşik 0.4, JSONL klasörü `~/auto-follow-kayitlar/tespit/`, letterbox dolgu değeri 114.
     - `kamera`: ana akış 1920x1080, lores 640x360, 30 FPS, sensör 2304x1296, lens 0, `buffer_count` 8.
     - `kayit`: etkin, kök `~/kayitlar`, kalite 75, parça 60 s, en az boş alan 500 MB, durum aralığı 30 s, disk kontrol aralığı 5 s.
     - `ekran`: `otomatik|acik|kapali`, Wayland bekleme süresi 30 s, soket `wayland-0`, overlay 960x540, overlay güncelleme sıklığı.
     - "Geçici/deneme, madde 7 kararı değil" notu yorum olarak yazılır. `/usr/share/hailo-models/` kullanılmaz.
-  - [ ] 3.3 `src/vision/tespit_ayarlari.py` dosyasını yaz (m10 deseni). Yükleme `yaml.safe_load` ile yapılır, değerler frozen dataclass'larda tutulur ve alan adını söyleyen `ValueError` verilir. Yollar argümanla gelir.
-  - [ ] 3.4 Komut satırı yardımcılarını yaz: `--ayar`, kısa bayraklar (`--model`, `--hef`, `--sha256`, `--esik`, `--ekran`, `--kayit/--kayitsiz`) ve genel `--ayarla bolum.anahtar=deger`. Argparse tanımları tekrarlanmaz; bütün override'lar tek doğrulamadan geçer.
-  - [ ] 3.5 HEF sha256 doğrulamasını yaz. Hash akışla (parça parça) hesaplanır. Hata, ana programın çıkış kodu 3'e eşleyeceği ayrı bir istisna tipiyle bildirilir.
-  - [ ] 3.6 Etkin ayarları JSON'a çevrilebilir bir sözlük olarak döndüren bir yardımcı yaz. JSONL başlığı ve `kayit.log` `BASLA` satırı bunu kullanır.
-  - [ ] 3.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_ayarlari.py`.
-  - [ ] 3.8 Commit:
+  - [x] 3.3 `src/vision/tespit_ayarlari.py` dosyasını yaz (m10 deseni). Yükleme `yaml.safe_load` ile yapılır, değerler frozen dataclass'larda tutulur ve alan adını söyleyen `ValueError` verilir. Yollar argümanla gelir.
+  - [x] 3.4 Komut satırı yardımcılarını yaz: `--ayar`, kısa bayraklar (`--model`, `--hef`, `--sha256`, `--esik`, `--ekran`, `--kayit/--kayitsiz`) ve genel `--ayarla bolum.anahtar=deger`. Argparse tanımları tekrarlanmaz; bütün override'lar tek doğrulamadan geçer.
+  - [x] 3.5 HEF sha256 doğrulamasını yaz. Hash akışla (parça parça) hesaplanır. Hata, ana programın çıkış kodu 3'e eşleyeceği ayrı bir istisna tipiyle bildirilir.
+  - [x] 3.6 Etkin ayarları JSON'a çevrilebilir bir sözlük olarak döndüren bir yardımcı yaz. JSONL başlığı ve `kayit.log` `BASLA` satırı bunu kullanır.
+  - [x] 3.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_ayarlari.py`.
+  - [x] 3.8 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add config/tespit/pi.yaml src/vision/tespit_ayarlari.py tests/test_tespit_ayarlari.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 3 — tespit ayarları ve HEF doğrulaması`
