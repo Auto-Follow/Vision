@@ -215,6 +215,11 @@ void TestSimBlocks::flowTextsAndRecordFiles()
 			 "Çıkan: 2026-11-28_03-57-23_sk_B1/ · video yayin · 00:18 (duvar 00:18) · RTF 1,00"));
 	QCOMPARE(blocks.flowText("kayit", scene(5000)), QString("Giren: —\nÇıkan: — (bilgi yok: sim_kayit çalışmıyor)"));
 	QVERIFY(blocks.flowText("rota", scene(1000)).endsWith("insanın yürüyüşü · takip_testi slalom"));
+	// hiz (05.12): the plugin's own message tells the speed of the "git" lines in force
+	QVERIFY(blocks.take(R"({"surum": 1, "program": "InsanHareket", "t_sim": 1.0, "slot": "rota", "option": "takip_testi", "status": "running", "ayarlar": {"secilen_hiz_m_s": 3.5}})", 1000));
+	QVERIFY(blocks.flowText("rota", scene(1000)).endsWith("insanın yürüyüşü · takip_testi slalom · hız 3,5 m/s (rotanın git hızları yerine)"));
+	QVERIFY(blocks.take(R"({"surum": 1, "program": "InsanHareket", "t_sim": 1.5, "slot": "rota", "option": "takip_testi", "status": "running", "ayarlar": {"secilen_hiz_m_s": null}})", 1000));
+	QVERIFY(blocks.flowText("rota", scene(1000)).endsWith("takip_testi slalom · hız rotadaki gibi"));
 
 	// the record's files: the four of every record first, then the chain's (by name); a file not written is "—"
 	const QVariantList files = SimBlocks::recordFiles(QJsonDocument::fromJson(lines("uyari.jsonl").at(0)).object().toVariantMap());

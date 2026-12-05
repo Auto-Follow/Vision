@@ -28,6 +28,7 @@ private slots:
 	void orphanOfSomeoneElsesSim();
 	void keyboardDirections();
 	void modesAndRoutes();
+	void routeSpeed();
 	void speedOfANewSim();
 	void anOpeningThatNeverCame();
 	void closingASimOpenedElsewhere();
@@ -168,6 +169,31 @@ void TestSimControl::modesAndRoutes()
 	QCOMPARE(FlightModes::commanderWords("Follow Target"), QString()); // not px4-commander (PX4 bridge, H27)
 	QCOMPARE(SceneSource::routeRequest("takip_testi", "duz"), QString("takip_testi duz"));
 	QCOMPARE(SceneSource::routeRequest("takip_testi", ""), QString("takip_testi"));
+}
+
+// hiz (05.12): the speed of the routes (Rota: Hız). The Özel box takes 0,3 to 6 m/s, a comma or a point; anything else
+// is not sent. Without Gazebo nothing is sent, but the request is counted (the scenarios check the click).
+void TestSimControl::routeSpeed()
+{
+	QCOMPARE(SceneSource::parseSpeed("3,5"), 3.5);
+	QCOMPARE(SceneSource::parseSpeed(" 1.4 "), 1.4);
+	QCOMPARE(SceneSource::parseSpeed("0,3"), 0.3);
+	QCOMPARE(SceneSource::parseSpeed("6"), 6.0);
+	for (const char *bad : {"0,29", "6,1", "0", "-1", "", "hızlı", "nan", "inf", "1,2,3"}) {
+		QCOMPARE(SceneSource::parseSpeed(bad), -1.0);
+	}
+
+	SceneSource scene("duz_alan", "x500", "insan_izle", "insan", QString(), false);
+	QCOMPARE(scene.speedSent(), -1.0);
+	QVERIFY(!scene.setRouteSpeed(3.5)); // no Gazebo: not sent ...
+	QCOMPARE(scene.speedSent(), 3.5);   // ... but asked
+	QVERIFY(!scene.setRouteSpeed(0));
+	QCOMPARE(scene.speedSent(), 0.0);   // the route's own speeds
+	QVERIFY(!scene.setRouteSpeed(7));
+	QVERIFY(!scene.setRouteSpeed(0.2));
+	QVERIFY(!scene.setRouteSpeed(std::nan("")));
+	QCOMPARE(scene.speedSent(), 0.0);
+	QCOMPARE(scene.speedRequests(), 2);
 }
 
 // r4 D4: "Simi aç" opened a terminal but make failed: no sim for an hour, then Ahmet opens one in his own terminal.

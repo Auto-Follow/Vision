@@ -31,6 +31,7 @@ SceneSource::SceneSource(const QString &world, const QString &dronePrefix, const
 		_directionPub = _node->Advertise<gz::msgs::CmdVel2D>(("/model/" + personName + "/cmd_yon").toStdString());
 		_routePub = _node->Advertise<gz::msgs::StringMsg>(("/model/" + personName + "/rota").toStdString());
 		_velocityPub = _node->Advertise<gz::msgs::Twist>(("/model/" + personName + "/cmd_vel").toStdString());
+		_speedPub = _node->Advertise<gz::msgs::Double>(("/model/" + personName + "/hiz").toStdString());
 	}
 
 	connect(&_timer, &QTimer::timeout, this, &SceneSource::refresh);
@@ -46,6 +47,7 @@ SceneSource::~SceneSource()
 	_routePub = {};
 	_velocityPub = {};
 	_directionPub = {};
+	_speedPub = {};
 	_node.reset();
 }
 
@@ -76,6 +78,28 @@ bool SceneSource::startRoute(const QString &route, const QString &section)
 	gz::msgs::StringMsg msg;
 	msg.set_data(routeRequest(route, section).toStdString());
 	return _routePub.Publish(msg);
+}
+
+bool SceneSource::setRouteSpeed(double speed)
+{
+	if (!(speed == 0.0 || (speed >= SPEED_MIN && speed <= SPEED_MAX))) { return false; } // NaN too
+
+	_speedSent = speed;
+	_speedRequests++;
+	emit changed();
+
+	if (!_speedPub) { return false; }
+
+	gz::msgs::Double msg;
+	msg.set_data(speed);
+	return _speedPub.Publish(msg);
+}
+
+double SceneSource::parseSpeed(const QString &text)
+{
+	bool ok = false;
+	const double speed = QString(text).replace(',', '.').trimmed().toDouble(&ok);
+	return ok && speed >= SPEED_MIN && speed <= SPEED_MAX ? speed : -1;
 }
 
 QString SceneSource::routeRequest(const QString &route, const QString &section)

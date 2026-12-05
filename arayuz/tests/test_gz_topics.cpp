@@ -14,12 +14,14 @@
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <atomic>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include <gz/msgs/double.pb.h>
 #include <gz/transport/Node.hh>
 
 namespace
@@ -46,6 +48,7 @@ private slots:
 	void readersDestroyedWhileMessagesArrive();
 	void aPlaybackNeverShowsAMatchedLiveFrame();
 	void aMatchedFrameIsAsSharpAsTheLiveOne();
+	void theSpeedOfTheRoutesGoesToThePerson();
 };
 
 void TestGzTopics::initTestCase()
@@ -212,6 +215,25 @@ void TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne()
 	QSize given;
 	QVERIFY(provider.requestImage(QStringLiteral("1"), &given, QSize()) == live);
 	QCOMPARE(given, live.size());
+}
+
+// hiz (05.12): Rota's Hız sends the speed of the routes to the plugin of the person, /model/insan/hiz (gz.msgs.Double,
+// m/s; 0 = the route's own), the topic InsanHareket listens to (tez/sim/plugins/insan_hareket)
+void TestGzTopics::theSpeedOfTheRoutesGoesToThePerson()
+{
+	std::atomic<double> heard{-1};
+	std::atomic<int> count{0};
+	gz::transport::Node listener;
+	QVERIFY(listener.Subscribe("/model/insan/hiz", std::function<void(const gz::msgs::Double &)>(
+		[&](const gz::msgs::Double &m) { heard = m.data(); count++; })));
+	SceneSource scene("af_sinama", "x500_kamera_35", "insan_izle", "insan", QString(), true);
+	QTRY_VERIFY_WITH_TIMEOUT((scene.setRouteSpeed(3.5), heard == 3.5), 5000);
+	QVERIFY(scene.setRouteSpeed(0));
+	QTRY_COMPARE_WITH_TIMEOUT(heard.load(), 0.0, 5000);
+	const int before = count;
+	QVERIFY(!scene.setRouteSpeed(9)); // out of the plugin's limits: not sent
+	QTest::qWait(300);
+	QCOMPARE(count.load(), before);
 }
 
 QTEST_GUILESS_MAIN(TestGzTopics)
