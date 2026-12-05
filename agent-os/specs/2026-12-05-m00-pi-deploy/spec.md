@@ -228,11 +228,13 @@ Ortak spec'ler (madde 3, 4, 5) yazılmadığı için aşağıdakiler bu spec'e �
 - JSONL alanları, "hedef yok" gösterimi ve zaman damgası seçimi ICD değildir (madde 5). PX4 ile zaman eşleşmesi yapılmaz.
 - `SensorTimestamp`'in açılıştan beri sayan monotonik bir saat olduğu varsayılır; Pi'de doğrulanır.
 
-**Kullanıcı teyidi bekleyen**
-- Kayıt ham (kutusuz) kamera görüntüsüdür; kullanıcı bunu teyit etmedi. "Aynı şekilde", mevcut `kamera-kayit` biçimi olarak yorumlandı.
+**Kullanıcı tarafından teyit edildi (2026-12-05, "hepsini onaylıyorum")**
+- Kayıt ham (kutusuz) kamera görüntüsüdür; biçim mevcut `kamera-kayit` ile aynıdır.
 - Yeni servis `kamera-kayit`'in yerini alır; eski servis disable edilir, dosyaları silinmez.
 - JSONL'in varsayılan yeri `~/auto-follow-kayitlar/tespit/`'tir (kullanıcı onayı). Oturum klasörüne koymak eşleştirmeyi ve `videolari_al.sh` ile taşımayı kolaylaştırırdı; bu ayardan değiştirilebilir.
 - YOLOv8s ve yolov8n seçimi geçicidir; madde 7 kararı değildir.
+- Boş alan 500 MB'ın altına inince kayıt durur; tespit ve JSONL devam eder (eski script tamamen çıkıyordu).
+- Teyit edilenler: ham kayıt, `kamera-kayit`'in yerini alma, JSONL varsayılan yeri, disk dolunca davranış, apt paketlerinin kural 4 kararının repo sorumlusuna bırakılması, PR #9 README çelişkisinin sonra merge edilen PR'da düzeltilmesi.
 
 **Merge edilmemiş işlere bağımlılık**
 - `pi/kamera-kayit/` (PR #9) main'de değil. Kayıt biçimi ve disable adımı, PR #9'un Pi'deki kurulumuna dayanır. PR #9 README'sindeki masaüstü önerisini, iki PR'dan sonra merge edilen düzeltir.
