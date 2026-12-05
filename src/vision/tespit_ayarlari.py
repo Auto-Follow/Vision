@@ -282,6 +282,8 @@ class KameraBolumu:
         sensor_genislik, sensor_yukseklik: Sensör ``output_size`` [piksel].
         lens_konumu: ``LensPosition`` [dioptri]; 0 = sonsuz, ``AfMode`` manuel.
         buffer_count: picamera2 tampon sayısı (>= 1).
+        dondur_180: True → görüntü 180° döndürülür (libcamera ``Transform(hflip=1, vflip=1)``;
+            ana, lores ve kayıt hepsi döner). Kamera ters takıldığında; varsayılan false.
     """
 
     ana_genislik: int
@@ -293,6 +295,7 @@ class KameraBolumu:
     sensor_yukseklik: int
     lens_konumu: float
     buffer_count: int
+    dondur_180: bool
 
     def __post_init__(self) -> None:
         """Alanları doğrular; hatalı alanın adını söyleyen ValueError verir."""
@@ -308,6 +311,7 @@ class KameraBolumu:
             _ayarla(self, alan, _tam_sayi(alan, getattr(self, alan), en_az=1))
         _ayarla(self, "fps", _sayi("fps", self.fps, pozitif=True))
         _ayarla(self, "lens_konumu", _sayi("lens_konumu", self.lens_konumu, en_az=0.0))
+        _ayarla(self, "dondur_180", _bool("dondur_180", self.dondur_180))
         if self.lores_genislik > self.ana_genislik:
             raise ValueError(
                 f"lores_genislik ana_genislik'ten ({self.ana_genislik}) büyük olamaz, "

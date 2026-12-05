@@ -366,7 +366,7 @@ class PiKamera:
 
 def _kamera_yapilandirmasi(picam2: Any, ayarlar: TespitAyarlari, lores_bicimi: str) -> Any:
     """``create_video_configuration`` ile iki akışlı yapılandırmayı kurar."""
-    from libcamera import controls
+    from libcamera import Transform, controls
 
     kamera = ayarlar.kamera
     kare_suresi_us = round(1_000_000 / kamera.fps)  # 30 FPS → 33333 µs
@@ -382,6 +382,7 @@ def _kamera_yapilandirmasi(picam2: Any, ayarlar: TespitAyarlari, lores_bicimi: s
         },
         display="main",
         encode="main",
+        transform=Transform(hflip=1, vflip=1) if kamera.dondur_180 else Transform(),
     )
 
 

@@ -13,13 +13,14 @@ import logging
 import signal
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import cv2
 import numpy as np
 import pytest
 
-from vision import insan_tespiti
+from vision import insan_tespiti, pi_donanim
 from vision.ham_kayit import ParcaliMjpegYazici, SistemDurumu, kare_pts_us, pts_metni
 from vision.insan_tespiti import CikisKodu, DurmaIstegi, calistir, sinyalleri_bagla
 from vision.pi_donanim import (
@@ -33,7 +34,7 @@ from vision.pi_donanim import (
     kareyi_yaziciya_ilet,
     lores_rgb_yap,
 )
-from vision.tespit_ayarlari import COCO_SINIF_SAYISI
+from vision.tespit_ayarlari import COCO_SINIF_SAYISI, ayarlari_yukle
 from vision.tespit_kaydi import pts_ms
 from vision.yolo_nms import NmsBicimHatasi
 
@@ -552,3 +553,28 @@ def test_kayit_disk_nedeniyle_durunca_tespit_ve_jsonl_surer(tmp_path, monkeypatc
         "DURDUR (disk doluyor: 100 MB)"
     ]
     assert log[-1].endswith(" BITTI")
+
+
+PI_AYARLARI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
+
+
+def test_dondur_180_kamera_yapilandirmasina_transform_olarak_gecer(monkeypatch):
+    # libcamera laptopta yok: yapılandırma fonksiyonunun kullandığı iki ad sahte modülle verilir.
+    class SahteTransform:
+        def __init__(self, hflip=0, vflip=0):
+            self.hflip, self.vflip = hflip, vflip
+
+    sahte = types.ModuleType("libcamera")
+    sahte.Transform = SahteTransform
+    sahte.controls = types.SimpleNamespace(AfModeEnum=types.SimpleNamespace(Manual="manuel"))
+    monkeypatch.setitem(sys.modules, "libcamera", sahte)
+
+    class SahtePicam:
+        def create_video_configuration(self, **secenekler):
+            return secenekler
+
+    for dondur, beklenen in ((False, (0, 0)), (True, (1, 1))):
+        ayarlar = ayarlari_yukle(PI_AYARLARI, [("kamera.dondur_180", str(dondur).lower())])
+        yapilandirma = pi_donanim._kamera_yapilandirmasi(SahtePicam(), ayarlar, "BGR888")
+        donusum = yapilandirma["transform"]
+        assert (donusum.hflip, donusum.vflip) == beklenen

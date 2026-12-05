@@ -51,6 +51,7 @@ kamera:
   sensor_yukseklik: 1296    # [piksel]
   lens_konumu: 0.0          # [dioptri] AfMode manuel, LensPosition; 0 = sonsuz
   buffer_count: 8           # picamera2 tampon sayısı; başlangıç önerisi, kabul testinde seçilir
+  dondur_180: false         # true: görüntü 180° döner (kamera ters takılıysa; ör. masada test)
 
 kayit:
   etkin: true               # false: ham kayıt yok, tespit ve JSONL sürer (--kayitsiz)

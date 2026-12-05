@@ -69,6 +69,7 @@ def test_repodaki_pi_ayarlari_yuklenir_ve_yollar_genisletilir(ev):
     assert (kamera.lores_genislik, kamera.lores_yukseklik) == (640, 360)
     assert (kamera.sensor_genislik, kamera.sensor_yukseklik) == (2304, 1296)
     assert (kamera.fps, kamera.lens_konumu, kamera.buffer_count) == (30.0, 0.0, 8)
+    assert kamera.dondur_180 is False
     kayit = ayarlar.kayit
     assert kayit.etkin is True
     assert kayit.kok == ev / "kayitlar"
@@ -117,11 +118,13 @@ def test_ayarla_ile_degisiklik_ayni_dogrulamadan_gecer(ev):
         PI_AYARLARI,
         [
             ("kamera.buffer_count", "10"),
+            ("kamera.dondur_180", "true"),
             ("kayit.kok", "~/baska_kok"),
             ("model.modeller.yolov8s.yol", "/tmp/yolov8s_deneme.hef"),
         ],
     )
     assert ayarlar.kamera.buffer_count == 10
+    assert ayarlar.kamera.dondur_180 is True
     assert ayarlar.kayit.kok == ev / "baska_kok"
     assert ayarlar.model.etkin_model().yol == Path("/tmp/yolov8s_deneme.hef")
     # Değiştirilmeyen alanlar dosyadaki değerinde kalır.
