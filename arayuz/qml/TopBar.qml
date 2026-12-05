@@ -169,9 +169,28 @@ Rectangle {
             AfButton {
                 id: modeButton
                 objectName: "flightMode"
-                text: "Mod ▾"
+                // the flight mode now, as in QGC's toolbar: its name on the button, bold; it flashes orange ~2 s when
+                // it changes (HEARTBEAT, once a second), so a switch to Hold, Return or Land is seen at once
+                readonly property string shownMode: mavlink.connected ? mavlink.flightMode : ""
+                property string lastMode: ""
+                readonly property bool flashing: modeFlash.running
+                text: shownMode !== "" ? shownMode + " ▾" : "Mod ▾"
+                font.bold: shownMode !== ""
+                fontSize: shownMode !== "" ? 16 : 14
                 enabled: mavlink.connected
-                tip: "Uçuş modunu seç (onaylı)"
+                tip: shownMode !== "" ? "Uçuş modu şimdi: " + shownMode + ". Değiştirmek için tıklayın (onaylı)"
+                                      : "Uçuş modunu seç (onaylı)"
+                onShownModeChanged: {
+                    if (shownMode !== "" && lastMode !== "" && shownMode !== lastMode) modeFlash.restart()
+                    if (shownMode !== "") lastMode = shownMode
+                }
+                SequentialAnimation {
+                    id: modeFlash
+                    loops: 3
+                    NumberAnimation { target: modeButton; property: "flash"; from: 0; to: 0.85; duration: 220 }
+                    NumberAnimation { target: modeButton; property: "flash"; to: 0; duration: 400 }
+                    onStopped: modeButton.flash = 0
+                }
                 chosen: modeMenu.opened
                 menuOpen: modeMenu.opened
                 onClicked: modeMenu.opened ? modeMenu.close() : modeMenu.open()

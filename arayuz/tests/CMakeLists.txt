@@ -597,6 +597,7 @@ af_scenario(scenario_top_view_overlap_large top_view_overlap.json top_view_overl
 # ust: the Active mode confirmation says the follow is interrupted only in AUTO FOLLOW (Follow Target does not use the
 # chain's direction)
 af_scenario(scenario_active_mode_text active_mode_text.json active_mode_text.ini 182 --kip sim --boyut 1920x1080)
+af_scenario(scenario_mode_button mode_button.json mode_button.ini 270 --kip sim --boyut 1920x1080)
 # task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
 # Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --tohum 1, Hatasız = --hata 0; a change restarts
 # the running helper with Ctrl+C, a helper that does not run only starts with it next time
