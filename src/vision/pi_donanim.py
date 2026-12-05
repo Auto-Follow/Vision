@@ -59,8 +59,9 @@ _logger = logging.getLogger(__name__)
 # --- Lores biçimi: kanal sırası seçiminin TEK yeri ------------------------------------------
 # Model RGB bekler. picamera2 kaynağında "BGR888" bellekte R,G,B; "RGB888" ise B,G,R verir
 # (DRM/libcamera adlandırması). Bu yüzden lores "BGR888" istenir ve kare dönüştürülmeden
-# kullanılır. PI'DE DOĞRULANACAK (Görev 11.5): kırmızı bir nesneyle hangi kanal indeksinin
-# baskın olduğu ölçülür. Ölçüm farklı çıkarsa yalnızca bu iki sabit değişir:
+# kullanılır. PI'DE DOĞRULANDI (2026-12-05, Görev 11.5): "BGR888" lores'un 0. kanalı ana
+# akışın (YUV420 → RGB) R kanalıyla 0.999 korelasyonlu; "RGB888"de sıra tersine döner.
+# İleride farklı çıkarsa yalnızca bu iki sabit değişir:
 #   LORES_BICIMI = "RGB888" ve LORES_BELLEK_SIRASI = "BGR" (ya da "BGR888" + "BGR").
 LORES_BICIMI: str = "BGR888"
 LORES_BELLEK_SIRASI: str = "RGB"  # LORES_BICIMI'nin bellekteki kanal sırası: "RGB" | "BGR"
@@ -453,7 +454,7 @@ def kamera_ac(ayarlar: TespitAyarlari, pencere: bool) -> PiKamera:
         raise kamera_acma_hatasi(hata) from hata
 
     _logger.info(
-        "kamera: ana %dx%d %s, lores %dx%d %s (kanal sırası Pi'de doğrulanacak), sensör %s, "
+        "kamera: ana %dx%d %s, lores %dx%d %s (bellekte RGB, 2026-12-05 doğrulandı), sensör %s, "
         "ScalerCrop %s, buffer_count %d, önizleme %s",
         *kamera.ana_boyut,
         yapilandirma["main"].get("format"),

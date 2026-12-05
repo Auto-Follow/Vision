@@ -87,6 +87,10 @@ ESKI_KAYIT_SERVISI: str = "kamera-kayit"
 # açılmaz; ek, adın bir ham kayıt klasörüne karşılık gelmediğini gösterir.
 KAYITSIZ_EKI: str = "_kayitsiz"
 _NS_BASINA_MS: float = 1e6
+# Önizleme Qt'si XWayland üzerinden açılır: Pi'de qtwayland5 kurulu değil ve Qt "wayland"
+# eklentisini seçerse süreç abort eder (kod 134, systemd döngüsü). Doğrulandı: 2026-12-05,
+# Görev 11.8 (labwc XWayland soketi /tmp/.X11-unix/X0). Kullanıcı değer verdiyse korunur.
+QT_ORTAMI: dict[str, str] = {"QT_QPA_PLATFORM": "xcb", "DISPLAY": ":0"}
 
 
 class CikisKodu(IntEnum):
@@ -413,6 +417,9 @@ def _ayarlarla_calistir(
     _logger.info("ekran: %s", karar.sebep)
     if karar.wayland_display is not None:
         ortam["WAYLAND_DISPLAY"] = karar.wayland_display  # kamera/önizleme açılmadan önce
+    if karar.pencere:
+        for anahtar, deger in QT_ORTAMI.items():
+            ortam.setdefault(anahtar, deger)
     if durma.istendi:
         _logger.info("durma istendi (%s); kamera açılmadan çıkılıyor", durma.sebep)
         return CikisKodu.NORMAL

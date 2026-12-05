@@ -206,6 +206,25 @@ def test_pi_donanim_ve_ana_program_pi_kutuphaneleri_olmadan_import_edilir():
     assert sonuc.returncode == 0, sonuc.stderr
 
 
+def test_pencere_acilirsa_qt_xwayland_secilir_kullanici_degeri_korunur(tmp_path):
+    # Pi'de qtwayland5 yok: Qt "wayland" eklentisini seçerse süreç abort eder (Görev 11.8).
+    for alt in "abc":
+        (tmp_path / alt).mkdir()
+    ortam = {"WAYLAND_DISPLAY": "wayland-0"}
+    kod, kamera, _ = calistir_sahteyle(tmp_path / "a", "--ekran", "otomatik", ortam=ortam)
+    assert kod == 0 and kamera.pencere
+    assert ortam["QT_QPA_PLATFORM"] == "xcb" and ortam["DISPLAY"] == ":0"
+
+    ortam = {"WAYLAND_DISPLAY": "wayland-0", "QT_QPA_PLATFORM": "eglfs", "DISPLAY": ":1"}
+    calistir_sahteyle(tmp_path / "b", "--ekran", "otomatik", ortam=ortam)
+    assert ortam["QT_QPA_PLATFORM"] == "eglfs" and ortam["DISPLAY"] == ":1"
+
+    ortam = {"WAYLAND_DISPLAY": "wayland-0"}
+    kod, kamera, _ = calistir_sahteyle(tmp_path / "c", "--ekran", "kapali", ortam=ortam)
+    assert kod == 0 and not kamera.pencere
+    assert "QT_QPA_PLATFORM" not in ortam and "DISPLAY" not in ortam
+
+
 def test_kisa_dongu_jsonl_kayit_ve_overlay(tmp_path):
     kod, kamera, _ = calistir_sahteyle(
         tmp_path, "--ekran", "otomatik", ortam={"WAYLAND_DISPLAY": "wayland-0"}
