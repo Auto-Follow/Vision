@@ -200,7 +200,9 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
         "baslama_s": 20.0,
     }
     # only the slot asked for changes (design §1.1: change one box, the rest stays)
-    assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon" and not ayar["oynatma"]["notlar"]
+    assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon"
+    # the only note: the fake trial's camera is the 2304 x 1296 of before 05.12 (test_kamera_1080)
+    assert ayar["oynatma"]["notlar"] == ["kaydın kamerası 2304×1296: kamera profili sitl.yaml"]
     assert ayar["oynatma"]["degisen"] == {"algilayici": str(yol)}
     ayar = oynatma_ayari(klasor, degisiklikler={"algilayici": str(yol)}, taban="coco_onnx")
     assert ayar["algilayici"]["tur"] == "dosya" and ayar["pikselden_yon"]["tur"] == "ortatepe_m10"

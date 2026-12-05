@@ -814,6 +814,9 @@ def oynatma_ayari(
             f"denemede {GERCEK} yok: {', '.join(gercek_isteyen)} ground truth ister; "
             "--yuva ile başka bir seçenek seç"
         )
+    kamera_notu = _kaydin_kamerasi(ayar, deneme)
+    if kamera_notu is not None:
+        notlar.append(kamera_notu)
     ayar["mavlink"]["golgede_dinle"] = False  # a playback never opens MAVLink
     ayar["durum"]["adresler"] = ayar["durum"]["adresler"][:1]  # the interface only (spec §22)
     if kayit:
@@ -835,6 +838,25 @@ def oynatma_ayari(
         "hazirlandi": datetime.datetime.now().isoformat(timespec="seconds"),
     }
     return ayar
+
+
+def _kaydin_kamerasi(ayar: dict[str, Any], deneme: Deneme) -> str | None:
+    """The camera profile of the record's camera (its card), from the profile's cameras
+    (kamera_profilleri): a record of before 05.12 is 2304x1296, a new one 1920x1080 unless the sim
+    was opened with KAMERA_BOYUTU. Its directions and metrics are then those of its own camera.
+    Returns the note of the playback when the profile is not the default one (None otherwise; a
+    record of an unknown camera keeps the default, and the chain says FARKLI)."""
+    from vision.zincir.bloklar import kamera_profili_sec
+
+    k = deneme.kamera
+    if k is None:
+        return None
+    bilgi = (int(k["genislik"]), int(k["yukseklik"]), k["fx"], k["fy"], k["cx"], k["cy"])
+    yol = kamera_profili_sec(ayar.get("kamera_profilleri") or [], bilgi)
+    if yol is None or yol == ayar["kamera_profili"]:
+        return None
+    ayar["kamera_profili"] = yol
+    return f"kaydın kamerası {bilgi[0]}×{bilgi[1]}: kamera profili {Path(yol).name}"
 
 
 def gercek_kur(ayar: dict[str, Any]) -> KayitGercek | None:

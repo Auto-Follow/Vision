@@ -193,6 +193,9 @@ SEMA: dict[str, Any] = {
     "izinli_kaynaklar": (LISTE, _metinler),
     "izinli_algilayicilar": (LISTE, _metinler),
     "kamera_profili": (METIN, None),  # m10's camera profile (config/kamera/*.yaml)
+    # the cameras the source may have (sim: 1920x1080 and 2304x1296); the chain takes the one the
+    # frames come from (camera_info, a record's card), the first is kamera_profili's default
+    "kamera_profilleri": (LISTE, _metinler),
     "kusursuz_kutu": {  # null: no perfect box in this profile (pi)
         None: True,
         "konu": (METIN, None),
@@ -605,6 +608,8 @@ def ayar_kur_veriden(
         deger = _al(ayar, alan)
         if isinstance(deger, str):
             _koy(ayar, alan, depo_yolu(deger))
+    if isinstance(ayar.get("kamera_profilleri"), list):
+        ayar["kamera_profilleri"] = [depo_yolu(y) for y in ayar["kamera_profilleri"]]
     for bolum, alanlar in TURLU_YOLLAR.items():
         for alan in alanlar:
             if isinstance(ayar[bolum].get(alan), str):

@@ -18,7 +18,12 @@ kare_kaynagi:
   saat_konusu: /world/{dunya}/clock   # yalnız dünya yayınlarken dinlenir (Adım 33)
 izinli_kaynaklar: [gz, video, kayittan]   # kayittan: bir deneme klasörünün oynatması (spec §20)
 
-kamera_profili: config/kamera/sitl.yaml   # m10'un (Ortatepe) profili: iç değerler Gazebo'yla aynı
+# m10'un (Ortatepe) yön hesabının kamera profili: simin varsayılan kamerası 1920×1080 (gerçek kamera, 05.12).
+kamera_profili: config/kamera/sitl_1920x1080.yaml
+# Simin kameraları (varsayılan önce): kaynağın kamerası (Gazebo'nun camera_info'su, kaydın kartı) hangisininse
+# zincir onu kullanır; 2304×1296: KAMERA_BOYUTU=2304x1296 ile açılan sim ve 05.12'den önceki kayıtlar (Ortatepe'nin
+# sitl.yaml'ı olduğu gibi). Hiçbiri tutmazsa "kamera değerleri FARKLI" ve active mode'a geçilmez.
+kamera_profilleri: [config/kamera/sitl_1920x1080.yaml, config/kamera/sitl.yaml]
 
 kusursuz_kutu:                     # simin insanın gerçek kutusu (m06 sim-kutu); yalnız simde var
   konu: /model/insan/kutu          # gz.msgs.Float_V: [u_min, v_min, u_max, v_max, gorunen] ya da []
