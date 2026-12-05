@@ -232,8 +232,8 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 7: Overlay çizimi ve ekran kararı [Laptop/CI]
 **Bağımlılık:** Görev Grubu 4 (kutu veri tipi)
 
-- [ ] 7.0 Overlay ve ekran kararını tamamla
-  - [ ] 7.1 `tests/test_overlay.py` için 2–8 odaklı test yaz:
+- [x] 7.0 Overlay ve ekran kararını tamamla
+  - [x] 7.1 `tests/test_overlay.py` için 2–8 odaklı test yaz:
     - Overlay çıktısı ayarlı boyutta (ör. 960x540) ve `uint8` RGBA'dır. Tespit yokken alfa kanalı (FPS metni dışında) sıfırdır.
     - 1920x1080 cinsinden verilen bir kutunun kenar pikselleri ölçeklenmiş konumda opaktır.
     - Satır sınırı aşılınca sağ üstteki liste "+N" satırı içerir. Bu, liste metnini üreten saf bir yardımcıyla test edilir.
@@ -244,16 +244,16 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
       - `otomatik` + soket yok → penceresiz (`Preview.NULL`).
       - `acik` + soket yok → hata.
     - Bekleme sahte saat/uyku ile yapılır; testler 30 s beklemez.
-  - [ ] 7.2 `src/vision/overlay.py` dosyasını yaz. OpenCV ile çizer (headless'te çalışır) ve şeffaf RGBA katman üretir:
+  - [x] 7.2 `src/vision/overlay.py` dosyasını yaz. OpenCV ile çizer (headless'te çalışır) ve şeffaf RGBA katman üretir:
     - Her insan için kutu çizilir, kutunun altına `cx, cy, conf` yazılır. Koordinatlar 1920x1080 kayıt pikseli cinsindendir.
     - Sağ üstte FPS ve bütün tespitlerin listesi bulunur; satır sınırı aşılırsa "+N" yazılır.
     - Metin koyu kenarlı çizilir.
-  - [ ] 7.3 Ekran karar fonksiyonunu saf olarak yaz:
+  - [x] 7.3 Ekran karar fonksiyonunu saf olarak yaz:
     - Girdiler: mod, ortam değişkenleri, `XDG_RUNTIME_DIR`, soket adı, bekleme süresi, saat/uyku fonksiyonları.
     - Çıktı: pencere açılsın mı ve ayarlanacak `WAYLAND_DISPLAY`. Ortamı fonksiyon değiştirmez, çağıran ayarlar.
     - Yeri `overlay.py` içinde ya da ayrı küçük bir modülde olabilir; uygulayan belirler ve 13.2'deki notlara yazar.
-  - [ ] 7.4 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_overlay.py`.
-  - [ ] 7.5 Commit:
+  - [x] 7.4 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_overlay.py`.
+  - [x] 7.5 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/overlay.py tests/test_overlay.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md` (ayrı modül açıldıysa o dosya da adıyla eklenir)
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 7 — overlay çizimi ve ekran kararı`

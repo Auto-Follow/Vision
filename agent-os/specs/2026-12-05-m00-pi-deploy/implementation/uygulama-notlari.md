@@ -295,3 +295,73 @@ Elle deneme (laptop, `scratchpad`): OpenCV ile kodlanmış 75 gerçek JPEG yazı
 - Kayıt kapalıyken (`kayit.etkin: false`) JSONL için oturum adı Grup 8'in kararı. Seçenek: `sonraki_oturum_adi(ayarlar.kayit.kok, an)` klasör açmadan ad verir (sonraki gerçek oturum aynı numarayı farklı saatle alır).
 - `pts_sifiri_ns_oku`'nun kendi istisnası ya da negatif/tam sayı olmayan değeri kodlayıcı iş parçacığına geçer (bağlantı hatasıdır, sessizce yutulmaz); Grup 8'in `Output` bağdaştırıcısı bunu loglamalı.
 - `DURUM`'daki `fps` yazılan kare hızıdır; kare kaybı oranı kabul testinde `pts.txt` aralıklarından hesaplanır (Grup 12.6).
+
+## Görev Grubu 7 — Overlay çizimi ve ekran kararı (`src/vision/overlay.py`)
+
+Tam kontrol: 96 passed (grubun 8 testi + mevcut 88). Grup testleri: `.venv/bin/pytest -q tests/test_overlay.py` → 8 passed. Overlay NumPy dizisine OpenCV ile çizilir; Qt, picamera2, Wayland ve ekran gerekmez. Ekran kararı sahte saat/uykuyla sınanır (testler beklemez); Wayland soketi `tmp_path`'te gerçek bir Unix soketi olarak oluşturulur (Linux; CI ve Pi Linux).
+
+Elle deneme (laptop, `scratchpad`): 11 kutulu örnek katman gri zemine bindirilip PNG olarak gözle kontrol edildi (kutu, etiket, sağ üst liste, `+4`). Süre (laptop, 960x540): 0, 1 ve 11 kutuda kare başına ~1,2–1,7 ms. Pi'deki süre Grup 12.8'de ölçülür.
+
+### Kararlar
+
+- **Ekran kararının yeri:** ayrı modül açılmadı, `overlay.py` içinde (görev 7.3 uygulayana bırakıyordu). İkisi de önizlemeye ait ve saf; Grup 8 tek modül import eder.
+- **Arayüz (Grup 8 bunu kullanır):**
+
+  | Ad | Ne |
+  |---|---|
+  | `overlay_ciz(kutular, fps, *, ana_boyut, overlay_boyutu, en_cok_satir=LISTE_EN_COK_SATIR) -> np.ndarray` | `(H, W, 4)` uint8 RGBA, her çağrıda yeni dizi; çizilmeyen yerde alfa 0 |
+  | `liste_satirlari(kutular, fps, en_cok_satir=8) -> list[str]` | Sağ üst listenin satırları (saf, test edilen yardımcı) |
+  | `ekran_karari(mod, ortam, *, soket, bekleme_s, saat=time.monotonic, uyku=time.sleep, soket_var_mi=wayland_soketi_var_mi) -> EkranKarari` | Pencere kararı; ortamı değiştirmez |
+  | `EkranKarari` | frozen: `pencere: bool` (True → `Preview.QTGL`, False → `Preview.NULL`), `wayland_display: str \| None` (çağıranın `os.environ`'a yazacağı değer; `None` → dokunma), `sebep: str` (log için) |
+  | `EkranHatasi(RuntimeError)` | `ekran: acik` ama soket yok |
+  | `wayland_soketi_var_mi(yol) -> bool` | `stat.S_ISSOCK`; normal dosya soket sayılmaz |
+  | `LISTE_EN_COK_SATIR = 8`, `KUTU_RENGI`, `SOKET_KONTROL_ARALIGI_S = 0.5` | Sabitler |
+
+  Grup 8'de kullanım:
+  ```python
+  karar = ekran_karari(ayarlar.ekran.mod, os.environ, soket=ayarlar.ekran.soket,
+                       bekleme_s=ayarlar.ekran.wayland_bekleme_s)
+  logger.info(karar.sebep)
+  if karar.wayland_display is not None:
+      os.environ["WAYLAND_DISPLAY"] = karar.wayland_display   # kamera/önizleme açılmadan önce
+  # karar.pencere → Preview.QTGL (pencere_genislik/yukseklik) ya da Preview.NULL
+  ...
+  if karar.pencere and kare_no % ayarlar.ekran.overlay_her_n_kare == 0:
+      katman = overlay_ciz(kutular, son_ozet_fps, ana_boyut=<gerçek ana akış boyutu>,
+                           overlay_boyutu=(ayarlar.ekran.overlay_genislik,
+                                           ayarlar.ekran.overlay_yukseklik))
+      picam2.set_overlay(katman)
+  ```
+  `fps` Grup 5'in `Ozet.fps`'idir (ilk saniyede `None` → `FPS -`). Penceresiz modda overlay çizilmemeli (boşa ~1–2 ms).
+- **Ekran kararı kuralları** (spec madde 6):
+  - `kapali` → pencere yok, beklenmez.
+  - `WAYLAND_DISPLAY` tanımlı ve boş değilse (`otomatik` ya da `acik`) → pencere, `wayland_display=None`: masaüstünden elle başlatmada ortam zaten doğrudur.
+  - Tanımlı değilse `$XDG_RUNTIME_DIR/<soket>` 0,5 s aralıkla en çok `bekleme_s` beklenir. Bulunursa pencere ve `wayland_display=<soket>`. Bulunamazsa `otomatik` → penceresiz, `acik` → `EkranHatasi` (mesajda yol, bekleme süresi ve `--ekran otomatik|kapali` önerisi).
+  - `XDG_RUNTIME_DIR` yoksa beklenmez (yol kurulamaz); `otomatik` penceresiz, `acik` hata. systemd kullanıcı servisinde bu değişken tanımlıdır.
+  - **`acik` da bekler.** Spec yalnızca otomatik için bekleme yazıyor; `acik` açılışta servisten başlatılırsa masaüstü birkaç saniye sonra gelebilir, hemen hata vermek gereksiz yeniden başlatmaya yol açardı.
+  - Fonksiyonun tek yan etkisi bekleme başlarken bir `logging.info` satırıdır (açılıştaki ~30 s gecikme journal'da görünsün diye); ortamı değiştirmez.
+  - Soketin dinlenip dinlenmediğine bakılmaz (bağlanma denemesi yok): compositor çöktüyse kalan eski soket "var" görünür; pencere açılırken Qt hatası olur (spec: servis yeniden başlar, geçici çözüm `ekran: kapali`).
+  - Yalnızca Wayland bakılır; X11 `DISPLAY` dikkate alınmaz (Pi OS Trixie masaüstü labwc/Wayland).
+- **Overlay içeriği:**
+  - Kutu: yeşil, tam opak, 540 px yükseklikte 2 px; koordinatlar `overlay/ana` oranıyla ölçeklenir, katman sınırına kırpılır.
+  - Etiket: kutunun altında `#<sıra> cx, cy, conf` (`cx, cy` ana akış pikseli, tam sayıya yuvarlı; conf 2 ondalık). Alta sığmazsa katmanın alt kenarına yaslanır (kutunun içine girer); sağa sığmazsa sola kaydırılır. `#<sıra>` spec'e eklendi: kutuyu sağ üst listedeki satırla eşleştirmek için.
+  - Sağ üst: `FPS 29.8 | kisi 2` satırı (kişi sayısı spec'e eklendi; `+N` varken toplamı gösterir), altında tespitler kutuların verildiği sırada (conf'a göre azalan). Tespit sayısı `en_cok_satir`'ı (8) aşarsa ilk 7 tespit + `+N` (N = yazılmayan sayı); liste hiçbir zaman 1 + 8 satırı geçmez. Satır sınırı ayar değil, modül sabitidir (yeni YAML anahtarı Grup 3'ün şemasını değiştirirdi); gerekirse `ekran` bölümüne eklenir.
+  - Yazı ve çizgi ölçüleri 540 px yüksekliğe göredir ve katman yüksekliğiyle orantılı büyür; `overlay_*` değişirse pencerede aynı görünür.
+- **Koyu kenarlı metin maskeyle yapılır:** bütün metin tek kanallı bir maskeye (beyaz, `LINE_AA`) çizilir; kenar maskenin 2 px `cv2.dilate`'idir; renk = maske değeri, alfa = genişletilmiş maske. Gerekçe: aynı metni önce kalın siyah sonra ince beyaz çizmek OpenCV 5.0.0'da işe yaramadı: kalınlık harf aralığını da büyütüyor, kenar metinden sağa kayıyor (örnek görüntüde görüldü).
+- **Bindirme kanal kanal `np.copyto(where=...)` ile:** maske indeksli atama (`katman[maske, :3] = ...`) 960x540'ta ~8,5 ms sürüyordu, kanal kanal tam dizi işlemi ~0,7 ms.
+- **Metin ASCII** (`kisi`): OpenCV 5.0.0'ın yerleşik yazı tipi Türkçe harfleri çiziyor (denendi), ama overlay yazı tipi kapsamına bağlı kalmasın diye ASCII tutuldu; test bunu kontrol eder.
+- **Her çağrıda yeni dizi:** önizleme iş parçacığı önceki katmanı okurken üzerine yazılmasın diye katman yeniden kullanılmaz (`np.zeros` 960x540x4 ~0,15 ms).
+- **Overlay kayda girmez:** fonksiyon kareyi almaz, yalnızca ayrı RGBA katman üretir; kodlayıcı ham ana akışı alır.
+- Girdi doğrulaması: `ana_boyut` / `overlay_boyutu` pozitif tam sayı çifti, `en_cok_satir` ≥ 1, `bekleme_s` sonlu ve ≥ 0, `mod` `EKRAN_MODLARI`'ndan (yoksa `ValueError`). Kutuların sonlu olduğu `ana_akisa_donustur` sözleşmesine bırakıldı.
+
+### Spec ile görev listesi arasındaki fark
+
+- Görev 7.1 "tespit yokken alfa kanalı (FPS metni dışında) sıfırdır" diyor; FPS satırına kişi sayısı da yazıldı (`FPS 29.8 | kisi 0`). Test bu satırın sağ üstte kaldığını ve başka her yerin saydam olduğunu kontrol eder.
+- Görev 7.5'teki `git add` listesinde bu notlar dosyası yok; kural 11 gereği commit'e eklendi.
+
+### Açık noktalar
+
+- **`EkranHatasi`'nın çıkış kodu Grup 8'in kararı.** Spec madde 9'da ekran için kod yok. Öneri: 1 (çalışma hatası; masaüstü sonradan açılabilir, servis yeniden dener). 2 (ayar) seçilirse `RestartPreventExitStatus` yüzünden servis yeniden başlamaz. `acik` elle kullanım içindir; servis `otomatik` ile çalışır.
+- **Pi'de doğrulanacak (Görev 11.8, 12.3, 12.5):** `set_overlay`'in RGBA kanal sırası ve 960x540 katmanı pencereye ölçeklemesi; yazının HDMI ekranda okunurluğu (ölçek 0,5, kenar 2 px); labwc'deki soket adı (`wayland-0`); `WAYLAND_DISPLAY` program içinde ayarlandığında `QT_QPA_PLATFORM=wayland` seçimi; overlay çizimi + `set_overlay`'in Pi'deki süresi (`overlay_her_n_kare` gerekirse artırılır).
+- Yarı opak arka plan (liste ya da etiketin arkasında) yok; açık renkli sahnede okunurluk Pi'de kötü çıkarsa eklenebilir.
+- Yoğun kalabalıkta kutu etiketleri üst üste binebilir (örnek görüntüde görüldü); sağ üst liste her zaman okunur kalır. Gerekirse etiket yalnızca `#<sıra>`'ya indirilebilir.
