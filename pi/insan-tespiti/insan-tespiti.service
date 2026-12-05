@@ -1,0 +1,28 @@
+# systemd KULLANICI servisi: insan tespiti (Camera Module 3 + Hailo-8), önizleme, JSONL, ham kayıt.
+# Kurulum: pi/insan-tespiti/kur.sh (~/.config/systemd/user/ altına kopyalar ve etkinleştirir).
+# Kontrol (sudo'suz): systemctl --user start|stop|restart|status insan-tespiti
+# Log: journalctl --user -u insan-tespiti
+#
+# %h = kullanıcının ev klasörü; repo yolu deploy aracının klon yoluyla aynıdır.
+# Çıkış kodları vision.insan_tespiti.CikisKodu ile aynıdır (tests/test_servis_dosyalari.py):
+#   1 çalışma hatası -> 3 s sonra yeniden başlatılır.
+#   2 ayar, 3 HEF, 4 kamera meşgul, 5 Hailo -> yeniden başlatma düzeltmez, döngüye girilmez.
+# Kullanıcı servisinde Nice=-5 verilemez; kamera-kayit.service'teki Nice kaldırıldı.
+
+[Unit]
+Description=Auto-Follow insan tespiti (Camera Module 3 + Hailo-8)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Desktop/Projects/Auto-Follow/Vision
+ExecStart=%h/Desktop/Projects/Auto-Follow/Vision/.venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml
+Environment=PYTHONUNBUFFERED=1
+KillSignal=SIGINT
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=3
+RestartPreventExitStatus=2 3 4 5
+
+[Install]
+WantedBy=default.target

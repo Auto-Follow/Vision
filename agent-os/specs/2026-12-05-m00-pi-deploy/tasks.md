@@ -324,22 +324,22 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 9: systemd kullanıcı servisi, `kur.sh`, repo hijyeni ve README [Laptop/CI]
 **Bağımlılık:** Görev Grubu 8 (çıkış kodları), Görev Grupları 1–2 (deploy çıkış kodları)
 
-- [ ] 9.0 Servis dosyalarını ve dokümantasyonu tamamla
-  - [ ] 9.1 `tests/test_servis_dosyalari.py` için 2–4 odaklı test yaz:
+- [x] 9.0 Servis dosyalarını ve dokümantasyonu tamamla
+  - [x] 9.1 `tests/test_servis_dosyalari.py` için 2–4 odaklı test yaz:
     - `pi/insan-tespiti/insan-tespiti.service` `configparser` ile okunur ve şunlar kontrol edilir:
       - `ExecStart` `%h/Desktop/Projects/Auto-Follow/Vision/.venv/bin/python -m vision.insan_tespiti --ayar ...` biçimindedir.
       - `/home/yusuf` sabit yazılmamıştır.
       - `KillSignal=SIGINT`, `TimeoutStopSec=15`, `Restart=on-failure`, `RestartSec=3`, `StartLimitIntervalSec=0` ve `WantedBy=default.target` vardır; `Nice` yoktur.
     - `RestartPreventExitStatus` değerleri `insan_tespiti.py`'deki 2, 3, 4, 5 çıkış kodu sabitleriyle aynıdır.
     - `bash -n pi/insan-tespiti/kur.sh` sözdizimi hatası vermez. Yeni araç eklenmez.
-  - [ ] 9.2 `pi/insan-tespiti/insan-tespiti.service` dosyasını yaz (kullanıcı servisi). `WorkingDirectory` repo klasörüdür. Desen PR #9'daki `kamera-kayit.service`'ten alınır, sabit `/home/yusuf` yerine `%h` kullanılır.
-  - [ ] 9.3 `pi/insan-tespiti/kur.sh` dosyasını yaz. Kullanıcı olarak çalışır, `sudo`'yu yalnızca sistem adımlarında kullanır ve tekrar çalıştırılabilir. Sırası:
+  - [x] 9.2 `pi/insan-tespiti/insan-tespiti.service` dosyasını yaz (kullanıcı servisi). `WorkingDirectory` repo klasörüdür. Desen PR #9'daki `kamera-kayit.service`'ten alınır, sabit `/home/yusuf` yerine `%h` kullanılır.
+  - [x] 9.3 `pi/insan-tespiti/kur.sh` dosyasını yaz. Kullanıcı olarak çalışır, `sudo`'yu yalnızca sistem adımlarında kullanır ve tekrar çalıştırılabilir. Sırası:
     1. `systemctl get-default` = `graphical.target` ve lightdm autologin kontrol edilir; değilse `sudo raspi-config nonint do_boot_behaviour B4` çalışır.
     2. `kamera-kayit.service` varsa `sudo systemctl disable --now kamera-kayit` yapılır; dosyaları silinmez.
     3. `loginctl enable-linger` yapılır.
     4. Unit `~/.config/systemd/user/` altına kopyalanır, `systemctl --user daemon-reload` ve `enable` yapılır, başlatma komutu basılır.
-  - [ ] 9.4 `.gitignore` dosyasına `*.hef`, `*.mjpeg` ve `*.jsonl` ekle.
-  - [ ] 9.5 README "Raspberry Pi 5" bölümünü güncelle:
+  - [x] 9.4 `.gitignore` dosyasına `*.hef`, `*.mjpeg` ve `*.jsonl` ekle.
+  - [x] 9.5 README "Raspberry Pi 5" bölümünü güncelle:
     - Deploy kullanımı ve laptop/Pi çıkış kodları tablosu.
     - HEF indirme (`wget`) ve `sha256sum` doğrulaması; varsayılan yol ve "geçici/deneme, madde 7 kararı değil" notu.
     - Servis kurulumu (`kur.sh`), elle kontrol (`systemctl --user start/stop/status`, `journalctl --user -u ...`).
@@ -348,8 +348,8 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - Deploy'dan sonra servisin elle yeniden başlatılması gerektiği.
     - `requirements/pi-test.txt` satırı bağımlılık tablosuna eklenir.
     - Hailo sürüm satırlarına dokunulmaz; Hailo sürüm sabitleme PR'ları (Vision #10 vb.) merge edilince farklı olabilir (spec "Varsayımlar").
-  - [ ] 9.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_servis_dosyalari.py`.
-  - [ ] 9.7 Commit:
+  - [x] 9.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_servis_dosyalari.py`.
+  - [x] 9.7 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add pi/insan-tespiti/insan-tespiti.service pi/insan-tespiti/kur.sh .gitignore README.md tests/test_servis_dosyalari.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 9 — kullanıcı servisi, kur.sh ve README`

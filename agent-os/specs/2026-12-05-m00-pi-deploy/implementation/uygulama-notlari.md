@@ -432,3 +432,44 @@ Elle deneme (laptop, `scratchpad`, commit'lenmedi): `picamera2`, `libcamera` ve 
 - **Hailo `VDevice()` varsayılan parametreleri:** HailoRT 4.23'te varsayılan zamanlayıcı etkinse elle `activate` reddedilebilir; m02 örneği aynı sırayla Pi'de çalıştığı için böyle bırakıldı. Duman testi (11.2) ilk denemede gösterir.
 - **NMS çıktı yapısı** (Grup 4 açık noktası): duman testi sıfır kareyle `nms_ayristir`'dan geçirir; boş sınıflar `(0, 5)` değilse burada FAIL olur.
 - Kamera takılırsa (`capture_request` dönmezse) sinyal döngüde görülmez; kapanışı systemd'nin `TimeoutStopSec=15` SIGKILL'i yapar (ham kayıt dosyalarının son kısmı `fsync`'siz kalabilir). Gerekirse `capture_request` zaman aşımı Grup 12'de değerlendirilir.
+
+## Görev Grubu 9 — Kullanıcı servisi, `kur.sh`, repo hijyeni ve README (`pi/insan-tespiti/`)
+
+Tam kontrol: 113 passed, 1 skipped (grubun 4 testi + mevcut 109; atlanan Hailo duman testi). Grup testleri: `.venv/bin/pytest -q tests/test_servis_dosyalari.py` → 4 passed. Unit `configparser` ile (`interpolation=None`, `%h` yüzünden; `optionxform=str`) okunur; `kur.sh` yalnızca `bash -n` ile denetlenir, gerçek systemd'ye dokunulmaz.
+
+Elle denemeler (laptop, commit'lenmedi):
+- `shellcheck` 0.9.0 (laptopta apt'den kurulu; CI'ya ve `VERSIONS.md`'ye eklenmedi): uyarı yok. `bash -n`: hata yok.
+- `systemd-analyze --user verify` (systemd 255, unit'in scratchpad'deki kopyasıyla): hata yok.
+- `kur.sh`, `HOME` scratchpad'e çevrilip `systemctl`/`sudo`/`raspi-config` için `PATH`'e konan sahte komutlarla çalıştırıldı: dört adımın sırası, `multi-user.target` + autologin yokken B4 çağrısı ve yeniden başlatma uyarısı, `kamera-kayit` etkin/çalışırken `sudo systemctl disable --now`, kurulu değilken atlama, linger yokken `sudo loginctl enable-linger`, unit'in `~/.config/systemd/user/`'a kopyalanması; repo beklenen yolda değilken 1 ile durma görüldü. Laptoptaki gerçek `~/.config/systemd/user/` değişmedi.
+
+### Kararlar
+
+- **Unit (`pi/insan-tespiti/insan-tespiti.service`):** spec madde 9'daki ayarlar aynen: `WorkingDirectory=%h/Desktop/Projects/Auto-Follow/Vision`, `ExecStart=%h/.../.venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml` (göreli yol `WorkingDirectory`'ye göre), `KillSignal=SIGINT`, `TimeoutStopSec=15`, `Restart=on-failure`, `RestartSec=3`, `RestartPreventExitStatus=2 3 4 5`, `[Unit] StartLimitIntervalSec=0`, `WantedBy=default.target`. PR #9'daki `User=`/`Group=`/`SupplementaryGroups=video` (kullanıcı servisinde gereksiz/verilemez), `After=local-fs.target` (kullanıcı yöneticisinde yok) ve `Nice=-5` alınmadı.
+  - Ek: `Environment=PYTHONUNBUFFERED=1` (log satırları journal'a gecikmeden düşsün). Spec'te yok, davranışı değiştirmez.
+- **Servis adı üç yerde aynı** ve testle bağlı: unit dosya adı `insan-tespiti`, `vision.insan_tespiti.TESPIT_SERVISI`, `deploy.TESPIT_SERVISI` (`insan-tespiti.service`); `kur.sh` de `insan-tespiti.service` adını kullanır.
+- **`RestartPreventExitStatus` testi** `CikisKodu.AYAR/HEF/KAMERA_MESGUL/HAILO` kümesiyle birebir karşılaştırır ve 1'in listede olmadığını kontrol eder.
+- **`kur.sh`:** `set -euo pipefail`; root ile çalıştırılırsa durur. Ön kontroller (hiçbir şey değiştirmez): betik `~/Desktop/Projects/Auto-Follow/Vision` içinde mi (unit bu yolu kullanır), `.venv/bin/python` var mı (yoksa "önce deploy edin"), `systemctl --user` kullanıcı oturumuna ulaşıyor mu. Sonra spec sırası:
+  1. `systemctl get-default` = `graphical.target` **ve** `/etc/lightdm/lightdm.conf` ya da `lightdm.conf.d/*.conf`'ta `autologin-user=<kullanıcı>` → atla; değilse `sudo raspi-config nonint do_boot_behaviour B4` ve sonda "yeniden başlatın" uyarısı. `raspi-config` yoksa durur.
+  2. `systemctl cat kamera-kayit.service` başarılıysa: `disabled` ve çalışmıyorsa atla, değilse `sudo systemctl disable --now kamera-kayit.service`. Dosyaları silinmez.
+  3. `/var/lib/systemd/linger/<kullanıcı>` varsa atla, yoksa `sudo loginctl enable-linger <kullanıcı>`. `sudo` ile: polkit SSH oturumunda parola isteyebilir; linger bir sistem ayarıdır.
+  4. `install -D -m 644` ile `${XDG_CONFIG_HOME:-~/.config}/systemd/user/`'a kopyala, `systemctl --user daemon-reload`, `enable`; servis başlatılmaz, başlatma/durum/log komutları basılır.
+  Yapılmış adımlar atlandığı için ikinci çalıştırma `sudo` istemez (12.1'de denenecek). Hata çıkış kodu 1; ayrıntılı kod tablosu yapılmadı (insan çalıştırır, mesaj Türkçe ve ne yapılacağını söyler).
+- **`kur.sh`'ta ayrıca onay sorusu yok.** Spec ve görevler istemiyor; onay, kullanıcının betiği çalıştırmasıdır (Grup 12.1 "kullanıcı onayıyla"). Soru eklenseydi SSH üzerinden tty'siz çalıştırma takılırdı. Her adım ne yaptığını basar.
+- **PR #9 dosyaları bu branch'e taşınmadı.** `kur.sh` `kamera-kayit`'i yalnızca systemd üzerinden tanır (Pi'deki kurulumu); PR #9'un dosyalarına başvurmaz.
+- **`.gitignore`:** görevdeki `*.hef`, `*.mjpeg`, `*.jsonl`'e ek olarak `*.mkv` (`mkv_yap.sh` çıktısı), `oturum_*/`, `pts.txt`, `kayit.log`, `deploy.log` eklendi (kural 9; çıktılar varsayılan olarak repo dışında, ayarla repo içine yönlendirilirse diye). `git ls-files -ci --exclude-standard` boş: izlenen hiçbir dosya ignore olmadı. Etkisi: bu dosyalar Pi klonunda oluşsa bile deploy'un "kirli ağaç" kuralını (14) tetiklemez.
+- **README "Raspberry Pi 5" bölümü:** mevcut elle kurulum korunup deploy aracının bu adımları yaptığı not edildi. Yeni alt bölümler: Deploy (kullanım, Pi adımları, `deploy.log`, deploy'dan sonra elle yeniden başlatma, çıkış kodları), Model dosyası (HEF; `wget` + `sha256sum`, tam sha256'lar `config/tespit/pi.yaml`'den, "geçici/deneme, madde 7 kararı değil"), İnsan tespiti programı (elle çalıştırma, çıktı yerleri, JSONL'in ICD olmadığı, program çıkış kodları), Açılışta otomatik başlama (`kur.sh`, `systemctl --user` / `journalctl --user`, PR #9 masaüstü önerisinin yerine geçme notu), Eski `kamera-kayit` servisine geri dönüş. Bağımlılık tablosuna `requirements/pi-test.txt` satırı eklendi. Hailo sürüm satırı yazılmadı (bu branch'te yok; Hailo sürüm PR'ının işi).
+  - **Deploy kodu tablosu `deploy.CIKIS_ACIKLAMALARI`'ndan üretildi**; test her `| <kod> | <açıklama> |` satırını, program tablosu için her `| <kod> | \`<CikisKodu adı>\` |` satırını README'de arar. Açıklama kodda değişirse test README'yi güncellemeyi hatırlatır.
+  - Program kodu 1'in açıklamasında Grup 8'in istediği durumlar var (NMS biçim hatası, `KameraHatasi`, `ekran: acik` + soket yok); 3'te "yüklenemiyor ya da yapısı uyumsuz".
+  - Qt çökmesi için geçici çözüm (`ekran: kapali`) README'de `systemctl --user edit` drop-in'iyle anlatıldı: Pi klonundaki `config/tespit/pi.yaml`'i değiştirmek deploy'u 14 ile durdururdu. Geri alma `systemctl --user revert`.
+
+### Spec ile görev listesi arasındaki fark
+
+- Yok. Görev 9.7'deki `git add` listesinde bu notlar dosyası yok; kural 11 gereği commit'e eklendi.
+
+### Açık noktalar (Grup 12 için)
+
+- 12.1: Trixie/labwc'de autologin'in hâlâ `/etc/lightdm/lightdm.conf`'ta `autologin-user=` ile tutulduğu ve B4'ün bunu ayarladığı varsayıldı (spec "Pi'de doğrulanacak"). Değilse `kur.sh` her çalıştırmada B4'ü yeniden çağırır (zararsız ama gereksiz); kontrol buna göre düzeltilir.
+- 12.1: `kamera-kayit` Pi'de `/etc/systemd/system/` altında; `systemctl cat` ile bulunması ve `disable --now` sonrası `/home/yusuf/ucus/` dosyalarının durduğu kontrol edilir.
+- 12.1: SSH oturumunda `systemctl --user` erişimi (`XDG_RUNTIME_DIR`); linger açılmadan önceki ilk çalıştırmada da çalışmalı (SSH oturumu kullanıcı yöneticisini başlatır).
+- 12.3: Linger ile servis masaüstünden önce başlar; Wayland soketi beklemesi (30 s) açılışta yetiyor mu, journal'dan bakılır.
+- `shellcheck` CI'da çalışmıyor (görev "yeni araç eklenmez"); yalnızca `bash -n` testi var.
