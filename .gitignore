@@ -21,3 +21,5 @@ oturum_*/
 pts.txt
 kayit.log
 deploy.log
+# HailoRT, sürecin çalışma klasörüne (servis ve deploy testlerinde repo kökü) log yazar.
+hailort.log
