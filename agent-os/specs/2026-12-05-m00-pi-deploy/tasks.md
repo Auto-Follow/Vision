@@ -39,16 +39,16 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 1: Deploy aracı — Pi tarafı adımları (`pi_tarafi.py`) [Laptop/CI]
 **Bağımlılık:** Yok
 
-- [ ] 1.0 Pi tarafı adımlarını tamamla
-  - [ ] 1.1 `tests/test_deploy_pi_tarafi.py` için 2–8 odaklı test yaz (sahte komut çalıştırıcı ve `tmp_path` kullanılır, gerçek `git`, `pip` veya `ssh` çağrılmaz):
+- [x] 1.0 Pi tarafı adımlarını tamamla
+  - [x] 1.1 `tests/test_deploy_pi_tarafi.py` için 2–8 odaklı test yaz (sahte komut çalıştırıcı ve `tmp_path` kullanılır, gerçek `git`, `pip` veya `ssh` çağrılmaz):
     - Pi çalışma ağacı kirliyse (değişmiş izlenen dosya veya ignore edilmeyen izlenmeyen dosya) durur ve `sonuc=DURDU:<sebep>` satırı yazar. Hiçbir komut üzerine yazmaz.
     - Klasör var ama git deposu değilse ya da origin farklıysa durur.
     - `git fetch --tags origin` sonrasında commit Pi'de bulunamıyorsa durur.
     - `requirements/` birleşik sha256'sı aynıysa pip atlanır (`req=ayni`). Farklıysa `pip install -r requirements/pi-test.txt` çağrılır (`req=degisti`). Pip başarısızsa `req=kurulamadi` yazılır ve hash saklanmaz.
     - Log satırı tek satır `anahtar=deger` biçimindedir. Sıra no son satır + 1'dir ve dört hanelidir; dosya yoksa `0001` ile başlar.
     - pytest özet satırından passed/failed/skipped sayıları ayrıştırılır. Örnekler: yalnız passed, karışık, "no tests ran".
-  - [ ] 1.2 `requirements/pi-test.txt` dosyasını oluştur: `-r pi.txt` + `pytest==9.1.1`. Ad öneridir; değişirse spec ve README'de de güncellenir.
-  - [ ] 1.3 `pi/deploy/pi_tarafi.py` dosyasını yaz. Yalnızca standart kütüphane kullanır. Pi'de sistem Python'una SSH stdin'i üzerinden `python3 - <argümanlar>` ile verilir; tek dosya olarak bağımsız çalışır ve repodaki başka bir modülü import etmez.
+  - [x] 1.2 `requirements/pi-test.txt` dosyasını oluştur: `-r pi.txt` + `pytest==9.1.1`. Ad öneridir; değişirse spec ve README'de de güncellenir.
+  - [x] 1.3 `pi/deploy/pi_tarafi.py` dosyasını yaz. Yalnızca standart kütüphane kullanır. Pi'de sistem Python'una SSH stdin'i üzerinden `python3 - <argümanlar>` ile verilir; tek dosya olarak bağımsız çalışır ve repodaki başka bir modülü import etmez.
     - Argümanlar: SHA, ref, klon adresi (varsayılan `https://github.com/Auto-Follow/Vision.git`).
     - Klon yolu `$HOME/Desktop/Projects/Auto-Follow/Vision`. Yoksa `git clone` yapılır. Varsa git deposu mu ve origin aynı mı diye kontrol edilir.
     - Pi çalışma ağacının temizliği kontrol edilir. Sonra `git fetch --tags origin`, ardından `git checkout --detach <SHA>` yapılır.
@@ -58,13 +58,13 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - venv Python'uyla import kontrolü yapılır: numpy `2.4.6`, cv2 `5.0.0`, `picamera2`, `hailo_platform`. Başarısızsa durur.
     - `.venv/bin/python -m pytest -q` çalıştırılır ve özet ayrıştırılır. FAIL'de geri alma yapılmaz.
     - Çıktı canlı olarak stdout'a akar.
-  - [ ] 1.4 Deploy log'unu yaz: `$HOME/auto-follow-kayitlar/deploy.log`, yalnızca sona eklenir. Pi'ye ulaşılan her deneme bir satırdır; durma da dahildir.
+  - [x] 1.4 Deploy log'unu yaz: `$HOME/auto-follow-kayitlar/deploy.log`, yalnızca sona eklenir. Pi'ye ulaşılan her deneme bir satırdır; durma da dahildir.
     - Alanlar: sıra no, Pi saati, SHA, ref, `req=`, pytest özeti, Python sürümü, `sonuc=TAMAM|FAIL|DURDU:<sebep>`.
-  - [ ] 1.5 Durumlara özgü sıfır olmayan çıkış kodlarını sabit olarak tanımla. Laptop aracı bu kodları geçirecek; README tablosu Grup 9'da yazılır.
-  - [ ] 1.6 Pi tarafının servise, kameraya, model dosyasına ve tespit programına dokunmadığını gözden geçir. `systemctl` yalnızca okuma için kullanılabilir (bkz. 2.5).
-  - [ ] 1.7 `pyproject.toml` dosyasında `[tool.pytest.ini_options]` altına `pythonpath = ["pi/deploy"]` ekle.
-  - [ ] 1.8 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_deploy_pi_tarafi.py`.
-  - [ ] 1.9 Commit:
+  - [x] 1.5 Durumlara özgü sıfır olmayan çıkış kodlarını sabit olarak tanımla. Laptop aracı bu kodları geçirecek; README tablosu Grup 9'da yazılır.
+  - [x] 1.6 Pi tarafının servise, kameraya, model dosyasına ve tespit programına dokunmadığını gözden geçir. `systemctl` yalnızca okuma için kullanılabilir (bkz. 2.5).
+  - [x] 1.7 `pyproject.toml` dosyasında `[tool.pytest.ini_options]` altına `pythonpath = ["pi/deploy"]` ekle.
+  - [x] 1.8 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_deploy_pi_tarafi.py`.
+  - [x] 1.9 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add pi/deploy/pi_tarafi.py requirements/pi-test.txt pyproject.toml tests/test_deploy_pi_tarafi.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 1 — deploy aracının Pi tarafı adımları`

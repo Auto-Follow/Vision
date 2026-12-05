@@ -1,0 +1,3 @@
+# Raspberry Pi 5: deploy aracinin Pi'de kurdugu dosya (pi.txt + Pi'de calisan testler icin pytest)
+-r pi.txt
+pytest==9.1.1

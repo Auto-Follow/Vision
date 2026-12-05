@@ -25,3 +25,4 @@ ignore = ["ANN401"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["pi/deploy"]   # deploy araci paket degil; testleri tests/ altinda
