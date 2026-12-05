@@ -10,3 +10,6 @@ __pycache__/
 *.bag
 data/
 recordings/
+*.mjpeg
+*.mkv
+videolar/
