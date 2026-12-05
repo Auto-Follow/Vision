@@ -1,6 +1,15 @@
 # Raspberry Pi 5 (ucusta ekran yok -> headless OpenCV)
 -r common.txt
 opencv-python-headless==5.0.0.93
-# Isletim sistemi: Raspberry Pi OS (64-bit) masaustlu, Debian 13 Trixie, imaj 2026-09-15 (Python 3.13).
-# Pi kamera kutuphanesi apt'den kurulur (pip ile degil): sudo apt install python3-picamera2
-# venv --system-site-packages ile olusturulmali ki picamera2 gorunsun.
+# Isletim sistemi: Raspberry Pi OS (64-bit) masaustlu, Debian 13 Trixie, imaj 2026-12-05 (Python 3.13.5).
+# venv --system-site-packages ile olusturulmali ki apt paketleri (picamera2, hailo_platform) gorunsun.
+#
+# apt ile kurulan, pip ile KURULMAYAN paketler (sabit surumler; README "Raspberry Pi 5"):
+#   python3-picamera2 0.3.39-1 (imajla gelir), rpicam-apps 1.15.0-1, libcamera0.8 0.8.0+rpt20261104-1
+#   hailo-all 5.1.1: hailort / hailort-pcie-driver 4.23.0, python3-hailort 4.23.0-1 (hailo_platform),
+#     hailo-tappas-core / python3-hailo-tappas 5.1.0, rpicam-apps-hailo-postprocess 1.15.0-1, hailo-models 1.0.0-2
+#   cekirdek linux-image-rpi-2712 1:6.18.65-1+rpt1 (Hailo surucusu bu cekirdege kurulu; apt-mark hold)
+#
+# Cakisma notu: imaj ve hailo-all sisteme python3-numpy 2.2.4 ve python3-opencv 4.10 da kurar.
+# venv'in kendi paketleri sistemdekilerden once gelir; Vision kodu venv'deki numpy 2.4.6 ve
+# OpenCV 5.0.0.93'u kullanir. Sistem python3'u ile (venv disinda) Vision kodu calistirilmaz.

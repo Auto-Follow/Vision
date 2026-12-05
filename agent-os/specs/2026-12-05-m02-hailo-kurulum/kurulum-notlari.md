@@ -80,9 +80,12 @@ Not: Kayıt servisi `kamera-kayit` (branch `ozellik/m00-pi-ucus-hazirligi`) aç�
 
 ## Karşılaşılan sorunlar
 
-1. **Sürücü DKMS'siz kuruldu.** Çekirdek güncellenirse (`apt full-upgrade` ile yeni `linux-image-rpi-2712`) sürücü yeni
-   çekirdekte olmaz ve `/dev/hailo0` kaybolur. DKMS hatasının nedeni araştırılmadı (çekirdek başlıkları kurulu değil
-   olabilir). Öneri: çekirdek paketlerini `apt-mark hold` ile sabitlemek; **henüz yapılmadı** (kullanıcı kararı).
+1. **Sürücü DKMS'siz kuruldu.** Neden: Pi'de `dkms` paketi kurulu değil (çekirdek başlıkları kurulu). Çekirdek
+   güncellenirse (`apt full-upgrade` ile yeni `linux-image-rpi-2712`) sürücü yeni çekirdekte olmaz ve `/dev/hailo0`
+   kaybolur. **Çözüm (2026-12-05, kullanıcı kararı):** çekirdek ve Hailo paketleri `apt-mark hold` ile donduruldu
+   (19 paket; komut `README.md` "Raspberry Pi 5"): `linux-image-*`, `linux-headers-*`, `linux-kbuild-6.18.65+rpt`,
+   `raspi-firmware`, `hailo-all`, `hailort`, `hailort-pcie-driver`, `python3-hailort`, `hailo-tappas-core`,
+   `python3-hailo-tappas`, `rpicam-apps-hailo-postprocess`, `hailo-models`.
 2. **Çekirdek uyarısı (WARN).** Hailo post-process'li `rpicam-vid` başlarken 43 kez:
    `WARNING: ... at include/linux/rwsem.h:80 find_vma+0x6c/0x80`, `lr : hailo_vdma_buffer_map+0x8c/0x620 [hailo_pci]`,
    çekirdek `Tainted: W O`. Süreç çökmedi, tespit çalıştı. `hailortcli benchmark` ve `rpicam-hello` sırasında görülmedi.
@@ -92,15 +95,32 @@ Not: Kayıt servisi `kamera-kayit` (branch `ozellik/m00-pi-ucus-hazirligi`) aç�
    Hemen ardından post-process'siz `rpicam-still` ve post-process'li `rpicam-vid` çalıştı; kablo sorunu değil. Video akışı
    kullanılacağı için şimdilik engel değil.
 
+## İmaj doğrulaması
+
+Pi'deki `/etc/rpi-issue` ("Raspberry Pi reference 2026-12-05", pi-gen `ac7da68984dee90bee0e581a3dd2af067ec824bd`,
+stage4) resmi `2026-12-05-raspios-trixie-arm64.img.xz` imajının `.info` dosyasıyla aynı. `.info`'daki paket sürümleri
+(çekirdek 6.18.65-1+rpt1, python3 3.13.5-1, python3-numpy 2.2.4, picamera2 0.3.39-1, rpicam-apps 1.15.0-1,
+libcamera0.8 0.8.0+rpt20261104-1, ffmpeg 7.1.5, raspi-firmware 1.20260915-1) Pi'dekilerle aynı: Pi = stok imaj +
+`hailo-all`. İmaj sha256 (downloads.raspberrypi.com): `0b5d3ac0d6119826ea196635b6a79a155ebe54fed1196519cc03093e67bd2f5a`.
+
+## Vision venv ile Hailo/picamera2 uyumu (çakışma testi)
+
+Pi'de geçici bir venv (`--system-site-packages`) kuruldu; içine `requirements/pi.txt` paketleri (numpy 2.4.6,
+opencv-python-headless 5.0.0.93, PyYAML, pymavlink, pyserial) pip ile kuruldu. Sonuç:
+- numpy 2.4.6 ve cv2 5.0.0 **venv'den** geldi (sistemdeki numpy 2.2.4 ve OpenCV 4.10 gölgede kaldı).
+- `hailo_platform` 4.23.0 ve `picamera2` sistemden (apt) geldi, import edildi.
+- `VDevice` açıldı, HEF yüklendi; picamera2'den 640x640 RGB kare alındı ve `InferVStreams` ile **numpy 2.4.6 altında
+  gerçek çıkarım** yapıldı: `yolov8s_h8.hef`, eşzamanlı `infer()` medyan 9.92 ms, p95 10.05 ms (60 kare; kare aktarımı
+  dahil). Çıktı: sınıf başına liste, 80 sınıf, her tespit (y_min, x_min, y_max, x_max, skor).
+- pip uyarısı: `hailort 4.23.0 requires numpy<2, contextlib2, future`. Bu, apt paketinin metadata'sıdır; yukarıdaki
+  testte numpy 2.4.6 ile çalıştı. Uzun koşuda izlenmeli. Vision `requirements/` değiştirilmedi.
+
 ## Açık konular (madde 2'nin kapanması için)
 
-- **Sürüm sabitleme (kural 4):** yukarıdaki sürümler `Autopilot/tez/env/VERSIONS.md`, `Vision/requirements/pi.txt`
-  (yorum olarak; apt paketleri), çatıdaki `docs/02-ortak-yazilim-surumleri.md` ve `agent-os/product/tech-stack.md`'ye
-  yazılmalı. tech-stack'teki "Hailo yazılım yığını ve sürümleri (Pi OS Trixie uyumu doğrulanmadı)" maddesi bu kayıtla
-  güncellenebilir (repo sorumlusu).
-- Çekirdek ve Hailo paketlerinin `apt-mark hold` ile sabitlenmesi (Sorun 1).
-- Hailo-8 / AI Kit (8L) ifadesinin ürün planında düzeltilmesi.
-- Python API (`hailo_platform`) ile Vision kodundan çıkarım: venv `--system-site-packages` ile `hailo_platform` görünür
-  mü, NumPy 2.4.6 (pip) ile çalışır mı — denenmedi.
+- **Sürüm sabitleme (kural 4):** Vision `requirements/pi.txt` ve `README.md` (bu branch), Autopilot `tez/env/VERSIONS.md`
+  ve çatı `docs/02-ortak-yazilim-surumleri.md` (branch `ozellik/m02-hailo-surumleri`, ayrı PR'lar) güncellendi; Agent OS
+  `tech-stack` standardı profil kaynağında ve üç derlenmiş kopyada aynı satır. **Ürün planı** (`agent-os/product/tech-stack.md`:
+  imaj 2026-09-15 → 2026-12-05, "Hailo AI Kit" → Hailo-8, "Hailo yazılım yığını … Karar bekliyor" → hailo-all 5.1.1) ve
+  çatı `CLAUDE.md`'deki aynı ifadeler repo sorumlusu tarafından, PR'lar merge edildikten sonra güncellenecek.
 - Kendi modelimiz (`.pt` → `.hef` dönüşümü, Dataflow Compiler) madde 7'nin konusu; burada yalnızca hazır modeller denendi.
 - Bootloader EEPROM güncellemesi yapılsın mı (yapılmadı).
