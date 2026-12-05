@@ -232,3 +232,66 @@ Tam kontrol: 81 passed (grubun 8 testi + mevcut 73). Grup testleri: `.venv/bin/p
 - Saniyede bir `fsync`'in SD kartta ana döngüyü ne kadar beklettiği Pi'de (Grup 12, aşama süreleri) ölçülmeli; gerekirse `fsync=False` ya da ayrı iş parçacığı düşünülür.
 - `kare_no` JSONL'in kendi sayacıdır (yazılan her kare satırı); ana programın ayrı bir kare sayacı tutması gerekmez. Kayıttaki kare sırası `pts` ile bulunur, `kare_no` ile değil (tespit kare atlayabilir).
 - Kayıt kapalıyken (`kayit.etkin: false` ya da disk eşiği) oturum adının nasıl seçileceği Grup 6/8'in kararıdır.
+
+## Görev Grubu 6 — Ham kayıt: oturum, parçalı MJPEG yazıcı, `pts.txt`, `kayit.log` (`src/vision/ham_kayit.py`)
+
+Tam kontrol: 88 passed (grubun 7 testi + mevcut 81). Grup testleri: `.venv/bin/pytest -q tests/test_ham_kayit.py` → 7 passed. Dosyalar `tmp_path`'e yazılır; JPEG baytları, monotonik saat, duvar saati, boş alan ve `vcgencmd` sahtedir. Modül picamera2'yi import etmez. `fsync` testi `/proc/self/fd` ile dosya adını okur (Linux; CI ve Pi Linux).
+
+Elle deneme (laptop, `scratchpad`): OpenCV ile kodlanmış 75 gerçek JPEG yazıcıdan geçirildi (1 s parça → 3 parça), sonra `mkv_yap.sh`'deki komutla birleştirildi: `cat parca_*.mjpeg | ffmpeg -f mjpeg -framerate 30 -i - -c copy x.mkv` → `ffprobe` 75 kare. Pi'deki `mkv_yap.sh` / `videolari_al.sh` denemesi Grup 12.7'de.
+
+### Kararlar
+
+- **Arayüz (Grup 8 bunu kullanır):**
+
+  | Ad | Ne |
+  |---|---|
+  | `HamKayit(ayarlar.kayit, *, ana_boyut, fps, pts_sifiri_ns_oku, etkin_ayarlar=None, saat, duvar_saati, bos_alan_mb, sistem_durumu, ilk_parca_no)` | Oturum klasörünü açar, boş alanı denetler; yeterliyse `BASLA` yazar ve `.yazici`'yı oluşturur, değilse `HATA` yazar (kayıt yok). `kayit.etkin` false ise `ValueError` |
+  | `.oturum`, `.oturum_adi`, `.yazici`, `.kayit_ediyor`, `.durma_sebebi` | JSONL adı `oturum_adi`'dır; `oturum` JSONL `baslik`'ındaki `oturum_klasoru` |
+  | `.kodlayici_durdurucusunu_ayarla(fn)` | Kayıt dururken dosyalardan **önce** çağrılır (spec kapanış sırası: kodlayıcı → dosyalar) |
+  | `.periyodik()` | Ana döngüden sık çağrılır: disk denetimi (5 s), `DURUM` (30 s), yazıcı kendini durdurduysa kapanış |
+  | `.olaylari_al() -> list[KayitOlayi]` | `KayitBasladi(pts_sifiri_ns)`, `ParcaAcildi(parca_no, dosya, ilk_kare_pts_ms)`, `KayitDurdu(sebep)`; JSONL'deki `kayit_basladi_yaz` / `parca_acildi_yaz` / `kayit_durdu_yaz` ile birebir |
+  | `.durdur(sebep)`, `.kapat(sebep)` | `kapat` ikinci kez çağrılırsa bir şey yapmaz; `finally` bloğunda güvenle çağrılır |
+  | `ParcaliMjpegYazici(oturum, *, parca_suresi_s, pts_sifiri_ns_oku, ilk_parca_no)` | `.kare_yaz(jpeg, zaman_us)` (kodlayıcı iş parçacığından), `.durdur(sebep)`, `.olaylari_al()`, `.durdu`, `.durma_sebebi`, `.kare_sayisi`, `.parca_sayisi`, `.atlanan_kare_sayisi` |
+  | `kodlayici_zamani_ns(zaman_us) -> int` | **Birim çevriminin tek yeri:** picamera2 kodlayıcı zamanı [µs] → JSONL `pts_sifiri_ns` [ns] |
+  | `pts_metni(zaman_us)`, `sonraki_oturum_adi(kok, an)`, `oturum_olustur(kok, an)`, `sistem_durumu_oku()`, `vcgencmd_oku(...)`, `bos_alan_olc_mb(yol)`, `klasor_boyutu_mb(klasor)` | Saf yardımcılar |
+  | `ILK_PARCA_NO = 0`, `PTS_BASLIGI`, `PTS_DOSYASI`, `KAYIT_LOGU`, `PARCA_DOSYA_BICIMI`, `YOK` | Sabitler |
+
+  Grup 8'de kullanım: `kodlayici = JpegEncoder(q=ayarlar.kayit.kalite)` → `kayit = HamKayit(ayarlar.kayit, ana_boyut=<gerçek ana akış>, fps=..., pts_sifiri_ns_oku=lambda: kodlayici_zamani_ns(kodlayici.firsttimestamp), etkin_ayarlar=ayarlar_sozlugu(ayarlar))` → `kayit.yazici` varsa picamera2 `Output` bağdaştırıcısı `outputframe(frame, keyframe, timestamp, ...)` içinde `yazici.kare_yaz(frame, timestamp)` çağırır → `start_encoder` → `kayit.kodlayici_durdurucusunu_ayarla(picam2.stop_encoder)`. Döngüde her turda `kayit.periyodik()` ve olaylar JSONL'e. Kapanışta `kayit.kapat("sinyal")`.
+- **`kamera_kayit.sh` ile biçim eşleşmesi:**
+
+  | Öğe | `kamera_kayit.sh` / `rpicam-vid` | `ham_kayit.py` |
+  |---|---|---|
+  | Oturum adı | `oturum_${NO}_$(date +%Y%m%d_%H%M%S)`, `NO=printf %04d` | `oturum_{no:04d}_{an:%Y%m%d_%H%M%S}` (yerel saat) |
+  | Numara | `ls -1 \| grep -E '^oturum_[0-9]{4}' \| sort \| tail -1 \| cut -c8-11` + 1 | adı `oturum_` + 4 rakamla başlayan girdilerin en büyüğü + 1 (dosya/klasör ayrımı yok, script gibi); başka adlar yok sayılır; boş kök → `0001` |
+  | Parça adı | `-o parca_%04d.mjpeg` | `parca_{:04d}.mjpeg`, ilk no `ILK_PARCA_NO = 0` |
+  | Bölme | `FileOutput`: `timestamp_us / 1000 - file_start_time_ms_ > segment` (tam ms, kesin büyük) | aynı tam sayı kuralı: 60 000,999 ms aynı parçada kalır, 60 001 ms'de yeni parça (testte) |
+  | `pts.txt` | `# timecode format v2`, sonra `%ld.%03ld` (µs/1000, µs%1000), oturum boyunca tek dosya, zaman ilk kareye göre | aynı başlık, `f"{us // 1000}.{us % 1000:03d}"` (kayan nokta yok) |
+  | Log satırı | `$(date '+%F %T') $*` | `YYYY-mm-dd HH:MM:SS <mesaj>`, ayrıca `logging` ile journal'a (script'teki `tee`) |
+  | `BASLA` | `BASLA 1920x1080@30 kalite=75 parca=60000ms bos=NMB` | aynı + sonda `ayarlar=<tek satır JSON>` (spec: etkin ayarlar `BASLA` satırına) |
+  | `DURUM` | `DURUM parca=N toplam=NMB bos=NMB temp=48.3'C throttled=0x0` | aynı + `fps=`; `vcgencmd` yoksa `temp=yok throttled=yok` |
+  | Başlangıçta disk az | `HATA: yetersiz disk alanı (X MB < 500 MB), kayıt başlatılmadı`, oturum klasörü açılmış | aynı satır ve klasör; program çıkmaz, tespit sürer |
+  | Durma | `DURDUR (sinyal)` / `DURDUR (disk doluyor: X MB)` → rpicam durur → `DURUM` → `sync` → `BITTI` | `DURDUR (...)` → kodlayıcı → dosyalar (`flush` + `fsync`) → `DURUM` → `kayit.log` `fsync` → `BITTI` |
+- **`ILK_PARCA_NO = 0`:** rpicam-apps `FileOutput`'taki sayaç (`count_`) 0'dan başlar; bu kaynak koddan hatırlanan değerdir, bu oturumda okunmadı. Pi'de eski bir oturumla doğrulanır (Görev 11.10); farklıysa yalnızca sabit değişir.
+- **Birim çevrimi:** `pts.txt` ve parça bölme kodlayıcının göreli µs zaman damgasıyla, JSONL ns ile çalışır. µs → ns çevrimi yalnızca `kodlayici_zamani_ns`'tedir; `encoder.firsttimestamp`'in µs olduğu varsayımdır (spec "Pi'de doğrulanacak"). Yazıcı `pts_sifiri_ns_oku`'yu ilk karede, kodlayıcı iş parçacığında bir kez çağırır; o anda `firsttimestamp` atanmış olur.
+- **İş parçacıkları:** `kare_yaz` kodlayıcı iş parçacığından, geri kalanı ana döngüden çağrılır; yazıcının durumu bir kilitle korunur. Olaylar kuyrukta bekler, ana döngü `olaylari_al` ile alıp JSONL'e yazar (`TespitKaydi` iş parçacığı güvenli değil).
+- **Kayıt durunca program sürer (6.5):** Disk eşiği, yazma hatası ya da başlangıçta yetersiz alan `KayitDurdu(sebep)` olayıyla bildirilir; istisna atılmaz. Başlangıçta alan yetersizse olay kuyruğunda yalnızca `KayitDurdu("yetersiz disk alanı (X MB < Y MB)")` olur; JSONL'de `basladi` olmadan `durdu` satırı yazılır.
+- **Yazma hatası** (`OSError`, ör. disk doldu) kodlayıcı iş parçacığına istisna olarak geçmez: `logging.exception` ile loglanır, yazıcı `yazma hatası: ...` sebebiyle kendini durdurur; sonraki `periyodik()` `DURDUR`/`DURUM`/`BITTI` yazar ve kodlayıcıyı durdurur.
+- **Geçersiz kare atlanır:** zaman damgası tam sayı değilse, negatifse, öncekinden büyük değilse ya da veri boşsa kare yazılmaz, `atlanan_kare_sayisi` artar; uyarı yalnızca ilkinde loglanır (30 FPS'te log seli olmasın). Gerekçe: `pts.txt` artan olmalı (mkvmerge v2 zaman kodu).
+- **Diske aktarma:** Kapanışta parça ve `pts.txt` `flush` + `os.fsync`, ardından oturum klasörü `fsync` (yeni dosya girdileri için; script'teki `sync`). Ek olarak her parça değişiminde eski parça `fsync` edilir (dakikada bir; tamamlanan parça güç kesintisinde kaybolmasın). `pts.txt` satır tamponludur: her pts satırı kareyle birlikte işletim sistemine gider, ikisi aynı hızda ilerler.
+- **`DURUM` alanları:** `parca` = klasördeki `parca_*.mjpeg` sayısı (script'teki `ls \| wc -l`); `toplam` = klasör ve dosyalarının disk blokları, MiB'e yukarı yuvarlı (`du -sm`'e yakın); `bos` = `shutil.disk_usage(kok).free // MiB` (`df -Pm`'nin "Available" sütunu; `df` yukarı yuvarlar, biz aşağı: fark ≤ 1 MB, eşik karşılaştırmasında güvenli taraf); `fps` = son `DURUM`'dan bu yana yazılan kare / geçen süre (kapanıştaki son `DURUM`'da da aynı aralık). `temp`/`throttled` `vcgencmd` çıktısındaki değerdir (`temp=48.3'C` → `48.3'C`); komut yoksa, sıfır olmayan kodla dönerse ya da çıktı beklenen önekle başlamazsa `yok`. Komut yoksa `debug`, bozuk çıktıda `warning` loglanır.
+- **Zaman kaynakları enjekte edilir:** monotonik `saat` (aralıklar), `duvar_saati` (oturum adı ve log satırı), `bos_alan_mb(kok)`, `sistem_durumu()`.
+
+### Spec ile görev listesi arasındaki fark
+
+- Görev 6.7'deki `git add` listesinde bu notlar dosyası yok; kural 11 gereği commit'e eklendi.
+- Spec "`kayit.log` satırları aynı biçimdedir" diyor; `BASLA` satırının sonuna `ayarlar=<JSON>` eklendi (spec madde 3 ve görev 8.5: etkin ayarlar `BASLA` satırına yazılır). Önek alanları script ile aynı kaldı.
+
+### Açık noktalar
+
+- **pts eşleştirmesinde yuvarlama (Grup 5'in `pts_ms`'i):** picamera2 `firsttimestamp`'i ve kare zamanını `SensorTimestamp`'ten µs'ye **keserek** hesaplıyorsa (Pi'de doğrulanacak), `pts.txt`'deki değer `sensor_ts_ns // 1000 − pts_sifiri_ns // 1000` µs'dir. `pts_ms` ise kesmeden `(sensor_ts_ns − pts_sifiri_ns) / 1e6` verir; fark 1 µs'den azdır ama 3 ondalığa **yuvarlanırsa** son hanede +0,001 ms kayabilir. Eşleştirme araçları µs'ye aşağı kesmeli ya da ±0,001 ms toleransla aramalı; `tespit_kaydi.pts_ms` docstring'indeki "aynı yuvarlama" ifadesi Grup 13'te buna göre düzeltilmeli.
+- `ILK_PARCA_NO` Görev 11.10'da Pi'de doğrulanır.
+- `vcgencmd` 30 s'de bir iki kez, ana döngüden çağrılır (her biri birkaç ms, en çok 2 s zaman aşımı). Ana döngüdeki etkisi Grup 12'de aşama sürelerinden bakılır; gerekirse ayrı iş parçacığına alınır.
+- Güç kesintisinde parça dosyasının son kısmı işletim sistemi önbelleğinde kalabilir (rpicam-vid'deki gibi düzenli `fsync` yok; yalnızca parça değişiminde ve kapanışta). Kayıp en çok son parçanın yazılmamış kısmıdır; gerekirse ana döngüden periyodik `fsync` eklenebilir (SD kart maliyeti Grup 12'de).
+- Kayıt kapalıyken (`kayit.etkin: false`) JSONL için oturum adı Grup 8'in kararı. Seçenek: `sonraki_oturum_adi(ayarlar.kayit.kok, an)` klasör açmadan ad verir (sonraki gerçek oturum aynı numarayı farklı saatle alır).
+- `pts_sifiri_ns_oku`'nun kendi istisnası ya da negatif/tam sayı olmayan değeri kodlayıcı iş parçacığına geçer (bağlantı hatasıdır, sessizce yutulmaz); Grup 8'in `Output` bağdaştırıcısı bunu loglamalı.
+- `DURUM`'daki `fps` yazılan kare hızıdır; kare kaybı oranı kabul testinde `pts.txt` aralıklarından hesaplanır (Grup 12.6).

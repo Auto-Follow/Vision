@@ -199,27 +199,27 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 6: Ham kayıt — oturum, parçalı MJPEG yazıcı, `pts.txt`, `kayit.log` [Laptop/CI]
 **Bağımlılık:** Görev Grubu 3 (kayıt ayarları)
 
-- [ ] 6.0 Ham kayıt saf katmanını tamamla
-  - [ ] 6.1 `tests/test_ham_kayit.py` için 2–8 odaklı test yaz (`tmp_path`, sahte JPEG baytları, sahte saat ve sahte boş alan fonksiyonu kullanılır):
+- [x] 6.0 Ham kayıt saf katmanını tamamla
+  - [x] 6.1 `tests/test_ham_kayit.py` için 2–8 odaklı test yaz (`tmp_path`, sahte JPEG baytları, sahte saat ve sahte boş alan fonksiyonu kullanılır):
     - Oturum numaralama: `oturum_NNNN_<YYYYmmdd_HHMMSS>` biçimindedir ve numara en büyük mevcut numara + 1'dir. Başka adlı klasörler yok sayılır; boş kökte `0001` ile başlar.
     - Kodlayıcı zaman damgası 60 s'yi geçince yeni `parca_NNNN.mjpeg` kare sınırında açılır. Parça açıldı olayı (parça no, ilk karenin pts'i) üretilir.
     - `pts.txt` oturum boyunca tek dosyadır. İlk satır `# timecode format v2`'dir, sonra kare başına ms değeri (3 ondalık) gelir.
     - Boş alan eşiğin altına inince kayıt düzgünce durur ve dosyalar kapanır. Başlangıçta eşiğin altındaysa kayıt başlamaz ve uyarı verilir.
     - `kayit.log` satırları (`BASLA`, `DURUM parca= toplam=MB bos=MB temp= throttled= fps=`, `DURDUR`, `BITTI`) `kamera_kayit.sh` ile aynı biçimdedir. `vcgencmd` yoksa `yok` yazılır.
-  - [ ] 6.2 `src/vision/ham_kayit.py` dosyasına oturum klasörü oluşturmayı yaz. Ad biçimi ve numaralama PR #9'daki `kamera_kayit.sh` ile aynıdır: `git show origin/ozellik/m00-pi-ucus-hazirligi:pi/kamera-kayit/kamera_kayit.sh`.
-  - [ ] 6.3 `ParcaliMjpegYazici` saf yazıcısını yaz (ad öneri):
+  - [x] 6.2 `src/vision/ham_kayit.py` dosyasına oturum klasörü oluşturmayı yaz. Ad biçimi ve numaralama PR #9'daki `kamera_kayit.sh` ile aynıdır: `git show origin/ozellik/m00-pi-ucus-hazirligi:pi/kamera-kayit/kamera_kayit.sh`.
+  - [x] 6.3 `ParcaliMjpegYazici` saf yazıcısını yaz (ad öneri):
     - Her kare bağımsız bir JPEG'dir ve etkin parçaya eklenir.
     - 60 s'de kare sınırında bölünür.
     - pts kodlayıcının göreli zaman damgasından hesaplanır (µs → ms).
     - Kapanışta `flush` + `os.fsync` yapılır.
     - Parça numaralamasının başlangıç değeri tek bir sabitte tutulur. Kesin değer Pi'de eski bir oturumdan kontrol edilir (Görev 11.10).
-  - [ ] 6.4 `kayit.log` satır biçimleyicilerini ve durum bilgisi okumayı yaz:
+  - [x] 6.4 `kayit.log` satır biçimleyicilerini ve durum bilgisi okumayı yaz:
     - Boş alan, oturum boyutu ve `vcgencmd measure_temp` / `get_throttled` okunur; komut yoksa `yok` yazılır.
     - Disk kontrol aralığı 5 s, durum aralığı 30 s'dir (ayardan).
     - Zaman kaynağı enjekte edilebilir olmalıdır.
-  - [ ] 6.5 Kayıt durduğunda tespitin ve JSONL'in devam edebileceği bir arayüz tasarla: yazıcı "durdu" durumunu ve sebebini bildirir, programı sonlandırmaz.
-  - [ ] 6.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_ham_kayit.py`.
-  - [ ] 6.7 Commit:
+  - [x] 6.5 Kayıt durduğunda tespitin ve JSONL'in devam edebileceği bir arayüz tasarla: yazıcı "durdu" durumunu ve sebebini bildirir, programı sonlandırmaz.
+  - [x] 6.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_ham_kayit.py`.
+  - [x] 6.7 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/ham_kayit.py tests/test_ham_kayit.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 6 — parçalı MJPEG ham kayıt yazıcısı`
