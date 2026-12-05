@@ -1,0 +1,73 @@
+{
+ "steps": [
+  {
+   "print": "Mod göstergesi (Ahmet 05.12): üst çubuktaki Mod düğmesi o anki modu kalın yazar, mod değişince ~2 sn turuncu yanıp söner"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } var b = find(root.contentItem, 'flightMode'); return b.text === 'Mod ▾' && !b.font.bold && !b.flashing })()",
+   "why": "PX4 yokken: eski yazı 'Mod ▾'"
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_signed.bin",
+   "port_expr": "mavlink.port",
+   "every_ms": 1000
+  },
+  {
+   "wait_until": "mavlink.connected && mavlink.flightMode === 'Follow Target'",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 100
+  },
+  {
+   "expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } var b = find(root.contentItem, 'flightMode'); return b.text === 'Follow Target ▾' && b.font.bold && !b.flashing && b.flash === 0 })()",
+   "why": "bağlanınca ilk mod yazılır, yanıp sönmez"
+  },
+  {
+   "shot": "mod_follow_target.png"
+  },
+  {
+   "stop_udp": "../samples/mavlink/v2_signed.bin"
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_px4.bin",
+   "port_expr": "mavlink.port",
+   "every_ms": 1000
+  },
+  {
+   "wait_until": "mavlink.flightMode === 'AUTO FOLLOW'",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 150
+  },
+  {
+   "expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } var b = find(root.contentItem, 'flightMode'); return b.text === 'AUTO FOLLOW ▾' && b.flashing && b.flash > 0 })()",
+   "why": "mod değişince yeni adı yazar ve yanıp söner"
+  },
+  {
+   "shot": "mod_degisti_yanip_soner.png"
+  },
+  {
+   "wait": 2500
+  },
+  {
+   "expect": "(function() { function find(i, n) { if (i.objectName === n) return i; for (var k = 0; k < i.children.length; k++) { var f = find(i.children[k], n); if (f) return f } return null } var b = find(root.contentItem, 'flightMode'); return b.text === 'AUTO FOLLOW ▾' && !b.flashing && b.flash === 0 })()",
+   "why": "~2 sn sonra yanıp sönme biter, düğme eski rengine döner"
+  },
+  {
+   "shot": "mod_auto_follow.png"
+  },
+  {
+   "stop_udp": "../samples/mavlink/v2_px4.bin"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

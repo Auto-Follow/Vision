@@ -10,6 +10,7 @@ Button {
     property bool chosen: false
     property bool danger: false
     property string tip: ""
+    property real flash: 0          // 0..1: an orange tint over the button (the flight mode flashes when it changes)
     property bool menuOpen: false   // a menu button: its tip is not over the menu it opened
     property int fontSize: 14
     hoverEnabled: true
@@ -31,8 +32,9 @@ Button {
     }
     background: Rectangle {
         radius: 3
-        color: (d.primary || d.chosen) ? (d.down ? Qt.darker(Theme.accent, 1.25) : Theme.accent)
-               : d.down ? "#404040" : d.hovered && d.enabled ? "#3b3b3b" : Theme.raised
+        color: Qt.tint((d.primary || d.chosen) ? (d.down ? Qt.darker(Theme.accent, 1.25) : Theme.accent)
+                       : d.down ? "#404040" : d.hovered && d.enabled ? "#3b3b3b" : Theme.raised,
+                       Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, d.flash))
         border.width: 1
         border.color: d.danger ? Theme.bad : (d.primary || d.chosen) ? Theme.accent : Theme.line
         opacity: d.enabled ? 1 : 0.6
