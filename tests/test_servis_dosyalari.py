@@ -6,7 +6,9 @@ sabitlerle aynı olduğu da burada kontrol edilir.
 """
 
 import configparser
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 import deploy
@@ -72,6 +74,29 @@ def test_unit_program_ve_deploy_araci_ile_tutarli():
     # --ayar ile verilen dosya (WorkingDirectory'ye göre) repoda var.
     ayar_yolu = servis["ExecStart"].split("--ayar ", 1)[1].split()[0]
     assert (REPO / ayar_yolu).is_file()
+
+
+def test_unit_komutu_gercek_giris_noktasindan_calisir_hef_yokken_3_ile_cikar(tmp_path):
+    komut = _unit_oku()["Service"]["ExecStart"].split()
+    assert komut[0] == f"{PI_KLON_YOLU}/.venv/bin/python"
+
+    # Unit'teki komut aynen (WorkingDirectory = repo); yalnızca Python bu ortamınki ve HOME
+    # boş bir klasör: varsayılan HEF yolu (~/auto-follow-modeller/...) yok.
+    sonuc = subprocess.run(
+        [sys.executable, *komut[1:]],
+        cwd=REPO,
+        env={**os.environ, "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+
+    assert sonuc.returncode == CikisKodu.HEF, sonuc.stderr
+    assert str(tmp_path / "auto-follow-modeller") in sonuc.stderr
+    assert "wget" in sonuc.stderr and "sha256sum" in sonuc.stderr
+    # HEF doğrulanmadan kamera, kayıt ve JSONL açılmaz: ev klasöründe dosya oluşmaz.
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_kur_sh_soz_dizimi_gecerli():

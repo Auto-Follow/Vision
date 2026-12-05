@@ -364,15 +364,15 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 10: Test gözden geçirme ve boşluk analizi [Laptop/CI]
 **Bağımlılık:** Görev Grupları 1–9
 
-- [ ] 10.0 Testleri gözden geçir ve yalnızca kritik boşlukları doldur
-  - [ ] 10.1 Grup 1–9'da yazılan testleri gözden geçir. Beklenen toplam yaklaşık 30–60 testtir.
-  - [ ] 10.2 Spec madde 10'daki CI test listesini tek tek eşleştir: letterbox gidiş-dönüş, NMS, ayarlar ve override, sha256 ve adres, JSONL ve özet, oturum numaralama, parçalı yazıcı, overlay, ekran kararı, sahte döngü ve çıkış kodları, deploy. Eksik kalanları belirle.
-  - [ ] 10.3 Uçtan uca akış boşluklarına öncelik ver:
+- [x] 10.0 Testleri gözden geçir ve yalnızca kritik boşlukları doldur
+  - [x] 10.1 Grup 1–9'da yazılan testleri gözden geçir. Beklenen toplam yaklaşık 30–60 testtir.
+  - [x] 10.2 Spec madde 10'daki CI test listesini tek tek eşleştir: letterbox gidiş-dönüş, NMS, ayarlar ve override, sha256 ve adres, JSONL ve özet, oturum numaralama, parçalı yazıcı, overlay, ekran kararı, sahte döngü ve çıkış kodları, deploy. Eksik kalanları belirle.
+  - [x] 10.3 Uçtan uca akış boşluklarına öncelik ver:
     - Sahte kamera + sahte model + gerçek `ParcaliMjpegYazici` ile kısa döngü: JSONL `kare.sensor_ts_ns`'ten hesaplanan pts'in `pts.txt`'deki bir satırla birebir eşleşmesi ve parça olaylarından parça no / parça içi kare sırasının çıkarılabilmesi.
     - Kayıt disk nedeniyle durduktan sonra JSONL'in devam etmesi.
-  - [ ] 10.4 En çok 10 ek test yaz. Yalnızca bu spec'in gereksinimleri için yazılır; performans, erişilebilirlik ve istisnai kenar durumları yazılmaz.
-  - [ ] 10.5 Yalnızca bu özelliğin testlerini çalıştır: `.venv/bin/pytest -q tests/test_deploy_pi_tarafi.py tests/test_deploy_laptop.py tests/test_tespit_ayarlari.py tests/test_letterbox.py tests/test_yolo_nms.py tests/test_tespit_kaydi.py tests/test_ham_kayit.py tests/test_overlay.py tests/test_insan_tespiti.py tests/test_hailo_duman.py tests/test_servis_dosyalari.py` ve yeni eklenen dosyalar.
-  - [ ] 10.6 Commit:
+  - [x] 10.4 En çok 10 ek test yaz. Yalnızca bu spec'in gereksinimleri için yazılır; performans, erişilebilirlik ve istisnai kenar durumları yazılmaz.
+  - [x] 10.5 Yalnızca bu özelliğin testlerini çalıştır: `.venv/bin/pytest -q tests/test_deploy_pi_tarafi.py tests/test_deploy_laptop.py tests/test_tespit_ayarlari.py tests/test_letterbox.py tests/test_yolo_nms.py tests/test_tespit_kaydi.py tests/test_ham_kayit.py tests/test_overlay.py tests/test_insan_tespiti.py tests/test_hailo_duman.py tests/test_servis_dosyalari.py` ve yeni eklenen dosyalar.
+  - [x] 10.6 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - Yalnızca değişen/eklenen test dosyaları ve `tasks.md` adıyla eklenir.
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 10 — test boşluk analizi ve ek testler`

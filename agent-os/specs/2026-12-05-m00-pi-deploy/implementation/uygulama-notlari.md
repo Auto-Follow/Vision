@@ -473,3 +473,73 @@ Elle denemeler (laptop, commit'lenmedi):
 - 12.1: SSH oturumunda `systemctl --user` erişimi (`XDG_RUNTIME_DIR`); linger açılmadan önceki ilk çalıştırmada da çalışmalı (SSH oturumu kullanıcı yöneticisini başlatır).
 - 12.3: Linger ile servis masaüstünden önce başlar; Wayland soketi beklemesi (30 s) açılışta yetiyor mu, journal'dan bakılır.
 - `shellcheck` CI'da çalışmıyor (görev "yeni araç eklenmez"); yalnızca `bash -n` testi var.
+
+## Görev Grubu 10 — Test gözden geçirme ve boşluk analizi
+
+Tam kontrol: 118 passed, 1 skipped (5 yeni test + mevcut 113; atlanan Hailo duman testi). Özelliğin testleri (görev 10.5 listesi): 113 passed, 1 skipped (önce 108 + 1). Test fonksiyonu sayısı (`test_ortam.py` hariç) 66 → 71; parametreli durumlarla 108 → 113. Yeni testler donanımsızdır (Pi, kamera, Hailo, ağ yok); Pi'deki deploy pytest'inde de kameraya ve Hailo'ya dokunmazlar.
+
+### Gözden geçirme: spec madde 10 CI listesi ↔ testler
+
+| Spec madde 10 | Test (dosya) | Durum |
+|---|---|---|
+| Letterbox gidiş-dönüş: 640x360, 1920x1080, tek sayılı dolgu | `test_letterbox.py` (3 fonksiyon, parametreli) | var |
+| NMS: sınıf süzgeci, eşik sınırı, boş çıktı, bozuk yapı | `test_yolo_nms.py` (4) | var |
+| Ayar doğrulama ve komut satırı override'ı | `test_tespit_ayarlari.py` (eksik/yanlış/bilinmeyen anahtar, `--ayarla`, kısa bayraklar) | var |
+| sha256 doğrulaması ve mesajda indirme adresi | `test_tespit_ayarlari.py` (`hef_hatasi_...`, `hef_sha256_akisla...`) | var |
+| JSONL satır biçimi ve özet istatistikleri | `test_tespit_kaydi.py` (8) | var; **pts eşleştirme kuralı eksikti** → yeni test 3 |
+| Oturum numaralama | `test_ham_kayit.py` | var |
+| Parçalı yazıcı: 60 s bölme, pts biçimi, disk eşiği | `test_ham_kayit.py` | var |
+| Overlay: şekil, alfa, kutu pikselleri | `test_overlay.py` | var |
+| Ekran kararı (sahte soket) | `test_overlay.py` (5) | var |
+| Sahte döngü: JSONL içeriği ve çıkış kodları | `test_insan_tespiti.py` | var; **gerçekçi zamanla uçtan uca eşleşme ve döngü ortasında disk durması eksikti** → yeni test 1, 2. Servisin gerçek giriş noktası (`main()`, `python -m`) hiç çalıştırılmıyordu → yeni test 5 |
+| Deploy: durma kuralları, log ve sıra no, requirements hash'i, pytest özeti | `test_deploy_pi_tarafi.py`, `test_deploy_laptop.py` | var; **import kontrolü durması (19) ve Pi'de çalışan kontrol kodu test edilmiyordu** → yeni test 4 |
+
+Mevcut uçtan uca test (`test_kisa_dongu_jsonl_kayit_ve_overlay`) pts eşleşmesini sınıyordu, ama sensör zamanları 1000 ns'nin katıydı (`KARE_ARALIGI_NS = 33_333_000`, yorumu: "µs'ye tam bölünür") ve beklenen değer `pts_ms` ile değil testte elle hesaplanıyordu; bu yüzden aşağıdaki hata görünmüyordu.
+
+### Eklenen testler (5)
+
+1. `test_insan_tespiti.py::test_jsonl_karesi_pts_txt_satiri_ve_parca_icindeki_kareyle_birebir_eslesir`: Görev 10.3'ün ilk maddesi. Sahte `KayitliKamera` picamera2 kodlayıcısı gibi çalışır: her sensör karesini `int(SensorTimestamp / 1000)` µs ile ve ilk kareye göre farkla yazıcıya verir, tespite yalnızca her 2. kareyi verir (tespit kare atlar, kayıt atlamaz). Sensör zamanları 1000'in katı değildir ve ns kısmı 000–999 arasında dolaşır. `kayit.parca_suresi_s=0.1` ile 12 tespit karesi, 24 kayıt karesi ve 6 parça oluşur. Her JSONL `kare` için:
+   - `pts_ms(sensor_ts_ns, basladi.pts_sifiri_ns)` değerinin `pts.txt`'de tam bir satıra karşılık geldiği,
+   - `parca_acildi` olaylarından dosya ve parça içi sıranın bulunduğu,
+   - o dosyadaki o sıradaki JPEG'in gerçekten bu kare olduğu (sahte JPEG sensör zamanını taşır)
+   kontrol edilir. Sonuç: JSONL `kare_no`'su değil, pts eşleşir (tespit kare atladığı için).
+2. `test_insan_tespiti.py::test_kayit_disk_nedeniyle_durunca_tespit_ve_jsonl_surer`: Görev 10.3'ün ikinci maddesi. `insan_tespiti.HamKayit`, sahte saat ve sahte boş alanla kurulacak şekilde `monkeypatch` ile sarılır. 4. tespit karesinden sonra disk eşiğin altına iner. Kontrol edilenler:
+   - JSONL'de tek `durdu` (`disk doluyor: 100 MB`) satırı vardır; ondan önce 4, sonra 6 `kare` satırı gelir; `bitis` 10 kare ile yazılır.
+   - Kodlayıcı bir kez durur; kapanışta ikinci kez durdurulmaz.
+   - `pts.txt`'de 8 kare vardır.
+   - `kayit.log`'da tek `DURDUR (disk doluyor: 100 MB)` satırı vardır ve dosya `BITTI` ile biter.
+   - Çıkış kodu 0'dır.
+3. `test_tespit_kaydi.py::test_pts_ms_kodlayici_gibi_mikrosaniyeye_keser_ve_pts_txt_satirini_verir`: Eşleştirme kuralının birim testi. ns kısmı 0, 1, 499, 500 ve 999 iken `kare_pts_us`, picamera2'nin `int(ts / 1000) − firsttimestamp`'ine eşittir. `f"{pts_ms:.3f}"` de `pts_metni(...)` ile aynıdır. Kayıt başlamadan önceki karenin pts'i negatiftir.
+4. `test_deploy_pi_tarafi.py::test_import_kontrolu_basarisizsa_durur_ve_kontrol_kodu_surumleri_denetler`:
+   - Sahte komutla: import kontrolü başarısızsa çıkış kodu `CIKIS_IMPORT_HATASI` (19) olur, log'a `DURDU:import_hatasi` yazılır ve pytest çalışmaz.
+   - Gerçek alt süreçle: Pi'de venv Python'unun çalıştırdığı `IMPORT_KONTROL_KODU`, `PYTHONPATH`'teki boş sahte `picamera2` ve `hailo_platform` modülleriyle çalıştırılır. Doğru sürümlerle 0 döner. Yanlış numpy sürümünde sıfır olmayan kodla çıkar ve `numpy X (beklenen Y)` yazar. Bu kod yalnızca Pi'de çalışıyordu; içindeki bir hata her deploy'u 19 ile durdururdu.
+5. `test_servis_dosyalari.py::test_unit_komutu_gercek_giris_noktasindan_calisir_hef_yokken_3_ile_cikar`: Unit'teki `ExecStart` aynen çalıştırılır (`python -m vision.insan_tespiti --ayar config/tespit/pi.yaml`, `WorkingDirectory` = repo). Yalnızca yorumlayıcı bu ortamınkidir ve `HOME` boş bir klasöre çevrilir. Kontrol edilenler:
+   - Çıkış kodu 3'tür.
+   - stderr'de HEF yolu, `wget` ve `sha256sum` vardır.
+   - Ev klasöründe dosya oluşmaz; HEF doğrulanmadan kamera, kayıt ve JSONL açılmaz.
+   Böylece `main()` (loglama kurulumu, sinyal bağlama/geri alma, `sys.exit(int(kod))`) ve `python -m` giriş noktası ilk kez test edilmiş olur.
+
+### Bulunan ve düzeltilen hata: JSONL ↔ `pts.txt` eşleşmesi (Grup 6 açık noktası)
+
+- **Belirti:** Yeni test 1, düzeltmeden önce şu hatayla FAIL verdi: `AssertionError: (1, 33.334511)`. `pts_ms` 33.334511 verdi; 3 ondalığa yuvarlanınca `33.335` oluyor, `pts.txt`'te ise `33.334` var.
+- **Sebep:** `pts.txt`'i yazan picamera2 kodlayıcısı mutlak sensör zamanını önce µs'ye **keser** (`int(ns / 1000)`, picamera2 `Encoder._timestamp`; GitHub `main` kaynağından okundu, 0.3.x ile aynı olduğu varsayıldı), sonra `firsttimestamp`'ten çıkarır. `pts_ms` ise farkı ns'de alıp 1e6'ya bölüyordu. Sonuç 3 ondalığa yuvarlanınca, `SensorTimestamp`'in ns kısmı ≥ 500 olan karelerde (yaklaşık yarısı) son hane +0,001 ms kayıyordu. `pts_sifiri_ns` hep 1000'in katıdır (`kodlayici_zamani_ns`), bu yüzden sorun çıkarma sırasında değil, yuvarlama ile kesme farkındadır.
+- **Düzeltme** (en küçük değişiklik; JSONL alan adları ve `pts.txt` biçimi değişmedi):
+  - `ham_kayit.kare_pts_us(sensor_ts_ns, pts_sifiri_ns) -> int` eklendi: `sensor_ts_ns // 1000 − pts_sifiri_ns // 1000`. Yeri `kodlayici_zamani_ns` ve `pts_metni`'nin yanıdır, çünkü µs kuralı orada. `pts_metni(kare_pts_us(...))` `pts.txt` satırını birebir verir.
+  - `tespit_kaydi.pts_ms` artık `kare_pts_us(...) / 1000` döndürür, yani tam µs. `f"{pts_ms:.3f}"` satırın aynısıdır.
+  - `pts_ms`'in docstring'i ("eşleştirmede aynı yuvarlama kullanılır") ve modül docstring'indeki formül düzeltildi: `pts (ms) = (sensor_ts_ns // 1000 − pts_sifiri_ns // 1000) / 1000`.
+  - Yan etki: `pts_ms` artık negatif ya da tam sayı olmayan girdide `ValueError` verir (`_tam_sayi`). `src/`'de çağıranı yok; JSONL'den okunan değerler tam sayıdır.
+  - `tespit_kaydi` artık `vision.ham_kayit`'ı import eder. Döngüsel import yoktur; `ham_kayit` yalnızca `tespit_ayarlari`'nı import eder.
+- **Grup 13 için:** spec madde 7'deki "pts (ms) = (`sensor_ts_ns` − pts sıfırı) / 1e6" formülü ve görev 5.5'teki aynı ifade bu kurala göre güncellenmeli: µs'ye aşağı kesilir, yuvarlanmaz. Bu grupta spec'e dokunulmadı. Kesme kuralı Pi'de 11.7'de doğrulanır: ilk `kare.sensor_ts_ns` // 1000 = `firsttimestamp` olmalı ve bir JSONL karesi `pts.txt`'de bulunmalı.
+
+### Bilinçli olarak bırakılan boşluklar
+
+- **Yazma hatasıyla (`OSError`, ör. ENOSPC) kaydın durması ana döngüde test edilmedi.** Yazıcı birimi bunu `KayitDurdu` olayına çeviriyor, JSONL tarafı da disk durmasıyla aynı yolu izliyor (test 2). İstisnai kenar durumu sayıldı (görev 10.4).
+- **Ekran beklemesi sırasında sinyal** gelince kamera açılmadan 0 ile çıkılması test edilmedi. Kısa bir dal; Pi'de açılış denemesinde (12.3) görülür.
+- **`DURUM` satırının döngü içinde 30 s'de bir yazılması** ana döngü üzerinden test edilmedi; `HamKayit` biriminde var.
+- **Deploy `venv` oluşturma hatası (17) ve `pip install -e` hatası (18)** ayrı test edilmedi. Aynı `DeployDurdu` yolunu izliyorlar; pip hatası (18) ve import hatası (19) testleri bu yolu kapsıyor.
+- **Laptop ↔ Pi uçtan uca deploy** (gerçek ssh, git, pip) CI'da yok. Grup 2'de yerel bare depo ve sahte ssh ile elle denendi; gerçeği Grup 11.2'de yapılacak.
+- **Donanım katmanının gerçek davranışı** (picamera2 `Output` imzası, `firsttimestamp` birimi, lores kanal sırası, hata eşleme sezgileri) CI'da test edilemez. Bunlar Grup 11'de Pi'de doğrulanacak. Yeni test 1'in sahte kodlayıcısı picamera2 kaynağındaki kuralı modeller; kural Pi'de farklı çıkarsa yalnızca `kare_pts_us` ile bu sahte değişir.
+
+### Spec ile görev listesi arasındaki fark
+
+- Görev 10.6 "yalnızca değişen/eklenen test dosyaları ve `tasks.md`" diyor. Hata düzeltmesi için `src/vision/ham_kayit.py` ve `src/vision/tespit_kaydi.py` de commit'e girdi; kural 11 gereği bu notlar dosyası da eklendi.

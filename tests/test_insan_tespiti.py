@@ -3,6 +3,8 @@
 Kamera ve model ``vision.insan_tespiti``'nin ``Protocol`` arayüzlerine uyan sahtelerdir;
 picamera2, libcamera, hailo_platform, kamera ve Hailo gerekmez. Ayarlar repodaki
 ``config/tespit/pi.yaml``'dan okunur; HEF, JSONL ve kayıt yolları ``tmp_path``'e çevrilir.
+Uçtan uca testler kamera → çıkarım → JSONL → ham kayıt (``pts.txt``, parça dosyaları)
+eşleşmesini gerçek ``HamKayit``/``ParcaliMjpegYazici``/``TespitKaydi`` ile sınar.
 """
 
 import hashlib
@@ -17,7 +19,8 @@ import cv2
 import numpy as np
 import pytest
 
-from vision.ham_kayit import ParcaliMjpegYazici, pts_metni
+from vision import insan_tespiti
+from vision.ham_kayit import ParcaliMjpegYazici, SistemDurumu, kare_pts_us, pts_metni
 from vision.insan_tespiti import CikisKodu, DurmaIstegi, calistir, sinyalleri_bagla
 from vision.pi_donanim import (
     LORES_BICIMI,
@@ -31,6 +34,7 @@ from vision.pi_donanim import (
     lores_rgb_yap,
 )
 from vision.tespit_ayarlari import COCO_SINIF_SAYISI
+from vision.tespit_kaydi import pts_ms
 from vision.yolo_nms import NmsBicimHatasi
 
 AYAR_DOSYASI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
@@ -153,14 +157,20 @@ def argumanlar(tmp_path, *ek):
     ]
 
 
-def calistir_sahteyle(tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None):
-    """Programı sahte kamera ve modelle çalıştırır: (çıkış kodu, kamera, kapanış olayları)."""
+def calistir_sahteyle(tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None, kamera_yap=None):
+    """Programı sahte kamera ve modelle çalıştırır: (çıkış kodu, kamera, kapanış olayları).
+
+    ``kamera_yap(durma, olaylar)`` verilirse sahte kamera onunla kurulur.
+    """
     durma = DurmaIstegi()
     olaylar = []
     kameralar = []
 
     def kamera_ac(ayarlar, pencere):
-        kamera = SahteKamera(durma, olaylar, kare_sayisi, kok=tmp_path / "kayitlar")
+        if kamera_yap is not None:
+            kamera = kamera_yap(durma, olaylar)
+        else:
+            kamera = SahteKamera(durma, olaylar, kare_sayisi, kok=tmp_path / "kayitlar")
         kamera.pencere = pencere
         kameralar.append(kamera)
         return kamera
@@ -379,3 +389,147 @@ def test_pi_donanim_yardimcilari_hata_esleme_kanal_ve_kodlayici_baglantisi(tmp_p
         kareyi_yaziciya_ilet(yazici, b"\xff\xd8y\xff\xd9", 33_333)
     assert yazici.durdu and "firsttimestamp None" in yazici.durma_sebebi
     assert "ham kayıt" in caplog.text and caplog.text.count("Traceback") == 1
+
+
+# Gerçekçi sensör zamanları: libcamera SensorTimestamp'i 1000'in katı değildir.
+T0_GERCEKCI_NS = 7_123_456_789  # [ns]
+SENSOR_KARE_ARALIGI_NS = 33_333_333  # [ns] 30 FPS
+
+
+def sensor_jpeg(sensor_ts_ns):
+    """Karenin sensör zamanını taşıyan sahte JPEG; parça dosyasında kare bununla tanınır."""
+    return b"\xff\xd8" + f"ts-{sensor_ts_ns}".encode() + b"\xff\xd9"
+
+
+def jpeg_kareleri(veri):
+    """Parça dosyasını kareler listesine böler (sahte JPEG'lerde 0xFF yalnızca işaretlerde)."""
+    return [b"\xff\xd8" + parca for parca in veri.split(b"\xff\xd8")[1:]]
+
+
+class KayitliKamera(SahteKamera):
+    """Kodlayıcıya her sensör karesini, tespite her ``atlama``'ncı kareyi veren sahte kamera.
+
+    Kodlayıcı picamera2 ``Encoder._timestamp`` gibi çalışır: zaman ``int(SensorTimestamp /
+    1000)`` µs'dir, ilk kayıt karesinin zamanı ``firsttimestamp`` olur ve kareye ondan farkı
+    verilir. Tespit kare atlar, kayıt atlamaz (spec madde 4). ``her_kare(no)`` her tespit
+    karesinden sonra çağrılır (test durumu değiştirebilsin diye).
+    """
+
+    def __init__(self, durma, olaylar, kare_sayisi, *, atlama=2, her_kare=None):
+        super().__init__(durma, olaylar, kare_sayisi)
+        self._atlama = atlama
+        self._her_kare = her_kare
+        self._sensor_no = 0
+        self._ilk_us = None
+
+    def _sensor_karesi(self):
+        no = self._sensor_no
+        self._sensor_no += 1
+        # Kare aralığında birkaç yüz ns titreşim: ns kısmı 000..999 arasında dolaşır.
+        ts = T0_GERCEKCI_NS + no * SENSOR_KARE_ARALIGI_NS + (no * 389) % 1000
+        if self._yazici is not None:
+            zaman_us = int(ts / 1000)
+            if self._ilk_us is None:
+                self._ilk_us = zaman_us
+            kareyi_yaziciya_ilet(self._yazici, sensor_jpeg(ts), zaman_us - self._ilk_us)
+        return ts
+
+    def kodlayici_ilk_zaman_us(self):
+        return self._ilk_us
+
+    def kare_al(self):
+        for _ in range(self._atlama):
+            ts = self._sensor_karesi()
+        self._sayac += 1
+        if self._her_kare is not None:
+            self._her_kare(self._sayac)
+        if self._sayac >= self._kare_sayisi:
+            self._durma.iste("test")
+        return KameraKaresi(lores=np.zeros((360, 640, 3), dtype=np.uint8), sensor_ts_ns=ts)
+
+
+def test_jsonl_karesi_pts_txt_satiri_ve_parca_icindeki_kareyle_birebir_eslesir(tmp_path):
+    # Tespit her 2. sensör karesini işler; kayıt hepsini yazar. Parça süresi 0.1 s.
+    kod, _, _ = calistir_sahteyle(
+        tmp_path,
+        "--ayarla",
+        "kayit.parca_suresi_s=0.1",
+        kamera_yap=lambda durma, olaylar: KayitliKamera(durma, olaylar, kare_sayisi=12),
+    )
+
+    assert kod == 0
+    _, satirlar = jsonl_satirlari(tmp_path)
+    (oturum,) = (tmp_path / "kayitlar").iterdir()
+    kareler = [s for s in satirlar if s["tur"] == "kare"]
+    olaylar = [s for s in satirlar if s["tur"] == "kayit"]
+    (sifir_ns,) = [o["pts_sifiri_ns"] for o in olaylar if o["olay"] == "basladi"]
+    parcalar = [o for o in olaylar if o["olay"] == "parca_acildi"]
+    pts = (oturum / "pts.txt").read_text(encoding="ascii").splitlines()[1:]
+    assert (len(kareler), len(pts), len(parcalar)) == (12, 24, 6)
+    parca_kareleri = {
+        p["dosya"]: jpeg_kareleri((oturum / p["dosya"]).read_bytes()) for p in parcalar
+    }
+    assert sum(len(k) for k in parca_kareleri.values()) == len(pts)
+
+    for kare in kareler:
+        # JSONL'deki iki değerden pts: pts.txt'de tam bir satır, birebir.
+        kare_pts = pts_ms(kare["sensor_ts_ns"], sifir_ns)
+        metin = pts_metni(kare_pts_us(kare["sensor_ts_ns"], sifir_ns))
+        assert f"{kare_pts:.3f}" == metin
+        assert pts.count(metin) == 1, (kare["kare_no"], kare_pts)
+        # Parça olaylarından: hangi dosya ve parçanın kaçıncı karesi.
+        parca = [p for p in parcalar if p["ilk_kare_pts_ms"] <= kare_pts][-1]
+        sira = sum(parca["ilk_kare_pts_ms"] <= float(satir) < kare_pts for satir in pts)
+        assert parca_kareleri[parca["dosya"]][sira] == sensor_jpeg(kare["sensor_ts_ns"])
+
+
+def test_kayit_disk_nedeniyle_durunca_tespit_ve_jsonl_surer(tmp_path, monkeypatch):
+    # Ham kaydın saati ve boş alanı sahte: 4. tespit karesinden sonra disk eşiğin altına iner
+    # ve disk kontrol aralığı (5 s) dolar.
+    saat = [0.0]
+    disk = {"bos_mb": 10_000}
+    gercek_ham_kayit = insan_tespiti.HamKayit
+
+    def ham_kayit_ac(*args, **kwargs):
+        return gercek_ham_kayit(
+            *args,
+            saat=lambda: saat[0],
+            bos_alan_mb=lambda kok: disk["bos_mb"],
+            sistem_durumu=lambda: SistemDurumu(sicaklik="yok", throttled="yok"),
+            **kwargs,
+        )
+
+    def her_kare(no):
+        if no == 4:
+            disk["bos_mb"] = 100
+            saat[0] += 5.0
+
+    monkeypatch.setattr(insan_tespiti, "HamKayit", ham_kayit_ac)
+    kod, _, kapanis = calistir_sahteyle(
+        tmp_path,
+        "--ayarla",
+        "kayit.en_az_bos_alan_mb=500",
+        kamera_yap=lambda durma, olaylar: KayitliKamera(
+            durma, olaylar, kare_sayisi=10, her_kare=her_kare
+        ),
+    )
+
+    assert kod == 0
+    assert kapanis.count("kodlayici") == 1  # disk durmasında; kapanışta ikinci kez değil
+    _, satirlar = jsonl_satirlari(tmp_path)
+    turler = [(s["tur"], s.get("olay")) for s in satirlar]
+    assert turler.count(("kayit", "durdu")) == 1
+    durdu = turler.index(("kayit", "durdu"))
+    assert satirlar[durdu]["sebep"] == "disk doluyor: 100 MB"
+    assert turler[:durdu].count(("kare", None)) == 4
+    assert turler[durdu:].count(("kare", None)) == 6  # kayıt durdu, tespit ve JSONL sürdü
+    assert satirlar[-1] == {**satirlar[-1], "tur": "bitis", "sebep": "test", "kare_sayisi": 10}
+
+    (oturum,) = (tmp_path / "kayitlar").iterdir()
+    pts = (oturum / "pts.txt").read_text(encoding="ascii").splitlines()[1:]
+    assert len(pts) == 8  # 4 tespit karesi x 2 sensör karesi; sonra kodlayıcı durdu
+    log = (oturum / "kayit.log").read_text(encoding="utf-8").splitlines()
+    assert [satir.split(" ", 2)[2] for satir in log if " DURDUR " in satir] == [
+        "DURDUR (disk doluyor: 100 MB)"
+    ]
+    assert log[-1].endswith(" BITTI")

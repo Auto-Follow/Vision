@@ -3,6 +3,7 @@
 Gerçek git, pip, ssh çağrılmaz; komutlar sahte bir çalıştırıcıyla yanıtlanır.
 """
 
+import os
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -164,6 +165,47 @@ def test_pip_basarisizsa_req_kurulamadi_yazar_ve_hash_saklanmaz(tmp_path):
     sonraki = SahteKomut(klon)
     _calistir(tmp_path, sonraki)
     assert sonraki.cagrildi_mi("pip install -r requirements/pi-test.txt")
+
+
+def test_import_kontrolu_basarisizsa_durur_ve_kontrol_kodu_surumleri_denetler(tmp_path):
+    klon = _klon_hazirla(tmp_path)
+    eksik = KomutSonucu(1, "ModuleNotFoundError: No module named 'picamera2'\n")
+    komut = SahteKomut(klon, {"import hailo_platform": eksik})
+
+    kod = _calistir(tmp_path, komut)
+
+    assert kod == pi_tarafi.CIKIS_IMPORT_HATASI
+    assert _alanlar(_log_satirlari(tmp_path)[-1])["sonuc"] == "DURDU:import_hatasi"
+    assert not komut.cagrildi_mi("-m pytest")
+
+    # Pi'de venv Python'unun çalıştırdığı kontrol kodu: picamera2 ve hailo_platform yerine
+    # boş sahte modüller; numpy ve cv2 bu ortamınkiler.
+    sahte = tmp_path / "sahte_moduller"
+    sahte.mkdir()
+    for modul in ("picamera2", "hailo_platform"):
+        (sahte / f"{modul}.py").write_text("", encoding="utf-8")
+    surumler = subprocess.run(
+        [sys.executable, "-c", "import numpy, cv2; print(numpy.__version__, cv2.__version__)"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    ).stdout.split()
+
+    def kontrol(numpy_surumu, cv2_surumu):
+        return subprocess.run(
+            [sys.executable, "-c", pi_tarafi.IMPORT_KONTROL_KODU, numpy_surumu, cv2_surumu],
+            env={**os.environ, "PYTHONPATH": str(sahte)},
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+
+    assert kontrol(*surumler).returncode == 0
+    yanlis = kontrol("0.0.0", surumler[1])
+    assert yanlis.returncode != 0
+    assert f"numpy {surumler[0]} (beklenen 0.0.0)" in yanlis.stderr
 
 
 def test_log_satiri_tek_satir_anahtar_deger_ve_sira_no_son_satir_arti_bir(tmp_path):

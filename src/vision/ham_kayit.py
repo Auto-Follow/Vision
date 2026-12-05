@@ -82,6 +82,29 @@ def kodlayici_zamani_ns(zaman_us: int) -> int:
     return _tam_sayi("zaman_us", zaman_us) * _US_BASINA_NS
 
 
+def kare_pts_us(sensor_ts_ns: int, pts_sifiri_ns: int) -> int:
+    """Bir karenin ``SensorTimestamp``'inden kodlayıcının ona verdiği göreli zamanı [µs] bulur.
+
+    picamera2 kodlayıcısı (``Encoder._timestamp``) mutlak sensör zamanını önce µs'ye keser
+    (``int(ns / 1000)``), sonra ilk kayıt karesininkinden (``firsttimestamp``) çıkarır;
+    ``pts.txt``'e (:func:`pts_metni`) yazılan değer budur. JSONL ↔ ``pts.txt`` eşleştirmesi
+    bu fonksiyonla yapılır: ``pts_metni(kare_pts_us(...))`` satırı birebir verir. Farkı ns'de
+    alıp ms'ye bölmek ve 3 ondalığa yuvarlamak, ns kısmı ≥ 500 olan karelerde son haneyi
+    0,001 ms kaydırırdı. Kesme kuralı picamera2 0.3.x kaynağından okundu; Pi'de doğrulanacak.
+
+    Args:
+        sensor_ts_ns: Karenin libcamera ``SensorTimestamp``'i [ns].
+        pts_sifiri_ns: İlk kayıt karesinin zamanı [ns] (JSONL ``basladi.pts_sifiri_ns``).
+
+    Returns:
+        Göreli zaman [µs]; kayıt başlamadan önceki karede negatiftir (``pts.txt``'de yoktur).
+    """
+    return (
+        _tam_sayi("sensor_ts_ns", sensor_ts_ns) // _US_BASINA_NS
+        - _tam_sayi("pts_sifiri_ns", pts_sifiri_ns) // _US_BASINA_NS
+    )
+
+
 def pts_metni(zaman_us: int) -> str:
     """pts değerini ``pts.txt`` satırı olarak yazar: ``<ms>.<µs>`` (ör. 33333 µs → ``33.333``).
 

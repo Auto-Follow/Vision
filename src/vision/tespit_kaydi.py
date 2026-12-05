@@ -23,12 +23,15 @@ bir JSON nesnesidir; türü ``tur`` alanındadır:
   (``[{x1, y1, x2, y2, cx, cy, conf}]``; piksel 1, conf 3 ondalık; boşsa ``[]``).
 - ``bitis`` (son satır): ``duvar_saati``, ``sebep``, ``kare_sayisi``.
 
-Ham kayıtla eşleştirme: bir karenin kayıttaki pts'i
+Ham kayıtla eşleştirme: bir karenin kayıttaki pts'i, picamera2 kodlayıcısı gibi iki
+zaman önce µs'ye kesilerek hesaplanır
 
-    pts (ms) = (sensor_ts_ns − pts_sifiri_ns) / 1e6
+    pts (ms) = (sensor_ts_ns // 1000 − pts_sifiri_ns // 1000) / 1000
 
-olup ``pts.txt``'deki satırla birebir bulunur (:func:`pts_ms`). ``parca_acildi``
-olaylarından karenin hangi parça dosyasında olduğu çıkarılır. ``SensorTimestamp``'in
+ve ``pts.txt``'deki satırla (3 ondalık) birebir bulunur (:func:`pts_ms`). ``pts_sifiri_ns``
+µs'nin katı olduğundan bu, ``(sensor_ts_ns − pts_sifiri_ns) / 1e6``'nın µs'ye aşağı
+kesilmişidir; yuvarlanırsa son hane kayabilir. ``parca_acildi`` olaylarından karenin hangi
+parça dosyasında ve parçanın kaçıncı karesi olduğu çıkarılır. ``SensorTimestamp``'in
 açılıştan beri sayan monotonik bir saat olduğu varsayımdır (Pi'de doğrulanacak). Duvar saati
 yalnızca bilgi içindir: Pi'de saat pili yoktur.
 
@@ -64,6 +67,7 @@ from typing import Self
 import numpy as np
 
 import vision
+from vision.ham_kayit import kare_pts_us
 from vision.tespit_ayarlari import TespitAyarlari, ayarlar_sozlugu
 from vision.yolo_nms import Kutu
 
@@ -84,6 +88,7 @@ _COMMIT_DESENI = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 _PIKSEL_ONDALIK: int = 1
 _CONF_ONDALIK: int = 3
 _MS_ONDALIK: int = 3
+_US_BASINA_MS: int = 1000
 
 
 def _yerel_simdi() -> datetime:
@@ -97,16 +102,20 @@ def _duvar_saati_metni(an: datetime) -> str:
 
 
 def pts_ms(sensor_ts_ns: int, pts_sifiri_ns: int) -> float:
-    """Bir karenin ham kayıttaki pts'ini hesaplar: ``(sensor_ts_ns − pts_sifiri_ns) / 1e6``.
+    """Bir karenin ham kayıttaki pts'ini hesaplar; ``pts.txt``'deki değerin aynısıdır.
+
+    Zamanlar ``pts.txt``'i yazan kodlayıcı gibi önce µs'ye kesilir
+    (:func:`vision.ham_kayit.kare_pts_us`); fark ns'de alınıp yuvarlanmaz.
 
     Args:
         sensor_ts_ns: Karenin libcamera ``SensorTimestamp``'i [ns].
         pts_sifiri_ns: ``kayit``/``basladi`` satırındaki ilk kayıt karesinin zamanı [ns].
 
     Returns:
-        pts [ms]; ``pts.txt`` 3 ondalıkla yazar, eşleştirmede aynı yuvarlama kullanılır.
+        pts [ms], tam µs; ``f"{pts:.3f}"`` ``pts.txt`` satırını birebir verir. Kayıt
+        başlamadan önceki karede negatiftir.
     """
-    return (sensor_ts_ns - pts_sifiri_ns) / 1e6
+    return kare_pts_us(sensor_ts_ns, pts_sifiri_ns) / _US_BASINA_MS
 
 
 def jsonl_yolu(klasor: str | os.PathLike[str], oturum_adi: str) -> Path:

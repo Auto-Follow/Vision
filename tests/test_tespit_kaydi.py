@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import vision
+from vision.ham_kayit import kare_pts_us, kodlayici_zamani_ns, pts_metni
 from vision.tespit_ayarlari import ayarlar_sozlugu, ayarlari_yukle
 from vision.tespit_kaydi import (
     ASAMALAR,
@@ -127,6 +128,20 @@ def test_satir_turleri_beklenen_alanlara_sahip(tmp_path, ayarlar):
     }
     # Eşleştirme formülü: kaydın ilk karesinden 33.333 ms sonra.
     assert pts_ms(kare["sensor_ts_ns"], basladi["pts_sifiri_ns"]) == pytest.approx(33.333)
+
+
+def test_pts_ms_kodlayici_gibi_mikrosaniyeye_keser_ve_pts_txt_satirini_verir():
+    ilk_us = 7_123_456  # picamera2 encoder.firsttimestamp [µs]
+    sifir_ns = kodlayici_zamani_ns(ilk_us)  # JSONL basladi.pts_sifiri_ns
+
+    # SensorTimestamp'in ns kısmı ne olursa olsun kodlayıcı aynı µs'yi yazar (int(ns / 1000)).
+    for ns_kismi in (0, 1, 499, 500, 999):
+        ts = sifir_ns + 33_333_000 + ns_kismi
+        assert kare_pts_us(ts, sifir_ns) == int(ts / 1000) - ilk_us == 33_333
+        assert f"{pts_ms(ts, sifir_ns):.3f}" == pts_metni(33_333) == "33.333"
+    assert pts_ms(sifir_ns + 999, sifir_ns) == 0.0
+    # Kayıt başlamadan önce işlenen kare: negatif, pts.txt'de karşılığı yok.
+    assert pts_ms(sifir_ns - 1, sifir_ns) == -0.001
 
 
 def test_baslik_ilk_satir_olmali_ve_bitisten_sonra_satir_yazilmaz(tmp_path, ayarlar):
