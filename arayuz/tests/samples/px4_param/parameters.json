@@ -1,0 +1,266 @@
+{
+ "parameters": [
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 3.0,
+   "group": "AUTO FOLLOW",
+   "max": 5.0,
+   "min": 0.5,
+   "name": "AF_ACC_MAX",
+   "shortDesc": "Maximum change rate of the velocity request",
+   "type": "Float",
+   "units": "m/s^2"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.5,
+   "group": "AUTO FOLLOW",
+   "max": 1.0,
+   "min": 0.0,
+   "name": "AF_ALPHA",
+   "shortDesc": "Alpha-beta filter position gain",
+   "type": "Float"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.1,
+   "group": "AUTO FOLLOW",
+   "max": 1.0,
+   "min": 0.0,
+   "name": "AF_BETA",
+   "shortDesc": "Alpha-beta filter velocity gain",
+   "type": "Float"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.5,
+   "group": "AUTO FOLLOW",
+   "longDesc": "Without valid data for this time the mode waits in place.\nSamples older than this are rejected.",
+   "max": 5.0,
+   "min": 0.1,
+   "name": "AF_DATA_TOUT",
+   "shortDesc": "Target data timeout",
+   "type": "Float",
+   "units": "s"
+  },
+  {
+   "category": "Standard",
+   "default": 1,
+   "group": "AUTO FOLLOW",
+   "longDesc": "1: auto_follow is started on boot and the AUTO FOLLOW mode is registered.\n0: auto_follow is not started and the mode is not available.",
+   "max": 1,
+   "min": 0,
+   "name": "AF_ENABLE",
+   "rebootRequired": true,
+   "shortDesc": "Start AUTO FOLLOW on boot",
+   "type": "Int32"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 0.0,
+   "group": "AUTO FOLLOW",
+   "max": 20.0,
+   "min": -20.0,
+   "name": "AF_GND_OFS",
+   "shortDesc": "Target ground height relative to takeoff",
+   "type": "Float",
+   "units": "m"
+  },
+  {
+   "category": "Standard",
+   "default": 0,
+   "group": "AUTO FOLLOW",
+   "longDesc": "Action when the GPS receiver has no 3D fix for 0.5 s while the AUTO FOLLOW mode is active.\n0: warn only, tracking continues. When the position estimate becomes invalid\n(EKF2_NOAID_TOUT) PX4 leaves the mode anyway; this cannot be deferred.\n1: switch to Land at once, while the position estimate is still valid.",
+   "name": "AF_GPS_LOSS",
+   "shortDesc": "GPS loss action while AUTO FOLLOW is active",
+   "type": "Int32",
+   "values": [
+    {
+     "description": "Off (warning only)",
+     "value": 0
+    },
+    {
+     "description": "Land",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.5,
+   "group": "AUTO FOLLOW",
+   "longDesc": "Horizontal velocity request per metre of range error.",
+   "max": 2.0,
+   "min": 0.0,
+   "name": "AF_K_DIST",
+   "shortDesc": "Range gain",
+   "type": "Float",
+   "units": "1/s"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.0,
+   "group": "AUTO FOLLOW",
+   "longDesc": "Share of the estimated target velocity added to the request (0 = off).",
+   "max": 1.5,
+   "min": 0.0,
+   "name": "AF_K_FF",
+   "shortDesc": "Target velocity feed-forward factor",
+   "type": "Float"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 1.0,
+   "group": "AUTO FOLLOW",
+   "max": 30.0,
+   "min": 0.0,
+   "name": "AF_LOST_T",
+   "shortDesc": "Wait time before Hold after target loss",
+   "type": "Float",
+   "units": "s"
+  },
+  {
+   "category": "Standard",
+   "default": 0,
+   "group": "AUTO FOLLOW",
+   "longDesc": "Action at critical or emergency battery level (BAT_CRIT_THR, BAT_EMERGEN_THR) or low remaining\nflight time while the AUTO FOLLOW mode is active. While the mode is active the PX4 battery\nfailsafe (COM_LOW_BAT_ACT) is deferred and this parameter applies; while the mode is not active\nit has no effect and COM_LOW_BAT_ACT applies.\n0: warn only, tracking continues (also at emergency level).\n1: switch to Return (RTL) at once.\n2: switch to Land at once.",
+   "name": "AF_LOW_BAT",
+   "shortDesc": "Critical battery action while AUTO FOLLOW is active",
+   "type": "Int32",
+   "values": [
+    {
+     "description": "Off (warning only)",
+     "value": 0
+    },
+    {
+     "description": "Return (RTL)",
+     "value": 1
+    },
+    {
+     "description": "Land",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 0,
+   "default": 40.0,
+   "group": "AUTO FOLLOW",
+   "max": 200.0,
+   "min": 1.0,
+   "name": "AF_MAX_RNG",
+   "shortDesc": "Maximum horizontal range",
+   "type": "Float",
+   "units": "m"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 10.0,
+   "group": "AUTO FOLLOW",
+   "max": 60.0,
+   "min": 1.0,
+   "name": "AF_MIN_DEP",
+   "shortDesc": "Minimum depression angle",
+   "type": "Float",
+   "units": "deg"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.1,
+   "group": "AUTO FOLLOW",
+   "max": 0.5,
+   "min": 0.01,
+   "name": "AF_NORM_TOL",
+   "shortDesc": "Line-of-sight vector length tolerance",
+   "type": "Float"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 1.0,
+   "group": "AUTO FOLLOW",
+   "max": 2.5,
+   "min": 0.0,
+   "name": "AF_TGT_HGT",
+   "shortDesc": "Height of the tracked point on the target",
+   "type": "Float",
+   "units": "m"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 30.0,
+   "group": "AUTO FOLLOW",
+   "longDesc": "Desired depression angle to the target. Desired horizontal range is\nheight difference / tan(AF_TRK_ANG).",
+   "max": 85.0,
+   "min": 5.0,
+   "name": "AF_TRK_ANG",
+   "shortDesc": "Tracking angle (camera tilt)",
+   "type": "Float",
+   "units": "deg"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 2.0,
+   "group": "AUTO FOLLOW",
+   "max": 5.0,
+   "min": 0.1,
+   "name": "AF_VEL_MAX",
+   "shortDesc": "Maximum horizontal velocity request",
+   "type": "Float",
+   "units": "m/s"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 0,
+   "default": 60.0,
+   "group": "AUTO FOLLOW",
+   "longDesc": "The yaw setpoint towards the target changes at most by this rate.\nThe attitude controller limit MC_YAWRATE_MAX still applies.",
+   "max": 200.0,
+   "min": 5.0,
+   "name": "AF_YAWRATE_MAX",
+   "shortDesc": "Maximum yaw rate of the yaw request",
+   "type": "Float",
+   "units": "deg/s"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 1.0,
+   "group": "AUTO FOLLOW",
+   "max": 10.0,
+   "min": 0.0,
+   "name": "AF_YAW_MIN_D",
+   "shortDesc": "Yaw is held below this horizontal range",
+   "type": "Float",
+   "units": "m"
+  },
+  {
+   "category": "Standard",
+   "decimalPlaces": 1,
+   "default": 12.0,
+   "group": "Multicopter Position Control",
+   "increment": 1.0,
+   "longDesc": "Absolute maximum for all velocity controlled modes.\nAny higher value is truncated.",
+   "max": 20.0,
+   "min": 0.0,
+   "name": "MPC_XY_VEL_MAX",
+   "shortDesc": "Maximum horizontal velocity",
+   "type": "Float",
+   "units": "m/s"
+  }
+ ],
+ "version": 1
+}

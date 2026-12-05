@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "kurtk · Takip modu kartı: PX4 çalışmıyorken Kurt'un ayarları yazılamaz, nedeni yazılı"},
+  {"wait": 600},
+  {"qml": "root.setView('bloklar')"},
+  {"wait": 300},
+  {"wait_until": "catalog.ready", "at_most": 10000, "must": true},
+  {"click_item": "box_takip_modu"},
+  {"wait": 400},
+  {"wait": 1500},
+  {"expect": "!processes.px4Running", "why": "ön koşul: PX4 yok"},
+  {"expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_edit_AF_K_DIST').enabled && !(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_write_AF_K_DIST').enabled && !(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_choice_AF_LOW_BAT').enabled", "why": "kutular kapalı"},
+  {"expect": "blockDetail.kurtSettings.stateText.indexOf('PX4 çalışmıyor') === 0", "why": "nedeni yazılı"},
+  {"expect": "params.sent === 0", "why": "px4-param hiç çalıştırılmadı"},
+  {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"},
+  {"wait": 200},
+  {"shot": "kurt_ayar_px4_yok.png"},
+  {"quit": 0}
+]}

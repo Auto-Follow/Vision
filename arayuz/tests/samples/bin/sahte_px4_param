@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Stand-in for PX4's px4-param client in the interface's tests (Kurt's settings, Takip modu card).
+
+sahte_px4_param_kur.py puts it where the interface looks for it
+(<Autopilot>/build/px4_sitl_default/bin/px4-param), beside the build's parameters.json. It answers
+as PX4 v1.17.0's param command does (src/systemcmds/param/param.cpp), for the parameters of that
+parameters.json only:
+  --instance <n> show [-c] <filter>   "x + NAME [i,j] : value" lines (-c: only those the user set,
+                                      PX4's user_config)
+  --instance <n> set <NAME> <value> [fail]
+  --instance <n> reset <NAME>...
+Its state is PX4's: the defaults of parameters.json, those the airframe sets
+(rootfs/varsayilanlar.json, as "param set-default"), and the values set (rootfs/kayitli.json, as
+PX4's parameters.bson, kept between runs). Every call goes to calls.log next to it. A value of
+13.13 is taken but not kept (a PX4 that did not take the value: the read-back must find it).
+"show" while rootfs/yavas exists waits that many seconds first (a PX4 that does not answer).
+"""
+
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BUILD = HERE.parent
+ROOTFS = BUILD / "rootfs"
+
+
+def load(path: Path, default: dict) -> dict:
+    """A JSON file, or the default when it is missing or broken."""
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def main() -> int:
+    """Answers one call as PX4's param command."""
+    args = sys.argv[1:]
+    with open(HERE / "calls.log", "a") as log:
+        log.write(" ".join(args) + "\n")
+    if len(args) >= 2 and args[0] == "--instance":
+        args = args[2:]
+    meta = {p["name"]: p for p in load(BUILD / "parameters.json", {}).get("parameters", [])}
+    defaults = {name: p.get("default", 0) for name, p in meta.items()}
+    defaults.update(load(ROOTFS / "varsayilanlar.json", {}))
+    saved = load(ROOTFS / "kayitli.json", {})
+
+    def value_text(name: str, value: float) -> str:
+        return str(int(value)) if meta[name]["type"] == "Int32" else f"{float(value):.4f}"
+
+    if not args:
+        print("usage: param <command> [arguments...]")
+        return 1
+    command = args[0]
+    if command == "show":
+        wait = ROOTFS / "yavas"
+        if wait.exists():
+            time.sleep(float(wait.read_text().strip() or "10"))
+        only_changed = len(args) > 1 and args[1] == "-c"
+        rest = args[2:] if only_changed else args[1:]
+        pattern = rest[0] if rest else "*"
+        print("Symbols: x = used, + = saved, * = unsaved")
+        names = sorted(meta)
+        for index, name in enumerate(names):
+            if pattern.endswith("*") and not name.startswith(pattern[:-1].upper()):
+                continue
+            if not pattern.endswith("*") and name != pattern.upper():
+                continue
+            if only_changed and name not in saved:
+                continue
+            value = saved.get(name, defaults[name])
+            differs = abs(float(value) - float(defaults[name])) > 1e-6
+            flag = "+" if name in saved and differs else " "
+            print(f"x {flag} {name} [{index},{index}] : {value_text(name, value)}")
+        print(f"\n {len(names)}/{len(names)} parameters used.")
+        return 0
+    if command == "set" and len(args) >= 3:
+        name, text = args[1], args[2]
+        if name not in meta:
+            print(f"ERROR [param] Parameter {name} not found.")
+            return 1 if len(args) >= 4 and args[3] == "fail" else 0
+        number = int(float(text)) if meta[name]["type"] == "Int32" else float(text)
+        current = saved.get(name, defaults[name])
+        if number != current:
+            print(f"  {name}: curr: {value_text(name, current)} -> new: {value_text(name, number)}")
+            if text != "13.13":
+                saved[name] = number
+                (ROOTFS / "kayitli.json").write_text(json.dumps(saved, sort_keys=True))
+        return 0
+    if command == "reset":
+        for name in args[1:]:
+            saved.pop(name, None)
+        (ROOTFS / "kayitli.json").write_text(json.dumps(saved, sort_keys=True))
+        return 0
+    print(f"ERROR [param] unknown command {command}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

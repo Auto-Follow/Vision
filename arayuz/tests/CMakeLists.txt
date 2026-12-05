@@ -683,6 +683,28 @@ set_tests_properties(scenario_tour_scaled_135 scenario_tour_scaled_95 PROPERTIES
 af_scenario(scenario_tour_pictures tour_pictures.json tour_pictures.ini 240 --kip sim --boyut 1600x900
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 
+# kurtk (05.12): Kurt's AF_ settings on the Takip modu card, written with PX4's own client (px4-param set, then read
+# back), refused out of PX4's limits (parameters.json), back to the default (param reset), asked first while AUTO FOLLOW
+# flies; shut with no PX4 and in real flight; and "Kodu aç": his module's files, read only. A stand-in PX4 (a fake /proc
+# tree, a stand-in px4-param and parameters.json, short stand-in code files) made anew at every run by
+# samples/bin/sahte_px4_param_kur.py
+foreach(case kurt_ayar_yaz:285:sim kurt_ayar_kapali:286:sim kurt_ayar_gercek:287:gercek kurt_kod:288:sim)
+	string(REPLACE ":" ";" parts ${case})
+	list(GET parts 0 name)
+	list(GET parts 1 offset)
+	list(GET parts 2 mode)
+	set(extra)
+	if(name STREQUAL "kurt_ayar_kapali")
+		set(extra --px4-yok)
+	endif()
+	set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/${name} ${extra} --)
+	af_scenario(scenario_${name} ${name}.json ${name}.ini ${offset} --kip ${mode} --boyut 1920x1080
+		--autopilot ${AF_WORK}/${name}/autopilot --proc-kok ${AF_WORK}/${name}/proc)
+endforeach()
+unset(AF_RUNNER)
+af_scenario(scenario_kurt_kod_yok kurt_kod_yok.json kurt_kod_yok.ini 289 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/kurt_kod_yok_autopilot)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
