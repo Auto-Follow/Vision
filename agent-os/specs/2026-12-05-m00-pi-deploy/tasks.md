@@ -77,22 +77,22 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 2: Deploy aracı — laptop komutu (`deploy.py`) [Laptop/CI]
 **Bağımlılık:** Görev Grubu 1
 
-- [ ] 2.0 Laptop komutunu tamamla
-  - [ ] 2.1 `tests/test_deploy_laptop.py` için 2–8 odaklı test yaz (sahte komut çalıştırıcı kullanılır):
+- [x] 2.0 Laptop komutunu tamamla
+  - [x] 2.1 `tests/test_deploy_laptop.py` için 2–8 odaklı test yaz (sahte komut çalıştırıcı kullanılır):
     - Çalışma ağacı kirliyse (`git status --porcelain`, izlenmeyen dosyalar dahil) Pi'ye hiçbir komut gitmeden durur ve kendi koduyla çıkar.
     - SHA hiçbir `origin/*` branch'inden veya origin'deki bir tag'den erişilemiyorsa durur.
     - `ref` verilmezse HEAD tam SHA'ya çözülür.
     - SSH komutu `ssh -o BatchMode=yes -o ConnectTimeout=<sn> <host>` biçimindedir. Argümanlar `shlex.quote` ile verilir, `pi_tarafi.py` içeriği stdin'e gider ve kullanıcı adı komutta geçmez.
     - Uzak çıkış kodu aracın çıkış kodu olur. SSH hatası (ssh'ın kendi kodu 255) ayrı bir koda eşlenir.
     - Servis `active` ise "servis eski kodla çalışıyor, yeni kod için yeniden başlatın" hatırlatması basılır.
-  - [ ] 2.2 `pi/deploy/deploy.py` dosyasını yaz. Yalnızca standart kütüphane kullanır. Çalıştırma: `python3 pi/deploy/deploy.py [ref] [--host dronepi.local]`. Klon adresi argümanla değiştirilebilir.
+  - [x] 2.2 `pi/deploy/deploy.py` dosyasını yaz. Yalnızca standart kütüphane kullanır. Çalıştırma: `python3 pi/deploy/deploy.py [ref] [--host dronepi.local]`. Klon adresi argümanla değiştirilebilir.
     - Laptopta `git fetch origin --tags` yapılır, ref tam SHA'ya çözülür ve origin erişilebilirliği kontrol edilir.
     - Pi çıktısı terminale canlı aktarılır.
-  - [ ] 2.3 Laptop tarafındaki durma kodlarını (kirli ağaç, origin'de yok, SSH hatası) sabit olarak tanımla. Pi tarafının kodlarıyla çakışmamalıdır.
-  - [ ] 2.4 Laptop kodunun Pi'ye ulaşmadan durduğu durumlarda Pi log'una satır yazılmadığını ve bunun Pi'ye ulaşılamamasından kaynaklandığını docstring'de belirt.
-  - [ ] 2.5 Tespit servisinin durumunu yalnızca okuyarak al (`systemctl --user is-active <servis>`). Servis adı Grup 9'daki unit adıyla aynı olmalıdır. Araç servisi başlatmaz ve durdurmaz.
-  - [ ] 2.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_deploy_laptop.py`.
-  - [ ] 2.7 Commit:
+  - [x] 2.3 Laptop tarafındaki durma kodlarını (kirli ağaç, origin'de yok, SSH hatası) sabit olarak tanımla. Pi tarafının kodlarıyla çakışmamalıdır.
+  - [x] 2.4 Laptop kodunun Pi'ye ulaşmadan durduğu durumlarda Pi log'una satır yazılmadığını ve bunun Pi'ye ulaşılamamasından kaynaklandığını docstring'de belirt.
+  - [x] 2.5 Tespit servisinin durumunu yalnızca okuyarak al (`systemctl --user is-active <servis>`). Servis adı Grup 9'daki unit adıyla aynı olmalıdır. Araç servisi başlatmaz ve durdurmaz.
+  - [x] 2.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_deploy_laptop.py`.
+  - [x] 2.7 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add pi/deploy/deploy.py tests/test_deploy_laptop.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 2 — deploy aracının laptop komutu`
