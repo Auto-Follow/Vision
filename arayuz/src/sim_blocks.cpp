@@ -360,9 +360,18 @@ QString SimBlocks::flowText(const QString &slot, const SimRowInputs &in) const
 	}
 
 	if (slot == "rota") {
-		input = QStringLiteral("rota ve bölüm adı (sim_rota <rota> <bölüm>) ya da klavye");
+		input = QStringLiteral("rota ve bölüm adı (sim_rota <rota> <bölüm>), rotaların hızı (Hız; sim_rota --hiz) ya da klavye");
 		output = QStringLiteral("insanın yürüyüşü · ") + (in.route.isEmpty() ? QStringLiteral("rota yok")
 				: in.route + (in.section.isEmpty() ? QString() : " " + in.section));
+		// the speed of the "git" lines in force, as the plugin tells it (05.12; ayarlar.secilen_hiz_m_s, null: their own)
+		const QVariantMap settings = message(slot, in.nowMs).value("ayarlar").toMap();
+
+		if (settings.contains("secilen_hiz_m_s")) {
+			const double speed = settings.value("secilen_hiz_m_s").toDouble();
+			output += speed > 0 ? QStringLiteral(" · hız %1 m/s (rotanın git hızları yerine)").arg(trNumber(speed, std::abs(speed * 10 - std::round(speed * 10)) < 1e-6 ? 1 : 2))
+					    : QStringLiteral(" · hız rotadaki gibi");
+		}
+
 		return QStringLiteral("Giren: %1\nÇıkan: %2").arg(input, output);
 	}
 

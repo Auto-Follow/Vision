@@ -2,7 +2,9 @@
 // where in the route the person is (/model/insan/bolum), and the routes that can be walked (route files of tez/sim,
 // read only). From the poses it gives the person in the drone's frame, which the "Sayılar" and "Üstten görünüm"
 // panels draw, and from sim_kutu_paylas (/model/insan/kutu: [u_min, v_min, u_max, v_max, visible] of the frame, or []
-// when the person is behind the camera) the share of the person inside the picture. Starting and stopping a route are the only things it sends, and only to the person, never to the drone.
+// when the person is behind the camera) the share of the person inside the picture. Starting and stopping a route, and
+// the speed of the routes (05.12: /model/insan/hiz, gz.msgs.Double, m/s; 0 = the route's own), are the only things it
+// sends, and only to the person, never to the drone.
 #pragma once
 
 #include "gz_guard.h"
@@ -58,6 +60,8 @@ class SceneSource : public QObject
 	Q_PROPERTY(double droneY READ droneY NOTIFY changed)           // [m] Gazebo's world, north
 	Q_PROPERTY(double personHeight READ personHeight NOTIFY changed) // [m] /model/insan/boy, -1 = not told
 	Q_PROPERTY(int directionCommands READ directionCommands NOTIFY changed) // cmd_yon messages sent (tests, Ctrl+D)
+	Q_PROPERTY(double speedSent READ speedSent NOTIFY changed)     // [m/s] the last speed of the routes asked (-1: none)
+	Q_PROPERTY(int speedRequests READ speedRequests NOTIFY changed) // how many times it was asked (tests)
 	Q_PROPERTY(bool boxLive READ boxLive NOTIFY changed)           // sim_kutu_paylas sent a box in the last 1 s
 	Q_PROPERTY(QVariantList box READ box NOTIFY changed)           // the newest box (empty: behind the camera)
 	Q_PROPERTY(QString routeText READ routeText NOTIFY changed)  // the plugin's words: "<route> <section> %<n>"
@@ -89,6 +93,8 @@ public:
 	double droneY() const { return _g.droneY; }
 	double personHeight() const { return _g.personHeight; }
 	int directionCommands() const { return _directionCommands; }
+	double speedSent() const { return _speedSent; }
+	int speedRequests() const { return _speedRequests; }
 	QVariantList box() const { return _g.box; }
 	QString routeText() const { return _g.routeText; }
 	QString route() const { return _g.route; }
@@ -104,6 +110,13 @@ public:
 	Q_INVOKABLE bool stopPerson();
 	// the keyboard: speed [m/s] and world heading [rad] to /model/<person>/cmd_yon (gz.msgs.CmdVel2D)
 	Q_INVOKABLE bool sendDirection(double speed, double theta);
+	// the speed of every "git" line of the routes, at once (InsanHareket, 05.12): [m/s] 0.3 to 6, or 0 for the route's
+	// own speeds, to /model/<person>/hiz (gz.msgs.Double). False (nothing sent) for any other value, or without Gazebo.
+	Q_INVOKABLE bool setRouteSpeed(double speed);
+	// what the Özel box of Rota's Hız reads: a speed in m/s (a comma or a point), -1 if it is not one from
+	// SPEED_MIN to SPEED_MAX (the plugin's limits: RotaDosyasi.hpp, kChosenSpeedMin / kChosenSpeedMax)
+	Q_INVOKABLE static double parseSpeed(const QString &text);
+	static constexpr double SPEED_MIN = 0.3, SPEED_MAX = 6.0;
 	// what /model/<person>/rota is sent: "<route>" or "<route> <section>"
 	static QString routeRequest(const QString &route, const QString &section);
 
@@ -133,8 +146,10 @@ private:
 	QStringList _routes;
 	std::unique_ptr<gz::transport::Node> _node;
 	std::shared_ptr<GzGuard> _guard{std::make_shared<GzGuard>()}; // its callbacks go through it (gz_guard.h)
-	gz::transport::Node::Publisher _routePub, _velocityPub, _directionPub;
+	gz::transport::Node::Publisher _routePub, _velocityPub, _directionPub, _speedPub;
 	int _directionCommands{0};
+	double _speedSent{-1};
+	int _speedRequests{0};
 	QMutex _lock;
 	State _o, _g;
 	BoxHistory _boxes;                     // under _lock

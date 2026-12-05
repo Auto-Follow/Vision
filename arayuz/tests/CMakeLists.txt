@@ -631,6 +631,9 @@ af_scenario(scenario_replay_preset_text replay_preset_text.json replay_preset_te
 af_scenario(scenario_record_tips record_tips.json record_tips.ini 197 --kip sim --boyut 1920x1080)
 af_scenario(scenario_route_height_tip_small route_height_tip.json route_height_tip_small.ini 198 --kip sim --boyut 1437x732)
 af_scenario(scenario_route_height_tip_large route_height_tip.json route_height_tip_large.ini 199 --kip sim --boyut 1920x1080)
+# hiz (05.12): Rota's Hız (Rotadaki gibi / Yürüyüş / Koşu / Özel), what the plugin tells is shown; in a large and a small window
+af_scenario(scenario_route_speed route_speed.json route_speed.ini 300 --kip sim --boyut 1920x1080)
+af_scenario(scenario_route_speed_small route_speed.json route_speed_small.ini 301 --kip sim --boyut 1437x732)
 # Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
 
