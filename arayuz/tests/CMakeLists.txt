@@ -539,6 +539,9 @@ af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --ki
 # shown is the line run, and the terminal runs it in an interactive bash (~/.bashrc's NVIDIA PRIME exports reach the sim)
 af_scenario(scenario_sim_open_gazebo_window sim_open_gazebo_window.json sim_open_gazebo_window.ini 140 --kip sim
 	--boyut 1920x1080)
+# k1080 (05.12): "Simi aç"'s camera size: 1920×1080 by default (the real camera, no prefix), 2304×1296 as
+# KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; back to 1920×1080 at every opening, as the height
+af_scenario(scenario_sim_open_camera sim_open_camera.json sim_open_camera.ini 271 --kip sim --boyut 1920x1080)
 # task group 12 (ol): Arayüz ölçeği (Ayarlar; QGC's UI Scaling): the saved scale (samples/olcek: 125 %) draws the whole
 # window larger when the interface opens; --olcek and QT_SCALE_FACTOR win over it; "Uygula" saves the choice and opens
 # the interface again with its own arguments (a stand-in restarter, checked by restart_check.sh: no second interface).

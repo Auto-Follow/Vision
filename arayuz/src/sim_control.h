@@ -1,8 +1,10 @@
 // The rules of the sim controls (spec 5), kept out of QML and threads so they can be tested:
 //  - SimOpen: the standard command "Simi aç" types into Ubuntu's terminal ("PX4 SITL"): make px4_sitl
 //    gz_x500_kamera_35_duz_alan, with INSAN_BOYU=<m> in front when the person is not 1.72 m tall (a dot, whatever the
-//    language of the computer) and HEADLESS=1 when Gazebo's own window is not wanted (PX4's own switch: px4-rc.gzsim
-//    starts "gz sim -g" only without it); the folder must be an Autopilot folder. The terminal runs it in an
+//    language of the computer), KAMERA_BOYUTU=2304x1296 when the camera is not the default 1920x1080 (k1080, 05.12:
+//    the real camera's size; Autopilot tez/sim/plugins/kamera_boyutu) and HEADLESS=1 when Gazebo's own window is not
+//    wanted (PX4's own switch: px4-rc.gzsim starts "gz sim -g" only without it); the folder must be an Autopilot
+//    folder. The terminal runs it in an
 //    interactive bash, as a line typed by hand: ~/.bashrc is read, so its exports (the team's NVIDIA PRIME lines,
 //    Autopilot tez/env/VERSIONS.md) reach PX4 and Gazebo.
 //  - OrphanWatch: Gazebo left behind without PX4. In a sim the interface opened: 5 s later SIGINT, 5 s after that
@@ -22,10 +24,15 @@ class SimOpen
 public:
 	static constexpr double DEFAULT_HEIGHT = 1.72, MIN_HEIGHT = 1.50, MAX_HEIGHT = 2.00; // [m]
 	static constexpr const char *TARGET = "gz_x500_kamera_35_duz_alan";
+	static constexpr const char *DEFAULT_CAMERA = "1920x1080"; // model.sdf's camera: the real one
 
-	// The line typed in the terminal, e.g. "HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"
-	// (gazeboWindow false); empty and a Turkish reason in *why when the height or the folder is wrong.
-	static QString commandLine(const QString &folder, double height, bool gazeboWindow, QString *why = nullptr);
+	// The camera sizes KAMERA_BOYUTU may ask for (Autopilot KameraBoyutu.hpp), the default first
+	static QStringList cameraSizes() { return {DEFAULT_CAMERA, "2304x1296"}; }
+	// The line typed in the terminal, e.g. "HEADLESS=1 INSAN_BOYU=1.85 KAMERA_BOYUTU=2304x1296 make px4_sitl
+	// gz_x500_kamera_35_duz_alan" (gazeboWindow false); empty and a Turkish reason in *why when the height, the camera
+	// size or the folder is wrong.
+	static QString commandLine(const QString &folder, double height, bool gazeboWindow, QString *why = nullptr,
+				   const QString &camera = DEFAULT_CAMERA);
 	// The terminal program's arguments: a window titled "PX4 SITL" running the line in the folder (gnome-terminal),
 	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand)
 	static QStringList terminalArguments(const QString &folder, const QString &line);
@@ -93,8 +100,11 @@ class SimControl : public QObject
 public:
 	using QObject::QObject;
 
-	Q_INVOKABLE QString commandLine(const QString &folder, const QString &heightText, bool gazeboWindow) const;
-	Q_INVOKABLE QString commandError(const QString &folder, const QString &heightText) const;
+	Q_INVOKABLE QString commandLine(const QString &folder, const QString &heightText, bool gazeboWindow,
+					const QString &camera = SimOpen::DEFAULT_CAMERA) const;
+	Q_INVOKABLE QString commandError(const QString &folder, const QString &heightText,
+					 const QString &camera = SimOpen::DEFAULT_CAMERA) const;
+	Q_INVOKABLE QStringList cameraSizes() const { return SimOpen::cameraSizes(); }
 	Q_INVOKABLE QStringList terminalArguments(const QString &folder, const QString &line) const
 	{
 		return SimOpen::terminalArguments(folder, line);

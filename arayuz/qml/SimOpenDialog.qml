@@ -1,12 +1,18 @@
 // "Simi aç" (spec 5; ▶ while the sim is closed, or the Sim row of Durum): the person's height and the Autopilot folder
 // (a worktree may be chosen), then Ubuntu's terminal opens a window titled "PX4 SITL" with the standard command in it
-// (make px4_sitl gz_x500_kamera_35_duz_alan, INSAN_BOYU=<m> in front when the height is not 1.72). pxh> stays in that
+// (make px4_sitl gz_x500_kamera_35_duz_alan, INSAN_BOYU=<m> in front when the height is not 1.72, KAMERA_BOYUTU=2304x1296
+// when the camera is not 1920×1080). pxh> stays in that
 // window, exactly as when the command is typed by hand (an interactive bash: ~/.bashrc's exports, e.g. the NVIDIA
 // PRIME lines, reach the sim). The interface owns nothing: the terminal runs in a session of its own (setsid), and the
 // window only watches what runs (process finder, Gazebo's topics).
 // "Gazebo penceresi" (gp, 01.12): off at every opening, as the height is 1,72 at every opening: the sim opens without
 // Gazebo's own window (HEADLESS=1, PX4's own switch; in Ahmet's trial B the window took ~1.4 cores). Paneller →
 // "Gazebo penceresini aç" opens it later on the running sim.
+// "Kamera çözünürlüğü" (k1080, 05.12): 1920×1080, the real camera (Pi 5 + Camera Module 3), at every opening, as the
+// height: a choice of an earlier opening is not remembered, so a sim is never opened with the other camera by mistake
+// and everyone's trials have the real camera's picture unless asked. 2304×1296 puts KAMERA_BOYUTU=2304x1296 in front
+// (Autopilot's KameraBoyutu plugin). It cannot change while the sim runs (this window opens only when it is closed);
+// the Vision chain learns the size from Gazebo's camera_info and takes that camera's profile by itself.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -26,9 +32,19 @@ Popup {
     property string heightText: "1,72"
     property string folder: settings.shortPath(settings.autopilotDir)
     property bool gazeboWindow: false
-    readonly property string line: simControl.commandLine(folder, heightText, gazeboWindow)
-    readonly property string error: simControl.commandError(folder, heightText)
-    onOpened: { heightText = "1,72"; folder = settings.shortPath(settings.autopilotDir); gazeboWindow = false }
+    property string cameraSize: "1920x1080"
+    readonly property var cameraChoices: [
+        { text: "1920×1080 (varsayılan, gerçek kamera)", value: "1920x1080" },
+        { text: "2304×1296", value: "2304x1296" }
+    ]
+    readonly property string cameraChoiceText: cameraBox.currentText   // for the tests
+    readonly property int cameraChoiceCount: cameraBox.count
+    readonly property string line: simControl.commandLine(folder, heightText, gazeboWindow, cameraSize)
+    readonly property string error: simControl.commandError(folder, heightText, cameraSize)
+    onOpened: {
+        heightText = "1,72"; folder = settings.shortPath(settings.autopilotDir); gazeboWindow = false
+        cameraSize = "1920x1080"; cameraBox.currentIndex = 0
+    }
 
     contentItem: Column {
         spacing: 10
@@ -52,6 +68,23 @@ Popup {
                 onTextEdited: d.heightText = text
             }
             Text { anchors.verticalCenter: parent.verticalCenter; text: "1,50 – 2,00 · başta 1,72"; color: Theme.textMuted; font.pixelSize: 14 }
+        }
+        Row {
+            spacing: 10
+            Text { width: 150; anchors.verticalCenter: parent.verticalCenter; text: "Kamera çözünürlüğü"; color: Theme.textSecondary }
+            AfComboBox {
+                id: cameraBox
+                objectName: "sim_camera"
+                width: 290
+                model: d.cameraChoices
+                textRole: "text"
+                onActivated: d.cameraSize = d.cameraChoices[index].value
+                ToolTip.visible: hovered && !popup.visible
+                ToolTip.text: "Gerçek kamera (Pi 5 + Camera Module 3) 1920×1080, 30 FPS, tam açı. Görüş açısı iki seçenekte de aynı "
+                              + "(66°); yalnız piksel sayısı değişir. Vision zinciri kameranın boyunu simden öğrenir."
+                ToolTip.delay: 400
+            }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "sim açıkken değişmez"; color: Theme.textMuted; font.pixelSize: 14 }
         }
         Row {
             spacing: 10
@@ -109,7 +142,7 @@ Popup {
                 text: "Aç"
                 primary: true
                 enabled: d.error === "" && d.line !== ""
-                onClicked: { d.root.openSim(d.folder, d.line, d.heightText); d.close() }
+                onClicked: { d.root.openSim(d.folder, d.line, d.heightText, d.cameraSize); d.close() }
             }
             AfButton { objectName: "sim_open_no"; text: "Vazgeç"; onClicked: d.close() }
         }
