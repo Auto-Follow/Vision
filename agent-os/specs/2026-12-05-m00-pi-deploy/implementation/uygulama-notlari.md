@@ -182,3 +182,53 @@ Tam kontrol: 73 passed (grubun 19 testi, 7 test fonksiyonunda + mevcut 54). Grup
   - Sütun sırasının `y_min, x_min, y_max, x_max, skor` ve koordinatların letterbox'lı 640x640'a göre normalize olduğu (`planning/requirements.md` HEF notlarından). Giriş/çıkış biçimi 11.4'te `hailortcli parse-hef` ile okunur; kutunun ekrandaki yeri kabul testinde (12.5) bilinen bir kişiyle kontrol edilir.
 - HEF içindeki NMS skor/IoU eşikleri (`hailortcli parse-hef`) henüz okunmadı (spec madde 5, Pi'de). `tespit.esik` bunların üstüne uygulanır; HEF eşiği 0.4'ten yüksekse ayar etkisiz kalır.
 - m10'un piksel → body frame dönüşümü 2304x1296 profilini kullanıyor; bağlandığında `Kutu` koordinatlarına bir ölçek dönüşümü gerekecek (spec Varsayımlar).
+
+## Görev Grubu 5 — Tespit kaydı (JSON Lines) ve saniyelik özet (`src/vision/tespit_kaydi.py`)
+
+Tam kontrol: 81 passed (grubun 8 testi + mevcut 73). Grup testleri: `.venv/bin/pytest -q tests/test_tespit_kaydi.py` → 8 passed. Dosyalar `tmp_path`'e yazılır; monotonik saat ve duvar saati sahtedir, testler beklemez. Commit SHA testi `tmp_path`'te geçici bir git deposu açar (CI runner'ında ve Pi'de `git` var).
+
+### Kararlar
+
+- **Arayüz (Grup 6 ve 8 bunu kullanır):**
+
+  | Ad | Ne |
+  |---|---|
+  | `tespit_kaydi_ac(klasor, oturum_adi, *, saat, duvar_saati, flush_araligi_s=1.0, fsync=True) -> TespitKaydi` | Klasörü oluşturur, `<klasor>/<oturum_adi>.jsonl`'i **yeni dosya** olarak açar (`"x"`); varsa `FileExistsError` |
+  | `TespitKaydi.baslik_yaz(*, ayarlar, kamera_yapilandirmasi, scaler_crop, oturum_klasoru, commit_sha, python_surumu=None)` | İlk satır, bir kez |
+  | `kayit_basladi_yaz(pts_sifiri_ns)`, `parca_acildi_yaz(parca_no, dosya, ilk_kare_pts_ms)`, `kayit_durdu_yaz(sebep)` | `kayit` olayları |
+  | `kare_yaz(sensor_ts_ns, sureler_ms, insanlar) -> kare_no` | `insanlar`: `list[Kutu]` (Grup 4) |
+  | `bitis_yaz(sebep)`, `zamani_geldiyse_flush()`, `kapat()`, `kare_sayisi`, `yol`; `with` desteği | |
+  | `vision_commit_sha(repo_klasoru=None) -> str` | `git -C <paket klasörü> rev-parse HEAD`; olmazsa `"bilinmiyor"` (`COMMIT_BILINMIYOR`) |
+  | `pts_ms(sensor_ts_ns, pts_sifiri_ns) -> float` | `(sensor_ts_ns − pts_sifiri_ns) / 1e6` |
+  | `jsonl_yolu(klasor, oturum_adi) -> Path` | Ad doğrulamasıyla |
+  | `KareOlcumu(zaman_s, kisi_sayisi, sureler_ms)`, `ozet_hesapla(olcumler, simdi_s, pencere_s=1.0) -> Ozet`, `ozet_metni(ozet) -> str`, `SaniyelikOzet(baslangic_s).ekle(...)/.hazirsa_ozet(simdi_s)` | Saniyelik özet |
+  | `ASAMALAR = ("kare_alma", "on_isleme", "cikarim", "son_isleme")`, `BICIM_SURUMU = 1` | |
+
+  Ana döngüde (Grup 8): her karede `kaydi.kare_yaz(...)`, `ozet.ekle(KareOlcumu(simdi, len(kutular), {**sureler, "overlay": ...}))`, `o = ozet.hazirsa_ozet(simdi)` → `logger.info(ozet_metni(o))`. Kare gelmeyen turlarda `kaydi.zamani_geldiyse_flush()` çağrılabilir.
+- **Satır türleri ve alanları** (deneme biçimi, ICD değil; modül docstring'inde de yazılı). JSON sıkışık (`,` `:` ayırıcı), UTF-8, `ensure_ascii=False`, katı (NaN/Inf reddedilir), satır başına bir nesne:
+
+  | `tur` | Alanlar |
+  |---|---|
+  | `baslik` | `bicim_surumu`, `program_surumu` (`vision.__version__`), `vision_commit`, `python_surumu`, `model{ad, yol, sha256}` (`etkin_model()`'den), `ayarlar` (`ayarlar_sozlugu`), `kamera{yapilandirma, scaler_crop}`, `oturum_klasoru` (kayıt yoksa `null`), `baslangic_duvar_saati` |
+  | `kayit` | `olay=basladi`: `duvar_saati`, `pts_sifiri_ns` · `olay=parca_acildi`: `duvar_saati`, `parca_no`, `dosya`, `ilk_kare_pts_ms` · `olay=durdu`: `duvar_saati`, `sebep` |
+  | `kare` | `kare_no` (1'den), `sensor_ts_ns`, `duvar_saati`, `sureler_ms{kare_alma, on_isleme, cikarim, son_isleme}` (3 ondalık), `insanlar[{x1, y1, x2, y2, cx, cy, conf}]` (piksel 1, conf 3 ondalık; boşsa `[]`) |
+  | `bitis` | `duvar_saati`, `sebep`, `kare_sayisi` |
+
+  Örnek `kare` satırı: `{"tur":"kare","kare_no":1,"sensor_ts_ns":5033333000,"duvar_saati":"2026-12-05T10:15:00.123+03:00","sureler_ms":{"kare_alma":1.235,"on_isleme":2.0,"cikarim":12.5,"son_isleme":0.25},"insanlar":[]}`.
+- **Spec'e eklenen alanlar:** `bicim_surumu` (okuyan araçlar biçim değişince ayırt etsin diye), `kayit` olaylarında `duvar_saati`, `parca_acildi`'da `dosya` (parça numaralama başlangıcı 11.10'da kesinleşene kadar eşleştirme dosya adıyla yapılabilsin diye). Spec'teki alanların hepsi var.
+- **`pts_sifiri_ns` nanosaniyedir** (`sensor_ts_ns` ile aynı birim, formül doğrudan uygulanır). picamera2 `encoder.firsttimestamp`'in birimi (µs olabilir) Grup 8'de çevrilir ve Pi'de doğrulanır.
+- **Duvar saati** ISO 8601, milisaniye ve saat dilimiyle (`2026-12-05T10:15:00.123+03:00`); yalnızca bilgi içindir.
+- **Sıra zorunludur:** `baslik`'tan önce ve `bitis`'ten sonra satır yazılırsa `RuntimeError`. `baslik` iki kez yazılamaz. `kapat` `bitis` yazmaz; `bitis`'i ana program sebebiyle yazar.
+- **Flush:** Kare satırları 64 KiB'lık io tamponunda bekler; son flush'tan bu yana 1 s geçince `flush` + `os.fsync`. `baslik`, `kayit` ve `bitis` hemen yazılır. **Spec'ten fark:** spec yalnızca `flush` diyor, ama gerekçesi ("güç kesilirse en çok ~1 s kaybolur") ancak `fsync` ile sağlanır (yalnız `flush` veri sayfa önbelleğinde ~30 s kalabilir). `fsync=False` ile kapatılabilir; SD karttaki maliyeti Grup 12'de ölçülür. Tampon ~1 s'lik kare satırından büyük tutuldu ki satırlar saniyede bir, satır sınırında yazılsın.
+- **Doğrulama:** `sureler_ms` tam olarak dört aşamayı içermeli, değerler sonlu ve ≥ 0 (değilse `ValueError`, satır yazılmaz). `sensor_ts_ns`, `pts_sifiri_ns`, `parca_no` negatif olmayan tam sayı. Oturum adı tek dosya adı olmalı (boş, `/`, `\`, `.` ile başlayan reddedilir); `oturum_NNNN_...` deseni zorunlu tutulmadı (kayıt kapalıyken adı Grup 8 seçer).
+- **Kamera yapılandırması** JSON'a çevrilirken bilinmeyen tipler (libcamera `Transform`, `ColorSpace` vb.) `str()` ile metne, NumPy değerleri sayıya, tuple'lar listeye çevrilir. Grup 8 `camera_configuration()` sonucunu doğrudan verebilir.
+- **Commit SHA:** `git -C <src/vision klasörü> rev-parse HEAD`, 5 s zaman aşımı, stdin kapalı. Pi'de `pip install -e .` olduğu için paket klasörü depo içindedir. git yoksa, depo değilse ya da çıktı 40/64 haneli onaltılık değilse uyarı loglanır ve `"bilinmiyor"` döner. Çalışma ağacının kirli olup olmadığı yazılmaz.
+- **Özet:** Pencere `(simdi − 1 s, simdi]`; `fps = kare_sayisi / 1 s`; kişi sayısı iki değerdir: son kare (`kisi_son`) ve penceredeki en çok (`kisi_en_cok`). Gecikmeler NumPy `median` ve `percentile(95)` (doğrusal ara değer). Aşamalar `KareOlcumu.sureler_ms`'te ne varsa odur; böylece overlay süresi (spec madde 5: "ayrıca ölçülür") ve istenirse toplam süre özete JSONL biçimini değiştirmeden eklenir. `SaniyelikOzet` yalnızca son pencerenin ölçümlerini tutar. Log satırı: `fps=29.8 kare=30 kisi=1 (en çok 2) | medyan/p95 ms: kare_alma=1.2/3.4 ...`.
+- `tespit_kaydi.py` `vision.tespit_ayarlari` (ayarlar ve `ayarlar_sozlugu`) ve `vision.yolo_nms.Kutu`'yu import eder; standart kütüphane ve NumPy dışında bağımlılık yoktur.
+
+### Açık noktalar
+
+- `.gitignore`'a `*.jsonl` eklenmesi Grup 9'dadır; o zamana kadar testler yalnızca `tmp_path`'e yazar.
+- Saniyede bir `fsync`'in SD kartta ana döngüyü ne kadar beklettiği Pi'de (Grup 12, aşama süreleri) ölçülmeli; gerekirse `fsync=False` ya da ayrı iş parçacığı düşünülür.
+- `kare_no` JSONL'in kendi sayacıdır (yazılan her kare satırı); ana programın ayrı bir kare sayacı tutması gerekmez. Kayıttaki kare sırası `pts` ile bulunur, `kare_no` ile değil (tespit kare atlayabilir).
+- Kayıt kapalıyken (`kayit.etkin: false` ya da disk eşiği) oturum adının nasıl seçileceği Grup 6/8'in kararıdır.

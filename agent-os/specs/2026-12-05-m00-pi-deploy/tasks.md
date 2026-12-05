@@ -170,24 +170,24 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 5: Tespit kaydı (JSON Lines) ve saniyelik özet [Laptop/CI]
 **Bağımlılık:** Görev Grubu 4 (kutu veri tipi)
 
-- [ ] 5.0 Tespit kaydını tamamla
-  - [ ] 5.1 `tests/test_tespit_kaydi.py` için 2–8 odaklı test yaz (`tmp_path` ve sahte saat kullanılır):
+- [x] 5.0 Tespit kaydını tamamla
+  - [x] 5.1 `tests/test_tespit_kaydi.py` için 2–8 odaklı test yaz (`tmp_path` ve sahte saat kullanılır):
     - Dosya adı `<tespit klasörü>/<oturum_adı>.jsonl` biçimindedir.
     - `baslik`, `kayit`, `kare` ve `bitis` satırları beklenen alanlara sahiptir. Commit SHA'sı bulunamazsa `"bilinmiyor"` yazılır.
     - `kare` satırında piksel değerleri 1, conf 3 ondalıklıdır. `insanlar` boşken de satır yazılır. `sureler_ms` dört aşamayı içerir.
     - Satırlar tamponlu yazılır; sahte saat 1 s ilerleyince `flush` olur.
     - Özet yardımcısı son 1 s'lik pencereden FPS, kişi sayısı ve aşama başına medyan/p95 değerlerini doğru hesaplar.
-  - [ ] 5.2 `src/vision/tespit_kaydi.py` dosyasını yaz. JSONL yazıcısı şu satırları üretir:
+  - [x] 5.2 `src/vision/tespit_kaydi.py` dosyasını yaz. JSONL yazıcısı şu satırları üretir:
     - `baslik`: program sürümü (`vision.__version__`), Vision commit SHA'sı, Python sürümü, model adı/yolu/sha256, etkin ayarlar, kamera yapılandırması ve `ScalerCrop`, oturum klasörü yolu, başlangıç duvar saati.
     - `kayit` olayları: kayıt başladı (pts sıfırı), parça açıldı (parça no, ilk karenin pts'i), kayıt durdu (sebep).
     - `kare` satırları: `kare_no`, `sensor_ts_ns`, `duvar_saati`, `sureler_ms`, `insanlar`.
     - `bitis`: durma sebebi, kare sayısı.
     - Saniyede bir `flush` yapılır.
-  - [ ] 5.3 Vision commit SHA'sını okuyan yardımcıyı yaz: repo klasöründe `git rev-parse HEAD`, başarısızsa `"bilinmiyor"`. Repo dışındaki bir yola başvurmaz.
-  - [ ] 5.4 Saniyelik özet yardımcısını yaz (saf): FPS, kişi sayısı, aşama gecikmelerinin medyan/p95 değeri. Ana program bunu `logging` ile terminale ve journal'a yazar.
-  - [ ] 5.5 Modül docstring'ine "deneme biçimi, ICD değil (madde 5)" notunu ve pts eşleştirme formülünü yaz: pts (ms) = (`sensor_ts_ns` − pts sıfırı) / 1e6.
-  - [ ] 5.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_kaydi.py`.
-  - [ ] 5.7 Commit:
+  - [x] 5.3 Vision commit SHA'sını okuyan yardımcıyı yaz: repo klasöründe `git rev-parse HEAD`, başarısızsa `"bilinmiyor"`. Repo dışındaki bir yola başvurmaz.
+  - [x] 5.4 Saniyelik özet yardımcısını yaz (saf): FPS, kişi sayısı, aşama gecikmelerinin medyan/p95 değeri. Ana program bunu `logging` ile terminale ve journal'a yazar.
+  - [x] 5.5 Modül docstring'ine "deneme biçimi, ICD değil (madde 5)" notunu ve pts eşleştirme formülünü yaz: pts (ms) = (`sensor_ts_ns` − pts sıfırı) / 1e6.
+  - [x] 5.6 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_kaydi.py`.
+  - [x] 5.7 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/tespit_kaydi.py tests/test_tespit_kaydi.py agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 5 — JSON Lines tespit kaydı ve özet`
