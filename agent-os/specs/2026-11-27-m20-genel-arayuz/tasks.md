@@ -1594,6 +1594,16 @@ kanıt programı koşuldu.
   - [x] 12.49 **README ve bir ipucu (04.12, tst; `1a26c80`, `f6bd01d`; r17 K2, K3):** README başarısız analizde düğmenin gizlendiğini söyler;
     Konum hatası
     ipucu, betik zaten o ayardaysa yeniden başlamadığını söyler. Testi yok; dalda ctest 210/210.
+  - [ ] 12.52 **Kolay kapatma (05.12; Ahmet: "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir
+    şeyler kalıyor"):** spec 1'in 05.12 maddesi. Neden: kılavuzun Kapatma'sı 10 adım; bir adım atlanınca zincir, yardımcılar ya da sim
+    arkada kalıyor (04.12'de zincir 45 dk; 04.12 19:04 denemesinden 3 yardımcı; 05.12 05:13'te `v01_onnx` zinciri sim kapandıktan sonra).
+    Dal `deney/m20-kolay-kapatma` (`9bb8d64`'ten, Cumartesi ucu), klasör `~/Desktop/Projects/Vision-kolay-kapatma`.
+    - [ ] Simi kapat: onay penceresi listesi; kayıt → zincir → PX4 sırası.
+    - [ ] Arayüzün simi kendiliğinden kapanınca simden beslenen zincir de durur.
+    - [ ] Arayüzü kapatırken "Arkada çalışanlar" penceresi (Hepsini durdur ve kapat / Açık bırak ve kapat / Vazgeç), adım adım ilerleme.
+    - [ ] SIGHUP / SIGINT / SIGTERM: sormadan Hepsini durdur ve kapat.
+    - [ ] Açılışta simsiz kalanlar: Olaylar satırı ve Durdur / Bırak.
+    - [ ] Testler önce eski kodda kalır; tam ctest; bağımsız inceleme; Ahmet'in simde denemesi; kılavuzun Kapatma bölümü sadeleşir.
   - [x] 12.51 **Tanıtım turu (04.12, tur; Ahmet: "ilk yükleyip açan birisi için ekrandaki şeylerin ne olduğunu açıklayan, İleri
     diyerek geçilen pop-up"; inceleme r22: girebilir):** `IntroTour.qml`: pencere kararır, anlatılan öğe vurgulanır, yanında kutu
     (başlık, 1–3 cümle, "n / 12", Turu kapat, Geri, İleri / Bitir; → Enter ← Esc). Simde 12 adım (Hoş geldiniz, Kip, Durum, ▶ ❚❚ ▸|,
