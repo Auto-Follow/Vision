@@ -1,0 +1,15 @@
+{"steps": [
+  {"print": "KK5 (kpt) · Hepsini durdur ve kapat (Enter): kayıt → zincir → PX4 → Gazebo ve yardımcılar; her adım pencerede; hepsi durunca arayüz kapanır"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit') && processes.isRunning('vision_zinciri') && simHelpers.running.length === 3", "at_most": 6000, "must": true},
+  {"qml": "root.close()"},
+  {"wait": 400},
+  {"expect": "stopDialog.opened && stopDialog.mode === 'app' && stopDialog.rowTexts.join('|').indexOf('Kayıt') >= 0 && stopDialog.rowTexts.join('|').indexOf('Sim yardımcıları: 3') >= 0", "why": "'Arkada çalışanlar': kayıt, zincir, sim, 3 yardımcı"},
+  {"key": "Return"},
+  {"wait": 700},
+  {"expect": "stopDialog.opened && stopDialog.mode === 'progress' && stopAll.active", "why": "Enter: Hepsini durdur başladı, pencere adımları gösteriyor"},
+  {"shot": "hepsini_durdur_1.png"},
+  {"wait": 2600},
+  {"shot": "hepsini_durdur_2.png"},
+  {"wait": 30000},
+  {"expect": "false", "why": "hepsi durunca arayüz kapanmalıydı"}
+]}

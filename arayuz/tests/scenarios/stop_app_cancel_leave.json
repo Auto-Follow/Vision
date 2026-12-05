@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "KK4 (kpt) · arayüzü kapatırken bir şey çalışıyorsa sorar: Vazgeç (Esc) açık tutar; Açık bırak ve kapat (Ctrl+Q ile) eskisi gibi kapatır"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('vision_zinciri')", "at_most": 6000, "must": true},
+  {"qml": "root.close()"},
+  {"wait": 400},
+  {"expect": "stopDialog.opened && stopDialog.mode === 'app'", "why": "pencere kapanmadı: 'Arkada çalışanlar' soruldu"},
+  {"expect": "stopDialog.rowTexts.join('|').indexOf('Vision zinciri: v01_onnx') >= 0 && stopDialog.rowTexts.join('|').indexOf('Sim: PX4 + Gazebo') >= 0", "why": "listede zincir ve sim var"},
+  {"shot": "arkada_calisanlar.png"},
+  {"key": "Escape"},
+  {"wait": 400},
+  {"expect": "!stopDialog.opened && root.visible && processes.px4Running && processes.isRunning('vision_zinciri') && !stopAll.active", "why": "Vazgeç (Esc): pencere açık, hiçbir şey durmadı"},
+  {"key": "Ctrl+Q"},
+  {"wait": 400},
+  {"expect": "stopDialog.opened && stopDialog.mode === 'app'", "why": "Ctrl+Q da sordu"},
+  {"click_item": "stop_leave"},
+  {"wait": 5000},
+  {"expect": "false", "why": "Açık bırak ve kapat'tan sonra arayüz kapanmalıydı"}
+]}

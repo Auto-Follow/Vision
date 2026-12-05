@@ -1,0 +1,13 @@
+{"steps": [
+  {"print": "KK11 (kpt) · açılışta PX4 yok ama zincir, yardımcı ve sim_kayit çalışıyor: Olaylar'da turuncu satır, bir kez Durdur / Bırak; Durdur"},
+  {"wait_until": "typeof stopDialog !== 'undefined' && stopDialog.opened", "at_most": 4000, "must": true},
+  {"expect": "stopDialog.mode === 'startup' && stopDialog.rowTexts.join('|').indexOf('Vision zinciri: v01_onnx') >= 0 && stopDialog.rowTexts.join('|').indexOf('Sim yardımcıları: 1') >= 0 && stopDialog.rowTexts.join('|').indexOf('Kayıt') >= 0", "why": "soru: zincir, 1 yardımcı, kayıt"},
+  {"expect": "(function () { for (var i = 0; i < root.events.count; i++) { var e = root.events.get(i); if (e.message.indexOf('PX4 çalışmıyor ama') >= 0) return e.kind === 2 } return false })()", "why": "Olaylar'da turuncu satır"},
+  {"shot": "acilista_kalanlar.png"},
+  {"click_item": "stop_leftovers_stop"},
+  {"wait_until": "!stopAll.active && processes.kinds.length === 0 && simHelpers.running.length === 0", "at_most": 20000, "must": true},
+  {"wait_until": "!stopDialog.opened", "at_most": 3000, "must": true},
+  {"wait": 2500},
+  {"expect": "!stopDialog.opened", "why": "bir kez soruldu"},
+  {"quit": 0}
+]}

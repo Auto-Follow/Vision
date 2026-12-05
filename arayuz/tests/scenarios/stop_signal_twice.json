@@ -1,0 +1,9 @@
+{"steps": [
+  {"print": "KK9 (kpt) · ikinci sinyal: beklemeden çıkar"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit')", "at_most": 6000, "must": true},
+  {"print": "SINYAL HUP"},
+  {"wait": 1000},
+  {"print": "SINYAL TERM"},
+  {"wait": 10000},
+  {"expect": "false", "why": "ikinci sinyalde hemen çıkmalıydı"}
+]}

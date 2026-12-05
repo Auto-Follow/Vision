@@ -1,0 +1,16 @@
+{"steps": [
+  {"print": "KK1 (kpt) · Simi kapat: onay penceresi ne durdurulacağını listeler; sıra kayıt → zincir → PX4 → Gazebo ve yardımcılar"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit') && processes.isRunning('vision_zinciri') && simHelpers.running.length === 3", "at_most": 6000, "must": true},
+  {"qml": "root.statusAction('closeSim')"},
+  {"wait": 300},
+  {"expect": "confirmDialog.opened && confirmDialog.text.indexOf('Kayıt') >= 0 && confirmDialog.text.indexOf('Vision zinciri: v01_onnx') >= 0 && confirmDialog.text.indexOf('PX4') >= 0 && confirmDialog.text.indexOf('Gazebo') >= 0 && confirmDialog.text.indexOf('yardımcı') >= 0", "why": "onay penceresi kaydı, zinciri, PX4'ü, Gazebo'yu ve yardımcıları listeliyor"},
+  {"shot": "simi_kapat_onay.png"},
+  {"click_item": "confirm_dialog_yes"},
+  {"wait": 600},
+  {"expect": "stopAll.active && stopDialog.opened && stopDialog.mode === 'progress'", "why": "durdurma başladı; adımlar pencerede"},
+  {"shot": "simi_kapat_ilerleme.png"},
+  {"wait_until": "!stopAll.active && processes.kinds.length === 0 && simHelpers.running.length === 0", "at_most": 30000, "must": true},
+  {"expect": "root.findEvent('Simi kapat: kayıt durduruluyor') && root.findEvent('Simi kapat: PX4')", "why": "Olaylar adımları yazdı"},
+  {"wait_until": "!stopDialog.opened", "at_most": 3000, "must": true},
+  {"quit": 0}
+]}

@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "KK2 (kpt) · Simi kapat kayıttan oynatılan zinciri durdurmaz"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('vision_zinciri')", "at_most": 6000, "must": true},
+  {"qml": "root.statusAction('closeSim')"},
+  {"wait": 300},
+  {"expect": "confirmDialog.opened && confirmDialog.text.indexOf('Kayıttan oynatılan zincir durmaz') >= 0 && confirmDialog.text.indexOf('Vision zinciri:') < 0", "why": "liste oynatma zincirini durdurulacaklar arasında saymıyor"},
+  {"click_item": "confirm_dialog_yes"},
+  {"wait_until": "!processes.px4Running && !processes.gzServer", "at_most": 25000, "must": true},
+  {"wait": 1500},
+  {"expect": "processes.isRunning('vision_zinciri')", "why": "oynatma zinciri sürüyor"},
+  {"quit": 0}
+]}

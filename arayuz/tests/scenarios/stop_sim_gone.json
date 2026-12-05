@@ -1,0 +1,15 @@
+{"steps": [
+  {"print": "KK3 (kpt) · arayüzün açtığı sim kendiliğinden kapanınca (PX4'ün penceresi kapandı) simden beslenen zincir de Ctrl+C alır"},
+  {"wait_until": "processes.isRunning('vision_zinciri')", "at_most": 6000, "must": true},
+  {"click_item": "sim_play"},
+  {"wait": 300},
+  {"click_item": "sim_open_yes"},
+  {"wait_until": "processes.px4Running && processes.gzServer && simHelpers.running.length === 3", "at_most": 8000, "must": true},
+  {"wait": 1500},
+  {"print": "SAHTE_KAPAT px4"},
+  {"wait_until": "!processes.px4Running", "at_most": 5000, "must": true},
+  {"wait_until": "!processes.isRunning('vision_zinciri')", "at_most": 10000, "must": true},
+  {"expect": "root.findEvent('simden beslenen zincire Ctrl+C')", "why": "Olaylar zincirin neden durduğunu söylüyor"},
+  {"wait_until": "!processes.gzServer && simHelpers.running.length === 0", "at_most": 15000, "must": true},
+  {"quit": 0}
+]}

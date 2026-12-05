@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in for PX4 SITL in the easy shutdown's tests (kpt): started as "exec -a <Autopilot>/build/px4_sitl_default/bin/px4
+# bash sahte_px4 -i <n>", so that its command line starts as PX4's does. sahte_govde.sh.
+SAHTE_AD=px4
+. "$(dirname "$0")/sahte_govde.sh"

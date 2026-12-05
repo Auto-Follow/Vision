@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stand-in for vision_zinciri <recipe | trial folder> in the easy shutdown's tests (kpt): sahte_govde.sh.
+SAHTE_AD=zincir
+. "$(dirname "$0")/sahte_govde.sh"

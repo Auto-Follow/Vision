@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "KK12 (kpt) · açılıştaki soru tanıtım turuyla üst üste binmez; Bırak: hiçbir şey durmaz, bir kez sorulur"},
+  {"wait": 1800},
+  {"expect": "tour.visible && (typeof stopDialog === 'undefined' || !stopDialog.opened)", "why": "tur açık, soru turun üstüne açılmadı"},
+  {"key": "Escape"},
+  {"wait_until": "typeof stopDialog !== 'undefined' && stopDialog.opened", "at_most": 3000, "must": true},
+  {"expect": "stopDialog.mode === 'startup' && !tour.visible", "why": "tur kapanınca soruldu"},
+  {"click_item": "stop_leftovers_leave"},
+  {"wait": 400},
+  {"expect": "!stopDialog.opened && processes.isRunning('vision_zinciri') && root.findEvent('Bırakıldı')", "why": "Bırak: zincir sürüyor, Olaylar yazdı"},
+  {"wait": 2500},
+  {"expect": "!stopDialog.opened", "why": "bir kez soruldu"},
+  {"quit": 0}
+]}
