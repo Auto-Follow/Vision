@@ -1088,3 +1088,10 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 - pytest 299 geçti / 2 atlandı; ruff temiz. Rapor: `Follow/3_m06_Simulasyon/Deneme/vision_paket/rapor.md` (kurulum denemesi: `Deneme/vision_kurulumu/`).
 - **Açık:** Pi'de `lxml` ve `fastcrc` sabit değil; CI'de `lxml`, `fastcrc`, `iniconfig`, `pluggy` sabitsiz; çatıdaki sürüm belgelerinin bu paketleri anıp anmayacağı
   PR'da ekiple konuşulur.
+
+### 06.12.2026 — Pi'ye göre iki tarif (Ortatepe'nin m00-pi-deploy incelemesinden)
+- Ortatepe'nin Pi'deki ön/son işlemesi (lores 640×360, letterbox, sınıf başına NMS 0,2 / IoU 0,7, eşik 0,4) laptopta onun fonksiyonlarıyla kuruldu; aynı ONNX ile 250 sim karesinde zincirle ortanca IoU 0,977 (en düşük 0,92). Yeni blok gerekmedi. Rapor: `Follow/3_m06_Simulasyon/Deneme/ortatepe_yeni_0612/rapor.md`.
+- [x] `coco_onnx_pi_esigi`: coco_onnx + Pi'nin eşiği 0,4 (adı `pi_` ile başlamaz: `pi_` tarifleri Pi'de koşar). INT8 ve Pi'deki 640×640 giriş yok, açıklamada yazılı (`804dd77` testler, `1225d0e`).
+- [x] `kusursuz_pi_zamanlamasi`: kusursuz + 45 ms, her kare (Pi 30 kare/s, ~43 ms; laptop zinciri ~13 kare/s, ~110 ms) (`1225d0e`).
+- pytest 316 geçti / 1 atlandı; ruff temiz.
+- [ ] Simde başsız kısa koşu: `kusursuz_pi_zamanlamasi` ile bozucu 30 Hz'e yetişiyor mu, ölçülen yaş ~45 ms mi.
