@@ -14,3 +14,21 @@ data/
 recordings/
 # Arayuz (m20) derleme klasoru
 arayuz/build/
+# Pi ciktilari ve model dosyalari repoya girmez (kural 9). Varsayilan yerleri repo disidir
+# (~/kayitlar, ~/auto-follow-kayitlar, ~/auto-follow-modeller); ayarla repo icine
+# yonlendirilirse de commit'e girmesin diye:
+*.hef
+*.mjpeg
+*.mkv
+*.jsonl
+oturum_*/
+pts.txt
+kayit.log
+deploy.log
+# HailoRT, sürecin çalışma klasörüne (servis ve deploy testlerinde repo kökü) log yazar.
+hailort.log
+videolar/
+# The interface's tests use small samples kept in the repo (the *.jsonl / *.hef rules above are for Pi output):
+# recorded .jsonl sessions and a 3-byte fake model.hef
+!arayuz/tests/samples/**/*.jsonl
+!arayuz/tests/samples/**/*.hef

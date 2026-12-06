@@ -17,7 +17,8 @@ Kesinleşmiş olanlar düz, henüz kesinleşmemiş olanlar **(taslak)** olarak i
 - Gazebo Classic **kullanılmaz** (Ubuntu 24.04'te yok); `gazebo-classic_*` hedeflerini önerme.
 
 ### Yardımcı bilgisayar / görüntü işleme
-- Repo: `Vision`. Pi işletim sistemi: **Raspberry Pi OS (64-bit) masaüstlü, Debian 13 Trixie** (imaj 2026-09-15) → Python **3.13**; laptop Python **3.12**. Kod iki sürümde de çalışmalı.
+- Repo: `Vision`. Pi işletim sistemi: **Raspberry Pi OS (64-bit) masaüstlü, Debian 13 Trixie** (imaj 2026-12-05) → Python **3.13**; laptop Python **3.12**. Kod iki sürümde de çalışmalı.
+- Hailo-8 yazılımı Pi'de apt'den: `hailo-all` 5.1.1 (HailoRT 4.23.0, Python API `hailo_platform`); çekirdek ve Hailo paketleri `apt-mark hold` ile dondurulur. Sürümler: `Vision/requirements/pi.txt`. pip ile Hailo paketi kurma.
 - OpenCV 5.0, NumPy 2.4.6, pymavlink — sabit sürümler `Vision/requirements/*.txt`
 - Pixhawk ile iletişim: MAVLink **(taslak — mesaj seti/ICD henüz kesinleşmedi)**
 - ROS 2 **şu an kullanılmıyor (taslak karar)**; ROS 2 bağımlılığı ekleme.

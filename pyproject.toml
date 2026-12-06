@@ -31,5 +31,6 @@ ignore = ["ANN401"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# the tests import the src/ of this checkout, not whatever copy of the package is installed
-pythonpath = ["src"]
+# the tests import the src/ of this checkout, not whatever copy of the package is installed;
+# pi/deploy: the deploy tool is not a package, its tests are under tests/
+pythonpath = ["src", "pi/deploy"]

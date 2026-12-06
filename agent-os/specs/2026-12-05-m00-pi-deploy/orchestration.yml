@@ -1,0 +1,79 @@
+task_groups:
+  - name: deploy-araci-pi-tarafi
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: deploy-araci-laptop-komutu
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: ayarlar-ve-hef-dogrulamasi
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: letterbox-nms-koordinat-donusumu
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: tespit-kaydi-jsonl-ve-ozet
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: ham-kayit-yazicisi
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: overlay-ve-ekran-karari
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: donanim-katmani-ana-program-duman-testi
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: servis-kur-sh-gitignore-readme
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: test-bosluk-analizi
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: pi-ilk-deploy-ve-donanim-dogrulamalari
+    claude_code_subagent: ana-oturum  # Pi'de elle, kullanıcıyla birlikte
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: servis-kurulumu-ve-kabul-testi
+    claude_code_subagent: ana-oturum  # Pi'de elle, kullanıcıyla birlikte
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: dokumantasyon-ve-son-kontrol
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
