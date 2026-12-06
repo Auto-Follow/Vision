@@ -117,6 +117,11 @@ public:
 		return modeEstimate(follow, drone, droneX, droneY);
 	}
 	Q_INVOKABLE QStringList followTargetLinesOf(const QVariantMap &follow) const { return followTargetLines(follow); }
+	// durum_diger (06.12): the fields of Kurt's auto_follow_status that the bridge places in no step (its
+	// output.auto_follow.other: one he adds), "name = value" by name; empty when there is none. No name of his is here:
+	// whatever he adds is listed as it comes. The bridge gives no units for them, so none is written.
+	static QStringList otherFields(const QVariantMap &follow);
+	Q_INVOKABLE QStringList otherFieldsOf(const QVariantMap &follow) const { return otherFields(follow); }
 
 signals:
 	void changed();

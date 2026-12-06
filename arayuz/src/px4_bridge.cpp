@@ -73,6 +73,52 @@ QString group(int n) // 5940 -> "5 940"
 }
 
 constexpr double DEG = 180.0 / M_PI;
+
+// a value of a field the card does not know (Kurt's other fields): a whole number as it is, a fraction with at most 4
+// decimals (trailing zeros dropped), a list in brackets, a yes/no in Turkish, PX4's NaN (null in the message) as "—"
+QString plain(const QVariant &v)
+{
+	if (v.isNull()) { return QStringLiteral("—"); }
+
+	switch (v.userType()) {
+	case QMetaType::Bool:
+		return v.toBool() ? QStringLiteral("evet") : QStringLiteral("hayır");
+
+	case QMetaType::QString:
+		return v.toString();
+
+	case QMetaType::QVariantList: {
+			QStringList parts;
+
+			for (const QVariant &item : v.toList()) { parts << plain(item); }
+
+			return "(" + parts.join("; ") + ")";
+		}
+
+	case QMetaType::QVariantMap:
+		return QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(v.toMap())).toJson(QJsonDocument::Compact));
+
+	default:
+		break;
+	}
+
+	bool ok = false;
+	const double d = v.toDouble(&ok);
+
+	if (!ok) { return v.toString(); }
+
+	if (d == std::floor(d) && std::fabs(d) < 1e15) { return QString::number(qint64(d)); }
+
+	QString text = QString::number(d, 'f', 4);
+
+	while (text.endsWith('0')) { text.chop(1); }
+
+	if (text.endsWith('.')) { text.chop(1); }
+
+	if (text == "-0") { text = "0"; }
+
+	return text.replace('.', ',');
+}
 }
 
 Px4Bridge::Px4Bridge(int port, const QString &requestAddress, int timeoutMs, QObject *parent)
@@ -499,6 +545,16 @@ QVariantMap Px4Bridge::modeEstimate(const QVariantMap &follow, const QVariantMap
 	}
 
 	return world;
+}
+
+QStringList Px4Bridge::otherFields(const QVariantMap &follow)
+{
+	const QVariantMap other = follow.value("output").toMap().value("auto_follow").toMap().value("other").toMap();
+	QStringList lines;
+
+	for (auto it = other.constBegin(); it != other.constEnd(); ++it) { lines << it.key() + " = " + plain(it.value()); }
+
+	return lines; // a QVariantMap is in the order of its names
 }
 
 QStringList Px4Bridge::followTargetLines(const QVariantMap &follow)

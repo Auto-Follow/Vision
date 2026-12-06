@@ -5,6 +5,7 @@
 // Which rows (kartaf, 06.12): every parameter beginning with his option's param_prefix in the catalogue (AF_) that PX4
 // (param show, or the bridge's ULog) or the build's parameters.json has; the catalogue's names first, in its order with
 // its Turkish line, then the others by name with his own shortDesc. A name of the catalogue in neither is marked.
+// A build whose parameters.json has none of them is a build without his module, and the line says so (durum_diger, 06.12).
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQml 2.15
@@ -32,12 +33,14 @@ Column {
                                         : !processes.px4Running ? "PX4 çalışmıyor: ayarlar sim açıkken değiştirilir."
                                         : params.prefix === "" ? "Katalogda Kurt'un param_prefix'i yok (takip_modu.yaml): ayarları bulunamıyor."
                                         : !params.available ? "px4-param bulunamadı (PX4 derlenmiş mi?): " + root.shortPath(params.clientPath)
-                                        : !params.metaReady ? "Sınırlar okunamadı: parameters.json yok (PX4 derlenmiş mi?)"
+                                        : !params.metaFile ? "Sınırlar okunamadı: parameters.json yok (PX4 derlenmiş mi?)"
+                                        : !params.metaReady ? "Bu PX4 derlemesinde Kurt'un modunun parametresi yok (hiç " + params.prefix
+                                                              + "* yok): Kurt'un modülü olmadan derlenmiş."
                                         : !params.read ? (params.problem !== "" ? "PX4'ten okunamadı: " + params.problem : "PX4'ten okunuyor…")
                                         : ""
     readonly property bool editable: stateText === "" && !locked
     readonly property var changedOnCard: rows.filter(function (r) { return params.changedNames.indexOf(r.name) >= 0 }).map(function (r) { return r.name })
-    readonly property string summaryText: !root.sim || !params.read ? ""
+    readonly property string summaryText: !root.sim || !params.read || !params.metaReady ? ""
                                           : changedOnCard.length === 0 ? "Hepsi varsayılan değerinde"
                                           : changedOnCard.length + " ayar varsayılandan farklı: " + changedOnCard.join(", ") + " · sim yeniden açılınca da kalır"
 
