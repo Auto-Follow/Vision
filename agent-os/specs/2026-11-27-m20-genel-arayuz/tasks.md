@@ -1645,3 +1645,6 @@ kanıt programı koşuldu.
 ### 06.12.2026 — KARAR (Ahmet): arayüzün gerçek uçuş kipi Ortatepe'nin programına bağlanır
 - Gerçek uçuşta Pi'de Ortatepe'nin `insan_tespiti`'si koşar (Hailo, kayıt, m10, AF_LOS); arayüzün gerçek uçuş tarafı onun çıktılarıyla çalışacak, Vision zinciriyle değil. Simde Vision zinciri. Şu an öncelik sim; gerçek uçuş tarafı sonra.
 - [ ] Gerçek uçuş kipi: Ortatepe'nin programının çıktılarını (tespit JSONL, video, durum) okuyacak yolu onunla belirle; arayüzü ona bağla.
+
+### 06.12.2026 — gz-transport kuyruk sınırı (hwm, ram_0612'nin kalıcı düzeltmesi)
+- [ ] Arayüz kendi sürecinde, ilk gz düğümünden önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM`'yi kullanıcı koymadıysa 50 yapar (başlattığı yardımcılar ondan alır); "Simi aç"ın terminali ve Gazebo penceresi bash satırının başında `GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} ...` alır (`~/.bashrc`'den sonra değerlendirilir: kullanıcının değeri kalır; gnome-terminal ortamı geçirmese de geçerli). Ekrandaki "Simi aç" satırı değişmez. Neden: varsayılan 1000 ileti × 6,2 MB'lık kare; yetişemeyen tek abone belleği ~1 dk'da 13 GiB'e çıkardı (`Follow/3_m06_Simulasyon/Deneme/ram_0612/rapor.md`).
