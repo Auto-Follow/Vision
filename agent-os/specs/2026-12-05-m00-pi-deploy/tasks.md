@@ -450,30 +450,30 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 12: Servis kurulumu ve kabul testi [Pi, elle]
 **Bağımlılık:** Görev Grubu 11
 
-- [ ] 12.0 Servisi kur ve spec madde 10'daki kabul testini yap
-  - [ ] 12.1 (Pi, elle) Kullanıcı onayıyla `pi/insan-tespiti/kur.sh` çalıştır.
+- [x] 12.0 Servisi kur ve spec madde 10'daki kabul testini yap
+  - [x] 12.1 (Pi, elle) Kullanıcı onayıyla `pi/insan-tespiti/kur.sh` çalıştır.
     - Açılış modu kontrolü sonucu not edilir. `raspi-config nonint do_boot_behaviour B4` çalıştıysa Trixie/labwc'de autologin'i doğru ayarlayıp ayarlamadığı kontrol edilir.
     - `kamera-kayit`'in disable edildiği ve dosyalarının durduğu, `enable-linger` ve `systemctl --user is-enabled` kontrol edilir.
     - `kur.sh` ikinci kez çalıştırılır ve tekrar çalıştırılabilir olduğu doğrulanır.
-  - [ ] 12.2 (Pi, elle) Kabul adımı 1: Deploy edilir ve testler geçer. Deploy çıktısında "servis eski kodla çalışıyor" hatırlatmasının çıktığı görülür.
-  - [ ] 12.3 (Pi, elle) Kabul adımı 2: Pi yeniden başlatılır. Servis kendiliğinden başlar; pencere ve overlay HDMI ekranda görünür. `journalctl --user -u insan-tespiti` özet satırları kontrol edilir.
-  - [ ] 12.4 (Pi, elle) Kabul adımı 3: `systemctl --user stop insan-tespiti` yapılır, ardından program elle ~60 s çalıştırılır (`.venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml`).
-  - [ ] 12.5 (Pi, elle) Kabul adımı 4: Kadrajdaki kişinin tespit edildiği ekranda (kutu, `cx, cy, conf`, sağ üst liste ve FPS) ve JSONL'de görülür.
-  - [ ] 12.6 (Pi, elle) Kabul adımı 5: Parça ve `pts.txt` dosyaları oluşur. pts aralıklarından kare kaybı oranı hesaplanır.
+  - [x] 12.2 (Pi, elle) Kabul adımı 1: Deploy edilir ve testler geçer. Deploy çıktısında "servis eski kodla çalışıyor" hatırlatmasının çıktığı görülür.
+  - [x] 12.3 (Pi, elle) Kabul adımı 2: Pi yeniden başlatılır. Servis kendiliğinden başlar; pencere ve overlay HDMI ekranda görünür. `journalctl --user -u insan-tespiti` özet satırları kontrol edilir.
+  - [x] 12.4 (Pi, elle) Kabul adımı 3: `systemctl --user stop insan-tespiti` yapılır, ardından program elle ~60 s çalıştırılır (`.venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml`).
+  - [x] 12.5 (Pi, elle) Kabul adımı 4: Kadrajdaki kişinin tespit edildiği ekranda (kutu, `cx, cy, conf`, sağ üst liste ve FPS) ve JSONL'de görülür.
+  - [x] 12.6 (Pi, elle) Kabul adımı 5: Parça ve `pts.txt` dosyaları oluşur. pts aralıklarından kare kaybı oranı hesaplanır.
     - `buffer_count` için bu ölçüme göre bir değer seçilir. Değer değişirse `config/tespit/pi.yaml` güncellenir.
     - Bir JSONL kare satırı pts üzerinden `pts.txt` satırı ve parça dosyasıyla elle eşleştirilir.
-  - [ ] 12.7 (Pi, elle) `mkv_yap.sh` ve `videolari_al.sh`'ın (PR #9, Pi'deki kopyaları) yeni oturumla çalıştığı denenir.
-  - [ ] 12.8 (Pi, elle) Kabul adımı 6: FPS, aşama gecikmeleri (medyan/p95), CPU yükü, sıcaklık, `throttled` ve `dmesg` WARN (ör. `hailo_vdma_buffer_map`) kaydedilir. Overlay maliyeti ve kayıtlı/kayıtsız (`--kayitsiz`) FPS farkı not edilir.
-  - [ ] 12.9 (Pi, elle) Kabul adımı 7, hata durumları:
+  - [x] 12.7 (Pi, elle) `mkv_yap.sh` ve `videolari_al.sh`'ın (PR #9, Pi'deki kopyaları) yeni oturumla çalıştığı denenir.
+  - [x] 12.8 (Pi, elle) Kabul adımı 6: FPS, aşama gecikmeleri (medyan/p95), CPU yükü, sıcaklık, `throttled` ve `dmesg` WARN (ör. `hailo_vdma_buffer_map`) kaydedilir. Overlay maliyeti ve kayıtlı/kayıtsız (`--kayitsiz`) FPS farkı not edilir.
+  - [x] 12.9 (Pi, elle) Kabul adımı 7, hata durumları:
     - HDMI takılı değilken açılış: program penceresiz devam etmeli.
     - Kamera meşgul hatası: servis çalışırken ikinci bir örnek başlatılır, çıkış kodu 4 ve mesaj kontrol edilir.
     - Servisin 2–5 kodlarında yeniden başlatma döngüsüne girmediği görülür.
     - Qt penceresi açılırken çökme olursa servisin yeniden başladığı ve `ekran: kapali` geçici çözümü not edilir.
     - Disk eşiği davranışı (kayıt durur, tespit sürer) gerçek diski doldurmadan, `--ayarla kayit.<en az boş alan anahtarı>=<mevcut boştan büyük>` ile denenir.
-  - [ ] 12.10 (Pi, elle) Kabul adımı 8: Spec "Varsayımlar" bölümündeki doğrulama maddeleri tek tek işaretlenir ve Vision commit SHA'sı yazılır. Bu bir mAP ölçümü değildir.
-  - [ ] 12.11 Sonuçları `implementation/kabul-testi.md` dosyasına yaz: ölçüm tabloları, komutlar, kare kaybı oranı, seçilen `buffer_count`, sorunlar ve Vision commit SHA'sı.
-  - [ ] 12.12 Ayar değişikliği yapıldıysa yalnızca ilgili testleri çalıştır (`tests/test_tespit_ayarlari.py`).
-  - [ ] 12.13 Commit:
+  - [x] 12.10 (Pi, elle) Kabul adımı 8: Spec "Varsayımlar" bölümündeki doğrulama maddeleri tek tek işaretlenir ve Vision commit SHA'sı yazılır. Bu bir mAP ölçümü değildir.
+  - [x] 12.11 Sonuçları `implementation/kabul-testi.md` dosyasına yaz: ölçüm tabloları, komutlar, kare kaybı oranı, seçilen `buffer_count`, sorunlar ve Vision commit SHA'sı.
+  - [x] 12.12 Ayar değişikliği yapıldıysa yalnızca ilgili testleri çalıştır (`tests/test_tespit_ayarlari.py`).
+  - [x] 12.13 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add agent-os/specs/2026-12-05-m00-pi-deploy/implementation/kabul-testi.md agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`; değiştiyse `config/tespit/pi.yaml` de eklenir.
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 12 — servis kurulumu ve Pi kabul testi`
