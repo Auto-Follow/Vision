@@ -14,10 +14,11 @@ when that source is chosen (neither is there in CI).
 
 import csv
 import logging
+import os
 import queue
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping
 from pathlib import Path
 from typing import Any
 
@@ -39,11 +40,27 @@ class KaynakError(RuntimeError):
 
 _gz_dugumu: Any = None
 
+# gz-transport (ZeroMQ) keeps up to 1000 messages a connection by default, at the sender (SNDHWM)
+# and at the receiver (RCVHWM). A 1920x1080 frame is 6.2 MB, so one subscriber that fell behind
+# took 13 GiB in about a minute (ram_0612, 06.12). 50 messages: 1.7 s of the 30 Hz camera, at
+# most ~310 MB a connection; further behind, the oldest frames are lost (the chain takes the newest
+# anyway). gz-transport reads them when the first Node() of the process is made.
+GZ_KUYRUK_SINIRI = 50  # [messages]
+GZ_KUYRUK_DEGISKENLERI = ("GZ_TRANSPORT_SNDHWM", "GZ_TRANSPORT_RCVHWM")
+
+
+def gz_kuyruklarini_sinirla(ortam: MutableMapping[str, str] = os.environ) -> None:
+    """GZ_KUYRUK_SINIRI for each variable the user has not set (or set empty); a set value stays."""
+    for ad in GZ_KUYRUK_DEGISKENLERI:
+        if not ortam.get(ad):
+            ortam[ad] = str(GZ_KUYRUK_SINIRI)
+
 
 def gz_dugumu() -> Any:
     """The one gz-transport node of this process (the source, the clock and the perfect box)."""
     global _gz_dugumu
     if _gz_dugumu is None:
+        gz_kuyruklarini_sinirla()
         from gz.transport13 import Node
 
         _gz_dugumu = Node()
