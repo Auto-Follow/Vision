@@ -10,6 +10,17 @@ __pycache__/
 *.bag
 data/
 recordings/
+# Pi ciktilari ve model dosyalari repoya girmez (kural 9). Varsayilan yerleri repo disidir
+# (~/kayitlar, ~/auto-follow-kayitlar, ~/auto-follow-modeller); ayarla repo icine
+# yonlendirilirse de commit'e girmesin diye:
+*.hef
 *.mjpeg
 *.mkv
+*.jsonl
+oturum_*/
+pts.txt
+kayit.log
+deploy.log
+# HailoRT, sürecin çalışma klasörüne (servis ve deploy testlerinde repo kökü) log yazar.
+hailort.log
 videolar/

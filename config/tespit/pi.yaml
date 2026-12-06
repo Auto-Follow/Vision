@@ -1,0 +1,73 @@
+# İnsan tespiti ayarları: Raspberry Pi 5 + Camera Module 3 + Hailo-8 (AI Kit).
+# Yükleme: vision.tespit_ayarlari.ayarlari_yukle("<yol>/config/tespit/pi.yaml").
+# Program: python -m vision.insan_tespiti --ayar config/tespit/pi.yaml
+#
+# Her anahtar komut satırından değiştirilebilir:
+#   --ayarla bolum.anahtar=deger     (örnek: --ayarla kamera.buffer_count=10)
+#   kısa bayraklar: --model, --hef, --sha256, --esik, --ekran, --kayit/--kayitsiz
+# Bütün değişiklikler bu dosyayla aynı doğrulamadan geçer. Bütün anahtarlar zorunludur;
+# bilinmeyen anahtar reddedilir. "~" kullanıcının ev klasörüne genişletilir.
+#
+# MODEL SEÇİMİ GEÇİCİ/DENEMEDİR, MADDE 7 KARARI DEĞİLDİR. Hailo Model Zoo v2.18.0 Hailo-8
+# derlenmiş yolov8s/yolov8n dosyaları (COCO, 80 sınıf, HEF içinde NMS) kullanılır.
+# apt'nin /usr/share/hailo-models/ altındaki dosyaları kullanılmaz: sürümü ve sha256'sı
+# bu dosyadaki değerlerle sabitlenemez.
+#
+# HEF repoya girmez (kural 9); Pi'de elle indirilir ve doğrulanır, örnek (yolov8s):
+#   mkdir -p ~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8
+#   wget -O ~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/yolov8s.hef \
+#     https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.18.0/hailo8/yolov8s.hef
+#   sha256sum ~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/yolov8s.hef
+
+model:
+  secili: yolov8s           # varsayılan model; --model yolov8n ile değişir
+  modeller:
+    yolov8s:
+      yol: ~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/yolov8s.hef
+      sha256: 69540ff855740371d229f4caca1ab908635a72fec55fdc1541e73f2fc17ec43b
+      adres: https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.18.0/hailo8/yolov8s.hef
+    yolov8n:
+      yol: ~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/yolov8n.hef
+      sha256: eebaf6e491f8c182c095d2a2fd38d8fc6efbc55d595be1bbec75338f55751917
+      adres: https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v2.18.0/hailo8/yolov8n.hef
+  # Listede olmayan bir HEF denemek için (--hef/--sha256). null: seçili modelin dosyası.
+  # Listede olmayan bir yol verilirse sha256 de verilmek zorundadır.
+  hef: null
+  sha256: null
+
+tespit:
+  sinif: 0                  # COCO sınıf indeksi; 0 = person
+  esik: 0.4                 # [0..1] skor eşiği; HEF içindeki NMS eşiğinin üstüne uygulanır
+  jsonl_klasoru: ~/auto-follow-kayitlar/tespit/
+  letterbox_dolgu: 114      # [0..255] letterbox dolgu piksel değeri (YOLOv8 eğitimindeki değer)
+
+kamera:
+  ana_genislik: 1920        # [piksel] ana akış (YUV420): kayıt ve önizleme
+  ana_yukseklik: 1080       # [piksel]
+  lores_genislik: 640       # [piksel] lores akış: çıkarım (640x640'a letterbox ile dolgu)
+  lores_yukseklik: 360      # [piksel]
+  fps: 30                   # [kare/s] FrameDurationLimits = 1e6 / fps [µs]
+  sensor_genislik: 2304     # [piksel] sensör output_size: tam görüş açısı (CM3 2x2 binning)
+  sensor_yukseklik: 1296    # [piksel]
+  lens_konumu: 0.0          # [dioptri] AfMode manuel, LensPosition; 0 = sonsuz
+  buffer_count: 8           # picamera2 tampon sayısı; başlangıç önerisi, kabul testinde seçilir
+  dondur_180: false         # true: görüntü 180° döner (kamera ters takılıysa; ör. masada test)
+
+kayit:
+  etkin: true               # false: ham kayıt yok, tespit ve JSONL sürer (--kayitsiz)
+  kok: ~/kayitlar           # oturum_NNNN_<YYYYmmdd_HHMMSS> klasörlerinin kökü (kamera-kayit ile aynı)
+  kalite: 75                # [1..100] JPEG kalitesi (rpicam-vid --quality 75 ile aynı ölçek)
+  parca_suresi_s: 60        # [s] parca_NNNN.mjpeg bölme süresi
+  en_az_bos_alan_mb: 500    # [MB] boş alan bunun altına inince kayıt durur, tespit sürer
+  durum_araligi_s: 30       # [s] kayit.log DURUM satırı aralığı
+  disk_kontrol_araligi_s: 5 # [s] boş alan kontrol aralığı
+
+ekran:
+  mod: otomatik             # otomatik | acik | kapali
+  wayland_bekleme_s: 30     # [s] otomatik modda Wayland soketi için bekleme süresi
+  soket: wayland-0          # $XDG_RUNTIME_DIR altındaki Wayland soketinin adı
+  pencere_genislik: 960     # [piksel] önizleme penceresi (Preview.QTGL)
+  pencere_yukseklik: 540    # [piksel]
+  overlay_genislik: 960     # [piksel] RGBA overlay katmanı; pencereye ölçeklenir
+  overlay_yukseklik: 540    # [piksel]
+  overlay_her_n_kare: 1     # overlay her N işlenen karede bir güncellenir; 1 = her kare

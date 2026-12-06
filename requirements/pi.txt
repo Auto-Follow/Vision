@@ -13,3 +13,8 @@ opencv-python-headless==5.0.0.93
 # Cakisma notu: imaj ve hailo-all sisteme python3-numpy 2.2.4 ve python3-opencv 4.10 da kurar.
 # venv'in kendi paketleri sistemdekilerden once gelir; Vision kodu venv'deki numpy 2.4.6 ve
 # OpenCV 5.0.0.93'u kullanir. Sistem python3'u ile (venv disinda) Vision kodu calistirilmaz.
+#
+# m00-pi-deploy'un ayrica kullandigi apt paketleri (2026-12-05 dpkg-query ile okundu, m00-pi-deploy 11.11):
+#   python3-pyqt5 5.15.11+dfsg-2, python3-opengl 3.1.9+dfsg-2, python3-kms++ 0~git20250807.1813ada-1,
+#   python3-simplejpeg 1.8.1-1+trixie.
+#   qtwayland5 kurulu DEGIL (onizleme XWayland/xcb ile acilir). VERSIONS.md'ye yazilmasi repo sorumlusunun karari.
