@@ -37,7 +37,7 @@ Durum: 11.1–11.12 tamam (11.5 skor karşılaştırması ve 11.8 overlay ölçe
 - Komut: `timeout -s INT 60 .venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml --ekran acik --ayarla kamera.dondur_180=true` (nohup, arka planda; görüntü Pi ekranında da açık).
 - Oturum `oturum_0006_20261205_214819`: ham kayıt 1764 kare, `kayit.log` son DURUM `fps=29.6 temp=71.9'C throttled=0x0`, çıkış kodu 0.
 - Overlay'li video repo dışı betikle üretildi: Pi'de `~/auto-follow-araclar/overlay_video.py` (Vision venv'iyle; `pts_metni(kare_pts_us(...))` ile kare↔tespit eşleşmesi, `overlay_ciz` ile çizim, mp4v 30 FPS). Çıktı `~/auto-follow-kayitlar/test-videolari/oturum_0006_20261205_214819_overlay.mp4` (89.6 MB, sha256 `53fc6f45dec9f6d20e5daeb62576bf74167c964ebbc54742d5e26e01a67ab834`), laptopta `~/Videos/auto-follow/`. Video repoya girmez (kural 9).
-- **Bulgu (Grup 12'de incelenecek):** Tespit döngüsü 49 özet saniyesinin 18'inde 29 FPS'in altına düştü, ikisinde 1 FPS'e indi; kayıt karelerinin %86'sı (1516/1764) bir tespit satırıyla eşleşti. Kayıt sürerken bir kez video betiği de çalıştırıldı, takılmaların bir kısmı ondan olabilir. 12.6/12.8'de (kare kaybı, `buffer_count`, CPU, `dmesg`) ayrıca ölçülecek.
+- **Bulgu (Grup 12'de incelendi ve düzeltildi, `e564290`; ayrıntı `kabul-testi.md`):** Tespit döngüsü 49 özet saniyesinin 18'inde 29 FPS'in altına düştü, ikisinde 1 FPS'e indi; kayıt karelerinin %86'sı (1516/1764) bir tespit satırıyla eşleşti. Kayıt sürerken bir kez video betiği de çalıştırıldı, takılmaların bir kısmı ondan olabilir. 12.6/12.8'de (kare kaybı, `buffer_count`, CPU, `dmesg`) ayrıca ölçülecek.
 - Önceki kısa denemede (`oturum_0005`, kamera ters) gövde bir kez ayrı kişi olarak (0.49) işaretlendi; döndürülmüş görüntüde bakılacak.
 
 ## Açık kalanlar
