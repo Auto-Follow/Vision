@@ -71,6 +71,8 @@ bool hasArgument(int argc, char **argv, const char *name)
 
 int main(int argc, char **argv)
 {
+	GzQueues::setDefaults(); // hwm: before any gz-transport node; the helpers, the terminal and Gazebo's window inherit it
+
 	const bool offscreen = hasArgument(argc, argv, "--senaryo") || hasArgument(argc, argv, "--ekran-disi");
 
 	if (offscreen) { qputenv("QT_QPA_PLATFORM", "offscreen"); } // a test never opens a window on the user's screen

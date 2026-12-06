@@ -3,7 +3,9 @@
 // interactive bash), the orphan Gazebo watch (ours: SIGINT after 5 s, SIGTERM 5 s later; someone else's: a warning
 // after 10 s; another partition's Gazebo is never seen), the keyboard (W + D diagonal, W + S nothing, Shift runs), the
 // mode words and the route request. k1080 (05.12): the camera's size (1920x1080 by default, no prefix; 2304x1296:
-// KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; any other refused).
+// KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; any other refused). hwm (06.12, ram_0612): gz-transport's queues at 50
+// messages where the user has not set them: in the interface's own process (and so in what it starts), and in the
+// terminal's and Gazebo window's bash after ~/.bashrc.
 #include "process_finder.h"
 #include "scene_source.h"
 #include "sim_control.h"
@@ -12,8 +14,11 @@
 #include <QDir>
 #include <QFile>
 #include <QLocale>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
+
+#include <gz/transport/Node.hh>
 
 #include <cmath>
 
@@ -22,6 +27,8 @@ class TestSimControl : public QObject
 	Q_OBJECT
 
 private slots:
+	void gzQueuesOfThisProcess(); // first: gz-transport reads the variables at the process's first node
+	void gzQueuesOfTheSimsBash();
 	void openCommand();
 	void openCommandCameraSize();
 	void orphanOfOurSim();
@@ -64,10 +71,88 @@ void TestSimControl::openCommand()
 
 	// gp: an interactive bash (-i) reads ~/.bashrc, so its exports (the NVIDIA PRIME lines) reach the sim
 	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan");
+	// hwm: gz-transport's queues in front, after ~/.bashrc (gzQueuesOfTheSimsBash); the line shown stays as it was
+	const QString queues = "GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} GZ_TRANSPORT_RCVHWM=${GZ_TRANSPORT_RCVHWM:-50} ";
 	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-i", "-c",
-				    "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
+				    queues + "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
 	// and so is Gazebo's window opened later (Paneller), in a session of its own
-	QCOMPARE(SimOpen::gazeboWindowArguments(), QStringList({"bash", "-i", "-c", "exec gz sim -g"}));
+	QCOMPARE(SimOpen::gazeboWindowArguments(), QStringList({"bash", "-i", "-c", queues + "exec gz sim -g"}));
+}
+
+void TestSimControl::gzQueuesOfThisProcess()
+{
+	// ram_0612: 1000 messages a connection by default, a 1920x1080 frame 6.2 MB: 13 GiB in a minute
+	QCOMPARE(GzQueues::LIMIT, 50);
+	QCOMPARE(GzQueues::names(), QStringList({"GZ_TRANSPORT_SNDHWM", "GZ_TRANSPORT_RCVHWM"}));
+	qputenv("GZ_TRANSPORT_SNDHWM", "7"); // the user's value stays
+	qunsetenv("GZ_TRANSPORT_RCVHWM");
+	GzQueues::setDefaults();
+	QCOMPARE(qgetenv("GZ_TRANSPORT_SNDHWM"), QByteArray("7"));
+	QCOMPARE(qgetenv("GZ_TRANSPORT_RCVHWM"), QByteArray("50"));
+	qputenv("GZ_TRANSPORT_SNDHWM", ""); // empty: gz-transport would take its own 1000
+	GzQueues::setDefaults();
+	QCOMPARE(qgetenv("GZ_TRANSPORT_SNDHWM"), QByteArray("50"));
+	// gz-transport itself takes them (the names are its own): the first node of this process
+	QCOMPARE(gz::transport::sndHwm(), 50);
+	QCOMPARE(gz::transport::rcvHwm(), 50);
+}
+
+namespace
+{
+// What a program started by the sim's bash (as make, and through it PX4 and gz sim) has, in a home of its own
+// (its ~/.bashrc only when given) and without the two variables in the interface's environment unless given
+QString queuesSeenThroughBash(const QStringList &bashArguments, const QByteArray &bashrc = {},
+			      const QString &sndHwm = {})
+{
+	QTemporaryDir home;
+
+	if (!bashrc.isEmpty()) {
+		QFile f(home.filePath(".bashrc"));
+
+		if (!f.open(QIODevice::WriteOnly)) { return "no .bashrc"; }
+
+		f.write(bashrc);
+	}
+
+	QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+	env.remove("GZ_TRANSPORT_SNDHWM");
+	env.remove("GZ_TRANSPORT_RCVHWM");
+	env.insert("HOME", home.path());
+
+	if (!sndHwm.isEmpty()) { env.insert("GZ_TRANSPORT_SNDHWM", sndHwm); }
+
+	QProcess bash;
+	bash.setProcessEnvironment(env);
+	bash.setStandardInputFile(QProcess::nullDevice());
+	bash.start(bashArguments.first(), bashArguments.mid(1));
+
+	if (!bash.waitForFinished(10000)) { return "timeout"; }
+
+	QStringList seen;
+
+	for (const QString &line : QString::fromLocal8Bit(bash.readAllStandardOutput()).split('\n')) {
+		if (line.startsWith("GZ_TRANSPORT_") || line.startsWith("HEADLESS=")) { seen << line; }
+	}
+
+	seen.sort();
+	return seen.join(' ');
+}
+}
+
+void TestSimControl::gzQueuesOfTheSimsBash()
+{
+	// the terminal's arguments after "--": bash -i -c <queues> HEADLESS=1 make ..., with env in make's place
+	const QStringList terminal = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 env");
+	const QStringList bash = terminal.mid(terminal.indexOf("--") + 1);
+	QCOMPARE(queuesSeenThroughBash(bash), QString("GZ_TRANSPORT_RCVHWM=50 GZ_TRANSPORT_SNDHWM=50 HEADLESS=1"));
+	// the user's own value stays: in the environment, or exported by ~/.bashrc (read before the line, as by hand)
+	QCOMPARE(queuesSeenThroughBash(bash, {}, "7"), QString("GZ_TRANSPORT_RCVHWM=50 GZ_TRANSPORT_SNDHWM=7 HEADLESS=1"));
+	QCOMPARE(queuesSeenThroughBash(bash, "export GZ_TRANSPORT_RCVHWM=9\n"),
+		 QString("GZ_TRANSPORT_RCVHWM=9 GZ_TRANSPORT_SNDHWM=50 HEADLESS=1"));
+	// Gazebo's window: exec gz sim -g, with env in its place
+	QStringList window = SimOpen::gazeboWindowArguments();
+	window.last().replace("exec gz sim -g", "exec env");
+	QCOMPARE(queuesSeenThroughBash(window), QString("GZ_TRANSPORT_RCVHWM=50 GZ_TRANSPORT_SNDHWM=50"));
 }
 
 void TestSimControl::openCommandCameraSize()

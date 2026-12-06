@@ -1098,3 +1098,6 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 
 ### 06.12.2026 — KARAR (Ahmet): gerçek uçuşta Pi'de Ortatepe'nin `insan_tespiti`'si koşar
 - Uçuşta Pi'de Ortatepe'nin `insan_tespiti` programı (ozellik/m00-pi-deploy) her şeyi yapar: Hailo ile algılama, video + tespit kaydı, m10 yönü, AF_LOS (m10 ve AF_LOS'u Ortatepe ekler). Simde bu zincir koşar ve onu taklit eder (aynı m10, tarifler `coco_onnx_pi_esigi`, `kusursuz_pi_zamanlamasi`, aynı AF_LOS biçimi). Zincire Hailo bloğu eklenmez.
+
+### 06.12.2026 — gz-transport kuyruk sınırı (hwm, ram_0612'nin kalıcı düzeltmesi)
+- [x] Zincirin tek gz düğümü (`kaynaklar.gz_dugumu`) oluşmadan önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM` kullanıcı koymadıysa 50: zincir terminalden tek başına açılınca da yetişemediği kareler bellekte 1000'e kadar birikmez (en yeni kare zaten alınıyor). (hwm, 06.12; ölçüm: `Follow/3_m06_Simulasyon/Deneme/hwm_0612/rapor.md`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 6d365a2, 6b2218f; Vision pytest 319 geçti, 1 atlandı)
