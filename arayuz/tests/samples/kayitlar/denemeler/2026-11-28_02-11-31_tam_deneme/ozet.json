@@ -1,5 +1,6 @@
 {
  "deneme": "tam_deneme",
+ "rota": {"insan_hizi": {"etiket": "3,5 m/s", "hiz_m_s": 3.5, "degisti": false}},
  "genel": {
   "sure_s": 2.0,
   "en_az_yarisi_goruntude_yuzde": 74.6276889134032,

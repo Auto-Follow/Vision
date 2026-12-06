@@ -1,0 +1,15 @@
+{"steps": [
+  {"print": "kayit_ayar (06.12) · Kayıtlar: İnsan hızı sütunu: ozet'in rota için söylediği, özet yoksa kartın; rota sırasında değişen 'değişti' (uyarı rengi, ayrıntı ipucunda); okunamayan kart '—'"},
+  {"qml": "root.setPanelOpen('records', true)"},
+  {"qml": "bottomDock.SplitView.preferredHeight = 330"},
+  {"wait_until": "records.loadedOnce && records.trials.length === 4", "at_most": 15000, "must": true},
+  {"expect": "records.trials[0].personSpeed === '3,5 m/s' && !records.trials[0].personSpeedChanged", "why": "tam_deneme: ozet'in rota hızı"},
+  {"expect": "records.trials[1].personSpeed === 'değişti' && records.trials[1].personSpeedChanged && records.trials[1].personSpeedTip.indexOf('rota başından 40,0 s sonra') >= 0", "why": "ft_hizli: hız rota sırasında değişti, ayrıntı ipucunda"},
+  {"expect": "records.trials[2].personSpeed === '1,4 m/s'", "why": "ozetsiz: özet yok, kartın hızı"},
+  {"expect": "records.trials[3].personSpeed === '—'", "why": "bozuk kart: bilinmiyor"},
+  {"no_overflow": true},
+  {"shot": "ekran/kayitlar_hiz.png"},
+  {"hover_item": "record_speed_1"}, {"wait": 900},
+  {"shot": "ekran/kayitlar_hiz_ipucu.png"},
+  {"quit": 0}
+]}

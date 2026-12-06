@@ -734,6 +734,10 @@ foreach(case kurt_ayar_onek:315: kurt_ayar_onek_px4_yok:316:--px4-yok)
 endforeach()
 unset(AF_RUNNER)
 
+# kayit_ayar (06.12): the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
+af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
+af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

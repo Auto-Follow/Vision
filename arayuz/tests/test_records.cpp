@@ -344,6 +344,45 @@ private slots:
 		QVERIFY2(!shown("{\"deneme\": \"kuc\", \"kurt_analizi\": null}", with), "a failed analysis is offered");
 	}
 
+	// kayit_ayar (06.12): the person's chosen speed in the list: the summary's for the route (m06 ozet.py person_speed),
+	// else the card's for the whole recording (kayit.py speed_card); changed on the route: "değişti", the details in
+	// its tip. A finished card of before 05.12 has neither: the route's own (the plugin knew no other); a recording
+	// still running, or a card that cannot be read: "—"
+	void personSpeed()
+	{
+		const auto row = [](const QVariantMap &card, const QByteArray &summary) {
+			return Records::trialRow("/x/2026-12-06_12-00-00_hiz", card, QString(), summary, {"deneme.yaml", "ozet.json"}, 0);
+		};
+		const QVariantMap done{{"deneme", QVariantMap{{"durum", "bitti"}}}};
+		QVariantMap changes = QVariantMap{{"secim", "değişti"}, {"degisimler", QVariantList{
+			QVariantMap{{"t_sim", 12.0}, {"hiz_m_s", QVariant()}}, QVariantMap{{"t_sim", 30.5}, {"hiz_m_s", 3.5}}}}};
+		QVariantMap card = done;
+		card["sim"] = QVariantMap{{"insan_hizi", changes}};
+		QVariantMap r = row(card, R"({"rota": {"insan_hizi": {"etiket": "3,5 m/s", "hiz_m_s": 3.5, "degisti": false}}})");
+		QCOMPARE(r.value("personSpeed").toString(), QString("3,5 m/s")); // the route's, not the whole recording's
+		QVERIFY(!r.value("personSpeedChanged").toBool());
+		const QString label = QString::fromUtf8("değişti: rotadaki gibi → 3,5 m/s (rota başından 3,0 s sonra)");
+		r = row(card, QString(R"({"rota": {"insan_hizi": {"etiket": "%1", "hiz_m_s": null, "degisti": true}}})").arg(label).toUtf8());
+		QCOMPARE(r.value("personSpeed").toString(), QString::fromUtf8("değişti"));
+		QVERIFY(r.value("personSpeedChanged").toBool());
+		QVERIFY(r.value("personSpeedTip").toString().contains(label));
+		// no summary: the card's, of the whole recording
+		r = row(card, QByteArray());
+		QCOMPARE(r.value("personSpeed").toString(), QString::fromUtf8("değişti"));
+		QVERIFY(r.value("personSpeedChanged").toBool());
+		QVERIFY2(r.value("personSpeedTip").toString().contains(QString::fromUtf8("rotadaki gibi → 3,5 m/s")),
+			 qPrintable(r.value("personSpeedTip").toString()));
+		card["sim"] = QVariantMap{{"insan_hizi", QVariantMap{{"secim", "1,4 m/s"}}}};
+		QCOMPARE(row(card, QByteArray()).value("personSpeed").toString(), QString("1,4 m/s"));
+		// a summary of before 05.12 (no rota.insan_hizi): the card's
+		QCOMPARE(row(card, R"({"genel": {}})").value("personSpeed").toString(), QString("1,4 m/s"));
+		// a finished card of before 05.12, a recording still running, no card
+		QCOMPARE(row(done, QByteArray()).value("personSpeed").toString(), QString("rotadaki gibi"));
+		const QVariantMap running{{"deneme", QVariantMap{{"durum", QString::fromUtf8("kayıt sürüyor")}}}};
+		QCOMPARE(row(running, QByteArray()).value("personSpeed").toString(), QString::fromUtf8("—"));
+		QCOMPARE(row(QVariantMap(), QByteArray()).value("personSpeed").toString(), QString::fromUtf8("—"));
+	}
+
 	void cleanName()
 	{
 		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));

@@ -1,2 +1,3 @@
-{"deneme": "ft_hizli", "genel": {"sure_s": 189.6, "en_az_yarisi_goruntude_yuzde": 70.6, "uzaklik_ortanca_m": 11.8},
+{"deneme": "ft_hizli", "rota": {"insan_hizi": {"etiket": "değişti: rotadaki gibi → 3,5 m/s (rota başından 40,0 s sonra)", "hiz_m_s": null, "degisti": true}},
+ "genel": {"sure_s": 189.6, "en_az_yarisi_goruntude_yuzde": 70.6, "uzaklik_ortanca_m": 11.8},
  "modlar": {"takip_modu": "Follow Target", "takipten_dusus": []}}
