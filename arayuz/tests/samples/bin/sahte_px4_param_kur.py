@@ -18,7 +18,8 @@ Every run starts anew in <work folder> ("ctest --repeat" too):
 --yeni-param: the build has a parameter Kurt added that no catalogue names (AF_YENI);
 --eksik-param: one the catalogue names is in neither the build nor PX4 (AF_GND_OFS, a rename).
 
-    sahte_px4_param_kur.py <work folder> [--px4-yok] [--yeni-param] [--eksik-param] -- <command> [arguments...]
+    sahte_px4_param_kur.py <work folder> [--px4-yok] [--yeni-param] [--eksik-param]
+        -- <command> [arguments...]
 """
 
 import json
@@ -29,8 +30,17 @@ import sys
 from pathlib import Path
 
 SAMPLES = Path(__file__).resolve().parent.parent
-NEW = {"category": "Standard", "decimalPlaces": 2, "default": 0.5, "group": "AUTO FOLLOW", "max": 1.0, "min": 0.0,
-       "name": "AF_YENI", "shortDesc": "New gain Kurt added (test)", "type": "Float"}
+NEW = {
+    "category": "Standard",
+    "decimalPlaces": 2,
+    "default": 0.5,
+    "group": "AUTO FOLLOW",
+    "max": 1.0,
+    "min": 0.0,
+    "name": "AF_YENI",
+    "shortDesc": "New gain Kurt added (test)",
+    "type": "Float",
+}
 GONE = "AF_GND_OFS"
 
 
