@@ -1,4 +1,4 @@
-// kurtk (05.12): Kurt's AF_ settings (Px4Params: px4-param show / set / reset, PX4's limits from parameters.json, the
+// kurtk (05.12), kartaf (06.12): Kurt's AF_ settings (Px4Params: px4-param show / set / reset, PX4's limits from parameters.json, the
 // read-back) and "Kodu aç" (ModuleCode: his module's files, read only), with the stand-in px4-param of the scenarios
 // (samples/bin/sahte_px4_param) in a folder made per test.
 #include "module_code.h"
@@ -121,6 +121,7 @@ private slots:
 		const QString autopilot = makeAutopilot(dir);
 		Px4Params params(5000);
 		QSignalSpy reports(&params, &Px4Params::report);
+		params.setPrefix("AF_"); // the catalogue's param_prefix of Kurt's option
 		params.setTarget(autopilot, 3);
 		QVERIFY(params.available());
 		QVERIFY(params.metaReady());
@@ -170,6 +171,7 @@ private slots:
 		QTemporaryDir dir;
 		const QString autopilot = makeAutopilot(dir);
 		Px4Params params(5000);
+		params.setPrefix("AF_");
 		params.setTarget(autopilot, 0);
 		QCOMPARE(params.write("AF_K_DIST", "5"), 0);
 		QCOMPARE(params.states().value("AF_K_DIST").toMap().value("state").toString(), QString("refused"));
@@ -190,6 +192,7 @@ private slots:
 		const QString autopilot = makeAutopilot(dir);
 		Px4Params params(5000);
 		QSignalSpy reports(&params, &Px4Params::report);
+		params.setPrefix("AF_");
 		params.setTarget(autopilot, 0);
 		params.refresh();
 		QVERIFY(settled(params));
@@ -206,6 +209,7 @@ private slots:
 		const QString autopilot = makeAutopilot(dir);
 		write(autopilot + "/build/px4_sitl_default/rootfs/yavas", "3");
 		Px4Params params(400);
+		params.setPrefix("AF_");
 		params.setTarget(autopilot, 0);
 		params.refresh();
 		QVERIFY(settled(params, 3000));
@@ -218,6 +222,7 @@ private slots:
 		QTemporaryDir dir;
 		const QString autopilot = makeAutopilot(dir, false);
 		Px4Params params(5000);
+		params.setPrefix("AF_");
 		params.setTarget(autopilot, 0);
 		QVERIFY(!params.available());
 		QVERIFY(params.metaReady());
@@ -229,6 +234,88 @@ private slots:
 		QVERIFY(!params.available());
 		QVERIFY(!params.metaReady());
 		QVERIFY(params.states().isEmpty()); // another target: what was said of the old one is forgotten
+	}
+
+	// kartaf (06.12): the rows of the card come from the catalogue's param_prefix, not from a list in the code
+	void rowsOfThePrefix()
+	{
+		Px4Params::Meta enable, added;
+		enable.shortDesc = "Start AUTO FOLLOW on boot";
+		added.shortDesc = "New gain Kurt added";
+		const QHash<QString, Px4Params::Meta> meta{{"AF_ENABLE", enable}, {"AF_YENI", added}};
+		const QStringList named{"AF_TRK_ANG", "AF_K_DIST", "AF_GND_OFS"};
+		const QVariantMap lines{{"AF_TRK_ANG", "kameranın eğimi"}, {"AF_K_DIST", "uzaklık kazancı"}, {"AF_GND_OFS", "yer"}};
+		const auto names = [](const QVariantList &rows) {
+			QStringList out;
+
+			for (const QVariant &r : rows) { out << r.toMap().value("name").toString(); }
+
+			return out.join(',');
+		};
+		// PX4 (or the build) has a new one and AF_ENABLE, not AF_GND_OFS; another prefix's and another option's say nothing
+		const QStringList known{"AF_YENI", "AF_K_DIST", "AF_ENABLE", "AF_TRK_ANG", "AFX_OTHER", "FLW_TGT_DST", "AF_K_DIST"};
+		const QVariantList rows = Px4Params::rowsOf(named, lines, "AF_", known, meta);
+		QCOMPARE(names(rows), QString("AF_TRK_ANG,AF_K_DIST,AF_GND_OFS,AF_ENABLE,AF_YENI"));
+		QCOMPARE(rows[0].toMap().value("what").toString(), QString("kameranın eğimi")); // the catalogue's Turkish line
+		QVERIFY(!rows[0].toMap().value("extra").toBool());
+		QVERIFY(rows[2].toMap().value("missing").toBool());                       // in neither: marked
+		QVERIFY(!rows[1].toMap().value("missing").toBool());
+		QCOMPARE(rows[3].toMap().value("what").toString(), QString("Start AUTO FOLLOW on boot")); // his own text
+		QVERIFY(rows[3].toMap().value("extra").toBool());
+		QCOMPARE(rows[4].toMap().value("what").toString(), QString("New gain Kurt added"));
+		// nothing known yet (no PX4, no build): the catalogue's names, none marked
+		const QVariantList none = Px4Params::rowsOf(named, lines, "AF_", {}, meta);
+		QCOMPARE(names(none), QString("AF_TRK_ANG,AF_K_DIST,AF_GND_OFS"));
+		QVERIFY(!none[2].toMap().value("missing").toBool());
+		// only names of another option known (Follow Target flies, the bridge's values are its): nothing marked
+		QVERIFY(!Px4Params::rowsOf(named, lines, "AF_", {"FLW_TGT_DST"}, meta)[2].toMap().value("missing").toBool());
+		// no prefix (Follow Target's card): only its names
+		QCOMPARE(names(Px4Params::rowsOf({"FLW_TGT_DST"}, {{"FLW_TGT_DST", "uzaklık"}}, "", known, meta)), QString("FLW_TGT_DST"));
+	}
+
+	void cardRowsFromTheCatalogueAndTheBuild()
+	{
+		QTemporaryDir dir;
+		const QString autopilot = makeAutopilot(dir);
+		Px4Params params(5000);
+		params.setTarget(autopilot, 0);
+		QVERIFY(!params.metaReady());   // no prefix yet: nothing of parameters.json is Kurt's
+		params.refresh();
+		QCOMPARE(params.sent(), 0);     // nor read from PX4
+		QCOMPARE(params.write("AF_K_DIST", "1"), 0);
+		QVERIFY(params.states().value("AF_K_DIST").toMap().value("text").toString().contains("param_prefix"));
+		params.setPrefix("af_");        // not PX4's form: none
+		QCOMPARE(params.prefix(), QString());
+		params.setPrefix("AF_");
+		QVERIFY(params.metaReady());
+		QVERIFY(params.known().contains("AF_ENABLE"));
+		QVERIFY(!params.known().contains("MPC_XY_VEL_MAX"));
+		QVERIFY(params.meta("AF_ENABLE").value("rebootRequired").toBool());
+		QVERIFY(!params.meta("AF_K_DIST").value("rebootRequired").toBool());
+		// a card as BlockCatalog gives it: the option's params (a sorted object), the file's order in __order__
+		const QVariantMap card{
+			{"options", QVariantList{QVariantMap{{"option", "auto_follow"}, {"param_prefix", "AF_"},
+							   {"params", QVariantMap{{"AF_K_DIST", "uzaklık kazancı"}, {"AF_ALPHA", "süzgeç"}}}},
+					     QVariantMap{{"option", "hold"}}}},
+			{"__order__", QVariantMap{{"params", QVariantMap{{"auto_follow", QStringList{"AF_K_DIST", "AF_ALPHA"}}}}}}};
+		// without PX4: the build's parameters.json
+		const QVariantList rows = params.cardRows(card, "auto_follow", params.known());
+		QCOMPARE(rows.size(), 19);
+		QCOMPARE(rows[0].toMap().value("name").toString(), QString("AF_K_DIST"));
+		QCOMPARE(rows[1].toMap().value("name").toString(), QString("AF_ALPHA"));
+		QCOMPARE(rows[2].toMap().value("name").toString(), QString("AF_ACC_MAX")); // then by name
+		QVERIFY(params.cardRows(card, "hold", params.known()).isEmpty());
+		// with PX4: what it shows is known too
+		params.refresh();
+		QVERIFY(settled(params));
+		QVERIFY(calls(autopilot).contains("--instance 0 show AF_*"));
+		QCOMPARE(params.cardRows(card, "auto_follow", params.known()).size(), 19);
+		// another prefix from the data: no AF_ in the code
+		params.setPrefix("MPC_");
+		QCOMPARE(params.known(), QStringList{"MPC_XY_VEL_MAX"});
+		QVERIFY(params.values().isEmpty()); // forgotten with the old prefix
+		QCOMPARE(params.write("AF_K_DIST", "1"), 0);
+		QCOMPARE(params.states().value("AF_K_DIST").toMap().value("text").toString(), QString("yalnız Kurt'un MPC_ ayarları yazılır (gönderilmedi)"));
 	}
 
 	void moduleFilesReadOnly()

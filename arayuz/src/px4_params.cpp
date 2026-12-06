@@ -10,9 +10,6 @@
 
 namespace
 {
-const QString PREFIX = QStringLiteral("AF_");
-const QString FILTER = QStringLiteral("AF_*");
-
 QString withoutColours(const QString &text)
 {
 	static const QRegularExpression colour("\x1b\\[[0-9;]*m");
@@ -81,6 +78,7 @@ QHash<QString, Px4Params::Meta> Px4Params::parseMeta(const QByteArray &json, con
 		m.shortDesc = p.value("shortDesc").toString();
 		m.def = p.value("default").toDouble();
 		m.decimals = p.contains("decimalPlaces") ? p.value("decimalPlaces").toInt() : -1;
+		m.rebootRequired = p.value("rebootRequired").toBool();
 
 		if (p.contains("min")) { m.min = p.value("min").toDouble(); }
 
@@ -94,6 +92,37 @@ QHash<QString, Px4Params::Meta> Px4Params::parseMeta(const QByteArray &json, con
 	}
 
 	return out;
+}
+
+QVariantList Px4Params::rowsOf(const QStringList &named, const QVariantMap &lines, const QString &prefix, const QStringList &known,
+				const QHash<QString, Meta> &meta)
+{
+	const auto ours = [&](const QString &name) { return named.contains(name) || (!prefix.isEmpty() && name.startsWith(prefix)); };
+	QStringList there;
+
+	for (const QString &name : known) {
+		if (ours(name) && !there.contains(name)) { there << name; }
+	}
+
+	QStringList rest;
+
+	for (const QString &name : there) {
+		if (!named.contains(name)) { rest << name; }
+	}
+
+	rest.sort();
+	QVariantList rows;
+
+	for (const QString &name : named) {
+		rows << QVariantMap{{"name", name}, {"what", lines.value(name).toString()}, {"extra", false},
+			{"missing", !there.isEmpty() && !there.contains(name)}};
+	}
+
+	for (const QString &name : rest) {
+		rows << QVariantMap{{"name", name}, {"what", meta.value(name).shortDesc}, {"extra", true}, {"missing", false}};
+	}
+
+	return rows;
 }
 
 QString Px4Params::numberText(double value, int decimals, int keep)
@@ -178,7 +207,7 @@ void Px4Params::setTarget(const QString &autopilotDir, int instance)
 	const QString build = autopilotDir + "/build/px4_sitl_default";
 	const QString path = build + "/bin/px4-param";
 	const QString client = !autopilotDir.isEmpty() && QFileInfo(path).isExecutable() ? path : QString();
-	const QString metaPath = build + "/parameters.json";
+	const QString metaPath = autopilotDir.isEmpty() ? QString() : build + "/parameters.json";
 	const QFileInfo metaFile(metaPath);
 	const QDateTime metaTime = metaFile.exists() ? metaFile.lastModified() : QDateTime();
 	const bool metaNew = metaPath != _metaPath || metaTime != _metaTime;
@@ -193,8 +222,7 @@ void Px4Params::setTarget(const QString &autopilotDir, int instance)
 	if (metaNew) {
 		_metaPath = metaPath;
 		_metaTime = metaTime;
-		QFile f(metaPath);
-		_meta = !autopilotDir.isEmpty() && f.open(QIODevice::ReadOnly) ? parseMeta(f.readAll(), PREFIX) : QHash<QString, Meta>();
+		loadMeta();
 	}
 
 	if (other) { forget(); }
@@ -202,12 +230,64 @@ void Px4Params::setTarget(const QString &autopilotDir, int instance)
 	emit targetChanged();
 }
 
+void Px4Params::loadMeta()
+{
+	QFile f(_metaPath);
+	_meta = !_metaPath.isEmpty() && !_prefix.isEmpty() && f.open(QIODevice::ReadOnly) ? parseMeta(f.readAll(), _prefix)
+		: QHash<QString, Meta>();
+}
+
+void Px4Params::setPrefix(const QString &prefix)
+{
+	static const QRegularExpression form("^[A-Z][A-Z0-9]*_$");
+	const QString given = form.match(prefix).hasMatch() ? prefix : QString();
+
+	if (given == _prefix) { return; }
+
+	_prefix = given;
+	loadMeta();
+	forget();
+	emit targetChanged();
+}
+
+QStringList Px4Params::known() const
+{
+	QStringList names = _meta.keys();
+
+	for (auto it = _values.begin(); it != _values.end(); ++it) {
+		if (!_meta.contains(it.key())) { names << it.key(); }
+	}
+
+	names.sort();
+	return names;
+}
+
+QVariantList Px4Params::cardRows(const QVariantMap &card, const QString &option, const QStringList &known) const
+{
+	QVariantMap chosen;
+
+	for (const QVariant &o : card.value("options").toList()) {
+		if (o.toMap().value("option").toString() == option) { chosen = o.toMap(); break; }
+	}
+
+	const QVariantMap lines = chosen.value("params").toMap();
+	// the catalogue file's order (a JSON object in Qt is sorted: BlockCatalog keeps it in __order__)
+	const QVariant order = card.value("__order__").toMap().value("params").toMap().value(option);
+	const QStringList named = order.isValid() ? order.toStringList() : lines.keys();
+	return rowsOf(named, lines, chosen.value("param_prefix").toString(), known, _meta);
+}
+
 bool Px4Params::allowed(const QString &name, QString *why) const
 {
-	static const QRegularExpression own("^AF_[A-Z0-9_]+$");
+	static const QRegularExpression form("^[A-Z0-9_]+$");
 
-	if (!own.match(name).hasMatch()) {
-		*why = QStringLiteral("yalnız Kurt'un AF_ ayarları yazılır (gönderilmedi)");
+	if (_prefix.isEmpty()) {
+		*why = QStringLiteral("katalogda Kurt'un param_prefix'i yok: ayarları bilinmiyor (gönderilmedi)");
+		return false;
+	}
+
+	if (!name.startsWith(_prefix) || name.size() == _prefix.size() || !form.match(name).hasMatch()) {
+		*why = QStringLiteral("yalnız Kurt'un %1 ayarları yazılır (gönderilmedi)").arg(_prefix);
 		return false;
 	}
 
@@ -293,7 +373,7 @@ int Px4Params::reset(const QString &name)
 
 void Px4Params::refresh()
 {
-	if (_client.isEmpty()) { return; }
+	if (_client.isEmpty() || _prefix.isEmpty()) { return; }
 
 	// a reading that still waits or runs after the last set or reset will show what this one would
 	bool afterWrite = false;
@@ -309,8 +389,8 @@ void Px4Params::refresh()
 
 	if (!afterWrite && reading) { return; }
 
-	enqueue({Kind::Show, {"show", FILTER}, QString()});
-	enqueue({Kind::Changed, {"show", "-c", FILTER}, QString()});
+	enqueue({Kind::Show, {"show", _prefix + "*"}, QString()});
+	enqueue({Kind::Changed, {"show", "-c", _prefix + "*"}, QString()});
 }
 
 void Px4Params::forget()
@@ -474,7 +554,7 @@ QVariantMap Px4Params::meta(const QString &name) const
 			      : hasMin && hasMax ? a + "–" + b : hasMin ? "en az " + a : hasMax ? "en çok " + b : QString();
 	return {{"name", m.name}, {"type", m.type}, {"units", m.units}, {"unitText", unit}, {"min", hasMin ? QVariant(m.min) : QVariant()},
 		{"max", hasMax ? QVariant(m.max) : QVariant()}, {"hasMin", hasMin}, {"hasMax", hasMax}, {"decimals", m.decimals},
-		{"def", m.def}, {"shortDesc", m.shortDesc}, {"values", choices},
+		{"def", m.def}, {"shortDesc", m.shortDesc}, {"rebootRequired", m.rebootRequired}, {"values", choices},
 		{"range", range.isEmpty() ? range : range + (unit.isEmpty() ? QString() : unit == "°" ? unit : " " + unit)}};
 }
 

@@ -39,16 +39,11 @@ Panel {
                                                                        : ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
                                                                             "Hold": "hold" })[mavlink.flightMode] || "")
                                             : (info.option || "")
-    // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): name and one line from
-    // the catalogue; their values and limits come with the PX4 bridge (the build's parameters.json)
-    readonly property var px4Params: {
-        var opts = hasCard ? (card.options || []).filter(function (o) { return o.option === currentOption && o.params }) : []
-        if (opts.length === 0) return []
-        // the catalogue file's order (a JSON object in Qt is sorted)
-        var order = card.__order__ && card.__order__.params && card.__order__.params[currentOption] ? card.__order__.params[currentOption]
-                                                                                                    : Object.keys(opts[0].params)
-        return order.filter(function (k) { return opts[0].params[k] !== undefined }).map(function (k) { return { name: k, what: opts[0].params[k] } })
-    }
+    // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): the names and lines of the
+    // catalogue, then those beginning with its param_prefix that PX4 has (kartaf, 06.12; Px4Params.cardRows); their
+    // values come with the PX4 bridge (PX4's ULog), the names it gives as one text (its message comes five times a second)
+    readonly property string bridgeNamesText: bridgeNow && info.ayarlar ? Object.keys(info.ayarlar).sort().join("\n") : ""
+    readonly property var px4Params: hasCard ? params.cardRows(card, currentOption, bridgeNamesText === "" ? [] : bridgeNamesText.split("\n")) : []
     readonly property bool lockedNow: root.lockedNow
     // The card's lists change their items only when the list itself changes: the window gives a new array five times a
     // second and a Repeater would make all its items anew for each (measured: up to 5 ms more a frame under load). Key
@@ -850,7 +845,8 @@ Panel {
                         Text {
                             width: column.width - 90
                             wrapMode: Text.WordWrap
-                            text: "<b>" + modelData.name + "</b> — " + modelData.what
+                            text: "<b>" + modelData.name + "</b>" + (modelData.what ? " — " + modelData.what : "")
+                                  + (modelData.missing ? " <i>(PX4'te yok)</i>" : "")
                             textFormat: Text.StyledText
                             color: Theme.textPrimary; font.pixelSize: 13
                         }
