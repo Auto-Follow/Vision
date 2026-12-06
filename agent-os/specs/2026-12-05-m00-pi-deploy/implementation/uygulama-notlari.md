@@ -543,3 +543,103 @@ Mevcut uçtan uca test (`test_kisa_dongu_jsonl_kayit_ve_overlay`) pts eşleşmes
 ### Spec ile görev listesi arasındaki fark
 
 - Görev 10.6 "yalnızca değişen/eklenen test dosyaları ve `tasks.md`" diyor. Hata düzeltmesi için `src/vision/ham_kayit.py` ve `src/vision/tespit_kaydi.py` de commit'e girdi; kural 11 gereği bu notlar dosyası da eklendi.
+
+## Görev Grubu 11 — Pi'de deploy ve donanım doğrulamaları [Pi, ana oturum, kullanıcıyla]
+
+Ayrıntılı sonuçlar: [`pi-dogrulama.md`](pi-dogrulama.md). Commit'ler: `c7b4116`, `16cf392`, `6c822fb`, `1f17c23`, `5f38764`.
+
+### Kararlar
+
+- **Önizleme Qt'si XWayland (`c7b4116`):** Pi'de `qtwayland5` kurulu değil. Qt `wayland` eklentisini seçince süreç 134 koduyla abort ediyordu; serviste 3 s'de bir yeniden başlama döngüsü olurdu.
+  - Pencere açılırken program `QT_QPA_PLATFORM=xcb` ve `DISPLAY=:0` ayarlar; kullanıcının verdiği değer korunur.
+  - Kullanıcı kararı: `qtwayland5` kurulmaz (yeni apt paketi ve kural 4 yükü getirirdi).
+- **`hailort.log` ignore (`16cf392`):** HailoRT çalışma klasörüne (repo kökü) log yazıyor. Pi'deki ağaç kirli sayılıyor ve deploy 14 koduyla duruyordu.
+- **`kamera.dondur_180` (`6c822fb`):** Masadaki kamera ters takılı. Varsayılan `false`; kullanıcı "sadece şu anlık" dedi, testlerde `--ayarla` ile açıldı. Drone'daki montaja göre YAML'de ayarlanmalı.
+- **Lores biçimi `BGR888` (bellekte RGB) korundu:** Korelasyonla ölçüldü; aynı karede skor doğru sırada 0.906, ters sırada 0.872.
+- **`ILK_PARCA_NO = 0` korundu:** Eski `kamera-kayit` oturumları `parca_0000` ile başlıyor.
+- **Hata eşleme sezgileri değişmedi:** Kamera meşgul → 4, Hailo meşgul (`HAILO_OUT_OF_PHYSICAL_DEVICES`, 74) → 5.
+
+### Sorunlar
+
+- İlk deploy'da `hailort.log` eski commit'in `.gitignore`'unda yoktu; dosya elle `/tmp`'ye taşındı.
+- Test videosundaki FPS takılmaları Grup 12'de incelendi.
+
+## Görev Grubu 12 — Servis kurulumu ve Pi kabul testi [Pi, ana oturum, kullanıcıyla]
+
+Ayrıntılı sonuçlar: [`kabul-testi.md`](kabul-testi.md). Commit'ler: `e564290`, `49394e5`, `5eeb589`, `f089847`.
+
+### Kararlar
+
+- **Tespit döngüsü disk I/O'sunu beklemez (`e564290`, kullanıcı kararı: "ikisini de düzelt"):**
+  - Kök neden Pi'nin kök dosya sisteminin USB flash bellek olması.
+  - Döngü ~3 s'de bir 66–700 ms takılıyordu; ham kayıtta kayıp yoktu.
+  - JSONL `fsync`'i ayrı bir yazıcı iş parçacığına taşındı; ham kayıt yazıcısının olay kuyruğu ayrı bir kilide alındı.
+  - Sonuç: 150 s'de 4461/4462 kare, 29 FPS altı saniye 0.
+- **`buffer_count` 8 kaldı:** 8 ve 4'te ham kayıt kaybı 0. Fazla tampon yavaş diske pay bırakır.
+- **`queue=True` kaldı:** `queue=False` gecikmeyi 43'ten 36 ms'ye indiriyor ama kod değişikliği; m10'a bırakıldı.
+- **Log komutu `journalctl --user-unit` (`5eeb589`):** Raspberry Pi OS'ta journal kalıcı değil; `journalctl --user -u` "No journal files were found" diyor.
+
+### Sorunlar
+
+- **Ana döngüde kalan küçük takılmalar (düzeltilmedi):**
+  - 30 s'lik `DURUM` satırı (`vcgencmd`, klasör boyutu, `kayit.log` flush): 30 s'de bir ~1–4 kare.
+  - Kayıt dururken dosyaların `fsync`'i: tek seferlik ~2 kare.
+- **Bir komutun reddedilmiş görünüp yine de çalışması:** 12.9'daki çökme ve kamera meşgul denemesi araçta "reddedildi" göründü ama Pi'de çalışmıştı; journal'dan anlaşıldı. Sonuçlar journal'dan okunup belgelendi.
+- **`videolari_al.sh`'ın tamamı çalıştırılmadı:** Pi'deki 5.3 GB'lık kayıtları çekeceği için izin denetiminde reddedildi. Aynı `rsync` seçenekleriyle yeni oturumun küçük dosyaları çekildi.
+  - Betik `insan-tespiti`'yi bilmiyor (PR #9'a not).
+  - WiFi ~150 KB/s.
+- **`raspi-config nonint get_*` SSH'ta takıldı:** Süreç sonlandırıldı. Açılış durumu lightdm ayarından okundu.
+
+## Görev Grubu 13 — Dokümantasyon ve son kontrol
+
+`orchestration.yml` bu grubu `implementer` alt ajanına veriyor. Ana oturumda yapıldı, çünkü Grup 11–12 bulguları ve kullanıcı kararları bu oturumdaydı; devretmek ayrıntı kaybettirirdi.
+
+- `spec.md` güncellendi:
+  - Uygulamadaki farklar: `pi-test.txt` notu, `dondur_180`, XWayland, pts formülü, JSONL yazıcı iş parçacığı, olay kilidi, `hailort.log`, journal komutu, seçilen `buffer_count`, HEF NMS eşikleri.
+  - "Pi'de doğrulanacak" maddelerinin sonuçları ve `pi-dogrulama.md` / `kabul-testi.md` / bu dosyaya bağlantılar eklendi.
+  - Kapsam değişmedi.
+- Spec'teki öneri adların hepsi uygulamada aynen kullanıldı; ad güncellemesi gerekmedi.
+
+## Özet: kararlar (bütün gruplar)
+
+| Konu | Karar |
+|---|---|
+| Dosya ve modül adları | Spec önerileri aynen: `pi/deploy/{deploy,pi_tarafi}.py`, `requirements/pi-test.txt`, `config/tespit/pi.yaml`, `src/vision/{letterbox,yolo_nms,tespit_ayarlari,tespit_kaydi,ham_kayit,overlay,pi_donanim,insan_tespiti}.py`, `pi/insan-tespiti/{insan-tespiti.service,kur.sh}` |
+| Program çıkış kodları | 0 normal, 1 çalışma hatası (servis yeniden başlatır), 2 ayar, 3 HEF, 4 kamera meşgul, 5 Hailo; unit'te `RestartPreventExitStatus=2 3 4 5` |
+| Deploy çıkış kodları | Pi tarafı 0 ve 10–20; laptop 30–36, ssh hatası 255 → 35, Ctrl-C 130 |
+| Ekran kararının yeri | Saf `overlay.ekran_karari` (sahte soketle test edilir). `insan_tespiti` kamerayı açmadan önce çağırır; pencere açılacaksa Qt ortamı (`QT_ORTAMI`: `xcb`, `DISPLAY=:0`) da orada ayarlanır |
+| Parça numarası başlangıcı | `ILK_PARCA_NO = 0` (Pi'de eski oturumla doğrulandı) |
+| `buffer_count` | 8 (kabul testi) |
+| Lores biçimi | `BGR888` = bellekte RGB (Pi'de doğrulandı); yedek YUV420 + `cv2.cvtColor` |
+| JSONL yazımı | Saniyede bir toplu, ayrı iş parçacığında `fsync`; ≤1 s kayıp |
+
+## Test sayıları ve CI
+
+- **Laptop tam kontrolü** (`ruff format`, `ruff check`, `pytest -q`): 123 passed, 1 skipped (Hailo duman testi `hailo_platform` olmadığı için skip). Grup 12'deki düzeltme 3 test ekledi (120 → 123).
+- **Pi:**
+  - Son kod deploy'u `deploy.log` no=0006 (`e564290`): 124 passed, skipped 0; duman testi çalıştı.
+  - no=0007 (`49394e5`): 123 passed, 1 skipped; servis Hailo'yu tuttuğu için duman testi skip.
+- **CI:** `ci (3.12)` ve `ci (3.13)`, branch'in bütün push'larında yeşil (son kontrol: `49394e5`, run 47648053346).
+
+## Açık noktalar
+
+**Repo sorumlusunun kararı**
+- Kullanılan apt paketlerinin (`python3-picamera2`, `python3-pyqt5`, `python3-opengl`, `python3-kms++`, `python3-simplejpeg`, Hailo paketleri) kural 4 kapsamında `VERSIONS.md` / `docs/02` / `tech-stack.md`'ye yazılması. Sürümler `requirements/pi.txt` yorumunda.
+- PR #9 (`ozellik/m00-pi-ucus-hazirligi`) ve Hailo sürüm PR'larıyla (Vision #10 vb.) merge sırası.
+  - PR #9 README'sindeki "masaüstünü açılışta kapat" önerisi, iki PR'dan sonra merge edilen PR'da düzeltilir.
+  - PR #9'daki `videolari_al.sh`'a `systemctl --user is-active insan-tespiti` kontrolü eklenmeli; yoksa yazılmakta olan oturumu yarım kopyalar.
+- Donanım ve ağ:
+  - Kök dosya sistemi ve kayıtlar USB 2.0 flash bellekte (yavaş, iowait ~%8); NVMe/SSD ya da A2 microSD önerilir.
+  - WiFi 2.4 GHz'de ~150 KB/s, kayıt aktarımı için yetersiz.
+- Kameranın drone'daki montajına göre `kamera.dondur_180` varsayılanı.
+
+**Sonraki işler**
+- m10 bağlandığında 2304x1296 (m10 kamera profili) ↔ 1920x1080 (bu spec'in kayıt pikseli) ölçek dönüşümü.
+- m10'daki kontrol döngüsü için picamera2 `queue=False` (gecikme −7 ms).
+- Ortak spec'ler (madde 3, 4, 5) yazılınca bu spec'in varsayımları güncellenir: piksel kuralı, JSONL alanları, zaman damgası.
+- Ana döngüde kalan küçük takılmalar: 30 s'lik `DURUM` satırı ve kayıt durdurma `fsync`'i.
+
+**Pi'de denenmeyenler**
+- `raspi-config nonint do_boot_behaviour B4`'ün Trixie/labwc'de otomatik oturumu kurması (Pi zaten o durumdaydı).
+- HDMI'nin sıcak takılmasında pencerenin ekrana gelmesi.
+- `videolari_al.sh`'ın tam çalıştırılması.

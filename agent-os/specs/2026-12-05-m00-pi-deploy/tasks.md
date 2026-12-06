@@ -488,24 +488,24 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 13: Sonuçların, kararların ve sorunların spec klasörüne yazılması, son kontrol [Laptop]
 **Bağımlılık:** Görev Grupları 1–12
 
-- [ ] 13.0 Spec dokümantasyonunu koda yetiştir ve son kontrolü yap
-  - [ ] 13.1 `implementation/` altına uygulama notu yaz (ör. `implementation/uygulama-notlari.md`):
+- [x] 13.0 Spec dokümantasyonunu koda yetiştir ve son kontrolü yap
+  - [x] 13.1 `implementation/` altına uygulama notu yaz (ör. `implementation/uygulama-notlari.md`):
     - Her görev grubunda verilen kararlar ve gerekçeleri: dosya/modül adları, çıkış kodu numaraları, ekran kararının yeri, parça numarası başlangıcı, seçilen `buffer_count`, lores biçimi.
     - Karşılaşılan sorunlar ve çözümleri.
     - Test sayıları ve CI sonucu.
-  - [ ] 13.2 `pi-dogrulama.md` ve `kabul-testi.md`'ye spec'ten bağlantı ver. "Pi'de doğrulanacak" maddelerinin sonuçlarını özetle. Doğrulananları "doğrulandı (tarih, commit)", doğrulanamayanları açık nokta olarak işaretle.
+  - [x] 13.2 `pi-dogrulama.md` ve `kabul-testi.md`'ye spec'ten bağlantı ver. "Pi'de doğrulanacak" maddelerinin sonuçlarını özetle. Doğrulananları "doğrulandı (tarih, commit)", doğrulanamayanları açık nokta olarak işaretle.
     - Ortak spec'e ait varsayımlar (piksel kuralı, JSONL alanları, zaman damgası) varsayım olarak kalır; bu notlarda kesinleşmiş gibi yazılmaz.
-  - [ ] 13.3 Spec'teki öneri adlar uygulamada değiştiyse `spec.md`'yi güncelle (ör. `pi-test.txt`, modül adları, `config/tespit/pi.yaml`). Kapsam değişikliği yapılmaz.
-  - [ ] 13.4 Açık kalan noktaları listele:
+  - [x] 13.3 Spec'teki öneri adlar uygulamada değiştiyse `spec.md`'yi güncelle (ör. `pi-test.txt`, modül adları, `config/tespit/pi.yaml`). Kapsam değişikliği yapılmaz.
+  - [x] 13.4 Açık kalan noktaları listele:
     - Apt paketlerinin kural 4 kapsamında `VERSIONS.md` / `docs/02` / `tech-stack.md`'ye yazılması (repo sorumlusu kararı).
     - PR #9 ve Hailo sürüm PR'larıyla merge sırası; PR #9 README'sindeki masaüstü önerisinin sonra merge edilen PR'da düzeltilmesi.
     - m10 bağlandığında 2304x1296 ↔ 1920x1080 ölçek dönüşümü.
     - Ortak spec'ler (madde 3, 4, 5) yazılınca bu spec'in güncellenmesi.
-  - [ ] 13.5 Tam proje kontrolünü çalıştır: `.venv/bin/ruff format . && .venv/bin/ruff check . && .venv/bin/pytest -q`. Bütün testlerin geçtiği, duman testinin laptopta `skip` olduğu ve repoda `*.hef`, `*.mjpeg`, `*.jsonl` ya da log dosyası bulunmadığı (`git status`) kontrol edilir.
-  - [ ] 13.6 Commit:
+  - [x] 13.5 Tam proje kontrolünü çalıştır: `.venv/bin/ruff format . && .venv/bin/ruff check . && .venv/bin/pytest -q`. Bütün testlerin geçtiği, duman testinin laptopta `skip` olduğu ve repoda `*.hef`, `*.mjpeg`, `*.jsonl` ya da log dosyası bulunmadığı (`git status`) kontrol edilir.
+  - [x] 13.6 Commit:
     - `git add agent-os/specs/2026-12-05-m00-pi-deploy/implementation/uygulama-notlari.md agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md`; değiştiyse `agent-os/specs/2026-12-05-m00-pi-deploy/spec.md` de eklenir.
     - Mesaj: `2026-12-05-m00-pi-deploy: Görev grubu 13 — uygulama notları ve son kontrol`
-  - [ ] 13.7 PR için kullanıcıya hatırlat: başlık `[M00] Pi deploy aracı ve Hailo ile insan tespiti`. CI `ci (3.12)` ve `ci (3.13)` yeşil olmalı ve en az 1 onay gerekir. Uyumlu bir sürüm SITL/uçuşta kullanılacaksa `tez-*` tag'i kullanıcı tarafından açılır; araç otomatik açmaz. Push ve PR açma kullanıcı isteyince yapılır.
+  - [x] 13.7 PR için kullanıcıya hatırlat: başlık `[M00] Pi deploy aracı ve Hailo ile insan tespiti`. CI `ci (3.12)` ve `ci (3.13)` yeşil olmalı ve en az 1 onay gerekir. Uyumlu bir sürüm SITL/uçuşta kullanılacaksa `tez-*` tag'i kullanıcı tarafından açılır; araç otomatik açmaz. Push ve PR açma kullanıcı isteyince yapılır.
 
 **Kabul Kriterleri:**
 - Kararlar, gerekçeler, test sonuçları ve sorunlar spec klasöründe yazılıdır; doküman koddan geri kalmamıştır.
