@@ -2,6 +2,9 @@
 # Yusuf Kurt'un AUTO FOLLOW'unun kartı burada (onun dosyalarına satır eklenmez; kart metni ona okutulur, H26).
 # PX4 parametrelerinin açıklaması, birimi ve sınırları derlemenin parameters.json'undan okunur (params: yalnız ad ve
 # bir satırlık Türkçe açıklama).
+# param_prefix: bu önekle başlayan, PX4'te (ya da derlemenin parameters.json'unda) olan HER parametre kartta görünür;
+# Kurt yeni bir AF_ parametresi eklerse buraya satır yazmak gerekmez. params'taki satırlar isteğe bağlı Türkçe ektir:
+# önce onlar bu sırayla, sonra öbürleri adlarına göre, Kurt'un kendi açıklamasıyla (parameters.json'un shortDesc'i).
 slot: takip_modu
 order: 7
 row: pipeline
@@ -24,6 +27,7 @@ options:
       compute_guidance: yönlendirme, update_state: durum makinesi), AlphaBetaFilter.hpp (süzgeç), AutoFollow.cpp
       (process_input, publish_setpoint); durumu auto_follow_status konusunda (Kurt'un dalı ozellik/m15-takip-kodu;
       onun kodu, dokunulmaz)
+    param_prefix: AF_
     params:
       AF_TRK_ANG: kameranın eğimi; uzaklık = yükseklik farkı / tan(AF_TRK_ANG) (simin airframe'i 35 yapar)
       AF_TGT_HGT: insanın nişan alınan noktasının yerden yüksekliği (simin airframe'i 0,86 yapar)

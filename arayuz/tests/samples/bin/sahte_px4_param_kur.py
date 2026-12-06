@@ -15,9 +15,13 @@ Every run starts anew in <work folder> ("ctest --repeat" too):
   proc/300/
       a PX4 of that folder in the GZ_PARTITION af_sinama (--px4-yok: none)
 
-    sahte_px4_param_kur.py <work folder> [--px4-yok] -- <command> [arguments...]
+--yeni-param: the build has a parameter Kurt added that no catalogue names (AF_YENI);
+--eksik-param: one the catalogue names is in neither the build nor PX4 (AF_GND_OFS, a rename).
+
+    sahte_px4_param_kur.py <work folder> [--px4-yok] [--yeni-param] [--eksik-param] -- <command> [arguments...]
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -25,6 +29,9 @@ import sys
 from pathlib import Path
 
 SAMPLES = Path(__file__).resolve().parent.parent
+NEW = {"category": "Standard", "decimalPlaces": 2, "default": 0.5, "group": "AUTO FOLLOW", "max": 1.0, "min": 0.0,
+       "name": "AF_YENI", "shortDesc": "New gain Kurt added (test)", "type": "Float"}
+GONE = "AF_GND_OFS"
 
 
 def main() -> int:
@@ -38,7 +45,12 @@ def main() -> int:
     (build / "bin").mkdir(parents=True)
     shutil.copy(SAMPLES / "bin" / "sahte_px4_param", build / "bin" / "px4-param")
     os.chmod(build / "bin" / "px4-param", 0o755)
-    shutil.copy(SAMPLES / "px4_param" / "parameters.json", build / "parameters.json")
+    meta = json.loads((SAMPLES / "px4_param" / "parameters.json").read_text())
+    if "--yeni-param" in options:
+        meta["parameters"].append(NEW)
+    if "--eksik-param" in options:
+        meta["parameters"] = [p for p in meta["parameters"] if p["name"] != GONE]
+    (build / "parameters.json").write_text(json.dumps(meta, indent=1))
     rootfs = build / "rootfs"
     rootfs.mkdir()
     (rootfs / "varsayilanlar.json").write_text('{"AF_TGT_HGT": 0.86, "AF_TRK_ANG": 35.0}')
