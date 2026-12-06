@@ -1,0 +1,21 @@
+# Preset: kusursuz_pi_zamanlamasi — ground truth preset'i (kusursuz) + Pi'nin ölçülen zamanlaması: her kare (30 kare/s)
+# ve 45 ms gecikme. Ortatepe'nin Pi'deki ölçümü (ozellik/m00-pi-deploy, kabul-testi.md): 30–31 kare/s, kareden tespit
+# kaydına ~43 ms; AF_LOS'un gönderilmesi için 2 ms pay. kusursuz_gecikmeli (130 ms, her 3 karede bir) laptoptaki
+# zincirin ölçüsüdür ve Pi'ye göre kötümserdir; Kurt'un modu bununla Pi hızında bir yönle denenir.
+# Denenmedi: her kare 45 ms ile bozucunun simde 30 Hz'e yetişip yetişmediği (başsız kısa koşuyla ölçülmeli).
+# Yalnız Gecikme / gürültü slotu kusursuz'dan ayrı. sim_kutu_paylas 8 değer yayınlamalı. Shadow mode'da başlar.
+ad: kusursuz_pi_zamanlamasi
+aciklama: "kusursuz + 45 ms gecikme, her kare (Pi'nin ölçülen hızı: 30 kare/s, ~43 ms)"
+profil: sim
+kip: golge
+
+algilayici:
+  tur: kusursuz_kutu               # simin yayınladığı gerçek kutu (sim_kutu_paylas açık olmalı)
+  gorunen_esigi: 0.5               # insanın en az yarısı görüntüdeyse "hedef var" (sim_yon_paylas --gorunen 0.5)
+hedef_secici: en_guvenli           # confidence'ı en yüksek kutu, kilitsiz (tek insan, K11)
+pikselden_yon: sim_gercek_yon      # simin gerçek yönü (m12 spec §16)
+bozucu:
+  gecikme_ms: 45                   # sim_yon_paylas --gecikme 45 [ms]
+  her: 1                           # her kare
+gonderici:
+  en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]
