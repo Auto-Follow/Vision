@@ -589,6 +589,7 @@ Ayrıntılı sonuçlar: [`kabul-testi.md`](kabul-testi.md). Commit'ler: `e564290
   - Betik `insan-tespiti`'yi bilmiyor (PR #9'a not).
   - WiFi ~150 KB/s.
 - **`raspi-config nonint get_*` SSH'ta takıldı:** Süreç sonlandırıldı. Açılış durumu lightdm ayarından okundu.
+- **HDMI sıcak takma çalışıyor:** HDMI'siz açılıştan sonra kablo takılınca pencere monitöre geldi, servis yeniden başlamadı. Kablo bu kez `HDMI-A-2` girişindeydi; iki giriş de çalışıyor.
 
 ## Görev Grubu 13 — Dokümantasyon ve son kontrol
 
@@ -641,5 +642,4 @@ Ayrıntılı sonuçlar: [`kabul-testi.md`](kabul-testi.md). Commit'ler: `e564290
 
 **Pi'de denenmeyenler**
 - `raspi-config nonint do_boot_behaviour B4`'ün Trixie/labwc'de otomatik oturumu kurması (Pi zaten o durumdaydı).
-- HDMI'nin sıcak takılmasında pencerenin ekrana gelmesi.
 - `videolari_al.sh`'ın tam çalıştırılması.

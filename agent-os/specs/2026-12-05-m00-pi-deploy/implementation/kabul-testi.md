@@ -171,7 +171,7 @@ Pencere ve kayıt açık, `oturum_0016` (ilk 30 kare hariç), Hailo-8 + yolov8s:
 
 | Durum | Nasıl | Sonuç |
 |---|---|---|
-| HDMI takılı değilken açılış | Kullanıcı HDMI'yi çıkardı (`/sys/class/drm/…HDMI-A-1/status` = `disconnected`), `sudo systemctl reboot` | Servis başladı, `NRestarts=0`. labwc HDMI yokken de başlıyor ve `NOOP-1 "Headless output"` çıkışını açıyor, Wayland soketi var. Program pencereyi bu sanal çıkışa açtı (penceresiz yola düşmedi). Tespit + kayıt 30–31 FPS. Kablo sonra takılacak; sıcak takmada pencerenin HDMI'ye gelip gelmediği denenmedi (açık nokta) |
+| HDMI takılı değilken açılış | Kullanıcı HDMI'yi çıkardı (`/sys/class/drm/…HDMI-A-1/status` = `disconnected`), `sudo systemctl reboot` | Servis başladı, `NRestarts=0`. labwc HDMI yokken de başlıyor ve `NOOP-1 "Headless output"` çıkışını açıyor, Wayland soketi var. Program pencereyi bu sanal çıkışa açtı (penceresiz yola düşmedi). Tespit + kayıt 30–31 FPS. Sıcak takma (16:08): kullanıcı kabloyu Pi'nin diğer micro-HDMI girişine taktı (`HDMI-A-2`, 1920x1080@60). Sanal çıkış kapandı, pencere ve overlay monitörde göründü (`grim`); servis yeniden başlamadı (`NRestarts=0`), 31 FPS |
 | Kamera meşgul (servis çalışırken ikinci örnek) | `.venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml --ekran kapali` | **Çıkış kodu 4**. Mesaj eski servisi, tespit servisini ve `pgrep -af 'rpicam\|python'` komutunu listeliyor |
 | 2–5 kodlarında yeniden başlatma döngüsü yok | `rpicam-hello -n -t 25000` kamerayı tutarken `systemctl --user start insan-tespiti` | `status=4/NOPERMISSION`, `Failed with result 'exit-code'`, **`NRestarts=0`**, servis `failed`'da kaldı (`RestartPreventExitStatus=2 3 4 5`) |
 | Çökme → yeniden başlama (Qt penceresi açılırken çökmenin benzeri) | `kill -SEGV <MainPID>` | `code=killed, status=11/SEGV` → 3 s sonra `Scheduled restart job, restart counter is at 1` → yeniden başladı |
@@ -223,7 +223,6 @@ Qt penceresi açılırken çökme olursa geçici çözüm penceresiz çalışmak
 - **Düzeltilmeyenler:**
   - 30 s'lik `DURUM` satırı ve kayıt durdurma `fsync`'i ana döngüde: 30 s'de bir ~1–4 kare.
   - `queue=False` önerisi (m10).
-  - HDMI sıcak takma.
   - `raspi-config` B4.
   - `videolari_al.sh`'ın `insan-tespiti` kontrolü (PR #9).
 - **Donanım ve ağ (repo sorumlusunun kararı):**

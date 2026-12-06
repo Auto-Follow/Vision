@@ -292,7 +292,7 @@ Ayrıntı: `implementation/pi-dogrulama.md` (11.x) ve `implementation/kabul-test
   - Kontrol edilecekler: labwc'de soket adı, Qt Wayland eklentisinin (`qtwayland5`) kurulu olması, HDMI takılı değilken davranış.
   - **Doğrulanamadı → değiştirildi:** `qtwayland5` kurulu değil ve Qt abort ediyordu. Program XWayland (`xcb`, `DISPLAY=:0`) kullanıyor (`c7b4116`).
   - Soket adı `wayland-0`. HDMI'siz açılışta labwc sanal çıkışla çalışıyor.
-  - Açık: HDMI'nin sıcak takılması denenmedi.
+  - HDMI sonradan takılınca (sıcak takma) pencere monitöre geliyor; servis yeniden başlamıyor (2026-12-06).
 - `set_overlay`'in RGBA katmanı pencereye ölçeklemesi ve her karede çağrılmasının maliyeti.
   - **Doğrulandı:** 640x360 katman 960x540 pencereyi dolduruyor; maliyet 4–5.5 ms/kare.
 - `output_size` 2304x1296 ile tam görüş açısı (`ScalerCrop`) ve lores'un ana akışla aynı görüş alanını göstermesi.
