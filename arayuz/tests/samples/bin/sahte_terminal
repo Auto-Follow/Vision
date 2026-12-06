@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Stand-in for gnome-terminal in the tests of "Simi aç" (sim_acilis, 06.12): runs the command after "--" in the
+# --working-directory folder, as the terminal does, but without bash's -i (a test must not read the user's ~/.bashrc).
+# The real terminal's client leaves at once; this one runs the command to its end (in the session the interface's
+# Launcher gave it).
+dir=.
+while [ $# -gt 0 ] && [ "$1" != -- ]; do
+	[ "$1" = --working-directory ] && { dir="$2"; shift; }
+	shift
+done
+shift
+args=()
+for a in "$@"; do [ "$a" = -i ] || args+=("$a"); done
+cd "$dir" && exec "${args[@]}"

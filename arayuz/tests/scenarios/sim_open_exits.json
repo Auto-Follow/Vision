@@ -1,0 +1,16 @@
+{"steps": [
+  {"print": "sim_acilis · Simi aç: terminaldeki komut hemen biter (bu klasörde px4_sitl hedefi yok): neden Olaylar'da ve Simi aç penceresinde"},
+  {"wait": 800},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"click_item": "sim_height"}, {"key": "Ctrl+A"}, {"type": "1,85"}, {"wait": 100},
+  {"click_item": "sim_open_yes"},
+  {"wait_until": "root.findEvent('Sim açılamadı')", "at_most": 8000, "must": true},
+  {"expect": "root.findEvent('Sim açılıyor') && root.findEvent(\"(çıkış 2): make: *** No rule to make target 'px4_sitl'.  Stop.\")", "why": "Olaylar: çıkış kodu ve son satır"},
+  {"expect": "simOpenDialog.opened && simLaunch.problem.indexOf('PX4 hiç görünmedi') >= 0 && simLaunch.problem.indexOf(\"No rule to make target 'px4_sitl'\") >= 0 && simLaunch.problem.indexOf('sim_terminal_') >= 0", "why": "Simi aç penceresi yeniden açıldı: neden, son satırlar, günlük"},
+  {"expect": "simOpenDialog.heightText === '1,85'", "why": "yeniden açılan pencerede denenen seçimler durur"},
+  {"no_overflow": true},
+  {"shot": "simi_ac_hemen_kapandi.png"},
+  {"click_item": "sim_open_no"}, {"wait": 200},
+  {"shot": "olaylar_hemen_kapandi.png"},
+  {"quit": 0}
+]}
