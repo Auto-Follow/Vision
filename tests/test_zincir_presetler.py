@@ -69,6 +69,8 @@ def test_kusursuz_sim_yon_paylasin_bes_isi():
     [
         ("kusursuz_gecikmeli", {"bozucu": {"gecikme_ms": 130, "her": 3}}),  # g1's measure
         ("kusursuz_kutu_m10", {"pikselden_yon": {"tur": "ortatepe_m10"}}),  # the old kusursuz
+        # the Pi's measured timing
+        ("kusursuz_pi_zamanlamasi", {"bozucu": {"gecikme_ms": 45, "her": 1}}),
     ],
 )
 def test_kusursuzun_kardesleri_yalniz_bir_slotta_ayri(ad, fark):
@@ -79,13 +81,27 @@ def test_kusursuzun_kardesleri_yalniz_bir_slotta_ayri(ad, fark):
         assert ayar[slot] == deger
 
 
+def test_coco_onnx_pi_esigi_yalniz_esikte_ayri():
+    """The Pi's threshold (tespit.esik 0.4 of Ortatepe's config/tespit/pi.yaml) on the same COCO
+    model: the Pi's pre- and post-processing measured on the laptop gave the same boxes (ortyeni,
+    06.12), so only the threshold differs."""
+    temel, ayar = _ayar("coco_onnx"), _ayar("coco_onnx_pi_esigi")
+    ayri = {k for k in set(temel) | set(ayar) if temel.get(k) != ayar.get(k)}
+    assert ayri == {"ad", "aciklama", "dosyalar", "algilayici"}
+    assert {**temel["algilayici"], "guven": 0.4} == ayar["algilayici"]
+    assert ayar["profil"] == "sim"  # a sim recipe: the pi_ recipes are the ones run on the Pi
+
+
 def test_aciklama_tek_satir_ve_listede(capsys):
     for ad in tarif_listesi():
         aciklama = dosya_oku(tarif_bul(ad)).get("aciklama")
         assert isinstance(aciklama, str) and aciklama and "\n" not in aciklama, ad
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
-    assert "Tarifler: coco_onnx, kusursuz, kusursuz_gecikmeli, kusursuz_kutu_m10, " in cikti
+    assert (
+        "Tarifler: coco_onnx, coco_onnx_pi_esigi, kusursuz, kusursuz_gecikmeli, kusursuz_kutu_m10, "
+        "kusursuz_pi_zamanlamasi, " in cikti
+    )
     satir = next(s for s in cikti.splitlines() if s.strip().startswith("kusursuz "))
     assert "ground truth" in satir
 
