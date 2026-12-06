@@ -16,9 +16,10 @@ Every run starts anew in <work folder> ("ctest --repeat" too):
       a PX4 of that folder in the GZ_PARTITION af_sinama (--px4-yok: none)
 
 --yeni-param: the build has a parameter Kurt added that no catalogue names (AF_YENI);
---eksik-param: one the catalogue names is in neither the build nor PX4 (AF_GND_OFS, a rename).
+--eksik-param: one the catalogue names is in neither the build nor PX4 (AF_GND_OFS, a rename);
+--af-yok: a build without Kurt's module: its parameters.json has no AF_ at all, nothing set.
 
-    sahte_px4_param_kur.py <work folder> [--px4-yok] [--yeni-param] [--eksik-param]
+    sahte_px4_param_kur.py <work folder> [--px4-yok] [--yeni-param] [--eksik-param] [--af-yok]
         -- <command> [arguments...]
 """
 
@@ -60,11 +61,16 @@ def main() -> int:
         meta["parameters"].append(NEW)
     if "--eksik-param" in options:
         meta["parameters"] = [p for p in meta["parameters"] if p["name"] != GONE]
+    without = "--af-yok" in options
+    if without:
+        meta["parameters"] = [p for p in meta["parameters"] if not p["name"].startswith("AF_")]
     (build / "parameters.json").write_text(json.dumps(meta, indent=1))
     rootfs = build / "rootfs"
     rootfs.mkdir()
-    (rootfs / "varsayilanlar.json").write_text('{"AF_TGT_HGT": 0.86, "AF_TRK_ANG": 35.0}')
-    (rootfs / "kayitli.json").write_text('{"AF_ACC_MAX": 5.0, "AF_VEL_MAX": 5.0}')
+    defaults = "{}" if without else '{"AF_TGT_HGT": 0.86, "AF_TRK_ANG": 35.0}'
+    saved = "{}" if without else '{"AF_ACC_MAX": 5.0, "AF_VEL_MAX": 5.0}'
+    (rootfs / "varsayilanlar.json").write_text(defaults)
+    (rootfs / "kayitli.json").write_text(saved)
     code = SAMPLES / "px4_param"
     shutil.copytree(code / "auto_follow", autopilot / "src" / "modules" / "auto_follow")
     (autopilot / "msg").mkdir()

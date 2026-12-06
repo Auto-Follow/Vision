@@ -1,0 +1,20 @@
+{"steps": [
+  {"print": "durum_diger · Takip modu kartı: derlemenin parameters.json'unda hiç AF_ yok (Kurt'un modülü olmayan derleme): kart bunu söyler, 'parameters.json yok' demez"},
+  {"wait": 600},
+  {"qml": "root.setView('bloklar')"},
+  {"wait": 300},
+  {"wait_until": "catalog.ready", "at_most": 10000, "must": true},
+  {"click_item": "box_takip_modu"},
+  {"wait": 400},
+  {"wait_until": "processes.px4Running", "at_most": 5000, "must": true},
+  {"wait": 600},
+  {"expect": "params.metaFile && !params.metaReady", "why": "parameters.json okundu, içinde Kurt'un öneki yok"},
+  {"expect": "blockDetail.kurtSettings.stateText === \"Bu PX4 derlemesinde Kurt'un modunun parametresi yok (hiç AF_* yok): Kurt'un modülü olmadan derlenmiş.\"", "why": "derlemede Kurt'un parametresi yok, düz söylenir"},
+  {"expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_edit_AF_K_DIST').enabled", "why": "kutular kapalı"},
+  {"expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings_summary').visible", "why": "Kurt'un parametresi yokken 'Hepsi varsayılan değerinde' denmez"},
+  {"expect": "params.writes === 0", "why": "PX4'e hiçbir şey yazılmadı"},
+  {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"},
+  {"wait": 200},
+  {"shot": "kurt_ayar_af_yok.png"},
+  {"quit": 0}
+]}

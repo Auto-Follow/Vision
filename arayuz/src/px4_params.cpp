@@ -233,8 +233,9 @@ void Px4Params::setTarget(const QString &autopilotDir, int instance)
 void Px4Params::loadMeta()
 {
 	QFile f(_metaPath);
-	_meta = !_metaPath.isEmpty() && !_prefix.isEmpty() && f.open(QIODevice::ReadOnly) ? parseMeta(f.readAll(), _prefix)
-		: QHash<QString, Meta>();
+	const QByteArray json = !_metaPath.isEmpty() && f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+	_metaFile = QJsonDocument::fromJson(json).object().value("parameters").isArray();
+	_meta = _metaFile && !_prefix.isEmpty() ? parseMeta(json, _prefix) : QHash<QString, Meta>();
 }
 
 void Px4Params::setPrefix(const QString &prefix)

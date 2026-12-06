@@ -236,6 +236,32 @@ private slots:
 		QVERIFY(params.states().isEmpty()); // another target: what was said of the old one is forgotten
 	}
 
+	// durum_diger (06.12, kart_af_0612 KÜÇÜK 2): a build whose parameters.json has none of the prefix's names (without
+	// Kurt's module) is told apart from one without parameters.json
+	void buildWithoutThePrefix()
+	{
+		QTemporaryDir dir;
+		const QString autopilot = makeAutopilot(dir);
+		write(autopilot + "/build/px4_sitl_default/parameters.json",
+		      "{\"parameters\": [{\"name\": \"MPC_XY_VEL_MAX\", \"type\": \"Float\", \"default\": 12.0}]}");
+		Px4Params params(5000);
+		params.setPrefix("AF_");
+		params.setTarget(autopilot, 0);
+		QVERIFY(params.metaFile());
+		QVERIFY(!params.metaReady());
+		QVERIFY(params.known().isEmpty());
+		params.setTarget(dir.path() + "/yok", 0);
+		QVERIFY(!params.metaFile());
+		QVERIFY(!params.metaReady());
+		write(autopilot + "/build/px4_sitl_default/parameters.json", "not json");
+		params.setTarget(autopilot, 0);
+		QVERIFY(!params.metaFile());        // unreadable: as if there were none
+		QTemporaryDir whole;
+		params.setTarget(makeAutopilot(whole), 0);
+		QVERIFY(params.metaFile());
+		QVERIFY(params.metaReady());
+	}
+
 	// kartaf (06.12): the rows of the card come from the catalogue's param_prefix, not from a list in the code
 	void rowsOfThePrefix()
 	{

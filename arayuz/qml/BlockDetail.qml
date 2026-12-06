@@ -60,6 +60,9 @@ Panel {
     readonly property string flying: slot === "takip_modu" && bridgeNow ? (info.option || "") : ""
     readonly property bool kurtSteps: slot === "takip_modu" && root.sim && !root.replaying && flying !== "follow_target" && flying !== "hold"
     readonly property var followTargetLines: flying === "follow_target" ? bridge.followTargetLinesOf(info) : []
+    // Kurt's auto_follow_status fields that the bridge places in no step (output.auto_follow.other, one he adds; durum_diger,
+    // 06.12): "name = value" by name, none when there is none
+    readonly property var otherFields: follow ? bridge.otherFieldsOf(info) : []
     readonly property var followSteps: kurtSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
 
@@ -870,10 +873,39 @@ Panel {
             }
             Line { visible: (!p.info.ayarlar || Object.keys(p.info.ayarlar).length === 0) && p.px4Params.length === 0 && p.slot !== "takip_modu"; text: "—"; color: Theme.textMuted }
 
-            Heading { text: "DURUM" }
+            Heading { objectName: "durum_heading"; text: "DURUM" }
             Line {
                 text: p.box ? (p.box.live + (p.info.reason && p.info.reason !== p.box.live ? "\n" + p.info.reason : "")) : "—"
                 color: p.box ? Theme.levelColor(p.box.level === 1 ? 1 : p.box.level) : Theme.textMuted
+            }
+            // Takip modu: Kurt's other fields as they come (no name of his in the code: one he adds is listed by itself)
+            Column {
+                objectName: "follow_other"
+                visible: p.otherFields.length > 0
+                width: column.width
+                spacing: 1
+                topPadding: 2
+                Text {
+                    objectName: "follow_other_head"
+                    width: column.width
+                    wrapMode: Text.WordWrap
+                    text: "Kurt'un öbür alanları (auto_follow_status'ta olup kartta yeri olmayan; köprüden canlı, birimi gelmez)"
+                    color: Theme.textMuted
+                    font.pixelSize: 13
+                }
+                Repeater {
+                    // a count, the line read by index: the window's arrays change five times a second (the note above)
+                    model: p.otherFields.length
+                    Text {
+                        objectName: "follow_other_" + index
+                        width: column.width
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        text: p.otherFields[index] || ""
+                        color: Theme.textPrimary
+                        font.pixelSize: 13
+                        font.family: Theme.monoFont
+                    }
+                }
             }
             // the script behind this card (yb): "Simi aç" starts it; here it is started again or stopped (sim only)
             Row {

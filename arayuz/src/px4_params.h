@@ -36,7 +36,8 @@ class Px4Params : public QObject
 	Q_OBJECT
 	Q_PROPERTY(QString prefix READ prefix WRITE setPrefix NOTIFY targetChanged) // his parameters' (the catalogue's)
 	Q_PROPERTY(bool available READ available NOTIFY targetChanged)   // px4-param of the target's build was found
-	Q_PROPERTY(bool metaReady READ metaReady NOTIFY targetChanged)   // its parameters.json was read (the limits)
+	Q_PROPERTY(bool metaReady READ metaReady NOTIFY targetChanged)   // its parameters.json has the prefix's (the limits)
+	Q_PROPERTY(bool metaFile READ metaFile NOTIFY targetChanged)     // its parameters.json was read, with or without them
 	Q_PROPERTY(QString clientPath READ clientPath NOTIFY targetChanged)
 	Q_PROPERTY(int instance READ instance NOTIFY targetChanged)
 	Q_PROPERTY(bool read READ isRead NOTIFY changed)                 // values came from PX4 since the target was set
@@ -90,6 +91,8 @@ public:
 	void setPrefix(const QString &prefix);
 	bool available() const { return !_client.isEmpty(); }
 	bool metaReady() const { return !_meta.isEmpty(); }
+	// durum_diger (06.12): metaFile without metaReady is a build without Kurt's module (no AF_ in its parameters.json)
+	bool metaFile() const { return _metaFile; }
 	QString clientPath() const { return _clientPath; }
 	int instance() const { return _instance; }
 	bool isRead() const { return _read; }
@@ -157,6 +160,7 @@ private:
 	int _instance{0};
 	int _timeoutMs;
 	QHash<QString, Meta> _meta;
+	bool _metaFile{false};
 	QProcess _process;
 	QTimer _timer;
 	bool _timedOut{false};

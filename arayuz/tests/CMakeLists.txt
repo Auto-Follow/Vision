@@ -734,6 +734,17 @@ foreach(case kurt_ayar_onek:315: kurt_ayar_onek_px4_yok:316:--px4-yok)
 endforeach()
 unset(AF_RUNNER)
 
+# durum_diger (06.12, kart_af_0612 ORTA 1 and KÜÇÜK 2): the fields of Kurt's auto_follow_status that the bridge puts
+# in output.auto_follow.other (one he adds) under the Takip modu card's DURUM, name = value, live, none when empty or
+# without the bridge; a build whose parameters.json has no AF_ at all (without his module) is said so on the card
+af_scenario(scenario_durum_diger durum_diger.json durum_diger.ini 330 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/kurt_ayar_af_yok --af-yok --)
+af_scenario(scenario_kurt_ayar_af_yok kurt_ayar_af_yok.json kurt_ayar_af_yok.ini 331 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/kurt_ayar_af_yok/autopilot --proc-kok ${AF_WORK}/kurt_ayar_af_yok/proc
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+unset(AF_RUNNER)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

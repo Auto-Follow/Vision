@@ -68,6 +68,7 @@ private slots:
 	void followTargetEstimatorNotStarted();
 	void followTargetRequest();
 	void availableModesFromTheDronMessage();
+	void kurtsOtherFields();
 };
 
 void TestPx4Bridge::keepsAndForgets()
@@ -418,6 +419,32 @@ void TestPx4Bridge::availableModesFromTheDronMessage()
 	QCOMPARE(list.last().toMap().value("name").toString(), QString("AUTO FOLLOW"));
 	QCOMPARE(list.last().toMap().value("custom_mode").toLongLong(), qint64((11u << 24) | (4u << 16)));
 	QVERIFY(bridge.availableModes(2100).isEmpty()); // 1 s without a Dron message: the bridge does not run
+}
+
+// durum_diger (06.12, kart_af_0612 ORTA 1): a field Kurt adds to auto_follow_status that the bridge does not place in a
+// step comes in output.auto_follow.other; the card lists each as "name = value" by name, none when there is none. No
+// name of his is in the code: whatever he adds is shown (the bridge gives no units for them).
+void TestPx4Bridge::kurtsOtherFields()
+{
+	QVERIFY(Px4Bridge::otherFields(sampleMap("takip_modu.json")).isEmpty()); // "other": {}
+	QVERIFY(Px4Bridge::otherFields(QVariantMap()).isEmpty());                // no message
+
+	QVariantMap message = sampleMap("takip_modu.json"), out = message.value("output").toMap(),
+		    af = out.value("auto_follow").toMap();
+	af["other"] = QVariantMap{{"zz_count", 7}, {"a_ratio", 0.25}, {"b_flag", true}, {"c_vec", QVariantList{1.5, QVariant::fromValue(nullptr), -2.0}},
+		{"d_none", QVariant::fromValue(nullptr)}, {"e_text", "x"}, {"f_small", 0.00012}, {"g_stamp", 152360000.0}};
+	out["auto_follow"] = af;
+	message["output"] = out;
+	QCOMPARE(Px4Bridge::otherFields(message), (QStringList{"a_ratio = 0,25", "b_flag = evet", "c_vec = (1,5; —; -2)",
+						    "d_none = —", "e_text = x", "f_small = 0,0001", "g_stamp = 152360000",
+						    "zz_count = 7"}));
+	// the same through a JSON datagram, as the bridge sends it (numbers are doubles there)
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	QByteArray text = sample("takip_modu.json");
+	text.replace("\"other\": {}", "\"other\": {\"est_quality\": 0.8731, \"hold_reason\": 2}");
+	QVERIFY(bridge.take(text, 1000));
+	QCOMPARE(bridge.otherFieldsOf(bridge.message("takip_modu", 1000)),
+		 (QStringList{"est_quality = 0,8731", "hold_reason = 2"}));
 }
 
 QTEST_GUILESS_MAIN(TestPx4Bridge)
