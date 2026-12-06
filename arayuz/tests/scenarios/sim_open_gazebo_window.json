@@ -12,7 +12,7 @@
   {"expect": "simOpenDialog.line === 'INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "boy öneki pencereyle"},
   {"click_item": "sim_gazebo_window"}, {"wait": 100},
   {"expect": "!simOpenDialog.gazeboWindow && simOpenDialog.line === 'HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'", "why": "ikinci tık kutuyu boşaltır"},
-  {"expect": "JSON.stringify(simControl.terminalArguments('/a/Autopilot', simOpenDialog.line)) === JSON.stringify(['--title', 'PX4 SITL', '--working-directory', '/a/Autopilot', '--', 'bash', '-i', '-c', 'HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'])", "why": "terminal komutu etkileşimli bash'le çalıştırır (-i: ~/.bashrc'deki NVIDIA satırları sime geçer)"},
+  {"expect": "JSON.stringify(simControl.terminalArguments('/a/Autopilot', simOpenDialog.line)) === JSON.stringify(['--title', 'PX4 SITL', '--working-directory', '/a/Autopilot', '--', 'bash', '-i', '-c', 'GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} GZ_TRANSPORT_RCVHWM=${GZ_TRANSPORT_RCVHWM:-50} HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan'])", "why": "terminal komutu etkileşimli bash'le çalıştırır (-i: ~/.bashrc'deki NVIDIA satırları sime geçer); önünde gz-transport kuyruk sınırı (hwm), gösterilen satırda değil"},
   {"click_item": "sim_gazebo_window"}, {"wait": 100},
   {"click_item": "sim_open_no"}, {"wait": 200},
   {"click_item": "sim_play"}, {"wait": 300},

@@ -5,6 +5,24 @@
 
 #include <cmath>
 
+void GzQueues::setDefaults()
+{
+	for (const QString &name : names()) {
+		const QByteArray key = name.toLatin1();
+
+		if (qEnvironmentVariableIsEmpty(key.constData())) { qputenv(key.constData(), QByteArray::number(LIMIT)); }
+	}
+}
+
+QString GzQueues::shellPrefix()
+{
+	QString prefix;
+
+	for (const QString &name : names()) { prefix += QStringLiteral("%1=${%1:-%2} ").arg(name).arg(LIMIT); }
+
+	return prefix;
+}
+
 QString SimOpen::commandLine(const QString &folder, double height, bool gazeboWindow, QString *why, const QString &camera)
 {
 	auto refuse = [why](const QString & reason) {
@@ -46,14 +64,15 @@ QStringList SimOpen::terminalArguments(const QString &folder, const QString &lin
 	// -i: ~/.bashrc is read (Ubuntu's returns at once in a shell that is not interactive), so the NVIDIA PRIME exports
 	// reach the sim as when the line is typed by hand; bash still execs the line's single command, so make holds the
 	// terminal and its Ctrl+C as before
-	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-i", "-c", line};
+	// GzQueues: still one simple command (assignments in front), which bash execs as before
+	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-i", "-c", GzQueues::shellPrefix() + line};
 }
 
 QStringList SimOpen::gazeboWindowArguments()
 {
 	// without a terminal bash -i says "no job control in this shell" once (to the dropped output); exec: gz sim -g
 	// takes its place
-	return {"bash", "-i", "-c", "exec gz sim -g"};
+	return {"bash", "-i", "-c", GzQueues::shellPrefix() + "exec gz sim -g"};
 }
 
 double SimOpen::parseHeight(const QString &text)

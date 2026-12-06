@@ -19,6 +19,24 @@
 #include <QStringList>
 #include <QVariantMap>
 
+// gz-transport's queues (hwm, 06.12): ZeroMQ keeps up to 1000 messages a connection by default, at the sender (the gz
+// server: GZ_TRANSPORT_SNDHWM) and at the receiver (GZ_TRANSPORT_RCVHWM). A 1920x1080 frame of the camera is 6.2 MB, so
+// one subscriber that fell behind took 13 GiB in about a minute (Follow/3_m06_Simulasyon/Deneme/ram_0612). LIMIT
+// messages are 1.7 s of the 30 Hz camera, at most ~310 MB a connection; a subscriber further behind loses its oldest
+// messages, the others go on. Only where the user has not set them (Autopilot sim_ortak.GZ_QUEUE_LIMIT is the same).
+class GzQueues
+{
+public:
+	static constexpr int LIMIT = 50; // [messages]
+	static QStringList names() { return {"GZ_TRANSPORT_SNDHWM", "GZ_TRANSPORT_RCVHWM"}; }
+	// This process (and so what it starts): LIMIT for each one not set or empty. Before the first gz-transport node:
+	// gz-transport reads them when the process's first node is made.
+	static void setDefaults();
+	// In front of a bash line: "GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} GZ_TRANSPORT_RCVHWM=${...:-50} ", expanded
+	// after ~/.bashrc, so a value of the user's (environment or ~/.bashrc) stays
+	static QString shellPrefix();
+};
+
 class SimOpen
 {
 public:
@@ -34,11 +52,12 @@ public:
 	static QString commandLine(const QString &folder, double height, bool gazeboWindow, QString *why = nullptr,
 				   const QString &camera = DEFAULT_CAMERA);
 	// The terminal program's arguments: a window titled "PX4 SITL" running the line in the folder (gnome-terminal),
-	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand)
+	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand); GzQueues::shellPrefix()
+	// in front of the line (not shown in the dialog), so make, PX4 and gz sim get them whatever the terminal passes on
 	static QStringList terminalArguments(const QString &folder, const QString &line);
 	// Gazebo's own window opened later on the running sim (Paneller → "Gazebo penceresini aç"): setsid's arguments, an
 	// interactive bash in a session of its own (no terminal) running gz sim -g, so ~/.bashrc's exports reach the window
-	// too, even when the interface was opened from the menu
+	// too, even when the interface was opened from the menu; GzQueues::shellPrefix() in front
 	static QStringList gazeboWindowArguments();
 	// "1,85" or "1.85" -> 1.85; NaN when it is not a number
 	static double parseHeight(const QString &text);
