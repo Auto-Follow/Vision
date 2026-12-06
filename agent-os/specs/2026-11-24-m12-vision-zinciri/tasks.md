@@ -1095,3 +1095,6 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 - [x] `kusursuz_pi_zamanlamasi`: kusursuz + 45 ms, her kare (Pi 30 kare/s, ~43 ms; laptop zinciri ~13 kare/s, ~110 ms) (`1225d0e`).
 - pytest 316 geçti / 1 atlandı; ruff temiz.
 - [ ] Simde başsız kısa koşu: `kusursuz_pi_zamanlamasi` ile bozucu 30 Hz'e yetişiyor mu, ölçülen yaş ~45 ms mi.
+
+### 06.12.2026 — KARAR (Ahmet): gerçek uçuşta Pi'de Ortatepe'nin `insan_tespiti`'si koşar
+- Uçuşta Pi'de Ortatepe'nin `insan_tespiti` programı (ozellik/m00-pi-deploy) her şeyi yapar: Hailo ile algılama, video + tespit kaydı, m10 yönü, AF_LOS (m10 ve AF_LOS'u Ortatepe ekler). Simde bu zincir koşar ve onu taklit eder (aynı m10, tarifler `coco_onnx_pi_esigi`, `kusursuz_pi_zamanlamasi`, aynı AF_LOS biçimi). Zincire Hailo bloğu eklenmez.

@@ -1641,3 +1641,7 @@ kanıt programı koşuldu.
 
 ### 06.12.2026 — Kurt kartı: ayarlar katalogdaki önekten (param_prefix)
 - [x] Takip modu kartında Kurt'un ayarları katalogdaki `param_prefix`'ten kurulur, kodda AF_ sabiti yok: Px4Params öneki katalogdan alır (`show <önek>*`, yalnız önekli ve parameters.json'da olan ad gönderilir); satırlar önce kataloğun adları (sırası, Türkçe satırı), sonra PX4'te ya da derlemenin parameters.json'unda olan öbürleri adına göre Kurt'un shortDesc'iyle; katalogda olup hiçbir yerde olmayan ad işaretli ve kapalı; yalnız açılışta okunan ayar (rebootRequired) satırında ve onayda söylenir; BlockDetail'in salt okunur listesi de aynı kuralla; m12 okuyucusu param_prefix'i tanır. (kartaf, 06.12; commit'ler b9f08b7, e9abec0; senaryo 315–316, `test_px4_params` iki yeni durum; tam ctest 234/234, Vision pytest 314 geçti)
+
+### 06.12.2026 — KARAR (Ahmet): arayüzün gerçek uçuş kipi Ortatepe'nin programına bağlanır
+- Gerçek uçuşta Pi'de Ortatepe'nin `insan_tespiti`'si koşar (Hailo, kayıt, m10, AF_LOS); arayüzün gerçek uçuş tarafı onun çıktılarıyla çalışacak, Vision zinciriyle değil. Simde Vision zinciri. Şu an öncelik sim; gerçek uçuş tarafı sonra.
+- [ ] Gerçek uçuş kipi: Ortatepe'nin programının çıktılarını (tespit JSONL, video, durum) okuyacak yolu onunla belirle; arayüzü ona bağla.
