@@ -7,6 +7,7 @@ gerekmez.
 import json
 import platform
 import subprocess
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -57,6 +58,12 @@ def ayarlar(tmp_path, monkeypatch):
 def satirlar(yol):
     metin = yol.read_text(encoding="utf-8")
     return [json.loads(satir) for satir in metin.splitlines()]
+
+
+def yazilan(kaydi):
+    """Yazıcı iş parçacığına verilmiş satırlar diske inince dosyadaki satırlar."""
+    kaydi.gonderilenleri_bekle()
+    return satirlar(kaydi.yol)
 
 
 def kaydi_ac(klasor, saat):
@@ -225,30 +232,100 @@ def test_satirlar_tamponlu_yazilir_saat_bir_saniye_ilerleyince_flush(tmp_path, a
             commit_sha=COMMIT_BILINMIYOR,
         )
         # Başlık hemen diske gider.
-        assert len(satirlar(kaydi.yol)) == 1
+        assert len(yazilan(kaydi)) == 1
 
         saat.simdi += 0.5
         kaydi.kare_yaz(sensor_ts_ns=1, sureler_ms=SURELER, insanlar=[])
         saat.simdi += 0.4
         kaydi.kare_yaz(sensor_ts_ns=2, sureler_ms=SURELER, insanlar=[])
         kaydi.zamani_geldiyse_flush()
-        assert len(satirlar(kaydi.yol)) == 1
+        assert len(yazilan(kaydi)) == 1
 
         saat.simdi += 0.1  # başlıktan bu yana 1 s
         kaydi.kare_yaz(sensor_ts_ns=3, sureler_ms=SURELER, insanlar=[])
-        assert len(satirlar(kaydi.yol)) == 4
+        assert len(yazilan(kaydi)) == 4
 
         saat.simdi += 0.5
         kaydi.kare_yaz(sensor_ts_ns=4, sureler_ms=SURELER, insanlar=[])
-        assert len(satirlar(kaydi.yol)) == 4
+        assert len(yazilan(kaydi)) == 4
         saat.simdi += 0.5
         kaydi.zamani_geldiyse_flush()  # kare gelmese de döngü çağırır
-        assert len(satirlar(kaydi.yol)) == 5
+        assert len(yazilan(kaydi)) == 5
 
         saat.simdi += 0.1
         kaydi.kare_yaz(sensor_ts_ns=5, sureler_ms=SURELER, insanlar=[])
     # Kapanışta kalan satırlar yazılır.
-    assert len(satirlar(kaydi.yol)) == 6
+    assert len(yazilan(kaydi)) == 6
+
+
+def baslik_yaz(kaydi, ayarlar):
+    kaydi.baslik_yaz(
+        ayarlar=ayarlar,
+        kamera_yapilandirmasi={},
+        scaler_crop=None,
+        oturum_klasoru=None,
+        commit_sha=COMMIT_BILINMIYOR,
+    )
+
+
+class YavasFsync:
+    """``os.fsync`` yerine: serbest bırakılana kadar bekler (Pi'deki yavaş USB bellek gibi)."""
+
+    def __init__(self):
+        self.cagrildi = threading.Event()
+        self.serbest = threading.Event()
+        self.bitti = threading.Event()
+
+    def __call__(self, fd):
+        self.cagrildi.set()
+        self.serbest.wait(5)
+        self.bitti.set()
+
+
+def test_yavas_fsync_tespit_dongusunu_bekletmez_satir_sirasi_korunur(
+    tmp_path, ayarlar, monkeypatch
+):
+    saat = SahteSaat()
+    with kaydi_ac(tmp_path, saat) as kaydi:
+        baslik_yaz(kaydi, ayarlar)
+        fsync = YavasFsync()
+        monkeypatch.setattr("vision.tespit_kaydi.os.fsync", fsync)
+
+        saat.simdi += 1.0
+        kaydi.kare_yaz(sensor_ts_ns=1, sureler_ms=SURELER, insanlar=[])  # flush zamanı
+        assert fsync.cagrildi.wait(5)
+        # Yazıcı fsync'te beklerken ana iş parçacığı kare ve olay yazmayı sürdürür.
+        saat.simdi += 1.0
+        kaydi.kare_yaz(sensor_ts_ns=2, sureler_ms=SURELER, insanlar=[])
+        kaydi.kayit_basladi_yaz(7_000)
+        assert not fsync.bitti.is_set()
+
+        fsync.serbest.set()
+        assert [satir["tur"] for satir in yazilan(kaydi)] == ["baslik", "kare", "kare", "kayit"]
+
+
+def test_yazici_hatasi_sonraki_cagrida_yukselir_kapanis_takilmaz(
+    tmp_path, ayarlar, monkeypatch, caplog
+):
+    saat = SahteSaat()
+    kaydi = kaydi_ac(tmp_path, saat)
+    baslik_yaz(kaydi, ayarlar)
+
+    def dolu_disk(fd):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("vision.tespit_kaydi.os.fsync", dolu_disk)
+    saat.simdi += 1.0
+    kaydi.kare_yaz(sensor_ts_ns=1, sureler_ms=SURELER, insanlar=[])  # beklemeden döner
+    with pytest.raises(OSError, match="tespit kaydı yazılamadı"):
+        kaydi.gonderilenleri_bekle()
+    saat.simdi += 1.0
+    with pytest.raises(OSError, match="No space left"):
+        kaydi.kare_yaz(sensor_ts_ns=2, sureler_ms=SURELER, insanlar=[])
+    with pytest.raises(OSError):
+        kaydi.kapat()
+    kaydi.kapat()  # dosya kapandı; ikinci çağrı bir şey yapmaz
+    assert "tespit kaydı yazılamadı" in caplog.text
 
 
 def olcum(zaman_s, kisi, cikarim_ms):

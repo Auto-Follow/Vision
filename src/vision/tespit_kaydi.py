@@ -38,10 +38,13 @@ yalnızca bilgi içindir: Pi'de saat pili yoktur.
 Koordinatlar kaydedilen ana akışın (1920x1080) pikselidir; piksel kuralı (OpenCV, orijin sol
 üst) varsayımdır, ortak spec madde 3 yazılınca kesinleşir.
 
-Satırlar tamponlu yazılır ve saniyede bir ``flush`` + ``os.fsync`` edilir: güç kesilirse en
-çok ~1 s'lik satır kaybolur (yalnız ``flush`` veri işletim sisteminin önbelleğinde kalırdı).
-``baslik``, ``kayit`` ve ``bitis`` satırları hemen yazılır. Son satır güç kesintisinde yarım
-kalabilir; okuyan araç bunu atlamalıdır.
+Satırlar bellekte biriktirilir ve saniyede bir toplu olarak ayrı bir yazıcı iş parçacığına
+verilir; ``write`` + ``flush`` + ``os.fsync`` orada yapılır: güç kesilirse en çok ~1 s'lik
+satır kaybolur (yalnız ``flush`` veri işletim sisteminin önbelleğinde kalırdı). Disk yavaşken
+(Pi'de USB bellekte ``fsync`` 100–760 ms sürdü) tespit döngüsü beklemez. ``kayit`` satırları
+beklemeden hemen yazıcıya verilir; ``baslik`` ve ``bitis`` diske inene kadar beklenir. Yazıcı
+iş parçacığındaki ``OSError`` bir sonraki çağrıda ana iş parçacığında yükselir. Son satır güç
+kesintisinde yarım kalabilir; okuyan araç bunu atlamalıdır.
 
 Saf modüldür (dosya yazıcısı dışında): yalnızca standart kütüphane ve NumPy kullanır; saatler
 enjekte edilebilir.
@@ -52,8 +55,10 @@ import logging
 import math
 import os
 import platform
+import queue
 import re
 import subprocess
+import threading
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -62,7 +67,7 @@ from datetime import datetime
 from numbers import Integral, Real
 from pathlib import Path
 from types import TracebackType
-from typing import Self
+from typing import Self, TextIO
 
 import numpy as np
 
@@ -80,9 +85,6 @@ COMMIT_BILINMIYOR: str = "bilinmiyor"
 ASAMALAR: tuple[str, ...] = ("kare_alma", "on_isleme", "cikarim", "son_isleme")
 VARSAYILAN_FLUSH_ARALIGI_S: float = 1.0  # [s]
 VARSAYILAN_OZET_PENCERESI_S: float = 1.0  # [s]
-# Satırlar saniyede bir yazılsın diye io tamponu ~1 s'lik kare satırından büyük tutulur
-# (30 FPS'te birkaç kişiyle ~15 KB/s).
-_TAMPON_BOYUTU: int = 1 << 16  # [bayt]
 _GIT_ZAMAN_ASIMI_S: float = 5.0  # [s]
 _COMMIT_DESENI = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 _PIKSEL_ONDALIK: int = 1
@@ -235,6 +237,70 @@ def _kutu_sozlugu(kutu: Kutu) -> dict[str, float]:
     }
 
 
+class _DiskYazicisi:
+    """Metin bloklarını ayrı bir iş parçacığında dosyaya yazar; her bloktan sonra ``flush`` ve
+    (açıksa) ``os.fsync`` yapar. Bloklar gönderiliş sırasıyla yazılır.
+
+    Yazma hatası iş parçacığında loglanır ve saklanır; sonraki bloklar yazılmaz ve
+    :meth:`gonder` / :meth:`bekle` hatayı ana iş parçacığında yükseltir.
+    """
+
+    def __init__(self, dosya: TextIO, fsync: bool) -> None:
+        self._dosya = dosya
+        self._fsync = fsync
+        self._kuyruk: queue.Queue[str | None] = queue.Queue()
+        self._hata: OSError | None = None
+        self._is_parcacigi = threading.Thread(
+            target=self._calis, name="tespit-kaydi-yazici", daemon=True
+        )
+        self._is_parcacigi.start()
+
+    def gonder(self, metin: str) -> None:
+        """Bloğu beklemeden kuyruğa koyar.
+
+        Raises:
+            OSError: Önceki bir blok yazılamadıysa.
+        """
+        self._hata_varsa_yukselt()
+        self._kuyruk.put(metin)
+
+    def bekle(self) -> None:
+        """Kuyruktaki bütün bloklar yazılıp diske aktarılana kadar bekler.
+
+        Raises:
+            OSError: Bir blok yazılamadıysa.
+        """
+        self._kuyruk.join()
+        self._hata_varsa_yukselt()
+
+    def kapat(self) -> None:
+        """Kalan blokları yazıp iş parçacığını bitirir; dosyayı kapatmaz."""
+        if self._is_parcacigi.is_alive():
+            self._kuyruk.put(None)
+            self._is_parcacigi.join()
+
+    def _hata_varsa_yukselt(self) -> None:
+        if self._hata is not None:
+            raise OSError(f"tespit kaydı yazılamadı: {self._hata}") from self._hata
+
+    def _calis(self) -> None:
+        while True:
+            metin = self._kuyruk.get()
+            try:
+                if metin is None:
+                    return
+                if self._hata is None:
+                    self._dosya.write(metin)
+                    self._dosya.flush()
+                    if self._fsync:
+                        os.fsync(self._dosya.fileno())
+            except OSError as hata:
+                _logger.exception("tespit kaydı yazılamadı: %s", self._dosya.name)
+                self._hata = hata
+            finally:
+                self._kuyruk.task_done()
+
+
 class TespitKaydi:
     """Bir oturumun JSON Lines tespit kaydını yazar; :func:`tespit_kaydi_ac` ile açılır.
 
@@ -259,8 +325,10 @@ class TespitKaydi:
             yol: JSONL dosyasının yolu; klasörü var olmalı.
             saat: Flush zamanlaması için monotonik saat [s].
             duvar_saati: Satırlara yazılan saat dilimli duvar saati.
-            flush_araligi_s: İki flush arası en az süre [s].
-            fsync: True ise her flush'tan sonra ``os.fsync`` yapılır (güç kesintisine karşı).
+            flush_araligi_s: Bekleyen satırların yazıcıya verildiği iki an arası en az süre
+                [s].
+            fsync: True ise yazıcı her bloktan sonra ``os.fsync`` yapar (güç kesintisine
+                karşı).
 
         Raises:
             FileExistsError: Dosya zaten varsa.
@@ -273,8 +341,9 @@ class TespitKaydi:
         self._saat = saat
         self._duvar_saati = duvar_saati
         self._flush_araligi_s = flush_araligi_s
-        self._fsync = fsync
-        self._dosya = self.yol.open("x", encoding="utf-8", buffering=_TAMPON_BOYUTU)
+        self._dosya = self.yol.open("x", encoding="utf-8")
+        self._yazici = _DiskYazicisi(self._dosya, fsync)
+        self._bekleyen: list[str] = []
         self._son_flush_s = saat()
         self._kare_sayisi = 0
         self._baslik_yazildi = False
@@ -308,7 +377,7 @@ class TespitKaydi:
         commit_sha: str,
         python_surumu: str | None = None,
     ) -> None:
-        """İlk satırı (``baslik``) yazar ve hemen diske aktarır.
+        """İlk satırı (``baslik``) yazar ve diske inmesini bekler.
 
         Args:
             ayarlar: Etkin ayarlar; tamamı ``ayarlar`` alanına, etkin model ``model``
@@ -340,9 +409,10 @@ class TespitKaydi:
             "oturum_klasoru": None if oturum_klasoru is None else os.fspath(oturum_klasoru),
             "baslangic_duvar_saati": _duvar_saati_metni(self._duvar_saati()),
         }
-        self._dosya.write(_json_satiri(satir) + "\n")
+        self._bekleyen.append(_json_satiri(satir) + "\n")
         self._baslik_yazildi = True
-        self._flush()
+        self._gonder()
+        self._yazici.bekle()
 
     def kayit_basladi_yaz(self, pts_sifiri_ns: int) -> None:
         """``kayit``/``basladi``: ilk kayıt karesinin mutlak sensör zamanı [ns] (pts sıfırı)."""
@@ -394,13 +464,13 @@ class TespitKaydi:
             "sureler_ms": _sureler(sureler_ms),
             "insanlar": [_kutu_sozlugu(kutu) for kutu in insanlar],
         }
-        self._dosya.write(_json_satiri(satir) + "\n")
+        self._bekleyen.append(_json_satiri(satir) + "\n")
         self._kare_sayisi += 1
         self.zamani_geldiyse_flush()
         return self._kare_sayisi
 
     def bitis_yaz(self, sebep: str) -> None:
-        """Son satırı (``bitis``: sebep, kare sayısı) yazar ve hemen diske aktarır."""
+        """Son satırı (``bitis``: sebep, kare sayısı) yazar ve diske inmesini bekler."""
         self._sira_kontrol()
         satir = {
             "tur": "bitis",
@@ -408,29 +478,50 @@ class TespitKaydi:
             "sebep": str(sebep),
             "kare_sayisi": self._kare_sayisi,
         }
-        self._dosya.write(_json_satiri(satir) + "\n")
+        self._bekleyen.append(_json_satiri(satir) + "\n")
         self._bitti = True
-        self._flush()
+        self._gonder()
+        self._yazici.bekle()
 
     def zamani_geldiyse_flush(self) -> None:
-        """Son flush'tan bu yana ``flush_araligi_s`` geçtiyse bekleyen satırları yazar.
+        """Son flush'tan bu yana ``flush_araligi_s`` geçtiyse bekleyen satırları yazıcıya verir
+        (beklemez).
 
         ``kare_yaz`` bunu kendisi çağırır; ana döngü kare gelmediği turlarda da çağırabilir.
+
+        Raises:
+            OSError: Yazıcı iş parçacığında önceki bir yazma başarısız olduysa.
         """
         if not self._dosya.closed and self._saat() - self._son_flush_s >= self._flush_araligi_s:
-            self._flush()
+            self._gonder()
+
+    def gonderilenleri_bekle(self) -> None:
+        """Yazıcıya verilmiş satırlar diske inene kadar bekler; henüz verilmemiş (flush
+        zamanı gelmemiş) satırları göndermez.
+
+        Raises:
+            OSError: Yazıcı iş parçacığında bir yazma başarısız olduysa.
+        """
+        self._yazici.bekle()
 
     def kapat(self) -> None:
-        """Bekleyen satırları yazar ve dosyayı kapatır; ikinci çağrı bir şey yapmaz."""
+        """Bekleyen satırları yazar ve dosyayı kapatır; ikinci çağrı bir şey yapmaz.
+
+        Raises:
+            OSError: Yazıcı iş parçacığında bir yazma başarısız olduysa (dosya yine kapanır).
+        """
         if self._dosya.closed:
             return
         try:
-            self._flush()
+            self._gonder()
+            self._yazici.bekle()
         finally:
+            self._yazici.kapat()
             self._dosya.close()
 
     def _olay_yaz(self, olay: str, alanlar: Mapping[str, object]) -> None:
-        """``kayit`` olay satırını yazar ve hemen diske aktarır (seyrek ve önemli)."""
+        """``kayit`` olay satırını bekleyen satırlarla birlikte hemen yazıcıya verir (seyrek
+        ve önemli); diske inmesi beklenmez."""
         self._sira_kontrol()
         satir = {
             "tur": "kayit",
@@ -438,8 +529,8 @@ class TespitKaydi:
             "duvar_saati": _duvar_saati_metni(self._duvar_saati()),
             **alanlar,
         }
-        self._dosya.write(_json_satiri(satir) + "\n")
-        self._flush()
+        self._bekleyen.append(_json_satiri(satir) + "\n")
+        self._gonder()
 
     def _acik_mi(self) -> None:
         """Dosya kapatıldıysa RuntimeError verir."""
@@ -454,11 +545,12 @@ class TespitKaydi:
         if self._bitti:
             raise RuntimeError("bitis satırından sonra satır yazılamaz")
 
-    def _flush(self) -> None:
-        """Tamponu dosyaya, ``fsync`` açıksa diske aktarır."""
-        self._dosya.flush()
-        if self._fsync:
-            os.fsync(self._dosya.fileno())
+    def _gonder(self) -> None:
+        """Bekleyen satırları tek blok olarak yazıcıya verir (beklemez)."""
+        if self._bekleyen:
+            metin = "".join(self._bekleyen)
+            self._bekleyen.clear()
+            self._yazici.gonder(metin)
         self._son_flush_s = self._saat()
 
 

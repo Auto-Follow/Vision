@@ -198,9 +198,13 @@ class ParcaliMjpegYazici:
     """Kodlayıcının JPEG karelerini parçalara ve tek bir ``pts.txt``'e yazar.
 
     ``pts.txt`` oluşturulunca açılır; ilk parça ilk karede açılır (``rpicam-vid`` gibi).
-    :meth:`kare_yaz` kodlayıcı iş parçacığından, diğer yöntemler ana döngüden çağrılabilir;
-    durum bir kilitle korunur. Yazma hatasında yazıcı kendini durdurur, hatayı loglar ve
-    :class:`KayitDurdu` olayı üretir; kodlayıcı iş parçacığına istisna atmaz.
+    :meth:`kare_yaz` kodlayıcı iş parçacığından, diğer yöntemler ana döngüden çağrılabilir.
+    Dosya durumu ``_kilit``'le, olay kuyruğu ayrı ve kısa tutulan ``_olay_kilidi``'yle
+    korunur: kodlayıcı iş parçacığı yavaş bir diske yazarken (Pi'de USB bellekte bir
+    ``write`` 70–280 ms sürdü) ana döngünün her karede çağırdığı :meth:`olaylari_al` beklemez.
+    Kilit sırası her zaman ``_kilit`` → ``_olay_kilidi``'dir. Yazma hatasında yazıcı kendini
+    durdurur, hatayı loglar ve :class:`KayitDurdu` olayı üretir; kodlayıcı iş parçacığına
+    istisna atmaz.
     """
 
     def __init__(
@@ -232,7 +236,8 @@ class ParcaliMjpegYazici:
         self._parca_suresi_ms = round(parca_suresi_s * 1000)  # [ms]
         self._pts_sifiri_ns_oku = pts_sifiri_ns_oku
         self._sonraki_parca_no = _tam_sayi("ilk_parca_no", ilk_parca_no)
-        self._kilit = threading.Lock()
+        self._kilit = threading.Lock()  # dosyalar ve sayaçlar
+        self._olay_kilidi = threading.Lock()  # yalnız _olaylar; içinde I/O yapılmaz
         self._olaylar: list[KayitOlayi] = []
         # Satır tamponlu: her pts satırı kareyle birlikte işletim sistemine gider.
         self._pts: TextIO = (self.oturum / PTS_DOSYASI).open("x", encoding="ascii", buffering=1)
@@ -292,7 +297,7 @@ class ParcaliMjpegYazici:
             if not self._gecerli_kare(jpeg, zaman_us):
                 return
             if self._parca is None:
-                self._olaylar.append(KayitBasladi(_tam_sayi("pts_sifiri_ns", self._sifir_ns())))
+                self._olay_ekle(KayitBasladi(_tam_sayi("pts_sifiri_ns", self._sifir_ns())))
             try:
                 if self._parca is None or (
                     zaman_us // 1000 - self._parca_baslangic_ms > self._parca_suresi_ms
@@ -324,10 +329,18 @@ class ParcaliMjpegYazici:
             return True
 
     def olaylari_al(self) -> list[KayitOlayi]:
-        """Bekleyen olayları oluş sırasıyla döndürür ve kuyruğu boşaltır."""
-        with self._kilit:
+        """Bekleyen olayları oluş sırasıyla döndürür ve kuyruğu boşaltır.
+
+        Dosya kilidini almaz: kodlayıcı iş parçacığı diske yazarken de hemen döner.
+        """
+        with self._olay_kilidi:
             olaylar, self._olaylar = self._olaylar, []
         return olaylar
+
+    def _olay_ekle(self, olay: KayitOlayi) -> None:
+        """Olayı kuyruğa ekler."""
+        with self._olay_kilidi:
+            self._olaylar.append(olay)
 
     def _sifir_ns(self) -> int:
         """İlk karede pts sıfırını okur."""
@@ -365,7 +378,7 @@ class ParcaliMjpegYazici:
         self._sonraki_parca_no += 1
         self._parca_sayisi += 1
         self._parca_baslangic_ms = zaman_us // 1000
-        self._olaylar.append(ParcaAcildi(no, dosya, zaman_us / 1000))
+        self._olay_ekle(ParcaAcildi(no, dosya, zaman_us / 1000))
 
     def _durdur(self, sebep: str) -> None:
         """Dosyaları diske aktarıp kapatır (kilit tutulurken çağrılır)."""
@@ -381,7 +394,7 @@ class ParcaliMjpegYazici:
                 dosya.close()
         self._parca = None
         _klasoru_diske_aktar(self.oturum)
-        self._olaylar.append(KayitDurdu(self._durma_sebebi))
+        self._olay_ekle(KayitDurdu(self._durma_sebebi))
 
 
 def _klasoru_diske_aktar(klasor: Path) -> None:

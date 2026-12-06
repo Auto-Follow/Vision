@@ -8,6 +8,7 @@ picamera2, kamera ve Pi gerekmez.
 import os
 import re
 import subprocess
+import threading
 from datetime import datetime
 
 from vision.ham_kayit import (
@@ -249,3 +250,36 @@ def test_vcgencmd_yoksa_ya_da_bozuksa_yok_yazilir():
     assert sistem_durumu_oku(calistir_yok) == SistemDurumu(sicaklik="yok", throttled="yok")
     assert sistem_durumu_oku(calistir_tamam) == SistemDurumu("48.3'C", "0x50000")
     assert sistem_durumu_oku(calistir_bozuk) == SistemDurumu(sicaklik="yok", throttled="yok")
+
+
+def test_olaylari_al_kodlayici_dosya_kilidini_tutarken_beklemez(tmp_path):
+    # Kodlayıcı iş parçacığı kare_yaz içinde (dosya kilidi tutulurken) takılı kalır; Pi'de
+    # bu, USB bellekte 70-280 ms süren bir write'tı. Ana döngünün her karede çağırdığı
+    # olaylari_al beklememeli.
+    girdi = threading.Event()
+    serbest = threading.Event()
+
+    def yavas_pts_sifiri():
+        girdi.set()
+        serbest.wait(5)
+        return PTS_SIFIRI_NS
+
+    yazici = ParcaliMjpegYazici(tmp_path, parca_suresi_s=60, pts_sifiri_ns_oku=yavas_pts_sifiri)
+    kodlayici = threading.Thread(target=yazici.kare_yaz, args=(jpeg(0), 0))
+    kodlayici.start()
+    assert girdi.wait(5)
+
+    sonuc = []
+    ana = threading.Thread(target=lambda: sonuc.append(yazici.olaylari_al()))
+    ana.start()
+    ana.join(1)
+    beklemedi = not ana.is_alive()
+    serbest.set()
+    kodlayici.join(5)
+    ana.join(5)
+
+    assert beklemedi
+    assert sonuc == [[]]
+    assert [type(olay) for olay in yazici.olaylari_al()] == [KayitBasladi, ParcaAcildi]
+    assert yazici.kare_sayisi == 1
+    yazici.durdur("test")
