@@ -1,5 +1,6 @@
 """Vision zinciri (m12) GG2: kare kaynaklari (video, picamera2 sahte modulle)."""
 
+import os
 import sys
 import time
 import types
@@ -125,3 +126,44 @@ def test_picamera2_kaynagi_sahte_modulle(monkeypatch):
     assert kareler[1].t_cekim > kareler[0].t_cekim
     assert kareler[0].t_cekim == pytest.approx(5.0, abs=1.0)  # [ns] -> [s]
     assert kaynak.simdi() == pytest.approx(time.monotonic(), abs=0.1)
+
+
+GZ_KUYRUKLARI = ("GZ_TRANSPORT_SNDHWM", "GZ_TRANSPORT_RCVHWM")
+
+
+def test_gz_kuyruklarini_sinirla_yalniz_konmamislari():
+    # ram_0612 (06.12): gz-transport keeps 1000 messages a connection by default; a 1920x1080
+    # frame is 6.2 MB, so a subscriber that fell behind filled 13 GiB in about a minute. 50: 1.7 s
+    from vision.zincir import kaynaklar
+
+    assert kaynaklar.GZ_KUYRUK_SINIRI == 50
+    assert kaynaklar.GZ_KUYRUK_DEGISKENLERI == GZ_KUYRUKLARI
+    ortam = {"GZ_TRANSPORT_SNDHWM": "200", "GZ_TRANSPORT_RCVHWM": ""}  # empty: gz's own 1000
+    kaynaklar.gz_kuyruklarini_sinirla(ortam)
+    assert ortam == {"GZ_TRANSPORT_SNDHWM": "200", "GZ_TRANSPORT_RCVHWM": "50"}
+
+
+@pytest.mark.parametrize(
+    ("kullanicinin", "beklenen"),
+    [({}, ("50", "50")), ({"GZ_TRANSPORT_RCVHWM": "7"}, ("50", "7"))],
+)
+def test_gz_dugumu_kuyruk_sinirini_dugumden_once_koyar(monkeypatch, kullanicinin, beklenen):
+    # gz-transport reads the variables when the process's first Node() is made: what the node sees
+    from vision.zincir import kaynaklar
+
+    gorulen = []
+
+    class SahteNode:
+        def __init__(self):
+            gorulen.append(tuple(os.environ.get(ad) for ad in GZ_KUYRUKLARI))
+
+    sahte = types.ModuleType("gz.transport13")
+    sahte.Node = SahteNode
+    monkeypatch.setitem(sys.modules, "gz.transport13", sahte)
+    monkeypatch.setattr(kaynaklar, "_gz_dugumu", None)
+    for ad in GZ_KUYRUKLARI:
+        monkeypatch.delenv(ad, raising=False)
+    for ad, deger in kullanicinin.items():
+        monkeypatch.setenv(ad, deger)
+    assert isinstance(kaynaklar.gz_dugumu(), SahteNode)
+    assert gorulen == [beklenen]
