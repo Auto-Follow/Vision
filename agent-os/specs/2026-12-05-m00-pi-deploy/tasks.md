@@ -392,7 +392,7 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
 #### Görev Grubu 11: Pi'de ilk deploy ve donanım doğrulamaları [Pi, elle]
 **Bağımlılık:** Görev Grupları 1–10, branch'in push edilmesi (kullanıcı onayı)
 
-- [ ] 11.0 Pi'de deploy et ve spec'teki "Pi'de doğrulanacak" maddelerini kontrol et
+- [x] 11.0 Pi'de deploy et ve spec'teki "Pi'de doğrulanacak" maddelerini kontrol et
   - [x] 11.1 (Pi, elle) HEF'leri indir ve doğrula. `~/auto-follow-modeller/hailo-model-zoo-v2.18.0/hailo8/` altına `yolov8s.hef` ve `yolov8n.hef` `wget` ile indirilir, `sha256sum` YAML'deki değerlerle karşılaştırılır. Deploy aracı bunu yapmaz.
   - [x] 11.2 (Laptop → Pi) `python3 pi/deploy/deploy.py ozellik/m00-pi-deploy` ile deploy et.
     - Pi testlerinin geçtiği ve Hailo duman testinin **çalıştığı** (atlanmadığı) görülür.
@@ -400,7 +400,7 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - Durma kuralları en az bir kez denenir: laptopta kirli ağaç ve olmayan ref. Sonuç kodları not edilir.
   - [x] 11.3 (Pi, elle) `kamera-kayit` servisini kullanıcı onayıyla geçici olarak durdur (`sudo systemctl stop kamera-kayit`). Bu grupta disable edilmez; disable Grup 12'de `kur.sh` ile yapılır.
   - [x] 11.4 (Pi, elle) `hailortcli parse-hef <yolov8s.hef>` ile HEF içindeki NMS skor/IoU eşiklerini, giriş/çıkış adlarını ve biçimlerini oku; notlara yaz.
-  - [ ] 11.5 (Pi, elle) **Lores kanal sırasını doğrula** (bilinen açık nokta, spec madde 4):
+  - [x] 11.5 (Pi, elle) **Lores kanal sırasını doğrula** (bilinen açık nokta, spec madde 4):
     - Pi 5'te lores için `"BGR888"` ve `"RGB888"` biçimlerinin kabul edilip edilmediğini dene.
     - Kadraja düz renkli (ör. kırmızı) bir nesne tutulur ve her iki biçimde lores dizisinin ilgili bölgesinde hangi kanal indeksinin baskın olduğu ölçülür. Beklenen: `"BGR888"` → bellekte R,G,B (indeks 0 kırmızı); `"RGB888"` → B,G,R.
     - Aynı sahnede bir kişinin tespit skorları iki biçimle karşılaştırılır.
@@ -416,7 +416,7 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - `JpegEncoder(q=75)`'in YUV420 ana akışı doğrudan kodladığı kontrol edilir.
     - `Output.outputframe(frame, keyframe, timestamp, packet, audio)` imzası doğrulanır.
     - Zaman damgasının ilk kareye göre göreli µs olduğu ve `encoder.firsttimestamp`'in mutlak sensör zamanı olduğu kontrol edilir.
-  - [ ] 11.8 (Pi, elle) Zaman ve önizlemeyi doğrula:
+  - [x] 11.8 (Pi, elle) Zaman ve önizlemeyi doğrula:
     - `SensorTimestamp`'in açılıştan beri sayan monotonik saat olduğu varsayımı kontrol edilir (`time.clock_gettime_ns(CLOCK_BOOTTIME)` / `CLOCK_MONOTONIC` ile karşılaştırılır). Spec'te varsayım olarak kalır; sonuç notlara yazılır.
     - `Preview.QTGL`'in YUV420 ana akışı gösterip göstermediği kontrol edilir; gösteremezse ana akış XBGR8888 yapılır ve not edilir.
     - `WAYLAND_DISPLAY` varken `QT_QPA_PLATFORM=wayland` seçildiği, labwc'deki soket adı ve `qtwayland5`'in kurulu olduğu kontrol edilir.
@@ -433,9 +433,9 @@ Branch: `ozellik/m00-pi-deploy` · Commit öneki: `2026-12-05-m00-pi-deploy:`
     - Değişikliği yakalayan bir CI testi eklenir ya da güncellenir.
     - Yalnızca ilgili testler çalıştırılır.
     - Değişiklik tekrar deploy edilir. Bunun için push gerekir; kullanıcıya sorulur.
-  - [ ] 11.13 Bulguları `implementation/pi-dogrulama.md` dosyasına yaz: her doğrulama maddesi, komut/ölçüm, sonuç, varsa yapılan düzeltme ve Vision commit SHA'sı.
-  - [ ] 11.14 Yalnızca ilgili testleri çalıştır. Laptopta değişen modüllerin testleri, Pi'de deploy aracının pytest çıktısı (duman testi dahil) kontrol edilir.
-  - [ ] 11.15 Commit:
+  - [x] 11.13 Bulguları `implementation/pi-dogrulama.md` dosyasına yaz: her doğrulama maddesi, komut/ölçüm, sonuç, varsa yapılan düzeltme ve Vision commit SHA'sı.
+  - [x] 11.14 Yalnızca ilgili testleri çalıştır. Laptopta değişen modüllerin testleri, Pi'de deploy aracının pytest çıktısı (duman testi dahil) kontrol edilir.
+  - [x] 11.15 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add requirements/pi.txt agent-os/specs/2026-12-05-m00-pi-deploy/implementation/pi-dogrulama.md agent-os/specs/2026-12-05-m00-pi-deploy/tasks.md` ve düzeltme yapıldıysa ilgili `src/vision/...` ve `tests/...` dosyaları adıyla eklenir.
     - Kod düzeltmesi ayrı bir commit'te olabilir.
