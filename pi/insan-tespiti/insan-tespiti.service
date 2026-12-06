@@ -1,7 +1,7 @@
 # systemd KULLANICI servisi: insan tespiti (Camera Module 3 + Hailo-8), önizleme, JSONL, ham kayıt.
 # Kurulum: pi/insan-tespiti/kur.sh (~/.config/systemd/user/ altına kopyalar ve etkinleştirir).
 # Kontrol (sudo'suz): systemctl --user start|stop|restart|status insan-tespiti
-# Log: journalctl --user -u insan-tespiti
+# Log: journalctl --user-unit insan-tespiti
 #
 # %h = kullanıcının ev klasörü; repo yolu deploy aracının klon yoluyla aynıdır.
 # Çıkış kodları vision.insan_tespiti.CikisKodu ile aynıdır (tests/test_servis_dosyalari.py):

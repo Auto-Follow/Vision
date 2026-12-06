@@ -120,7 +120,7 @@ cd ~/Desktop/Projects/Auto-Follow/Vision
 | Kod | Ad | Anlamı | Ne yapılır |
 |---|---|---|---|
 | 0 | `NORMAL` | SIGINT/SIGTERM ile durma (`systemctl --user stop`, Ctrl-C) | — |
-| 1 | `CALISMA_HATASI` | Beklenmeyen hata; döngüde NMS çıktı biçimi hatası; kamera meşgul olmayan bir nedenle açılamadı; `ekran: acik` ama Wayland soketi yok | Servis 3 s sonra yeniden başlatır; `journalctl --user -u insan-tespiti` |
+| 1 | `CALISMA_HATASI` | Beklenmeyen hata; döngüde NMS çıktı biçimi hatası; kamera meşgul olmayan bir nedenle açılamadı; `ekran: acik` ama Wayland soketi yok | Servis 3 s sonra yeniden başlatır; `journalctl --user-unit insan-tespiti` |
 | 2 | `AYAR` | Ayar dosyası, `--ayarla` ya da argüman hatası | Mesajdaki alanı düzeltin |
 | 3 | `HEF` | HEF yok, sha256 tutmuyor, yüklenemiyor ya da yapısı uyumsuz | HEF'i indirin ve doğrulayın (yukarıda) |
 | 4 | `KAMERA_MESGUL` | Kamera başka bir süreçte açık | `sudo systemctl stop kamera-kayit`, `systemctl --user stop insan-tespiti`, `pgrep -af 'rpicam\|python'` |
@@ -140,9 +140,11 @@ unit'i `~/.config/systemd/user/`'a kopyalayıp etkinleştirir. Servisi başlatma
 
 ```bash
 systemctl --user start insan-tespiti       # başlat (stop / restart / status)
-journalctl --user -u insan-tespiti -f      # log ve saniyelik özet (FPS, kişi, gecikmeler)
+journalctl --user-unit insan-tespiti -f    # log ve saniyelik özet (FPS, kişi, gecikmeler)
 systemctl --user disable insan-tespiti     # açılışta başlamasın
 ```
+- Log için `journalctl --user -u ...` değil `--user-unit` kullanılır: Raspberry Pi OS'ta journal kalıcı değildir
+  (`/var/log/journal` yok), kullanıcı journal dosyası oluşmaz ve `--user` "No journal files were found" der.
 - **Ekranlı açılış kararı, PR #9 README'sindeki "uçuştan önce masaüstünü açılışta kapat" önerisinin yerine geçer.**
   Masaüstü kapatılırsa program penceresiz çalışır (Wayland soketini 30 s bekler, bulamazsa penceresiz devam eder);
   tespit ve kayıt sürer.

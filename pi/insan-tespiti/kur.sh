@@ -105,7 +105,7 @@ echo "Kurulum bitti. Servis başlatılmadı; şimdi başlatmak için:"
 echo "  systemctl --user start ${SERVIS%.service}"
 echo "Durum ve log:"
 echo "  systemctl --user status ${SERVIS%.service}"
-echo "  journalctl --user -u ${SERVIS%.service} -f"
+echo "  journalctl --user-unit ${SERVIS%.service} -f"
 echo "HEF dosyası yoksa servis 3 koduyla durur (README: HEF indirme)."
 if [[ "${yeniden_baslat_gerekli}" -eq 1 ]]; then
     echo "Açılış modu değişti: masaüstü ve pencere için Pi'yi yeniden başlatın (sudo reboot)."
