@@ -1,0 +1,19 @@
+[Unit]
+Description=Drone kamera MJPEG kaydi
+After=local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=yusuf
+Group=yusuf
+SupplementaryGroups=video
+ExecStart=/home/yusuf/ucus/kamera_kayit.sh
+KillSignal=SIGINT
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=3
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

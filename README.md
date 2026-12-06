@@ -10,7 +10,7 @@ PX4 tarafı ayrı repodadır: [`Auto-Follow/Autopilot`](https://github.com/Auto-
 | Ortam | Python | Not |
 |---|---|---|
 | Laptop (Ubuntu 24.04) | 3.12 | Geliştirme + Gazebo Harmonic simülasyonu |
-| Raspberry Pi 5 | 3.13 | Raspberry Pi OS (64-bit) masaüstlü, Debian 13 Trixie — imaj `2026-09-15-raspios-trixie-arm64.img.xz` |
+| Raspberry Pi 5 | 3.13 | Raspberry Pi OS (64-bit) masaüstlü, Debian 13 Trixie — imaj `2026-12-05-raspios-trixie-arm64.img.xz` + Hailo-8 |
 
 Kod **Python 3.12 ve 3.13**'te çalışacak şekilde yazılır (3.13'e özgü söz dizimi kullanılmaz); CI iki sürümü de test eder.
 
@@ -29,13 +29,31 @@ python3 -m venv --system-site-packages .venv      # Gazebo Python bağları (apt
 Gazebo kamera erişimi için (bir kere): `sudo apt install python3-gz-transport13 python3-gz-msgs10`
 
 ### Raspberry Pi 5
-İşletim sistemi: **Raspberry Pi OS (64-bit), masaüstlü** — `2026-09-15-raspios-trixie-arm64.img.xz`
-(sha256 `61d95799550aac32788bb3cacc3d471dcc860f8053ce989dec4aecc388b799dd`). Raspberry Pi Imager'da listeden değil **"Use custom"** ile bu dosya yazılır.
+İşletim sistemi: **Raspberry Pi OS (64-bit), masaüstlü** — `2026-12-05-raspios-trixie-arm64.img.xz`
+(sha256 `0b5d3ac0d6119826ea196635b6a79a155ebe54fed1196519cc03093e67bd2f5a`; indirme:
+`https://downloads.raspberrypi.com/raspios_arm64/images/raspios_arm64-2026-12-05/`). Raspberry Pi Imager'da listeden
+değil **"Use custom"** ile bu dosya yazılır. Python 3.13.5, çekirdek 6.18.65 imajla gelir.
+
+Hailo-8 yazılımı (Raspberry Pi apt deposundan; sürümler `requirements/pi.txt` içinde yazılı) ve sürüm dondurma:
 ```bash
-sudo apt install -y python3-picamera2 git     # Pi kamera kütüphanesi apt'den (pip ile değil)
+sudo apt update && sudo apt install -y hailo-all    # hailo-all 5.1.1 / HailoRT 4.23.0
+sudo apt-mark hold linux-image-rpi-2712 linux-image-rpi-v8 linux-image-6.18.65+rpt-rpi-2712 \
+  linux-image-6.18.65+rpt-rpi-v8 linux-headers-rpi-2712 linux-headers-rpi-v8 \
+  linux-headers-6.18.65+rpt-rpi-2712 linux-headers-6.18.65+rpt-rpi-v8 linux-headers-6.18.65+rpt-common-rpi \
+  linux-kbuild-6.18.65+rpt raspi-firmware hailo-all hailort hailort-pcie-driver python3-hailort \
+  hailo-tappas-core python3-hailo-tappas rpicam-apps-hailo-postprocess hailo-models
+sudo reboot
+hailortcli fw-control identify                      # Board Name: Hailo-8, Firmware Version: 4.23.0
+```
+Hailo sürücüsü DKMS'siz yalnızca kurulu çekirdeğe kopyalanır: çekirdek güncellenirse Hailo çalışmaz, bu yüzden
+dondurulur. `sudo apt full-upgrade` yapma.
+
+Vision kodu:
+```bash
+sudo apt install -y python3-picamera2 git     # imajda zaten var; Pi kamera kütüphanesi apt'den (pip ile değil)
 mkdir -p ~/Desktop/Projects/Auto-Follow && cd ~/Desktop/Projects/Auto-Follow   # laptopla aynı yol
 git clone https://github.com/Auto-Follow/Vision.git && cd Vision
-python3 -m venv --system-site-packages .venv   # picamera2 (apt) görünsün diye
+python3 -m venv --system-site-packages .venv   # picamera2 ve hailo_platform (apt) görünsün diye
 .venv/bin/pip install -r requirements/pi.txt
 .venv/bin/pip install -e . --no-deps
 ```
