@@ -974,6 +974,13 @@ ApplicationWindow {
     }
 
     // --- Kurt's AF_ settings on the Takip modu card (kurtk, 05.12): sim only, PX4's own px4-param (px4_params.h) -------
+    // which parameters are his: the param_prefix of his option in the catalogue (kartaf, 06.12; "" = none known)
+    readonly property string kurtParamPrefix: {
+        var card = catalogCards.takip_modu
+        var his = card && card.options ? card.options.filter(function (o) { return o.option === "auto_follow" })[0] : undefined
+        return his && his.param_prefix ? String(his.param_prefix) : ""
+    }
+    Binding { target: params; property: "prefix"; value: root.kurtParamPrefix }
     // AUTO FOLLOW flies now (the bridge names the running option, else QGC's flight mode): a change is asked first
     readonly property bool kurtFollowing: sim && ((bridge.live && followInfo.option === "auto_follow")
                                                   || (mavlink.connected && mavlink.flightMode === "AUTO FOLLOW"))
@@ -981,7 +988,9 @@ ApplicationWindow {
         var c = params.check(name, typed)
         if (!c.ok || !kurtFollowing) { params.write(name, typed); return }   // refused: the row says why, nothing is sent
         var now = params.values[name]
-        confirmDialog.ask(name + " değişsin mi?", "AUTO FOLLOW şu an uçuyor: Kurt'un modu yeni değeri canlı, en geç ~1 sn içinde kullanır ("
+        var when = params.meta(name).rebootRequired === true ? "PX4 bu ayarı yalnız açılışta okur: yeni değer sim yeniden açılınca geçerli olur ("
+                                                             : "Kurt'un modu yeni değeri canlı, en geç ~1 sn içinde kullanır ("
+        confirmDialog.ask(name + " değişsin mi?", "AUTO FOLLOW şu an uçuyor: " + when
                           + (now !== undefined ? params.shortText(name, now) + " → " : "") + params.shortText(name, c.value)
                           + "). pxh>'te param set " + name + " " + c.text + " yazmakla aynıdır.", "PX4'e yaz", "paramWrite",
                           { name: name, text: typed })

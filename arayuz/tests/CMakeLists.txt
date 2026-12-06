@@ -714,6 +714,25 @@ unset(AF_RUNNER)
 af_scenario(scenario_kurt_kod_yok kurt_kod_yok.json kurt_kod_yok.ini 289 --kip sim --boyut 1920x1080
 	--autopilot ${AF_WORK}/kurt_kod_yok_autopilot
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+# kartaf (06.12): every AF_ parameter of PX4 on the card by the catalogue's param_prefix (takip_modu.yaml), with or
+# without PX4: the catalogue's names first in its order with its Turkish lines, then AF_ENABLE and a parameter Kurt adds
+# (AF_YENI, only in the build) by name with his shortDesc; a name of the catalogue in neither PX4 nor the build is marked
+foreach(case kurt_ayar_onek:315: kurt_ayar_onek_px4_yok:316:--px4-yok)
+	string(REPLACE ":" ";" parts ${case})
+	list(GET parts 0 name)
+	list(GET parts 1 offset)
+	list(LENGTH parts count)
+	set(extra)
+	if(count GREATER 2)
+		list(GET parts 2 extra)
+	endif()
+	set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/${name} ${extra}
+		--yeni-param --eksik-param --)
+	af_scenario(scenario_${name} ${name}.json ${name}.ini ${offset} --kip sim --boyut 1920x1080
+		--autopilot ${AF_WORK}/${name}/autopilot --proc-kok ${AF_WORK}/${name}/proc
+		--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+endforeach()
+unset(AF_RUNNER)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

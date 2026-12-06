@@ -13,12 +13,15 @@ The cards of other people's blocks (Yusuf Ortatepe's m10) are in these files: no
 their files (tasarım §5.3, H26).
 
 One schema for the two catalogues: m06's cards of the PX4 and sim side (Autopilot
-tez/sim/bloklar/, sy, 28.11) use three optional additions, known here too: row (the row of the
+tez/sim/bloklar/, sy, 28.11) use four optional additions, known here too: row (the row of the
 main view: pipeline, sim, konum), an option's params (PX4 parameter name -> one Turkish line;
-their limits come from the build's parameters.json, not from the card) and the swaps build (PX4
-is built again) and sim_restart (the simulation is opened again).
+their limits come from the build's parameters.json, not from the card), an option's
+param_prefix (every PX4 parameter beginning with it is on the card, the params lines are optional
+additions; kartaf, 06.12) and the swaps build (PX4 is built again) and sim_restart (the
+simulation is opened again).
 """
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +60,7 @@ SECENEK_ALANLARI = {
     "ayarlar": ((list,), False),
     "function": ((str,), False),
     "params": ((dict,), False),
+    "param_prefix": ((str,), False),
 }
 AYAR_ALANLARI = {
     "name": ((str,), True),
@@ -125,6 +129,12 @@ def kart_oku(yol: Path) -> dict[str, Any]:
                     f"{dosya}: options[{i}].params: 'PX4 parametresi: Türkçe satır' olmalı, "
                     f"verilen: {ad!r}: {satir!r}"
                 )
+        onek = secenek.get("param_prefix")
+        if onek is not None and not re.fullmatch(r"[A-Z][A-Z0-9]*_", onek):
+            raise KatalogError(
+                f"{dosya}: options[{i}].param_prefix bir PX4 parametre adının başı olmalı "
+                f"(ör. AF_), verilen: {onek!r}"
+            )
         for ad in secenek.get("ayarlar", []):
             if ad not in veri["ayarlar"]:
                 raise KatalogError(f"{dosya}: options[{i}].ayarlar: '{ad}' ayarlar'da yok")

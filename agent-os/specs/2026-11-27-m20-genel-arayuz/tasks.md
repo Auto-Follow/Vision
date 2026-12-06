@@ -1638,3 +1638,6 @@ kanıt programı koşuldu.
       çıkıyor: r6'nın J düzeneği (sahte canlı yayın, bölüm `claude_ana`) beklenen çevrilerek koşuldu: eski kodda N6 denetimi kaldı, yenide
       bütün denetimler geçti (N5 dahil). Bütün ctest **76/76** (04:23). Kanıt `Deneme/arayuz_r6_duzeltme/kanit/n5_n6_canli_yayin_*`.
     - **Kalan (r6):** N3 (ia, ayrı dal), N7'nin eşiği (ölçülen aralık; çözücü ia bitince), N8–N10 (dk, ayrı dal).
+
+### 06.12.2026 — Kurt kartı: ayarlar katalogdaki önekten (param_prefix)
+- [x] Takip modu kartında Kurt'un ayarları katalogdaki `param_prefix`'ten kurulur, kodda AF_ sabiti yok: Px4Params öneki katalogdan alır (`show <önek>*`, yalnız önekli ve parameters.json'da olan ad gönderilir); satırlar önce kataloğun adları (sırası, Türkçe satırı), sonra PX4'te ya da derlemenin parameters.json'unda olan öbürleri adına göre Kurt'un shortDesc'iyle; katalogda olup hiçbir yerde olmayan ad işaretli ve kapalı; yalnız açılışta okunan ayar (rebootRequired) satırında ve onayda söylenir; BlockDetail'in salt okunur listesi de aynı kuralla; m12 okuyucusu param_prefix'i tanır. (kartaf, 06.12; commit'ler b9f08b7, e9abec0; senaryo 315–316, `test_px4_params` iki yeni durum; tam ctest 234/234, Vision pytest 314 geçti)

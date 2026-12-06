@@ -1,9 +1,13 @@
-// Kurt's AF_ settings on the Takip modu card (kurtk, 05.12): every AF_ parameter of his card (catalogue order) with
-// PX4's value now, a box (a list for an enum) and "PX4'e yaz" (param set, then read back), "Varsayılana dön" (param
-// reset) where the value differs from the default, and above them how many differ. Only in the sim with PX4 running:
-// otherwise the boxes are shut and the line above them says why (real flight: QGC). Px4Params does the work.
+// Kurt's settings on the Takip modu card (kurtk, 05.12): every parameter of his mode with PX4's value now, a box (a list
+// for an enum) and "PX4'e yaz" (param set, then read back), "Varsayılana dön" (param reset) where the value differs
+// from the default, and above them how many differ. Only in the sim with PX4 running: otherwise the boxes are shut and
+// the line above them says why (real flight: QGC). Px4Params does the work.
+// Which rows (kartaf, 06.12): every parameter beginning with his option's param_prefix in the catalogue (AF_) that PX4
+// (param show, or the bridge's ULog) or the build's parameters.json has; the catalogue's names first, in its order with
+// its Turkish line, then the others by name with his own shortDesc. A name of the catalogue in neither is marked.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQml 2.15
 import "."
 
 Column {
@@ -17,17 +21,16 @@ Column {
     property bool all: false
     spacing: 4
 
-    readonly property var rows: {
-        var opts = (card.options || []).filter(function (o) { return o.option === "auto_follow" && o.params })
-        if (opts.length === 0) return []
-        var order = card.__order__ && card.__order__.params && card.__order__.params.auto_follow ? card.__order__.params.auto_follow
-                                                                                               : Object.keys(opts[0].params)
-        return order.filter(function (n) { return opts[0].params[n] !== undefined }).map(function (n) { return { name: n, what: opts[0].params[n] } })
-    }
+    // the names PX4 or the build is known to have, as one text: the rows are made again only when it changes (the
+    // bridge's values come five times a second, Px4Params' every 5 s)
+    readonly property string knownText: params.known.concat(k.bridgeNow && k.info.ayarlar ? Object.keys(k.info.ayarlar) : [])
+                                        .sort().join("\n")
+    readonly property var rows: params.cardRows(card, "auto_follow", knownText === "" ? [] : knownText.split("\n"))
     // why the boxes are shut ("" = they are open)
     readonly property string stateText: !root.sim ? "Gerçek uçuşta ayar QGC'den yapılır (Parametreler); burada yalnız simde değiştirilir."
                                         : root.replaying ? "Kayıt oynatılırken ayar yazılmaz."
                                         : !processes.px4Running ? "PX4 çalışmıyor: ayarlar sim açıkken değiştirilir."
+                                        : params.prefix === "" ? "Katalogda Kurt'un param_prefix'i yok (takip_modu.yaml): ayarları bulunamıyor."
                                         : !params.available ? "px4-param bulunamadı (PX4 derlenmiş mi?): " + root.shortPath(params.clientPath)
                                         : !params.metaReady ? "Sınırlar okunamadı: parameters.json yok (PX4 derlenmiş mi?)"
                                         : !params.read ? (params.problem !== "" ? "PX4'ten okunamadı: " + params.problem : "PX4'ten okunuyor…")
@@ -41,7 +44,7 @@ Column {
     Text {
         width: k.width
         wrapMode: Text.WordWrap
-        text: "Kurt'un ayarları (AUTO FOLLOW, PX4 parametreleri)"
+        text: "Kurt'un ayarları (AUTO FOLLOW, PX4 parametreleri" + (params.prefix !== "" ? ": PX4'teki her " + params.prefix + "*" : "") + ")"
               + (params.read && root.sim ? " · değerler PX4'ten (param show) · PX4'e yaz: param set, canlı uygulanır"
                  : k.bridgeNow ? " · değerler PX4'ün ULog'undan (köprü)" : "")
         color: Theme.textMuted
@@ -76,9 +79,11 @@ Column {
             width: k.width
             spacing: 2
             topPadding: 3
-            readonly property var r: k.rows[index] || ({ name: "", what: "" })
+            readonly property var r: k.rows[index] || ({ name: "", what: "", extra: false, missing: false })
             readonly property string name: r.name
             readonly property var m: params.metaReady ? params.meta(name) : ({})
+            readonly property bool missing: r.missing === true
+            readonly property bool atBoot: m.rebootRequired === true
             readonly property var choices: m.values || []
             readonly property bool isEnum: choices.length > 0
             readonly property var pxValue: params.values[name]
@@ -95,7 +100,8 @@ Column {
             Text {
                 width: row.width
                 wrapMode: Text.WordWrap
-                text: "<b>" + row.name + "</b> — " + row.r.what
+                text: "<b>" + row.name + "</b>" + (row.r.what ? " — " + row.r.what : "")
+                      + (row.r.extra ? " <i>(Kurt'un açıklaması; katalogda satırı yok)</i>" : "")
                 textFormat: Text.StyledText
                 color: Theme.textPrimary
                 font.pixelSize: 13
@@ -126,7 +132,7 @@ Column {
                     width: 84
                     implicitHeight: 26
                     font.pixelSize: 13
-                    enabled: k.editable && !row.writing
+                    enabled: k.editable && !row.writing && !row.missing
                     placeholderText: row.pxValue !== undefined ? params.shortText(row.name, row.pxValue) : ""
                     refused: row.st !== undefined && row.st.state === "refused"
                     onAccepted: if (text.trim() !== "" && enabled) k.root.askParamWrite(row.name, text)
@@ -138,10 +144,11 @@ Column {
                     width: 230
                     implicitHeight: 26
                     font.pixelSize: 13
-                    enabled: k.editable && !row.writing
+                    enabled: k.editable && !row.writing && !row.missing
                     model: row.choices.map(function (c) { return c.text })
                     property bool touched: false
-                    Binding on currentIndex { value: row.valueIndex; when: !combo.touched }
+                    // a choice not yet written stays (Qt 5.15: say so, else it warns at every change of when)
+                    Binding on currentIndex { value: row.valueIndex; when: !combo.touched; restoreMode: Binding.RestoreNone }
                     onActivated: touched = true
                 }
                 AfButton {
@@ -149,9 +156,11 @@ Column {
                     text: "PX4'e yaz"
                     fontSize: 13
                     implicitHeight: 26
-                    enabled: k.editable && !row.writing && (row.isEnum ? combo.currentIndex >= 0 && combo.currentIndex !== row.valueIndex
-                                                                        : field.text.trim() !== "")
-                    tip: k.editable ? "pxh>'teki param set " + row.name + " ile aynı: hemen uygulanır, sim yeniden açılınca da kalır" : k.stateText
+                    enabled: k.editable && !row.writing && !row.missing
+                             && (row.isEnum ? combo.currentIndex >= 0 && combo.currentIndex !== row.valueIndex : field.text.trim() !== "")
+                    tip: !k.editable ? k.stateText
+                         : "pxh>'teki param set " + row.name + " ile aynı: " + (row.atBoot ? "PX4 bunu yalnız açılışta okur, sim yeniden açılınca uygulanır"
+                                                                                           : "hemen uygulanır, sim yeniden açılınca da kalır")
                     onClicked: k.root.askParamWrite(row.name, row.isEnum ? String(row.choices[combo.currentIndex].value) : field.text)
                 }
                 AfButton {
@@ -169,6 +178,24 @@ Column {
                     height: 26
                     verticalAlignment: Text.AlignVCenter
                     text: row.m.range || ""
+                    color: Theme.textMuted
+                    font.pixelSize: 13
+                }
+                Text {
+                    objectName: "param_missing_" + row.name
+                    visible: row.missing
+                    height: 26
+                    verticalAlignment: Text.AlignVCenter
+                    text: "● PX4'te ve derlemede yok (katalogdaki ad eski olabilir)"
+                    color: Theme.warn
+                    font.pixelSize: 13
+                }
+                Text {
+                    objectName: "param_reboot_" + row.name
+                    visible: row.atBoot
+                    height: 26
+                    verticalAlignment: Text.AlignVCenter
+                    text: "yalnız açılışta okunur (sim yeniden açılınca)"
                     color: Theme.textMuted
                     font.pixelSize: 13
                 }

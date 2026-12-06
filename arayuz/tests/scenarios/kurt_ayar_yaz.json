@@ -51,7 +51,7 @@
   {"expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_status_AF_K_DIST').text === 'sayı değil (gönderilmedi)' && params.writes === 1", "why": "sayı değil: göndermeden uyarı"},
   {"expect": "params.values.AF_K_DIST === 1", "why": "değer değişmedi"},
   {"print": "3) açılır liste: AF_LOW_BAT 0 → 2 (Land)"},
-  {"expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings_more').text === '+10 ayar daha ▸'", "why": "18 ayarın ilk 8'i, gerisi bir tıkla"},
+  {"expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings_more').text === '+11 ayar daha ▸'", "why": "19 ayarın (PX4'teki her AF_; AF_ENABLE dahil) ilk 8'i, gerisi bir tıkla"},
   {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings_more').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"},
   {"wait": 150},
   {"click_item": "kurt_settings_more"},
