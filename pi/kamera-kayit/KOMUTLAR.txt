@@ -1,0 +1,46 @@
+DRONE PI - KOMUTLAR
+===================
+
+1) SIFRESIZ SUDO (bir kez calistir, sifreni soracak, sonunda "parsed OK" yazmali)
+
+bash ~/sudo_ac.sh
+
+   Ayni islemin acik hali:
+echo "yusuf ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/010_yusuf-nopasswd && sudo chmod 440 /etc/sudoers.d/010_yusuf-nopasswd && sudo visudo -c
+
+   Geri almak icin:
+sudo rm /etc/sudoers.d/010_yusuf-nopasswd
+
+
+2) KAYIT SERVISINI KURMA (sudo acildiktan sonra)
+
+sudo ~/ucus_kurulum/kur.sh
+
+
+3) KAYIT SERVISI
+
+Durumu gor:        systemctl status kamera-kayit
+Baslat:            sudo systemctl start kamera-kayit
+Durdur:            sudo systemctl stop kamera-kayit
+Acilista KAPAT:    sudo systemctl disable kamera-kayit
+Acilista AC:       sudo systemctl enable kamera-kayit
+Servis loglari:    journalctl -u kamera-kayit -n 50
+
+
+4) KAYITLAR
+
+Kayit klasoru:     ls ~/kayitlar
+Son oturum logu:   cat $(ls -d ~/kayitlar/oturum_* | tail -1)/kayit.log
+Bos alan:          df -h /
+
+
+5) WIFI
+
+Aglari listele:    nmcli dev wifi list
+Baglan:            sudo nmcli --ask dev wifi connect "AG_ADI"
+IP adresi:         hostname -I
+
+
+6) KAPATMA (guc kesmeden once, mumkunse)
+
+sudo poweroff
