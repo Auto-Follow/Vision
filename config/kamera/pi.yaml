@@ -6,7 +6,8 @@
 # yer_tutucu: true; yuklenince uyari loglanir.
 #   - kamera: CM3 Standard nominal degerleri (datasheet HFOV ~66 derece) sim profiliyle ayni
 #     alindi. Kamera kalibre edilmedi (madde 9); Pi'de kullanilacak cozunurluk de belli degil.
-#   - montaj: m06'nin onerisi; gercek arac montaji henuz yapilmadi.
+#   - montaj: 35 derece basili mount (30/35/40/45 derece kademeli), ekip karari; araca
+#     takilmadi, olculmedi. Oteleme m06'nin onerisidir.
 #
 # Kaynak (degerler elle, YALNIZCA DEGER OLARAK kopyalandi; kod bu dosyalari okumaz, kural 7):
 #   Autopilot repo, branch ozellik/m06-sim-ortami, commit 65e5bf793be5eda84fe7b9c38338ec15d968ee85
@@ -35,11 +36,16 @@ kamera:
   not: "kalibre edilmemis, madde 9'da olculecek; Pi cozunurlugu belli degil"
 
 montaj:
-  # m06 onerisi: 35 derece asagi egim = bu repodaki kuralla pitch -35 derece (pozitif pitch
-  # optik ekseni yukari kaldirir). Gercek montaj takilinca aci aracta +/-0.5 derece olculup girilir.
+  # 35 derece basili mount (30/35/40/45 derece kademeli), ekip karari; araca takilmadi,
+  # olculmedi. 35 derece asagi egim = bu repodaki kuralla pitch -35 derece (pozitif pitch
+  # optik ekseni yukari kaldirir; varsayim). Gercek montaj takilinca aci aracta +/-0.5 derece
+  # olculup girilir.
+  # Tespit programinda (vision.insan_tespiti) pitch bu dosyadan alinmaz: config/tespit/pi.yaml
+  # donusum.kamera_egimi_der ile gecersiz kilinir (takilan kademe orada verilir). roll, yaw ve
+  # oteleme bu dosyadan gelir.
   roll: 0.0               # [rad]
-  pitch: -0.610865        # [rad] (-35.0 derece, asagi); onerilen deger
+  pitch: -0.610865        # [rad] (-35.0 derece, asagi); tespitte donusum.kamera_egimi_der gecerli
   yaw: 0.0                # [rad]
-  oteleme: [0.151, 0.0, 0.035]   # govde FRD (x, y, z) [m]; onerilen deger, gorus dogrultusuna girmez
+  oteleme: [0.151, 0.0, 0.035]   # govde FRD (x, y, z) [m]; m06 onerisi, gorus dogrultusuna girmez
   yer_tutucu: true
-  not: "onerilen deger; gercek montaj yapilmadi, takilinca aci +/-0.5 derece olculecek"
+  not: "35 derece basili mount (30/35/40/45 kademeli), ekip karari; araca takilmadi, olculmedi"

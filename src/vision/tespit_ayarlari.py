@@ -10,6 +10,13 @@ bayraklarla (``--model``, ``--hef``, ``--sha256``, ``--esik``, ``--ekran``,
 ``--kayit/--kayitsiz``) değiştirilir. Değişiklikler YAML'den okunan sözlüğe uygulanır ve
 dosyayla aynı doğrulamadan geçer; argparse'ta her ayar için ayrı tanım yoktur.
 
+``donusum`` bölümü tespit çıktısının gövde FRD görüş doğrultusuna dönüşümünü (m10) ayarlar:
+kamera profili ve montaj eğimi. Göreli ``donusum.kamera_profili`` için tek bir yol kuralı
+vardır: YAML'de de ``--ayarla`` ile verildiğinde de ayar dosyasının bulunduğu klasöre göre
+çözülür. ``ayarlari_yukle`` bunu değişiklikler uygulandıktan sonra tek yerde yapar; dataclass'ta
+mutlak ve normalize edilmiş yol durur. Diğer yollar (HEF, JSONL, kayıt kökü) yalnızca ``~``
+genişletilerek tutulur.
+
 Ana program ``ValueError``'ı çıkış kodu 2'ye (ayar/argüman), ``HefHatasi``'nı çıkış kodu
 3'e (HEF yok ya da sha256 tutmuyor) eşler.
 
@@ -28,7 +35,7 @@ import shlex
 import types
 import typing
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass, replace
 from numbers import Integral, Real
 from pathlib import Path
 
@@ -399,6 +406,32 @@ class EkranBolumu:
 
 
 @dataclass(frozen=True)
+class DonusumBolumu:
+    """``donusum`` bölümü: tespit çıktısının gövde FRD görüş doğrultusuna dönüşümü (m10).
+
+    Frame'ler ve eğimin işaret kuralı varsayımdır (ortak spec madde 3 henüz yazılmadı).
+
+    Attributes:
+        kamera_profili: Kamera profili (``vision.kamera_modeli`` YAML'i); ``~`` genişletilmiş.
+            ``ayarlari_yukle`` göreli yolu ayar dosyasının klasörüne göre mutlak yola çevirir.
+            Dosyanın var olup olmadığı burada değil, programın açılışında denetlenir.
+        kamera_egimi_der: Montaj eğimi [derece], [0..90]; aşağı pozitif (0 yatay, 90 dik
+            aşağı). Profilin ``montaj.pitch``'ini geçersiz kılar. Basılı mount 30/35/40/45°
+            kademelidir; uçuştan önce takılan kademe verilir.
+    """
+
+    kamera_profili: Path
+    kamera_egimi_der: float
+
+    def __post_init__(self) -> None:
+        """Alanları doğrular; hatalı alanın adını söyleyen ValueError verir."""
+        _ayarla(self, "kamera_profili", _yol("kamera_profili", self.kamera_profili))
+        _ayarla(
+            self, "kamera_egimi_der", _sayi("kamera_egimi_der", self.kamera_egimi_der, 0.0, 90.0)
+        )
+
+
+@dataclass(frozen=True)
 class TespitAyarlari:
     """Programın bütün etkin ayarları (YAML + komut satırı değişiklikleri).
 
@@ -408,6 +441,8 @@ class TespitAyarlari:
         kamera: Akış boyutları, FPS, sensör modu, lens, tampon sayısı.
         kayit: Ham kayıt.
         ekran: Önizleme ve overlay.
+        donusum: Gövde FRD görüş doğrultusuna dönüşüm: kamera profili ve montaj eğimi.
+            ``ayarlari_yukle`` ile kurulduysa profil yolu mutlaktır.
     """
 
     model: ModelBolumu
@@ -415,6 +450,7 @@ class TespitAyarlari:
     kamera: KameraBolumu
     kayit: KayitBolumu
     ekran: EkranBolumu
+    donusum: DonusumBolumu
 
     def __post_init__(self) -> None:
         """Bölümlerin tiplerini doğrular (bölümler kendini oluşturulurken doğrular)."""
@@ -466,6 +502,10 @@ def _alt_deger(tip: object, deger: object, yol: str) -> object:
 def ayarlari_dogrula(veri: object, kaynak: str = "ayarlar") -> TespitAyarlari:
     """YAML'den (veya JSON'dan) okunmuş bir sözlüğü doğrular ve ``TespitAyarlari`` döndürür.
 
+    Dosya bağlamı yoktur: göreli ``donusum.kamera_profili`` çözülmez, olduğu gibi kalır.
+    Yol kuralını ``ayarlari_yukle`` uygular; ``ayarlar_sozlugu`` çıktısındaki yol zaten
+    mutlaktır ve geri yüklemede değişmez.
+
     Args:
         veri: ``yaml.safe_load`` çıktısı ya da ``ayarlar_sozlugu`` sonucu.
         kaynak: Hata mesajının başına yazılan kaynak adı (ör. dosya yolu).
@@ -488,6 +528,14 @@ def ayarlari_yukle(
     Önce dosya tek başına doğrulanır (hata dosyanın adıyla bildirilir), sonra değişiklikler
     sırayla uygulanıp sonuç aynı doğrulamadan geçer.
 
+    Profil yolu kuralı: göreli ``donusum.kamera_profili`` ayar dosyasının bulunduğu klasöre
+    göre çözülür; YAML'deki ve ``--ayarla`` ile verilen değer için kural aynıdır, sonuç çalışma
+    klasörüne bağlı değildir. ``~`` genişletilir, mutlak yol klasörle birleştirilmez. Çözümleme
+    değişiklikler uygulandıktan sonra (değişiklik olmasa da) tek yerde yapılır; sonuç mutlak
+    ve ``os.path.realpath`` ile normalize edilmiştir. Profilin var olup olmadığına burada
+    bakılmaz. Kural yalnızca bu alan içindir: HEF, JSONL ve kayıt kökü yolları yalnızca ``~``
+    genişletilerek tutulur (göreli verilirse çalışma klasörüne göredir).
+
     Args:
         yol: YAML ayar dosyası. Göreli yol çağıranın çalışma klasörüne göredir.
         degisiklikler: ``("bolum.anahtar", "metin")`` çiftleri. Metin, hedef alan metin ya da
@@ -496,7 +544,7 @@ def ayarlari_yukle(
             değeri kaldırır.
 
     Returns:
-        Doğrulanmış, ``~``'si genişletilmiş etkin ayarlar.
+        Doğrulanmış, ``~``'si genişletilmiş ve profil yolu mutlak etkin ayarlar.
 
     Raises:
         ValueError: Dosya okunamazsa, geçerli YAML değilse ya da bir alan geçersizse.
@@ -511,15 +559,36 @@ def ayarlari_yukle(
         raise ValueError(f"{dosya_yolu}: geçerli YAML değil: {hata}") from hata
 
     ayarlar = ayarlari_dogrula(veri, kaynak=str(dosya_yolu))
-    if not degisiklikler:
-        return ayarlar
-    degismis = copy.deepcopy(veri)
-    for anahtar, metin in degisiklikler:
-        try:
-            _degisiklik_uygula(degismis, anahtar, metin)
-        except ValueError as hata:
-            raise ValueError(f"komut satırı ({anahtar}={metin}): {hata}") from hata
-    return ayarlari_dogrula(degismis, kaynak=f"komut satırı değişiklikleri ({dosya_yolu} üzerine)")
+    if degisiklikler:
+        degismis = copy.deepcopy(veri)
+        for anahtar, metin in degisiklikler:
+            try:
+                _degisiklik_uygula(degismis, anahtar, metin)
+            except ValueError as hata:
+                raise ValueError(f"komut satırı ({anahtar}={metin}): {hata}") from hata
+        ayarlar = ayarlari_dogrula(
+            degismis, kaynak=f"komut satırı değişiklikleri ({dosya_yolu} üzerine)"
+        )
+    return _profil_yolunu_coz(ayarlar, dosya_yolu)
+
+
+def _profil_yolunu_coz(ayarlar: TespitAyarlari, ayar_dosyasi: Path) -> TespitAyarlari:
+    """``donusum.kamera_profili``'ni ayar dosyasının klasörüne göre mutlak yola çevirir.
+
+    YAML'deki ve ``--ayarla`` ile verilen değer bu tek yardımcıdan geçer; iki ayrı kural
+    olsaydı aynı metin iki yerde farklı dosyayı gösterirdi. ``~`` dataclass'ta zaten
+    genişletilmiştir; mutlak yol klasörle birleştirilince kendisi kalır.
+
+    Normalize ``os.path.realpath`` ile yapılır. ``os.path.normpath`` ``..``'yu metin olarak
+    siler; yolda sembolik bağlı bir klasör varsa çekirdeğin açacağından farklı bir dosyayı
+    gösterir. Ayar dosyası bir bağsa gerçek dosyanın klasörü esas alınır: profil gerçek ayar
+    dosyasıyla birlikte taşınır. ``Path.resolve`` kullanılmaz, çünkü Python 3.12'de bağ
+    döngüsünde RuntimeError verir (3.13 vermez); ``realpath`` iki sürümde de hata vermez ve
+    döngü, profil açılırken OSError olarak görülür.
+    """
+    klasor = Path(os.path.realpath(ayar_dosyasi)).parent
+    profil = Path(os.path.realpath(klasor / ayarlar.donusum.kamera_profili))
+    return replace(ayarlar, donusum=replace(ayarlar.donusum, kamera_profili=profil))
 
 
 def _hedef_tipi(anahtar: str) -> object:
@@ -647,7 +716,8 @@ def ayarlar_sozlugu(ayarlar: TespitAyarlari) -> dict[str, object]:
     """Etkin ayarları JSON'a çevrilebilir bir sözlük olarak döndürür.
 
     Yollar metne, model eşlemi sözlüğe çevrilir. JSONL başlığı ve ``kayit.log`` ``BASLA``
-    satırı bunu kullanır; sonuç ``ayarlari_dogrula`` ile aynı ayarlara geri yüklenir.
+    satırı bunu kullanır; ``ayarlari_yukle`` ile kurulan ayarlarda çözülmüş (mutlak) profil
+    yolu yazılır. Sonuç ``ayarlari_dogrula`` ile aynı ayarlara geri yüklenir.
     """
     return typing.cast(dict[str, object], _sozluge(ayarlar))
 

@@ -51,7 +51,7 @@ kamera:
   sensor_yukseklik: 1296    # [piksel]
   lens_konumu: 0.0          # [dioptri] AfMode manuel, LensPosition; 0 = sonsuz
   buffer_count: 8           # picamera2 tampon sayısı; başlangıç önerisi, kabul testinde seçilir
-  dondur_180: false         # true: görüntü 180° döner (kamera ters takılıysa; ör. masada test)
+  dondur_180: false         # true: görüntü 180° döner; kamera ters takılıysa zorunlu (donusum: kamera yönü)
 
 kayit:
   etkin: true               # false: ham kayıt yok, tespit ve JSONL sürer (--kayitsiz)
@@ -71,3 +71,26 @@ ekran:
   overlay_genislik: 960     # [piksel] RGBA overlay katmanı; pencereye ölçeklenir
   overlay_yukseklik: 540    # [piksel]
   overlay_her_n_kare: 1     # overlay her N işlenen karede bir güncellenir; 1 = her kare
+
+# Dönüşüm (m10): her karede en yüksek conf'lu kişinin kutu merkezi kamera profiliyle gövde FRD
+# birim görüş doğrultusuna ve azimut/yükseliş açılarına çevrilir. Seçim kuralı geçicidir
+# (madde 11'de tartışılacak). Frame'ler ve eğimin işaret kuralı varsayımdır (ortak spec
+# madde 3 henüz yazılmadı).
+#
+# Montaj eğimi: basılı mount 30/35/40/45° kademelidir. Uçuştan önce takılan kademe
+# kamera_egimi_der'e yazılır ya da komut satırından verilir:
+#   --ayarla donusum.kamera_egimi_der=40
+#
+# Kamera yönü: kod kameranın düz takılı olduğunu (roll 0) varsayar. Kamera ters takılıysa
+# kamera.dondur_180: true yapılmalıdır; yapılmazsa y ve z işaretleri ters çıkar ve yazılım bunu
+# tespit edemez. Masa testinde: --ayarla kamera.dondur_180=true
+#
+# Yol kuralı: göreli kamera_profili bu ayar dosyasının bulunduğu klasöre göre çözülür;
+# --ayarla ile verilen göreli yol için de kural aynıdır (çalışma klasörüne göre değil).
+# Repo kökünden düşünülerek yazılan --ayarla donusum.kamera_profili=config/kamera/sitl.yaml
+# yanlış çözülür (config/tespit/config/kamera/sitl.yaml); yerine ../kamera/sitl.yaml ya da
+# mutlak yol yazılır. "~" ev klasörüne genişletilir. Kural yalnızca kamera_profili içindir;
+# HEF, JSONL ve kayıt kökü yolları göreli verilirse çalışma klasörüne göredir.
+donusum:
+  kamera_profili: ../kamera/pi.yaml  # kamera profili (iç parametreler + montaj); yer tutucu
+  kamera_egimi_der: 35      # [derece] [0..90] aşağı eğim pozitif; profilin montaj.pitch'ini geçersiz kılar

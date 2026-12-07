@@ -89,3 +89,96 @@ Eşdeğerlik testinde montaj pitch'i −0.610865 rad'dır. Rotasyon iki modelde 
 - Mevcut test fonksiyonları değişmedi. Yalnızca importlar ve `test_gorus_dogrultusu.py`'nin modül docstring'i güncellendi.
 - Grup testleri (`.venv/bin/pytest -q tests/test_kamera_modeli.py tests/test_gorus_dogrultusu.py`): 109 geçti. Grup öncesi 75 testti.
 - Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 251 geçti, 1 atlandı. Grup öncesi 217 geçti, 1 atlandı.
+
+---
+
+## Görev Grubu 2: `donusum` ayar bölümü, profil yolu kuralı ve config notları
+
+Değişen dosyalar: `src/vision/tespit_ayarlari.py`, `config/tespit/pi.yaml`, `config/kamera/pi.yaml`, `tests/test_tespit_ayarlari.py`.
+
+### Seçilen adlar
+
+Önerilen adlar aynen kullanıldı.
+
+| Öneri | Seçilen | Yer |
+|---|---|---|
+| `DonusumBolumu` | aynı; alanlar `kamera_profili: Path`, `kamera_egimi_der: float` | `tespit_ayarlari.py` |
+| `TespitAyarlari.donusum` | aynı | `tespit_ayarlari.py` |
+| (öneri yok) yol kuralı yardımcısı | `_profil_yolunu_coz(ayarlar, ayar_dosyasi)`, modüle özel | `tespit_ayarlari.py` |
+
+`donusum` hem dataclass'ta hem `config/tespit/pi.yaml`'da en sona, `ekran`'dan sonraya kondu. Gerekçe: `ayarlar_sozlugu` alan sırasıyla yazar; böylece mevcut bölümlerin JSONL başlığındaki ve `BASLA` satırındaki sırası değişmez.
+
+### Kararlar
+
+- **Doğrulama:** `__post_init__` mevcut `_yol` ve `_sayi(..., 0.0, 90.0)` yardımcılarını kullanır. Bool, metin, NaN ve inf `_sayi` tarafından reddedilir. Mesajlar `_olustur` sayesinde alan yoluyla başlar: `donusum.kamera_egimi_der 0 ile 90 arasında olmalı`, `... sonlu olmalı`, `... sayı olmalı`.
+  - Aynı aralığı Grup 1'deki `montaj_egimini_ayarla` da denetler. İki katmanlı doğrulama bilinçlidir (Grup 1 notu).
+- **`--ayarla` ile yol alanı:** `_metin_alani_mi` `Path` tipini metin sayar. Bu yüzden yeni alan YAML'den geçirilmez; kod değişikliği gerekmedi. Bir testte `--ayarla donusum.kamera_profili=123` sayıya dönmeden `config/tespit/123` olur.
+- **Yol kuralının yeri:** `ayarlari_yukle`'nin tek dönüş noktasında `_profil_yolunu_coz` çağrılır. Değişiklik olsa da olmasa da her sonuç bu yardımcıdan geçer; değişiklik yokken kullanılan erken `return` kaldırıldı.
+  - Klasör, `realpath(ayar dosyası)`'nın üst klasörüdür.
+  - `~` dataclass'ta (`_yol`) zaten genişletilmiştir. Göreli yol klasörle birleştirilir; mutlak yol birleştirmede kendisi kalır.
+  - `ayarlari_argumanlardan_yukle` `ayarlari_yukle`'yi çağırdığı için kural kısa bayraklarla da geçerlidir; ayrıca kod yazılmadı.
+- **`ayarlari_dogrula`:** Dosya bağlamı olmadığı için göreli yolu çözmez; bu docstring'e yazıldı ve testte gösterildi. `ayarlar_sozlugu` çıktısındaki yol mutlak olduğundan JSON gidiş-dönüşünde değişmez.
+- **Profilin varlığı** burada denetlenmez. Bu iş açılıştadır (Grup 4 ve 6).
+- **Kural yalnızca `donusum.kamera_profili` içindir.** HEF, JSONL ve kayıt kökü yolları eskisi gibi yalnızca `~` genişletilerek tutulur. Mevcut `ModelBolumu._listedeki_model`'deki `resolve()` karşılaştırmasına dokunulmadı.
+
+### Normalize yöntemi: `os.path.realpath`
+
+| Yöntem | Davranış | Sonuç |
+|---|---|---|
+| `os.path.normpath` | `..`'yu metin olarak siler. `config/tespit` sembolik bağlı bir klasörse `..` bağın kendi üst klasörüne çıkar; çekirdek ise hedefin üst klasörüne çıkar. Kaydedilen yol ile açılan dosya farklı olabilir (Python belgelerinin de uyarısı). | seçilmedi |
+| `Path.resolve()` | Çekirdekle aynı çözümleme. Ama Python 3.12'de `strict=False` iken bağ döngüsünde `RuntimeError` verir (laptopta 3.12.3 ile denendi); 3.13 vermez. Davranış iki sürümde farklı olurdu. Ayrıca `calistir` ayar yüklerken yalnızca `ValueError`'ı yakaladığı için (çıkış kodu 2) bu `RuntimeError` yakalanmadan yükselirdi. | seçilmedi |
+| `os.path.realpath` | `resolve()` ile aynı çözümleme; 3.12'de de 3.13'te de hata vermez. Döngü varsa profil açılırken `OSError` olur; Grup 4 bunu `DonusumAyarHatasi`'na (çıkış kodu 2) çevirecek. | **seçildi** |
+
+- Ayar dosyasının kendisi bir sembolik bağsa gerçek dosyanın klasörü esas alınır. Gerekçe: profil, gerçek ayar dosyasıyla birlikte taşınır (spec'teki taşınabilirlik gerekçesi). Örneğin `~/kisayol.yaml → .../config/tespit/pi.yaml` bağıyla `../kamera/pi.yaml` yine repodaki profili gösterir.
+- **Bedeli:** Sembolik bağ içeren bir yol gerçek yoluna çevrilerek saklanır; JSONL başlığı ve `BASLA` satırı da bu yolu yazar. Profil dosyasının kendisi bir bağsa başlıkta hedefin adı görünür. sha256 aynı dosyadan hesaplanacağı için başlık kendi içinde tutarlı kalır.
+- **Spec yorumu:** Spec "mutlak yol olduğu gibi kullanılır" der. Bu, "ayar klasörüyle birleştirilmez" anlamında uygulandı; normalize ise tek kural olarak bütün yollara uygulanır. Bağ içermeyen bir mutlak yol aynen kalır (testte `tmp_path` yolu).
+- Repoda ve Pi kurulumunda (servis: `WorkingDirectory=%h/Desktop/Projects/Auto-Follow/Vision`, `--ayar config/tespit/pi.yaml`) sembolik bağ yoktur. Orada üç yöntem de aynı sonucu verir.
+
+### Config dosyaları
+
+- **`config/tespit/pi.yaml`:** `donusum` bölümü (`kamera_profili: ../kamera/pi.yaml`, `kamera_egimi_der: 35`) en sona eklendi. Yorum bloğunda şunlar var:
+  - montaj kademeleri 30/35/40/45° ve `--ayarla donusum.kamera_egimi_der=40` örneği;
+  - kamera yönü kuralı (roll 0 varsayımı, ters montajda `kamera.dondur_180: true`, yapılmazsa y ve z işaretlerinin ters çıkması) ve masa testi için `--ayarla kamera.dondur_180=true`;
+  - yol kuralı: yanlış örnek (`config/kamera/sitl.yaml` → `config/tespit/config/kamera/sitl.yaml`), doğru örnekler (`../kamera/sitl.yaml` ya da mutlak yol) ve kuralın yalnızca bu alan için geçerli olduğu.
+  - Ayrıca seçim kuralının geçici olduğu ve frame'lerle eğim işaretinin varsayım olduğu yazıldı.
+  - `kamera.dondur_180: false` kaldı; satır yorumu kamera yönü kuralına gönderme yapar. Diğer bölümlerin değerleri değişmedi (YAML olarak karşılaştırıldı).
+- **`config/kamera/pi.yaml`:** Üst not, `montaj` yorumu, `pitch` ve `oteleme` satır yorumları ve `montaj.not` ASCII üslupla güncellendi.
+  - Yeni not: 35 derece basılı mount (30/35/40/45 kademeli), ekip kararı; araca takılmadı, ölçülmedi.
+  - Tespit programında `pitch`'in `donusum.kamera_egimi_der` ile geçersiz kılındığı ve roll, yaw ve ötelemenin profilden geldiği yazıldı. Öteleme "m06 önerisi" olarak işaretlendi.
+  - `montaj.not` yer tutucu uyarısında görünür; yeni metin de uyarıya girer.
+  - Sayısal değerler ve iki `yer_tutucu: true` değişmedi; dosya `not` dışında YAML olarak eskisiyle aynıdır. `cx` yarım piksel kaymasına dokunulmadı. `sitl.yaml` değişmedi.
+  - Dosya değiştiği için profilin sha256'sı da değişti. Grup 9'da Pi'deki açılış logu, laptopta aynı commit'teki `sha256sum config/kamera/pi.yaml` ile karşılaştırılır.
+
+### Testlerdeki seçimler
+
+- tasks.md'deki geçersiz eğim listesine `.inf` eklendi. `NaN` (noktasız) YAML 1.1'de metin olarak okunur; bu yüzden "sayı olmalı" mesajı beklenir, `.nan` ise "sonlu olmalı" verir.
+- Eğim testleri `--ayarla` üzerinden (argparse dahil) yazıldı. Böylece komut satırı yolu da sınanır.
+- Mevcut parametreli teste `donusum.kamera_profili: null` satırı da eklendi (boş olmayan metin olmalı).
+- Yol kuralı testinde "kuralın bedeli" de sınanır: repo kökünden düşünülerek yazılan `config/kamera/sitl.yaml`, `config/tespit/config/kamera/sitl.yaml` olur.
+- Sembolik bağ davranışı ayrı bir testle belgelendi: klasör bağında `..` hedefin üst klasörüne çıkar (`normpath` farklı sonuç verirdi), dosya bağında gerçek dosyanın klasörü esas alınır.
+
+### Karşılaşılan sorunlar
+
+Önemli bir sorun çıkmadı. Normalize yöntemi seçilirken Python 3.12'nin `Path.resolve()`'unun bağ döngüsünde `RuntimeError` verdiği görüldü; `os.path.realpath` seçilerek bu sürüm farkından kaçınıldı.
+
+2.6'daki dosyalarda (`test_kamera_profili.py`, `test_tespit_kaydi.py`, `test_insan_tespiti.py`, `test_ham_kayit.py`, `test_hailo_duman.py`) değişiklik gerekmedi:
+- Hepsi repodaki `config/tespit/pi.yaml`'ı yükler ya da kendi sözlüğünü kurar.
+- `test_ham_kayit.py`'deki `BASLA` testi kendi küçük ayar sözlüğünü kullanır.
+- `test_tespit_kaydi.py`'nin başlık testi `ayarlar_sozlugu` ile karşılaştırdığı için `donusum`'u kendiliğinden kapsar.
+- Bu dosyalar birlikte 55 geçti, 1 atlandı (Hailo duman testi laptopta atlanır).
+
+### Testler
+
+- `tests/test_tespit_ayarlari.py`'de 6 yeni test fonksiyonu yazıldı; parametrelerle 18 örnek oluşur:
+  - `test_repodaki_ayarlarda_profil_yolu_ayar_klasorune_gore_mutlak_cozulur`: mutlak ve normalize yol, eğim 35.0, `chdir` bağımsızlığı, göreli ayar yolu.
+  - `test_ayarla_ile_verilen_profil_yolu_ayni_kurala_uyar` (5 örnek): `../kamera/sitl.yaml`, kuralın bedeli, `123`, `~/profil.yaml`, mutlak `tmp_path` yolu.
+  - `test_kopyalanan_ayar_dosyasinda_profil_kopyanin_klasorune_gore_cozulur`: kopyada YAML'deki ve `--ayarla`'daki göreli yol; `ayarlari_dogrula` göreli yolu çözmez.
+  - `test_sembolik_bagda_profil_yolu_cekirdegin_cozdugu_gibi_cozulur`: klasör ve dosya bağı.
+  - `test_kamera_egimi_kapali_araliktaki_degeri_kabul_eder` (3 örnek): 0, 90, 37.5.
+  - `test_gecersiz_kamera_egimi_alan_adiyla_reddedilir` (7 örnek): −0.1, 90.1, `.nan`, `.inf`, `NaN`, `otuz`, `true`.
+- Mevcut testlere eklenenler:
+  - Parametreli eksik/bilinmeyen anahtar testine 4 satır: `donusum` eksik, `donusum.kamera_egimi_der` eksik, `donusum.egim` bilinmeyen, `donusum.kamera_profili: null`.
+  - JSON gidiş-dönüş testine `donusum` kontrolü: mutlak yol ve 35.0; geri yüklenen ayarlar aynıdır.
+- Toplam 22 yeni test örneği eklendi; dosyadaki test sayısı 17'den 39'a çıktı.
+- Grup testleri (`.venv/bin/pytest -q tests/test_tespit_ayarlari.py tests/test_kamera_profili.py`): 58 geçti.
+- Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 273 geçti, 1 atlandı. Grup öncesi 251 geçti, 1 atlandı.

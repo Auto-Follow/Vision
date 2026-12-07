@@ -122,8 +122,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 2: `donusum` ayar bölümü, profil yolu kuralı ve config notları [Laptop/CI]
 **Bağımlılık:** Yok (Grup 1 ve 3 ile paralel yapılabilir)
 
-- [ ] 2.0 Ayar katmanını ve config dosyalarını tamamla
-  - [ ] 2.1 `tests/test_tespit_ayarlari.py` için 2–8 odaklı test yaz (`ev` fixture'ı kullanılır):
+- [x] 2.0 Ayar katmanını ve config dosyalarını tamamla
+  - [x] 2.1 `tests/test_tespit_ayarlari.py` için 2–8 odaklı test yaz (`ev` fixture'ı kullanılır):
     - **Repodaki `config/tespit/pi.yaml`:**
       - `donusum.kamera_profili` = `<repo>/config/kamera/pi.yaml` olur: mutlak ve normalize (`..` kalmaz).
       - `donusum.kamera_egimi_der` = 35.0 olur.
@@ -137,32 +137,32 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
     - **Eğim:** 0, 90 ve 37.5 kabul edilir. −0.1, 90.1, `.nan`, `NaN`, `otuz` ve `true` `ValueError` verir; mesajda `donusum.kamera_egimi_der` geçer.
     - **Eksik/bilinmeyen anahtar:** `donusum` bölümü eksikse, `donusum.kamera_egimi_der` eksikse ya da `donusum.egim` gibi bilinmeyen bir anahtar varsa alan adlı `ValueError` verilir. Mevcut parametreli teste satır eklenir.
     - **JSON gidiş-dönüşü:** Mevcut test `donusum`'u da kapsar; mutlak yol geri yüklemede değişmez.
-  - [ ] 2.2 `src/vision/tespit_ayarlari.py`'ye `DonusumBolumu` frozen dataclass'ını ekle (öneri ad):
+  - [x] 2.2 `src/vision/tespit_ayarlari.py`'ye `DonusumBolumu` frozen dataclass'ını ekle (öneri ad):
     - Alanlar: `kamera_profili: Path`, `kamera_egimi_der: float`.
     - `__post_init__`'te mevcut `_yol` ve `_sayi(..., en_az=0, en_cok=90)` kullanılır. `_sayi` bool'u, metni ve sonlu olmayan değeri zaten reddeder.
     - `TespitAyarlari`'na `donusum` alanı eklenir. Modül docstring'i ve `TespitAyarlari` docstring'i güncellenir.
     - `--ayarla` yol alanını YAML'den geçirmeden metin olarak alır (`_metin_alani_mi`); bunun yeni alanda da böyle çalıştığı kontrol edilir.
-  - [ ] 2.3 Yol kuralını `ayarlari_yukle`'ye ekle:
+  - [x] 2.3 Yol kuralını `ayarlari_yukle`'ye ekle:
     - Değişiklikler uygulandıktan sonra tek bir yardımcıda çözülür; değişiklik olmasa da aynı yardımcı çalışır.
     - Göreli `donusum.kamera_profili`, ayar dosyasının mutlak yolunun klasörüne göre çözülür. `~` genişletilir; mutlak yol olduğu gibi kullanılır.
     - Sonuç mutlak ve normalizedir. `os.path.normpath` mı `Path.resolve` mu kullanıldığı (sembolik bağ davranışı) notlara yazılır.
     - Kural yalnızca bu alan için geçerlidir; HEF, JSONL ve kayıt kökü yollarının davranışı değişmez.
     - `ayarlari_yukle` ve `ayarlari_dogrula` docstring'lerine kural yazılır. Dosya bağlamı olmayan `ayarlari_dogrula` göreli yolu çözmez; bu da docstring'e yazılır.
-  - [ ] 2.4 `config/tespit/pi.yaml`'a `donusum` bölümünü ekle:
+  - [x] 2.4 `config/tespit/pi.yaml`'a `donusum` bölümünü ekle:
     - Değerler: `kamera_profili: ../kamera/pi.yaml`, `kamera_egimi_der: 35`.
     - Yoruma üç şey yazılır:
       - Montaj kademeleri 30/35/40/45°'dir; uçuştan önce takılan kademe yazılır ya da `--ayarla donusum.kamera_egimi_der=40` ile verilir.
       - Kamera yönü kuralı: kod kameranın düz takılı olduğunu (roll 0) varsayar. Kamera ters takılıysa `kamera.dondur_180: true` yapılmalıdır. Yapılmazsa y ve z işaretleri ters çıkar ve yazılım bunu tespit edemez. Masa testinde `--ayarla kamera.dondur_180=true` kullanılır.
       - Yol kuralı: göreli yol ayar dosyasının klasörüne göre çözülür, `--ayarla` için de. Repo kökünden düşünülerek yazılan `config/kamera/sitl.yaml` yanlış çözülür; yerine `../kamera/sitl.yaml` ya da mutlak yol yazılır.
     - `kamera.dondur_180: false` kalır; satır yorumu bu kurala gönderme yapar.
-  - [ ] 2.5 `config/kamera/pi.yaml`'daki montaj notunu dosyanın ASCII üslubuyla güncelle:
+  - [x] 2.5 `config/kamera/pi.yaml`'daki montaj notunu dosyanın ASCII üslubuyla güncelle:
     - Not: 35 derece basili mount (30/35/40/45 kademeli), ekip karari; araca takilmadi, olculmedi.
     - Tespit programında `pitch` alanı `donusum.kamera_egimi_der` ile geçersiz kılınır; bu da nota yazılır.
     - İki bölümde de `yer_tutucu: true` kalır. Sayısal değerler değişmez. `cx` yarım piksel kaymasına dokunulmaz (madde 9). `sitl.yaml` değişmez.
-  - [ ] 2.6 Ayarları kullanan diğer testlerin yeni bölümle geçtiğini kontrol et; gerekirse güncelle: `tests/test_kamera_profili.py`, `tests/test_tespit_kaydi.py`, `tests/test_insan_tespiti.py`, `tests/test_ham_kayit.py` (`BASLA` satırındaki ayar sözlüğü) ve `tests/test_hailo_duman.py`.
-  - [ ] 2.7 Grup 2'nin kararlarını notlara ekle: bölüm ve alan adları, normalize yöntemi, yol kuralının yeri. Test sayısını da yaz.
-  - [ ] 2.8 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_ayarlari.py tests/test_kamera_profili.py`.
-  - [ ] 2.9 Commit:
+  - [x] 2.6 Ayarları kullanan diğer testlerin yeni bölümle geçtiğini kontrol et; gerekirse güncelle: `tests/test_kamera_profili.py`, `tests/test_tespit_kaydi.py`, `tests/test_insan_tespiti.py`, `tests/test_ham_kayit.py` (`BASLA` satırındaki ayar sözlüğü) ve `tests/test_hailo_duman.py`.
+  - [x] 2.7 Grup 2'nin kararlarını notlara ekle: bölüm ve alan adları, normalize yöntemi, yol kuralının yeri. Test sayısını da yaz.
+  - [x] 2.8 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_ayarlari.py tests/test_kamera_profili.py`.
+  - [x] 2.9 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/tespit_ayarlari.py config/tespit/pi.yaml config/kamera/pi.yaml tests/test_tespit_ayarlari.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md` (2.6'da değişen test dosyaları da adıyla eklenir)
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 2 — donusum ayar bölümü ve profil yolu kuralı`

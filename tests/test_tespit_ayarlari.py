@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,8 @@ from vision.tespit_ayarlari import (
 
 # Ayar dosyası test dosyasına göre bulunur (Vision reposu içinde kalır).
 PI_AYARLARI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
+REPO = PI_AYARLARI.parents[2]
+PI_PROFILI = REPO / "config" / "kamera" / "pi.yaml"
 
 YOLOV8S_SHA256 = "69540ff855740371d229f4caca1ab908635a72fec55fdc1541e73f2fc17ec43b"
 YOLOV8N_SHA256 = "eebaf6e491f8c182c095d2a2fd38d8fc6efbc55d595be1bbec75338f55751917"
@@ -97,6 +100,10 @@ SIL = object()
         (("ekran", "overlay_boyutu"), 3, r"ekran\.overlay_boyutu bilinmeyen anahtar"),
         (("model", "modeller", "yolov8n", "sha256"), "abc", r"model\.modeller\.yolov8n\.sha256"),
         (("model", "secili"), "yolov9", r"model\.secili 'yolov9' .*yolov8n.*yolov8s"),
+        (("donusum",), SIL, r"donusum eksik"),
+        (("donusum", "kamera_egimi_der"), SIL, r"donusum\.kamera_egimi_der eksik"),
+        (("donusum", "egim"), 35, r"donusum\.egim bilinmeyen anahtar"),
+        (("donusum", "kamera_profili"), None, r"donusum\.kamera_profili boş olmayan bir metin"),
     ],
 )
 def test_eksik_yanlis_tipli_ve_bilinmeyen_anahtar_alan_adini_soyler(ev, yol, deger, beklenen):
@@ -232,4 +239,110 @@ def test_etkin_ayarlar_json_sozlugune_cevrilir_ve_geri_yuklenir(ev):
     assert geri["kayit"]["etkin"] is False
     assert geri["kayit"]["kok"] == str(ev / "kayitlar")
     assert geri["model"]["hef"] is None
+    assert geri["donusum"] == {"kamera_profili": str(PI_PROFILI), "kamera_egimi_der": 35.0}
+    # Çözülmüş profil yolu mutlak olduğu için geri yüklemede değişmez.
     assert ayarlari_dogrula(geri, kaynak="json") == ayarlar
+
+
+def test_repodaki_ayarlarda_profil_yolu_ayar_klasorune_gore_mutlak_cozulur(
+    ev, tmp_path, monkeypatch
+):
+    donusum = ayarlari_yukle(PI_AYARLARI).donusum
+
+    assert donusum.kamera_profili == PI_PROFILI
+    assert donusum.kamera_profili.is_absolute()
+    assert ".." not in donusum.kamera_profili.parts
+    assert donusum.kamera_egimi_der == 35.0
+    assert isinstance(donusum.kamera_egimi_der, float)
+
+    # Sonuç çalışma klasörüne (servisin WorkingDirectory'si, elle çalıştırma) bağlı değildir.
+    monkeypatch.chdir(tmp_path)
+    assert ayarlari_yukle(PI_AYARLARI).donusum.kamera_profili == PI_PROFILI
+    # Ayar dosyası göreli yolla verildiğinde de sonuç mutlaktır.
+    monkeypatch.chdir(REPO)
+    assert ayarlari_yukle("config/tespit/pi.yaml").donusum.kamera_profili == PI_PROFILI
+
+
+@pytest.mark.parametrize(
+    ("metin", "kok", "beklenen_goreli"),
+    [
+        ("../kamera/sitl.yaml", "repo", "config/kamera/sitl.yaml"),
+        # Repo kökünden düşünülerek yazılan yol da ayar klasörüne göre çözülür (kuralın bedeli).
+        ("config/kamera/sitl.yaml", "repo", "config/tespit/config/kamera/sitl.yaml"),
+        # Yol alanı YAML'den geçmez: "123" sayıya dönüşüp reddedilmez.
+        ("123", "repo", "config/tespit/123"),
+        ("~/profil.yaml", "ev", "profil.yaml"),
+        ("{tmp}/profiller/ozel.yaml", "tmp", "profiller/ozel.yaml"),
+    ],
+)
+def test_ayarla_ile_verilen_profil_yolu_ayni_kurala_uyar(
+    ev, tmp_path, monkeypatch, metin, kok, beklenen_goreli
+):
+    koklar = {"repo": REPO, "ev": ev, "tmp": tmp_path}
+    monkeypatch.chdir(tmp_path)  # çalışma klasörü sonucu etkilemez
+
+    ayarlar = argumanlarla_yukle(
+        ["--ayarla", f"donusum.kamera_profili={metin.format(tmp=tmp_path)}"]
+    )
+
+    assert ayarlar.donusum.kamera_profili == koklar[kok] / beklenen_goreli
+
+
+def test_kopyalanan_ayar_dosyasinda_profil_kopyanin_klasorune_gore_cozulur(ev, tmp_path):
+    # Profilin var olup olmadığına burada bakılmaz; o kontrol programın açılışındadır.
+    kopya = tmp_path / "tasinan" / "tespit" / "pi.yaml"
+    kopya.parent.mkdir(parents=True)
+    shutil.copyfile(PI_AYARLARI, kopya)
+
+    beklenen = tmp_path / "tasinan" / "kamera" / "pi.yaml"
+    assert ayarlari_yukle(kopya).donusum.kamera_profili == beklenen
+    degisik = ayarlari_yukle(kopya, [("donusum.kamera_profili", "ozel.yaml")])
+    assert degisik.donusum.kamera_profili == kopya.parent / "ozel.yaml"
+
+    # Dosya bağlamı olmayan ayarlari_dogrula göreli yolu çözmez.
+    with kopya.open(encoding="utf-8") as dosya:
+        dogrulanan = ayarlari_dogrula(yaml.safe_load(dosya))
+    assert dogrulanan.donusum.kamera_profili == Path("../kamera/pi.yaml")
+
+
+def test_sembolik_bagda_profil_yolu_cekirdegin_cozdugu_gibi_cozulur(ev, tmp_path):
+    gercek = tmp_path / "gercek" / "tespit" / "pi.yaml"
+    gercek.parent.mkdir(parents=True)
+    shutil.copyfile(PI_AYARLARI, gercek)
+    beklenen = tmp_path / "gercek" / "kamera" / "pi.yaml"
+
+    # Klasör bağından sonra ".." bağın hedefinin üstüne çıkar; metin olarak silinseydi
+    # (os.path.normpath) sonuç tmp_path/kamera/pi.yaml olurdu.
+    klasor_bagi = tmp_path / "klasor_bagi"
+    klasor_bagi.symlink_to(gercek.parent, target_is_directory=True)
+    assert ayarlari_yukle(klasor_bagi / "pi.yaml").donusum.kamera_profili == beklenen
+
+    # Ayar dosyası bir bağsa gerçek dosyanın klasörü esas alınır.
+    dosya_bagi = tmp_path / "kisayol.yaml"
+    dosya_bagi.symlink_to(gercek)
+    assert ayarlari_yukle(dosya_bagi).donusum.kamera_profili == beklenen
+
+
+@pytest.mark.parametrize(("metin", "beklenen"), [("0", 0.0), ("90", 90.0), ("37.5", 37.5)])
+def test_kamera_egimi_kapali_araliktaki_degeri_kabul_eder(ev, metin, beklenen):
+    ayarlar = argumanlarla_yukle(["--ayarla", f"donusum.kamera_egimi_der={metin}"])
+
+    assert ayarlar.donusum.kamera_egimi_der == beklenen
+    assert isinstance(ayarlar.donusum.kamera_egimi_der, float)
+
+
+@pytest.mark.parametrize(
+    ("metin", "sebep"),
+    [
+        ("-0.1", "0 ile 90 arasında"),
+        ("90.1", "0 ile 90 arasında"),
+        (".nan", "sonlu olmalı"),
+        (".inf", "sonlu olmalı"),
+        ("NaN", "sayı olmalı"),  # YAML 1.1'de noktasız NaN sayı değil metindir
+        ("otuz", "sayı olmalı"),
+        ("true", "sayı olmalı"),  # bool sayı sayılmaz
+    ],
+)
+def test_gecersiz_kamera_egimi_alan_adiyla_reddedilir(ev, metin, sebep):
+    with pytest.raises(ValueError, match=rf"donusum\.kamera_egimi_der {sebep}"):
+        argumanlarla_yukle(["--ayarla", f"donusum.kamera_egimi_der={metin}"])
