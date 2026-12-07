@@ -32,8 +32,9 @@ Panel {
         { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "⏱", key: "flightTime", unit: "" },
         { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
         { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" },
-        // ufk (07.12): QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT), its battery (BATTERY_STATUS) and its attitude
-        // indicator (QGCAttitudeWidget), two columns wide and three rows high (its numbers readable)
+        // ufk (07.12): QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT: PX4 v1.17 never sends it for a multicopter, only
+        // in the list), its battery (BATTERY_STATUS) and its attitude indicator (QGCAttitudeWidget), two columns wide
+        // and three rows high (its numbers readable)
         { id: "qgcNextWaypoint", name: "Sonraki noktaya uzaklık", qgc: "Next WP distance", key: "nextWaypointDistance", unit: "m" },
         { id: "qgcBattery", name: "Batarya", special: "battery" },
         { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude", columnSpan: 2, rowSpan: 3 }
@@ -43,11 +44,11 @@ Panel {
     // QGC's bar values (catalog order); QGC's battery and attitude indicator
     readonly property var qgcIds: catalog.filter(function (c) { return c.qgc !== undefined }).map(function (c) { return c.id })
     readonly property var qgcSpecialIds: catalog.filter(function (c) { return c.special !== undefined }).map(function (c) { return c.id })
-    // ufk: what "QGC'deki değerleri ekle" adds, in this order (Ahmet, 07.12: Flight Distance gave its place to Next WP
-    // distance; it stays in the list below the button); the attitude indicator before the battery: with the four
-    // default gauges no cell is left empty in two columns
-    readonly property var qgcSet: ["qgcGroundSpeed", "qgcAltitude", "qgcHomeDistance", "qgcNextWaypoint", "qgcClimbRate",
-                                   "qgcFlightTime", "qgcPitch", "qgcRoll", "qgcAttitudeIndicator", "qgcBattery"]
+    // ufk: what "QGC'deki değerleri ekle" adds, in this order: the bar's eight, the attitude indicator, the battery (the
+    // indicator before the battery: with the four default gauges no cell is left empty in two columns). Next WP
+    // distance stays in the list below the button: PX4 v1.17 sends it only for a rover, on the X500 it would be empty
+    readonly property var qgcSet: ["qgcGroundSpeed", "qgcAltitude", "qgcHomeDistance", "qgcClimbRate", "qgcFlightTime",
+                                   "qgcFlightDistance", "qgcPitch", "qgcRoll", "qgcAttitudeIndicator", "qgcBattery"]
     readonly property var qgcMissing: qgcSet.filter(function (id) { return selected.indexOf(id) < 0 })
     // the editor's QGC part: everything of QGC's not shown, the button's first
     readonly property var qgcUnpicked: qgcSet.concat(qgcIds.concat(qgcSpecialIds).filter(function (id) { return qgcSet.indexOf(id) < 0 }))
@@ -114,7 +115,7 @@ Panel {
             return none(time ? "bu açılışta motorlar hiç çalışmadı"
                         : c.key === "homeDistance" ? (q.homeSeen ? "PX4'ten konum gelmedi" : "ev konumu henüz gelmedi")
                         : c.key === "altitude" ? (q.altitudeInvalid ? "PX4'ün yüksekliği geçersiz" : "PX4'ten yükseklik gelmedi")
-                        : c.key === "nextWaypointDistance" ? "PX4 yollamıyor (çok rotorda yok)"
+                        : c.key === "nextWaypointDistance" ? "PX4 v1.17 çok rotorda yollamıyor"
                         : c.key === "pitch" || c.key === "roll" ? "PX4'ten ATTITUDE gelmedi" : "PX4'ten VFR_HUD gelmedi")
         }
         // ufk: PX4 sends it only while its topic changes (a rover's mission): stopped, not a distance any more
@@ -150,8 +151,9 @@ Panel {
         + "PX4 −1 A yollar, QGC de −1,00 A gösterir."
     readonly property string nextWaypointTip: "QGC gibi: PX4'ün NAV_CONTROLLER_OUTPUT mesajının wp_dist'i.\n"
         + "PX4 v1.17 bu mesajı yalnız position_controller_status konusu yayımlanırken\n"
-        + "yollar; onu yalnız rover (Ackermann) yayımlar: X500 gibi çok rotorda\n"
-        + "hiç gelmez (QGC orada 0 m gösterir)."
+        + "yollar (src/modules/mavlink/streams/NAV_CONTROLLER_OUTPUT.hpp); onu yalnız\n"
+        + "rover yayımlar (rover_ackermann/.../AckermannAutoMode.cpp:134): X500 gibi\n"
+        + "çok rotorda hiç gelmez (QGC orada 0 m gösterir)."
     function qgcBattery(c) {
         var tip = "QGC gibi: PX4'ün BATTERY_STATUS mesajından (batarya 0): yüzde,\n"
             + "hücrelerin toplam gerilimi ve akım. Renk PX4'ün kendi uyarısı\n"
@@ -365,13 +367,12 @@ Panel {
                 Text { text: "QGC değerleri (PX4)"; color: Theme.textMuted; font.pixelSize: 14; topPadding: 8; bottomPadding: 2 }
                 AfButton {
                     objectName: "numbers_add_qgc"
-                    // ufk: QGC's flight screen: its bar's values (Next WP distance in Flight Distance's place), the
-                    // attitude indicator and the battery
+                    // ufk: QGC's flight screen: its bar's values, the attitude indicator and the battery
                     text: "QGC'deki değerleri ekle"
                     fontSize: 13
                     implicitHeight: 24
                     enabled: p.qgcMissing.length > 0
-                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, yükseklik, eve ve sonraki\nnoktaya uzaklık, tırmanma hızı, uçuş süresi, pitch, roll, yapay ufuk ve\nbatarya; aynı PX4 mesajlarından, QGC'nin hesapladığı gibi"
+                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, yükseklik, eve uzaklık,\ntırmanma hızı, uçuş süresi, uçuş mesafesi, pitch, roll, yapay ufuk ve\nbatarya; aynı PX4 mesajlarından, QGC'nin hesapladığı gibi"
                     onClicked: p.addQgc()
                 }
                 Repeater { model: p.qgcUnpicked; delegate: pickRow }
