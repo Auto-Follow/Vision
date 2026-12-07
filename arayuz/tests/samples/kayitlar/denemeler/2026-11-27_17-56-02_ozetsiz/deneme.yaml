@@ -13,3 +13,9 @@ bloklar:
       dosya: /home/kim/auto-follow-modeller/v0.2_384x640.onnx
   takipci:
     ad: AUTO FOLLOW
+sim:
+  insan_hizi:
+    secim: 1,4 m/s
+    degisimler:
+    - t_sim: 3.0
+      hiz_m_s: 1.4

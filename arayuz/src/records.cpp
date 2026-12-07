@@ -411,6 +411,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	// the summary's three numbers (ozet.json, m06 ozet.py)
 	double half = -1, distance = -1;
 	int drops = -1, manual = 0;
+	QVariantMap summaryMap;
 
 	if (!summaryJson.isEmpty()) {
 		QJsonParseError error;
@@ -420,6 +421,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 			problems << QStringLiteral("ozet.json bozuk");
 		} else {
 			const QVariantMap s = doc.object().toVariantMap();
+			summaryMap = s;
 
 			// ozet.py writes the file even when the analysis failed, with the error text in it; the field, the file's
 			// name or null, tells them apart (older summaries do not have it)
@@ -442,6 +444,42 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 		}
 	}
 
+	// the person's chosen speed (kayit_ayar, 06.12): the summary's for the route (m06 ozet.py person_speed), else the
+	// card's for the whole recording (kayit.py speed_card). A finished card of before 05.12 has neither: the route's
+	// own speeds, as its plugin could walk no other; a recording still running (the card gets it at its end) or no
+	// card: "—"
+	QString speed = QStringLiteral("—"), speedTip;
+	bool speedChanged = false;
+	const QVariant onRoute = at(summaryMap, "rota.insan_hizi");
+	const QVariant whole = at(card, "sim.insan_hizi");
+
+	if (!text(at(onRoute.toMap(), "etiket")).isEmpty()) {
+		const QVariantMap r = onRoute.toMap();
+		speedChanged = r.value("degisti").toBool();
+		speed = speedChanged ? QStringLiteral("değişti") : text(r.value("etiket"));
+		speedTip = QStringLiteral("rotada: ") + text(r.value("etiket"));
+	} else if (!text(at(whole.toMap(), "secim")).isEmpty()) {
+		const QVariantMap w = whole.toMap();
+		speed = text(w.value("secim"));
+		speedChanged = speed == QStringLiteral("değişti");
+		QStringList steps, times;
+
+		for (const QVariant &c : w.value("degisimler").toList()) {
+			const double v = number(c.toMap().value("hiz_m_s"));
+			steps << (v > 0 ? QString::number(v, 'g', 4).replace('.', ',') + " m/s" : QStringLiteral("rotadaki gibi"));
+			times << QString::number(number(c.toMap().value("t_sim")), 'f', 1).replace('.', ',');
+		}
+
+		speedTip = QStringLiteral("bütün kayıtta (özet yok): ")
+			   + (steps.isEmpty() ? speed : steps.join(" → ") + " (sim " + times.join(", ") + " s)");
+	} else if (text(at(card, "deneme.durum")) == QStringLiteral("bitti")) {
+		speed = QStringLiteral("rotadaki gibi");
+		speedTip = QStringLiteral("05.12'den önceki kayıt: insan rotanın kendi hızlarıyla yürüdü");
+	}
+
+	row["personSpeed"] = speed;
+	row["personSpeedTip"] = speedTip;
+	row["personSpeedChanged"] = speedChanged;
 	row["durationS"] = duration;
 	row["halfInView"] = half;
 	row["distance"] = distance;

@@ -752,6 +752,10 @@ af_scenario(scenario_qgc_degerleri qgc_degerleri.json qgc_degerleri.ini 360 --ki
 af_scenario(scenario_qgc_degerleri_yok qgc_degerleri_yok.json qgc_degerleri_yok.ini 361 --kip sim --boyut 1366x768)
 af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_kayit.ini 362 --kip sim --boyut 1920x1080)
 
+# kayit_ayar (06.12): the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
+af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
+af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

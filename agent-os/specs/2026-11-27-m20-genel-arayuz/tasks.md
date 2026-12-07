@@ -1663,3 +1663,7 @@ kanıt programı koşuldu.
   4'ten çok göstergede kart genişliğine göre 4 sütuna kadar, küçük pencerede kaydırma. Testler: test_mavlink qgc*
   (beklenen sayılar QGC'nin kendi Qt'siyle), senaryo 360–362; ctest 239/239, uyarı 0. (00ec7b2, 37d582c)
 - [ ] Yapay ufuk ve pusula (QGC'deki gibi, isteğe bağlı gösterge): yapılmadı (kullanım sınırı).
+
+### 06.12.2026 — Kayıtlar listesinde insanın hızı (kayit_ayar_0612)
+- [x] Kayıtlar listesine "İnsan hızı" sütunu (Süre'den sonra): ozet'in rota için söylediği (`ozet.json` → `rota.insan_hizi.etiket`), özet yoksa kartın bütün kayıt için söylediği (`sim.insan_hizi.secim`); hızı rota sırasında değişen deneme "değişti" (uyarı rengi, ipucunda ayrıntı); bu özellikten önceki bitmiş kart "rotadaki gibi" (eklenti başka hız bilmiyordu), sürmekte olan ya da okunamayan "—". Yalnız bu sütun eklenir, listenin geri kalanı aynı (v2 görünüşü).
+- Bitti (07.12, kayit_ayar_0612; commit'ler 1ed3205 önce testler, 8ce96f5 uygulama): "İnsan hızı" sütunu 96 px. Dar pencerede önce not sütunu daralır (en az 160), sonra "Yön kaynağı · model" (en az 180); 1370×724'te satır kaydırmasız sığar. ctest 236/236, 0 uyarı. Sim koşusunun gerçek kayıtlarında hız denemesi "değişti" (ipucunda adımlar), öbürleri "rotadaki gibi". Rapor `Follow/3_m06_Simulasyon/Deneme/kayit_ayar_0612/rapor.md`.
