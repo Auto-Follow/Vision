@@ -2,7 +2,10 @@
 # ve 45 ms gecikme. Ortatepe'nin Pi'deki ölçümü (ozellik/m00-pi-deploy, kabul-testi.md): 30–31 kare/s, kareden tespit
 # kaydına ~43 ms; AF_LOS'un gönderilmesi için 2 ms pay. kusursuz_gecikmeli (130 ms, her 3 karede bir) laptoptaki
 # zincirin ölçüsüdür ve Pi'ye göre kötümserdir; Kurt'un modu bununla Pi hızında bir yönle denenir.
-# Denenmedi: her kare 45 ms ile bozucunun simde 30 Hz'e yetişip yetişmediği (başsız kısa koşuyla ölçülmeli).
+# Denendi (07.12, pi_zaman_0712, başsız sim, 100 s active mode): her kare 45 ms ile bozucu simde 30 Hz'e yetişiyor:
+# 30,3 AF_LOS/s (kamera 30,3 kare/s), atlanan kare 0, kuyrukta en çok 1 karar, PX4'te 3076/3076, Kurt'ta red yok.
+# Gerçekleşen yaş (data[3]) 45 değil: ortanca 48, %95'i 52, en çok 60 ms (simin 4 ms'lik adımı: 45'ten büyük ilk
+# 4 ms katı 48; döngü saati bazen bir-üç adım geç görür). Zamanla büyümüyor. Arayüz ve QGC açıkken ölçülmedi.
 # Yalnız Gecikme / gürültü slotu kusursuz'dan ayrı. sim_kutu_paylas 8 değer yayınlamalı. Shadow mode'da başlar.
 ad: kusursuz_pi_zamanlamasi
 aciklama: "kusursuz + 45 ms gecikme, her kare (Pi'nin ölçülen hızı: 30 kare/s, ~43 ms)"
