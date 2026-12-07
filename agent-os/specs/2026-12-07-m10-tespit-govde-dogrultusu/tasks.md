@@ -72,8 +72,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 1: İç parametre ölçeği, montaj eğimi ve gövde açıları (m10 modüllerine ek) [Laptop/CI]
 **Bağımlılık:** Yok (Grup 2 ve 3 ile paralel yapılabilir)
 
-- [ ] 1.0 Saf geometri fonksiyonlarını tamamla
-  - [ ] 1.1 `tests/test_kamera_modeli.py` ve `tests/test_gorus_dogrultusu.py` için toplam 2–8 odaklı test yaz:
+- [x] 1.0 Saf geometri fonksiyonlarını tamamla
+  - [x] 1.1 `tests/test_kamera_modeli.py` ve `tests/test_gorus_dogrultusu.py` için toplam 2–8 odaklı test yaz:
     - **Ölçek:** Nominal 2304x1296 profil (fx = fy = 1773.925033, cx = 1152, cy = 648) 1920x1080'e ölçeklenir.
       - Beklenen: fx' = fy' ≈ 1478.271, cx' ≈ 959.917, cy' ≈ 539.917 (mutlak tolerans 1e-3).
       - Genişlik/yükseklik 1920/1080 olur, distorsiyon aynen kalır.
@@ -90,26 +90,26 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
       - (1, 0, 0) → (0, 0).
       - (1, 1, 0)/√2 → azimut +45; y < 0 olan vektörün azimutu negatiftir.
       - 35° aşağı eğik principal point doğrultusunun yükselişi ≈ −35'tir.
-  - [ ] 1.2 `src/vision/kamera_modeli.py`'ye `EN_BOY_ORANI_TOLERANSI: float = 1e-3` sabitini ve `ic_parametreleri_olcekle(ic, genislik, yukseklik) -> KameraIcParametreleri` fonksiyonunu ekle (öneri adlar):
+  - [x] 1.2 `src/vision/kamera_modeli.py`'ye `EN_BOY_ORANI_TOLERANSI: float = 1e-3` sabitini ve `ic_parametreleri_olcekle(ic, genislik, yukseklik) -> KameraIcParametreleri` fonksiyonunu ekle (öneri adlar):
     - s_x = genislik / ic.genislik, s_y = yukseklik / ic.yukseklik. |s_x − s_y| / s_x toleransı aşarsa `ValueError` verilir.
     - Her eksen kendi ölçeğini kullanır: fx' = fx·s_x, cx' = (cx + 0.5)·s_x − 0.5; fy' = fy·s_y, cy' = (cy + 0.5)·s_y − 0.5.
     - Distorsiyon katsayıları aynen kalır. Yeni nesne kurulur; boyut doğrulaması mevcut `__post_init__`'te yapılır.
     - Docstring'e şunlar yazılır: piksel-merkezi kuralı (varsayım), distorsiyonun normalize koordinatta tanımlı olduğu ve toleransın gerekçesi (1080 satırda ~1 pikselden az; 1920x1088 gibi hizalama farkını yakalar, yuvarlamaya takılmaz).
-  - [ ] 1.3 `montaj_egimini_ayarla(montaj, egim_der) -> KameraMontaji` fonksiyonunu ekle (öneri ad):
+  - [x] 1.3 `montaj_egimini_ayarla(montaj, egim_der) -> KameraMontaji` fonksiyonunu ekle (öneri ad):
     - pitch = −radyan(egim_der) olur; roll, yaw ve öteleme aynen kalır.
     - Bool, sayı olmayan, sonlu olmayan ya da [0, 90] dışındaki değer `ValueError` verir.
     - Docstring'e şunlar yazılır: aşağı eğim pozitiftir; pozitif pitch optik ekseni yukarı kaldırır (varsayım, ortak spec madde 3).
-  - [ ] 1.4 `src/vision/gorus_dogrultusu.py`'ye `govde_acilari_der(govde) -> tuple[float, float]` fonksiyonunu ekle (öneri ad):
+  - [x] 1.4 `src/vision/gorus_dogrultusu.py`'ye `govde_acilari_der(govde) -> tuple[float, float]` fonksiyonunu ekle (öneri ad):
     - azimut = derece(atan2(y, x)), sağ pozitif.
     - yükseliş = derece(atan2(−z, √(x² + y²))), yukarı pozitif.
     - 3 elemanlı sonlu bir vektör değilse `ValueError` verir (modül üslubu).
     - Docstring: açılar gövdeye göredir, yere göre değil; attitude kullanılmaz (seçenek a).
-  - [ ] 1.5 Gözden geçir:
+  - [x] 1.5 Gözden geçir:
     - Üç fonksiyon yalnızca m10 dataclass'larını, NumPy'ı ve standart kütüphaneyi kullanır; tespit ya da donanım modülü import etmez. SITL tarafı (madde 8, 18) bunları tespit yığını olmadan kullanabilmelidir.
     - Mevcut imzalar değişmemiştir.
-  - [ ] 1.6 `<spec>/implementation/uygulama-notlari.md` dosyasını aç. Grup 1'in kararlarını yaz: seçilen adlar ve distorsiyonlu eşdeğerlik testindeki eşiğin gerekçesi. Test sayısını da ekle.
-  - [ ] 1.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_kamera_modeli.py tests/test_gorus_dogrultusu.py`.
-  - [ ] 1.8 Commit:
+  - [x] 1.6 `<spec>/implementation/uygulama-notlari.md` dosyasını aç. Grup 1'in kararlarını yaz: seçilen adlar ve distorsiyonlu eşdeğerlik testindeki eşiğin gerekçesi. Test sayısını da ekle.
+  - [x] 1.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_kamera_modeli.py tests/test_gorus_dogrultusu.py`.
+  - [x] 1.8 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/kamera_modeli.py src/vision/gorus_dogrultusu.py tests/test_kamera_modeli.py tests/test_gorus_dogrultusu.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md`
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 1 — iç parametre ölçeği, montaj eğimi ve gövde açıları`

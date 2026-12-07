@@ -13,6 +13,10 @@ Kamera modeli bir YAML profilinden ``kamera_modeli_yukle`` ile yuklenir; SITL il
 arasindaki fark yalnizca secilen profil dosyasidir. Profil semasi ``kamera_modeli_yukle``
 docstring'indedir.
 
+Profil, kalibre edildigi cozunurlukten farkli bir goruntude kullanilacaksa ic parametreler
+``ic_parametreleri_olcekle`` ile o boyuta olceklenir. Montaj egimi profilden degil bir
+ayardan geliyorsa ``montaj_egimini_ayarla`` ile uygulanir. Ikisi de yeni nesne dondurur.
+
 Modul yalnizca NumPy ve PyYAML kullanir; donanim, Gazebo veya MAVLink bagimliligi yoktur.
 """
 
@@ -49,6 +53,15 @@ OPTIKTEN_KAMERA_FRD.setflags(write=False)
 # yuvarlama hatasi 1e-15 mertebesindedir, 1e-9 bunun cok uzerinde ama gercek bir
 # hatayi (ornegin yanlis eksen eslemesi) kesin yakalar.
 _ROTASYON_TOLERANSI: float = 1e-9
+
+# ic_parametreleri_olcekle icin izin verilen goreli olcek farki |s_x - s_y| / s_x [birimsiz].
+# 1080 satirlik bir goruntude 1e-3, bir pikselden az demektir (1920x1081: ~9.3e-4, kabul).
+# Gercek bir en-boy uyumsuzlugunu yakalar: ornek, hizalama yuksekligi degistirince
+# 1920x1088 (~7.4e-3). Tam sayi boyutlarin yuvarlama farkina takilmaz.
+EN_BOY_ORANI_TOLERANSI: float = 1e-3
+
+# Montaj egimi icin kabul edilen aralik [derece]; 0 yatay, 90 dik asagi.
+_EGIM_ARALIGI_DER: tuple[float, float] = (0.0, 90.0)
 
 
 def _gercek_sayi(alan: str, deger: object) -> float:
@@ -309,6 +322,101 @@ class KameraModeli:
     def yer_tutucu(self) -> bool:
         """Bolumlerden en az biri yer tutucu ise True."""
         return self.ic_yer_tutucu or self.montaj_yer_tutucu
+
+
+def ic_parametreleri_olcekle(
+    ic: KameraIcParametreleri, genislik: int, yukseklik: int
+) -> KameraIcParametreleri:
+    """Ic parametreleri ayni gorus alanini gosteren baska bir goruntu boyutuna olcekler.
+
+    Olcekler s_x = genislik / ic.genislik ve s_y = yukseklik / ic.yukseklik'tir. Her eksen
+    kendi olcegini kullanir::
+
+        fx' = fx * s_x    cx' = (cx + 0.5) * s_x - 0.5
+        fy' = fy * s_y    cy' = (cy + 0.5) * s_y - 0.5
+
+    Principal point formulu piksel-merkezi kuralindan gelir (varsayim; ortak spec madde 3):
+    tam sayi degerli koordinat piksel merkezidir, goruntu [-0.5, w - 0.5] araligini kaplar.
+    Bu kuralda iki boyuttaki ayni fiziksel nokta u' = (u + 0.5) * s - 0.5 ile eslesir.
+
+    Distorsiyon katsayilari normalize goruntu koordinatinda tanimli oldugu icin aynen
+    kalir. Iki goruntunun ayni gorus alanini gosterdigi (yalnizca olceklendigi, kirpilmadigi)
+    varsayilir; bunu dogrulamak cagiranin isidir.
+
+    Args:
+        ic: Profilin kalibre edildigi boyuttaki ic parametreler [piksel].
+        genislik: Hedef goruntu genisligi [piksel], > 0 tam sayi.
+        yukseklik: Hedef goruntu yuksekligi [piksel], > 0 tam sayi.
+
+    Returns:
+        Hedef boyutta yeni ic parametreler; ``ic`` degismez.
+
+    Raises:
+        ValueError: ``ic`` KameraIcParametreleri degilse, boyutlar > 0 tam sayi degilse ya da
+            en-boy orani uyumsuzsa: |s_x - s_y| / s_x > ``EN_BOY_ORANI_TOLERANSI``
+            (gerekcesi sabitin yorumunda). Mesaj iki boyutu ve toleransi icerir.
+    """
+    if not isinstance(ic, KameraIcParametreleri):
+        raise ValueError(f"ic KameraIcParametreleri olmali, verilen: {ic!r}")
+    genislik = _pozitif_tam_sayi("genislik", genislik)
+    yukseklik = _pozitif_tam_sayi("yukseklik", yukseklik)
+    olcek_x = genislik / ic.genislik
+    olcek_y = yukseklik / ic.yukseklik
+    goreli_fark = abs(olcek_x - olcek_y) / olcek_x
+    if goreli_fark > EN_BOY_ORANI_TOLERANSI:
+        raise ValueError(
+            f"en-boy orani uyumsuz: profil {ic.genislik}x{ic.yukseklik}, hedef "
+            f"{genislik}x{yukseklik}; goreli olcek farki {goreli_fark:.2e} > tolerans "
+            f"{EN_BOY_ORANI_TOLERANSI:g}. Profille ayni en-boy oranli bir goruntu boyutu "
+            "kullanin ya da kamerayi o boyutta kalibre edip profili guncelleyin"
+        )
+    return KameraIcParametreleri(
+        genislik=genislik,
+        yukseklik=yukseklik,
+        fx=ic.fx * olcek_x,
+        fy=ic.fy * olcek_y,
+        cx=(ic.cx + 0.5) * olcek_x - 0.5,
+        cy=(ic.cy + 0.5) * olcek_y - 0.5,
+        distorsiyon=ic.distorsiyon,
+    )
+
+
+def montaj_egimini_ayarla(montaj: KameraMontaji, egim_der: float) -> KameraMontaji:
+    """Montajin pitch'ini asagi egim acisindan kurar; roll, yaw ve oteleme aynen kalir.
+
+    Asagi egim pozitif girilir ve pitch = -radyan(egim_der) olur. Bu, ``KameraMontaji``'nin
+    isaret kuralindan gelir: pozitif pitch optik ekseni yukari kaldirir (varsayim; ortak
+    spec madde 3 yazilinca guncellenecek). Ornek: 35 derece -> pitch -0.610865 rad.
+
+    Args:
+        montaj: Profilden gelen montaj; pitch'i yok sayilir.
+        egim_der: Optik eksenin yataydan asagi egimi [derece], kapali aralik [0, 90];
+            kesirli olabilir. 0 yatay, 90 dik asagi.
+
+    Returns:
+        Yeni montaj; ``montaj`` degismez.
+
+    Raises:
+        ValueError: ``montaj`` KameraMontaji degilse ya da ``egim_der`` bool, sayi
+            olmayan, sonlu olmayan veya [0, 90] disinda bir degerse. Mesaj ``egim_der``
+            adini ve gecerli araligi icerir.
+    """
+    if not isinstance(montaj, KameraMontaji):
+        raise ValueError(f"montaj KameraMontaji olmali, verilen: {montaj!r}")
+    egim = _gercek_sayi("egim_der", egim_der)
+    alt, ust = _EGIM_ARALIGI_DER
+    if not alt <= egim <= ust:
+        raise ValueError(
+            f"egim_der = {egim_der!r} gecersiz; asagi egim [{alt:g}, {ust:g}] derece "
+            "araliginda olmali (0 yatay, 90 dik asagi)"
+        )
+    return KameraMontaji(
+        roll=montaj.roll,
+        # 0.0 eklemek egim 0 iken -0.0 yerine 0.0 verir (log ve JSON'da "-0.0" gorunmez).
+        pitch=-math.radians(egim) + 0.0,
+        yaw=montaj.yaw,
+        oteleme=montaj.oteleme,
+    )
 
 
 # Profil semasi: her bolumde zorunlu anahtarlar (veri sinifi alanlari + yer_tutucu) ve

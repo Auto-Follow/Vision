@@ -1,0 +1,60 @@
+task_groups:
+  - name: g1-ic-parametre-olcegi-montaj-egimi-govde-acilari
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g2-donusum-ayar-bolumu-profil-yolu-kurali
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g3-scaler-crop-maximum-okuma
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g4-tespit-donusum-baglanti-modulu
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g5-onizlemede-secilen-kisi-ve-acilar
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g6-acilista-profil-egim-olcek-gorus-alani
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g7-jsonl-v2-frd-sureleri-dongu-entegrasyonu
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g8-test-bosluk-analizi-readme-tam-kontrol
+    claude_code_subagent: implementer
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md
+  - name: g9-pi-masa-testi-sure-olcumleri
+    claude_code_subagent: ana-oturum
+    standards:
+      - global/*
+      - python/companion.md
+  - name: g10-uygulama-notlari-son-kontrol-pr-hazirligi
+    claude_code_subagent: ana-oturum
+    standards:
+      - global/*
+      - python/companion.md
+      - testing/test-writing.md

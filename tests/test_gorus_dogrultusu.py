@@ -1,4 +1,4 @@
-"""Piksel -> govde FRD birim gorus dogrultusu: bilinen geometriler, distorsiyon, gecersiz girdi."""
+"""Piksel -> govde FRD gorus dogrultusu ve acilari: bilinen geometri, distorsiyon, olcek, egim."""
 
 import copy
 import math
@@ -11,13 +11,16 @@ import pytest
 from vision.gorus_dogrultusu import (
     DISTORSIYON_GIDERME_KRITERI,
     bbox_merkezi,
+    govde_acilari_der,
     pikselden_govde_dogrultusu,
 )
 from vision.kamera_modeli import (
     KameraIcParametreleri,
     KameraModeli,
     KameraMontaji,
+    ic_parametreleri_olcekle,
     kamera_modeli_yukle,
+    montaj_egimini_ayarla,
 )
 
 SITL_PROFILI = Path(__file__).resolve().parents[1] / "config" / "kamera" / "sitl.yaml"
@@ -359,3 +362,111 @@ def test_bbox_merkezi_kose_ortalamasini_verir(kutu, beklenen):
 def test_gecersiz_bbox_deger_hatasi_verir(kutu):
     with pytest.raises(ValueError, match="kutu|x_min|y_min|x_max|y_max"):
         bbox_merkezi(kutu)
+
+
+# Ana akis boyutu (Pi tespit programi, 1920x1080); profil boyutuyla ayni en-boy orani.
+ANA_GENISLIK = 1920
+ANA_YUKSEKLIK = 1080
+SIN35 = math.sin(math.radians(35.0))
+COS35 = math.cos(math.radians(35.0))
+KOK_YARIM = math.sqrt(0.5)
+
+
+@pytest.mark.parametrize(
+    ("distorsiyon", "esik_rad"),
+    [
+        ((), 1e-9),
+        # Iki model de cv2.undistortPoints'i EPS = 1e-6 piksel geri yansitma hatasina kadar
+        # yineler. Bu artik hata ILIMLI_DISTORSIYON'da (distorsiyon Jakobiyeninin en kucuk
+        # tekil degeri koselerde ~0.9) model basina en fazla ~1e-6 / (0.9 * fx) rad'dir:
+        # 1920 modelinde (fx ~ 1478) ~7.5e-10, 2304 modelinde (fx ~ 1774) ~6.3e-10; toplam
+        # ust sinir ~1.4e-9 rad. 1e-8 rad bu siniri ~7 kat payla kapsar ve platforma bagli
+        # yineleme farkina takilmaz; yarim piksel kaydirmasini unutan bir olcek formulunun
+        # hatasini (eksen basina 0.083 piksel ~ 5.6e-5 rad) ise binlerce kat farkla yakalar.
+        (ILIMLI_DISTORSIYON, 1e-8),
+    ],
+    ids=["distorsiyonsuz", "ilimli_distorsiyon"],
+)
+def test_olceklenmis_model_ayni_fiziksel_nokta_icin_ayni_dogrultuyu_verir(distorsiyon, esik_rad):
+    profil = model_olustur(pitch=-0.610865, distorsiyon=distorsiyon)
+    olcekli = KameraModeli(
+        ic=ic_parametreleri_olcekle(profil.ic, ANA_GENISLIK, ANA_YUKSEKLIK),
+        montaj=profil.montaj,
+    )
+    olcek = GENISLIK / ANA_GENISLIK  # 1920 -> 2304: 1.2 (dikeyde de 1296 / 1080 = 1.2)
+
+    # Koseler, kenar ortalari ve merkez; piksel-merkezi kuralinda ayni fiziksel nokta
+    # u2 = (u1 + 0.5) * s - 0.5 (v icin de ayni).
+    for u1 in (-0.5, (ANA_GENISLIK - 1) / 2.0, ANA_GENISLIK - 0.5):
+        for v1 in (-0.5, (ANA_YUKSEKLIK - 1) / 2.0, ANA_YUKSEKLIK - 0.5):
+            u2 = (u1 + 0.5) * olcek - 0.5
+            v2 = (v1 + 0.5) * olcek - 0.5
+
+            ana_akista = pikselden_govde_dogrultusu(olcekli, u1, v1)
+            profilde = pikselden_govde_dogrultusu(profil, u2, v2)
+
+            assert ana_akista is not None and profilde is not None
+            assert aci_farki(ana_akista, profilde) < esik_rad
+
+
+@pytest.mark.parametrize(
+    ("egim_der", "beklenen"),
+    [
+        (0, [1.0, 0.0, 0.0]),
+        (35, [COS35, 0.0, SIN35]),  # ~(0.819, 0, 0.574)
+        (45, [KOK_YARIM, 0.0, KOK_YARIM]),  # ~(0.707, 0, 0.707)
+        (90, [0.0, 0.0, 1.0]),
+    ],
+    ids=["0_derece", "35_derece", "45_derece", "90_derece"],
+)
+def test_montaj_egimi_principal_pointi_bilinen_dogrultuya_cevirir(egim_der, beklenen):
+    profil = model_olustur()
+    model = KameraModeli(ic=profil.ic, montaj=montaj_egimini_ayarla(profil.montaj, egim_der))
+
+    dogrultu = pikselden_govde_dogrultusu(model, model.ic.cx, model.ic.cy)
+
+    np.testing.assert_allclose(dogrultu, beklenen, atol=1e-9)
+    # Asagi egik kameranin optik ekseninin yukselisi egimin eksisidir.
+    assert govde_acilari_der(dogrultu)[1] == pytest.approx(-egim_der, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("govde", "azimut", "yukselis"),
+    [
+        ((1.0, 0.0, 0.0), 0.0, 0.0),
+        ((KOK_YARIM, KOK_YARIM, 0.0), 45.0, 0.0),
+        (np.array([KOK_YARIM, -KOK_YARIM, 0.0]), -45.0, 0.0),
+        ((COS35, 0.0, SIN35), 0.0, -35.0),
+        ((0.5, 0.5, -KOK_YARIM), 45.0, 45.0),
+        ((2.0, 0.0, -2.0), 0.0, 45.0),
+    ],
+    ids=["ileri", "sag_45", "sol_45", "asagi_35", "sag_yukari_45", "birim_olmayan"],
+)
+def test_govde_acilari_azimut_saga_yukselis_yukari_pozitif(govde, azimut, yukselis):
+    sonuc = govde_acilari_der(govde)
+
+    assert sonuc == pytest.approx((azimut, yukselis), abs=1e-9)
+    assert all(type(aci) is float for aci in sonuc)
+    # Isaret kurali; beklenen 0 iken sonuc -0.0 degil 0.0'dir (log ve JSON'da "-0.0" olmaz).
+    assert math.copysign(1.0, sonuc[0]) == math.copysign(1.0, azimut)
+    assert math.copysign(1.0, sonuc[1]) == math.copysign(1.0, yukselis)
+
+
+@pytest.mark.parametrize(
+    "govde",
+    [
+        (1.0, 0.0),
+        (1.0, 0.0, 0.0, 0.0),
+        (math.nan, 0.0, 0.0),
+        (1.0, math.inf, 0.0),
+        (1.0, 0.0, None),
+        (True, 0.0, 0.0),
+        "xyz",
+        5.0,
+        (0.0, 0.0, 0.0),
+    ],
+    ids=["2_eleman", "4_eleman", "nan", "inf", "none", "bool", "metin", "skaler", "sifir"],
+)
+def test_gecersiz_govde_vektoru_deger_hatasi_verir(govde):
+    with pytest.raises(ValueError, match="govde"):
+        govde_acilari_der(govde)

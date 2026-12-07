@@ -21,6 +21,9 @@ gecikme ve zaman eslesme hatasi getirir. Yataylastirma gerekirse attitude'a dogr
 olan PX4 tarafinda yapilabilir. Bu kesin bir mimari karar degildir; kontrol (madde 13) ve
 PX4 entegrasyonu maddelerinde yeniden degerlendirilir.
 
+Acilar (``govde_acilari_der``): azimut ve yukselis ayni govde FRD dogrultusundan
+hesaplanir; govdeye goredir, yere gore degildir (secenek a).
+
 ``None`` (cozum yok) veya ``ValueError`` (gecersiz girdi) sonucunun ICD'deki "hedef yok"
 karsiligi burada tanimlanmaz (madde 5, 11).
 
@@ -127,6 +130,47 @@ def pikselden_govde_dogrultusu(
 
     govde = model.montaj.optikten_govdeye() @ optik
     return govde / np.linalg.norm(govde)
+
+
+def govde_acilari_der(govde: Sequence[float] | np.ndarray) -> tuple[float, float]:
+    """Govde FRD dogrultusunun azimut ve yukselis acilarini [derece] dondurur.
+
+    azimut = derece(atan2(y, x)), saga (govde +y) pozitif, aralik [-180, 180].
+    yukselis = derece(atan2(-z, sqrt(x^2 + y^2))), yukari (govde -z) pozitif, aralik
+    [-90, 90]. Ornek: 35 derece asagi egik kameranin optik ekseni (0, -35) verir.
+
+    Acilar govdeye goredir, yere gore degildir: attitude kullanilmaz (secenek a), bu yuzden
+    arac yatmissa yukselis yere gore yukselis degildir. Frame tanimlari varsayimdir (ortak
+    spec madde 3 yazilinca guncellenecek); modul docstring'ine bakiniz.
+
+    Args:
+        govde: Govde FRD dogrultusu (x, y, z); birim olmasi gerekmez, sifir olmamalidir.
+
+    Returns:
+        (azimut, yukselis) [derece], ikisi de float. Sifir aci -0.0 degil 0.0 olarak doner.
+        Dogrultu dik yukari ya da asagiysa (x = y = 0) azimut tanimsizdir ve 0 doner.
+
+    Raises:
+        ValueError: ``govde`` 3 elemanli bir dizi degilse, bir eleman sonlu bir sayi
+            degilse (bool dahil) ya da vektor sifirsa.
+    """
+    if isinstance(govde, (str, bytes)):
+        raise ValueError(f"govde (x, y, z) dizisi olmali, verilen: {govde!r}")
+    try:
+        elemanlar = list(govde)
+    except TypeError:
+        raise ValueError(f"govde (x, y, z) dizisi olmali, verilen: {govde!r}") from None
+    if len(elemanlar) != 3:
+        raise ValueError(f"govde 3 elemanli (x, y, z) olmali, verilen: {len(elemanlar)} eleman")
+    x, y, z = (_sonlu_sayi(f"govde[{i}]", deger) for i, deger in enumerate(elemanlar))
+    yatay = math.hypot(x, y)
+    if yatay == 0.0 and z == 0.0:
+        raise ValueError("govde sifir vektor; yonu tanimsiz oldugu icin aci hesaplanamaz")
+    azimut = math.degrees(math.atan2(y, x))
+    yukselis = math.degrees(math.atan2(-z, yatay))
+    # 0.0 eklemek -0.0'i 0.0 yapar (ornek: z = 0 iken atan2(-0.0, .) = -0.0); log, JSON ve
+    # isaretli metinde "-0.0" gorunmez.
+    return azimut + 0.0, yukselis + 0.0
 
 
 def bbox_merkezi(kutu: Sequence[float]) -> tuple[float, float]:
