@@ -111,11 +111,30 @@ Popup {
                         "Esc", "Açık pencereyi kapat"]
             }
 
+            Heading { text: "Simi aç" }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                color: Theme.textSecondary
+                text: "Açmadan önce kurulum denetlenir (Kurulum denetimi'nin PX4, bağlar ve eklentiler kısmı). PX4 yeniden "
+                      + "derlenmişse ya da git pull'la yeni bir dünya, model ya da eklenti geldiyse arayüz kur.sh'ı kendisi "
+                      + "çalıştırır, sonra simi açar; Olaylar'da \"kur.sh çalıştırılıyor…\" ve \"kur.sh bitti\" görünür. kur.sh "
+                      + "başarısızsa ya da PX4 hiç derlenmemişse sim açılmaz, Simi aç penceresi nedenini ve ne yapılacağını yazar. "
+                      + "\"PX4 SITL\" terminali PX4 açılmadan (ya da açılır açılmaz) kapanırsa Simi aç penceresi yeniden açılır: "
+                      + "kaç sn sonra kapandığı, çıkış kodu ve terminalin son satırları orada ve Olaylar'dadır. Terminalin tamamı "
+                      + "~/auto_follow_kayitlar/arayuz/gunluk/sim_terminal_<tarih>.log dosyasındadır."
+            }
+
             Heading { text: "Terminalde aynısı (kısa karşılıklar)" }
             Pairs {
                 pairs: ["HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan", "Simi aç (Autopilot klasöründe; insan boyu için önüne INSAN_BOYU=1.85). "
                         + "HEADLESS=1 Gazebo'nun kendi penceresini açmaz: Simi aç'ta \"Gazebo penceresi\" kutusu boşken böyledir, "
                         + "pencere sonradan Paneller → Gazebo penceresini aç ile açılır",
+                        "KAMERA_BOYUTU=2304x1296 make px4_sitl gz_x500_kamera_35_duz_alan", "Simi aç'ta Kamera çözünürlüğü 2304×1296 "
+                        + "seçilince böyledir (HEADLESS=1 ve INSAN_BOYU ile birlikte yazılır). Varsayılan 1920×1080 gerçek kameradır: "
+                        + "önüne bir şey yazılmaz",
+                        "bash tez/sim/kur.sh", "PX4'ü yeniden derledikten (make px4_sitl) ya da git pull'dan sonra, Autopilot klasöründe "
+                        + "(kısa komutu sim_kur). Simi aç gerekince bunu kendisi çalıştırır",
                         "commander takeoff", "Kalkış (pxh> satırında); iniş: commander land",
                         "commander mode ext1", "AUTO FOLLOW (pxh>); Hold: commander mode auto:loiter",
                         "sim_rota takip_testi", "Rotayı başlat (bölümden: sim_rota takip_testi duz); durdur: sim_dur",
