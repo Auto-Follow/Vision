@@ -739,3 +739,112 @@ Kod geçici olarak bozuldu, iki test dosyası çalıştırıldı, dosya yedekten
   - Güncellenen: `test_kisa_dongu_jsonl_kayit_ve_overlay` (`bicim_surumu` 2, `scaler_crop_maximum`, `donusum` bloğu, beş aşama sırası, her karede `secilen.sira` 0, önizleme katmanında sarı piksel). `SahteKamera` son katmanı saklar (`son_katman`), `calistir_sahteyle` `monotonik_ns` alır.
 - Grup testleri (`.venv/bin/pytest -q tests/test_tespit_kaydi.py tests/test_insan_tespiti.py tests/test_tespit_donusumu.py tests/test_overlay.py`): 101 geçti.
 - Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 338 geçti, 1 atlandı. Grup öncesi 331 geçti, 1 atlandı.
+
+---
+
+## Görev Grubu 8: Test boşluk analizi, README ve tam kontrol
+
+Değişen dosyalar: `README.md`, `tests/test_insan_tespiti.py`. `src/` ve config dosyaları değişmedi.
+
+### Grup 1–7 testlerinin gözden geçirilmesi (8.1)
+
+Grup 1–7'de 39 yeni test fonksiyonu yazıldı; parametrelerle 121 test örneği oluşur (tam kontrol: grup öncesi 217 geçti, Grup 7 sonunda 338 geçti, ikisinde de 1 atlandı). Beklenen aralık 30–45 fonksiyondu.
+
+| Dosya | Yeni fonksiyon | Grup | Güncellenen mevcut testler |
+|---|---|---|---|
+| `tests/test_kamera_modeli.py` | 4 | 1 | — |
+| `tests/test_gorus_dogrultusu.py` | 4 | 1 | yalnızca importlar ve modül docstring'i |
+| `tests/test_tespit_ayarlari.py` | 6 | 2 | eksik/bilinmeyen anahtar testine 4 satır, JSON gidiş-dönüşüne `donusum` |
+| `tests/test_tespit_donusumu.py` (yeni) | 8 | 4 | — |
+| `tests/test_overlay.py` | 4 | 5 | — |
+| `tests/test_tespit_kaydi.py` | 2 | 7 | başlık ve kare testleri v2'ye; "dört aşama" testi "beş aşama" oldu |
+| `tests/test_insan_tespiti.py` | 11 (Grup 3: 3, Grup 6: 5, Grup 7: 3) | 3, 6, 7 | kısa döngü testi v2'ye; sahte kameralara `scaler_crop_maximum` |
+
+- Testlerin hepsi donanımsızdır; picamera2, libcamera ve hailo_platform sahte modüllerle ya da `Protocol` sahteleriyle yerine konur. Mevcut yardımcılar (`SahteKamera`, `SahteModel`, `INSAN`, `calistir_sahteyle`, `ILIMLI_DISTORSIYON`) kullanılmış, uyarılar `caplog` ile, saat sahte saatle sınanmıştır.
+- Grup 4–7'de testlerin hata yakaladığı geçici bozmalarla (mutasyon) kontrol edilmişti; o gruplardaki tablolar geçerli.
+- Gözden geçirmede düzeltme gerektiren bir test bulunmadı. Bilinçli tek tekrar `GUCLU_DISTORSIYON` profilinin iki dosyada durmasıdır (Grup 7 kararı; bir yardımcı için `conftest.py` açılmadı).
+
+### Spec madde 10 eşleştirmesi (8.2)
+
+| Konu | Spec madde 10'daki beklenti | Kapsayan testler (`dosya::fonksiyon`) | Eksik |
+|---|---|---|---|
+| Ölçek | fx' = fy' ≈ 1478.271, cx' ≈ 959.917, cy' ≈ 539.917 | `test_kamera_modeli.py::test_ic_parametreler_ana_akis_boyutuna_olceklenir`; `test_tespit_donusumu.py::test_ana_akisa_olcekleme_beklenen_degerleri_verir_en_boy_uyumsuzlugunu_reddeder`; açılış logunda `test_insan_tespiti.py::test_acilis_logu_profili_olcegi_montaji_ve_bayraklari_info_duzeyinde_yazar` | yok |
+| | aynı fiziksel nokta için aynı doğrultu (distorsiyonsuz < 1e-9 rad, distorsiyonlu yakınsama mertebesi) | `test_gorus_dogrultusu.py::test_olceklenmis_model_ayni_fiziksel_nokta_icin_ayni_dogrultuyu_verir` (9 nokta; < 1e-9 ve < 1e-8 rad) | yok |
+| | 1920x1088 → `ValueError` | `test_kamera_modeli.py::test_en_boy_orani_toleransi_asilinca_deger_hatasi_verir` (1081 kabul; 1082, 1088 red); `test_tespit_donusumu.py::test_ana_akisa_olcekleme_...`; ana programda kod 2: `test_insan_tespiti.py::test_olcek_ya_da_gorus_alani_hatasi_hailo_kayit_ve_jsonl_acilmadan_cikis_kodu_2_verir[en_boy_uyumsuz]` | yok |
+| Kaydırma | −0.5 kaydırması | `test_tespit_donusumu.py::test_ilk_kutu_kaydirilip_tek_cagriyla_donusturulur_kutu_yoksa_secilen_yok` (m10 tam bir kez (719.5, 539.5) ile çağrılır); döngüde `test_insan_tespiti.py::test_en_yuksek_confli_kisi_secilir_secilen_m10_ile_bagimsiz_hesaplanana_esittir` (bağımsız zincir cx − 0.5) | yok |
+| | dört kenara değen kutular sonlu sonuç verir; eğim 0'da sağ kenar ≈ +33° | `test_tespit_donusumu.py::test_kenar_kutulari_sonlu_birim_vektor_verir_yatay_kenar_yarim_gorus_alanidir` (11 örnek; +32.9886°, tolerans 0.02°) | yok |
+| Eğim | principal point 0/35/45 (ve 90) doğrultuları | `test_gorus_dogrultusu.py::test_montaj_egimi_principal_pointi_bilinen_dogrultuya_cevirir` (yükseliş = −eğim dahil); `test_kamera_modeli.py::test_montaj_egimi_yalnizca_pitchi_degistirir` | **Eksikti:** `--ayarla` ile verilen eğimin döngüdeki `secilen`'e ulaştığı sınanmıyordu (yalnızca açılış logunda 40 vardı). 8.3'te eklendi. |
+| | 90 kabul edilir | `test_tespit_ayarlari.py::test_kamera_egimi_kapali_araliktaki_degeri_kabul_eder` (0, 90, 37.5); 90° doğrultusu yukarıdaki testte | yok |
+| | −0.1, 90.1, NaN, metin, bool `--ayarla` ile → kod 2 | `test_insan_tespiti.py::test_profil_ya_da_egim_hatasi_kamera_acilmadan_cikis_kodu_2_verir` (`-0.1`, `90.1`, `.nan`, `NaN`, `otuz`, `true`); birim: `test_tespit_ayarlari.py::test_gecersiz_kamera_egimi_alan_adiyla_reddedilir`, `test_kamera_modeli.py::test_gecersiz_montaj_egimi_deger_hatasi_verir` | yok |
+| Profil yolu | YAML'deki göreli yol ayar klasörüne göre | `test_tespit_ayarlari.py::test_repodaki_ayarlarda_profil_yolu_ayar_klasorune_gore_mutlak_cozulur`, `::test_kopyalanan_ayar_dosyasinda_profil_kopyanin_klasorune_gore_cozulur`, `::test_sembolik_bagda_profil_yolu_cekirdegin_cozdugu_gibi_cozulur`; ana programda başlıkta çözülmüş Pi profili: `test_insan_tespiti.py::test_kisa_dongu_jsonl_kayit_ve_overlay` | yok |
+| | `--ayarla` ile göreli yol, `~`, mutlak yol | `test_tespit_ayarlari.py::test_ayarla_ile_verilen_profil_yolu_ayni_kurala_uyar` (5 örnek, kuralın bedeli dahil) | **Eksikti:** ana programda `--ayarla` ile verilen göreli yolun çalışma klasöründen bağımsız çözülüp o profilin yüklendiği ve `kayit.log` `BASLA` satırına çözülmüş yolun yazıldığı sınanmıyordu. 8.3'te eklendi. |
+| | profil yok ya da geçersiz → kod 2 | `test_insan_tespiti.py::test_profil_ya_da_egim_hatasi_...` (`profil_yok`, `bozuk_yaml`, `bilinmeyen_anahtar`), `::test_hef_ve_profil_yoksa_once_profil_denetlenir_cikis_kodu_2_verir`; birim: `test_tespit_donusumu.py::test_profil_hatasi_cozulmus_yolu_yol_kuralini_ve_yapilacagi_soyler` | yok. Not: profilin var olup okunamadığı `OSError` dalı (ör. yol bir klasör) hiçbir testte yok; madde 10 listesinde de yok ve istisnai bir durum olduğu için eklenmedi. |
+| | yer tutucu profilde yalnızca uyarı | `test_insan_tespiti.py::test_acilis_logu_...` (WARNING var, ERROR yok, kod 0); `test_tespit_donusumu.py::test_profil_hazirlama_egimi_uygular_gerisini_ve_sha256yi_profilden_alir` | yok |
+| ScalerCrop | eşit → devam | `test_tespit_donusumu.py::test_gorus_alani_esitse_gecer_farkliysa_hata_okunamadiysa_uyarir`; bütün döngü testleri (`SahteKamera` iki değeri eşit verir) | yok |
+| | farklı → kod 2 | `test_insan_tespiti.py::test_olcek_ya_da_gorus_alani_hatasi_...[gorus_alani_kirpik]` | yok |
+| | biri None → uyarı ve devam | `test_insan_tespiti.py::test_gorus_alani_degeri_okunamazsa_uyari_yazilir_program_surer` (2 örnek); okuma tarafı: `::test_scaler_crop_maximum_once_ozellikten_okunamazsa_kontrolun_max_degerinden`, `::test_scaler_crop_maximum_okunamazsa_none_doner_uyari_yazilir_istisna_yukselmez`, `::test_kamera_ac_scaler_crop_maximumu_configuredan_sonra_okur_kameraya_verir_ve_loglar` | yok |
+| Null durumları | kişi yok, None, `ValueError`: FRD süreleri null, uyarı bir kez, sayaçlar | `test_insan_tespiti.py::test_kisi_yoksa_ya_da_donusum_sonuc_vermezse_secilen_ve_frd_sureleri_null_dongu_surer` (3 örnek); birim: `test_tespit_donusumu.py::test_cozum_yok_ve_gecersiz_girdi_secileni_bos_birakir_tur_basina_tek_uyari_yazar` | yok |
+| | medyanlar yalnızca FRD karelerinden | `test_insan_tespiti.py::test_sensorden_frd_sahte_saatle_birebir_negatif_deger_yazilir_tek_uyari_dongu_surer` (kişili/kişisiz karışık); `test_tespit_kaydi.py::test_ozet_frd_gecikmeleri_yalniz_frd_karelerinden_sayaclar_satirda` | yok |
+| JSONL v2 | başlık alanları | `test_tespit_kaydi.py::test_satir_turleri_beklenen_alanlara_sahip`, `::test_baslik_ilk_satir_olmali_ve_bitisten_sonra_satir_yazilmaz`; `test_tespit_donusumu.py::test_baslik_bilgisi_ve_acilis_logu_profili_olcegi_ve_montaji_icerir`; ana programda `test_insan_tespiti.py::test_kisa_dongu_jsonl_kayit_ve_overlay` | yok |
+| | kare alanları | `test_tespit_kaydi.py::test_kare_satiri_yuvarlanir_bos_liste_yazilir_sureler_bes_asama`, `::test_kare_satiri_v2_frd_sureleri_ve_secilen_yuvarlanir_null_kurali_negatif_gecikme` | yok |
+| Overlay | seçilen kutunun rengi ve merkez artısı | `test_overlay.py::test_secilen_kutu_sari_digeri_yesil_merkezinde_olcekli_arti_vardir`, `::test_secilen_yoksa_katman_ayni_kalir_secilen_diger_cizimleri_degistirmez`; döngüde sarı piksel: `test_insan_tespiti.py::test_kisa_dongu_jsonl_kayit_ve_overlay` | yok |
+| | açı metni pikselleri | `test_overlay.py::test_aci_metni_bir_ondalikli_isaretli_ascii_ve_sonlu_aci_ister`, `::test_aci_satiri_etiketin_altinda_alt_kenarda_etiketle_birlikte_yaslanir` | yok |
+| Sahte döngü | `secilen` m10 ile bağımsız hesaplanana eşit | `test_insan_tespiti.py::test_en_yuksek_confli_kisi_secilir_secilen_m10_ile_bagimsiz_hesaplanana_esittir` | yok |
+| | `sensorden_frd_ms` sahte saatle | `test_insan_tespiti.py::test_sensorden_frd_sahte_saatle_birebir_negatif_deger_yazilir_tek_uyari_dongu_surer` | yok |
+| Araçlar | `ruff format`, `ruff check`, `pytest -q`; CI 3.12 ve 3.13 | 8.6'da laptopta (3.12) geçti | CI sonucu push'tan sonra izlenir (8.9) |
+
+Mevcut testlerin yeni şemaya güncellenmesi (ayar sözlükleri, beş aşama, `bicim_surumu` 2, sahte kameralar) Grup 3 ve 7'de yapıldı; bu da madde 10'un istediği bir maddedir.
+
+### Eklenen testler (8.3)
+
+İki eksik satır için `tests/test_insan_tespiti.py`'ye 2 test fonksiyonu eklendi; parametrelerle 3 örnek oluşur (sınır 10). İkisi de uçtan ucadır: gerçek `calistir`, sahte kamera ve modelle.
+
+- `test_ayarla_ile_verilen_egim_dongude_merkezdeki_kisinin_dogrultusunu_belirler` (2 örnek: eğim 0 ve 45):
+  - Ana akışta merkezi (960, 540) olan bir kişi (`MERKEZDEKI_KISI`) ve `--ayarla donusum.kamera_egimi_der=<eğim>` kullanılır. Eğim 0, Pi'deki bilinen açı testinin (madde 10) laptoptaki karşılığıdır.
+  - Başlıkta `kamera_egimi_der` ve `montaj.pitch` = −radyan(eğim) olur.
+  - Her karede `secilen`, m10 zinciriyle bağımsız hesaplanana (`bagimsiz_secilen(960, 540, egim_der=...)`) eşittir.
+  - Fiziksel anlam: `govde` ≈ (cos e, 0, sin e) (1e-3), azimut ≈ 0 (0.03°), yükseliş ≈ −e (0.02°).
+  - Toleransın gerekçesi: kutu merkezi principal point'ten 0.417 piksel kaymıştır (profildeki `cx`/`cy` yarım piksel kayması, madde 9). Bu 0.417 / 1478.271 rad ≈ 0.016° eder; eğik montajda azimut farkı 1 / cos(e) kat büyür. Ölçülen: eğim 0'da azimut −0.016°, yükseliş +0.016°; eğim 45'te azimut −0.023°, yükseliş −44.984°.
+- `test_ayarla_ile_goreli_profil_yolu_ayar_klasorune_gore_cozulur_basla_satirina_yazilir` (1 örnek):
+  - Çalışma klasörü `tmp_path` yapılır ve `--ayarla donusum.kamera_profili=../kamera/sitl.yaml` verilir. Çalışma klasörüne göre çözülseydi profil bulunamaz, kod 2 olurdu.
+  - Kod 0'dır. JSONL başlığındaki `donusum.kamera_profili` ve `ayarlar.donusum.kamera_profili` repodaki `config/kamera/sitl.yaml`'dır; `profil_sha256` o dosyanınkidir (yüklenen profil gerçekten odur).
+  - `kayit.log`'un `BASLA` satırındaki `ayarlar=` JSON'unda da aynı çözülmüş yol yazar (tasks.md 8.3 örneği).
+
+Testlerin hata yakaladığı geçici bozmalarla kontrol edildi; kaynak dosyalar her bozmadan sonra yedekten geri yüklendi (`cmp` ile doğrulandı):
+
+| Bozma | Sonuç |
+|---|---|
+| `profili_hazirla` eğimi uygulamadı (profilin pitch'i kaldı) | eğim testinin iki örneği kırıldı |
+| profil yolu çalışma klasörüne göre çözüldü | üç örnek de kırıldı (profil bulunamadı) |
+| `BASLA` satırına çözülmemiş profil yolu yazıldı | profil yolu testi kırıldı |
+
+Eklenmeyenler ve gerekçeleri:
+- README'deki yanlış örneğin (`config/kamera/sitl.yaml`) ana programda kod 2 vermesi ayrıca test edilmedi. Yolun yanlış çözülmesi `test_ayarla_ile_verilen_profil_yolu_ayni_kurala_uyar`'da, bulunamayan profilin kod 2 vermesi `test_profil_ya_da_egim_hatasi_...[profil_yok]`'ta sınanıyor; yeni test ikisinin birleşimi olurdu.
+- Profilin okunamadığı `OSError` dalı, performans ve diğer istisnai kenar durumları yazılmadı (8.3 kuralı).
+
+### README (8.4)
+
+"İnsan tespiti programı" bölümü güncellendi. Her ayrıntı kodla karşılaştırıldı (`tespit_ayarlari._profil_yolunu_coz`, `tespit_donusumu` mesajları, `tespit_kaydi.ozet_metni`, `insan_tespiti.CikisKodu`, `config/tespit/pi.yaml`).
+- Giriş cümlesine gövde (FRD) görüş doğrultusu eklendi.
+- JSONL maddesi: `bicim_surumu` 2; başlıktaki `donusum` bloğu ve `kamera.scaler_crop_maximum`; kare satırındaki `secilen`, `tespit_frd_ms`, `sensorden_frd_ms` ve `sureler_ms.donusum`; FRD yokken üç alanın `null` olduğu ve iki "yok" durumunun `insanlar`'dan ayırt edildiği.
+  - `secilen`'in ICD hedef vektörü olmadığı ve seçim kuralının geçici olduğu (madde 11) yazıldı.
+  - Frame'ler, piksel kuralı ve saat eşliği **varsayım** olarak yazıldı.
+- Yeni madde: saniyelik özet satırı, `frd=` ve `donusum_hata=` sayaçları, FRD gecikmelerinin yalnızca FRD'li karelerden hesaplandığı. Servis bölümündeki `journalctl` satırının yorumuna da iki sayaç eklendi.
+- Yeni "Gövde doğrultusu (m10)" paragrafı:
+  - `donusum` tablosu (iki anahtar);
+  - montaj kademeleri ve `--ayarla donusum.kamera_egimi_der=40` örneği;
+  - yol kuralı: iki doğru örnek (`../kamera/sitl.yaml`, mutlak yol) ve yanlış örnek (`config/kamera/sitl.yaml` → `config/tespit/config/kamera/sitl.yaml`, kod 2); kuralın yalnızca bu alan için olduğu;
+  - kamera yönü kuralı ve masa testi komutu (`--ayarla kamera.dondur_180=true`, gerekirse `--kayitsiz`);
+  - açılış logu ve `ScalerCrop` kontrolü.
+- Çıkış kodu tablosunda 2 satırına yeni sebepler eklendi: eğim, profil (yok, okunamıyor, geçersiz), en-boy oranı, `ScalerCrop` ≠ `ScalerCropMaximum`.
+
+### Kontroller (8.5, 8.6)
+
+- Özelliğin test dosyaları (`test_kamera_modeli`, `test_gorus_dogrultusu`, `test_kamera_profili`, `test_tespit_ayarlari`, `test_tespit_donusumu`, `test_overlay`, `test_tespit_kaydi`, `test_insan_tespiti`): 271 geçti. 8.3'te yeni dosya eklenmedi.
+- Tam kontrol (`ruff format`, `ruff check`, `pytest -q`): **341 geçti, 1 atlandı** (Hailo duman testi: `hailo_platform` yok). Grup öncesi 338 geçti, 1 atlandı.
+- `git status`'ta `*.jsonl`, `*.mjpeg`, `*.hef` ya da log dosyası yok (izlenmeyen ve yok sayılanlar dahil).
+- Laptopta yalnızca Python 3.12 var; 3.13 uyumu CI'da ve Grup 9'da Pi'de doğrulanır.
+
+### Karşılaşılan sorunlar
+
+Önemli bir sorun çıkmadı. `ruff format` yeni profil yolu testindeki `calistir_sahteyle` çağrısını satır uzunluğu yüzünden üç satıra böldü. Kodda hata ya da spec'le çelişki bulunmadı.

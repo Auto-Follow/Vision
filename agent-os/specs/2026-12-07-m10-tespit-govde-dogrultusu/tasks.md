@@ -436,8 +436,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 **Bağımlılık:** Görev Grupları 1–7
 
 - [ ] 8.0 Testleri gözden geçir, README'yi güncelle, tam kontrolü yap
-  - [ ] 8.1 Grup 1–7'de yazılan ve güncellenen testleri gözden geçir. Beklenen toplam yaklaşık 30–45 testtir.
-  - [ ] 8.2 Spec madde 10'daki laptop test listesini tek tek eşleştir ve eksikleri notlara tablo olarak yaz:
+  - [x] 8.1 Grup 1–7'de yazılan ve güncellenen testleri gözden geçir. Beklenen toplam yaklaşık 30–45 testtir.
+  - [x] 8.2 Spec madde 10'daki laptop test listesini tek tek eşleştir ve eksikleri notlara tablo olarak yaz:
 
     | Konu | Kapsanması gerekenler |
     |---|---|
@@ -450,23 +450,23 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
     | JSONL v2 | başlık ve kare alanları |
     | Overlay | renk, artı, metin |
     | Sahte döngü | `secilen` ve `sensorden_frd_ms` |
-  - [ ] 8.3 En çok 10 ek test yaz; yalnızca bu spec'in boşlukları için. Uçtan uca akışa öncelik ver. Örnekler:
+  - [x] 8.3 En çok 10 ek test yaz; yalnızca bu spec'in boşlukları için. Uçtan uca akışa öncelik ver. Örnekler:
     - `--ayarla donusum.kamera_egimi_der=0` ile döngüde principal point yakınındaki kişinin azimutu ≈ 0 olur;
     - `kayit.log` `BASLA` satırında çözülmüş profil yolu yazar.
     - Performans ve istisnai kenar durumları yazılmaz.
-  - [ ] 8.4 README'nin "İnsan tespiti programı" bölümünü güncelle:
+  - [x] 8.4 README'nin "İnsan tespiti programı" bölümünü güncelle:
     - `donusum` ayarı: iki anahtar, 30/35/40/45° kademeleri ve `--ayarla donusum.kamera_egimi_der=40` örneği.
     - Yol kuralı: yanlış örnek (`config/kamera/sitl.yaml`) ve doğru örnek (`../kamera/sitl.yaml` ya da mutlak yol).
     - Kamera yönü kuralı ve masa testi komutu: `.venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml --ayarla kamera.dondur_180=true`, gerekirse `--kayitsiz`.
     - JSONL maddesi: `bicim_surumu` 2 ve `secilen`. Seçim kuralının geçici olduğu ve alanın ICD olmadığı yazılır; frame/piksel kuralı varsayım olarak kalır.
     - Çıkış kodu tablosunda 2 satırına yeni sebepler eklenir: kamera profili yok ya da geçersiz, eğim aralık dışında, profil ile ana akışın en-boy oranı uyumsuz, ScalerCrop tam görüş alanı değil.
-  - [ ] 8.5 Yalnızca bu özelliğin testlerini çalıştır: `.venv/bin/pytest -q tests/test_kamera_modeli.py tests/test_gorus_dogrultusu.py tests/test_kamera_profili.py tests/test_tespit_ayarlari.py tests/test_tespit_donusumu.py tests/test_overlay.py tests/test_tespit_kaydi.py tests/test_insan_tespiti.py`. 8.3'te yeni dosya eklendiyse o da çalıştırılır.
-  - [ ] 8.6 Tam proje kontrolünü çalıştır: `.venv/bin/ruff format . && .venv/bin/ruff check . && .venv/bin/pytest -q`.
+  - [x] 8.5 Yalnızca bu özelliğin testlerini çalıştır: `.venv/bin/pytest -q tests/test_kamera_modeli.py tests/test_gorus_dogrultusu.py tests/test_kamera_profili.py tests/test_tespit_ayarlari.py tests/test_tespit_donusumu.py tests/test_overlay.py tests/test_tespit_kaydi.py tests/test_insan_tespiti.py`. 8.3'te yeni dosya eklendiyse o da çalıştırılır.
+  - [x] 8.6 Tam proje kontrolünü çalıştır: `.venv/bin/ruff format . && .venv/bin/ruff check . && .venv/bin/pytest -q`.
     - Hailo duman testi laptopta `skip` olur.
     - `git status`'ta `*.jsonl`, `*.mjpeg`, `*.hef` ya da log dosyası olmadığı kontrol edilir.
     - Laptopta yalnızca 3.12 vardır; 3.13 uyumu CI'da ve Grup 9'da Pi'de doğrulanır.
-  - [ ] 8.7 Grup 8'i notlara ekle: eşleştirme tablosu, eklenen testler ve toplam test sayısı.
-  - [ ] 8.8 Commit:
+  - [x] 8.7 Grup 8'i notlara ekle: eşleştirme tablosu, eklenen testler ve toplam test sayısı.
+  - [x] 8.8 Commit:
     - `git add README.md <spec>/implementation/uygulama-notlari.md <spec>/tasks.md` ve 8.3'te değişen/eklenen test dosyaları adıyla.
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 8 — test boşluk analizi, README ve tam kontrol`
   - [ ] 8.9 **Push isteği:**

@@ -120,7 +120,8 @@ sha256sum $d/*.hef
 Program başlangıçta sha256'yı kontrol eder; tutmazsa 3 koduyla durur ve indirme komutlarını yazar.
 
 #### İnsan tespiti programı
-Camera Module 3 + Hailo-8 ile insan tespiti, HDMI ekranda kutulu önizleme, tespit kaydı ve ham kayıt.
+Camera Module 3 + Hailo-8 ile insan tespiti, seçilen kişinin gövde (FRD) görüş doğrultusu, HDMI ekranda kutulu
+önizleme, tespit kaydı ve ham kayıt.
 Elle çalıştırma (önce servis durdurulur; kamerayı aynı anda tek süreç açabilir):
 ```bash
 systemctl --user stop insan-tespiti
@@ -129,9 +130,56 @@ cd ~/Desktop/Projects/Auto-Follow/Vision
 #   --model yolov8n  --esik 0.5  --ekran otomatik|acik|kapali  --kayitsiz  --ayarla bolum.anahtar=deger
 ```
 - Tespit kaydı (JSON Lines): `~/auto-follow-kayitlar/tespit/<oturum_adı>.jsonl`. Biçim denemedir, ICD değildir
-  (madde 5); alanlar ve piksel kuralı ortak spec'ler yazılınca değişebilir.
+  (madde 5); alanlar ve piksel kuralı ortak spec'ler yazılınca değişebilir. `bicim_surumu` 2'dir (m10):
+  - Başlıkta `donusum` bloğu (çözülmüş profil yolu ve sha256'sı, ölçek, ölçeklenmiş iç parametreler, montaj,
+    eğim, seçim kuralı) ve `kamera.scaler_crop_maximum` vardır.
+  - Her `kare` satırında `secilen` (`{sira, govde: [x, y, z], aci_der: {azimut, yukselis}}`), `tespit_frd_ms`
+    (letterbox başından gövde doğrultusu hazır olana kadar) ve `sensorden_frd_ms` (sensör zaman damgasından
+    doğrultu hazır olana kadar) vardır; `sureler_ms`'te `donusum` aşaması da yazılır.
+  - Kişi yoksa ya da dönüşüm sonuç vermezse bu üç alan `null`'dır. İki durum `insanlar`'ın boş olup
+    olmadığından ayırt edilir.
+  - `secilen` ICD'deki hedef vektörü değildir. **Seçim kuralı geçicidir** (en yüksek conf, madde 11'de
+    tartışılacak).
+  - Gövde frame'i (PX4 FRD), optik frame ve piksel kuralı **varsayımdır** (ortak spec madde 3 henüz yazılmadı);
+    açılar gövdeye göredir, yere göre değil. `sensorden_frd_ms` sensör zaman damgasının monotonik saatle aynı
+    olduğu varsayımına dayanır: negatif çıkarsa olduğu gibi yazılır ve bir kez uyarı loglanır.
+- Saniyelik özet satırı (`özet: fps=... kare=... kisi=... frd=N donusum_hata=M | medyan/p95 ms: ...`): `frd`
+  gövde doğrultusu üretilen kare sayısı, `donusum_hata` dönüşümün sonuç vermediği kare sayısıdır. `tespit_frd`
+  ve `sensorden_frd` medyan/p95'i yalnızca doğrultu üretilen karelerden hesaplanır.
 - Ham kayıt: `~/kayitlar/oturum_NNNN_<tarih>/` (`parca_NNNN.mjpeg`, `pts.txt`, `kayit.log`), `kamera-kayit` ile
   aynı biçim. Boş alan 500 MB'ın altına inince kayıt durur, tespit sürer.
+
+Gövde doğrultusu (m10): her karede en yüksek conf'lu kişinin kutu merkezi, kamera profiliyle gövde FRD birim
+görüş doğrultusuna ve azimut/yükseliş açılarına [derece] çevrilir (azimut sağa, yükseliş yukarı pozitif).
+Önizlemede seçilen kişi sarı kutu, merkez artısı ve `az +12.3 yk -20.1` satırıyla çizilir. Ayarlar
+`config/tespit/pi.yaml`'daki `donusum` bölümündedir:
+
+| Anahtar | Değer | Anlamı |
+|---|---|---|
+| `kamera_profili` | `../kamera/pi.yaml` | Kamera profili (iç parametreler + montaj). Pi profili yer tutucudur (kalibre edilmedi, madde 9; montaj ölçülmedi): açılışta uyarı yazar, reddedilmez |
+| `kamera_egimi_der` | `35` | Montaj eğimi [derece], aşağı pozitif, [0, 90]; profildeki `montaj.pitch`'i geçersiz kılar |
+
+- **Montaj kademeleri 30/35/40/45°.** Uçuştan önce takılan kademe ayar dosyasına yazılır ya da komut satırından
+  verilir: `--ayarla donusum.kamera_egimi_der=40`.
+- **Yol kuralı:** göreli `kamera_profili`, ayar dosyasının (`--ayar`) bulunduğu klasöre göre çözülür; `--ayarla`
+  ile verildiğinde de böyledir, çalışma klasörüne göre değil. `~` genişletilir, mutlak yol olduğu gibi kullanılır.
+  Kural yalnızca bu alan içindir: HEF, JSONL ve kayıt kökü yolları göreli verilirse çalışma klasörüne göredir.
+  ```bash
+  --ayarla donusum.kamera_profili=../kamera/sitl.yaml      # doğru: config/tespit/ → config/kamera/sitl.yaml
+  --ayarla donusum.kamera_profili=/tam/yol/profil.yaml     # doğru: mutlak yol
+  --ayarla donusum.kamera_profili=config/kamera/sitl.yaml  # YANLIŞ: config/tespit/config/kamera/sitl.yaml olur, kod 2
+  ```
+  Çözülmüş yol açılış logunda, JSONL başlığında ve `kayit.log`'un `BASLA` satırında yazar.
+- **Kamera yönü:** kod kameranın düz takılı olduğunu (roll 0) varsayar. Kamera ters takılıysa
+  `kamera.dondur_180: true` yapılmalıdır; yapılmazsa y ve z işaretleri ters çıkar ve yazılım bunu tespit edemez.
+  Masa testi (kamera masada ters duruyor):
+  ```bash
+  .venv/bin/python -m vision.insan_tespiti --ayar config/tespit/pi.yaml --ayarla kamera.dondur_180=true
+  #   ham kayıt gerekmiyorsa sonuna --kayitsiz
+  ```
+- Açılışta profil (yol ve sha256), ana akışa ölçek, ölçeklenmiş iç parametreler ve montaj INFO olarak loglanır.
+  Ana akışın sensörün tam görüş alanını gösterdiği `ScalerCrop` = `ScalerCropMaximum` ile denetlenir; değerlerden
+  biri okunamazsa uyarı yazılır ve program sürer.
 
 Çıkış kodları (`vision.insan_tespiti.CikisKodu`; servis 2–5'te yeniden başlatılmaz):
 
@@ -139,7 +187,7 @@ cd ~/Desktop/Projects/Auto-Follow/Vision
 |---|---|---|---|
 | 0 | `NORMAL` | SIGINT/SIGTERM ile durma (`systemctl --user stop`, Ctrl-C) | — |
 | 1 | `CALISMA_HATASI` | Beklenmeyen hata; döngüde NMS çıktı biçimi hatası; kamera meşgul olmayan bir nedenle açılamadı; `ekran: acik` ama Wayland soketi yok | Servis 3 s sonra yeniden başlatır; `journalctl --user-unit insan-tespiti` |
-| 2 | `AYAR` | Ayar dosyası, `--ayarla` ya da argüman hatası | Mesajdaki alanı düzeltin |
+| 2 | `AYAR` | Ayar dosyası, `--ayarla` ya da argüman hatası; montaj eğimi (`donusum.kamera_egimi_der`) sayı değil ya da [0, 90] dışında; kamera profili (`donusum.kamera_profili`) yok, okunamıyor ya da geçersiz; profil ile kameranın ana akışı arasında en-boy oranı uyumsuz; `ScalerCrop` ≠ `ScalerCropMaximum` (ana akış tam görüş alanı değil) | Mesajdaki alanı düzeltin; mesaj ne yapılacağını söyler. Profil hatasında mesajdaki çözülmüş yola ve yol kuralına bakın |
 | 3 | `HEF` | HEF yok, sha256 tutmuyor, yüklenemiyor ya da yapısı uyumsuz | HEF'i indirin ve doğrulayın (yukarıda) |
 | 4 | `KAMERA_MESGUL` | Kamera başka bir süreçte açık | `sudo systemctl stop kamera-kayit`, `systemctl --user stop insan-tespiti`, `pgrep -af 'rpicam\|python'` |
 | 5 | `HAILO` | Hailo-8 cihazı yok ya da meşgul, ağ etkinleştirilemedi, `hailo_platform` yok | Cihazı tutan süreci durdurun; `ls /dev/hailo0`, `hailortcli scan` |
@@ -158,7 +206,7 @@ unit'i `~/.config/systemd/user/`'a kopyalayıp etkinleştirir. Servisi başlatma
 
 ```bash
 systemctl --user start insan-tespiti       # başlat (stop / restart / status)
-journalctl --user-unit insan-tespiti -f    # log ve saniyelik özet (FPS, kişi, gecikmeler)
+journalctl --user-unit insan-tespiti -f    # log ve saniyelik özet (FPS, kişi, frd=, donusum_hata=, gecikmeler)
 systemctl --user disable insan-tespiti     # açılışta başlamasın
 ```
 - Log için `journalctl --user -u ...` değil `--user-unit` kullanılır: Raspberry Pi OS'ta journal kalıcı değildir

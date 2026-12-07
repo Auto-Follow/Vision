@@ -612,6 +612,32 @@ def test_acilis_logu_profili_olcegi_montaji_ve_bayraklari_info_duzeyinde_yazar(
     assert not [kayit for kayit in caplog.records if kayit.levelno >= logging.ERROR]
 
 
+def test_ayarla_ile_goreli_profil_yolu_ayar_klasorune_gore_cozulur_basla_satirina_yazilir(
+    tmp_path, monkeypatch
+):
+    # Program repo kökünden değil başka bir klasörden çalıştırılır: çalışma klasörüne göre
+    # çözülseydi tmp_path'in üstündeki kamera/sitl.yaml aranırdı (yok, kod 2).
+    sitl_profili = PI_PROFILI.with_name("sitl.yaml")
+    monkeypatch.chdir(tmp_path)
+
+    kod, _, _ = calistir_sahteyle(
+        tmp_path, "--ayarla", "donusum.kamera_profili=../kamera/sitl.yaml"
+    )
+
+    assert kod == CikisKodu.NORMAL
+    _, satirlar = jsonl_satirlari(tmp_path)
+    baslik = satirlar[0]
+    # Yüklenen profil ayar klasörüne (config/tespit/) göre çözülen dosyadır.
+    assert baslik["donusum"]["kamera_profili"] == str(sitl_profili)
+    assert baslik["donusum"]["profil_sha256"] == dosya_sha256(sitl_profili)
+    assert baslik["ayarlar"]["donusum"]["kamera_profili"] == str(sitl_profili)
+    # kayit.log BASLA satırındaki etkin ayarlar da çözülmüş yolu yazar.
+    (oturum,) = (tmp_path / "kayitlar").iterdir()
+    (basla,) = [s for s in (oturum / "kayit.log").read_text().splitlines() if " BASLA " in s]
+    etkin_ayarlar = json.loads(basla.split(" ayarlar=", 1)[1])
+    assert etkin_ayarlar["donusum"]["kamera_profili"] == str(sitl_profili)
+
+
 def bagimsiz_secilen(cx, cy, egim_der=35.0):
     """Seçilen kişinin JSONL değeri, ``tespit_donusumu``'ndan bağımsız m10 zinciriyle: profil →
     eğim → 1920x1080 ölçeği → (cx − 0.5, cy − 0.5) → doğrultu → açılar; govde 6, açılar 3
@@ -653,6 +679,46 @@ def test_en_yuksek_confli_kisi_secilir_secilen_m10_ile_bagimsiz_hesaplanana_esit
             sum(sureler[asama] for asama in aradakiler), abs=2.5e-3 + 1e-9
         )
         assert kare["sensorden_frd_ms"] is not None
+
+
+# Ana akışta merkezi (960, 540) olan kişi: lores x 240..400, y 100..260 → model girişi
+# y 240..400; ana akışta x 720..1200, y 300..780. m10 pikseli (959.5, 539.5), ölçeklenmiş
+# principal point'in (959.917, 539.917) 0.417 piksel sol üstüdür.
+MERKEZDEKI_KISI = (240 / 640, 240 / 640, 400 / 640, 400 / 640, 0.9)
+
+
+@pytest.mark.parametrize("egim", [0.0, 45.0])
+def test_ayarla_ile_verilen_egim_dongude_merkezdeki_kisinin_dogrultusunu_belirler(tmp_path, egim):
+    # Pi'deki bilinen açı testinin (eğim 0, kamera yatay) laptoptaki karşılığı.
+    kod, _, _ = calistir_sahteyle(
+        tmp_path,
+        "--ayarla",
+        f"donusum.kamera_egimi_der={egim:g}",
+        cikti=nms_ciktisi([MERKEZDEKI_KISI]),
+    )
+
+    assert kod == CikisKodu.NORMAL
+    _, satirlar = jsonl_satirlari(tmp_path)
+    donusum = satirlar[0]["donusum"]
+    assert donusum["kamera_egimi_der"] == egim
+    assert donusum["montaj"]["pitch"] == pytest.approx(-np.radians(egim), abs=1e-12)
+    kareler = [s for s in satirlar if s["tur"] == "kare"]
+    assert len(kareler) == 5
+    beklenen = bagimsiz_secilen(960.0, 540.0, egim_der=egim)
+    egim_rad = float(np.radians(egim))
+    for kare in kareler:
+        assert [(k["cx"], k["cy"]) for k in kare["insanlar"]] == [(960.0, 540.0)]
+        secilen = kare["secilen"]
+        assert secilen == beklenen
+        # Optik eksen eğim kadar aşağı bakar: doğrultu (cos e, 0, sin e), azimut ≈ 0, yükseliş
+        # ≈ −e. Fark, kutu merkezinin principal point'ten 0.417 piksel kaymasıdır
+        # (0.417 / 1478.271 rad ≈ 0.016°); eğik montajda azimut farkı 1 / cos(e) kat büyür
+        # (45°'de ≈ 0.023°).
+        assert secilen["govde"] == pytest.approx(
+            [np.cos(egim_rad), 0.0, np.sin(egim_rad)], abs=1e-3
+        )
+        assert secilen["aci_der"]["azimut"] == pytest.approx(0.0, abs=0.03)
+        assert secilen["aci_der"]["yukselis"] == pytest.approx(-egim, abs=0.02)
 
 
 class SirayliModel(SahteModel):
