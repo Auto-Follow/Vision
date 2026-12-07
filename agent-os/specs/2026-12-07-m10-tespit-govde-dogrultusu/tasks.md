@@ -208,8 +208,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 4: Tespit-dönüşüm bağlantı modülü (`src/vision/tespit_donusumu.py`) [Laptop/CI]
 **Bağımlılık:** Görev Grubu 1 (geometri fonksiyonları), Görev Grubu 2 (`DonusumBolumu`)
 
-- [ ] 4.0 Bağlantı modülünü tamamla
-  - [ ] 4.1 `tests/test_tespit_donusumu.py` için 2–8 odaklı test yaz. Testler donanımsızdır; repodaki `config/kamera/pi.yaml`, `tmp_path`'te kurulan profiller ve `caplog` kullanılır.
+- [x] 4.0 Bağlantı modülünü tamamla
+  - [x] 4.1 `tests/test_tespit_donusumu.py` için 2–8 odaklı test yaz. Testler donanımsızdır; repodaki `config/kamera/pi.yaml`, `tmp_path`'te kurulan profiller ve `caplog` kullanılır.
     - **Profil hazırlama:**
       - Repodaki Pi profili ve eğim 35 ile montaj pitch'i = −radyan(35) olur; roll, yaw ve öteleme profilden gelir.
       - Yer tutucu profil reddedilmez; `vision.kamera_modeli`'nin uyarısı görülür.
@@ -237,41 +237,41 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
       - `donusum` bloğunun anahtarları: `kamera_profili`, `profil_sha256`, `profil_boyutu`, `ana_boyut`, `olcek` {x, y}, `ic` {genislik, yukseklik, fx, fy, cx, cy, distorsiyon}, `montaj` {roll, pitch, yaw, oteleme}, `kamera_egimi_der`, `ic_yer_tutucu`, `montaj_yer_tutucu`, `secim_kurali` = `"en_yuksek_conf_gecici"`.
       - Blok `json.dumps` ile yazılabilir.
       - Açılış logu metni spec madde 4'teki bütün bilgileri içerir.
-  - [ ] 4.2 `src/vision/tespit_donusumu.py` modülünü aç (m00 üslubu, tam Türkçe karakter). Modül docstring'ine şunlar yazılır:
+  - [x] 4.2 `src/vision/tespit_donusumu.py` modülünü aç (m00 üslubu, tam Türkçe karakter). Modül docstring'ine şunlar yazılır:
     - amaç;
     - **geçici seçim kuralı (en yüksek conf), madde 11'de tartışılacak**;
     - `Kutu`'nun sürekli koordinatından m10'un piksel-merkezi kuralına −0.5 geçişi (varsayım, ortak spec madde 3);
     - `secilen` ICD'deki hedef vektörü değildir; "hedef yok" için ICD karşılığı tanımlanmaz;
     - kullanılan bağımlılıklar.
-  - [ ] 4.3 `DonusumAyarHatasi` istisnasını tanımla (öneri ad; `# noqa: N818` deseni):
+  - [x] 4.3 `DonusumAyarHatasi` istisnasını tanımla (öneri ad; `# noqa: N818` deseni):
     - Açılış hatalarını taşır; ana program bunu `CikisKodu.AYAR`'a eşler.
     - `ValueError`'dan türetilmez: döngüdeki `ValueError` çalışma hatası (1) olarak kalır (spec madde 4).
     - Mesajlar Türkçedir ve ne yapılacağını söyler.
-  - [ ] 4.4 Profil hazırlamayı yaz (öneri `profili_hazirla(donusum: DonusumBolumu)`):
+  - [x] 4.4 Profil hazırlamayı yaz (öneri `profili_hazirla(donusum: DonusumBolumu)`):
     - Profil `kamera_modeli_yukle` ile yüklenir. `OSError` ya da `ValueError` `DonusumAyarHatasi`'na çevrilir; mesajda çözülmüş yol ve yol kuralı yazar.
     - Eğim `montaj_egimini_ayarla` ile uygulanır. Profilin geçersiz kılınan pitch'i açılış logu için saklanır.
     - sha256 `dosya_sha256` ile hesaplanır.
-  - [ ] 4.5 Ana akışa ölçeklemeyi yaz (öneri `ana_akisa_olcekle(profil, ana_boyut)`):
+  - [x] 4.5 Ana akışa ölçeklemeyi yaz (öneri `ana_akisa_olcekle(profil, ana_boyut)`):
     - Kameradan okunan gerçek `ana_boyut` kullanılır. `ic_parametreleri_olcekle`'nin `ValueError`'ı `DonusumAyarHatasi`'na çevrilir.
     - s_x ve s_y saklanır.
-  - [ ] 4.6 Görüş alanı kontrolünü saf bir fonksiyon olarak yaz (öneri `gorus_alanini_dogrula(scaler_crop, scaler_crop_maximum)`).
-  - [ ] 4.7 Seçim ve dönüşümü yaz (öneri: durumlu `TespitDonusturucu.donustur(kutular)`):
+  - [x] 4.6 Görüş alanı kontrolünü saf bir fonksiyon olarak yaz (öneri `gorus_alanini_dogrula(scaler_crop, scaler_crop_maximum)`).
+  - [x] 4.7 Seçim ve dönüşümü yaz (öneri: durumlu `TespitDonusturucu.donustur(kutular)`):
     - İlk kutu seçilir (`sira` 0). Kodda ve docstring'de bu "geçici seçim kuralı (en yüksek conf), madde 11'de tartışılacak" diye işaretlenir.
     - Piksel: u = cx − 0.5, v = cy − 0.5. `bbox_merkezi` ayrıca çağrılmaz.
     - `pikselden_govde_dogrultusu` kare başına en çok bir kez çağrılır; vektörize sürüm yazılmaz.
     - Sonuç `secilen` (sira, govde, azimut, yukselis) ya da None'dır. None ise hata türü de döner (öneri `cozum_yok` / `gecersiz_girdi`).
     - Her hata türü için ilk seferde piksel değeri ve sebeple bir WARNING yazılır. Sonrakiler yalnızca sonuçta işaretlenir; özet sayacı Grup 7'dedir.
-  - [ ] 4.8 Başlık bilgisini (JSONL `donusum` bloğu) ve açılış logu metnini üreten yardımcıları yaz. Açılış logu spec madde 4'teki bilgileri içerir:
+  - [x] 4.8 Başlık bilgisini (JSONL `donusum` bloğu) ve açılış logu metnini üreten yardımcıları yaz. Açılış logu spec madde 4'teki bilgileri içerir:
     - çözülmüş profil yolu ve sha256'sı;
     - profil boyutu ve ana akış boyutu;
     - s_x ve s_y;
     - ölçeklenmiş fx, fy, cx, cy;
     - eğim, profilin geçersiz kılınan pitch'i, roll, yaw ve öteleme;
     - iki `yer_tutucu` bayrağı ve seçim kuralı.
-  - [ ] 4.9 Grup 4'ün kararlarını notlara ekle: modül ve tip adları, istisnanın taban sınıfı, hata türü adları, test profilinin distorsiyon katsayıları. Test sayısını da yaz.
+  - [x] 4.9 Grup 4'ün kararlarını notlara ekle: modül ve tip adları, istisnanın taban sınıfı, hata türü adları, test profilinin distorsiyon katsayıları. Test sayısını da yaz.
     - Not: `INSAN` kutusunun merkezi (720, 540) ölçeklenmiş modelde normalize yarıçapı ~0.16 olan bir noktadır. `test_gorus_dogrultusu.py`'deki k1 = −1 profili orada çözüm **verir**. Bu yüzden None test profili seçilen pikselde None verecek şekilde seçilir (ör. daha büyük |k1| ya da kenara yakın kutu) ve testte önce doğrudan çağrıyla doğrulanır.
-  - [ ] 4.10 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_donusumu.py`.
-  - [ ] 4.11 Commit:
+  - [x] 4.10 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_donusumu.py`.
+  - [x] 4.11 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/tespit_donusumu.py tests/test_tespit_donusumu.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md`
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 4 — tespit-dönüşüm bağlantı modülü`

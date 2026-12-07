@@ -253,3 +253,156 @@ Laptopta picamera2 yok. Kaynak sırasına dayanak olsun diye picamera2'nin GitHu
 - Dosyadaki test sayısı 17'den 28'e çıktı.
 - Grup testleri (`.venv/bin/pytest -q tests/test_insan_tespiti.py`): 28 geçti.
 - Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 284 geçti, 1 atlandı. Grup öncesi 273 geçti, 1 atlandı.
+
+---
+
+## Görev Grubu 4: Tespit-dönüşüm bağlantı modülü (`src/vision/tespit_donusumu.py`)
+
+Değişen dosyalar: `src/vision/tespit_donusumu.py` (yeni), `tests/test_tespit_donusumu.py` (yeni). m10 modüllerine, `insan_tespiti.py`'ye, `tespit_kaydi.py`'ye ve `overlay.py`'ye dokunulmadı.
+
+### Seçilen adlar
+
+Önerilen adlar aynen kullanıldı. Önerisi olmayan tipler ve yardımcılar için yeni adlar seçildi; `spec.md` Grup 10'da bunlara göre güncellenir.
+
+| Öneri | Seçilen | Not |
+|---|---|---|
+| `DonusumAyarHatasi` | aynı; taban sınıfı `Exception` | `ValueError` değildir (aşağıda) |
+| `profili_hazirla(donusum: DonusumBolumu)` | aynı, `-> HazirProfil` | |
+| `ana_akisa_olcekle(profil, ana_boyut)` | aynı, `-> OlcekliProfil` | |
+| `gorus_alanini_dogrula(scaler_crop, scaler_crop_maximum)` | aynı, `-> bool` | True: kontrol geçti; False: bir değer okunamadı, uyarı yazıldı |
+| `TespitDonusturucu.donustur(kutular)` | aynı, `-> DonusumSonucu` | durumlu sınıf |
+| hata türleri `cozum_yok` / `gecersiz_girdi` | `DonusumHataTuru(StrEnum)`: `COZUM_YOK = "cozum_yok"`, `GECERSIZ_GIRDI = "gecersiz_girdi"` | değer metin olarak log ve özette kullanılır |
+| `"en_yuksek_conf_gecici"` | `SECIM_KURALI: str` sabiti | |
+| (öneri yok) sonuç tipi | `DonusumSonucu(secilen, hata)` ve `SecilenKisi(sira, govde, azimut_der, yukselis_der)` | ikisi de frozen dataclass |
+| (öneri yok) açılış tipleri | `HazirProfil(yol, sha256, model, kamera_egimi_der, profil_pitch)`, `OlcekliProfil(profil, ana_boyut, olcek_x, olcek_y, model)` | frozen |
+| (öneri yok) başlık ve log yardımcıları | `baslik_bilgisi(donusum: OlcekliProfil) -> dict[str, object]`, `acilis_logu_metni(donusum: OlcekliProfil) -> str` | |
+| (öneri yok) kaydırma | `PIKSEL_MERKEZI_KAYMASI: float = 0.5` | |
+
+### Grup 5–7 için herkese açık API
+
+- Açılış (Grup 6), bu sırayla:
+  1. `profili_hazirla(ayarlar.donusum) -> HazirProfil`: kamera açılmadan, HEF'ten önce.
+  2. `ana_akisa_olcekle(profil, kamera.ana_boyut) -> OlcekliProfil`.
+  3. `gorus_alanini_dogrula(kamera.scaler_crop(), kamera.scaler_crop_maximum()) -> bool`.
+  4. `_logger.info("%s", acilis_logu_metni(olcekli))`.
+  - Üç adımın hatası `DonusumAyarHatasi`'dır ve `CikisKodu.AYAR`'a eşlenir.
+- Döngü (Grup 7): `TespitDonusturucu(olcekli.model)` bir kez kurulur; her karede `donustur(kutular) -> DonusumSonucu` çağrılır.
+  - `sonuc.secilen is not None`: FRD üretildi.
+  - `sonuc.hata is not None`: dönüşüm hatası (özet sayacı `donusum_hata`).
+  - İkisi de None: kişi yok.
+- `SecilenKisi` alanları: `sira: int` (`insanlar` indeksi, şimdilik hep 0), `govde: tuple[float, float, float]` (gövde FRD birim vektör), `azimut_der: float`, `yukselis_der: float`.
+  - Değerler yuvarlanmamıştır. JSONL'deki yuvarlama (`govde` 6, açılar 3 ondalık) Grup 7'de `tespit_kaydi.py`'de yapılır.
+  - Seçilen kutunun kendisi alanda tutulmaz. Overlay (Grup 5) kutuyu `kutular[secilen.sira]`'dan alır. Böylece aynı bilgi iki yerde durmaz.
+- JSONL başlığı (Grup 7): `baslik_bilgisi(olcekli)` `donusum` bloğunu verir. Anahtar sırası spec madde 8'deki gibidir. Değerler yalnızca metin, sayı, bool, liste ve sözlüktür; yuvarlanmamıştır.
+- Testlerde `monkeypatch` hedefi: modül `pikselden_govde_dogrultusu`'nu adıyla import eder. Grup 7'deki ValueError testi `monkeypatch.setattr(tespit_donusumu, "pikselden_govde_dogrultusu", ...)` kullanmalıdır. Bu, mevcut `monkeypatch.setattr(insan_tespiti, "HamKayit", ...)` deseniyle aynıdır.
+
+### Kararlar
+
+- **Bağımlılık yönü:** Modül `vision.gorus_dogrultusu`, `vision.kamera_modeli`, `vision.tespit_ayarlari` (`DonusumBolumu`, `dosya_sha256`) ve `vision.yolo_nms` (`Kutu`) modüllerini import eder. m10 modülleri bu modülü ya da tespit modüllerini import etmez; değişmediler. Modül import edilince `picamera2`, `libcamera`, `hailo_platform`, `vision.pi_donanim`, `vision.insan_tespiti`, `vision.overlay` ve `vision.tespit_kaydi` yüklenmez (`sys.modules` ile kontrol edildi).
+- **İstisnanın taban sınıfı `Exception`'dır** (`HefHatasi` deseni, `# noqa: N818`).
+  - `ValueError`'dan türetilmedi, çünkü döngüdeki `ValueError` çalışma hatası (1) kalmalıdır (spec madde 4).
+  - `RuntimeError` da seçilmedi: bu bir ayar hatasıdır, çalışma hatası değildir.
+  - Asıl istisna (`OSError`/`ValueError`) `__cause__`'da durur.
+- **Profil hazırlama:**
+  - Sıra: `kamera_modeli_yukle` → `dosya_sha256` → `montaj_egimini_ayarla`.
+  - `FileNotFoundError` "dosya yok", diğer `OSError`'lar "dosya okunamadı (<sebep>)" olur. `ValueError` (bozuk YAML, bilinmeyen/eksik anahtar, geçersiz değer) "profil geçersiz: <m10 mesajı>" olur.
+  - Üç durumun mesajında da şunlar yazar: çözülmüş yol, yol kuralı (yanlış çözülen bir örnekle) ve "Ne yapılmalı:" satırı.
+  - Eğimin `ValueError`'ı da `DonusumAyarHatasi` olur. Normalde `DonusumBolumu` [0, 90] dışını zaten reddeder; bu dal savunma amaçlıdır.
+  - Profilin geçersiz kılınan pitch'i `HazirProfil.profil_pitch`'te saklanır.
+  - sha256 profil yüklendikten hemen sonra aynı yoldan hesaplanır. Arada dosya değişirse ikisi farklı içeriğe ait olabilir. Pencere çok kısadır, bu yüzden ayrıca önlem alınmadı.
+  - Yolun mutlak olup olmadığı denetlenmez. Ana program ayarları `ayarlari_yukle` ile kurduğu için yol hep mutlaktır (Grup 2).
+- **Ölçek:**
+  - `ic_parametreleri_olcekle`'nin `ValueError`'ı `DonusumAyarHatasi` olur. Mesajda profil boyutu ve yolu, kameradan okunan ana akış boyutu, m10'un ayrıntısı ve ne yapılacağı yazar.
+  - `olcek_x` ve `olcek_y` ölçeklenmiş boyutlardan hesaplanır; `ic_parametreleri_olcekle`'nin içindeki değerlerle aynıdır.
+  - Yeni model `dataclasses.replace` ile kurulur; böylece `KameraModeli.__post_init__` doğrulaması yeniden çalışır. Montaj ve iki `yer_tutucu` bayrağı aynen kalır.
+- **Görüş alanı:**
+  - Değerler demete çevrilip karşılaştırılır; liste ile demet eşit sayılır.
+  - Biri ya da ikisi None ise tek bir WARNING yazılır ve False döner. Fark varsa `DonusumAyarHatasi` verilir; mesajda iki değer ve ne yapılacağı yazar.
+  - Mesaj ScalerCrop'u değiştiren bir ayarın kodda olduğunu söylemez; kod ScalerCrop ayarlamaz (`pi_donanim` yalnızca okur).
+- **Seçim ve dönüşüm:**
+  - Geçici seçim kuralı modül docstring'inde, `SECIM_KURALI` yorumunda, `donustur` docstring'inde ve seçimin yapıldığı satırda "geçici seçim kuralı (en yüksek conf), madde 11'de tartışılacak" diye işaretlidir.
+  - Kişi yoksa (`len(kutular) == 0`) m10 çağrılmaz; sonuç `DonusumSonucu(None, None)` olur.
+  - u = cx − 0.5, v = cy − 0.5 ile `pikselden_govde_dogrultusu` kare başına en çok bir kez çağrılır. `ValueError` → `gecersiz_girdi`, `None` → `cozum_yok`; istisna yükselmez.
+  - `govde_acilari_der` korunmadı: girdi m10'un ürettiği birim vektördür ve hata veremez. Verirse bu bir hatadır ve çalışma hatası (1) olarak yükselmelidir.
+  - Uyarı her tür için `TespitDonusturucu` örneği başına bir kez yazılır. Program bir örnek kurduğu için bu, çalıştırma başına bir kez demektir.
+  - Uyarı metninde şunlar yazar: tür, sıra, kutu merkezi (1 ondalık), m10 pikseli (`u=... v=...`, 3 ondalık) ve sebep. `gecersiz_girdi`'de m10'un mesajı ve kutuların ölçeklenmiş modelle aynı boyuttaki ana akıştan gelmesi gerektiği yazar; `cozum_yok`'ta distorsiyon katsayılarını kontrol etme önerisi yazar.
+  - Uyarı metni "saniyelik özette sayılır" demez, çünkü sayaç Grup 7'nin işidir. Yalnızca "bu türün sonraki örnekleri yeniden uyarı yazmaz" der.
+- **Sonuç tipleri:**
+  - `SecilenKisi.govde` NumPy dizisi değil, float demetidir: frozen dataclass'ta karşılaştırılabilir, değişmez ve JSON'a doğrudan yazılır.
+  - `SecilenKisi.__post_init__` şunları denetler: `sira` negatif olmayan bir tam sayı (bool değil), `govde` 3 sonlu sayı, açılar sonlu.
+  - Normun 1 olduğu ve açıların vektörle tutarlı olduğu denetlenmez. Grup 5 testleri elle değer kurabilmelidir (ör. `(1, 0, 0)` ile azimut 12.34).
+  - `DonusumSonucu` iki alanın birlikte dolu olmasını ve `hata`'nın düz metin olmasını reddeder.
+- **Başlık bloğu:**
+  - `profil_boyutu` ve `ana_boyut` [genişlik, yükseklik] listesidir; `olcek` {x, y} sözlüğüdür (spec madde 8).
+  - Profilin geçersiz kılınan pitch'i başlığa yazılmaz, çünkü spec'teki anahtar listesinde yoktur. Açılış logunda vardır. Başlıktaki `montaj.pitch` eğimle kurulan değerdir.
+- **Açılış logu:**
+  - Beş satırlık bir metindir. Biçimler:
+    - s_x ve s_y 6 ondalık; fx, fy, cx ve cy 3 ondalık;
+    - pitch, profilin pitch'i, roll ve yaw 6 ondalık [rad];
+    - eğim ve öteleme `:g`;
+    - bayraklar `true`/`false`; sha256 tam yazılır.
+  - Grup 9'da Pi'deki sha256 `sha256sum` çıktısıyla karşılaştırılacağı için kısaltılmadı.
+- **`src/` içinde `../` yok:**
+  - İlk taslakta profil hata mesajı `../kamera/<profil>.yaml` örneğini veriyordu. tasks.md "`src/` hiçbir yerde `../` kullanmaz; `../kamera/pi.yaml` yalnızca config verisinde geçer" dediği için çıkarıldı.
+  - Mesaj kuralı ve yanlış çözülen örneği (`config/kamera/sitl.yaml` → `config/tespit/config/kamera/sitl.yaml`) yazar. Doğru örnekler için `config/tespit/pi.yaml`'ın `donusum` yorumuna gönderme yapar. Spec madde 1'in istediği gibi mesajda çözülmüş yol ve kural yazar.
+- **Varsayımlar:** −0.5 geçişi, frame'ler, orijin ve attitude'suz gövde FRD docstring'lerde "varsayım (ortak spec madde 3)" diye yazıldı. `secilen`'in ICD hedef vektörü olmadığı ve seçim kuralının geçici olduğu da yazıldı. "Hedef yok" için ICD karşılığı tanımlanmadı.
+
+### None test profili
+
+- Test profili, repodaki Pi profilinin `tmp_path`'e kopyasıdır. Yalnızca `kamera.distorsiyon` değiştirilir: **`[-10.0, 0.0, 0.0, 0.0]`** (k1 = −10, diğerleri 0).
+- **Nasıl seçildi:**
+  - Radyal ileri model r_d = r (1 + k1 r²), k1 < 0 iken en çok 2 / (3 √(−3 k1)) değerine ulaşır.
+  - k1 = −10'da bu sınır ≈ 0.1217'dir; 1920x1080 modelinde merkezden yaklaşık 180 pikseldir. Ölçüldü: yatayda 180 piksel çözülür, 190 piksel çözülmez.
+  - INSAN kutusunun merkezi (720, 540) ölçeklenmiş modelde u = 719.5 noktasıdır. Normalize yarıçapı |719.5 − 959.917| / 1478.271 ≈ 0.163'tür. Hiçbir nokta oraya yansımaz; `pikselden_govde_dogrultusu` None verir.
+  - tasks.md'deki uyarı doğrulandı: `test_gorus_dogrultusu.py`'deki k1 = −1 profili orada çözüm verir (sınır 0.385). k1 = −6 da None verir, ama payı küçüktür (sınır 0.157, nokta 0.163). Pay için −10 seçildi.
+  - Principal point her k1 için çözülür. Test bunu, hatalardan sonra dönüştürücünün çalışmayı sürdürdüğünü göstermek için kullanır.
+- Testte önce doğrudan çağrıyla doğrulanır: seçilen pikselde None, aralık dışı merkezde `ValueError`, principal point'te sonuç. Sonra dönüştürücü sınanır.
+- Grup 7'deki döngü testi aynı katsayıyla bir profil dosyası yazıp `--ayarla donusum.kamera_profili=<tmp>/profil.yaml` ile kullanabilir.
+
+### Kenar kutu testindeki tolerans
+
+- Eğim 0'da sağ kenar orta satır (cx = 1920, cy = 540; u = 1919.5) azimutu **32.9886°**, sol kenar orta satır **−33.0113°** çıkar.
+- 33°'den (HFOV/2) farkın tek sebebi profildeki cx = 1152'nin piksel-merkezi kuralına göre yarım piksel kaymış olmasıdır (spec madde 2; dokunulmadı).
+  - Ölçekte cx' = 959.917 olur; görüntü merkezi 959.5'tir, fark 0.417 pikseldir.
+  - Kenarda bu 0.417 · cos²(33°) / fx' ≈ 1.98e-4 rad ≈ 0.0114° eder.
+  - Tolerans **0.02°** bunu kapsar.
+- Aynı testte bütün kenar kutuları için eğim 0'da pinhole formülü atan((cx − 0.5 − cx') / fx') ile 1e-9° toleransla sıkı bir karşılaştırma da yapılır.
+- −0.5 kaydırması unutulursa sağ kenarda u = 1920 olur; bu, geçerli aralığın ([−0.5, 1919.5]) dışıdır ve dönüşüm hata verir. Kontrol: `PIKSEL_MERKEZI_KAYMASI` geçici olarak 0 yapılınca 26 testin 13'ü kırıldı (dosya değiştirilmeden, sabit çalışma anında değiştirildi).
+
+### Karşılaşılan sorunlar
+
+Önemli bir sorun çıkmadı.
+- Profil hata mesajındaki `../` örneği çıkarıldı (yukarıda).
+- `ruff format` bir test imzasını tek satıra aldı.
+
+### Testler
+
+- `tests/test_tespit_donusumu.py`'de 8 test fonksiyonu yazıldı; parametrelerle 26 örnek oluşur:
+  - `test_profil_hazirlama_egimi_uygular_gerisini_ve_sha256yi_profilden_alir` (3 örnek: eğim 35, 0, 42.5). Kapsadıkları:
+    - pitch = −radyan(eğim); 35'te de profildeki −0.610865'ten farklı olduğu gösterilir;
+    - roll, yaw, öteleme ve iç parametreler profilden gelir;
+    - sha256 `dosya_sha256` ile aynıdır;
+    - yer tutucu profil reddedilmez, m10 uyarısı görülür.
+  - `test_profil_hatasi_cozulmus_yolu_yol_kuralini_ve_yapilacagi_soyler` (3 örnek: dosya yok, bilinmeyen anahtar, bozuk YAML). Kapsadıkları:
+    - `ValueError` olmadığı ve `__cause__`;
+    - mesajda sebep, çözülmüş yol, yol kuralı ve "Ne yapılmalı:".
+  - `test_ana_akisa_olcekleme_beklenen_degerleri_verir_en_boy_uyumsuzlugunu_reddeder`: fx', fy', cx', cy' (1e-3), s_x ve s_y, montaj ve bayraklar; 1920x1088 hatasının mesajında iki boyut.
+  - `test_gorus_alani_esitse_gecer_farkliysa_hata_okunamadiysa_uyarir` (5 örnek): eşit (liste ve demet), kırpılmış, `ScalerCrop` yok, `ScalerCropMaximum` yok, ikisi yok.
+  - `test_ilk_kutu_kaydirilip_tek_cagriyla_donusturulur_kutu_yoksa_secilen_yok`. Kapsadıkları:
+    - üç kutudan yalnızca ilki dönüştürülür;
+    - m10 tam bir kez ve (719.5, 539.5) ile çağrılır (`monkeypatch` ile sayıldı);
+    - sonuç doğrudan çağrıya ve `govde_acilari_der`'e eşittir;
+    - kutu yokken çağrı ve uyarı olmaz.
+  - `test_kenar_kutulari_sonlu_birim_vektor_verir_yatay_kenar_yarim_gorus_alanidir` (11 örnek):
+    - dört kenara değen kutu, tam kare kutu ve altı uç merkez;
+    - eğim 0 ve 35'te sonlu birim vektör;
+    - eğim 0'da pinhole azimutu ve ±33° kontrolü.
+  - `test_cozum_yok_ve_gecersiz_girdi_secileni_bos_birakir_tur_basina_tek_uyari_yazar`: k1 = −10 profili ve cx = 2000 kutusu. Kapsadıkları:
+    - hata türleri ve `secilen` None;
+    - arada principal point'in çözülmesi;
+    - tür başına tek WARNING ve uyarıda piksel değeri (`u=719.500 v=539.500`, `u=1999.500 v=539.500`).
+  - `test_baslik_bilgisi_ve_acilis_logu_profili_olcegi_ve_montaji_icerir` (eğim 40). Kapsadıkları:
+    - başlık bloğunun anahtarları ve sırası, değerleri ve `json.dumps(allow_nan=False)` gidiş-dönüşü;
+    - açılış logunda spec madde 4'teki bütün bilgiler. Eğimle kurulan pitch (−0.698132) profilinkinden (−0.610865) ayırt edilir.
+- Grup testleri (`.venv/bin/pytest -q tests/test_tespit_donusumu.py`): 26 geçti.
+- Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 310 geçti, 1 atlandı. Grup öncesi 284 geçti, 1 atlandı.
