@@ -51,6 +51,8 @@ class MavlinkSource : public QObject
 	// whose list modes is: "qgc" (forwarded by QGC), "kopru" (the PX4 bridge's, only in the sim: mk 01.12), "" none
 	Q_PROPERTY(QString modesSource READ modesSource NOTIFY changed)
 	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
+	// tlm (07.12): the values of QGC's telemetry bar, as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues)
+	Q_PROPERTY(QVariantMap qgc READ qgc NOTIFY changed)
 
 public:
 	explicit MavlinkSource(int port, QObject *parent = nullptr);
@@ -85,6 +87,7 @@ public:
 	QVariantList modes() const;
 	QString modesSource() const { return _summary.modesSource(); }
 	QVariantMap health() const { return _health; }
+	QVariantMap qgc() const { return _qgc; }
 	// mk (01.12): the PX4 bridge's mode list (Px4Bridge::availableModes; empty: none), to the reader's decoder
 	// (MavlinkDecoder::setBridgeModes); not used while two PX4 send with the shown system id (duplicateSysId)
 	void setBridgeModes(const QVariantMap &available);
@@ -128,5 +131,6 @@ private:
 	quint64 _prevFrames{0};
 	double _prevMs{0}, _msgRate{0};
 	QVariantMap _health;
+	QVariantMap _qgc;
 	QVariantMap _bridgeModes;           // the last one given (setBridgeModes)
 };

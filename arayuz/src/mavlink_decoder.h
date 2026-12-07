@@ -103,6 +103,21 @@ public:
 	// PX4's fixed name of a mode (px4_custom_mode.h, as QGC shows it); an external mode without a name: "Dış mod <n>"
 	static QString builtinModeName(quint32 customMode);
 
+	// tlm (07.12): the values of QGC's telemetry bar (QGC v5.1.4's default for a multicopter, and Pitch, Roll), from
+	// the same PX4 messages and in the same way as QGC (VehicleFactGroup.cc, Vehicle.cc, TrajectoryPoints.cc; the
+	// .cpp names the lines), so the interface and QGC side by side show the same numbers. For each of groundSpeed,
+	// climbRate, altitude, homeDistance, pitch, roll, flightTime, flightDistance: {has, text} (text as QGC writes
+	// it: one decimal, "-0.0" as "0.0"; the flight time "hh:mm:ss"); and armed, everArmed (an arm seen since this
+	// PX4 was first heard), armedAtFirstSight (it was armed when first heard: the flight counts from then, as in a
+	// QGC opened in flight), homeSeen, positionSeen, altitudeInvalid (PX4 sent NaN: no valid height).
+	// now: the same steady clock as feed() [ms]
+	QVariantMap qgcValues(double nowMs) const;
+	static QString qgcNumber(double value, int decimals); // Fact::_variantToString; "" for NaN
+	static QString qgcElapsed(double seconds);             // Fact::_variantToString of an elapsed time
+	// QGeoCoordinate::distanceTo (Qt 6, the Qt of QGC v5.1.4): great circle, the height not counted [m]
+	static double qgcDistance(double lat1, double lon1, double lat2, double lon2);
+	static constexpr double QGC_TRAJECTORY_TOLERANCE_M = 2.0; // TrajectoryPoints.h: _distanceTolerance
+
 private:
 	struct Chunked { QString text; int severity{6}; double ms{0}; };
 	struct Vibration {
@@ -115,6 +130,22 @@ private:
 		struct Slot { double offsetMs{0}, lastMs{0}; quint32 newestBootMs{0}; };
 		QVector<Slot> known;
 		int current{-1};      // the slot of the last time stamp taken (a late one is not)
+	};
+	// tlm: a coordinate as PX4 sends it (degrees * 1e7, height [mm]); QGC compares the whole (QGeoCoordinate ==)
+	struct Coordinate {
+		qint32 lat{0}, lon{0}, alt{0};
+		bool valid{false};
+		bool operator==(const Coordinate &o) const { return valid == o.valid && lat == o.lat && lon == o.lon && alt == o.alt; }
+	};
+	// tlm: what QGC keeps of a vehicle for its telemetry bar (QGC's Vehicle and VehicleFactGroup)
+	struct QgcBar {
+		bool vfrSeen{false}, altitudeSeen{false}, altitudeMessage{false}, attitudeSeen{false}, quaternionSeen{false};
+		bool globalPositionSeen{false};
+		double groundSpeed{0}, climbRate{0}, altitude{0}, roll{0}, pitch{0}; // [m/s], [m], [deg]
+		Coordinate position, home, lastPoint;
+		bool everArmed{false}, armedAtFirstSight{false};
+		double armMs{0}, disarmMs{0};   // the last arm and the disarm after it (0 = still armed)
+		double flightDistance{0};       // [m]
 	};
 	// everything shown of one PX4: another PX4 shown = all of it anew (r6 K3: no value of two vehicles mixed)
 	struct Values {
@@ -132,6 +163,7 @@ private:
 		int landedState{0};            // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
 		Clocks attitudeClocks, positionClocks;
 		QList<double> clockReturns;    // when the time went back to a clock left before (the newest DUPLICATE_RETURNS)
+		QgcBar qgc;
 	};
 	struct Vehicle { int order{0}; double firstMs{0}, lastMs{0}; };
 	struct ModeList {
@@ -144,6 +176,8 @@ private:
 	void message(quint32 msgId, int sysId, int compId, const uchar *payload, int len, double nowMs);
 	void heartbeat(int sysId, const uchar *payload, double nowMs);
 	void clockAt(Clocks &clocks, quint32 bootMs, double nowMs);
+	void qgcCoordinate(const Coordinate &c);
+	void qgcAttitude(float roll, float pitch);
 
 	int _sysId{0};
 	bool _simMode{false};
