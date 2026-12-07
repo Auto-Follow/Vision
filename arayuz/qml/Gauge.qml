@@ -1,4 +1,5 @@
 // One number of the "Sayılar" panel: name, big value with its unit, a grey line under it and a small bar.
+// ufk (07.12): a "⏱" in the grey line is QGC's stopwatch, drawn.
 import QtQuick 2.15
 import "."
 
@@ -23,7 +24,35 @@ Rectangle {
             Text { text: g.valueText; color: Theme.textPrimary; font.pixelSize: 30; font.bold: true }
             Text { text: g.unit; color: Theme.textSecondary; font.pixelSize: 17; anchors.baseline: parent.children[0].baseline }
         }
-        Text { text: g.below; color: Theme.textMuted; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
+        Item {
+            id: belowLine
+            readonly property int mark: g.below.indexOf("⏱")
+            readonly property string before: mark >= 0 ? g.below.substring(0, mark) : ""
+            readonly property string after: mark >= 0 ? g.below.substring(mark + 1) : ""
+            width: parent.width
+            height: belowText.implicitHeight
+            Text {
+                id: belowText
+                visible: belowLine.mark < 0
+                width: parent.width
+                text: g.below
+                color: Theme.textMuted
+                font.pixelSize: 13
+                elide: Text.ElideRight
+            }
+            Row {
+                visible: belowLine.mark >= 0
+                height: parent.height
+                Text { text: belowLine.before.replace(/ +$/, ""); color: Theme.textMuted; font.pixelSize: 13 }
+                Item {
+                    readonly property real gap: /\s$/.test(belowLine.before) ? 4 : 0
+                    width: watch.width + gap + (/^\s/.test(belowLine.after) ? 4 : 0)
+                    height: parent.height
+                    Stopwatch { id: watch; objectName: "gauge_stopwatch"; x: parent.gap; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Text { text: belowLine.after.replace(/^ +/, ""); color: Theme.textMuted; font.pixelSize: 13 }
+            }
+        }
     }
     Rectangle {
         visible: g.bar >= 0

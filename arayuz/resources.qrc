@@ -33,6 +33,7 @@
     <file>qml/SimOpenDialog.qml</file>
     <file>qml/SideBar.qml</file>
     <file>qml/StatusLamp.qml</file>
+    <file>qml/Stopwatch.qml</file>
     <file>qml/Theme.qml</file>
     <file>qml/TopBar.qml</file>
     <file>qml/TopViewPanel.qml</file>

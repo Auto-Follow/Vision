@@ -21,13 +21,15 @@ Panel {
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun yüksekliği" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
         { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
-        // tlm (07.12): QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues)
-        { id: "qgcGroundSpeed", name: "Yer hızı", qgc: "Ground Speed", key: "groundSpeed", unit: "m/sn" },
-        { id: "qgcAltitude", name: "Kalkışa göre yükseklik", qgc: "Alt (Rel)", key: "altitude", unit: "m" },
+        // tlm (07.12): QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
+        // ufk (07.12): qgc = the name under the value on QGC's screen (Ahmet's picture of 07.12: the bar's own labels,
+        // InstrumentValueData's text, not the facts' longer shortDescription); "⏱": QGC's stopwatch icon
+        { id: "qgcGroundSpeed", name: "Yer hızı", qgc: "GroundSpd", key: "groundSpeed", unit: "m/sn" },
+        { id: "qgcAltitude", name: "Kalkışa göre yükseklik", qgc: "Alt", key: "altitude", unit: "m" },
         { id: "qgcHomeDistance", name: "Eve uzaklık", qgc: "Distance to Home", key: "homeDistance", unit: "m" },
         { id: "qgcPitch", name: "Pitch", qgc: "Pitch", key: "pitch", unit: "°" },
         { id: "qgcClimbRate", name: "Tırmanma hızı", qgc: "Climb Rate", key: "climbRate", unit: "m/sn" },
-        { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "Flight Time", key: "flightTime", unit: "" },
+        { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "⏱", key: "flightTime", unit: "" },
         { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
         { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" }
     ]
