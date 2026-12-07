@@ -848,3 +848,9 @@ Eklenmeyenler ve gerekçeleri:
 ### Karşılaşılan sorunlar
 
 Önemli bir sorun çıkmadı. `ruff format` yeni profil yolu testindeki `calistir_sahteyle` çağrısını satır uzunluğu yüzünden üç satıra böldü. Kodda hata ya da spec'le çelişki bulunmadı.
+
+### Push ve CI (8.9)
+
+- 2026-12-07: kullanıcı onayıyla `git push -u origin ozellik/m10-tespit-govde-dogrultusu` (HEAD `c35cc7f`). Branch origin'de ilk kez açıldı.
+- CI çalışması 47834547450 (`c35cc7f`): `ci (3.12)` başarılı, `ci (3.13)` başarılı. Python 3.13 uyumu böylece CI'da doğrulandı; Pi'de 3.13 ile pytest Grup 9'daki deploy'da çalışır.
+- Kullanıcı kararı (2026-12-07): Grup 9 (Pi masa testi) ve Grup 10 (son notlar, PR hazırlığı) sonraki bir oturumda yapılacak.

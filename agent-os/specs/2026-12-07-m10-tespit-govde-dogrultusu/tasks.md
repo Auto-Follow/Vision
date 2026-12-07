@@ -435,7 +435,7 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 8: Test boşluk analizi, README ve tam kontrol [Laptop/CI]
 **Bağımlılık:** Görev Grupları 1–7
 
-- [ ] 8.0 Testleri gözden geçir, README'yi güncelle, tam kontrolü yap
+- [x] 8.0 Testleri gözden geçir, README'yi güncelle, tam kontrolü yap
   - [x] 8.1 Grup 1–7'de yazılan ve güncellenen testleri gözden geçir. Beklenen toplam yaklaşık 30–45 testtir.
   - [x] 8.2 Spec madde 10'daki laptop test listesini tek tek eşleştir ve eksikleri notlara tablo olarak yaz:
 
@@ -469,7 +469,7 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
   - [x] 8.8 Commit:
     - `git add README.md <spec>/implementation/uygulama-notlari.md <spec>/tasks.md` ve 8.3'te değişen/eklenen test dosyaları adıyla.
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 8 — test boşluk analizi, README ve tam kontrol`
-  - [ ] 8.9 **Push isteği:**
+  - [x] 8.9 **Push isteği:**
     - Kullanıcıdan `git -C /home/yusuf/Desktop/Projects/Auto-Follow/Vision push -u origin ozellik/m10-tespit-govde-dogrultusu` için onay iste. Gerekçe: deploy aracı origin'de olmayan commit'i reddeder (kod 34).
     - Push edilince CI her branch push'unda çalışır; `ci (3.12)` ve `ci (3.13)` sonucu izlenir (`gh run list --branch ozellik/m10-tespit-govde-dogrultusu`).
     - Kırmızıysa Grup 9'a geçilmez: düzeltilir, yeni commit atılır, yeniden push için onay istenir.
