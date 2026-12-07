@@ -110,6 +110,10 @@ public:
 	// it: one decimal, "-0.0" as "0.0"; the flight time "hh:mm:ss"); and armed, everArmed (an arm seen since this
 	// PX4 was first heard), armedAtFirstSight (it was armed when first heard: the flight counts from then, as in a
 	// QGC opened in flight), homeSeen, positionSeen, altitudeInvalid (PX4 sent NaN: no valid height).
+	// ufk (07.12): pitch and roll also carry their value [deg] (QGC's attitude indicator); nextWaypointDistance
+	// {has, text, stale} (QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, whole metres; stale: none for over
+	// 3 s); battery {has, text (percent), voltage, current, chargeState} (QGC's BatteryFactGroup of battery id 0, from
+	// BATTERY_STATUS only: percent and current "" when PX4 sent -1, voltage "" without a cell).
 	// now: the same steady clock as feed() [ms]
 	QVariantMap qgcValues(double nowMs) const;
 	static QString qgcNumber(double value, int decimals); // Fact::_variantToString; "" for NaN
@@ -142,6 +146,11 @@ private:
 		bool vfrSeen{false}, altitudeSeen{false}, altitudeMessage{false}, attitudeSeen{false}, quaternionSeen{false};
 		bool globalPositionSeen{false};
 		double groundSpeed{0}, climbRate{0}, altitude{0}, roll{0}, pitch{0}; // [m/s], [m], [deg]
+		// ufk: NAV_CONTROLLER_OUTPUT (QGC: VehicleFactGroup's distanceToNextWP) and battery id 0 (BatteryFactGroup)
+		bool navSeen{false}, batterySeen{false};
+		double wpDist{0}, navMs{0};     // [m]; when it came [ms]
+		double batteryPercent{0}, batteryVoltage{0}, batteryCurrent{0}; // [%], [V], [A]; NaN = not known
+		int chargeState{0};             // MAV_BATTERY_CHARGE_STATE
 		Coordinate position, home, lastPoint;
 		bool everArmed{false}, armedAtFirstSight{false};
 		double armMs{0}, disarmMs{0};   // the last arm and the disarm after it (0 = still armed)
@@ -178,6 +187,7 @@ private:
 	void clockAt(Clocks &clocks, quint32 bootMs, double nowMs);
 	void qgcCoordinate(const Coordinate &c);
 	void qgcAttitude(float roll, float pitch);
+	void qgcBattery(const uchar *full);
 
 	int _sysId{0};
 	bool _simMode{false};

@@ -947,6 +947,81 @@ def main() -> None:
     )
     write_tlog(out / "v2_qgc_ucus.tlog", qgc_flight())
 
+    # ufk (07.12): for QGC's attitude indicator: roll 20, pitch -10 (and yaw 135.4); a steep one
+    # (roll -45, pitch 30: the drawing stays in its place). Its own sender: the frames above keep
+    # their sequence numbers
+    instruments = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    for name, (roll, pitch, yaw) in {
+        "v2_qgc_ufuk.bin": (20.0, -10.0, 135.4),
+        "v2_qgc_ufuk_dik.bin": (-45.0, 30.0, 0.0),
+    }.items():
+        (out / name).write_bytes(
+            mavlink2.MAVLink_attitude_quaternion_message(
+                1100, *quaternion(roll, pitch, yaw), 0, 0, 0, [0, 0, 0, 0]
+            ).pack(instruments)
+        )
+
+    # ufk (07.12): QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT.wp_dist 137 m) and its battery 0:
+    # four cells (16.10 V), 12.34 A, 76 %, PX4's level CRITICAL, then a battery 1 QGC keeps apart;
+    # and the battery of PX4's SITL (battery_simulator: the whole voltage in the first cell, no
+    # current sensor: -1 A sent as -100 cA)
+    (out / "v2_qgc_sonraki_nokta.bin").write_bytes(
+        mavlink2.MAVLink_nav_controller_output_message(0, 0, 90, 90, 137, 0, 0, 0).pack(instruments)
+    )
+    cells = [4100, 4050, 4000, 3950] + [65535] * 6
+    (out / "v2_qgc_batarya.bin").write_bytes(
+        mavlink2.MAVLink_battery_status_message(
+            0,
+            0,
+            0,
+            2500,
+            cells,
+            1234,
+            500,
+            -1,
+            76,
+            0,
+            mavlink2.MAV_BATTERY_CHARGE_STATE_CRITICAL,
+            [0, 0, 0, 0],
+            0,
+            0,
+        ).pack(instruments)
+        + mavlink2.MAVLink_battery_status_message(
+            1,
+            0,
+            0,
+            2500,
+            [12000] + [65535] * 9,
+            200,
+            100,
+            -1,
+            10,
+            0,
+            mavlink2.MAV_BATTERY_CHARGE_STATE_OK,
+            [0, 0, 0, 0],
+            0,
+            0,
+        ).pack(instruments)
+    )
+    (out / "v2_qgc_batarya_sim.bin").write_bytes(
+        mavlink2.MAVLink_battery_status_message(
+            0,
+            0,
+            0,
+            32767,
+            [16200] + [65535] * 9,
+            -100,
+            0,
+            -1,
+            100,
+            0,
+            mavlink2.MAV_BATTERY_CHARGE_STATE_OK,
+            [0, 0, 0, 0],
+            0,
+            0,
+        ).pack(instruments)
+    )
+
 
 if __name__ == "__main__":
     main()

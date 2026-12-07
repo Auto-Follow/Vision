@@ -1662,7 +1662,15 @@ kanıt programı koşuldu.
   nedeni, oynatmada "kayıtta yok". Düzenle'de "QGC değerleri (PX4)" başlığı ve "QGC'deki 8 değeri ekle" düğmesi;
   4'ten çok göstergede kart genişliğine göre 4 sütuna kadar, küçük pencerede kaydırma. Testler: test_mavlink qgc*
   (beklenen sayılar QGC'nin kendi Qt'siyle), senaryo 360–362; ctest 239/239, uyarı 0. (00ec7b2, 37d582c)
-- [ ] Yapay ufuk ve pusula (QGC'deki gibi, isteğe bağlı gösterge): yapılmadı (kullanım sınırı).
+- [x] Yapay ufuk (Ahmet 07.12 21:30: pusula gerekmez; Mission Planner'daki gibi çizgilerde derece; gereksiz bir değer yerine
+  sonraki noktaya uzaklık; batarya bir yerde): Sayılar kartında QGC'nin yapay ufku (QGC'nin renkleri + Mission Planner'ın
+  sayıları: iki uçta dereceli pitch merdiveni, 0–60 roll ölçeği; dikdörtgen, 2 sütun × 3 satır), Batarya (BATTERY_STATUS,
+  renk PX4'ün charge_state'i; simde PX4'ün benzetimi, %50'nin altına inmez), Sonraki noktaya uzaklık (yalnız listede: PX4
+  v1.17 NAV_CONTROLLER_OUTPUT'u çok rotorda yollamıyor, "—", nedeni ve kaynak satırı; bu yüzden düğmede Uçuş mesafesi
+  kaldı); "QGC'deki değerleri ekle" 10 öğe; alt satırda QGC'nin kısa adları (GroundSpd, Alt …) ve çizilmiş kronometre.
+  CPU (60 sn, 10 Hz): eski %5,5, yeni ufuk görünürken %5,4. (ufk, 07.12; commit'ler 751281c, 5d38863, dfeb623, a6dd54b,
+  7bede77, 346ec5d; test_mavlink 3 durum, senaryo 360–362, 370–372; tam ctest 242/242, uyarı 0; rapor
+  `Follow/3_m06_Simulasyon/Deneme/ufuk_0712/rapor.md`)
 
 ### 06.12.2026 — Kayıtlar listesinde insanın hızı (kayit_ayar_0612)
 - [x] Kayıtlar listesine "İnsan hızı" sütunu (Süre'den sonra): ozet'in rota için söylediği (`ozet.json` → `rota.insan_hizi.etiket`), özet yoksa kartın bütün kayıt için söylediği (`sim.insan_hizi.secim`); hızı rota sırasında değişen deneme "değişti" (uyarı rengi, ipucunda ayrıntı); bu özellikten önceki bitmiş kart "rotadaki gibi" (eklenti başka hız bilmiyordu), sürmekte olan ya da okunamayan "—". Yalnız bu sütun eklenir, listenin geri kalanı aynı (v2 görünüşü).

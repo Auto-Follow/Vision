@@ -777,6 +777,14 @@ af_scenario(scenario_sim_open_exits sim_open_exits.json sim_open_exits.ini 352 -
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal)
 af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
 
+# ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)
+# and its battery on the Sayılar card, added with "QGC'deki değerleri ekle"; its "Next WP distance" only in the list
+# (PX4 v1.17 never sends it for a multicopter) (test_mavlink's qgcAttitude*, qgcNextWaypoint*, qgcBattery* cases);
+# grey with "—" and why without data, "kayıtta yok" in a playback; the bar's names as on QGC's screen
+af_scenario(scenario_yapay_ufuk yapay_ufuk.json yapay_ufuk.ini 370 --kip gercek --boyut 1920x1080)
+af_scenario(scenario_yapay_ufuk_yok yapay_ufuk_yok.json yapay_ufuk_yok.ini 371 --kip sim --boyut 1366x768)
+af_scenario(scenario_yapay_ufuk_kayit yapay_ufuk_kayit.json yapay_ufuk_kayit.ini 372 --kip sim --boyut 1920x1080)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

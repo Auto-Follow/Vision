@@ -111,6 +111,10 @@ private slots:
 	void qgcFlightTimeAndDistanceFollowArmAndDisarm();
 	void qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition();
 	void qgcBarOfAnotherPx4StartsAnew();
+	// ufk (07.12): QGC's attitude indicator, "Next WP distance" and battery
+	void qgcAttitudeIndicatorReadsRollAndPitchAsQgc();
+	void qgcNextWaypointDistanceAsQgc();
+	void qgcBatteryAsQgc();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -995,6 +999,69 @@ void TestMavlink::qgcBarOfAnotherPx4StartsAnew()
 	QVERIFY(!q.value("homeSeen").toBool());
 	QVERIFY(!q.value("everArmed").toBool());
 	QCOMPARE(q.value("pitch").toMap().value("text").toString(), QString("17.2")); // its own ATTITUDE (0.3 rad)
+}
+
+// ufk (07.12): the numbers of the attitude indicator: roll and pitch [deg] from the bar's message (ATTITUDE_QUATERNION,
+// before it ATTITUDE), as QGC v5.1.4's QGCAttitudeWidget reads them (VehicleFactGroup.cc:108-127)
+void TestMavlink::qgcAttitudeIndicatorReadsRollAndPitchAsQgc()
+{
+	MavlinkDecoder d;
+	const auto item = [&d](const char *key) { return d.qgcValues(1000).value(key).toMap(); };
+
+	d.feed(sample("v2_px4.bin"), 1000);                // ATTITUDE: roll 0.05, pitch -0.1 rad
+	QVERIFY(qAbs(item("roll").value("value").toDouble() - 2.8647890) < 1e-5);
+	QVERIFY(qAbs(item("pitch").value("value").toDouble() + 5.7295780) < 1e-5);
+	d.feed(sample("v2_qgc_ufuk.bin"), 1100);           // ATTITUDE_QUATERNION: roll 20, pitch -10 [deg]
+	QVERIFY(qAbs(item("roll").value("value").toDouble() - 20.0) < 1e-3);
+	QVERIFY(qAbs(item("pitch").value("value").toDouble() + 10.0) < 1e-3);
+	QCOMPARE(item("roll").value("text").toString(), QString("20.0"));
+	QCOMPARE(item("pitch").value("text").toString(), QString("-10.0"));
+	d.feed(sample("v2_px4.bin"), 1200);                // ATTITUDE no more
+	QCOMPARE(item("roll").value("text").toString(), QString("20.0"));
+}
+
+// ufk (07.12): QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, no decimals (VehicleFactGroup.cc:195-206,
+// VehicleFact.json:152-157); PX4 sends it only while its topic changes: none for 3 s = stale
+void TestMavlink::qgcNextWaypointDistanceAsQgc()
+{
+	MavlinkDecoder d;
+	const auto next = [&d](double nowMs) { return d.qgcValues(nowMs).value("nextWaypointDistance").toMap(); };
+
+	d.feed(sample("v2_px4.bin"), 500);
+	QCOMPARE(next(500).value("has").toBool(), false);   // a multicopter's PX4: never sent
+	QCOMPARE(next(500).value("stale").toBool(), false);
+	d.feed(sample("v2_qgc_sonraki_nokta.bin"), 1000);
+	QCOMPARE(next(1500).value("has").toBool(), true);
+	QCOMPARE(next(1500).value("text").toString(), QString("137"));
+	QCOMPARE(next(1500).value("stale").toBool(), false);
+	QCOMPARE(next(4100).value("stale").toBool(), true);
+	QCOMPARE(next(4100).value("text").toString(), QString("137")); // QGC keeps the last
+}
+
+// ufk (07.12): QGC's battery (BatteryFactGroupListModel.cc:103-143): battery id 0 only; the cells added up; -1 = not
+// known (QGC: NaN), so the SITL's -1 A (sent as -100 cA) stays -1.00 A; PX4's own level in charge_state
+void TestMavlink::qgcBatteryAsQgc()
+{
+	MavlinkDecoder d;
+	const auto battery = [&d]() { return d.qgcValues(1000).value("battery").toMap(); };
+
+	QCOMPARE(battery().value("has").toBool(), false);
+	d.feed(sample("v2_qgc_batarya.bin"), 1000);          // battery 0, then a battery 1 (10 %)
+	QCOMPARE(battery().value("has").toBool(), true);
+	QCOMPARE(battery().value("text").toString(), QString("76"));
+	QCOMPARE(battery().value("voltage").toString(), QString("16.10"));
+	QCOMPARE(battery().value("current").toString(), QString("12.34"));
+	QCOMPARE(battery().value("chargeState").toInt(), 3); // MAV_BATTERY_CHARGE_STATE_CRITICAL
+	d.feed(sample("v2_qgc_batarya_sim.bin"), 1100);
+	QCOMPARE(battery().value("text").toString(), QString("100"));
+	QCOMPARE(battery().value("voltage").toString(), QString("16.20"));
+	QCOMPARE(battery().value("current").toString(), QString("-1.00"));
+	QCOMPARE(battery().value("chargeState").toInt(), 1);
+	d.feed(sample("v2_battery_low.bin"), 1200);           // current -1: not known
+	QCOMPARE(battery().value("text").toString(), QString("64"));
+	QCOMPARE(battery().value("voltage").toString(), QString("16.00"));
+	QCOMPARE(battery().value("current").toString(), QString());
+	QCOMPARE(battery().value("chargeState").toInt(), 2);
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)
