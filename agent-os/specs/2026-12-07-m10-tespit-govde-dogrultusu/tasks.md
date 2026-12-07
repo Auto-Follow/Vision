@@ -284,8 +284,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 5: Önizlemede seçilen kişi, merkez artısı ve açı metni (`overlay.py`) [Laptop/CI]
 **Bağımlılık:** Görev Grubu 4 (seçilen sonucun tipi)
 
-- [ ] 5.0 Önizlemeyi genişlet
-  - [ ] 5.1 `tests/test_overlay.py` için 2–4 odaklı test yaz:
+- [x] 5.0 Önizlemeyi genişlet
+  - [x] 5.1 `tests/test_overlay.py` için 2–4 odaklı test yaz:
     - `secilen` verilmezse ya da None ise katman bugünküyle bit bit aynıdır (`np.array_equal`).
     - Seçilen kutunun kenar pikselleri `SECILEN_KUTU_RENGI` (255, 255, 0, 255) olur; diğer kutu `KUTU_RENGI` kalır.
     - Kutu merkezinde artı vardır: 960x540 katmanda merkezden ~±6 px yatay ve dikey kol pikselleri opaktır, kolların dışındaki köşegen noktalar saydamdır.
@@ -293,19 +293,19 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
       - Yardımcı (öneri `aci_metni`) (12.34, −20.06) için `"az +12.3 yk -20.1"`, (0, 5) için `"az +0.0 yk +5.0"` üretir.
       - Metin ASCII'dir (`str.isascii()`).
       - Etiketin altındaki satır bölgesinde, `secilen`'siz çizime göre ek opak piksel vardır.
-  - [ ] 5.2 `overlay_ciz`'e isteğe bağlı, anahtar kelimeli `secilen` argümanını ekle. Tipi Grup 4'teki sonuç tipidir; varsayılan None'dır.
-  - [ ] 5.3 `KUTU_RENGI`'nin yanına `SECILEN_KUTU_RENGI` sabitini ekle; seçilen kutu bu renkle çizilir.
+  - [x] 5.2 `overlay_ciz`'e isteğe bağlı, anahtar kelimeli `secilen` argümanını ekle. Tipi Grup 4'teki sonuç tipidir; varsayılan None'dır.
+  - [x] 5.3 `KUTU_RENGI`'nin yanına `SECILEN_KUTU_RENGI` sabitini ekle; seçilen kutu bu renkle çizilir.
     - Diğer kutular, etiketleri ve sağ üst liste değişmez.
     - `secilen` None ise bütün kutular normal çizilir.
-  - [ ] 5.4 Merkez artısını çiz. Merkez ana akış pikselinden katman ölçeğine çevrilir. Kol uzunluğu 540 px katmanda ~6 px'tir; `_TEMEL_YUKSEKLIK` oranıyla ölçeklenir ve adlandırılmış bir sabitte tutulur.
-  - [ ] 5.5 Açı satırını etiketin altına yaz:
+  - [x] 5.4 Merkez artısını çiz. Merkez ana akış pikselinden katman ölçeğine çevrilir. Kol uzunluğu 540 px katmanda ~6 px'tir; `_TEMEL_YUKSEKLIK` oranıyla ölçeklenir ve adlandırılmış bir sabitte tutulur.
+  - [x] 5.5 Açı satırını etiketin altına yaz:
     - Biçim 1 ondalıktır ve işaret her zaman yazılır (`+`/`-` ASCII). `°` ve Unicode eksi yazılmaz.
     - Mevcut maske + koyu kenar metin düzeni kullanılır.
     - Katmana sığmazsa etiketle birlikte mevcut kenara yaslama kuralına uyar.
-  - [ ] 5.6 Modül docstring'indeki katman içeriği listesine seçilen kutuyu, artıyı ve açı satırını ekle. ASCII kuralını ve `°` yazılmamasının gerekçesini yaz.
-  - [ ] 5.7 Grup 5'in kararlarını notlara ekle: sabit adları, artı boyu, açı satırının yerleşimi. Test sayısını da yaz.
-  - [ ] 5.8 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_overlay.py`.
-  - [ ] 5.9 Commit:
+  - [x] 5.6 Modül docstring'indeki katman içeriği listesine seçilen kutuyu, artıyı ve açı satırını ekle. ASCII kuralını ve `°` yazılmamasının gerekçesini yaz.
+  - [x] 5.7 Grup 5'in kararlarını notlara ekle: sabit adları, artı boyu, açı satırının yerleşimi. Test sayısını da yaz.
+  - [x] 5.8 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_overlay.py`.
+  - [x] 5.9 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/overlay.py tests/test_overlay.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md`
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 5 — önizlemede seçilen kişi ve açılar`

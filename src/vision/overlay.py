@@ -5,6 +5,14 @@ katman üretir. Donanım katmanı bunu picamera2 ``set_overlay`` ile önizleme p
 kodlayıcı ham ana akışı aldığı için kutular kayda girmez. Katmanın içeriği:
 
 - Her insan için kutu ve kutunun altında ``#<sıra> cx, cy, conf``.
+- Seçilen kişi (``secilen`` verilirse): kutusu sarıdır (:data:`SECILEN_KUTU_RENGI`), merkezinde
+  küçük bir artı vardır, etiketinin altında ``az <azimut> yk <yükseliş>`` açı satırı
+  (:func:`aci_metni`) durur. Etiket ile açı satırı bir blok olarak yerleşir; katmana sığmazsa
+  blok kenara yaslanır. Seçilen kutu ve artısı diğer kutulardan sonra çizilir, böylece diğer
+  kutuların çizgileri üstlerini örtmez. Diğer kutular, etiketleri ve sağ üst liste
+  ``secilen``'den etkilenmez; ``secilen`` None ise bütün kutular yukarıdaki gibi yeşil çizilir.
+  Açılar gövdeye göredir, frame'ler varsayımdır (ortak spec madde 3) ve seçim kuralı geçicidir
+  (madde 11).
 - Sağ üstte ``FPS <değer> | kisi <sayı>`` satırı ve bütün tespitlerin listesi; satır sınırı
   aşılırsa son satır ``+N`` olur (:func:`liste_satirlari`).
 - Metin beyazdır ve koyu kenarlıdır: bütün metin önce tek kanallı bir maskeye çizilir, koyu
@@ -17,17 +25,20 @@ varsayımdır, ortak spec madde 3 yazılınca kesinleşir.
 
 Katmandaki metin ASCII tutulur (``kisi``, ``kişi`` değil): OpenCV 4'ün Hershey yazı tiplerinde
 Türkçe harf yoktu; 5.0.0'ın yerleşik yazı tipi çiziyor, ama overlay yazı tipi kapsamına bağlı
-kalmasın. Katman RGBA sırasındadır. Kutu ve metin pikselleri tam opaktır (alfa 255), metnin
-yumuşatılmış kenarı kısmen opaktır, geri kalan her yer saydamdır (alfa 0). picamera2 QtGL
-önizlemesinin RGBA katmanı pencereye ölçeklediği varsayımdır; Pi'de doğrulanacak (Görev 11.8).
+kalmasın. Aynı sebeple açı satırında derece işareti (``°``) ve Unicode eksi (U+2212) yazılmaz:
+birim derecedir, eksi ASCII ``-``'dir ve işaret her zaman yazılır. Katman RGBA sırasındadır.
+Kutu ve metin pikselleri tam opaktır (alfa 255), metnin yumuşatılmış kenarı kısmen opaktır,
+geri kalan her yer saydamdır (alfa 0). picamera2 QtGL önizlemesinin RGBA katmanı pencereye
+ölçeklediği varsayımdır; Pi'de doğrulanacak (Görev 11.8).
 
 **Ekran kararı:** :func:`ekran_karari` pencere açılıp açılmayacağına karar verir; ortamı
 değiştirmez, ayarlanacak ``WAYLAND_DISPLAY`` değerini döndürür. Gerekçe: systemd kullanıcı
 servisi masaüstü oturumunun ortam değişkenlerini almaz; soketi doğrudan aramak, labwc'nin
 ortamı systemd'ye aktarmasına bağımlı kalmayı önler.
 
-Saf modüldür: Qt, picamera2 ve ekran gerektirmez; NumPy ve OpenCV (headless) kullanır. Saat,
-uyku ve soket kontrolü enjekte edilebilir.
+Saf modüldür: Qt, picamera2 ve ekran gerektirmez; NumPy ve OpenCV (headless) kullanır. Seçilen
+kişinin tipi donanımsız ``vision.tespit_donusumu``'ndan gelir. Saat, uyku ve soket kontrolü
+enjekte edilebilir.
 """
 
 import logging
@@ -37,12 +48,14 @@ import stat
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from numbers import Real
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from vision.tespit_ayarlari import EKRAN_MODLARI
+from vision.tespit_donusumu import SecilenKisi
 from vision.yolo_nms import Kutu
 
 _logger = logging.getLogger(__name__)
@@ -53,6 +66,9 @@ LISTE_EN_COK_SATIR: int = 8
 
 # Kutu rengi RGBA [0..255], tam opak. Metin beyaz, kenarı siyahtır (maskeden üretilir).
 KUTU_RENGI: tuple[int, int, int, int] = (0, 255, 0, 255)
+# Seçilen kişinin kutusu ve merkez artısı RGBA [0..255], tam opak; yeşil kutulardan ayrılsın diye
+# sarı.
+SECILEN_KUTU_RENGI: tuple[int, int, int, int] = (255, 255, 0, 255)
 
 # Yazı ve çizgi ölçüleri 540 px yükseklikteki katmana göredir; başka boyutta katmanın
 # yüksekliğiyle orantılı büyür/küçülür (pencerede aynı görünsün diye).
@@ -61,9 +77,10 @@ _YAZI_TIPI: int = cv2.FONT_HERSHEY_SIMPLEX
 _YAZI_OLCEGI: float = 0.5
 _YAZI_KALINLIGI: int = 1  # [piksel]
 _KENAR_KALINLIGI: int = 2  # [piksel] koyu kenarın metin çevresindeki genişliği
-_KUTU_KALINLIGI: int = 2  # [piksel]
+_KUTU_KALINLIGI: int = 2  # [piksel] kutu ve merkez artısı çizgisi
+_ARTI_KOLU: int = 6  # [piksel] merkez artısının merkezden kol ucuna uzunluğu
 _KENAR_BOSLUGU: int = 4  # [piksel] katman kenarına ve kutuya uzaklık
-_SATIR_ARALIGI: int = 6  # [piksel] liste satırları arasındaki boşluk
+_SATIR_ARALIGI: int = 6  # [piksel] liste satırları ve etiketle açı satırı arasındaki boşluk
 
 # Wayland soketi beklenirken soket kontrolleri arasındaki süre [s].
 SOKET_KONTROL_ARALIGI_S: float = 0.5
@@ -139,6 +156,29 @@ def liste_satirlari(
     return satirlar
 
 
+def aci_metni(azimut_der: float, yukselis_der: float) -> str:
+    """Seçilen kişinin açı satırını üretir: ``az +12.3 yk -20.1``.
+
+    Açılar 1 ondalık yazılır ve işaret her zaman yazılır. Metin ASCII'dir: ``°`` ve Unicode eksi
+    yazılmaz (modül docstring'i). Yuvarlamada sıfıra inen negatif değer ``+0.0`` yazılır
+    (``z`` biçim seçeneği, Python 3.11+); ``-0.0`` olmayan bir yön işareti gösterirdi.
+
+    Args:
+        azimut_der: Azimut [derece], sağ pozitif.
+        yukselis_der: Yükseliş [derece], yukarı pozitif.
+
+    Returns:
+        Açı satırı (ASCII).
+
+    Raises:
+        ValueError: Açılardan biri sonlu bir sayı değilse (bool da reddedilir).
+    """
+    for alan, deger in (("azimut_der", azimut_der), ("yukselis_der", yukselis_der)):
+        if isinstance(deger, bool) or not isinstance(deger, Real) or not math.isfinite(deger):
+            raise ValueError(f"{alan} sonlu bir sayı olmalı, verilen: {deger!r}")
+    return f"az {float(azimut_der):+z.1f} yk {float(yukselis_der):+z.1f}"
+
+
 def _metin_olcusu(metin: str, olcek: float, kalinlik: int, kenar: int) -> tuple[int, int, int]:
     """Kenarı dahil metnin genişliği, taban üstü yüksekliği ve taban altı payı [piksel]."""
     (genislik, yukseklik), taban_alti = cv2.getTextSize(metin, _YAZI_TIPI, olcek, kalinlik)
@@ -167,11 +207,14 @@ def overlay_ciz(
     ana_boyut: tuple[int, int],
     overlay_boyutu: tuple[int, int],
     en_cok_satir: int = LISTE_EN_COK_SATIR,
+    secilen: SecilenKisi | None = None,
 ) -> np.ndarray:
     """Tespitleri şeffaf bir RGBA katmana çizer.
 
     Her çağrıda yeni bir dizi döner: önizleme iş parçacığı bir önceki katmanı okurken
-    üzerine yazılmaz.
+    üzerine yazılmaz. ``secilen`` verilirse o kişinin kutusu sarı çizilir, merkezine artı
+    konur ve etiketinin altına açı satırı yazılır; geri kalan çizim ``secilen``'siz çizimle
+    aynıdır.
 
     Args:
         kutular: Tespit kutuları [ana akış pikseli]; ``ana_akisa_donustur`` çıktısı
@@ -181,12 +224,25 @@ def overlay_ciz(
             ana akış boyutu (ör. 1920x1080).
         overlay_boyutu: Katman boyutu ``(genişlik, yükseklik)`` (``ekran.overlay_*``).
         en_cok_satir: Sağ üstteki listenin FPS satırı dışındaki en çok satırı (``+N`` dahil).
+        secilen: Aynı karenin dönüşüm sonucundaki seçilen kişi; yoksa None. Kutusu
+            ``kutular[secilen.sira]``'dır (``sira`` 0 tabanlı indekstir, etiketteki
+            ``#<sıra>`` 1 tabanlıdır). Açı satırı ``azimut_der`` ve ``yukselis_der``'den
+            yazılır.
 
     Returns:
         ``(yükseklik, genişlik, 4)`` uint8 RGBA dizi; çizilmeyen yerde alfa 0.
+
+    Raises:
+        ValueError: Boyutlar pozitif tam sayı çifti değilse ya da ``secilen.sira``
+            ``kutular``'ın aralığında değilse (``secilen`` başka bir kareye aittir).
     """
     ana_genislik, ana_yukseklik = _boyut("ana_boyut", ana_boyut)
     genislik, yukseklik = _boyut("overlay_boyutu", overlay_boyutu)
+    if secilen is not None and not 0 <= secilen.sira < len(kutular):
+        raise ValueError(
+            f"secilen.sira kutuların indeksi olmalı (0..{len(kutular) - 1}), verilen: "
+            f"{secilen.sira}; secilen aynı karenin dönüşüm sonucundan verilmeli"
+        )
     satirlar = liste_satirlari(kutular, fps, en_cok_satir)
 
     katman = np.zeros((yukseklik, genislik, 4), dtype=np.uint8)
@@ -198,6 +254,7 @@ def overlay_ciz(
     bosluk = max(1, round(_KENAR_BOSLUGU * carpan))
     satir_araligi = round(_SATIR_ARALIGI * carpan)
     kutu_kalinligi = max(1, round(_KUTU_KALINLIGI * carpan))
+    arti_kolu = max(1, round(_ARTI_KOLU * carpan))
     olcek_x = genislik / ana_genislik
     olcek_y = yukseklik / ana_yukseklik
 
@@ -207,19 +264,48 @@ def overlay_ciz(
             yazi, metin, (sol + kenar, taban), _YAZI_TIPI, olcek, 255, kalinlik, cv2.LINE_AA
         )
 
-    for sira, kutu in enumerate(kutular, 1):
-        x1 = min(max(round(kutu.x1 * olcek_x), 0), genislik - 1)
-        y1 = min(max(round(kutu.y1 * olcek_y), 0), yukseklik - 1)
-        x2 = min(max(round(kutu.x2 * olcek_x), 0), genislik - 1)
-        y2 = min(max(round(kutu.y2 * olcek_y), 0), yukseklik - 1)
-        cv2.rectangle(katman, (x1, y1), (x2, y2), KUTU_RENGI, kutu_kalinligi, cv2.LINE_8)
+    def katman_noktasi(x: float, y: float) -> tuple[int, int]:
+        # Ana akış pikseli → katman pikseli; katmanın içine kırpılır.
+        return (
+            min(max(round(x * olcek_x), 0), genislik - 1),
+            min(max(round(y * olcek_y), 0), yukseklik - 1),
+        )
 
-        # Etiket kutunun altında; katmana sığmazsa kenara yaslanır (kutunun içine girer).
-        metin = _kutu_metni(sira, kutu)
-        metin_genislik, metin_yukseklik, taban_alti = _metin_olcusu(metin, olcek, kalinlik, kenar)
-        sol = min(max(x1, bosluk), max(genislik - metin_genislik - bosluk, 0))
-        taban = y2 + kutu_kalinligi + bosluk + metin_yukseklik
-        yaz(metin, sol, min(taban, yukseklik - taban_alti - bosluk))
+    secilen_cizimi: tuple[tuple[int, int], tuple[int, int], tuple[int, int]] | None = None
+    for indeks, kutu in enumerate(kutular):
+        sol_ust = katman_noktasi(kutu.x1, kutu.y1)
+        sag_alt = katman_noktasi(kutu.x2, kutu.y2)
+        metinler = [_kutu_metni(indeks + 1, kutu)]
+        if secilen is not None and indeks == secilen.sira:
+            # Seçilen kutu ve artısı döngüden sonra çizilir: diğer kutuların çizgileri
+            # üstlerini örtmesin.
+            secilen_cizimi = (sol_ust, sag_alt, katman_noktasi(kutu.cx, kutu.cy))
+            metinler.append(aci_metni(secilen.azimut_der, secilen.yukselis_der))
+        else:
+            cv2.rectangle(katman, sol_ust, sag_alt, KUTU_RENGI, kutu_kalinligi, cv2.LINE_8)
+
+        # Etiket (seçilen kişide altında açı satırıyla) kutunun altındadır. Satırlar bir blok
+        # olarak yerleşir: katmana sığmazsa blok kenara yaslanır (kutunun içine girer).
+        olculer = [_metin_olcusu(metin, olcek, kalinlik, kenar) for metin in metinler]
+        blok_genislik = max(olcu[0] for olcu in olculer)
+        sol = min(max(sol_ust[0], bosluk), max(genislik - blok_genislik - bosluk, 0))
+        tabanlar = []
+        taban = sag_alt[1] + kutu_kalinligi + bosluk
+        for satir_no, (_, metin_yukseklik, _) in enumerate(olculer):
+            taban += metin_yukseklik + (satir_araligi if satir_no > 0 else 0)
+            tabanlar.append(taban)
+        kayma = max(tabanlar[-1] - (yukseklik - olculer[-1][2] - bosluk), 0)
+        for metin, taban in zip(metinler, tabanlar, strict=True):
+            yaz(metin, sol, taban - kayma)
+
+    if secilen_cizimi is not None:
+        sol_ust, sag_alt, (merkez_x, merkez_y) = secilen_cizimi
+        renk = SECILEN_KUTU_RENGI
+        cv2.rectangle(katman, sol_ust, sag_alt, renk, kutu_kalinligi, cv2.LINE_8)
+        yatay = ((merkez_x - arti_kolu, merkez_y), (merkez_x + arti_kolu, merkez_y))
+        dikey = ((merkez_x, merkez_y - arti_kolu), (merkez_x, merkez_y + arti_kolu))
+        for bas, son in (yatay, dikey):
+            cv2.line(katman, bas, son, renk, kutu_kalinligi, cv2.LINE_8)
 
     # Sağ üst liste: satırlar sağa yaslı.
     taban = bosluk

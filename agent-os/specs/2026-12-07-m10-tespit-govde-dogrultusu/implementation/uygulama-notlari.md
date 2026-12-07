@@ -406,3 +406,120 @@ Değişen dosyalar: `src/vision/tespit_donusumu.py` (yeni), `tests/test_tespit_d
     - açılış logunda spec madde 4'teki bütün bilgiler. Eğimle kurulan pitch (−0.698132) profilinkinden (−0.610865) ayırt edilir.
 - Grup testleri (`.venv/bin/pytest -q tests/test_tespit_donusumu.py`): 26 geçti.
 - Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 310 geçti, 1 atlandı. Grup öncesi 284 geçti, 1 atlandı.
+
+---
+
+## Görev Grubu 5: Önizlemede seçilen kişi, merkez artısı ve açı metni (`overlay.py`)
+
+Değişen dosyalar: `src/vision/overlay.py`, `tests/test_overlay.py`. `insan_tespiti.py`, `tespit_kaydi.py` ve `tespit_donusumu.py`'ye dokunulmadı; `overlay_ciz`'i `secilen` ile çağırmak Grup 7'nin işidir.
+
+### Seçilen adlar
+
+| Öneri | Seçilen | Not |
+|---|---|---|
+| `overlay_ciz`'e `secilen` argümanı | `secilen: SecilenKisi \| None = None`, anahtar kelimeli, `en_cok_satir`'dan sonra | tip kararı aşağıda |
+| `SECILEN_KUTU_RENGI` | `SECILEN_KUTU_RENGI: tuple[int, int, int, int] = (255, 255, 0, 255)` | `KUTU_RENGI`'nin yanında, herkese açık |
+| artı boyu için adlandırılmış sabit | `_ARTI_KOLU: int = 6` [piksel] | merkezden kol ucuna; diğer ölçü sabitleri gibi modüle özel (`_` önekli) ve 540 px katmana göre |
+| `aci_metni` | `aci_metni(azimut_der: float, yukselis_der: float) -> str` | herkese açık |
+
+### Grup 7 için çağrı
+
+```python
+katman = overlay_ciz(
+    kutular, son_fps, ana_boyut=ana_boyut, overlay_boyutu=overlay_boyutu, secilen=sonuc.secilen
+)
+```
+
+- `sonuc` aynı karenin `TespitDonusturucu.donustur(kutular)` sonucudur. `secilen` None ise (kişi yok ya da dönüşüm hatası) çizim `secilen`'siz çizimle bit bit aynıdır.
+- `secilen.sira` `kutular`'ın aralığında değilse `ValueError` verilir. Bu yalnızca başka bir karenin sonucu verilirse olur; döngüde olursa çalışma hatası (1) sayılır.
+
+### Kararlar
+
+- **Argüman tipi `SecilenKisi | None`'dır, `DonusumSonucu` değil.**
+  - Çizim yalnızca `sira`, `azimut_der` ve `yukselis_der`'i kullanır. Hata türü çizimi değiştirmez; hata durumunda `secilen` zaten None'dır.
+  - Kutu bilgisi `kutular[secilen.sira]`'dan gelir, ayrı bir tipte tutulmaz (Grup 4 kararı).
+  - Import yönü `overlay` → `tespit_donusumu`'dur. `tespit_donusumu` `overlay`'i import etmez, döngü yoktur. `sys.modules` ile kontrol edildi: `vision.tespit_donusumu` yüklenince `vision.overlay` yüklenmez; `vision.overlay` yüklenince `picamera2` ve `hailo_platform` yüklenmez.
+- **`sira` 0 tabanlı indekstir.** Etiketteki `#<sıra>` 1 tabanlıdır; seçilen kutunun etiketi `#1`'dir. Bu fark `secilen` argümanının docstring'inde yazılıdır. Test `sira` 0 ve 1 ile ikisini ayırt eder.
+- **Seçilen kutu ve artı döngüden sonra çizilir.**
+  - Döngü seçilen kutunun dikdörtgenini atlar; dikdörtgen ve artı döngüden sonra çizilir. Böylece kutular üst üste bindiğinde diğer kutuların yeşil çizgileri sarı kutuyu ve artıyı örtmez.
+  - Bunun tek görünür etkisi şudur: kesişme piksellerinde yeşil yerine sarı görünür. Diğer kutular aynı biçimde çizilir; etiketleri ve sağ üst liste değişmez. Metin maskeden en son bindirildiği için bütün metin kutuların ve artının üstünde kalır (değişmedi).
+- **Artı:**
+  - Kol uzunluğu 540 px katmanda 6 px'tir. Diğer ölçüler gibi `max(1, round(_ARTI_KOLU * carpan))` ile ölçeklenir; 1080 px katmanda 12 px olur.
+  - Çizgi kalınlığı kutu kalınlığıdır (540 px'te 2 px), rengi `SECILEN_KUTU_RENGI`, çizim türü `cv2.LINE_8`'dir (kutu gibi). OpenCV kalın çizginin ucuna ~1 px yuvarlak başlık ekler. Test ±6 px'i opak, ±9 px'i (1.5 kol) saydam bekler.
+  - Merkez `kutu.cx`, `kutu.cy`'den köşelerle aynı kuralla katmana çevrilir: ölçeklenir, yuvarlanır ve katmanın içine kırpılır. Bunun için döngüdeki dört tekrar eden ifade `katman_noktasi` iç fonksiyonunda toplandı; köşe hesabı değişmedi.
+- **Açı satırının yerleşimi:**
+  - Satır etiketin hemen altındadır. Satır adımı `metin yüksekliği + _SATIR_ARALIGI`'dır; sağ üst listedeki satır adımıyla aynıdır. `_SATIR_ARALIGI` yorumu buna göre güncellendi.
+  - 960x540 katmanda (200, 100)-(500, 400) kutusunda metin pikselleri (koyu kenar dahil) etikette 409–425., açı satırında 431–448. satırlardadır.
+  - Etiket ve açı satırı bir blok olarak yerleşir:
+    - Sol sütun blok genişliğinden (iki satırın en genişi) hesaplanır; iki satır aynı sütundan başlar.
+    - Alt sınır son satırın taban altı payına göre hesaplanır. Blok taşarsa iki satır birlikte yukarı kayar (kutunun içine girer).
+    - Tek satırda bu hesap eski `min(taban, yukseklik - taban_alti - bosluk)` ifadesine indirgenir. Bu yüzden `secilen`'siz çizim değişmez.
+  - Açı satırı da beyaz, koyu kenarlıdır; aynı maskeye çizilir. Sarı yalnızca kutu ve artıdır.
+- **Biçim:** `f"az {a:+z.1f} yk {y:+z.1f}"`.
+  - 1 ondalık, işaret her zaman. Yuvarlama Python biçimlendirmesinindir: 12.34 → `+12.3`, −20.06 → `-20.1`.
+  - `z` seçeneği (PEP 682, Python 3.11+; 3.12 ve 3.13'te var) yuvarlamadan sonra −0.0'ı +0.0 yapar. Bu yüzden −0.0 ve −0.04 `+0.0` yazılır. `-0.0` olmayan bir yön işareti gösterirdi. Grup 1'deki `govde_acilari_der` −0.0 döndürmez, ama −0.04 gibi değerler için de gereklidir.
+  - `°` ve Unicode eksi yazılmaz; gerekçe modül docstring'inde (ASCII kuralı, yazı tipi kapsamına bağlı kalmamak).
+  - `aci_metni` sonlu olmayan, bool ya da sayı olmayan açıya `ValueError` verir. `SecilenKisi` açıları zaten sonlu olduğu için döngüde bu olmaz; yardımcı tek başına da güvenli kalır.
+- **Varsayımlar:** Modül docstring'inde açıların gövdeye göre olduğu, frame'lerin varsayım olduğu (ortak spec madde 3) ve seçim kuralının geçici olduğu (madde 11) yazıldı.
+
+### `secilen`'siz çizimin değişmediğinin doğrulanması
+
+- Test, argümansız çizimle `secilen=None` çizimini dört girdide (`np.array_equal`) karşılaştırır. Mevcut overlay testleri değişmeden geçer.
+- Ek olarak, bir kerelik bir karşılaştırma yapıldı: değişiklik öncesi `overlay.py` (`e179d97`) ile yeni kod 400 rastgele durumda bit bit aynı çıktı verdi. Durumlar şunları kapsar:
+  - 6 katman boyutu (100x50 dahil) ve 3 ana akış boyutu;
+  - 0–12 kutu, alt ve sağ kenara değen kutular;
+  - `en_cok_satir` 1, 4, 8; FPS None, NaN, 0 ve normal değer.
+- Bu karşılaştırma test olarak tutulmadı: eski kodu ya da yazı tipine bağlı bir özet değerini repoda tutmayı gerektirirdi.
+
+### Testlerin hata yakaladığının kontrolü (mutasyon)
+
+Kod geçici olarak bozuldu, testler çalıştırıldı, dosya geri yüklendi (`cmp` ile doğrulandı). Yakalanan bozmalar:
+- kol 3 ya da 10 px;
+- kolun ölçeklenmemesi;
+- seçilen kutunun yeşil çizilmesi;
+- `z` seçeneğinin kaldırılması;
+- yalnız etiketin yaslanması;
+- satırların ayrı ayrı sağa yaslanması;
+- `sira`'nın 1 tabanlı sanılması;
+- aralık kontrolünün kaldırılması;
+- seçilen kutunun hiç çizilmemesi.
+
+Kaçan bir bozma var: blok genişliğinin yalnız etiketten alınması. 1920 genişlikteki ana akışta sağ kenara yakın bir kutunun `cx`'i dört hanelidir. Bu yüzden etiket (`#1 1810, 500, 0.87`, 128 px) en geniş açı satırından (`az +179.9 yk -89.9`, 125 px) her zaman geniştir. `max` genel durum için tutuldu.
+
+### Ölçüm (laptop)
+
+- Üç kutulu 960x540 katman: `secilen`'siz 1.19 ms, `secilen`'li 1.34 ms (200 çizimin en iyi ortalaması).
+- Fark ek `putText` ve iki çizgidir; `cv2.dilate` zaten tek seferdir.
+- Bu ölçüm laptoptadır. Pi'de monitörlü ve monitörsüz overlay süresi Grup 9'da ölçülür (spec madde 9).
+
+### Karşılaşılan sorunlar
+
+- İlk test geometrisinde ikinci kutunun alt kenarı 960x540 katmanda 500. satırdaydı. Kutu seçilince blok taşıp yukarı kaydı ve kutunun alt kenarını örttü. Bu, yaslama kuralının beklenen davranışıdır; kutu (1300, 400)-(1700, 900)'e alındı (katmanda alt kenar 450).
+- Alt kenar testinde serbest ve yaslanmış bloklar doğrudan karşılaştırılamadı, çünkü etiket kutu merkezini (`cy`) içerir ve metni farklıdır. Karşılaştırma şöyle yapıldı:
+  - satır bantlarının boyu ve aralığı aynıdır;
+  - açı satırının pikselleri aynıdır;
+  - blok, düz çizimdeki etiketle aynı alt sınıra yaslanır.
+- Modül docstring'indeki yeniden bölünen paragraf `ruff check` E501 verdi; satırlar yeniden bölündü.
+
+### Testler
+
+- `tests/test_overlay.py`'ye 4 test fonksiyonu eklendi; parametrelerle 5 örnek oluşur:
+  - `test_secilen_yoksa_katman_ayni_kalir_secilen_diger_cizimleri_degistirmez`:
+    - argümansız ve `secilen=None` çizimler bit bit aynıdır (boş, bir kutu, iki kutu, alt kenar kutusu);
+    - seçilen varken ikinci kutu, etiketi ve sağ üst liste (600. sütunun sağı) piksel piksel aynıdır;
+    - seçilen kişinin etiketi yerinde kalır.
+  - `test_secilen_kutu_sari_digeri_yesil_merkezinde_olcekli_arti_vardir` (2 örnek: 960x540 kol 6, 1920x1080 kol 12):
+    - `sira` 0 ve 1 için seçilen kutunun dört kenar ortası `SECILEN_KUTU_RENGI`, diğeri `KUTU_RENGI`;
+    - artı kolları ±kol boyunca sarı;
+    - köşegen noktalar (2/3 kol) ve kol uçlarının ötesi (1.5 kol) saydam;
+    - `sira` aralık dışıysa (iki kutuda 2, boş listede 0) `ValueError`.
+  - `test_aci_metni_bir_ondalikli_isaretli_ascii_ve_sonlu_aci_ister`:
+    - (12.34, −20.06) → `az +12.3 yk -20.1`, (0, 5) → `az +0.0 yk +5.0`, (−0.0, −0.04) → `az +0.0 yk +0.0`, (`np.float64(-179.96)`, 90) → `az -180.0 yk +90.0`;
+    - hepsi ASCII;
+    - NaN, ±inf, `True`, `"12.3"` ve None iki argümanda da alan adlı `ValueError`.
+  - `test_aci_satiri_etiketin_altinda_alt_kenarda_etiketle_birlikte_yaslanir`:
+    - serbest durumda etiketin altındaki bölge düz çizimde boş, seçilende metin dolu;
+    - alt kenarda blok aynı alt sınıra yaslanır, etiket bir satır yukarı çıkar, bantlar ve açı satırı pikselleri ötelenmiş olarak aynıdır;
+    - sağ kenarda blok sola kayar, iki satır aynı sol sütundan başlar ve katmandan taşmaz.
+- Testler `SecilenKisi`'yi elle kurar (`govde = (1, 0, 0)`, açılar bağımsız). Grup 4 bunun için norm ve açı tutarlılığını denetlemiyor.
+- Grup testleri (`.venv/bin/pytest -q tests/test_overlay.py`): 13 geçti (8 mevcut + 5 yeni).
