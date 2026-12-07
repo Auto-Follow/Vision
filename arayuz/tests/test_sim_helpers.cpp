@@ -46,6 +46,15 @@ QString recordingHelper(const QString &dir, const QString &name, bool deaf = fal
 	return path;
 }
 
+// a stand-in that writes the SIM_PX4_GIDINCE_DUR it was started with ("yok": none) into <file>.env, then waits
+QString environmentHelper(const QString &dir, const QString &name)
+{
+	const QString path = dir + "/" + name;
+	writeFile(path, QStringLiteral("#!/usr/bin/env bash\ntrap 'exit 0' INT\necho \"${SIM_PX4_GIDINCE_DUR-yok}\" > \"%1.env\"\n"
+				       "for _ in $(seq 150); do sleep 0.2; done\n").arg(path).toUtf8(), true);
+	return path;
+}
+
 QStringList lines(const QString &path)
 {
 	QFile f(path);
@@ -91,6 +100,7 @@ private slots:
 	void oneThatDoesNotStopIsNotStartedTwice();
 	void theRunningOnesErrorIsShown();
 	void theShownErrorOfAnotherOneRestartsIt();
+	void theHelpersAreToldToStopWhenTheirPx4IsGone();
 };
 
 void TestSimHelpers::cardsShowTheirHelper()
@@ -535,6 +545,37 @@ void TestSimHelpers::theShownErrorOfAnotherOneRestartsIt()
 	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1", "--tohum 1"}), 5000);
 	QTest::qWait(700);
 	QCOMPARE(lines(position + ".args").size(), 2);
+}
+
+void TestSimHelpers::theHelpersAreToldToStopWhenTheirPx4IsGone()
+{
+	// yardimci_dur_0812: closed before its sim, or within OWN_WAIT_MS after it, the interface left its helpers running
+	// (and a bridge left behind joined later PX4s). Each helper it starts now stops by itself once its PX4 is gone
+	// SELF_STOP_MS: told by the variable, not the option, as a helper of an older Autopilot ignores a variable it does
+	// not know but stops at its start on an option it does not know (argparse). Longer than the interface's own wait,
+	// so while the interface is open its Ctrl+C comes first, as before.
+	for (const QString &kind : SimHelpers::KINDS) {
+		QCOMPARE(SimHelpers::environmentOf(kind), QStringList{"SIM_PX4_GIDINCE_DUR=10"});
+	}
+	QVERIFY(SimHelpers::environmentOf("sim_kayit").isEmpty());
+	QVERIFY(SimHelpers::SELF_STOP_MS >= 2 * OrphanWatch::OWN_WAIT_MS);
+
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "claude_dur_t", 0);
+	const QString bridge = environmentHelper(dir.path(), "kopru");
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}}, true); // off screen: stand-ins only
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	QVERIFY(helpers.start("sim_px4_kopru"));
+	const qint64 pid = helpers.ownPid("sim_px4_kopru");
+	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
+	QVERIFY(pid > 0);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(bridge + ".env"), QStringList{"10"}, 3000);
+	QVERIFY(texts(events).last().startsWith("sim_px4_kopru başlatılıyor (günlük "));
+	QVERIFY(texts(events).last().contains("PX4 gidince 10 s sonra kendisi durur (SIM_PX4_GIDINCE_DUR=10)"));
+	QVERIFY(!qEnvironmentVariableIsSet("SIM_PX4_GIDINCE_DUR")); // only the helper's: not the sim's terminal, nor QGC
 }
 
 QTEST_GUILESS_MAIN(TestSimHelpers)
