@@ -131,6 +131,16 @@ void TestSimLaunch::needFromTheSetupCheck()
 	QCOMPARE(SetupNeed::of(checkOf(list), &why, &rebuilt), SetupNeed::RunKur);
 	QVERIFY(!rebuilt);
 
+	// a fresh clone built once, kur.sh never run: the links outside the build folder are missing too: not "built again"
+	list = allOk();
+	list[2] = entry("baglar", "dünya duz_alan.sdf", "error", "dünya duz_alan.sdf: PX4'e tanıtılmamış",
+			{{"at", "/a/Autopilot/Tools/simulation/gz/worlds/duz_alan.sdf"}});
+	list[3] = entry("baglar", "airframe 22001_gz_x500_kamera_35", "error", "airframe 22001_gz_x500_kamera_35: PX4'e tanıtılmamış",
+			{{"at", BUILD + "/etc/init.d-posix/airframes/22001_gz_x500_kamera_35"}});
+	QCOMPARE(SetupNeed::of(checkOf(list), &why, &rebuilt), SetupNeed::RunKur);
+	QCOMPARE(why, QString("dünya duz_alan.sdf: PX4'e tanıtılmamış ve 1 eksik daha"));
+	QVERIFY(!rebuilt);
+
 	// the warnings kur.sh mends: no make target, a plugin older than its source
 	list = allOk();
 	list[1] = entry("px4", "make_hedefleri", "warning", "make hedefi yok: gz_x500_kamera_35_duz_alan", {{"missing", QStringList{"x"}}});
