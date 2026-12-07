@@ -752,7 +752,7 @@ unset(AF_RUNNER)
 # stops at once); the boxes' frame size while the camera is not live.
 af_unit_test(test_sim_launch)
 foreach(mode IN ITEMS yeniden bozuk)
-	add_test(NAME copy_autopilot_kur_${mode} COMMAND sh -c "rm -rf \"$1\" && cp -r \"$0\" \"$1\""
+	add_test(NAME copy_autopilot_kur_${mode} COMMAND sh -c "mkdir -p \"$(dirname \"$1\")\" && rm -rf \"$1\" && cp -r \"$0\" \"$1\""
 		${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot_kur ${AF_WORK}/autopilot_kur_${mode})
 	set_tests_properties(copy_autopilot_kur_${mode} PROPERTIES FIXTURES_SETUP autopilot_kur_${mode})
 endforeach()
