@@ -123,6 +123,8 @@ public:
 class SimControl : public QObject
 {
 	Q_OBJECT
+	// the sim's camera when none is asked for: the boxes' frame size while no frame came (sim_acilis)
+	Q_PROPERTY(QString defaultCamera READ defaultCamera CONSTANT)
 
 public:
 	using QObject::QObject;
@@ -132,6 +134,7 @@ public:
 	Q_INVOKABLE QString commandError(const QString &folder, const QString &heightText,
 					 const QString &camera = SimOpen::DEFAULT_CAMERA) const;
 	Q_INVOKABLE QStringList cameraSizes() const { return SimOpen::cameraSizes(); }
+	QString defaultCamera() const { return SimOpen::DEFAULT_CAMERA; }
 	Q_INVOKABLE QStringList terminalArguments(const QString &folder, const QString &line) const
 	{
 		return SimOpen::terminalArguments(folder, line);
