@@ -10,6 +10,7 @@
 #include <QtTest/QtTest>
 
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -103,6 +104,13 @@ private slots:
 	void oneLossyLinkIsOneLinkAndItsLossIsShown();
 	void batteryOldAfterThreeOfItsIntervals();
 	void bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList();
+	// tlm (07.12): QGC's telemetry bar, as QGC v5.1.4 computes it
+	void qgcBarFromItsMessages();
+	void qgcNumbersAsQgcWritesThem();
+	void qgcDistanceIsQtsDistanceTo();
+	void qgcFlightTimeAndDistanceFollowArmAndDisarm();
+	void qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition();
+	void qgcBarOfAnotherPx4StartsAnew();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -843,6 +851,150 @@ void TestMavlink::bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList()
 	e.setBridgeModes({});                               // the bridge stopped
 	QCOMPARE(e.flightMode(), QString("Dış mod 1"));
 	QCOMPARE(e.modesSource(), QString());
+}
+
+// tlm (07.12): the eight values of QGC's telemetry bar from the messages QGC reads them from (QGC v5.1.4:
+// VehicleFactGroup.cc, Vehicle.cc): VFR_HUD's ground speed and climb rate, ALTITUDE's altitude_relative over
+// GLOBAL_POSITION_INT's relative_alt, ATTITUDE_QUATERNION's attitude over ATTITUDE's, the distance from
+// GLOBAL_POSITION_INT's position to HOME_POSITION
+void TestMavlink::qgcBarFromItsMessages()
+{
+	MavlinkDecoder d;
+	const auto text = [&d](const char *key, double now) { return d.qgcValues(now).value(key).toMap().value("text").toString(); };
+	const auto has = [&d](const char *key) { return d.qgcValues(1000).value(key).toMap().value("has").toBool(); };
+
+	QVERIFY(!has("groundSpeed") && !has("altitude") && !has("homeDistance") && !has("pitch") && !has("flightTime"));
+	d.feed(sample("v2_px4.bin"), 1000);                // armed when first heard: GLOBAL_POSITION_INT, ATTITUDE
+	QCOMPARE(text("altitude", 1000), QString("9.2"));  // no ALTITUDE yet: relative_alt
+	QCOMPARE(text("roll", 1000), QString("2.9"));      // ATTITUDE 0.05 rad
+	QCOMPARE(text("pitch", 1000), QString("-5.7"));    // -0.1 rad
+	QVERIFY(!has("groundSpeed") && !has("climbRate")); // no VFR_HUD yet
+	QVERIFY(!has("homeDistance"));
+	QVERIFY(d.qgcValues(1000).value("positionSeen").toBool() && !d.qgcValues(1000).value("homeSeen").toBool());
+	QVERIFY(d.qgcValues(1000).value("armedAtFirstSight").toBool());
+	QCOMPARE(text("flightTime", 1000), QString("00:00:00"));
+	QCOMPARE(text("flightTime", 62500), QString("00:01:01")); // from the first heartbeat heard, still armed
+	QCOMPARE(text("flightDistance", 1000), QString("0.0"));
+
+	d.feed(sample("v2_qgc_vfr_hud.bin"), 1100);        // groundspeed 3.27, climb -0.46
+	QCOMPARE(text("groundSpeed", 1100), QString("3.3"));
+	QCOMPARE(text("climbRate", 1100), QString("-0.5"));
+	d.feed(sample("v2_qgc_altitude.bin"), 1200);       // altitude_relative 12.34
+	QCOMPARE(text("altitude", 1200), QString("12.3"));
+	d.feed(sample("v2_px4.bin"), 1300);                // GLOBAL_POSITION_INT's 9.2 no more
+	QCOMPARE(text("altitude", 1300), QString("12.3"));
+	d.feed(sample("v2_qgc_home.bin"), 1400);           // home 25 m south, 1 m west
+	QCOMPARE(text("homeDistance", 1400), QString("27.1"));
+	d.feed(sample("v2_qgc_quaternion.bin"), 1500);     // roll 10, pitch -5, yaw 90 [deg]
+	QCOMPARE(text("roll", 1500), QString("10.0"));
+	QCOMPARE(text("pitch", 1500), QString("-5.0"));
+	d.feed(sample("v2_px4.bin"), 1600);                // ATTITUDE no more
+	QCOMPARE(text("roll", 1600), QString("10.0"));
+	QCOMPARE(text("pitch", 1600), QString("-5.0"));
+	QVERIFY(qAbs(d.roll() - 0.05) < 1e-6);             // the interface's own attitude (Dronun eğimi) is still ATTITUDE's
+
+	d.feed(sample("v2_qgc_altitude_nan.bin"), 1700);   // PX4 without a valid height: NaN (QGC: "--.-")
+	QVERIFY(!has("altitude"));
+	QVERIFY(d.qgcValues(1700).value("altitudeInvalid").toBool());
+}
+
+void TestMavlink::qgcNumbersAsQgcWritesThem()
+{
+	QCOMPARE(MavlinkDecoder::qgcNumber(-0.04, 1), QString("0.0")); // Fact.cc: no "-0.0"
+	QCOMPARE(MavlinkDecoder::qgcNumber(-0.06, 1), QString("-0.1"));
+	QCOMPARE(MavlinkDecoder::qgcNumber(12.34, 1), QString("12.3"));
+	QCOMPARE(MavlinkDecoder::qgcNumber(1234.56, 1), QString("1234.6"));
+	QCOMPARE(MavlinkDecoder::qgcNumber(std::nan(""), 1), QString());
+	QCOMPARE(MavlinkDecoder::qgcElapsed(0), QString("00:00:00"));
+	QCOMPARE(MavlinkDecoder::qgcElapsed(3725.9), QString("01:02:05")); // whole seconds, not rounded
+}
+
+// the numbers on the right: Qt 6.11.1's QGeoCoordinate::distanceTo out of QGroundControl-v5.1.4-x86_64.AppImage
+// (telemetri_0712/betikler/qgc_referans.py)
+void TestMavlink::qgcDistanceIsQtsDistanceTo()
+{
+	QVERIFY(qAbs(MavlinkDecoder::qgcDistance(47.3977420, 8.5455940, 47.3975170, 8.5454540) - 27.147484719) < 1e-6);
+	QVERIFY(qAbs(MavlinkDecoder::qgcDistance(47.3979670, 8.5457340, 47.3975170, 8.5454540) - 54.294951971) < 1e-6);
+	QVERIFY(qAbs(MavlinkDecoder::qgcDistance(47.0, 8.5, 48.0, 8.5) - 111195.052308265) < 1e-6);
+}
+
+// v2_qgc_ucus.tlog (make_mavlink_samples.py qgc_flight): armed at 2 s, 30 steps of 0.70 m north from 2.4 s, 30 of
+// 0.72 m east, still; disarmed at 30 s, moved on; armed again at 36 s and 1.4 m. The expected numbers: QGC's algorithm
+// with QGC's Qt (qgc_referans.py), at the same moments
+void TestMavlink::qgcFlightTimeAndDistanceFollowArmAndDisarm()
+{
+	const QList<Arrival> log = tlog("v2_qgc_ucus.tlog");
+	QVERIFY(log.size() > 200);
+	struct Check { double ms; bool armed; QString time; double flown, home; };
+	const QList<Check> checks{
+		{1500, false, QString(), 0, 0},
+		{2600, true, "00:00:00", 0, 0.700528830},
+		{8300, true, "00:00:06", 18.914278397, 21.015864886},
+		{20000, true, "00:00:17", 40.222695646, 30.030592471},
+		{29900, true, "00:00:27", 40.222695646, 30.030592471},
+		{33000, false, "00:00:28", 40.222695646, 37.553202499}, // stopped at the disarm, the moves after it not counted
+		{35900, false, "00:00:28", 40.222695646, 41.073354007},
+		{36500, true, "00:00:00", 0, 42.274476816},             // a new arm starts both from 0
+		{39500, true, "00:00:03", 0, 42.274476816},             // 1.4 m: below QGC's 2 m
+	};
+	MavlinkDecoder d;
+	int next = 0;
+
+	for (const Arrival &a : log) {
+		while (next < checks.size() && checks[next].ms < a.ms) {
+			const Check &c = checks[next++];
+			const QVariantMap q = d.qgcValues(c.ms);
+			const QString at = QStringLiteral("at %1 ms").arg(c.ms);
+			QVERIFY2(d.armed() == c.armed, qPrintable(at));
+			QVERIFY2(q.value("everArmed").toBool() == !c.time.isEmpty(), qPrintable(at));
+			QVERIFY2(!q.value("armedAtFirstSight").toBool(), qPrintable(at));
+
+			if (!c.time.isEmpty()) {
+				QCOMPARE(q.value("flightTime").toMap().value("text").toString(), c.time);
+				QCOMPARE(q.value("flightDistance").toMap().value("text").toString(), MavlinkDecoder::qgcNumber(c.flown, 1));
+			} else {
+				QVERIFY2(!q.value("flightTime").toMap().value("has").toBool(), qPrintable(at)); // never armed: "—"
+			}
+
+			QCOMPARE(q.value("homeDistance").toMap().value("text").toString(), MavlinkDecoder::qgcNumber(c.home, 1));
+		}
+
+		d.feed(a.frame, a.ms);
+	}
+
+	QCOMPARE(next, int(checks.size()));
+}
+
+void TestMavlink::qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition()
+{
+	MavlinkDecoder d;
+	const auto home = [&d] { return d.qgcValues(1000).value("homeDistance").toMap().value("text").toString(); };
+	d.feed(sample("v2_heartbeat_disarmed.bin"), 1000);
+	d.feed(sample("v2_qgc_home.bin"), 1000);
+	QCOMPARE(home(), QString());
+	d.feed(sample("v2_qgc_gps_raw.bin"), 1000);        // a 3D fix, no GLOBAL_POSITION_INT yet: QGC takes it
+	QCOMPARE(home(), QString("54.3"));
+	d.feed(sample("v2_px4.bin"), 1000);
+	QCOMPARE(home(), QString("27.1"));
+	d.feed(sample("v2_qgc_gps_raw.bin"), 1000);        // no more once GLOBAL_POSITION_INT came
+	QCOMPARE(home(), QString("27.1"));
+}
+
+void TestMavlink::qgcBarOfAnotherPx4StartsAnew()
+{
+	MavlinkDecoder d;
+	d.setSimMode(true);
+	d.feed(sample("v2_px4.bin"), 1000);
+	d.feed(sample("v2_qgc_vfr_hud.bin"), 1000);
+	d.feed(sample("v2_qgc_home.bin"), 1000);
+	QVERIFY(d.qgcValues(1000).value("groundSpeed").toMap().value("has").toBool());
+	d.feed(sample("v2_arac2.bin"), 6000);              // the shown PX4 silent for 5 s, another one heard: shown
+	QCOMPARE(d.sysId(), 2);
+	const QVariantMap q = d.qgcValues(6000);
+	QVERIFY(!q.value("groundSpeed").toMap().value("has").toBool());
+	QVERIFY(!q.value("homeSeen").toBool());
+	QVERIFY(!q.value("everArmed").toBool());
+	QCOMPARE(q.value("pitch").toMap().value("text").toString(), QString("17.2")); // its own ATTITUDE (0.3 rad)
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

@@ -11,6 +11,7 @@ same byte for byte at every run, and the same as the files that were in git befo
     python3 arayuz/tests/samples/make_mavlink_samples.py [<output folder>]
 """
 
+import math
 import random
 import struct
 import sys
@@ -555,6 +556,80 @@ def same_id_booted_apart(apart_ms: int) -> list:
     return drone + sitl
 
 
+# --- tlm (07.12): QGC's telemetry bar (QGC v5.1.4: VehicleFactGroup.cc, Vehicle.cc) -------------
+# PX4's home of the samples, 25 m south and 1 m west of px4_frames()' GLOBAL_POSITION_INT
+HOME_LAT, HOME_LON, HOME_ALT_MM = 473975170, 85454540, 488000
+
+
+def quaternion(roll_deg: float, pitch_deg: float, yaw_deg: float) -> list:
+    """[w, x, y, z] of a ZYX Euler rotation (as PX4's matrix::Quatf(Eulerf))."""
+    r, p, y = (math.radians(a) / 2 for a in (roll_deg, pitch_deg, yaw_deg))
+    cr, sr, cp, sp, cy, sy = (
+        math.cos(r),
+        math.sin(r),
+        math.cos(p),
+        math.sin(p),
+        math.cos(y),
+        math.sin(y),
+    )
+    return [
+        cr * cp * cy + sr * sp * sy,
+        sr * cp * cy - cr * sp * sy,
+        cr * sp * cy + sr * cp * sy,
+        cr * cp * sy - sr * sp * cy,
+    ]
+
+
+def home_position() -> mavlink2.MAVLink_home_position_message:
+    return mavlink2.MAVLink_home_position_message(
+        HOME_LAT, HOME_LON, HOME_ALT_MM, 0, 0, 0, [1, 0, 0, 0], 0, 0, 0
+    )
+
+
+def heartbeat_of(armed: bool) -> mavlink2.MAVLink_heartbeat_message:
+    return mavlink2.MAVLink_heartbeat_message(
+        mavlink2.MAV_TYPE_QUADROTOR,
+        mavlink2.MAV_AUTOPILOT_PX4,
+        ARMED if armed else mavlink2.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+        POSITION,
+        mavlink2.MAV_STATE_ACTIVE if armed else mavlink2.MAV_STATE_STANDBY,
+        3,
+    )
+
+
+def qgc_flight() -> list:
+    """40 s of one PX4 (system 1) at PX4's "normal" rates (heartbeat 1 Hz, GLOBAL_POSITION_INT
+    5 Hz, HOME_POSITION 0.5 Hz): disarmed until 2 s; armed from 2 s to 30 s: from 2.4 s 30 steps
+    north (63e-7 deg each, about 0.70 m: QGC counts the flight distance only in jumps over 2 m),
+    30 steps east (95e-7 deg, about 0.72 m), standing still (the same coordinate again: no
+    change); disarmed at 30 s, then 20 steps north (not counted); armed again at 36 s and 2 steps
+    north (1.4 m: below QGC's 2 m)."""
+    out = []
+    for t in range(0, 40001, 1000):
+        out.append((t, heartbeat_of(2000 <= t < 30000 or t >= 36000)))
+    for t in range(100, 40001, 2000):
+        out.append((t, home_position()))
+    lat, lon, alt = HOME_LAT, HOME_LON, HOME_ALT_MM
+    for t in range(0, 40001, 200):
+        if 2400 <= t <= 8200:
+            lat += 63
+            alt += 300
+        elif 8400 <= t <= 14200:
+            lon += 95
+        elif 30200 <= t <= 34000 or 36200 <= t <= 36400:
+            lat += 63
+        out.append(
+            (
+                t,
+                mavlink2.MAVLink_global_position_int_message(
+                    t, lat, lon, alt, alt - HOME_ALT_MM, 0, 0, 0, 0
+                ),
+            )
+        )
+    out.sort(key=lambda item: item[0])
+    return over_link(1, 0, out, lambda t: 3.0, lambda t: False)
+
+
 def main() -> None:
     """Writes every sample file into the folder given, else into tests/samples/mavlink/."""
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
@@ -837,6 +912,40 @@ def main() -> None:
                 ).pack(same)
             )
         (out / f"v2_ayni_numara_{second + 1}.bin").write_bytes(b"".join(frames))
+
+    # tlm (07.12): the messages of QGC's telemetry bar, one file each (a test feeds them in its own
+    # order), and all of them after px4_frames() in one datagram for a scenario
+    bar = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    vfr = mavlink2.MAVLink_vfr_hud_message(
+        airspeed=0.0, groundspeed=3.27, heading=90, throttle=41, alt=497.5, climb=-0.46
+    )
+    altitude = mavlink2.MAVLink_altitude_message(
+        1000000, 497.4, 497.5, 12.34, 12.34, float("nan"), float("nan")
+    )
+    altitude_nan = mavlink2.MAVLink_altitude_message(
+        1200000, 497.4, float("nan"), float("nan"), float("nan"), float("nan"), float("nan")
+    )
+    attitude_q = mavlink2.MAVLink_attitude_quaternion_message(
+        1000, *quaternion(10.0, -5.0, 90.0), 0, 0, 0, [0, 0, 0, 0]
+    )
+    gps_raw = mavlink2.MAVLink_gps_raw_int_message(
+        1000000, 3, 473979670, 85457340, 509200, 90, 120, 0, 0, 10
+    )
+    singles = {
+        "v2_qgc_vfr_hud.bin": vfr,
+        "v2_qgc_altitude.bin": altitude,
+        "v2_qgc_altitude_nan.bin": altitude_nan,
+        "v2_qgc_home.bin": home_position(),
+        "v2_qgc_quaternion.bin": attitude_q,
+        "v2_qgc_gps_raw.bin": gps_raw,
+    }
+    for name, message in singles.items():
+        (out / name).write_bytes(message.pack(bar))
+    (out / "v2_qgc_degerler.bin").write_bytes(
+        px4_frames(mavlink2.MAVLink(None, srcSystem=1, srcComponent=1))
+        + b"".join(m.pack(bar) for m in (vfr, altitude, home_position(), attitude_q))
+    )
+    write_tlog(out / "v2_qgc_ucus.tlog", qgc_flight())
 
 
 if __name__ == "__main__":

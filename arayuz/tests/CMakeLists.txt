@@ -745,6 +745,13 @@ af_scenario(scenario_kurt_ayar_af_yok kurt_ayar_af_yok.json kurt_ayar_af_yok.ini
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 unset(AF_RUNNER)
 
+# tlm (07.12): the eight values of QGC's telemetry bar on the Sayılar card (QGC v5.1.4's computation, test_mavlink's
+# qgc* cases): added at one click under their own heading, their sources named; "—" and why; 4 columns on a wide card,
+# a scroll bar on a small window; "kayıtta yok" in a playback
+af_scenario(scenario_qgc_degerleri qgc_degerleri.json qgc_degerleri.ini 360 --kip gercek --boyut 1920x1080)
+af_scenario(scenario_qgc_degerleri_yok qgc_degerleri_yok.json qgc_degerleri_yok.ini 361 --kip sim --boyut 1366x768)
+af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_kayit.ini 362 --kip sim --boyut 1920x1080)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

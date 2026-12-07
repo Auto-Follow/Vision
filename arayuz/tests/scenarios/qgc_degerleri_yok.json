@@ -1,0 +1,22 @@
+{"steps": [
+  {"print": "tlm · Sayılar: QGC değerleri yokken \"—\" ve nedeni (MAVLink gelmiyor, ev konumu gelmedi, motorlar hiç çalışmadı); küçük pencerede kaydırma"},
+  {"wait": 800},
+  {"qml": "numbersPanel.addQgc()"}, {"wait": 300},
+  {"expect": "numbersPanel.shown.length === 12", "why": "8 QGC değeri eklendi"},
+  {"expect": "numbersPanel.qgcIds.every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.below === \"QGC'den MAVLink gelmiyor\" })", "why": "MAVLink yok: sekizi de — ve nedeni"},
+  {"send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
+  {"wait_until": "mavlink.connected && mavlink.qgc.flightTime !== undefined", "at_most": 3000, "must": true},
+  {"expect": "numbersPanel.gauge('qgcFlightTime').value === '—' && numbersPanel.gauge('qgcFlightTime').below === 'bu açılışta motorlar hiç çalışmadı'", "why": "hiç arm görülmedi: uçuş süresi bilinmiyor (QGC daha önceki bir uçuşu gösteriyor olabilir)"},
+  {"expect": "numbersPanel.gauge('qgcFlightDistance').below === 'bu açılışta motorlar hiç çalışmadı'", "why": "uçuş mesafesi de"},
+  {"expect": "numbersPanel.gauge('qgcHomeDistance').below === 'ev konumu henüz gelmedi'", "why": "HOME_POSITION yok"},
+  {"expect": "numbersPanel.gauge('qgcGroundSpeed').below === \"PX4'ten VFR_HUD gelmedi\" && numbersPanel.gauge('qgcPitch').below === \"PX4'ten ATTITUDE gelmedi\" && numbersPanel.gauge('qgcAltitude').below === \"PX4'ten yükseklik gelmedi\"", "why": "mesaj gelmedi: hangisi olduğu yazar"},
+  {"send_udp": "../samples/mavlink/v2_qgc_home.bin", "port_expr": "mavlink.port"},
+  {"wait_until": "mavlink.qgc.homeSeen === true", "at_most": 2000, "must": true},
+  {"expect": "numbersPanel.gauge('qgcHomeDistance').below === \"PX4'ten konum gelmedi\"", "why": "ev var, konum yok"},
+  {"expect": "numbersPanel.scrolls && numbersPanel.columns === 2", "why": "küçük pencerede 12 gösterge: kaydırma çubuğu"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return numbersPanel.shown.every(function (id) { var g = f(numbersPanel, 'gauge_' + id); return g && g.height >= numbersPanel.gaugeMinHeight }) })()", "why": "hiçbir gösterge yazısının altına sıkışmadı"},
+  {"hover_item": "gauge_qgcHomeDistance"},
+  {"shot": "ekran/qgc_sayilar_veri_yok.png"},
+  {"no_overflow": true},
+  {"quit": 0}
+]}
