@@ -28,7 +28,8 @@ Launcher::Launcher(const QString &logDir, QObject *parent)
 {
 }
 
-qint64 Launcher::start(const QString &name, const QString &program, const QStringList &arguments, const QString &workDir)
+qint64 Launcher::start(const QString &name, const QString &program, const QStringList &arguments, const QString &workDir,
+		       const QStringList &environment)
 {
 	const QString setsid = programPath("setsid");
 	// checked here: setsid itself always starts, its pid would say "started" while nothing runs
@@ -46,6 +47,8 @@ qint64 Launcher::start(const QString &name, const QString &program, const QStrin
 	process.setStandardErrorFile(log, QIODevice::Append);
 
 	if (!workDir.isEmpty()) { process.setWorkingDirectory(workDir); }
+
+	if (!environment.isEmpty()) { process.setEnvironment(QProcess::systemEnvironment() + environment); }
 
 	qint64 pid = -1;
 

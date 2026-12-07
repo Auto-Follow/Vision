@@ -21,9 +21,10 @@ public:
 
 	// The pid of the started program (the same process after setsid's exec), -1 when it could not start or does not
 	// exist. A bare name is looked up in workDir's own Python environment (<workDir>/.venv/bin: Vision's README installs
-	// vision_zinciri there, not on PATH), then on PATH.
+	// vision_zinciri there, not on PATH), then on PATH. environment: "NAME=value" set for this program only, on top of
+	// the interface's own.
 	Q_INVOKABLE qint64 start(const QString &name, const QString &program, const QStringList &arguments = {},
-				 const QString &workDir = QString());
+				 const QString &workDir = QString(), const QStringList &environment = {});
 
 signals:
 	void started(const QString &name, qint64 pid, const QString &log);

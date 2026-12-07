@@ -92,6 +92,10 @@ public:
 	static const QStringList POSITION_ERRORS;  // gercekci, hatasiz
 	static constexpr double TELL_MS = 5000;    // [ms] one just seen running has this long to tell its error
 	static constexpr double REAL_ERROR_M = 3;  // [m] sim_konum_paylas's own default error (POSITION_ERROR): Gerçekçi
+	// [ms] a helper the interface started stops by itself once its PX4 has not run this long (Autopilot's
+	// --px4-gidince-dur, told by SIM_PX4_GIDINCE_DUR): for when the interface closed before it could stop it
+	// (yardimci_dur_0812). Twice the interface's own wait: while the interface is open, its Ctrl+C comes first.
+	static constexpr double SELF_STOP_MS = 2 * OrphanWatch::OWN_WAIT_MS;
 
 	// commands: kind -> its command (a bare name on PATH or in ~/.local/bin, or a path); a kind missing: its own name.
 	// offscreen: an off-screen run (tests) never starts the real commands, only stand-ins given by path or another name.
@@ -113,6 +117,9 @@ public:
 	// what a helper is started with: sim_konum_paylas by the position error, the others nothing
 	Q_INVOKABLE static QStringList argumentsOf(const QString &kind, const QString &positionError);
 	Q_INVOKABLE static QString positionErrorName(const QString &choice); // "Gerçekçi (~3 m)", "Hatasız"
+	// the variables a helper is started with: SIM_PX4_GIDINCE_DUR (SELF_STOP_MS) for each of KINDS. A variable, not
+	// the option: a helper of an older Autopilot ignores it, where argparse would stop it at an option it does not know
+	static QStringList environmentOf(const QString &kind);
 
 	// starts one helper; false (and an event that says why) when it is not started
 	Q_INVOKABLE bool start(const QString &kind);

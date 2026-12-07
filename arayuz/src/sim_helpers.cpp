@@ -42,6 +42,13 @@ QStringList SimHelpers::argumentsOf(const QString &kind, const QString &position
 	return positionError == "hatasiz" ? QStringList{"--hata", "0"} : QStringList{"--tohum", "1"};
 }
 
+QStringList SimHelpers::environmentOf(const QString &kind)
+{
+	if (!KINDS.contains(kind)) { return {}; }
+
+	return {QStringLiteral("SIM_PX4_GIDINCE_DUR=%1").arg(SELF_STOP_MS / 1000)};
+}
+
 QString SimHelpers::positionErrorName(const QString &choice)
 {
 	return choice == "hatasiz" ? QStringLiteral("Hatasız") : QStringLiteral("Gerçekçi (~3 m)");
@@ -263,7 +270,8 @@ bool SimHelpers::start(const QString &kind)
 	}
 
 	const QStringList arguments = argumentsOf(kind, _positionError);
-	const qint64 pid = _launcher->start(kind, program, arguments);
+	const QStringList environment = environmentOf(kind);
+	const qint64 pid = _launcher->start(kind, program, arguments, QString(), environment);
 
 	if (pid <= 0) {
 		emit event(kind + " başlatılamadı: " + program + " çalıştırılamadı (günlük klasörü " + AppSettings::shortPath(_launcher->logDir())
@@ -278,7 +286,8 @@ bool SimHelpers::start(const QString &kind)
 	own.positionError = _positionError;
 	_own[kind] = own;
 	emit event(kind + " başlatılıyor" + (arguments.isEmpty() ? QString() : ": " + arguments.join(' ')) + " (günlük "
-		   + AppSettings::shortPath(own.log) + ")", 1);
+		   + AppSettings::shortPath(own.log) + "; PX4 gidince " + QString::number(SELF_STOP_MS / 1000) + " s sonra kendisi durur ("
+		   + environment.join(' ') + "))", 1);
 	_timer.start();
 	refresh();
 	return true;
