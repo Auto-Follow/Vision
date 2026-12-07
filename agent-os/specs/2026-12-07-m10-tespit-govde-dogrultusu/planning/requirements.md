@@ -277,4 +277,4 @@ Ortak spec'ler (madde 3, 4, 5) yazılmadı. Aşağıdakiler kesinleşmiş değil
 **Kısa notlar (2026-12-07, Pi)**
 - Bugünkü açılışta HDMI hiç algılanmadı: iki port da bağlı değil görünüyordu ve EDID boştu. Kablo yeniden takılınca HDMI-A-1 bağlandı; servis yeniden başlamadı.
 - dmesg'deki `hailo_pci` `find_vma` WARN'ları açılışta görülüyor. m00 kabulünde de vardı; ekranla ilgisi yok.
-- Kullanıcı isteğiyle (14:30) `insan-tespiti` servisi durduruldu (açılışta başlama ayarı `enabled` kaldı) ve Pi'deki bütün test videoları silindi: `~/kayitlar/oturum_0001…0027` (~14 GB) ve `~/auto-follow-kayitlar/test-videolari/*.mp4`. JSONL tespit kayıtları ve `deploy.log` duruyor. Oturum numaraları yeniden `oturum_0001`'den başlar.
+- Kullanıcı isteğiyle (14:30) `insan-tespiti` servisi durduruldu; ardından kullanıcı isteğiyle açılışta başlaması da kapatıldı (`disabled`) ve Pi'deki bütün test videoları silindi: `~/kayitlar/oturum_0001…0027` (~14 GB) ve `~/auto-follow-kayitlar/test-videolari/*.mp4`. JSONL tespit kayıtları da (28 dosya) kullanıcı isteğiyle silindi; `deploy.log` duruyor. Oturum numaraları yeniden `oturum_0001`'den başlar.
