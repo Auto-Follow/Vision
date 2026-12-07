@@ -83,6 +83,10 @@ class SahteKamera:
     def scaler_crop(self):
         return (0, 0, 4608, 2592)
 
+    def scaler_crop_maximum(self):
+        # ScalerCrop ile aynı: tam görüş alanı (görüş alanı kontrolü geçer).
+        return (0, 0, 4608, 2592)
+
     def kare_al(self):
         ts = T0_NS + self._sayac * KARE_ARALIGI_NS
         if self._yazici is not None:
@@ -558,16 +562,24 @@ def test_kayit_disk_nedeniyle_durunca_tespit_ve_jsonl_surer(tmp_path, monkeypatc
 PI_AYARLARI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
 
 
-def test_dondur_180_kamera_yapilandirmasina_transform_olarak_gecer(monkeypatch):
-    # libcamera laptopta yok: yapılandırma fonksiyonunun kullandığı iki ad sahte modülle verilir.
-    class SahteTransform:
-        def __init__(self, hflip=0, vflip=0):
-            self.hflip, self.vflip = hflip, vflip
+class SahteTransform:
+    """libcamera ``Transform`` yerine: yalnızca ``hflip`` ve ``vflip`` tutar."""
 
+    def __init__(self, hflip=0, vflip=0):
+        self.hflip, self.vflip = hflip, vflip
+
+
+def sahte_libcamera_yukle(monkeypatch):
+    """libcamera laptopta yok: ``_kamera_yapilandirmasi``'nın kullandığı iki ad sahte modülle
+    verilir."""
     sahte = types.ModuleType("libcamera")
     sahte.Transform = SahteTransform
     sahte.controls = types.SimpleNamespace(AfModeEnum=types.SimpleNamespace(Manual="manuel"))
     monkeypatch.setitem(sys.modules, "libcamera", sahte)
+
+
+def test_dondur_180_kamera_yapilandirmasina_transform_olarak_gecer(monkeypatch):
+    sahte_libcamera_yukle(monkeypatch)
 
     class SahtePicam:
         def create_video_configuration(self, **secenekler):
@@ -578,3 +590,157 @@ def test_dondur_180_kamera_yapilandirmasina_transform_olarak_gecer(monkeypatch):
         yapilandirma = pi_donanim._kamera_yapilandirmasi(SahtePicam(), ayarlar, "BGR888")
         donusum = yapilandirma["transform"]
         assert (donusum.hflip, donusum.vflip) == beklenen
+
+
+# m00 Pi ölçümü (pi-dogrulama.md 11.6): ScalerCrop = ScalerCropMaximum = (16, 24, 4608, 2592).
+TAM_ALAN = (16, 24, 4608, 2592)
+# picamera2 camera_controls["ScalerCrop"] = (min, max, varsayılan). Üç değer bilerek farklı:
+# yedek kaynağın max'ı (ne min ne varsayılan) aldığı sonuçtan görülür.
+KONTROL_EN_BUYUK = (0, 0, 4608, 2592)
+KONTROL_UCLUSU = ((0, 0, 64, 64), KONTROL_EN_BUYUK, TAM_ALAN)
+
+
+def _deger_ya_da_hata(deger):
+    if isinstance(deger, Exception):
+        raise deger
+    return deger
+
+
+class SahteOzellikliPicam:
+    """``scaler_crop_maximum_oku``'nun okuduğu iki picamera2 sözlüğünü veren sahte kamera.
+
+    Sözlük yerine istisna verilirse ilgili özellik onu yükseltir (ör. kapanmış kamera).
+    """
+
+    def __init__(self, ozellikler, kontroller):
+        self._ozellikler = ozellikler
+        self._kontroller = kontroller
+
+    @property
+    def camera_properties(self):
+        return _deger_ya_da_hata(self._ozellikler)
+
+    @property
+    def camera_controls(self):
+        return _deger_ya_da_hata(self._kontroller)
+
+
+@pytest.mark.parametrize(
+    ("ozellikler", "beklenen", "kaynak"),
+    [
+        ({"ScalerCropMaximum": list(TAM_ALAN)}, TAM_ALAN, "camera_properties"),
+        ({}, KONTROL_EN_BUYUK, "camera_controls"),
+        (RuntimeError("kamera kapalı"), KONTROL_EN_BUYUK, "camera_controls"),
+        ({"ScalerCropMaximum": None}, KONTROL_EN_BUYUK, "camera_controls"),
+        ({"ScalerCropMaximum": (0, 0, 0, 0)}, KONTROL_EN_BUYUK, "camera_controls"),
+        ({"ScalerCropMaximum": (0, 0, 4608)}, KONTROL_EN_BUYUK, "camera_controls"),
+    ],
+    ids=["ozellik", "ozellik_yok", "okuma_hatasi", "none", "bos_dikdortgen", "uc_eleman"],
+)
+def test_scaler_crop_maximum_once_ozellikten_okunamazsa_kontrolun_max_degerinden(
+    caplog, ozellikler, beklenen, kaynak
+):
+    picam2 = SahteOzellikliPicam(ozellikler, {"ScalerCrop": KONTROL_UCLUSU})
+
+    with caplog.at_level(logging.INFO, logger="vision.pi_donanim"):
+        deger, bulunan_kaynak = pi_donanim.scaler_crop_maximum_oku(picam2)
+
+    assert (deger, bulunan_kaynak) == (beklenen, kaynak)
+    assert type(deger) is tuple and all(type(d) is int for d in deger)
+    uyarilar = [k.getMessage() for k in caplog.records if k.levelno >= logging.WARNING]
+    if kaynak == "camera_properties":
+        assert uyarilar == []
+    else:
+        # Yedeğe geçiş görünür olmalı: kaynak Pi'de doğrulanacak (Grup 9).
+        assert len(uyarilar) == 1 and "yedek" in uyarilar[0]
+
+
+@pytest.mark.parametrize(
+    "kontroller",
+    [
+        {},
+        {"ScalerCrop": (None, None, None)},
+        {"ScalerCrop": ((0, 0, 64, 64), KONTROL_EN_BUYUK)},
+        RuntimeError("kamera kapalı"),
+    ],
+    ids=["kontrol_yok", "uclu_bos", "uclu_eksik", "okuma_hatasi"],
+)
+def test_scaler_crop_maximum_okunamazsa_none_doner_uyari_yazilir_istisna_yukselmez(
+    caplog, kontroller
+):
+    picam2 = SahteOzellikliPicam({}, kontroller)
+
+    with caplog.at_level(logging.WARNING, logger="vision.pi_donanim"):
+        deger, kaynak = pi_donanim.scaler_crop_maximum_oku(picam2)
+
+    assert (deger, kaynak) == (None, "yok")
+    uyarilar = [k.getMessage() for k in caplog.records if k.levelno == logging.WARNING]
+    assert any("ScalerCropMaximum okunamadı" in uyari for uyari in uyarilar)
+
+
+class SahtePicamera2:
+    """picamera2 ``Picamera2`` yerine: ``kamera_ac``'ın çağırdığı yöntemler.
+
+    picamera2 ``configure``'da ``camera_properties``'i yeniden okur. Sahte de yapılandırmadan
+    önce eski (sensör moduna uymayan) bir değer, sonra gerçek değeri verir.
+    """
+
+    def __init__(self):
+        self.yapilandirildi = False
+
+    def create_video_configuration(self, **secenekler):
+        return secenekler
+
+    def configure(self, yapilandirma):
+        self.yapilandirildi = True
+
+    def start_preview(self, *args, **kwargs):
+        pass
+
+    def start(self):
+        pass
+
+    def camera_configuration(self):
+        return {
+            "main": {"size": (1920, 1080), "format": "YUV420"},
+            "lores": {"size": (640, 360), "format": LORES_BICIMI},
+            "sensor": {"output_size": (2304, 1296), "bit_depth": 10},
+        }
+
+    def capture_metadata(self):
+        return {"ScalerCrop": TAM_ALAN}
+
+    @property
+    def camera_properties(self):
+        return {"ScalerCropMaximum": TAM_ALAN if self.yapilandirildi else (0, 0, 2304, 1296)}
+
+    @property
+    def camera_controls(self):
+        return {"ScalerCrop": KONTROL_UCLUSU}
+
+    def close(self):
+        pass
+
+
+def test_kamera_ac_scaler_crop_maximumu_configuredan_sonra_okur_kameraya_verir_ve_loglar(
+    monkeypatch, caplog
+):
+    sahte_libcamera_yukle(monkeypatch)
+    sahte = types.ModuleType("picamera2")
+    sahte.Picamera2 = SahtePicamera2
+    sahte.Preview = types.SimpleNamespace(QTGL="qtgl", NULL="null")
+    monkeypatch.setitem(sys.modules, "picamera2", sahte)
+
+    with caplog.at_level(logging.INFO, logger="vision.pi_donanim"):
+        kamera = pi_donanim.kamera_ac(ayarlari_yukle(PI_AYARLARI), pencere=False)
+
+    assert kamera.scaler_crop() == TAM_ALAN
+    # Yapılandırma öncesi değer (0, 0, 2304, 1296) değil: configure'dan sonra okundu.
+    assert kamera.scaler_crop_maximum() == TAM_ALAN
+    assert "ScalerCropMaximum (16, 24, 4608, 2592) (kaynak camera_properties)" in caplog.text
+    assert not [k for k in caplog.records if k.levelno >= logging.WARNING]
+
+    # Sahte kameralar da değer verir; alt sınıflar miras alır (görüş alanı kontrolü geçer).
+    for sinif in (SahteKamera, KayitliKamera):
+        sahte_kamera = sinif(DurmaIstegi(), [], 1)
+        assert sahte_kamera.scaler_crop_maximum() == sahte_kamera.scaler_crop()

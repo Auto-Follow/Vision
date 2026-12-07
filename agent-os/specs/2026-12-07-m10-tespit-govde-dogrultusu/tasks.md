@@ -177,23 +177,23 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 3: `ScalerCropMaximum` okuma ve `Kamera` arayüzü [Laptop/CI; kaynak Pi'de Grup 9'da doğrulanır]
 **Bağımlılık:** Yok (Grup 1 ve 2 ile paralel yapılabilir)
 
-- [ ] 3.0 Donanım katmanını genişlet
-  - [ ] 3.1 `tests/test_insan_tespiti.py`'ye, mevcut `pi_donanim` yardımcı testlerinin yanına 2–4 odaklı test yaz. Sahte `camera_properties`/`camera_controls` kullanılır; picamera2 gerekmez.
+- [x] 3.0 Donanım katmanını genişlet
+  - [x] 3.1 `tests/test_insan_tespiti.py`'ye, mevcut `pi_donanim` yardımcı testlerinin yanına 2–4 odaklı test yaz. Sahte `camera_properties`/`camera_controls` kullanılır; picamera2 gerekmez.
     - `camera_properties["ScalerCropMaximum"]` varsa değer int demeti olarak, kaynak `camera_properties` olarak döner.
     - Bu değer yoksa ya da okuma hata verirse `camera_controls["ScalerCrop"]` (min, max, varsayılan) üçlüsünün en büyük değeri döner, kaynak `camera_controls` olur.
     - İkisi de okunamazsa None döner, WARNING yazılır (`caplog`) ve istisna yükselmez.
     - `SahteKamera.scaler_crop_maximum()` bir değer döndürür. `vision.pi_donanim` picamera2 olmadan import edilebilir (mevcut test).
-  - [ ] 3.2 `src/vision/insan_tespiti.py`'deki `Kamera` Protocol'üne `scaler_crop()`'un yanına `scaler_crop_maximum(self) -> Sequence[int] | None` ekle (libcamera adı). Docstring: tam görüş alanı dikdörtgeni (x, y, genişlik, yükseklik) [sensör pikseli]; okunamadıysa None.
-  - [ ] 3.3 `src/vision/pi_donanim.py`'ye okuma yardımcısını ekle (öneri `scaler_crop_maximum_oku(picam2) -> tuple[tuple[int, ...] | None, str]`):
+  - [x] 3.2 `src/vision/insan_tespiti.py`'deki `Kamera` Protocol'üne `scaler_crop()`'un yanına `scaler_crop_maximum(self) -> Sequence[int] | None` ekle (libcamera adı). Docstring: tam görüş alanı dikdörtgeni (x, y, genişlik, yükseklik) [sensör pikseli]; okunamadıysa None.
+  - [x] 3.3 `src/vision/pi_donanim.py`'ye okuma yardımcısını ekle (öneri `scaler_crop_maximum_oku(picam2) -> tuple[tuple[int, ...] | None, str]`):
     - Değer `configure`'dan sonra bir kez okunur.
     - Okuma hatasında `ScalerCrop`'taki desen izlenir: uyarı yazılır, değer None olur.
     - Değer `PiKamera`'ya geçirilir ve `scaler_crop_maximum()` onu döndürür.
     - Kaynak seçimi yorumda "Pi'de doğrulanacak (Grup 9)" diye işaretlenir.
-  - [ ] 3.4 `kamera_ac` logu `ScalerCropMaximum` değerini ve kaynağını da içersin.
-  - [ ] 3.5 Testlerdeki sahte kameraları genişlet: `SahteKamera.scaler_crop_maximum()`, `scaler_crop()` ile aynı değeri (0, 0, 4608, 2592) döndürür. Böylece mevcut döngü testleri Grup 6'daki görüş alanı kontrolünden sonra da geçer. `KayitliKamera` gibi alt sınıflar bunu miras alır.
-  - [ ] 3.6 Grup 3'ün kararlarını notlara ekle: yardımcının adı, okuma anı, yedek kaynak, "Pi'de doğrulanacak" işareti. Test sayısını da yaz.
-  - [ ] 3.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_insan_tespiti.py`.
-  - [ ] 3.8 Commit:
+  - [x] 3.4 `kamera_ac` logu `ScalerCropMaximum` değerini ve kaynağını da içersin.
+  - [x] 3.5 Testlerdeki sahte kameraları genişlet: `SahteKamera.scaler_crop_maximum()`, `scaler_crop()` ile aynı değeri (0, 0, 4608, 2592) döndürür. Böylece mevcut döngü testleri Grup 6'daki görüş alanı kontrolünden sonra da geçer. `KayitliKamera` gibi alt sınıflar bunu miras alır.
+  - [x] 3.6 Grup 3'ün kararlarını notlara ekle: yardımcının adı, okuma anı, yedek kaynak, "Pi'de doğrulanacak" işareti. Test sayısını da yaz.
+  - [x] 3.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_insan_tespiti.py`.
+  - [x] 3.8 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/insan_tespiti.py src/vision/pi_donanim.py tests/test_insan_tespiti.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md`
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 3 — ScalerCropMaximum okuma`

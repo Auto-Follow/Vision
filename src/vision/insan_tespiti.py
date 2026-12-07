@@ -121,6 +121,11 @@ class Kamera(Protocol):
         """``ScalerCrop`` [sensör pikseli]; okunamadıysa None."""
         ...
 
+    def scaler_crop_maximum(self) -> Sequence[int] | None:
+        """``ScalerCropMaximum``: tam görüş alanı dikdörtgeni (x, y, genişlik, yükseklik)
+        [sensör pikseli]; okunamadıysa None."""
+        ...
+
     def kare_al(self) -> KameraKaresi:
         """Sıradaki karenin RGB lores dizisi ve ``SensorTimestamp``'i."""
         ...

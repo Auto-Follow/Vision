@@ -182,3 +182,74 @@ Değişen dosyalar: `src/vision/tespit_ayarlari.py`, `config/tespit/pi.yaml`, `c
 - Toplam 22 yeni test örneği eklendi; dosyadaki test sayısı 17'den 39'a çıktı.
 - Grup testleri (`.venv/bin/pytest -q tests/test_tespit_ayarlari.py tests/test_kamera_profili.py`): 58 geçti.
 - Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 273 geçti, 1 atlandı. Grup öncesi 251 geçti, 1 atlandı.
+
+---
+
+## Görev Grubu 3: `ScalerCropMaximum` okuma ve `Kamera` arayüzü
+
+Değişen dosyalar: `src/vision/insan_tespiti.py`, `src/vision/pi_donanim.py`, `tests/test_insan_tespiti.py`.
+
+### Seçilen adlar
+
+Önerilen adlar aynen kullanıldı.
+
+| Öneri | Seçilen | Yer |
+|---|---|---|
+| `Kamera.scaler_crop_maximum()` | aynı, `-> Sequence[int] \| None`; `scaler_crop()`'un hemen altında | `insan_tespiti.py` |
+| `scaler_crop_maximum_oku(picam2)` | aynı, `-> tuple[tuple[int, ...] \| None, str]` (değer, kaynak) | `pi_donanim.py` |
+| (öneri yok) kaynak adları | `SCALER_CROP_MAXIMUM_KAYNAGI = "camera_properties"`, `SCALER_CROP_MAXIMUM_YEDEK_KAYNAGI = "camera_controls"`, `SCALER_CROP_MAXIMUM_KAYNAKSIZ = "yok"` | `pi_donanim.py` |
+| (öneri yok) dikdörtgen doğrulaması | `_dikdortgen(deger)`, modüle özel | `pi_donanim.py` |
+| `PiKamera`'ya değerin geçirilmesi | anahtar kelimeli, zorunlu `scaler_crop_maximum` argümanı ve `scaler_crop_maximum()` yöntemi | `pi_donanim.py` |
+
+### Kararlar
+
+- **Okuma anı:** `kamera_ac`'ta `configure` ve `start`'tan sonra, `ScalerCrop` okumasının hemen ardından bir kez okunur. Değer `PiKamera` kurulurken verilir; `scaler_crop_maximum()` saklanan değeri döndürür, kameraya yeniden sormaz.
+  - Gerekçe: picamera2 `camera_properties`'i `configure`'da yeniden okur ve `ScalerCropMaximum` seçilen sensör moduna bağlıdır; ilk açılıştaki değer eski olabilir.
+  - `start` özellikleri değiştirmez: picamera2 kaynak kodunda `camera_properties_` yalnızca `_initialize_camera`'da ve `configure_`'da doldurulur (`_reset_flags` onu yalnızca boşaltır). `ScalerCrop` ile aynı yerde okumak, iki değerin aynı yapılandırmaya ait olmasını sağlar.
+- **Kaynak sırası:** Önce `camera_properties["ScalerCropMaximum"]` okunur. Okunamazsa ya da değer geçersizse `camera_controls["ScalerCrop"]` üçlüsünün (min, max, varsayılan) **max**'ı (indeks 1) kullanılır.
+  - Varsayılan değer değil, max seçildi. tasks.md "en büyük (max)" der; picamera2'nin kendi kodu da tam görüş alanı için `camera_controls["ScalerCrop"][1]`'i kullanır.
+  - Üçlü üç elemanlı değilse yedek de okunamamış sayılır.
+- **"Pi'de doğrulanacak" işareti:** Kaynak sabitlerinin üstündeki yorum bloğu "Pi'de doğrulanacak (Grup 9)" der; `scaler_crop_maximum_oku` docstring'i ve modül docstring'indeki doğrulanacaklar listesi de aynı işareti taşır. Blok, `LORES_BICIMI`'deki "seçimin TEK yeri" desenini izler: Grup 9'un sonucu farklı çıkarsa yalnızca bu sabitler ve fonksiyon değişir.
+- **Uyarılar:**
+  - Önerilen kaynak okunamazsa WARNING (`exc_info` ile) yazılır ve yedek denenir. Yedekten değer okunsa da bu uyarı yazılır: kaynak henüz doğrulanmadığı için yedeğe geçiş logda görünmelidir.
+  - İki kaynak da okunamazsa ikinci bir WARNING yazılır: değer None, görüş alanı kontrolü yapılamayacak, kaynağı Pi'de picamera2 ile kontrol edin.
+  - Fonksiyon istisna yükseltmez; `kamera_ac` kamerayı açmaya devam eder. Bu, `ScalerCrop`'taki desenle (try, uyarı, None) ve lores yedek biçimindeki "uyarı + yedek" deseniyle aynıdır.
+- **Spec'e ek kural: geçersiz dikdörtgen okunamamış sayılır.** `_dikdortgen` değeri int demetine çevirir. Değer yoksa (None), dört elemanlı değilse ya da genişlik veya yükseklik ≤ 0 ise hata verir; o zaman sıradaki kaynak denenir.
+  - Gerekçe: Boş bir dikdörtgen (ör. (0, 0, 0, 0)) tam görüş alanı olamaz. Kabul edilseydi Grup 4/6'daki görüş alanı kontrolü onu `ScalerCrop`'tan farklı bulur ve yanlışlıkla çıkış kodu 2 verirdi.
+  - picamera2'nin böyle bir değeri ne zaman verdiği bilinmiyor; kural savunma amaçlıdır.
+  - `ScalerCrop` okuması değiştirilmedi; mevcut davranışı bu grubun işi değil.
+- **Kaynak adı:** `scaler_crop_maximum_oku` değerle birlikte kaynağı da döndürür: `camera_properties`, `camera_controls` ya da ikisi de okunamadıysa `yok`. Kaynak yalnızca `kamera_ac` logunda kullanılır. `PiKamera` ve `Kamera` arayüzü yalnızca değeri sunar; spec JSONL başlığında yalnızca değeri ister (Grup 7).
+- **`kamera_ac` logu:** Mevcut satıra `ScalerCropMaximum <değer> (kaynak <ad>)` eklendi. Grup 9'da kaynak bu satırdan okunur.
+- **Kapsam:** `insan_tespiti.py`'de yalnızca Protocol'e yöntem eklendi. Değeri kullanan görüş alanı kontrolü Grup 4 ve 6'nın, JSONL başlığındaki `scaler_crop_maximum` Grup 7'nin işidir; `tespit_kaydi.py`'ye dokunulmadı.
+
+### picamera2 kaynak kodundan okunanlar
+
+Laptopta picamera2 yok. Kaynak sırasına dayanak olsun diye picamera2'nin GitHub `main` dalındaki kaynak kodu okundu (2026-12-07). Pi'deki sürüm 0.3.39-1'dir; `main` ile aynı olduğu varsayılmadı, Grup 9'da doğrulanacak.
+
+- `configure_`, `camera_properties_` sözlüğünü `camera.properties`'ten yeniden doldurur; `camera_properties` bu sözlüğü döndürür.
+- `camera_controls` her kontrol için `(min, max, varsayılan)` üçlüsünü verir. Değerler `convert_from_libcamera_type` ile çevrilir: `Rectangle` → `to_tuple()`, yani (x, y, genişlik, yükseklik).
+- picamera2 kendi içinde tam görüş alanını `full_fov = self.camera_controls["ScalerCrop"][1]` ile alır.
+- m00 Pi doğrulamasında (`pi-dogrulama.md` 11.6) ScalerCrop = ScalerCropMaximum = (16, 24, 4608, 2592) ölçüldü. Değerin hangi API'den okunduğu orada yazmıyor. Ölçüm `dondur_180` ayarı eklenmeden önce yapıldı; `dondur_180=true` iken eşitlik de Grup 9'da doğrulanacak.
+
+### Testlerdeki seçimler
+
+- Testler `pi_donanim` yardımcı testlerinin yanına, dosyanın sonuna eklendi. picamera2 ve libcamera gerekmez: `camera_properties`/`camera_controls` veren sahte bir nesne (`SahteOzellikliPicam`) ve `sys.modules`'a konan sahte `picamera2`/`libcamera` modülleri kullanılır.
+- Yedek üçlüdeki üç dikdörtgen bilerek farklıdır. Böylece sonuçtan min ya da varsayılan değil, max'ın alındığı görülür.
+- `kamera_ac` testi okuma anını da sınar. Sahte `Picamera2`, `configure`'dan önce eski bir değer (0, 0, 2304, 1296), sonra gerçek değeri (16, 24, 4608, 2592) verir; sonuç gerçek değerdir. Aynı test `PiKamera.scaler_crop_maximum()`'u ve log satırını (`ScalerCropMaximum ... (kaynak camera_properties)`) da kontrol eder.
+- `test_dondur_180_kamera_yapilandirmasina_transform_olarak_gecer`'deki sahte libcamera modülü, iki testte kullanılmak üzere modül düzeyine taşındı (`SahteTransform`, `sahte_libcamera_yukle`). Testin davranışı değişmedi.
+- `SahteKamera.scaler_crop_maximum()`, `scaler_crop()` ile aynı değeri (0, 0, 4608, 2592) döndürür. Böylece mevcut döngü testleri Grup 6'daki görüş alanı kontrolünden sonra da geçer. `KayitliKamera` bunu miras alır; bu da testte kontrol edilir.
+- `vision.pi_donanim`'in picamera2 olmadan import edilmesi mevcut testle (`test_pi_donanim_ve_ana_program_pi_kutuphaneleri_olmadan_import_edilir`) sınanır; o test değişmedi ve geçiyor.
+
+### Karşılaşılan sorunlar
+
+Önemli bir sorun çıkmadı. Laptopta picamera2 olmadığı için kaynak davranışı yalnızca sahteyle sınandı; gerçek değer ve kaynak Grup 9'da Pi'de doğrulanacak.
+
+### Testler
+
+- `tests/test_insan_tespiti.py`'ye 3 yeni test fonksiyonu yazıldı; parametrelerle 11 örnek oluşur:
+  - `test_scaler_crop_maximum_once_ozellikten_okunamazsa_kontrolun_max_degerinden` (6 örnek): özellikten okuma (liste → int demeti, uyarısız); özellik yok, okuma hatası, None, boş dikdörtgen ve üç eleman durumlarında yedeğin max'ı ve tek bir "yedek" uyarısı.
+  - `test_scaler_crop_maximum_okunamazsa_none_doner_uyari_yazilir_istisna_yukselmez` (4 örnek): kontrol yok, boş üçlü, eksik üçlü, okuma hatası; sonuç `(None, "yok")`, WARNING yazılır ve istisna yükselmez.
+  - `test_kamera_ac_scaler_crop_maximumu_configuredan_sonra_okur_kameraya_verir_ve_loglar`: okuma anı, `PiKamera`'ya geçiş, log satırı ve sahte kameraların değeri.
+- Dosyadaki test sayısı 17'den 28'e çıktı.
+- Grup testleri (`.venv/bin/pytest -q tests/test_insan_tespiti.py`): 28 geçti.
+- Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 284 geçti, 1 atlandı. Grup öncesi 273 geçti, 1 atlandı.

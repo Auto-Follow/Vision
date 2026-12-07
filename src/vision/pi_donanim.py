@@ -10,6 +10,8 @@ akış (ayardan, 640x360) :data:`LORES_BICIMI`: çıkarım. İki akış aynı re
 kare, aynı görüş alanı). Sensör ``output_size`` 2304x1296 istenir; program istenen değerleri
 değil ``camera_configuration()``'dan okunan gerçek boyutları kullanır. Kontroller:
 ``FrameDurationLimits`` = 1e6 / fps [µs], ``AfMode`` manuel, ``LensPosition`` ayardan.
+Başlangıçta bir kez ``ScalerCrop`` (metadata) ve tam görüş alanı ``ScalerCropMaximum``
+(:func:`scaler_crop_maximum_oku`) okunur; okunamayan değer uyarıyla None olur.
 
 **Kare alma** (:meth:`PiKamera.kare_al`): ``capture_request()``, lores dizisi kopyalanır,
 ``SensorTimestamp`` okunur ve request hemen bırakılır; çıkarım bundan sonra yapılır (request
@@ -36,7 +38,8 @@ metnine bakan bir sezgidir; kesin istisna tipleri ve mesajları Pi'de doğrulana
 picamera2 0.3.x kaynak kodundan okunan ve Pi'de doğrulanacak noktalar (spec "Varsayımlar"):
 lores biçimi ve kanal sırası, ``JpegEncoder``'ın YUV420'yi doğrudan kodlaması,
 ``Output.outputframe`` imzası, ``firsttimestamp``'in µs olması, QtGL önizlemenin YUV420 ana
-akışı göstermesi.
+akışı göstermesi; ``ScalerCropMaximum``'un kaynağı ve ``dondur_180=true`` iken ``ScalerCrop``'a
+eşit olması (m10 spec'i, Grup 9).
 """
 
 import logging
@@ -68,6 +71,19 @@ LORES_BELLEK_SIRASI: str = "RGB"  # LORES_BICIMI'nin bellekteki kanal sırası: 
 # Pi 5'te lores RGB biçimini kabul etmezse YUV420 (I420) alınır, cv2.cvtColor ile RGB'ye çevrilir.
 LORES_YEDEK_BICIMI: str = "YUV420"
 ANA_BICIM: str = "YUV420"  # kayıt (JpegEncoder) ve önizleme; QtGL gösteremezse XBGR8888 (11.8)
+
+# --- ScalerCropMaximum kaynağı: seçimin TEK yeri --------------------------------------------
+# Tam görüş alanı dikdörtgeni (x, y, genişlik, yükseklik) [sensör pikseli]; görüş alanı
+# kontrolü onu ScalerCrop'la karşılaştırır.
+#   Önerilen: camera_properties["ScalerCropMaximum"]. picamera2 özellikleri configure'da
+#     yeniden okur ve değer seçilen sensör moduna bağlıdır; bu yüzden configure'dan sonra okunur.
+#   Yedek: camera_controls["ScalerCrop"] = (min, max, varsayılan) üçlüsünün max'ı. picamera2'nin
+#     kendi kodu da tam görüş alanı için bu değeri kullanır.
+# İki kaynak da picamera2 kaynak kodundan okundu. Pi'de doğrulanacak (Grup 9). Sonuç farklı
+# çıkarsa yalnızca bu sabitler ve scaler_crop_maximum_oku değişir.
+SCALER_CROP_MAXIMUM_KAYNAGI: str = "camera_properties"
+SCALER_CROP_MAXIMUM_YEDEK_KAYNAGI: str = "camera_controls"
+SCALER_CROP_MAXIMUM_KAYNAKSIZ: str = "yok"  # iki kaynak da okunamadı; değer None
 
 # Hailo'nun meşgul/eksik ayrımı için cihaz dosyası (hailo_pci sürücüsü).
 _HAILO_AYGIT_DESENI: str = "hailo*"
@@ -241,6 +257,70 @@ def kareyi_yaziciya_ilet(yazici: ParcaliMjpegYazici, kare: Buffer, zaman_us: Any
         yazici.durdur(f"kodlayıcı bağlantı hatası: {type(hata).__name__}: {hata}")
 
 
+def _dikdortgen(deger: Any) -> tuple[int, ...]:
+    """libcamera dikdörtgenini (x, y, genişlik, yükseklik) int demetine çevirir.
+
+    Boş dikdörtgen tam görüş alanı olamaz. Kabul edilseydi görüş alanı kontrolü yanlışlıkla
+    çıkış kodu 2 verirdi; bu yüzden okunamamış sayılır.
+
+    Raises:
+        ValueError: Değer yoksa, dört elemanlı değilse ya da genişlik/yükseklik pozitif değilse.
+        TypeError: Değer ya da elemanları sayıya çevrilemiyorsa.
+    """
+    if deger is None:
+        raise ValueError("değer yok")
+    elemanlar = tuple(int(d) for d in deger)
+    if len(elemanlar) != 4:
+        raise ValueError(f"(x, y, genişlik, yükseklik) olmalı, gelen {deger!r}")
+    if elemanlar[2] <= 0 or elemanlar[3] <= 0:
+        raise ValueError(f"genişlik ve yükseklik pozitif olmalı, gelen {deger!r}")
+    return elemanlar
+
+
+def scaler_crop_maximum_oku(picam2: Any) -> tuple[tuple[int, ...] | None, str]:
+    """Tam görüş alanı dikdörtgenini (``ScalerCropMaximum``) ve kaynağını okur.
+
+    ``configure``'dan sonra bir kez çağrılır (:func:`kamera_ac`). Önce
+    :data:`SCALER_CROP_MAXIMUM_KAYNAGI` denenir. Okunamazsa ya da değer geçersizse WARNING
+    yazılır ve yedek :data:`SCALER_CROP_MAXIMUM_YEDEK_KAYNAGI` denenir. Kaynak seçimi Pi'de
+    doğrulanacak (Grup 9). İstisna yükseltmez: değer yalnızca görüş alanı kontrolünde ve
+    kayıtta kullanılır; okunamaması kamerayı açmaya engel değildir.
+
+    Args:
+        picam2: Yapılandırılmış ``Picamera2`` örneği.
+
+    Returns:
+        ``(dikdörtgen, kaynak)``. Dikdörtgen (x, y, genişlik, yükseklik) [sensör pikseli]'dir.
+        İki kaynak da okunamazsa ``(None, SCALER_CROP_MAXIMUM_KAYNAKSIZ)`` döner ve WARNING
+        yazılır.
+    """
+    try:
+        deger = _dikdortgen(picam2.camera_properties["ScalerCropMaximum"])
+    except Exception:
+        _logger.warning(
+            "ScalerCropMaximum %s'ten okunamadı; yedek %s['ScalerCrop'] max değeri deneniyor",
+            SCALER_CROP_MAXIMUM_KAYNAGI,
+            SCALER_CROP_MAXIMUM_YEDEK_KAYNAGI,
+            exc_info=True,
+        )
+    else:
+        return deger, SCALER_CROP_MAXIMUM_KAYNAGI
+
+    try:
+        _, en_buyuk, _ = picam2.camera_controls["ScalerCrop"]  # (min, max, varsayılan)
+        deger = _dikdortgen(en_buyuk)
+    except Exception:
+        _logger.warning(
+            "ScalerCropMaximum okunamadı (%s ve %s); değer None, görüş alanı kontrolü "
+            "yapılamayacak. Kaynağı Pi'de picamera2 ile kontrol edin.",
+            SCALER_CROP_MAXIMUM_KAYNAGI,
+            SCALER_CROP_MAXIMUM_YEDEK_KAYNAGI,
+            exc_info=True,
+        )
+        return None, SCALER_CROP_MAXIMUM_KAYNAKSIZ
+    return deger, SCALER_CROP_MAXIMUM_YEDEK_KAYNAGI
+
+
 def _cikis_bagdastiricisi(output_sinifi: Any, yazici: ParcaliMjpegYazici) -> Any:
     """picamera2 ``Output``'tan türeyen ince bağdaştırıcıyı kurar.
 
@@ -280,12 +360,14 @@ class PiKamera:
         kalite: int,
         yapilandirma: Mapping[str, Any],
         scaler_crop: tuple[int, ...] | None,
+        scaler_crop_maximum: tuple[int, ...] | None,
     ) -> None:
         """Başlatılmış ``Picamera2`` örneğini ve gerçek yapılandırmasını devralır."""
         self._picam2 = picam2
         self._kalite = kalite
         self._yapilandirma = yapilandirma
         self._scaler_crop = scaler_crop
+        self._scaler_crop_maximum = scaler_crop_maximum
         self.ana_boyut = _boyut(yapilandirma["main"])
         self.lores_boyut = _boyut(yapilandirma["lores"])
         self.lores_bicimi = str(yapilandirma["lores"]["format"])
@@ -300,6 +382,11 @@ class PiKamera:
     def scaler_crop(self) -> tuple[int, ...] | None:
         """Başlangıçta okunan ``ScalerCrop`` (x, y, genişlik, yükseklik) [sensör pikseli]."""
         return self._scaler_crop
+
+    def scaler_crop_maximum(self) -> tuple[int, ...] | None:
+        """Başlangıçta okunan tam görüş alanı ``ScalerCropMaximum`` (x, y, genişlik, yükseklik)
+        [sensör pikseli]; okunamadıysa None (:func:`scaler_crop_maximum_oku`)."""
+        return self._scaler_crop_maximum
 
     def kare_al(self) -> KameraKaresi:
         """Bir request alır, lores dizisini kopyalar, zaman damgasını okur ve request'i bırakır."""
@@ -444,8 +531,14 @@ def kamera_ac(ayarlar: TespitAyarlari, pencere: bool) -> PiKamera:
         except Exception:
             _logger.warning("ScalerCrop okunamadı", exc_info=True)
             scaler_crop = None
+        # configure'dan sonra: değer seçilen sensör moduna bağlıdır. İstisna yükseltmez.
+        scaler_crop_maximum, scaler_crop_maximum_kaynagi = scaler_crop_maximum_oku(picam2)
         kamera = PiKamera(
-            picam2, kalite=ayarlar.kayit.kalite, yapilandirma=yapilandirma, scaler_crop=scaler_crop
+            picam2,
+            kalite=ayarlar.kayit.kalite,
+            yapilandirma=yapilandirma,
+            scaler_crop=scaler_crop,
+            scaler_crop_maximum=scaler_crop_maximum,
         )
     except Exception as hata:
         try:
@@ -456,13 +549,15 @@ def kamera_ac(ayarlar: TespitAyarlari, pencere: bool) -> PiKamera:
 
     _logger.info(
         "kamera: ana %dx%d %s, lores %dx%d %s (bellekte RGB, 2026-12-05 doğrulandı), sensör %s, "
-        "ScalerCrop %s, buffer_count %d, önizleme %s",
+        "ScalerCrop %s, ScalerCropMaximum %s (kaynak %s), buffer_count %d, önizleme %s",
         *kamera.ana_boyut,
         yapilandirma["main"].get("format"),
         *kamera.lores_boyut,
         kamera.lores_bicimi,
         yapilandirma.get("sensor"),
         scaler_crop,
+        scaler_crop_maximum,
+        scaler_crop_maximum_kaynagi,
         ayarlar.kamera.buffer_count,
         "QTGL" if pencere else "NULL",
     )
