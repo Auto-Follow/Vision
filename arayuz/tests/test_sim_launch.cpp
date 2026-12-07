@@ -51,7 +51,9 @@ QVariantList allOk()
 }
 
 // a stand-in kur.sh in <dir>/tez/sim: "--denetle --json" answers <check> until kur.sh ran (then all ok); kur.sh
-// writes "ran" into <dir>/ran, says <lines> and leaves with <code>
+// writes "ran" into <dir>/ran, says <lines> (in printf's single quotes: an apostrophe as "PX4'e" quoted) and leaves
+// with <code> 0.5 s later (as the real one, it takes a while: the stage it is shown under can be seen; ended at once,
+// the check, kur.sh and the check again could all be over within one 50 ms step of QTRY)
 QString fakeKur(const QString &dir, const QVariantMap &check, const QString &lines, int code)
 {
 	const QByteArray before = QJsonDocument::fromVariant(check).toJson(QJsonDocument::Compact);
@@ -64,7 +66,8 @@ QString fakeKur(const QString &dir, const QVariantMap &check, const QString &lin
 			  "if [ \"$1\" = --denetle ]; then\n"
 			  "  if [ -e \"$root/ran\" ] && [ %2 -eq 0 ]; then cat \"$root/after.json\"; exit 0; fi\n"
 			  "  cat \"$root/before.json\"; exit 1\nfi\n"
-			  "echo ran >> \"$root/ran\"\nprintf '%1\\n'\nexit %2\n").arg(lines).arg(code).toUtf8(), true);
+			  "echo ran >> \"$root/ran\"\nsleep 0.5\nprintf '%1\\n'\nexit %2\n").arg(QString(lines).replace("'", "'\\''"))
+			  .arg(code).toUtf8(), true);
 	return dir;
 }
 
