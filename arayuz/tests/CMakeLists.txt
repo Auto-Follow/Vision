@@ -752,9 +752,10 @@ af_scenario(scenario_qgc_degerleri qgc_degerleri.json qgc_degerleri.ini 360 --ki
 af_scenario(scenario_qgc_degerleri_yok qgc_degerleri_yok.json qgc_degerleri_yok.ini 361 --kip sim --boyut 1366x768)
 af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_kayit.ini 362 --kip sim --boyut 1920x1080)
 
-# ufk (07.12): QGC's attitude indicator on the Sayılar card (QGC v5.1.4's QGCAttitudeWidget, test_mavlink's
-# qgcAttitudeIndicator* case), not shown by default, added with QGC's values at one click; grey with "—" and why without
-# data, "kayıtta yok" in a playback; the bar's names as on QGC's screen
+# ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale),
+# its "Next WP distance" in Flight Distance's place and its battery on the Sayılar card (test_mavlink's qgcAttitude*,
+# qgcNextWaypoint*, qgcBattery* cases), not shown by default, added with "QGC'deki değerleri ekle"; grey with "—" and
+# why without data, "kayıtta yok" in a playback; the bar's names as on QGC's screen
 af_scenario(scenario_yapay_ufuk yapay_ufuk.json yapay_ufuk.ini 370 --kip gercek --boyut 1920x1080)
 af_scenario(scenario_yapay_ufuk_yok yapay_ufuk_yok.json yapay_ufuk_yok.ini 371 --kip sim --boyut 1366x768)
 af_scenario(scenario_yapay_ufuk_kayit yapay_ufuk_kayit.json yapay_ufuk_kayit.ini 372 --kip sim --boyut 1920x1080)
