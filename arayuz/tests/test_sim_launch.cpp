@@ -104,6 +104,7 @@ private slots:
 	void px4NeverBuilt();
 	void checkThatCannotBeReadDoesNotStopTheOpening();
 	void earlyExitIsReported();
+	void px4ThatStopsAtOnceIsAFailedOpening();
 	void endAfterPx4RanIsOnlyInformation();
 };
 
@@ -322,6 +323,29 @@ void TestSimLaunch::earlyExitIsReported()
 	QVERIFY(launch.problem().contains("ERROR [init] Unknown model gz_x500_kamera_35"));
 	QVERIFY(launch.problem().contains("Simi aç'a yeniden basın")); // Unknown model: kur.sh's links gone during that make
 	QVERIFY(launch.problem().contains(launch.terminalLog().section('/', -1)));
+}
+
+void TestSimLaunch::px4ThatStopsAtOnceIsAFailedOpening()
+{
+	// the process finder looks once a second: a PX4 that stops at "Unknown model" is sometimes seen before it ends
+	QTemporaryDir dir;
+	bool px4 = false;
+	SimLaunch launch(dir.path() + "/gunluk", [&px4] { return px4; });
+	QSignalSpy failed(&launch, &SimLaunch::failed), events(&launch, &SimLaunch::event);
+	QStringList bash = launch.terminalArguments(dir.path(), "echo 'ERROR [init] Unknown model gz_x500_kamera_35'; exit 255");
+	bash = bash.mid(bash.indexOf("--") + 1);
+	bash.removeAll("-i");
+	launch.watch();
+	px4 = true;
+	QProcess p;
+	p.start(bash.takeFirst(), bash);
+	QVERIFY(p.waitForFinished(10000));
+	QVERIFY(failed.wait(5000));
+	const QStringList said = texts(events);
+	QVERIFY2(anyContains(said, "Sim açılamadı: terminaldeki komut"), qPrintable(said.join(" | ")));
+	QVERIFY2(anyContains(said, "(çıkış 255): ERROR [init] Unknown model gz_x500_kamera_35"), qPrintable(said.join(" | ")));
+	QVERIFY(launch.problem().contains("PX4 açıldı ama"));
+	QVERIFY(launch.problem().contains("Simi aç'a yeniden basın"));
 }
 
 void TestSimLaunch::endAfterPx4RanIsOnlyInformation()
