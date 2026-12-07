@@ -1094,7 +1094,10 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 - [x] `coco_onnx_pi_esigi`: coco_onnx + Pi'nin eşiği 0,4 (adı `pi_` ile başlamaz: `pi_` tarifleri Pi'de koşar). INT8 ve Pi'deki 640×640 giriş yok, açıklamada yazılı (`804dd77` testler, `1225d0e`).
 - [x] `kusursuz_pi_zamanlamasi`: kusursuz + 45 ms, her kare (Pi 30 kare/s, ~43 ms; laptop zinciri ~13 kare/s, ~110 ms) (`1225d0e`).
 - pytest 316 geçti / 1 atlandı; ruff temiz.
-- [ ] Simde başsız kısa koşu: `kusursuz_pi_zamanlamasi` ile bozucu 30 Hz'e yetişiyor mu, ölçülen yaş ~45 ms mi.
+- [x] Simde başsız kısa koşu: `kusursuz_pi_zamanlamasi` ile bozucu 30 Hz'e yetişiyor mu, ölçülen yaş ~45 ms mi.
+  Bitti (07.12, pi_zaman_0712): yetişiyor, 30,3 AF_LOS/s (kamera 30,3 kare/s), atlanan kare 0, PX4'te 3076/3076, Kurt'ta red yok;
+  yaş ortanca 48 / %95 52 / en çok 60 ms (simin 4 ms'lik adımı), birikme yok. kusursuz 30,3 Hz 8 ms, kusursuz_gecikmeli 10,1 Hz
+  132 ms. Zincir ~%28 çekirdek. Rapor `Follow/3_m06_Simulasyon/Deneme/pi_zaman_0712/rapor.md`.
 
 ### 06.12.2026 — KARAR (Ahmet): gerçek uçuşta Pi'de Ortatepe'nin `insan_tespiti`'si koşar
 - Uçuşta Pi'de Ortatepe'nin `insan_tespiti` programı (ozellik/m00-pi-deploy) her şeyi yapar: Hailo ile algılama, video + tespit kaydı, m10 yönü, AF_LOS (m10 ve AF_LOS'u Ortatepe ekler). Simde bu zincir koşar ve onu taklit eder (aynı m10, tarifler `coco_onnx_pi_esigi`, `kusursuz_pi_zamanlamasi`, aynı AF_LOS biçimi). Zincire Hailo bloğu eklenmez.
