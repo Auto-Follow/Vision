@@ -74,6 +74,18 @@ ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satır�
 ekrana sığan ölçek kullanılır: pencere öbür ekrana da taşınabilir. Bir kez denemek için:
 `af_arayuz --olcek 125` (kaydedilmez).
 
+**Simi aç** simi açmadan önce kurulumu denetler (Kurulum denetimi'nin PX4, bağlar ve eklentiler kısmı; hiçbir şey
+değiştirmez). PX4 yeniden derlenmişse (`make px4_sitl`) ya da `git pull`'la yeni bir dünya, model ya da eklenti geldiyse
+`kur.sh`'ı arayüz kendisi çalıştırır, sonra simi açar. Olaylar'da ve Simi aç penceresinde "PX4 yeniden derlenmiş (…): kur.sh
+çalıştırılıyor…", sonra "kur.sh bitti" görünür. kur.sh başarısız olursa sim açılmaz: pencere son satırlarını gösterir (tamamı
+`~/auto_follow_kayitlar/arayuz/gunluk/kur_<tarih>.log`). PX4 hiç derlenmemişse sim açılmaz: önce Autopilot klasöründe
+`make px4_sitl` çalıştırın.
+
+"PX4 SITL" terminali PX4 açılmadan (ya da açılır açılmaz) kapanırsa Simi aç penceresi denenen seçimlerle yeniden açılır ve
+nedenini yazar: kaç saniye sonra kapandığı, çıkış kodu ve terminalin son satırları (Olaylar'da da). Terminalin tamamı
+`~/auto_follow_kayitlar/arayuz/gunluk/sim_terminal_<tarih>.log` dosyasındadır. Komut terminalde `script` ile çalışır; pxh> ve
+Ctrl+C eskisi gibidir.
+
 Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip modu ve Dron kartları, Mod ▾'da Follow Target),
 `sim_kutu_paylas` (Ground truth) ve `sim_konum_paylas` (Konum kaynağı). Ayrı terminal açmak gerekmez. Zaten çalışan ikinci kez
 başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başlatıp durdurabilirsiniz. Arayüzün açtığı (ya da arayüzden
@@ -114,6 +126,8 @@ ile pymavlink 2.4.50 (Autopilot kurulumundaki `tez/env/requirements-lock.txt` ad
 | `derle.sh`: `gstreamer-1.0`, `gstreamer-app-1.0` ya da `gstreamer-video-1.0` bulunamadı | Aynı: 1. adım |
 | Arayüzde "Zincir başlatılamadı" | `vision_zinciri` kurulmamış: 2. adımın son iki komutu. Vision başka bir klasördeyse: Kurulum → Ayarlar |
 | Durum'da "PX4 bilgisi yok" | QGroundControl açık mı ve 4. adımdaki ayar yapıldı mı, bakın |
-| Durum'da "Sim kapalı" | Simi açın: Autopilot klasöründe `make px4_sitl gz_x500_kamera_35_duz_alan` |
+| Durum'da "Sim kapalı" | Simi açın: Autopilot klasöründe `make px4_sitl gz_x500_kamera_35_duz_alan` (kamera 2304×1296 için önüne `KAMERA_BOYUTU=2304x1296`, insan boyu için `INSAN_BOYU=1.85`) |
+| Olaylar'da "Sim açılamadı: terminaldeki komut … bitti" | Nedeni Simi aç penceresinde: terminalin son satırları. "Unknown model" ise PX4 o açılışta yeniden derlenmiştir: Simi aç'a yeniden basın (arayüz önce kur.sh'ı çalıştırır) |
+| Olaylar'da "kur.sh başarısız" | Son satırları Simi aç penceresinde, tamamı `gunluk/kur_<tarih>.log`'da. Autopilot klasöründe `bash tez/sim/kur.sh` ile kendiniz çalıştırıp çıktısına bakın |
 | Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da `sim_kutu_paylas`, `sim_konum_paylas`, `sim_kayit`, `ozet`, `karsilastir`) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştırın. Arayüz bu komutları PATH'te, yoksa `~/.local/bin`'de arar |
 | `af_arayuz: command not found` | Oturumu kapatıp açın ya da `~/.local/bin/af_arayuz` yazın |

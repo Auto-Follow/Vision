@@ -733,9 +733,17 @@ ApplicationWindow {
         var vertAngle = Math.atan2(scene.droneHeight - 1.0, scene.groundDistance) * 180 / Math.PI
         return Math.abs(scene.bearing) < Theme.hfov / 2 && Math.abs(vertAngle - Theme.cameraTilt) < Theme.vfov / 2
     }
-    // the picture's size the boxes are in: the camera's own while it streams, else the sim camera's / Pi camera's
-    readonly property real frameW: camera.live && camera.frameWidth > 0 ? camera.frameWidth : 2304
-    readonly property real frameH: camera.live && camera.frameHeight > 0 ? camera.frameHeight : 1296
+    // the picture's size the boxes are in: the camera's own while it streams; else (sim_acilis, 06.12) the last live
+    // frame's, else the camera of the sim the interface opened, else the sim's default (the real camera's, 1920×1080)
+    readonly property size liveFrame: camera.live && camera.frameWidth > 0 && camera.frameHeight > 0
+                                      ? Qt.size(camera.frameWidth, camera.frameHeight) : Qt.size(0, 0)
+    property size lastLiveFrame: Qt.size(0, 0)   // forgotten when the interface opens a sim: that sim's camera is newer
+    onLiveFrameChanged: if (liveFrame.width > 0) lastLiveFrame = liveFrame
+    function frameSizeOf(text) { var p = text.split("x"); return Qt.size(Number(p[0]), Number(p[1])) }
+    readonly property size fallbackFrame: lastLiveFrame.width > 0 ? lastLiveFrame
+                                          : frameSizeOf(sim && simCameraSize !== "" ? simCameraSize : simControl.defaultCamera)
+    readonly property real frameW: liveFrame.width > 0 ? liveFrame.width : fallbackFrame.width
+    readonly property real frameH: liveFrame.width > 0 ? liveFrame.height : fallbackFrame.height
     // sim: KADRAJDA / KISMEN / KAYIP from sim_kutu_paylas (spec 4); null while it does not run
     // a playback: the recorded visible share at that moment (gercek_degerler.csv)
     readonly property var liveBadge: sim && scene.boxLive ? geometry.badge(scene.box, frameW, frameH) : null
@@ -1214,18 +1222,44 @@ ApplicationWindow {
     function openSimDialog() { simOpenDialog.open() }
     property string simHeightText: ""   // the height the interface opened the sim with ("" = not opened here)
     property string simCameraSize: ""   // and its camera's size ("1920x1080", "2304x1296"; k1080)
+    // sim_acilis (06.12): "Aç" first lets simLaunch check the set-up (kur.sh --denetle; kur.sh run when it mends what is
+    // missing, e.g. PX4 built again): the dialog stays open meanwhile and shows what is done; ready -> the terminal,
+    // failed -> the reason in the dialog. A terminal whose command ends before PX4 was seen opens the dialog again.
+    property var simRequest: null   // the choices of the opening waiting for the check
+    function requestSim(folder, line, heightText, cameraSize) {
+        simRequest = { folder: folder, line: line, heightText: heightText, cameraSize: cameraSize }
+        simLaunch.prepare(settings.expandPath(folder))
+    }
+    Connections {
+        target: simLaunch
+        function onEvent(text, kind) { root.logEvent(text, kind) }
+        function onReady() {
+            var r = root.simRequest
+            root.simRequest = null
+            if (!r) return
+            root.openSim(r.folder, r.line, r.heightText, r.cameraSize)
+            simOpenDialog.close()
+        }
+        function onFailed() {
+            root.simRequest = null
+            if (!simOpenDialog.opened) simOpenDialog.reopen()   // the choices tried stay in it
+        }
+    }
     // Ubuntu's terminal ("PX4 SITL") with the standard command, in a session of its own; an off-screen run never opens
-    // a real terminal (a test gives a fake one with --terminal)
+    // a real terminal (a test gives a fake one with --terminal). The command runs under script (sim_acilis): its output
+    // and exit code are kept in the log folder, so a command that ends at once says why (simLaunch.watch).
     function openSim(folder, line, heightText, cameraSize) {
         var dir = settings.expandPath(folder)
         if (!appInfo.windowed && settings.terminal === "gnome-terminal") {
             logEvent("Sim açılmadı: ekran dışı çalıştırma (terminalde: " + line + ")", 1); return
         }
-        var pid = launcher.start("sim", settings.terminal, simControl.terminalArguments(dir, line), dir)
+        var pid = launcher.start("sim", settings.terminal, simLaunch.terminalArguments(dir, line), dir)
         if (pid > 0) {
             simControl.openedByUs()
+            simLaunch.watch()
             simHeightText = heightText
             simCameraSize = cameraSize || "1920x1080"
+            lastLiveFrame = Qt.size(0, 0)
             logEvent("Sim açılıyor: \"PX4 SITL\" penceresinde " + line, 1)
             simHelpers.startAll()   // they wait for PX4 and Gazebo themselves
         } else {

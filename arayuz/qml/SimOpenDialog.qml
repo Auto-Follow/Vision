@@ -13,6 +13,10 @@
 // and everyone's trials have the real camera's picture unless asked. 2304×1296 puts KAMERA_BOYUTU=2304x1296 in front
 // (Autopilot's KameraBoyutu plugin). It cannot change while the sim runs (this window opens only when it is closed);
 // the Vision chain learns the size from Gazebo's camera_info and takes that camera's profile by itself.
+// sim_acilis (06.12): "Aç" first checks the set-up (simLaunch: kur.sh --denetle; kur.sh run by the interface when it
+// mends what is missing, e.g. after PX4 was built again). The window stays open meanwhile and says what is done; it
+// closes when the terminal opens, or shows why the sim did not open. A sim whose terminal command ended before PX4 was
+// seen opens it again (reopen: the choices tried stay) with the reason, the exit code and the log's last lines.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -41,10 +45,20 @@ Popup {
     readonly property int cameraChoiceCount: cameraBox.count
     readonly property string line: simControl.commandLine(folder, heightText, gazeboWindow, cameraSize)
     readonly property string error: simControl.commandError(folder, heightText, cameraSize)
+    readonly property string problemHead: simLaunch.problem.split("\n")[0]
+    readonly property string problemRest: simLaunch.problem.indexOf("\n") >= 0
+                                          ? simLaunch.problem.substring(simLaunch.problem.indexOf("\n") + 1) : ""
+    property bool keepChoices: false
+    function reopen() { keepChoices = true; open() }
     onOpened: {
-        heightText = "1,72"; folder = settings.shortPath(settings.autopilotDir); gazeboWindow = false
-        cameraSize = "1920x1080"; cameraBox.currentIndex = 0
+        if (!keepChoices) {
+            heightText = "1,72"; folder = settings.shortPath(settings.autopilotDir); gazeboWindow = false
+            cameraSize = "1920x1080"; cameraBox.currentIndex = 0
+            simLaunch.forget()   // an earlier opening's reason
+        }
+        keepChoices = false
     }
+    onClosed: if (simLaunch.busy) simLaunch.cancel()   // Vazgeç while checking: what runs ends, the sim does not open
 
     contentItem: Column {
         spacing: 10
@@ -53,7 +67,8 @@ Popup {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "Ubuntu'nun terminalinde \"PX4 SITL\" başlıklı bir pencere açılır ve içinde simin standart komutu çalışır; "
-                  + "pxh> o pencerede durur. Arayüzü kapatmak simi durdurmaz."
+                  + "pxh> o pencerede durur. Arayüzü kapatmak simi durdurmaz. Açmadan önce kurulum denetlenir: PX4 yeniden "
+                  + "derlenmişse kur.sh'ı arayüz kendisi çalıştırır."
             color: Theme.textSecondary
             font.pixelSize: 14
         }
@@ -135,14 +150,57 @@ Popup {
             font.family: d.error !== "" ? font.family : Theme.monoFont
             font.pixelSize: 14
         }
+        Text {
+            // the check or kur.sh at work (kur.sh's last line under it)
+            objectName: "sim_stage"
+            visible: simLaunch.busy
+            width: d.availableWidth
+            wrapMode: Text.Wrap
+            text: simLaunch.stage
+            color: Theme.warn
+            font.pixelSize: 14
+        }
+        Text {
+            visible: simLaunch.busy && simLaunch.kurLine !== ""
+            width: d.availableWidth
+            elide: Text.ElideRight
+            text: simLaunch.kurLine
+            color: Theme.textMuted
+            font.family: Theme.monoFont
+            font.pixelSize: 14
+        }
+        Column {
+            // why the last opening failed: the first line, then the log's last lines and what to do
+            objectName: "sim_problem"
+            visible: !simLaunch.busy && simLaunch.problem !== ""
+            width: d.availableWidth
+            spacing: 4
+            Text {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: d.problemHead
+                color: Theme.bad
+                font.bold: true
+                font.pixelSize: 14
+            }
+            Text {
+                visible: text !== ""
+                width: parent.width
+                wrapMode: Text.Wrap   // at word ends; a long path anywhere
+                text: d.problemRest
+                color: Theme.textSecondary
+                font.family: Theme.monoFont
+                font.pixelSize: 14
+            }
+        }
         Row {
             spacing: 8
             AfButton {
                 objectName: "sim_open_yes"
-                text: "Aç"
+                text: simLaunch.busy ? "Hazırlanıyor…" : simLaunch.problem !== "" ? "Yeniden dene" : "Aç"
                 primary: true
-                enabled: d.error === "" && d.line !== ""
-                onClicked: { d.root.openSim(d.folder, d.line, d.heightText, d.cameraSize); d.close() }
+                enabled: d.error === "" && d.line !== "" && !simLaunch.busy
+                onClicked: d.root.requestSim(d.folder, d.line, d.heightText, d.cameraSize)   // closes when the terminal opens
             }
             AfButton { objectName: "sim_open_no"; text: "Vazgeç"; onClicked: d.close() }
         }

@@ -1,0 +1,17 @@
+{"steps": [
+  {"print": "sim_acilis · Simi aç: PX4 yeniden derlenmiş (kur.sh'ın build klasöründeki bağı yok): arayüz kur.sh'ı kendisi çalıştırır, sonra simi açar"},
+  {"wait": 800},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"click_item": "sim_open_yes"},
+  {"wait_until": "simLaunch.stage.indexOf('kur.sh') >= 0", "at_most": 5000, "must": true},
+  {"expect": "simOpenDialog.opened && simLaunch.busy && simLaunch.stage.indexOf('PX4 yeniden derlenmiş') === 0", "why": "pencere açık kalır, ne yapıldığını söyler"},
+  {"expect": "root.findEvent(\"PX4 yeniden derlenmiş (airframe 22001_gz_x500_kamera_35: PX4'e tanıtılmamış\") && root.findEvent('kur.sh çalıştırılıyor…') && !root.findEvent('Sim açılıyor')", "why": "Olaylar: neden ve kur.sh; sim henüz açılmadı"},
+  {"no_overflow": true},
+  {"shot": "simi_ac_kur_calisiyor.png"},
+  {"wait_until": "root.findEvent('Sim açılıyor')", "at_most": 8000, "must": true},
+  {"expect": "root.findEvent('kur.sh bitti') && !simOpenDialog.opened && simControl.ownSim() && !simLaunch.busy && simLaunch.problem === ''", "why": "kur.sh bitti, sim açıldı, pencere kapandı"},
+  {"shot": "simi_ac_kur_bitti.png"},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"click_item": "sim_open_no"}, {"wait": 200},
+  {"quit": 0}
+]}

@@ -1,0 +1,16 @@
+{"steps": [
+  {"print": "sim_acilis · Simi aç: kur.sh başarısız: son satırları Olaylar'da ve Simi aç penceresinde, sim açılmaz"},
+  {"wait": 800},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"click_item": "sim_open_yes"},
+  {"wait_until": "root.findEvent('kur.sh başarısız')", "at_most": 8000, "must": true},
+  {"expect": "root.findEvent('kur.sh başarısız (çıkış 1): HATA: insan_hareket eklentisi derlenemedi') && !root.findEvent('Sim açılıyor') && !simControl.ownSim()", "why": "Olaylar: son satır; sim açılmadı"},
+  {"expect": "simOpenDialog.opened && !simLaunch.busy && simLaunch.problem.indexOf('Sim açılmadı') >= 0 && simLaunch.problem.indexOf('HATA: insan_hareket eklentisi derlenemedi') >= 0", "why": "pencere açık, kur.sh'ın son satırları görünür"},
+  {"no_overflow": true},
+  {"shot": "simi_ac_kur_basarisiz.png"},
+  {"click_item": "sim_open_no"}, {"wait": 200},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"expect": "simOpenDialog.opened && simLaunch.problem === ''", "why": "yeni açılışta eski sorun silinir"},
+  {"click_item": "sim_open_no"}, {"wait": 200},
+  {"quit": 0}
+]}

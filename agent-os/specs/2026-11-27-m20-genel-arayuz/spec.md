@@ -162,6 +162,11 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   Gazebo'nun kendi penceresi açılmaz (sonradan Paneller → "Gazebo penceresini aç"). Terminal komutu etkileşimli bash'te çalıştırır
   (`bash -i -c`): `~/.bashrc` okunur, NVIDIA PRIME satırları sime geçer. "Gazebo penceresini aç" da
   `setsid bash -i -c 'exec gz sim -g'` ile açar.
+  **07.12 (sim_acilis):** "Aç" önce `kur.sh --denetle --json`'a bakar (px4, baglar, eklentiler); kur.sh'ın düzelttiği eksik
+  varsa kur.sh'ı arayüz çalıştırır (pencere açık kalır, aşamayı ve kur.sh'ın son satırını gösterir), başarısızsa ya da PX4
+  derlenmemişse sim açılmaz ve nedeni pencerede. Terminaldeki komut `script -qefc` ile çalışır (pxh> ve Ctrl+C aynı); çıktısı
+  `gunluk/sim_terminal_<tarih>.log`, çıkış kodu `.cikis`. Komut PX4 görünmeden (ya da görüldükten sonraki 20 sn içinde hatayla)
+  biterse Simi aç yeniden açılır: kaç sn sonra, çıkış kodu, son satırlar.
 - "Simi kapat" (Durum ayrıntısı): PX4'e SIGINT (pxh>'te Ctrl+C ile aynı); 10 sn'de kapanmazsa bildirir.
 - **Yetim Gazebo koruması:** arayüzün açtığı simde PX4 çıkınca o simin Gazebo süreçleri 5 sn sonra hâlâ varsa kapatılır
   (SIGINT, 5 sn sonra SIGTERM) ve Olaylar'a yazılır; başka yerden açılmış simde PX4 yokken Gazebo 10 sn sürerse yalnız
@@ -643,7 +648,8 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
   ve "Yeniden denetle" ile `bash <Autopilot>/tez/sim/kur.sh --denetle --json` ayrı süreçte (çıkış 1 = HATA bulundu,
   normal): `repo {path, branch, commit, worktree, main}` (worktree ise turuncu), `checks[] {group, name, status ok |
   warning | error, text, fix, details}` grup başlıklarıyla, `counts`; `fix`'in ilk satırı açıklama, gerisi komutlar
-  (seçilebilir + "Kopyala"). Arayüz hiçbir şeyi düzeltmez.
+  (seçilebilir + "Kopyala"). Kurulum denetimi sayfası hiçbir şeyi düzeltmez (Simi aç 07.12'den beri gerekince kur.sh'ı
+  çalıştırır: spec 5).
 - **Rota:** "Kendi rota dosyam…" (Uçuş'un Rota sekmesi; Ubuntu'nun dosya penceresi): önce `sim_rota --denetle <tam yol>
   --json`; HATA varsa gönderilmez, hatalar satır numarasıyla (Rota sekmesinde kırmızı + Olaylar); yoksa tam yol
   `/model/insan/rota`'ya. Bloklar'da Rota kartı: rotanın satırları (`jobs {line, text, section}`), insanın yürüdüğü satır

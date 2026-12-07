@@ -756,6 +756,27 @@ af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_
 af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
 af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)
 
+# sim_acilis (06.12): "Simi aç"'s opening made robust for the team. test_sim_launch: the setup check read for what the
+# sim needs, kur.sh run by the interface, the reason of a sim terminal that closes at once. Scenarios 350-353: a fresh
+# copy of samples/autopilot_kur whose name says what its stand-in kur.sh does (_yeniden: PX4 built again, kur.sh mends;
+# _bozuk: kur.sh fails); a stand-in terminal that runs the command (samples/autopilot has no px4_sitl target: make
+# stops at once); the boxes' frame size while the camera is not live.
+af_unit_test(test_sim_launch)
+foreach(mode IN ITEMS yeniden bozuk)
+	add_test(NAME copy_autopilot_kur_${mode} COMMAND sh -c "mkdir -p \"$(dirname \"$1\")\" && rm -rf \"$1\" && cp -r \"$0\" \"$1\""
+		${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot_kur ${AF_WORK}/autopilot_kur_${mode})
+	set_tests_properties(copy_autopilot_kur_${mode} PROPERTIES FIXTURES_SETUP autopilot_kur_${mode})
+endforeach()
+af_scenario(scenario_sim_open_kur sim_open_kur.json sim_open_kur.ini 350 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/autopilot_kur_yeniden)
+set_tests_properties(scenario_sim_open_kur PROPERTIES FIXTURES_REQUIRED autopilot_kur_yeniden)
+af_scenario(scenario_sim_open_kur_fails sim_open_kur_fails.json sim_open_kur_fails.ini 351 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/autopilot_kur_bozuk)
+set_tests_properties(scenario_sim_open_kur_fails PROPERTIES FIXTURES_REQUIRED autopilot_kur_bozuk)
+af_scenario(scenario_sim_open_exits sim_open_exits.json sim_open_exits.ini 352 --kip sim --boyut 1920x1080
+	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal)
+af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

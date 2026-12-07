@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "sim_acilis · kutuların kare boyu kamera canlı değilken: simin varsayılan kamerası (1920×1080), arayüzün açtığı simde onun kamerası"},
+  {"wait": 800},
+  {"expect": "!camera.live && root.frameW === 1920 && root.frameH === 1080", "why": "sabit 2304×1296 değil: SimOpen::DEFAULT_CAMERA"},
+  {"click_item": "sim_play"}, {"wait": 300},
+  {"click_item": "sim_camera"}, {"wait": 300},
+  {"click_item": "sim_camera_1"}, {"wait": 200},
+  {"click_item": "sim_open_yes"},
+  {"wait_until": "root.findEvent('Sim açılıyor')", "at_most": 5000, "must": true},
+  {"expect": "root.simCameraSize === '2304x1296' && root.frameW === 2304 && root.frameH === 1296", "why": "arayüzün açtığı sim 2304×1296: kutular onun boyunda"},
+  {"quit": 0}
+]}
