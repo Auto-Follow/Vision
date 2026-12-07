@@ -54,6 +54,12 @@ QString durationText(qint64 ms)
 
 	return QStringLiteral("%1 sa %2 dk").arg(s / 3600).arg((s % 3600) / 60);
 }
+
+// "hemen" (under 0.1 s: a stand-in terminal) or "2,3 sn sonra"
+QString afterText(qint64 ms)
+{
+	return ms < 100 ? QStringLiteral("hemen") : durationText(ms) + " sonra";
+}
 }
 
 SetupNeed::Need SetupNeed::of(const QVariantMap &check, QString *why, bool *rebuilt)
@@ -410,13 +416,15 @@ QStringList SimLaunch::terminalArguments(const QString &folder, const QString &l
 	QDir().mkpath(_logFolder); // script cannot make its log's folder
 	_terminalLog = newLog("sim_terminal", ".log");
 	_exitFile = _terminalLog.left(_terminalLog.size() - 4) + ".cikis";
+	_launchStart = QDateTime::currentDateTime(); // the terminal starts right after: its time counts from here
 	emit changed();
 	return SimOpen::terminalArguments(folder, line, _terminalLog, _exitFile);
 }
 
 void SimLaunch::watch()
 {
-	_watchStart = QDateTime::currentDateTime();
+	_watchStart = _launchStart.isValid() ? _launchStart : QDateTime::currentDateTime();
+	_launchStart = QDateTime();
 	_px4Seen = false;
 	_px4GoneMs = -1;
 	_poll.start();
@@ -450,21 +458,22 @@ void SimLaunch::poll()
 	_poll.stop();
 	const int code = exitText.toInt();
 	const QDateTime ended = QFileInfo(_exitFile).lastModified();
-	const QString after = durationText(_watchStart.msecsTo(ended));
+	const QString after = afterText(_watchStart.msecsTo(ended));
 	const QStringList lines = SimLog::lastLines(_terminalLog, LINES);
 	const QString last = lines.isEmpty() ? QString() : lines.last();
 	const qint64 ran = _px4Seen ? _px4FirstSeen.msecsTo(ended) : -1;
 
 	if (_px4Seen && (code == 0 || ran >= SHORT_RUN_MS)) { // the sim ran and was closed (pxh> shutdown, Ctrl+C)
-		emit event(QStringLiteral("Sim terminali kapandı (çıkış %1, %2 sonra)%3").arg(code).arg(after)
+		emit event(QStringLiteral("Sim terminali kapandı (çıkış %1, %2)%3").arg(code).arg(after)
 			   .arg(code != 0 && !last.isEmpty() ? ": " + last : QString()), code == 0 ? 1 : 2);
 		return;
 	}
 
-	emit event(QStringLiteral("Sim açılamadı: terminaldeki komut %1 sonra bitti (çıkış %2)%3").arg(after).arg(code)
+	emit event(QStringLiteral("Sim açılamadı: terminaldeki komut %1 bitti (çıkış %2)%3").arg(after).arg(code)
 		   .arg(last.isEmpty() ? QString() : ": " + last), 3);
-	QString problem = QStringLiteral("Sim açılmadı: terminaldeki komut %1 sonra bitti (çıkış %2), %3.\n").arg(after).arg(code)
-			  .arg(_px4Seen ? QStringLiteral("PX4 açıldı ama %1 içinde kapandı").arg(durationText(ran))
+	QString problem = QStringLiteral("Sim açılmadı: terminaldeki komut %1 bitti (çıkış %2), %3.\n").arg(after).arg(code)
+			  .arg(_px4Seen ? (ran < 100 ? QStringLiteral("PX4 açıldı ama hemen kapandı")
+					   : QStringLiteral("PX4 açıldı ama %1 içinde kapandı").arg(durationText(ran)))
 			       : QStringLiteral("PX4 hiç görünmedi"));
 	problem += lines.isEmpty() ? QStringLiteral("Terminal hiçbir şey yazmadı.\n")
 		   : QStringLiteral("Son satırları:\n%1\n").arg(lines.join('\n'));

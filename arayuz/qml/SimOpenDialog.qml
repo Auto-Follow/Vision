@@ -186,7 +186,7 @@ Popup {
             Text {
                 visible: text !== ""
                 width: parent.width
-                wrapMode: Text.WrapAnywhere
+                wrapMode: Text.Wrap   // at word ends; a long path anywhere
                 text: d.problemRest
                 color: Theme.textSecondary
                 font.family: Theme.monoFont

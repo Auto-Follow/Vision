@@ -116,7 +116,7 @@ private:
 	QFile _kurFile;
 	QByteArray _kurPartial;
 	QTimer _checkTimeout, _kurTimeout, _poll;
-	QDateTime _kurStart, _watchStart, _px4FirstSeen;
+	QDateTime _kurStart, _launchStart, _watchStart, _px4FirstSeen;
 	double _px4GoneMs{-1};
 	bool _cancelled{false}, _rechecked{false}, _checkTimedOut{false}, _kurTimedOut{false}, _px4Seen{false};
 };
