@@ -319,8 +319,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 6: Açılışta profil, eğim, ölçek ve görüş alanı kontrolü; çıkış kodu 2 [Laptop/CI]
 **Bağımlılık:** Görev Grupları 2, 3, 4
 
-- [ ] 6.0 Açılış adımlarını ana programa bağla
-  - [ ] 6.1 `tests/test_insan_tespiti.py` için 2–8 odaklı test yaz (`calistir_sahteyle` ve `kamera_yap` ile sahte kameralar kullanılır):
+- [x] 6.0 Açılış adımlarını ana programa bağla
+  - [x] 6.1 `tests/test_insan_tespiti.py` için 2–8 odaklı test yaz (`calistir_sahteyle` ve `kamera_yap` ile sahte kameralar kullanılır):
     - **Parametreli çıkış kodu 2, kamera açılmadan:** Kamera açılmaz (`kamera_ac` çağrılmaz) ve mesaj ne yapılacağını söyler (`caplog`). Durumlar:
       - profil yok (`--ayarla donusum.kamera_profili=<tmp>/yok.yaml`);
       - geçersiz profil (`tmp_path`'te bozuk YAML ya da bilinmeyen anahtar);
@@ -339,18 +339,18 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
       - iki `yer_tutucu` bayrağı ve seçim kuralı.
       - Yer tutucu profil yalnızca uyarı verir.
     - Mevcut çıkış kodu testleri değişmeden geçer: döngüdeki NMS biçim hatası 1, HEF yok 3, kamera meşgul 4, Hailo 5.
-  - [ ] 6.2 `_ayarlarla_calistir`'da açılış sırasını spec madde 4'e göre kur: ayarlar → **profil + eğim** → HEF → ekran → kamera → **ölçek + görüş alanı kontrolü** → Hailo → ham kayıt → JSONL.
+  - [x] 6.2 `_ayarlarla_calistir`'da açılış sırasını spec madde 4'e göre kur: ayarlar → **profil + eğim** → HEF → ekran → kamera → **ölçek + görüş alanı kontrolü** → Hailo → ham kayıt → JSONL.
     - Profil + eğim, HEF kontrolünden önce ve kamera açılmadan yapılır; hatası doğrudan `CikisKodu.AYAR` döndürür (HEF deseniyle aynı).
     - Ölçek + görüş alanı kontrolü kameranın gerçek `ana_boyut`'unu, `scaler_crop()` ve `scaler_crop_maximum()` değerlerini kullanır.
-  - [ ] 6.3 `except DonusumAyarHatasi` dalını ekle:
+  - [x] 6.3 `except DonusumAyarHatasi` dalını ekle:
     - `CikisKodu.AYAR`'a eşlenir ve sebep yazılır.
     - `_Calisma.kapat` açılmış kaynakları (önizleme, kamera) sıralı kapatır. JSONL açılmadığı için `bitis` yazılmaz.
     - Döngüdeki `ValueError`'ın 1 sayılması değişmez. Servis unit'i değişmez; `RestartPreventExitStatus` 2'yi zaten içerir.
-  - [ ] 6.4 Hazırlanmış dönüşümü `_Calisma`'da tut; Grup 7'de döngü ve JSONL başlığı onu kullanır. Açılış logu Grup 4'teki metinle INFO düzeyinde yazılır.
-  - [ ] 6.5 Modül docstring'ini güncelle: başlangıç sırası ve çıkış kodu 2'nin yeni sebepleri (profil, eğim, en-boy oranı, ScalerCrop).
-  - [ ] 6.6 Grup 6'nın kararlarını notlara ekle: hata dallarının yeri, kapanış davranışı. Test sayısını da yaz.
-  - [ ] 6.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_insan_tespiti.py tests/test_tespit_donusumu.py`.
-  - [ ] 6.8 Commit:
+  - [x] 6.4 Hazırlanmış dönüşümü `_Calisma`'da tut; Grup 7'de döngü ve JSONL başlığı onu kullanır. Açılış logu Grup 4'teki metinle INFO düzeyinde yazılır.
+  - [x] 6.5 Modül docstring'ini güncelle: başlangıç sırası ve çıkış kodu 2'nin yeni sebepleri (profil, eğim, en-boy oranı, ScalerCrop).
+  - [x] 6.6 Grup 6'nın kararlarını notlara ekle: hata dallarının yeri, kapanış davranışı. Test sayısını da yaz.
+  - [x] 6.7 Yalnızca bu grubun testlerini çalıştır: `.venv/bin/pytest -q tests/test_insan_tespiti.py tests/test_tespit_donusumu.py`.
+  - [x] 6.8 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/insan_tespiti.py tests/test_insan_tespiti.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md`
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 6 — açılışta profil, eğim, ölçek ve görüş alanı kontrolü`

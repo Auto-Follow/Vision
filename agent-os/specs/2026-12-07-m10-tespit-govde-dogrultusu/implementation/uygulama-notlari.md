@@ -523,3 +523,108 @@ Kaçan bir bozma var: blok genişliğinin yalnız etiketten alınması. 1920 gen
     - sağ kenarda blok sola kayar, iki satır aynı sol sütundan başlar ve katmandan taşmaz.
 - Testler `SecilenKisi`'yi elle kurar (`govde = (1, 0, 0)`, açılar bağımsız). Grup 4 bunun için norm ve açı tutarlılığını denetlemiyor.
 - Grup testleri (`.venv/bin/pytest -q tests/test_overlay.py`): 13 geçti (8 mevcut + 5 yeni).
+
+---
+
+## Görev Grubu 6: Açılışta profil, eğim, ölçek ve görüş alanı kontrolü; çıkış kodu 2
+
+Değişen dosyalar: `src/vision/insan_tespiti.py`, `tests/test_insan_tespiti.py`. `tespit_donusumu.py`, `tespit_kaydi.py`, `overlay.py`, `pi_donanim.py`, servis unit'i ve deploy aracı değişmedi. JSONL biçimi değişmedi: `jsonl_ac` ve `dongu`'ya dokunulmadı (Grup 7).
+
+### Seçilen adlar
+
+Görev listesinde bu grup için öneri ad yoktu. Seçilenler:
+
+| Ne | Ad | Not |
+|---|---|---|
+| Hazırlanan dönüşüm | `_Calisma.donusum: OlcekliProfil \| None` | `__init__`'te None; yalnızca iki kontrol de geçince dolar |
+| Ölçek + görüş alanı + açılış logu adımı | `_Calisma.donusumu_hazirla(profil: HazirProfil, kamera: Kamera) -> OlcekliProfil` | `kaydi_ac` ve `jsonl_ac` gibi `_Calisma` yöntemi; `self.donusum`'u kurar ve döndürür |
+| Hata log metni | `_DONUSUM_AYAR_MESAJI = "dönüşüm (m10) ayar hatası: %s"` | iki dalda ortak |
+| Testte sahte kamera | `AcilisKamerasi(SahteKamera)` | `ana_boyut`, `scaler_crop`, `scaler_crop_maximum` anahtar kelimeyle verilir; verilmeyen `SahteKamera`'daki gibidir |
+| Testte model sayımı | `calistir_sahteyle(..., model_yap=None)` | `kamera_yap` ile simetrik; mevcut çağrılar değişmedi |
+
+Alan adı `donusum`, Grup 4'teki `baslik_bilgisi(donusum: OlcekliProfil)` ve `acilis_logu_metni(donusum: OlcekliProfil)` parametre adıyla aynıdır. `ayarlar.donusum` (`DonusumBolumu`) ile karıştırılmaması için alanın yorumunda tipi yazılıdır.
+
+### Açılış sırası (koddaki son hali)
+
+`_ayarlarla_calistir`:
+
+1. `profili_hazirla(ayarlar.donusum)`: profil + eğim. HEF'ten ve ekran kararından önce, kamera açılmadan.
+2. `hef_dogrula(model_tanimi)`.
+3. `ekran_karari(...)`; durma istendiyse kamera açılmadan çıkılır (değişmedi).
+4. `calisma.kamera = kamera_ac(...)`.
+5. `calisma.donusumu_hazirla(profil, calisma.kamera)`: `ana_akisa_olcekle(profil, kamera.ana_boyut)` → `gorus_alanini_dogrula(kamera.scaler_crop(), kamera.scaler_crop_maximum())` → açılış logu (INFO) → `self.donusum`.
+6. `calisma.model = model_ac(...)` (Hailo).
+7. `calisma.kaydi_ac(...)` (ham kayıt, oturum klasörü).
+8. `calisma.jsonl_ac(...)` (JSONL, `baslik`).
+9. `calisma.dongu(...)`.
+
+### Grup 7 için
+
+- `calisma.donusum` döngü başladığında hep doludur: 5. adım hata verirse döngüye gelinmez.
+- `jsonl_ac` başlığa `baslik_bilgisi(self.donusum)` yazabilir. `dongu` `TespitDonusturucu(self.donusum.model)` kurabilir. Tip denetleyicisi için None kontrolü gerekir; ya da `jsonl_ac` gibi, `donusum = calisma.donusumu_hazirla(...)` dönüşü argüman olarak verilir. Seçim Grup 7'nindir.
+
+### Kararlar
+
+- **Profil + eğim hatası (1. adım):**
+  - Fonksiyonun başında ayrı bir `try/except DonusumAyarHatasi` vardır ve doğrudan `CikisKodu.AYAR` döner. HEF kontrolünün deseniyle aynıdır.
+  - `_Calisma` henüz kurulmadığı için kapatılacak kaynak yoktur.
+  - Ekran kararından önce olduğu için profil hatasında `ekran.mod: otomatik`'in Wayland beklemesi (en çok 30 s) de yaşanmaz.
+  - Eğim normalde bu dala gelmez. Hatalı eğim `ayarlari_yukle`'de `DonusumBolumu` tarafından reddedilir (`ValueError`); `calistir`'ın mevcut dalı bunu 2'ye eşler. Grup 2'nin bu davranışı burada `calistir` üzerinden doğrulandı, kodda değişiklik gerekmedi. `profili_hazirla`'nın eğim dalı savunma amaçlıdır (Grup 4).
+- **Ölçek + görüş alanı hatası (5. adım):**
+  - Ana `try` bloğunda, kameradan hemen sonra çalışır. `except DonusumAyarHatasi` dalı `HefUyumsuzHatasi` dalından sonra, `except Exception` dalından **önce**dir.
+  - `DonusumAyarHatasi` `Exception`'dan türer. Genel daldan sonra yazılsaydı çalışma hatası (1) sayılırdı; dalın yorumu bunu söyler.
+  - Ölçek kameradan okunan `kamera.ana_boyut`'la yapılır, `ayarlar.kamera.ana_genislik/ana_yukseklik` ile değil.
+  - Kapanış sebebi `"dönüşüm ayar hatası"`dır; `program bitti: dönüşüm ayar hatası (çıkış kodu 2)` yazılır.
+- **Log metni:** İki dal da `_DONUSUM_AYAR_MESAJI` ile ERROR yazar. `DonusumAyarHatasi`'nın mesajı sebebi, değerleri ve "Ne yapılmalı:" satırını zaten içerir (Grup 4); ana program ek öneri eklemez.
+- **Açılış logu:** Yalnızca iki kontrol de geçince, Hailo açılmadan önce, `vision.insan_tespiti` loggerıyla INFO düzeyinde tek bir kayıt olarak yazılır (`acilis_logu_metni`). Kontrol başarısız olursa yazılmaz: hata mesajı ilgili değerleri (profil boyutu ve yolu, ana akış boyutu ya da iki dikdörtgen) zaten içerir.
+  - Görüş alanı okunamadıysa `gorus_alanini_dogrula`'nın WARNING'i açılış logundan önce gelir.
+  - Yer tutucu profilin m10 uyarısı (`vision.kamera_modeli`) 1. adımda yazılır.
+- **Kapanış:** `_Calisma.kapat`'ın kodu değişmedi; yalnızca docstring'ine açılmamış kaynakların atlandığı yazıldı.
+  - 5. adımda hata olursa `kayit`, `jsonl` ve `model` None'dır. Kapanış yalnızca önizleme → kamera'dır.
+  - `bitis` yazılmaz, çünkü JSONL açılmadı. Oturum klasörü ve JSONL dosyası oluşmaz, çünkü `kaydi_ac` ve `jsonl_ac` çağrılmadı.
+  - Testte kapanış olayları `["onizleme", "kamera"]`'dır.
+- **Değişmeyenler:** Döngüdeki `ValueError` (NMS biçim hatası) hâlâ genel dalda, çalışma hatasıdır (1). Mevcut çıkış kodu testleri (1, 2, 3, 4, 5) değiştirilmeden geçer. Servis unit'i değişmedi; `RestartPreventExitStatus=2 3 4 5` zaten 2'yi içerir.
+- **Docstring'ler:**
+  - Modül docstring'inde başlangıç sırası yenilendi. Profil hatasının kamera açılmadan, ölçek ve görüş alanı hatalarının Hailo, kayıt ve JSONL açılmadan verildiği yazıldı.
+  - Kapanışta yalnızca açılmış kaynakların kapatıldığı yazıldı.
+  - Çıkış kodu 2'nin sebepleri madde madde yazıldı: ayar/komut satırı ve eğim, profil, en-boy oranı, ScalerCrop. Döngüdeki `ValueError`'ın 1 olduğu da yazıldı.
+  - `CikisKodu.AYAR`'ın satır yorumu yeni sebepleri sayar.
+
+### Testlerin hata yakaladığının kontrolü (mutasyon)
+
+Kod geçici olarak bozuldu, yeni testler çalıştırıldı, dosya yedekten geri yüklendi (`cmp` ile doğrulandı). Beş bozmanın hepsi yakalandı:
+
+| Bozma | Kırılan test |
+|---|---|
+| `except DonusumAyarHatasi` dalı `except Exception`'dan sonraya alındı | en-boy ve görüş alanı durumları (kod 1 döndü) |
+| `donusumu_hazirla` `model_ac`'tan sonraya alındı | en-boy ve görüş alanı durumları (Hailo açıldı, kapanışta `hailo`) |
+| Profil adımı HEF'ten sonraya alındı | HEF yok + profil yok (kod 3 döndü) |
+| Ölçek ayardaki boyutla yapıldı | en-boy durumu (kod 0 döndü) |
+| Açılış logu kaldırıldı | açılış logu testinin iki örneği |
+
+### Karşılaşılan sorunlar
+
+Önemli bir sorun çıkmadı.
+- İlk taslakta profil/eğim testi `(durum, sebep)` ile parametreliydi. Türkçe karakterli `sebep` metinleri test kimliklerinde kaçışlı görünüyordu (`y\xfcklenemedi`). Bu yüzden test yalnızca `durum` ile parametrelendi; profil sebepleri `PROFIL_HATALARI` sözlüğünde durur.
+- Uygulamadan önce çalıştırılan yeni testlerden altı eğim örneği zaten geçiyordu; diğer 10 örnek kırıktı. Bu beklenen durumdur: eğim Grup 2'den beri ayar yüklemesinde reddediliyor.
+- Modül docstring'inin ilk taslağındaki "Hazırlanan dönüşüm ve açılış logu ... yazılır" cümlesi anlamca yanlıştı (dönüşüm yazılmaz); düzeltildi.
+
+### Testler
+
+- `tests/test_insan_tespiti.py`'ye 5 test fonksiyonu eklendi; parametrelerle 16 örnek oluşur:
+  - `test_profil_ya_da_egim_hatasi_kamera_acilmadan_cikis_kodu_2_verir` (9 örnek):
+    - profil yok, bozuk YAML, bilinmeyen anahtar (`kamera.odak`);
+    - eğim `-0.1`, `90.1`, `.nan`, `NaN`, `otuz`, `true` (`--ayarla` ile).
+    - Beklenenler: kod 2; `kamera_ac` çağrılmadı ve kapanış olayı yok; mesajda sebep ve yapılacak iş (profilde çözülmüş yol ve "Ne yapılmalı:", eğimde alan adı ve "--ayarla/kısa bayrakları düzeltin"); `kayitlar/` ve `tespit/` oluşmadı.
+  - `test_olcek_ya_da_gorus_alani_hatasi_hailo_kayit_ve_jsonl_acilmadan_cikis_kodu_2_verir` (2 örnek):
+    - en-boy uyumsuz (kamera `ana_boyut` 1920x1088, ayar 1920x1080);
+    - görüş alanı kırpık (`ScalerCrop` (576, 324, 3456, 1944) ≠ `ScalerCropMaximum` (0, 0, 4608, 2592)).
+    - Beklenenler: kod 2; kamera açıldı ama kare alınmadı; `model_ac` çağrılmadı (`model_yap` ile sayıldı); kapanış olayları `["onizleme", "kamera"]`; oturum klasörü ve JSONL yok; mesajda değerler ve "Ne yapılmalı:"; "çalışma hatası" yazılmadı.
+  - `test_hef_ve_profil_yoksa_once_profil_denetlenir_cikis_kodu_2_verir`: kod 2 (3 değil), kamera açılmadı, HEF mesajı (HEF yolu, `sha256sum`) yazılmadı.
+  - `test_gorus_alani_degeri_okunamazsa_uyari_yazilir_program_surer` (2 örnek: `ScalerCrop` None, `ScalerCropMaximum` None): kod 0, `vision.tespit_donusumu`'ndan tek WARNING, JSONL'de 5 kare ve `bitis`, Hailo kapanışta kapatıldı.
+  - `test_acilis_logu_profili_olcegi_montaji_ve_bayraklari_info_duzeyinde_yazar` (2 örnek: ayar dosyasındaki 35, `--ayarla donusum.kamera_egimi_der=40`):
+    - açılış logu `vision.insan_tespiti`'den tek bir INFO kaydıdır;
+    - içinde: çözülmüş profil yolu ve `dosya_sha256` değeri, 2304x1296 → 1920x1080, s_x ve s_y 0.833333, fx/fy 1478.271, cx/cy 959.917/539.917, eğim ve eğimle kurulan pitch (−0.610865 / −0.698132), profilin pitch'i −0.610865, roll, yaw, öteleme, iki `yer_tutucu` bayrağı ve seçim kuralı;
+    - yer tutucu profil için yalnızca `vision.kamera_modeli` WARNING'i var, ERROR yok.
+- Grup testleri (`.venv/bin/pytest -q tests/test_insan_tespiti.py tests/test_tespit_donusumu.py`): 70 geçti (54 mevcut + 16 yeni).
+- Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 331 geçti, 1 atlandı. Grup öncesi 315 geçti, 1 atlandı.

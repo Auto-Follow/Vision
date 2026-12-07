@@ -6,8 +6,14 @@ JSON Lines tespit kaydı ve ``kamera-kayit`` biçiminde ham kayıt.
     python -m vision.insan_tespiti --ayar config/tespit/pi.yaml [--model yolov8n]
         [--ekran otomatik|acik|kapali] [--kayitsiz] [--ayarla bolum.anahtar=deger ...]
 
-Başlangıç sırası: ayarlar → HEF sha256 → ekran kararı → kamera → Hailo → ham kayıt (boş alan
-kontrolüyle) → JSONL (``baslik``).
+Başlangıç sırası: ayarlar → kamera profili + montaj eğimi → HEF sha256 → ekran kararı →
+kamera → profilin ana akışa ölçeklenmesi + görüş alanı (``ScalerCrop``) kontrolü → Hailo → ham
+kayıt (boş alan kontrolüyle) → JSONL (``baslik``). Dönüşüm (m10) adımları
+``vision.tespit_donusumu``'ndadır: profil hatası kamera açılmadan verilir; ölçek ve görüş alanı
+hataları Hailo, ham kayıt ve JSONL açılmadan verilir, oturum klasörü oluşmaz. Ölçek, ayardaki
+istenen boyutla değil kameradan okunan gerçek ana akış boyutuyla yapılır. Dönüşüm hazırlanınca
+açılış logu (profil yolu ve sha256, ölçek, ölçeklenmiş iç parametreler, montaj, ``yer_tutucu``
+bayrakları, seçim kuralı) INFO düzeyinde yazılır.
 
 Döngü (kare başına): kare alma → letterbox → ``infer`` → NMS ayrıştırma → ana akışa geri
 dönüşüm → JSONL ``kare`` satırı → overlay. Aşama süreleri ``time.perf_counter_ns`` ile
@@ -15,12 +21,22 @@ dönüşüm → JSONL ``kare`` satırı → overlay. Aşama süreleri ``time.per
 picamera2'nin kodlayıcı iş parçacığında sürer; kayıt durursa (disk) tespit ve JSONL sürer.
 
 Kapanış (SIGINT/SIGTERM ya da hata): kodlayıcı → ham kayıt dosyaları (``flush`` +
-``os.fsync``) → önizleme → kamera → Hailo; en sonda JSONL ``bitis`` satırı. Kutulu görüntü
-hiçbir zaman kaydedilmez: overlay yalnızca önizlemeye giden ayrı bir RGBA katmandır.
+``os.fsync``) → önizleme → kamera → Hailo; en sonda JSONL ``bitis`` satırı. Yalnızca açılmış
+kaynaklar kapatılır: açılışta çıkılırsa (ör. görüş alanı kontrolü) JSONL yoktur ve ``bitis``
+yazılmaz. Kutulu görüntü hiçbir zaman kaydedilmez: overlay yalnızca önizlemeye giden ayrı bir
+RGBA katmandır.
 
 Çıkış kodları (:class:`CikisKodu`, spec madde 9): 0 normal, 1 çalışma hatası (servis yeniden
 başlatır), 2 ayar/argüman, 3 HEF, 4 kamera meşgul, 5 Hailo. Program hiçbir servisi
-durdurmaz; mesajlar ne yapılacağını söyler.
+durdurmaz; mesajlar ne yapılacağını söyler. Çıkış kodu 2'nin sebepleri:
+
+- ayar dosyası ya da komut satırı hatası; montaj eğimi (``donusum.kamera_egimi_der``) sayı
+  değil ya da [0, 90] dışında;
+- kamera profili (``donusum.kamera_profili``) yok, okunamıyor ya da geçersiz;
+- profil ile kameranın gerçek ana akış boyutu arasında en-boy oranı uyumsuz;
+- ``ScalerCrop`` ile ``ScalerCropMaximum`` farklı (ana akış tam görüş alanı değil).
+
+Döngüdeki ``ValueError`` (ör. NMS biçim hatası) ayar hatası değildir: çalışma hatası (1).
 
 Kamera ve model ``Protocol`` arayüzleri (:class:`Kamera`, :class:`Model`) üzerinden alınır;
 gerçekleri ``vision.pi_donanim``'dadır, testler sahtelerini verir.
@@ -68,6 +84,15 @@ from vision.tespit_ayarlari import (
     ayarlari_argumanlardan_yukle,
     hef_dogrula,
 )
+from vision.tespit_donusumu import (
+    DonusumAyarHatasi,
+    HazirProfil,
+    OlcekliProfil,
+    acilis_logu_metni,
+    ana_akisa_olcekle,
+    gorus_alanini_dogrula,
+    profili_hazirla,
+)
 from vision.tespit_kaydi import (
     KareOlcumu,
     SaniyelikOzet,
@@ -99,7 +124,7 @@ class CikisKodu(IntEnum):
 
     NORMAL = 0  # durma isteği (SIGINT/SIGTERM)
     CALISMA_HATASI = 1  # beklenmeyen hata; servis yeniden başlatır
-    AYAR = 2  # ayar dosyası ya da komut satırı hatası
+    AYAR = 2  # ayar/komut satırı; dönüşüm: profil, eğim, en-boy oranı, ScalerCrop
     HEF = 3  # HEF yok, sha256 tutmuyor ya da yapısı uyumsuz
     KAMERA_MESGUL = 4  # kamera başka bir süreçte açık
     HAILO = 5  # Hailo-8 cihazı yok ya da meşgul
@@ -253,9 +278,30 @@ class _Calisma:
         self.ayarlar = ayarlar
         self.durma = durma
         self.kamera: Kamera | None = None
+        # Ana akışa ölçeklenmiş dönüşüm (m10); kameradan sonra, Hailo'dan önce kurulur.
+        self.donusum: OlcekliProfil | None = None
         self.model: Model | None = None
         self.kayit: HamKayit | None = None
         self.jsonl: TespitKaydi | None = None
+
+    def donusumu_hazirla(self, profil: HazirProfil, kamera: Kamera) -> OlcekliProfil:
+        """Profili kameranın gerçek ana akış boyutuna ölçekler ve görüş alanını denetler.
+
+        Kameradan sonra, Hailo, ham kayıt ve JSONL açılmadan çağrılır: hata olursa oturum
+        klasörü oluşmaz. Ölçek ayardaki istenen boyutla değil ``kamera.ana_boyut``'la yapılır
+        (hizalama boyutu değiştirebilir). ``ScalerCrop`` ya da ``ScalerCropMaximum``
+        okunamadıysa uyarı yazılır ve devam edilir. Başarıda açılış logu INFO düzeyinde yazılır
+        ve sonuç ``self.donusum``'da tutulur.
+
+        Raises:
+            DonusumAyarHatasi: En-boy oranı uyumsuzsa ya da ana akış tam görüş alanı değilse
+                (ana program çıkış kodu 2'ye eşler).
+        """
+        donusum = ana_akisa_olcekle(profil, kamera.ana_boyut)
+        gorus_alanini_dogrula(kamera.scaler_crop(), kamera.scaler_crop_maximum())
+        _logger.info("%s", acilis_logu_metni(donusum))
+        self.donusum = donusum
+        return donusum
 
     def kaydi_ac(self, kamera: Kamera) -> None:
         """Ham kaydı açar (boş alan kontrolüyle) ve yeterliyse kodlayıcıyı başlatır."""
@@ -353,7 +399,9 @@ class _Calisma:
     def kapat(self, sebep: str) -> None:
         """Sıralı kapanış: kodlayıcı → dosyalar → önizleme → kamera → Hailo → ``bitis``.
 
-        Her adım ayrı korunur: bir adımın hatası loglanır, sonraki adımlar yine yapılır.
+        Yalnızca açılmış kaynaklar kapatılır: açılışta çıkılırsa (ör. dönüşüm kontrolü, Hailo
+        hatası) JSONL açılmamıştır ve ``bitis`` yazılmaz. Her adım ayrı korunur: bir adımın
+        hatası loglanır, sonraki adımlar yine yapılır.
         """
         kayit, jsonl = self.kayit, self.jsonl
         if kayit is not None:
@@ -390,6 +438,8 @@ _HAILO_MESAJI = (
     "Hailo-8 cihazı %s. Tespit servisi çalışıyorsa: systemctl --user stop "
     f"{TESPIT_SERVISI}. Cihazı kontrol: ls /dev/hailo0 ve hailortcli scan. Ayrıntı: %s"
 )
+# DonusumAyarHatasi'nın mesajı sebebi ve ne yapılacağını kendisi söyler.
+_DONUSUM_AYAR_MESAJI = "dönüşüm (m10) ayar hatası: %s"
 
 
 def _ayarlarla_calistir(
@@ -399,7 +449,17 @@ def _ayarlarla_calistir(
     durma: DurmaIstegi,
     ortam: MutableMapping[str, str],
 ) -> CikisKodu:
-    """Doğrulanmış ayarlarla programı çalıştırır ve çıkış kodunu döndürür."""
+    """Doğrulanmış ayarlarla programı çalıştırır ve çıkış kodunu döndürür.
+
+    Açılış sırası ve hataların çıkış kodları modül docstring'indedir.
+    """
+    # Profil + eğim HEF'ten önce ve kamera açılmadan: hata ayar hatasıdır, kaynak açılmaz.
+    try:
+        profil = profili_hazirla(ayarlar.donusum)
+    except DonusumAyarHatasi as hata:
+        _logger.error(_DONUSUM_AYAR_MESAJI, hata)
+        return CikisKodu.AYAR
+
     model_tanimi = ayarlar.model.etkin_model()
     try:
         hef_dogrula(model_tanimi)
@@ -434,6 +494,7 @@ def _ayarlarla_calistir(
     sebep = "bilinmiyor"
     try:
         calisma.kamera = kamera_ac(ayarlar, karar.pencere)
+        calisma.donusumu_hazirla(profil, calisma.kamera)
         calisma.model = model_ac(model_tanimi)
         calisma.kaydi_ac(calisma.kamera)
         jsonl = calisma.jsonl_ac(calisma.kamera)
@@ -449,6 +510,11 @@ def _ayarlarla_calistir(
     except HefUyumsuzHatasi as hata:
         _logger.error("%s. Listedeki bir modeli seçin (--model) ya da HEF'i değiştirin.", hata)
         kod, sebep = CikisKodu.HEF, "HEF uyumsuz"
+    except DonusumAyarHatasi as hata:
+        # Ölçek ya da görüş alanı: yalnızca kamera açıktı. Exception'ın alt tipidir; bu dal
+        # genel daldan önce olmalı, yoksa çalışma hatası (1) sayılır.
+        _logger.error(_DONUSUM_AYAR_MESAJI, hata)
+        kod, sebep = CikisKodu.AYAR, "dönüşüm ayar hatası"
     except Exception as hata:
         # NMS biçim hatası (ValueError alt tipi) da buradadır: döngüdeki hata ayar hatası
         # değildir, servis yeniden başlatır.

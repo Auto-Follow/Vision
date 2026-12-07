@@ -19,6 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
+import yaml
 
 from vision import insan_tespiti, pi_donanim
 from vision.ham_kayit import ParcaliMjpegYazici, SistemDurumu, kare_pts_us, pts_metni
@@ -34,11 +35,13 @@ from vision.pi_donanim import (
     kareyi_yaziciya_ilet,
     lores_rgb_yap,
 )
-from vision.tespit_ayarlari import COCO_SINIF_SAYISI, ayarlari_yukle
+from vision.tespit_ayarlari import COCO_SINIF_SAYISI, ayarlari_yukle, dosya_sha256
 from vision.tespit_kaydi import pts_ms
 from vision.yolo_nms import NmsBicimHatasi
 
 AYAR_DOSYASI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
+# Ayar dosyasındaki donusum.kamera_profili (../kamera/pi.yaml) çözülünce bu yol olur.
+PI_PROFILI = Path(__file__).resolve().parents[1] / "config" / "kamera" / "pi.yaml"
 T0_NS = 5_000_000_000  # ilk karenin SensorTimestamp'i [ns]
 KARE_ARALIGI_NS = 33_333_000  # [ns] µs'ye tam bölünür: pts.txt ile birebir karşılaştırılabilir
 
@@ -162,10 +165,13 @@ def argumanlar(tmp_path, *ek):
     ]
 
 
-def calistir_sahteyle(tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None, kamera_yap=None):
+def calistir_sahteyle(
+    tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None, kamera_yap=None, model_yap=None
+):
     """Programı sahte kamera ve modelle çalıştırır: (çıkış kodu, kamera, kapanış olayları).
 
-    ``kamera_yap(durma, olaylar)`` verilirse sahte kamera onunla kurulur.
+    ``kamera_yap(durma, olaylar)`` verilirse sahte kamera, ``model_yap(olaylar)`` verilirse sahte
+    model onunla kurulur.
     """
     durma = DurmaIstegi()
     olaylar = []
@@ -181,6 +187,8 @@ def calistir_sahteyle(tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None, kame
         return kamera
 
     def model_ac(model):
+        if model_yap is not None:
+            return model_yap(olaylar)
         return SahteModel(olaylar, nms_ciktisi([INSAN, ESIK_ALTI]) if cikti is None else cikti)
 
     kod = calistir(
@@ -355,6 +363,206 @@ def test_cikis_kodlari(tmp_path, caplog, durum, beklenen):
         _, satirlar = jsonl_satirlari(tmp_path)
         assert satirlar[-1]["tur"] == "bitis" and satirlar[-1]["sebep"].startswith("hata")
         assert olaylar == ["kodlayici", "onizleme", "kamera", "hailo"]
+
+
+class AcilisKamerasi(SahteKamera):
+    """``ana_boyut``, ``scaler_crop`` ya da ``scaler_crop_maximum`` değeri verilen sahte kamera
+    (dönüşümün açılış kontrolleri); verilmeyen değerler ``SahteKamera``'daki gibidir."""
+
+    def __init__(self, durma, olaylar, **degerler):
+        super().__init__(durma, olaylar)
+        self._degerler = degerler
+
+    @property
+    def ana_boyut(self):
+        return self._degerler.get("ana_boyut", super().ana_boyut)
+
+    def scaler_crop(self):
+        return self._degerler.get("scaler_crop", super().scaler_crop())
+
+    def scaler_crop_maximum(self):
+        return self._degerler.get("scaler_crop_maximum", super().scaler_crop_maximum())
+
+
+def oturum_ve_jsonl_yok(tmp_path):
+    """``kayitlar/`` altında oturum klasörü, ``tespit/`` altında JSONL yoksa True."""
+    oturumlar = list((tmp_path / "kayitlar").glob("oturum_*"))
+    jsonl = list((tmp_path / "tespit").glob("*.jsonl"))
+    return not oturumlar and not jsonl
+
+
+PROFIL_HATALARI = {
+    "profil_yok": "kamera profili yüklenemedi: dosya yok",
+    "bozuk_yaml": "kamera profili yüklenemedi: profil geçersiz",
+    "bilinmeyen_anahtar": "kamera.odak bilinmeyen anahtar",
+}
+
+
+@pytest.mark.parametrize(
+    "durum",
+    [
+        *PROFIL_HATALARI,
+        "egim=-0.1",
+        "egim=90.1",
+        "egim=.nan",
+        "egim=NaN",
+        "egim=otuz",
+        "egim=true",
+    ],
+)
+def test_profil_ya_da_egim_hatasi_kamera_acilmadan_cikis_kodu_2_verir(tmp_path, caplog, durum):
+    if durum.startswith("egim="):
+        # Eğim ayar yüklemesinde (DonusumBolumu) reddedilir: calistir'ın ValueError dalı.
+        ayarla = f"donusum.kamera_egimi_der={durum.removeprefix('egim=')}"
+        sebep = "donusum.kamera_egimi_der"
+        yapilacak = "Ayar dosyasını ya da --ayarla/kısa bayrakları düzeltin"
+    else:
+        profil = tmp_path / f"{durum}.yaml"
+        sebep = PROFIL_HATALARI[durum]
+        if durum == "bozuk_yaml":
+            profil.write_text("kamera: [\n", encoding="utf-8")
+        elif durum == "bilinmeyen_anahtar":
+            veri = yaml.safe_load(PI_PROFILI.read_text(encoding="utf-8"))
+            veri["kamera"]["odak"] = 1.0
+            profil.write_text(yaml.safe_dump(veri, allow_unicode=True), encoding="utf-8")
+        ayarla = f"donusum.kamera_profili={profil}"
+        yapilacak = f"çözülmüş yol: {profil}"
+
+    with caplog.at_level(logging.ERROR):
+        kod, kamera, olaylar = calistir_sahteyle(tmp_path, "--ayarla", ayarla)
+
+    assert kod == CikisKodu.AYAR == 2
+    assert kamera is None and olaylar == []  # kamera açılmadı, kapatılacak kaynak yok
+    assert sebep in caplog.text and yapilacak in caplog.text
+    if not durum.startswith("egim="):
+        assert "Ne yapılmalı:" in caplog.text
+    assert not (tmp_path / "kayitlar").exists() and not (tmp_path / "tespit").exists()
+
+
+@pytest.mark.parametrize(
+    ("degerler", "sebep"),
+    [
+        ({"ana_boyut": (1920, 1088)}, "profil 2304x1296 (" + str(PI_PROFILI) + "), kameradan"),
+        (
+            {"scaler_crop": (576, 324, 3456, 1944)},
+            "ScalerCrop (576, 324, 3456, 1944) ile ScalerCropMaximum (0, 0, 4608, 2592) farklı",
+        ),
+    ],
+    ids=["en_boy_uyumsuz", "gorus_alani_kirpik"],
+)
+def test_olcek_ya_da_gorus_alani_hatasi_hailo_kayit_ve_jsonl_acilmadan_cikis_kodu_2_verir(
+    tmp_path, caplog, degerler, sebep
+):
+    # Ayardaki ana akış 1920x1080'dir; ölçek kameranın gerçek ana_boyut'uyla yapılmalı.
+    acilan_modeller = []
+
+    def model_yap(olaylar):
+        model = SahteModel(olaylar, nms_ciktisi())
+        acilan_modeller.append(model)
+        return model
+
+    with caplog.at_level(logging.ERROR):
+        kod, kamera, olaylar = calistir_sahteyle(
+            tmp_path,
+            kamera_yap=lambda durma, olaylar: AcilisKamerasi(durma, olaylar, **degerler),
+            model_yap=model_yap,
+        )
+
+    # DonusumAyarHatasi Exception'dır: genel dala (1) düşmeden 2'ye eşlenmeli.
+    assert kod == CikisKodu.AYAR == 2
+    assert kamera is not None and kamera._sayac == 0  # kamera açıldı, kare alınmadı
+    assert acilan_modeller == []  # Hailo açılmadı
+    assert olaylar == ["onizleme", "kamera"]  # yalnızca açılan kaynaklar, sırayla
+    assert oturum_ve_jsonl_yok(tmp_path)
+    assert sebep in caplog.text and "Ne yapılmalı:" in caplog.text
+    assert "çalışma hatası" not in caplog.text
+
+
+def test_hef_ve_profil_yoksa_once_profil_denetlenir_cikis_kodu_2_verir(tmp_path, caplog):
+    hef = tmp_path / "yok.hef"
+    profil = tmp_path / "yok.yaml"
+
+    with caplog.at_level(logging.ERROR):
+        kod, kamera, _ = calistir_sahteyle(
+            tmp_path, "--hef", str(hef), "--ayarla", f"donusum.kamera_profili={profil}"
+        )
+
+    assert kod == CikisKodu.AYAR != CikisKodu.HEF
+    assert kamera is None
+    assert f"çözülmüş yol: {profil}" in caplog.text
+    # HEF kontrolüne gelinmedi: HEF mesajı (yol ve sha256sum önerisi) yazılmadı.
+    assert str(hef) not in caplog.text and "sha256sum" not in caplog.text
+
+
+@pytest.mark.parametrize("okunamayan", ["scaler_crop", "scaler_crop_maximum"])
+def test_gorus_alani_degeri_okunamazsa_uyari_yazilir_program_surer(tmp_path, caplog, okunamayan):
+    with caplog.at_level(logging.WARNING):
+        kod, _, olaylar = calistir_sahteyle(
+            tmp_path,
+            kamera_yap=lambda durma, olaylar: AcilisKamerasi(durma, olaylar, **{okunamayan: None}),
+        )
+
+    assert kod == CikisKodu.NORMAL == 0
+    uyarilar = [
+        kayit.getMessage()
+        for kayit in caplog.records
+        if kayit.name == "vision.tespit_donusumu" and kayit.levelno == logging.WARNING
+    ]
+    assert len(uyarilar) == 1 and "görüş alanı kontrolü yapılamadı" in uyarilar[0]
+    _, satirlar = jsonl_satirlari(tmp_path)
+    assert sum(s["tur"] == "kare" for s in satirlar) == 5 and satirlar[-1]["tur"] == "bitis"
+    assert olaylar[-1] == "hailo"
+
+
+@pytest.mark.parametrize(
+    ("ek", "egim", "pitch"),
+    [
+        ((), "35", "-0.610865"),
+        (("--ayarla", "donusum.kamera_egimi_der=40"), "40", "-0.698132"),
+    ],
+    ids=["ayar_dosyasi_35", "ayarla_40"],
+)
+def test_acilis_logu_profili_olcegi_montaji_ve_bayraklari_info_duzeyinde_yazar(
+    tmp_path, caplog, ek, egim, pitch
+):
+    with caplog.at_level(logging.INFO):
+        kod, _, _ = calistir_sahteyle(tmp_path, *ek)
+
+    assert kod == CikisKodu.NORMAL
+    (acilis,) = [
+        kayit
+        for kayit in caplog.records
+        if kayit.name == "vision.insan_tespiti" and "dönüşüm (m10) hazır" in kayit.getMessage()
+    ]
+    assert acilis.levelno == logging.INFO
+    metin = acilis.getMessage()
+    for parca in (
+        f"kamera profili {PI_PROFILI} (sha256 {dosya_sha256(PI_PROFILI)})",
+        "profil 2304x1296 → ana akış 1920x1080",
+        "s_x 0.833333",
+        "s_y 0.833333",
+        "fx 1478.271",
+        "fy 1478.271",
+        "cx 959.917",
+        "cy 539.917",
+        f"eğim {egim}° aşağı → pitch {pitch} rad",
+        "profilin pitch'i -0.610865 rad geçersiz kılındı",
+        "roll 0.000000 rad",
+        "yaw 0.000000 rad",
+        "öteleme (0.151, 0, 0.035) m",
+        "ic_yer_tutucu true",
+        "montaj_yer_tutucu true",
+        "seçim kuralı en_yuksek_conf_gecici",
+    ):
+        assert parca in metin, parca
+    # Yer tutucu profil reddedilmez: yalnızca m10'un uyarısı yazılır.
+    assert any(
+        kayit.name == "vision.kamera_modeli"
+        and kayit.levelno == logging.WARNING
+        and "yer tutucu" in kayit.getMessage()
+        for kayit in caplog.records
+    )
+    assert not [kayit for kayit in caplog.records if kayit.levelno >= logging.ERROR]
 
 
 def test_kayit_kapaliyken_kayit_dosyasi_olusmaz_tespit_surer(tmp_path):
