@@ -55,6 +55,14 @@ public:
 	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand); GzQueues::shellPrefix()
 	// in front of the line (not shown in the dialog), so make, PX4 and gz sim get them whatever the terminal passes on
 	static QStringList terminalArguments(const QString &folder, const QString &line);
+	// sim_acilis (06.12): the same, with the line run by script (util-linux, in every Ubuntu: PX4 still has a terminal,
+	// so pxh> and Ctrl+C are as before) that writes everything the terminal shows into log, and the line's exit code
+	// written into exitFile when it ends. The terminal window closes when the line ends, as before: the interface reads
+	// the reason from these two files (SimLaunch).
+	static QStringList terminalArguments(const QString &folder, const QString &line, const QString &log,
+					     const QString &exitFile);
+	// a word for bash in single quotes
+	static QString shellQuote(const QString &word);
 	// Gazebo's own window opened later on the running sim (Paneller → "Gazebo penceresini aç"): setsid's arguments, an
 	// interactive bash in a session of its own (no terminal) running gz sim -g, so ~/.bashrc's exports reach the window
 	// too, even when the interface was opened from the menu; GzQueues::shellPrefix() in front

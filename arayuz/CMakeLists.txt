@@ -55,6 +55,7 @@ add_library(af_core STATIC
 	src/sim_blocks.cpp
 	src/sim_control.cpp
 	src/sim_helpers.cpp
+	src/sim_launch.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp
 	src/trial_timeline.cpp

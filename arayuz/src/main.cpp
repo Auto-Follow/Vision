@@ -32,6 +32,7 @@
 #include "sim_blocks.h"
 #include "sim_control.h"
 #include "sim_helpers.h"
+#include "sim_launch.h"
 #include "settings_channel.h"
 #include "setup_check.h"
 #include "sim_status.h"
@@ -213,6 +214,8 @@ int main(int argc, char **argv)
 	StatusSummary statusSummary;
 	ViewGeometry geometry;
 	SimControl simControl;
+	// sim_acilis (06.12): "Simi aç" checks the set-up (kur.sh when PX4 was built again) and watches the terminal's command
+	SimLaunch simLaunch(launcher.logDir(), [&processes] { return processes.px4Running(); });
 	Pipeline pipeline;
 	SettingsChannel channel(settings.visionCommandAddress());
 	BlockCatalog catalog;
@@ -286,6 +289,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("statusSummary", &statusSummary);
 	context->setContextProperty("geometry", &geometry);
 	context->setContextProperty("simControl", &simControl);
+	context->setContextProperty("simLaunch", &simLaunch);
 	context->setContextProperty("pipeline", &pipeline);
 	context->setContextProperty("channel", &channel);
 	context->setContextProperty("catalog", &catalog);

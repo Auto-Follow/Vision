@@ -68,6 +68,24 @@ QStringList SimOpen::terminalArguments(const QString &folder, const QString &lin
 	return {"--title", "PX4 SITL", "--working-directory", folder, "--", "bash", "-i", "-c", GzQueues::shellPrefix() + line};
 }
 
+QStringList SimOpen::terminalArguments(const QString &folder, const QString &line, const QString &log,
+				       const QString &exitFile)
+{
+	// -q: no "Script started" in the window; -e: script's exit code is the line's; -f: the log is written at once (read
+	// while the line runs); -c: the line, run by the user's shell (the assignments in front, then one command, as typed).
+	// bash -i still reads ~/.bashrc first; the queues' assignments reach script and so the line. The exit code is written
+	// after script ends: a window closed by hand (bash gets SIGHUP) writes none.
+	QStringList args = terminalArguments(folder, line);
+	args.last() = GzQueues::shellPrefix() + "script -qefc " + shellQuote(line) + " " + shellQuote(log) + "; echo $? > "
+		      + shellQuote(exitFile);
+	return args;
+}
+
+QString SimOpen::shellQuote(const QString &word)
+{
+	return "'" + QString(word).replace("'", "'\\''") + "'";
+}
+
 QStringList SimOpen::gazeboWindowArguments()
 {
 	// without a terminal bash -i says "no job control in this shell" once (to the dropped output); exec: gz sim -g
