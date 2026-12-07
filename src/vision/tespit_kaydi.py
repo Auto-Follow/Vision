@@ -1,27 +1,52 @@
 """İnsan tespiti kaydı (JSON Lines) ve saniyelik özet.
 
-**Bu biçim deneme biçimidir, ICD değildir (yol haritası madde 5).** Alan adları, "hedef
-yok" gösterimi (boş ``insanlar`` listesi) ve zaman damgası seçimi ortak spec yazılınca
+**Bu biçim deneme biçimidir, ICD değildir (yol haritası madde 5).** Alan adları, "kişi yok"
+ve "dönüşüm sonuç vermedi" gösterimi ve zaman damgası seçimi ortak spec yazılınca
 değişebilir; PX4 ile zaman eşleşmesi yapılmaz. Okuyan araçlar ``baslik`` satırındaki
-``bicim_surumu`` alanına bakmalıdır.
+``bicim_surumu`` alanına bakmalıdır. Sürüm 2 (m10, gövde FRD dönüşümü) sürüm 1'e şunları
+ekler: başlıkta ``donusum`` bloğu ve ``kamera.scaler_crop_maximum``; kare satırında
+``sureler_ms.donusum``, ``tespit_frd_ms``, ``sensorden_frd_ms`` ve ``secilen``. Sürüm 1'deki
+alanlar aynı kalır.
 
 Dosya ``<tespit klasörü>/<oturum_adı>.jsonl``'dir; oturum adı ham kayıt klasörünün adıyla
 aynıdır (``oturum_NNNN_<YYYYmmdd_HHMMSS>``), iki kayıt adla eşleşir. Her satır tek satırlık
-bir JSON nesnesidir; türü ``tur`` alanındadır:
+bir JSON nesnesidir; türü ``tur`` alanındadır. Alanlar aşağıdaki sırayla yazılır:
 
 - ``baslik`` (ilk satır, bir kez): ``bicim_surumu``, ``program_surumu``, ``vision_commit``
   (bulunamazsa ``"bilinmiyor"``), ``python_surumu``, ``model`` (``ad``, ``yol``,
   ``sha256``), ``ayarlar`` (etkin ayarların tamamı), ``kamera`` (``yapilandirma``,
-  ``scaler_crop``), ``oturum_klasoru`` (kayıt yoksa ``null``), ``baslangic_duvar_saati``.
+  ``scaler_crop``, ``scaler_crop_maximum``; okunamayan ``null``), ``donusum``,
+  ``oturum_klasoru`` (kayıt yoksa ``null``), ``baslangic_duvar_saati``.
+- ``donusum`` bloğu (``vision.tespit_donusumu.baslik_bilgisi``; değerler yuvarlanmaz):
+  çözülmüş ``kamera_profili``, ``profil_sha256``, ``profil_boyutu`` ve ``ana_boyut``
+  ([genişlik, yükseklik] [piksel]), ``olcek`` {x, y}, ana akışa ölçeklenmiş ``ic``
+  {genislik, yukseklik, fx, fy, cx, cy [piksel], distorsiyon}, ``montaj`` {roll, pitch, yaw
+  [rad], oteleme [m]}, ``kamera_egimi_der`` [derece], ``ic_yer_tutucu``,
+  ``montaj_yer_tutucu``, ``secim_kurali``.
 - ``kayit``: ham kayıt olayları, ``olay`` alanıyla:
   ``basladi`` (``pts_sifiri_ns``: ilk kayıt karesinin mutlak sensör zamanı [ns]),
   ``parca_acildi`` (``parca_no``, ``dosya``, ``ilk_kare_pts_ms``),
   ``durdu`` (``sebep``). Hepsinde ``duvar_saati`` vardır.
 - ``kare`` (işlenen her kare): ``kare_no`` (1'den başlar), ``sensor_ts_ns`` (libcamera
   ``SensorTimestamp`` [ns]), ``duvar_saati``, ``sureler_ms`` (``kare_alma``, ``on_isleme``,
-  ``cikarim``, ``son_isleme`` [ms], 3 ondalık), ``insanlar``
-  (``[{x1, y1, x2, y2, cx, cy, conf}]``; piksel 1, conf 3 ondalık; boşsa ``[]``).
+  ``cikarim``, ``son_isleme``, ``donusum`` [ms], 3 ondalık), ``tespit_frd_ms`` ve
+  ``sensorden_frd_ms`` ([ms], 3 ondalık ya da ``null``), ``insanlar``
+  (``[{x1, y1, x2, y2, cx, cy, conf}]``; piksel 1, conf 3 ondalık; boşsa ``[]``),
+  ``secilen`` (``{sira, govde: [x, y, z], aci_der: {azimut, yukselis}}`` ya da ``null``;
+  ``govde`` 6, açılar [derece] 3 ondalık).
 - ``bitis`` (son satır): ``duvar_saati``, ``sebep``, ``kare_sayisi``.
+
+``secilen`` seçilen kişinin gövde FRD birim görüş doğrultusu ve açılarıdır; ``sira`` kişinin
+``insanlar`` listesindeki indeksidir. ICD'deki hedef vektörü değildir ve seçim kuralı
+geçicidir (en yüksek conf, madde 11'de tartışılacak). Frame'ler ve piksel kuralı varsayımdır
+(ortak spec madde 3); açılar gövdeye göredir, yere göre değil. ``secilen``, ``tespit_frd_ms`` ve
+``sensorden_frd_ms`` birlikte doludur (FRD üretildi) ya da birlikte ``null``'dır. "Kişi yok"
+(``insanlar`` boş) ile "dönüşüm sonuç vermedi" (``insanlar`` dolu, ``secilen`` ``null``)
+``insanlar``'ın boş olup olmadığından ayırt edilir; bunun için ayrı alan yoktur ve "hedef yok"
+için ICD karşılığı tanımlanmaz. ``tespit_frd_ms`` letterbox başından FRD hazır olana kadar
+geçen süredir. ``sensorden_frd_ms``, FRD hazır olduğu anda okunan monotonik saatle
+``sensor_ts_ns`` arasındaki farktır; iki saatin aynı olduğu varsayımı bozulursa negatif
+olabilir ve olduğu gibi yazılır.
 
 Ham kayıtla eşleştirme: bir karenin kayıttaki pts'i, picamera2 kodlayıcısı gibi iki
 zaman önce µs'ye kesilerek hesaplanır
@@ -46,8 +71,8 @@ beklemeden hemen yazıcıya verilir; ``baslik`` ve ``bitis`` diske inene kadar b
 iş parçacığındaki ``OSError`` bir sonraki çağrıda ana iş parçacığında yükselir. Son satır güç
 kesintisinde yarım kalabilir; okuyan araç bunu atlamalıdır.
 
-Saf modüldür (dosya yazıcısı dışında): yalnızca standart kütüphane ve NumPy kullanır; saatler
-enjekte edilebilir.
+Saf modüldür (dosya yazıcısı dışında): yalnızca standart kütüphane ve NumPy kullanır; seçilen
+kişinin tipi donanımsız ``vision.tespit_donusumu``'ndan gelir. Saatler enjekte edilebilir.
 """
 
 import json
@@ -74,15 +99,20 @@ import numpy as np
 import vision
 from vision.ham_kayit import kare_pts_us
 from vision.tespit_ayarlari import TespitAyarlari, ayarlar_sozlugu
+from vision.tespit_donusumu import SecilenKisi
 from vision.yolo_nms import Kutu
 
 _logger = logging.getLogger(__name__)
 
 # baslik satırına yazılır; satır biçimi değişirse artar (deneme biçimi, ICD değil).
-BICIM_SURUMU: int = 1
+BICIM_SURUMU: int = 2
 COMMIT_BILINMIYOR: str = "bilinmiyor"
 # kare satırındaki sureler_ms anahtarları, yazılma sırasıyla.
-ASAMALAR: tuple[str, ...] = ("kare_alma", "on_isleme", "cikarim", "son_isleme")
+ASAMALAR: tuple[str, ...] = ("kare_alma", "on_isleme", "cikarim", "son_isleme", "donusum")
+# Saniyelik özette gecikmelerin sırası: aşamalar, sonra FRD gecikmeleri (yalnızca FRD üretilen
+# karelerin ölçümünde bulunur); diğerleri (ör. overlay) ilk görülme sırasıyla sona eklenir.
+# Sabit sıra, pencerenin ilk karesinde FRD olmasa da satırın düzenini korur.
+_OZET_SIRASI: tuple[str, ...] = (*ASAMALAR, "tespit_frd", "sensorden_frd")
 VARSAYILAN_FLUSH_ARALIGI_S: float = 1.0  # [s]
 VARSAYILAN_OZET_PENCERESI_S: float = 1.0  # [s]
 _GIT_ZAMAN_ASIMI_S: float = 5.0  # [s]
@@ -90,6 +120,9 @@ _COMMIT_DESENI = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 _PIKSEL_ONDALIK: int = 1
 _CONF_ONDALIK: int = 3
 _MS_ONDALIK: int = 3
+# secilen: birim vektör bileşeni 6 ondalık (~1e-6 rad), açılar [derece] 3 ondalık.
+_GOVDE_ONDALIK: int = 6
+_ACI_ONDALIK: int = 3
 _US_BASINA_MS: int = 1000
 
 
@@ -203,20 +236,26 @@ def _tam_sayi(alan: str, deger: object, en_az: int = 0) -> int:
     return int(deger)
 
 
-def _ms(alan: str, deger: object) -> float:
-    """Sonlu, negatif olmayan bir süreyi [ms] doğrular ve 3 ondalığa yuvarlar."""
-    if (
-        isinstance(deger, bool)
-        or not isinstance(deger, Real)
-        or not math.isfinite(deger)
-        or deger < 0
-    ):
+def _yuvarla(deger: float, ondalik: int) -> float:
+    """``ondalik`` basamağa yuvarlar; −0.0'ı 0.0 yazar (JSONL'de işaret gibi görünmesin)."""
+    return round(float(deger), ondalik) + 0.0
+
+
+def _ms(alan: str, deger: object, *, negatif_olabilir: bool = False) -> float:
+    """Sonlu bir süreyi [ms] doğrular ve 3 ondalığa yuvarlar.
+
+    Negatif değer yalnızca ``negatif_olabilir`` ise kabul edilir (iki ayrı saatin farkı).
+    """
+    if isinstance(deger, bool) or not isinstance(deger, Real) or not math.isfinite(deger):
+        raise ValueError(f"{alan} sonlu bir süre [ms] olmalı: {deger!r}")
+    if deger < 0 and not negatif_olabilir:
         raise ValueError(f"{alan} sonlu ve negatif olmayan bir süre [ms] olmalı: {deger!r}")
-    return round(float(deger), _MS_ONDALIK)
+    return _yuvarla(deger, _MS_ONDALIK)
 
 
 def _sureler(sureler_ms: Mapping[str, float]) -> dict[str, float]:
-    """``sureler_ms``'in tam olarak dört aşamayı içerdiğini doğrular, ``ASAMALAR`` sırasıyla."""
+    """``sureler_ms``'in tam olarak ``ASAMALAR``'daki beş aşamayı içerdiğini doğrular, o
+    sırayla."""
     if set(sureler_ms) != set(ASAMALAR):
         raise ValueError(
             f"sureler_ms anahtarları {list(ASAMALAR)} olmalı, verilen: {sorted(sureler_ms)}"
@@ -234,6 +273,53 @@ def _kutu_sozlugu(kutu: Kutu) -> dict[str, float]:
         "cx": round(kutu.cx, _PIKSEL_ONDALIK),
         "cy": round(kutu.cy, _PIKSEL_ONDALIK),
         "conf": round(kutu.conf, _CONF_ONDALIK),
+    }
+
+
+def _secilen_sozlugu(secilen: SecilenKisi) -> dict[str, object]:
+    """Seçilen kişiyi JSONL'e yuvarlanmış yazar: ``govde`` 6, açılar 3 ondalık."""
+    return {
+        "sira": secilen.sira,
+        "govde": [_yuvarla(eksen, _GOVDE_ONDALIK) for eksen in secilen.govde],
+        "aci_der": {
+            "azimut": _yuvarla(secilen.azimut_der, _ACI_ONDALIK),
+            "yukselis": _yuvarla(secilen.yukselis_der, _ACI_ONDALIK),
+        },
+    }
+
+
+def _frd_alanlari(
+    insanlar: Sequence[Kutu],
+    tespit_frd_ms: float | None,
+    sensorden_frd_ms: float | None,
+    secilen: SecilenKisi | None,
+) -> dict[str, object]:
+    """Kare satırının FRD alanlarını doğrular ve yuvarlar (``tespit_frd_ms``,
+    ``sensorden_frd_ms``, ``secilen``).
+
+    Üçü birlikte doludur (FRD üretildi) ya da birlikte None'dır. ``sensorden_frd_ms`` iki ayrı
+    saatin farkı olduğu için negatif olabilir; reddedilmez.
+    """
+    if secilen is not None and not isinstance(secilen, SecilenKisi):
+        raise ValueError(f"secilen SecilenKisi ya da None olmalı, verilen: {secilen!r}")
+    frd_var = secilen is not None
+    if (tespit_frd_ms is not None) != frd_var or (sensorden_frd_ms is not None) != frd_var:
+        raise ValueError(
+            "secilen, tespit_frd_ms ve sensorden_frd_ms birlikte dolu (FRD üretildi) ya da "
+            f"birlikte None olmalı, verilen: secilen {'dolu' if frd_var else 'None'}, "
+            f"tespit_frd_ms {tespit_frd_ms!r}, sensorden_frd_ms {sensorden_frd_ms!r}"
+        )
+    if secilen is None or tespit_frd_ms is None or sensorden_frd_ms is None:
+        return {"tespit_frd_ms": None, "sensorden_frd_ms": None, "secilen": None}
+    if secilen.sira >= len(insanlar):
+        raise ValueError(
+            f"secilen.sira insanlar listesinin indeksi olmalı (0..{len(insanlar) - 1}), "
+            f"verilen: {secilen.sira}"
+        )
+    return {
+        "tespit_frd_ms": _ms("tespit_frd_ms", tespit_frd_ms),
+        "sensorden_frd_ms": _ms("sensorden_frd_ms", sensorden_frd_ms, negatif_olabilir=True),
+        "secilen": _secilen_sozlugu(secilen),
     }
 
 
@@ -373,6 +459,8 @@ class TespitKaydi:
         ayarlar: TespitAyarlari,
         kamera_yapilandirmasi: Mapping[str, object],
         scaler_crop: Sequence[int] | None,
+        scaler_crop_maximum: Sequence[int] | None,
+        donusum: Mapping[str, object],
         oturum_klasoru: str | os.PathLike[str] | None,
         commit_sha: str,
         python_surumu: str | None = None,
@@ -386,13 +474,22 @@ class TespitKaydi:
                 JSON'un bilmediği değerler metne çevrilir.
             scaler_crop: Çalışma anındaki ``ScalerCrop`` (x, y, genişlik, yükseklik)
                 [sensör pikseli]; okunamadıysa None.
+            scaler_crop_maximum: Tam görüş alanı ``ScalerCropMaximum`` (aynı biçim);
+                okunamadıysa None.
+            donusum: ``donusum`` bloğu (``vision.tespit_donusumu.baslik_bilgisi`` sonucu);
+                olduğu gibi, yuvarlanmadan yazılır.
             oturum_klasoru: Ham kayıt oturum klasörü; kayıt yoksa None.
             commit_sha: :func:`vision_commit_sha` sonucu.
             python_surumu: None ise çalışan Python'un sürümü.
+
+        Raises:
+            ValueError: ``donusum`` bir eşleme (sözlük) değilse.
         """
         if self._baslik_yazildi:
             raise RuntimeError("baslik satırı zaten yazıldı")
         self._acik_mi()
+        if not isinstance(donusum, Mapping):
+            raise ValueError(f"donusum bir sözlük olmalı, verilen: {donusum!r}")
         model = ayarlar.model.etkin_model()
         satir = {
             "tur": "baslik",
@@ -405,7 +502,11 @@ class TespitKaydi:
             "kamera": {
                 "yapilandirma": dict(kamera_yapilandirmasi),
                 "scaler_crop": None if scaler_crop is None else list(scaler_crop),
+                "scaler_crop_maximum": (
+                    None if scaler_crop_maximum is None else list(scaler_crop_maximum)
+                ),
             },
+            "donusum": dict(donusum),
             "oturum_klasoru": None if oturum_klasoru is None else os.fspath(oturum_klasoru),
             "baslangic_duvar_saati": _duvar_saati_metni(self._duvar_saati()),
         }
@@ -440,29 +541,49 @@ class TespitKaydi:
         sensor_ts_ns: int,
         sureler_ms: Mapping[str, float],
         insanlar: Sequence[Kutu],
+        *,
+        tespit_frd_ms: float | None,
+        sensorden_frd_ms: float | None,
+        secilen: SecilenKisi | None,
     ) -> int:
         """İşlenen bir karenin ``kare`` satırını yazar; flush saniyede birdir.
 
+        FRD üretilmeyen karede (kişi yok ya da dönüşüm sonuç vermedi) ``tespit_frd_ms``,
+        ``sensorden_frd_ms`` ve ``secilen`` None verilir ve ``null`` yazılır.
+
         Args:
             sensor_ts_ns: Karenin libcamera ``SensorTimestamp``'i [ns].
-            sureler_ms: Tam olarak ``ASAMALAR``'daki dört aşamanın süresi [ms].
+            sureler_ms: Tam olarak ``ASAMALAR``'daki beş aşamanın süresi [ms].
             insanlar: Ana akış pikseli cinsinden kutular (boş olabilir; satır yine yazılır).
+            tespit_frd_ms: Letterbox başından FRD hazır olana kadar geçen süre [ms],
+                negatif olmayan; FRD yoksa None.
+            sensorden_frd_ms: FRD hazır olduğu andaki monotonik saat − ``sensor_ts_ns`` [ms];
+                negatif olabilir (saat varsayımı bozulursa), olduğu gibi yazılır. FRD yoksa
+                None.
+            secilen: Seçilen kişinin gövde FRD doğrultusu ve açıları; ``sira``
+                ``insanlar``'ın indeksidir. FRD yoksa None.
 
         Returns:
             Bu karenin ``kare_no``'su (1'den başlar).
 
         Raises:
-            ValueError: ``sensor_ts_ns`` ya da ``sureler_ms`` geçersizse (satır yazılmaz).
+            ValueError: Bir alan geçersizse, FRD süreleri ile ``secilen`` birlikte dolu ya da
+                birlikte None değilse ya da ``secilen.sira`` ``insanlar``'ın dışındaysa (satır
+                yazılmaz).
             RuntimeError: ``baslik``'tan önce ya da ``bitis``'ten sonra çağrılırsa.
         """
         self._sira_kontrol()
+        frd = _frd_alanlari(insanlar, tespit_frd_ms, sensorden_frd_ms, secilen)
         satir = {
             "tur": "kare",
             "kare_no": self._kare_sayisi + 1,
             "sensor_ts_ns": _tam_sayi("sensor_ts_ns", sensor_ts_ns),
             "duvar_saati": _duvar_saati_metni(self._duvar_saati()),
             "sureler_ms": _sureler(sureler_ms),
+            "tespit_frd_ms": frd["tespit_frd_ms"],
+            "sensorden_frd_ms": frd["sensorden_frd_ms"],
             "insanlar": [_kutu_sozlugu(kutu) for kutu in insanlar],
+            "secilen": frd["secilen"],
         }
         self._bekleyen.append(_json_satiri(satir) + "\n")
         self._kare_sayisi += 1
@@ -594,12 +715,18 @@ class KareOlcumu:
         zaman_s: Karenin işlendiği monotonik zaman [s].
         kisi_sayisi: Karedeki insan sayısı.
         sureler_ms: Aşama adı -> süre [ms]; ``ASAMALAR`` dışında aşama da olabilir
-            (ör. ``overlay``).
+            (ör. ``overlay``). FRD gecikmeleri (``tespit_frd``, ``sensorden_frd``) yalnızca FRD
+            üretilen karede konur: özetteki medyanları böylece yalnızca FRD'li karelerden
+            hesaplanır.
+        frd_uretildi: Bu karede gövde FRD doğrultusu üretildiyse (seçilen kişi var) True.
+        donusum_hatasi: Kişi vardı ama dönüşüm sonuç vermediyse True.
     """
 
     zaman_s: float
     kisi_sayisi: int
     sureler_ms: Mapping[str, float]
+    frd_uretildi: bool
+    donusum_hatasi: bool
 
 
 @dataclass(frozen=True)
@@ -625,7 +752,11 @@ class Ozet:
         fps: İşlenen kare hızı [kare/s] = ``kare_sayisi / pencere_s``.
         kisi_son: Penceredeki son karenin insan sayısı (kare yoksa 0).
         kisi_en_cok: Penceredeki en çok insan sayısı (kare yoksa 0).
-        gecikmeler_ms: Aşama adı -> medyan/p95, ilk görülme sırasıyla.
+        frd_sayisi: Penceredeki FRD üretilen kare sayısı.
+        donusum_hata_sayisi: Penceredeki dönüşümün sonuç vermediği kare sayısı.
+        gecikmeler_ms: Aşama adı -> medyan/p95; önce ``ASAMALAR``, sonra ``tespit_frd`` ve
+            ``sensorden_frd``, sonra diğerleri ilk görülme sırasıyla. Her aşama yalnızca
+            bulunduğu karelerden hesaplanır.
     """
 
     pencere_s: float
@@ -633,6 +764,8 @@ class Ozet:
     fps: float
     kisi_son: int
     kisi_en_cok: int
+    frd_sayisi: int
+    donusum_hata_sayisi: int
     gecikmeler_ms: dict[str, AsamaIstatistigi]
 
 
@@ -649,7 +782,8 @@ def ozet_hesapla(
         pencere_s: Pencere uzunluğu [s].
 
     Returns:
-        FPS, kişi sayısı (son ve en çok) ve aşama başına medyan/p95 gecikme.
+        FPS, kişi sayısı (son ve en çok), FRD ve dönüşüm hatası sayıları ve aşama başına
+        medyan/p95 gecikme.
 
     Raises:
         ValueError: ``pencere_s`` sonlu ve pozitif değilse.
@@ -662,6 +796,8 @@ def ozet_hesapla(
     for olcum in penceredekiler:
         for asama, sure in olcum.sureler_ms.items():
             sureler.setdefault(asama, []).append(sure)
+    sira = [asama for asama in _OZET_SIRASI if asama in sureler]
+    sira += [asama for asama in sureler if asama not in _OZET_SIRASI]
     kisiler = [olcum.kisi_sayisi for olcum in penceredekiler]
     return Ozet(
         pencere_s=pencere_s,
@@ -669,11 +805,14 @@ def ozet_hesapla(
         fps=len(penceredekiler) / pencere_s,
         kisi_son=kisiler[-1] if kisiler else 0,
         kisi_en_cok=max(kisiler, default=0),
+        frd_sayisi=sum(olcum.frd_uretildi for olcum in penceredekiler),
+        donusum_hata_sayisi=sum(olcum.donusum_hatasi for olcum in penceredekiler),
         gecikmeler_ms={
             asama: AsamaIstatistigi(
-                medyan=float(np.median(degerler)), p95=float(np.percentile(degerler, 95))
+                medyan=float(np.median(sureler[asama])),
+                p95=float(np.percentile(sureler[asama], 95)),
             )
-            for asama, degerler in sureler.items()
+            for asama in sira
         },
     )
 
@@ -681,7 +820,10 @@ def ozet_hesapla(
 def ozet_metni(ozet: Ozet) -> str:
     """Özetin tek satırlık log metni.
 
-    Örnek: ``fps=29.8 kare=30 kisi=1 (en çok 2) | medyan/p95 ms: kare_alma=1.2/3.4 ...``
+    Örnek: ``fps=29.8 kare=30 kisi=1 (en çok 2) frd=28 donusum_hata=0 | medyan/p95 ms:
+    kare_alma=1.2/3.4 ... donusum=0.1/0.1 tespit_frd=25.3/27.9 sensorden_frd=61.0/66.2 ...``
+    (``frd``: FRD üretilen kare sayısı, ``donusum_hata``: dönüşümün sonuç vermediği kare
+    sayısı; FRD gecikmeleri yalnızca FRD'li karelerden).
     """
     if ozet.gecikmeler_ms:
         gecikmeler = " ".join(
@@ -691,7 +833,9 @@ def ozet_metni(ozet: Ozet) -> str:
         gecikmeler = "-"
     return (
         f"fps={ozet.fps:.1f} kare={ozet.kare_sayisi} "
-        f"kisi={ozet.kisi_son} (en çok {ozet.kisi_en_cok}) | medyan/p95 ms: {gecikmeler}"
+        f"kisi={ozet.kisi_son} (en çok {ozet.kisi_en_cok}) "
+        f"frd={ozet.frd_sayisi} donusum_hata={ozet.donusum_hata_sayisi} | "
+        f"medyan/p95 ms: {gecikmeler}"
     )
 
 

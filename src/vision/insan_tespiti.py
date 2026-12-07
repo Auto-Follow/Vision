@@ -16,9 +16,29 @@ açılış logu (profil yolu ve sha256, ölçek, ölçeklenmiş iç parametreler
 bayrakları, seçim kuralı) INFO düzeyinde yazılır.
 
 Döngü (kare başına): kare alma → letterbox → ``infer`` → NMS ayrıştırma → ana akışa geri
-dönüşüm → JSONL ``kare`` satırı → overlay. Aşama süreleri ``time.perf_counter_ns`` ile
-ölçülür; overlay süresi ayrıca ölçülür ve yalnızca saniyelik özete girer. Ham kayıt
-picamera2'nin kodlayıcı iş parçacığında sürer; kayıt durursa (disk) tespit ve JSONL sürer.
+dönüşüm → kişi seçimi ve gövde FRD dönüşümü (``TespitDonusturucu``) → JSONL ``kare`` satırı →
+overlay. **Geçici seçim kuralı (en yüksek conf), madde 11'de tartışılacak:** kutular conf'a göre
+azalan sırada olduğu için ilk kutu seçilir. Seçilen doğrultu ICD'deki hedef vektörü değildir.
+
+Aşama süreleri ``time.perf_counter_ns`` ile ölçülür. ``donusum`` aşaması ana akışa dönüşümün
+bitişinden FRD doğrultusu hazır olana kadardır (kişi yoksa seçimin bitişine kadar, ~0) ve her
+karede yazılır. FRD üretilen karede iki gecikme daha yazılır:
+
+- ``tespit_frd_ms``: letterbox başından (``kare_al`` dönüşü) FRD hazır olana kadar
+  (``perf_counter_ns``); letterbox, çıkarım, NMS, ana akışa ölçek, seçim ve dönüşümü içerir.
+- ``sensorden_frd_ms`` = (monotonik saat − ``SensorTimestamp``) / 1e6; saat FRD hazır olduğu
+  anda ``time.monotonic_ns`` ile okunur (``perf_counter_ns`` ile karıştırılmaz; testlerde
+  ``calistir(monotonik_ns=...)`` ile verilir). ``SensorTimestamp``'in CLOCK_MONOTONIC ile aynı
+  saat olduğu varsayımdır: negatif değer döngüyü durdurmaz, olduğu gibi yazılır ve ilk seferde
+  bir uyarı loglanır.
+
+Kişi yoksa ya da dönüşüm sonuç vermezse ``secilen``, ``tespit_frd_ms`` ve ``sensorden_frd_ms``
+``null`` yazılır (FRD üretilmedi): kişisiz karelerin kısa süreleri FRD gecikme istatistiğini
+kirletmesin diye. Saniyelik özet FRD gecikmelerinin medyan/p95'ini yalnızca FRD'li karelerden
+hesaplar ve FRD kare sayısını (``frd=``) ve dönüşüm hatası sayısını (``donusum_hata=``) yazar.
+Overlay süresi ayrıca ölçülür ve yalnızca saniyelik özete girer; önizlemede seçilen kişi sarı
+çizilir. Ham kayıt picamera2'nin kodlayıcı iş parçacığında sürer; kayıt durursa (disk) tespit
+ve JSONL sürer.
 
 Kapanış (SIGINT/SIGTERM ya da hata): kodlayıcı → ham kayıt dosyaları (``flush`` +
 ``os.fsync``) → önizleme → kamera → Hailo; en sonda JSONL ``bitis`` satırı. Yalnızca açılmış
@@ -88,8 +108,10 @@ from vision.tespit_donusumu import (
     DonusumAyarHatasi,
     HazirProfil,
     OlcekliProfil,
+    TespitDonusturucu,
     acilis_logu_metni,
     ana_akisa_olcekle,
+    baslik_bilgisi,
     gorus_alanini_dogrula,
     profili_hazirla,
 )
@@ -194,6 +216,8 @@ class Model(Protocol):
 
 type KameraAcici = Callable[[TespitAyarlari, bool], Kamera]
 type ModelAcici = Callable[[EtkinModel], Model]
+# sensorden_frd_ms'in saati [ns]; SensorTimestamp ile aynı saat olduğu varsayılır.
+type MonotonikSaat = Callable[[], int]
 
 
 class DurmaIstegi:
@@ -274,9 +298,13 @@ def _olaylari_yaz(kayit: HamKayit, jsonl: TespitKaydi) -> None:
 class _Calisma:
     """Bir çalıştırmanın açık kaynakları ve sıralı kapanışı."""
 
-    def __init__(self, ayarlar: TespitAyarlari, durma: DurmaIstegi) -> None:
+    def __init__(
+        self, ayarlar: TespitAyarlari, durma: DurmaIstegi, monotonik_ns: MonotonikSaat
+    ) -> None:
         self.ayarlar = ayarlar
         self.durma = durma
+        self._monotonik_ns = monotonik_ns
+        self._saat_uyarildi = False
         self.kamera: Kamera | None = None
         # Ana akışa ölçeklenmiş dönüşüm (m10); kameradan sonra, Hailo'dan önce kurulur.
         self.donusum: OlcekliProfil | None = None
@@ -302,6 +330,37 @@ class _Calisma:
         _logger.info("%s", acilis_logu_metni(donusum))
         self.donusum = donusum
         return donusum
+
+    def _hazir_donusum(self) -> OlcekliProfil:
+        """``donusumu_hazirla``'nın kurduğu dönüşümü döndürür.
+
+        Raises:
+            RuntimeError: Dönüşüm hazırlanmadan çağrılırsa (açılış sırası hatası).
+        """
+        if self.donusum is None:
+            raise RuntimeError("dönüşüm hazırlanmadı: önce donusumu_hazirla çağrılmalı")
+        return self.donusum
+
+    def _sensorden_frd_ms(self, sensor_ts_ns: int) -> float:
+        """FRD hazır olduğu anda monotonik saati okur; karenin sensör zamanından farkı [ms].
+
+        Fark negatifse ilk seferde bir WARNING yazılır; değer olduğu gibi döner, döngü sürer.
+        """
+        simdi_ns = self._monotonik_ns()
+        fark_ms = (simdi_ns - sensor_ts_ns) / _NS_BASINA_MS
+        if fark_ms < 0 and not self._saat_uyarildi:
+            self._saat_uyarildi = True
+            _logger.warning(
+                "sensörden FRD'ye süre negatif: %.3f ms (monotonik saat %d ns, kare "
+                "SensorTimestamp %d ns). SensorTimestamp'in CLOCK_MONOTONIC ile aynı saat olduğu "
+                "varsayımı bu karede tutmuyor; sensorden_frd_ms değerleri gecikme olarak "
+                "okunmamalı. Değer olduğu gibi yazılır, döngü sürer; bu uyarı bir kez yazılır. "
+                "SensorTimestamp'in saat kaynağını Pi'de kontrol edin.",
+                fark_ms,
+                simdi_ns,
+                sensor_ts_ns,
+            )
+        return fark_ms
 
     def kaydi_ac(self, kamera: Kamera) -> None:
         """Ham kaydı açar (boş alan kontrolüyle) ve yeterliyse kodlayıcıyı başlatır."""
@@ -334,12 +393,15 @@ class _Calisma:
         else:
             oturum_adi = sonraki_oturum_adi(ayarlar.kayit.kok, datetime.now()) + KAYITSIZ_EKI
             oturum = None
+        donusum = baslik_bilgisi(self._hazir_donusum())
         self.jsonl = tespit_kaydi_ac(ayarlar.tespit.jsonl_klasoru, oturum_adi)
         _logger.info("tespit kaydı: %s", self.jsonl.yol)
         self.jsonl.baslik_yaz(
             ayarlar=ayarlar,
             kamera_yapilandirmasi=kamera.yapilandirma(),
             scaler_crop=kamera.scaler_crop(),
+            scaler_crop_maximum=kamera.scaler_crop_maximum(),
+            donusum=donusum,
             oturum_klasoru=oturum,
             commit_sha=vision_commit_sha(),
         )
@@ -349,10 +411,14 @@ class _Calisma:
         return self.jsonl
 
     def dongu(self, kamera: Kamera, model: Model, jsonl: TespitKaydi, pencere: bool) -> None:
-        """Durma istenene kadar kare başına tespit yapar."""
+        """Durma istenene kadar kare başına tespit ve gövde FRD dönüşümü yapar.
+
+        Seçim kuralı, süre noktaları ve FRD yokken ``null`` kuralı modül docstring'indedir.
+        """
         ayarlar = self.ayarlar
         ana_boyut = kamera.ana_boyut
         overlay_boyutu = (ayarlar.ekran.overlay_genislik, ayarlar.ekran.overlay_yukseklik)
+        donusturucu = TespitDonusturucu(self._hazir_donusum().model)
         ozet = SaniyelikOzet(time.monotonic())
         son_fps: float | None = None
         _logger.info("tespit döngüsü başladı (durdurmak için SIGINT/SIGTERM)")
@@ -367,25 +433,57 @@ class _Calisma:
             tespitler = nms_ayristir(cikti, ayarlar.tespit.sinif, ayarlar.tespit.esik)
             kutular = ana_akisa_donustur(tespitler, parametreler, ana_boyut)
             t4 = time.perf_counter_ns()
+            # Geçici seçim kuralı (en yüksek conf), madde 11'de tartışılacak: ilk kutu seçilir.
+            sonuc = donusturucu.donustur(kutular)
+            t5 = time.perf_counter_ns()  # FRD hazır; kişi yoksa ya da sonuç yoksa seçim bitti
+            tespit_frd_ms: float | None = None
+            sensorden_frd_ms: float | None = None
+            if sonuc.secilen is not None:
+                sensorden_frd_ms = self._sensorden_frd_ms(kare.sensor_ts_ns)
+                tespit_frd_ms = _ms(t1, t5)
             sureler = {
                 "kare_alma": _ms(t0, t1),
                 "on_isleme": _ms(t1, t2),
                 "cikarim": _ms(t2, t3),
                 "son_isleme": _ms(t3, t4),
+                "donusum": _ms(t4, t5),
             }
-            kare_no = jsonl.kare_yaz(kare.sensor_ts_ns, sureler, kutular)
+            kare_no = jsonl.kare_yaz(
+                kare.sensor_ts_ns,
+                sureler,
+                kutular,
+                tespit_frd_ms=tespit_frd_ms,
+                sensorden_frd_ms=sensorden_frd_ms,
+                secilen=sonuc.secilen,
+            )
 
             olcum = dict(sureler)
+            if tespit_frd_ms is not None and sensorden_frd_ms is not None:
+                # Yalnızca FRD'li karede: özetteki FRD medyanları bu karelerden hesaplanır.
+                olcum["tespit_frd"] = tespit_frd_ms
+                olcum["sensorden_frd"] = sensorden_frd_ms
             if pencere and kare_no % ayarlar.ekran.overlay_her_n_kare == 0:
-                t5 = time.perf_counter_ns()
+                t6 = time.perf_counter_ns()
                 katman = overlay_ciz(
-                    kutular, son_fps, ana_boyut=ana_boyut, overlay_boyutu=overlay_boyutu
+                    kutular,
+                    son_fps,
+                    ana_boyut=ana_boyut,
+                    overlay_boyutu=overlay_boyutu,
+                    secilen=sonuc.secilen,
                 )
                 kamera.overlay_ayarla(katman)
-                olcum["overlay"] = _ms(t5, time.perf_counter_ns())
+                olcum["overlay"] = _ms(t6, time.perf_counter_ns())
 
             simdi = time.monotonic()
-            ozet.ekle(KareOlcumu(simdi, len(kutular), olcum))
+            ozet.ekle(
+                KareOlcumu(
+                    simdi,
+                    len(kutular),
+                    olcum,
+                    frd_uretildi=sonuc.secilen is not None,
+                    donusum_hatasi=sonuc.hata is not None,
+                )
+            )
             saniyelik = ozet.hazirsa_ozet(simdi)
             if saniyelik is not None:
                 son_fps = saniyelik.fps
@@ -448,6 +546,7 @@ def _ayarlarla_calistir(
     model_ac: ModelAcici,
     durma: DurmaIstegi,
     ortam: MutableMapping[str, str],
+    monotonik_ns: MonotonikSaat,
 ) -> CikisKodu:
     """Doğrulanmış ayarlarla programı çalıştırır ve çıkış kodunu döndürür.
 
@@ -489,7 +588,7 @@ def _ayarlarla_calistir(
         _logger.info("durma istendi (%s); kamera açılmadan çıkılıyor", durma.sebep)
         return CikisKodu.NORMAL
 
-    calisma = _Calisma(ayarlar, durma)
+    calisma = _Calisma(ayarlar, durma, monotonik_ns)
     kod = CikisKodu.NORMAL
     sebep = "bilinmiyor"
     try:
@@ -533,6 +632,7 @@ def calistir(
     model_ac: ModelAcici | None = None,
     durma: DurmaIstegi | None = None,
     ortam: MutableMapping[str, str] | None = None,
+    monotonik_ns: MonotonikSaat = time.monotonic_ns,
 ) -> int:
     """Programı çalıştırır ve çıkış kodunu döndürür (sinyal işleyicisi kurmaz; bkz. ``main``).
 
@@ -542,6 +642,8 @@ def calistir(
         model_ac: Model açıcı; None ise ``pi_donanim.hailo_ac``.
         durma: Durma bayrağı; None ise yenisi (yalnızca hata ile biter).
         ortam: Ortam değişkenleri; None ise ``os.environ`` (``WAYLAND_DISPLAY`` buraya yazılır).
+        monotonik_ns: ``sensorden_frd_ms``'in saati [ns], FRD hazır olduğu anda okunur;
+            ``SensorTimestamp`` ile aynı saat olduğu varsayılır (testler sahtesini verir).
 
     Returns:
         :class:`CikisKodu` değeri.
@@ -567,6 +669,7 @@ def calistir(
         model_ac if model_ac is not None else pi_donanim.hailo_ac,
         durma if durma is not None else DurmaIstegi(),
         ortam if ortam is not None else os.environ,
+        monotonik_ns,
     )
 
 

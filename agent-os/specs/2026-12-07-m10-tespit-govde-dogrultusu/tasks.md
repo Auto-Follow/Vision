@@ -363,8 +363,8 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
 #### Görev Grubu 7: JSONL `bicim_surumu` 2, FRD süreleri ve döngü entegrasyonu [Laptop/CI]
 **Bağımlılık:** Görev Grupları 4, 5, 6
 
-- [ ] 7.0 Kare başına çıktıyı tamamla
-  - [ ] 7.1 Toplam 2–8 odaklı test yaz. Önce mevcut testler yeni şemaya güncellenir: `SURELER`'e `donusum` eklenir, "dört aşama" testi beş aşama olur, `baslik_yaz`/`kare_yaz` çağrılarına yeni argümanlar verilir, döngü testindeki aşama kümesi güncellenir.
+- [x] 7.0 Kare başına çıktıyı tamamla
+  - [x] 7.1 Toplam 2–8 odaklı test yaz. Önce mevcut testler yeni şemaya güncellenir: `SURELER`'e `donusum` eklenir, "dört aşama" testi beş aşama olur, `baslik_yaz`/`kare_yaz` çağrılarına yeni argümanlar verilir, döngü testindeki aşama kümesi güncellenir.
     - `tests/test_tespit_kaydi.py`:
       - **Başlık v2:**
         - `bicim_surumu` 2'dir.
@@ -395,7 +395,7 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
         - `pikselden_govde_dogrultusu` `ValueError` verecek şekilde `monkeypatch` edilince de aynı olur.
         - Her türde WARNING tektir ve çıkış kodu 0'dır.
       - **Overlay:** Pencere açıkken overlay `secilen` ile çizilir; sahte kameranın aldığı katmanda sarı piksel vardır.
-  - [ ] 7.2 `src/vision/tespit_kaydi.py`'yi v2'ye çevir:
+  - [x] 7.2 `src/vision/tespit_kaydi.py`'yi v2'ye çevir:
     - `BICIM_SURUMU` = 2 olur. `ASAMALAR`'a `"donusum"` eklenir; `_sureler` docstring'i beş aşamaya göre düzeltilir.
     - `baslik_yaz`'a `scaler_crop_maximum` ve `donusum` (Grup 4'teki başlık bilgisi) eklenir.
     - `kare_yaz` yeni alanları alır: `tespit_frd_ms`, `sensorden_frd_ms` (float ya da None) ve `secilen`. Yuvarlama sabitleri adlandırılır (`govde` 6, açılar 3 ondalık).
@@ -403,11 +403,11 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
       - "Deneme biçimi, ICD değil" notu kalır.
       - `secilen` ICD'deki hedef vektörü değildir ve seçim kuralı geçicidir.
       - "Kişi yok" ile "dönüşüm sonuç vermedi" durumları `insanlar`'ın boş olup olmadığından ayırt edilir; ayrı alan eklenmez.
-  - [ ] 7.3 Özeti genişlet:
+  - [x] 7.3 Özeti genişlet:
     - `KareOlcumu`'na FRD üretilip üretilmediği ve dönüşüm hatası bilgisi eklenir (öneri alanlar).
     - `Ozet`'e FRD kare sayısı ve dönüşüm hatası sayısı eklenir; `ozet_hesapla` ve `ozet_metni` bunları yazar (`frd=N donusum_hata=M`).
     - FRD süreleri ölçüme yalnızca değer varsa konur. Böylece "yalnızca değeri olan karelerden" kuralı mevcut medyan hesabıyla kendiliğinden sağlanır.
-  - [ ] 7.4 `_Calisma.dongu`'ya dönüşümü ve süre noktalarını ekle (spec madde 7):
+  - [x] 7.4 `_Calisma.dongu`'ya dönüşümü ve süre noktalarını ekle (spec madde 7):
     - `sureler_ms.donusum`: t4'ten (`ana_akisa_donustur` bitişi) FRD vektörü hazır olana kadar; kişi yoksa seçimin bitişine kadar. `perf_counter_ns` ile her karede ölçülür.
     - `tespit_frd_ms`: t1'den (letterbox başı, `kare_al` dönüşü) FRD vektörü hazır olana kadar, `perf_counter_ns` ile. Yalnızca FRD üretildiyse yazılır, yoksa null.
     - `sensorden_frd_ms` = (`monotonik_ns()` − `sensor_ts_ns`) / 1e6.
@@ -415,11 +415,11 @@ Bu belgede `<spec>` = `agent-os/specs/2026-12-07-m10-tespit-govde-dogrultusu` (V
       - İlk negatif değerde saat varsayımının bozulduğunu söyleyen bir WARNING yazılır; değer olduğu gibi yazılır.
     - Saat enjekte edilebilir: `calistir`'a anahtar kelimeli bir saat parametresi eklenir (öneri `monotonik_ns`, varsayılan `time.monotonic_ns`).
     - JSONL `kare_yaz` yeni alanlarla çağrılır. Overlay'e `secilen` verilir. Özet ölçümüne FRD süreleri ve sayaçlar eklenir.
-  - [ ] 7.5 `jsonl_ac`'ta başlığa `donusum` bloğunu ve `kamera.scaler_crop_maximum()` değerini ver.
-  - [ ] 7.6 `insan_tespiti.py` modül docstring'indeki döngü açıklamasını güncelle: dönüşüm adımı, geçici seçim kuralı, yeni süreler ve FRD yokken null kuralı.
-  - [ ] 7.7 Grup 7'nin kararlarını notlara ekle: alan sırası, `sensorden_frd_ms` doğrulaması, saat parametresinin adı, sayaç adları. Test sayısını da yaz.
-  - [ ] 7.8 Yalnızca bu grubun ve bağlı grupların testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_kaydi.py tests/test_insan_tespiti.py tests/test_tespit_donusumu.py tests/test_overlay.py`.
-  - [ ] 7.9 Commit:
+  - [x] 7.5 `jsonl_ac`'ta başlığa `donusum` bloğunu ve `kamera.scaler_crop_maximum()` değerini ver.
+  - [x] 7.6 `insan_tespiti.py` modül docstring'indeki döngü açıklamasını güncelle: dönüşüm adımı, geçici seçim kuralı, yeni süreler ve FRD yokken null kuralı.
+  - [x] 7.7 Grup 7'nin kararlarını notlara ekle: alan sırası, `sensorden_frd_ms` doğrulaması, saat parametresinin adı, sayaç adları. Test sayısını da yaz.
+  - [x] 7.8 Yalnızca bu grubun ve bağlı grupların testlerini çalıştır: `.venv/bin/pytest -q tests/test_tespit_kaydi.py tests/test_insan_tespiti.py tests/test_tespit_donusumu.py tests/test_overlay.py`.
+  - [x] 7.9 Commit:
     - Önce tam proje kontrolü çalıştırılır.
     - `git add src/vision/tespit_kaydi.py src/vision/insan_tespiti.py tests/test_tespit_kaydi.py tests/test_insan_tespiti.py <spec>/implementation/uygulama-notlari.md <spec>/tasks.md` (`tespit_donusumu.py` ya da `overlay.py` değiştiyse onlar da adıyla eklenir)
     - Mesaj: `2026-12-07-m10-tespit-govde-dogrultusu: Görev grubu 7 — JSONL v2, FRD süreleri ve döngü entegrasyonu`

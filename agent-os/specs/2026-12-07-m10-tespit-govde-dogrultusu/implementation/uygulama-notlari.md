@@ -628,3 +628,114 @@ Kod geçici olarak bozuldu, yeni testler çalıştırıldı, dosya yedekten geri
     - yer tutucu profil için yalnızca `vision.kamera_modeli` WARNING'i var, ERROR yok.
 - Grup testleri (`.venv/bin/pytest -q tests/test_insan_tespiti.py tests/test_tespit_donusumu.py`): 70 geçti (54 mevcut + 16 yeni).
 - Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 331 geçti, 1 atlandı. Grup öncesi 315 geçti, 1 atlandı.
+
+---
+
+## Görev Grubu 7: JSONL `bicim_surumu` 2, FRD süreleri ve döngü entegrasyonu
+
+Değişen dosyalar: `src/vision/tespit_kaydi.py`, `src/vision/insan_tespiti.py`, `tests/test_tespit_kaydi.py`, `tests/test_insan_tespiti.py`. `tespit_donusumu.py`, `overlay.py`, `pi_donanim.py`, servis unit'i ve deploy aracı değişmedi. Görev listesindeki sapma 1 gereği JSONL v2 ile döngü aynı commit'tedir: `kare_yaz`'ın tek çağıranı `_Calisma.dongu`'dur, ayrı commit'lerde aradaki commit `tests/test_insan_tespiti.py`'yi kırardı.
+
+### Seçilen adlar
+
+| Öneri | Seçilen | Yer |
+|---|---|---|
+| `BICIM_SURUMU` = 2, `ASAMALAR`'a `"donusum"` | aynı; `ASAMALAR` = (`kare_alma`, `on_isleme`, `cikarim`, `son_isleme`, `donusum`) | `tespit_kaydi.py` |
+| yuvarlama sabitleri | `_GOVDE_ONDALIK: int = 6`, `_ACI_ONDALIK: int = 3`; ms için mevcut `_MS_ONDALIK = 3` | `tespit_kaydi.py` |
+| `kare_yaz` yeni alanları | `tespit_frd_ms`, `sensorden_frd_ms`, `secilen`; üçü de **zorunlu, anahtar kelimeli** (`*` sonrası, varsayılansız) | `tespit_kaydi.py` |
+| `baslik_yaz` yeni alanları | `scaler_crop_maximum: Sequence[int] \| None`, `donusum: Mapping[str, object]`; ikisi de zorunlu | `tespit_kaydi.py` |
+| `KareOlcumu` alanları (öneri) | `frd_uretildi: bool`, `donusum_hatasi: bool` (zorunlu) | `tespit_kaydi.py` |
+| `Ozet` sayaçları | `frd_sayisi: int`, `donusum_hata_sayisi: int` | `tespit_kaydi.py` |
+| özet metni `frd=N donusum_hata=M` | aynı | `ozet_metni` |
+| özetteki FRD gecikme adları | `tespit_frd`, `sensorden_frd` (`KareOlcumu.sureler_ms` anahtarları; JSONL'deki `_ms` eki yok, mevcut `overlay` gibi) | döngü ve özet |
+| saat parametresi `monotonik_ns` | `calistir(..., monotonik_ns: MonotonikSaat = time.monotonic_ns)`; tip takma adı `type MonotonikSaat = Callable[[], int]` | `insan_tespiti.py` |
+| (öneri yok) yardımcılar | `tespit_kaydi`: `_yuvarla`, `_secilen_sozlugu`, `_frd_alanlari`, `_OZET_SIRASI`; `insan_tespiti`: `_Calisma._hazir_donusum`, `_Calisma._sensorden_frd_ms` | modüle özel |
+
+`kare_yaz`'ın yeni alanları bilerek varsayılansızdır: "FRD yok" (`None`) meşru bir değerdir, varsayılan olsaydı çağıranın unuttuğu alan sessizce `null` yazılırdı. Testler FRD'siz kareler için `FRD_YOK = {"tespit_frd_ms": None, "sensorden_frd_ms": None, "secilen": None}` sözlüğünü kullanır. `KareOlcumu`'nun yeni alanları da aynı gerekçeyle zorunludur.
+
+### JSONL v2 alan sırası (koddaki son hali)
+
+- `baslik`: `tur`, `bicim_surumu` (2), `program_surumu`, `vision_commit`, `python_surumu`, `model`, `ayarlar`, `kamera` {`yapilandirma`, `scaler_crop`, `scaler_crop_maximum`}, `donusum`, `oturum_klasoru`, `baslangic_duvar_saati`.
+  - `donusum` bloğu `kamera`'dan sonradır: ana akış boyutu kameradan okunduğu için kamera bilgisinin ardından okunması doğaldır. Blok `baslik_bilgisi(olcekli)`'nin aynısıdır (anahtar sırası Grup 4'teki gibi, değerler yuvarlanmaz).
+  - `tespit_kaydi` `donusum`'u `Mapping` olarak alır, `OlcekliProfil` olarak değil: kayıt modülü profil tipine bağlanmaz, bloğun içeriği tek yerde (`baslik_bilgisi`) kurulur. Eşleme değilse `ValueError`.
+- `kare`: `tur`, `kare_no`, `sensor_ts_ns`, `duvar_saati`, `sureler_ms` (beş aşama), `tespit_frd_ms`, `sensorden_frd_ms`, `insanlar`, `secilen`. Sıra spec madde 8'deki listeyle aynıdır; `insanlar` değişmedi.
+- `secilen`: `{"sira": 0, "govde": [x, y, z], "aci_der": {"azimut": ..., "yukselis": ...}}` ya da `null`.
+
+Laptopta sahte kamera/modelle üretilen bir satır (Pi profili, eğim 35; `sensorden_frd_ms` büyüktür çünkü sahte sensör zamanı 5 s, saat gerçektir):
+
+```json
+{"tur":"kare","kare_no":1,"sensor_ts_ns":5000000000,"duvar_saati":"2026-12-07T16:19:26.058+03:00","sureler_ms":{"kare_alma":1.008,"on_isleme":1.448,"cikarim":0.009,"son_isleme":0.722,"donusum":0.923},"tespit_frd_ms":3.101,"sensorden_frd_ms":8018982.468,"insanlar":[{"x1":480.0,"y1":270.0,"x2":960.0,"y2":810.0,"cx":720.0,"cy":540.0,"conf":0.9},{"x1":1200.0,"y1":180.0,"x2":1680.0,"y2":900.0,"cx":1440.0,"cy":540.0,"conf":0.6}],"secilen":{"sira":0,"govde":[0.808689,-0.160525,0.56591],"aci_der":{"azimut":-11.227,"yukselis":-34.466}}}
+```
+
+Özet satırının biçimi:
+
+```
+özet: fps=29.8 kare=30 kisi=1 (en çok 2) frd=28 donusum_hata=0 | medyan/p95 ms: kare_alma=... on_isleme=... cikarim=... son_isleme=... donusum=0.2/0.3 tespit_frd=.../... sensorden_frd=.../... overlay=...
+```
+
+### Kararlar
+
+- **Yuvarlama ve −0.0:** `govde` 6, açılar 3, ms 3 ondalık. Yeni `_yuvarla` sonuca `+ 0.0` ekler; böylece −0.0 yazılmaz (Grup 1'deki gerekçe: "−0.0" yön işareti gibi görünürdü). Seçilen kişinin y bileşeni ya da yükselişi sıfıra çok yakınsa yuvarlama −0.0 verirdi. `_ms` de `_yuvarla`'yı kullanır; negatif olmayan sürelerde sonuç değişmez. `insanlar` için kullanılan `_kutu_sozlugu`'na dokunulmadı (kırpılmış koordinatlar negatif olmaz, alan değişmemeli).
+- **`sensorden_frd_ms` doğrulaması:** Mevcut `_ms` negatifi reddediyordu. `_ms`'e anahtar kelimeli `negatif_olabilir: bool = False` eklendi; yalnızca `sensorden_frd_ms` `True` ile çağrılır. Sonlu olmayan, bool ya da sayı olmayan değer iki alanda da `ValueError` verir. `tespit_frd_ms` iki `perf_counter_ns` arasındaki farktır, negatif olamaz; negatif değer reddedilir.
+- **Spec'e ek kural: üç alan birlikte dolu ya da birlikte `null`.** `_frd_alanlari` `secilen`, `tespit_frd_ms` ve `sensorden_frd_ms`'ten biri dolu, biri None ise `ValueError` verir. Gerekçe: spec madde 7'nin "FRD yokken null" kararı ve modül docstring'indeki ayırt etme kuralı ("kişi yok" ↔ boş `insanlar`; "dönüşüm sonuç vermedi" ↔ dolu `insanlar` + `null` `secilen`) bu tutarlılığa dayanır. Çağıran hatası satır yazılmadan yakalanır.
+- **Spec'e ek kural: `secilen.sira` `insanlar`'ın indeksi olmalı**, `secilen` de `SecilenKisi` olmalı (sözlük kabul edilmez). `SecilenKisi` kendi alanlarını (`sira` ≥ 0, `govde` 3 sonlu sayı, açılar sonlu) zaten doğrular.
+- **Bağımlılık:** `tespit_kaydi` tip denetimi için `vision.tespit_donusumu`'ndan `SecilenKisi`'yi import eder (`overlay` ile aynı yön). `tespit_donusumu` `tespit_kaydi`'yı import etmez, döngü yoktur. Bu import OpenCV'yi dolaylı yükler; `tespit_kaydi`'nın tek çağıranı `insan_tespiti` zaten yüklüyor. Modül docstring'indeki "saf modül" cümlesi buna göre güncellendi. Donanım kütüphaneleri yüklenmez (mevcut alt süreç testi geçiyor).
+- **Süre noktaları (`_Calisma.dongu`):** t0 kare alma başı, t1 `kare_al` dönüşü (letterbox başı), t2 letterbox sonu, t3 çıkarım sonu, t4 `ana_akisa_donustur` sonu, **t5 `donusturucu.donustur(kutular)` dönüşü** (FRD hazır; kişi yoksa ya da sonuç yoksa seçimin bitişi), t6 overlay başı (eski t5, yeniden adlandırıldı).
+  - `sureler_ms.donusum` = t4 → t5, her karede.
+  - `tespit_frd_ms` = t1 → t5, yalnızca FRD varsa.
+  - `sensorden_frd_ms` = (`monotonik_ns()` − `sensor_ts_ns`) / 1e6. Saat t5'in hemen ardından, yalnızca FRD varsa okunur; `perf_counter_ns` ile karıştırılmaz.
+- **Saat enjeksiyonu:** `calistir(monotonik_ns=time.monotonic_ns)` → `_ayarlarla_calistir(..., monotonik_ns)` (özel fonksiyonda zorunlu) → `_Calisma(ayarlar, durma, monotonik_ns)`. Diğer açıcılardan farklı olarak varsayılan None değil, doğrudan `time.monotonic_ns`'tir (görev listesi önerisi). Saniyelik özetin zamanlaması (`time.monotonic()`) enjekte edilmedi; spec yalnızca `sensorden_frd_ms`'in saatini ister.
+- **Negatif saat uyarısı:** `_Calisma._sensorden_frd_ms` ilk negatif farkta bir WARNING yazar: değer (3 ondalık), saat ve sensör zamanı, "SensorTimestamp'in CLOCK_MONOTONIC ile aynı saat olduğu **varsayımı** bu karede tutmuyor", değerin olduğu gibi yazıldığı, döngünün sürdüğü ve uyarının bir kez yazıldığı. Bayrak (`_saat_uyarildi`) çalıştırma başına birdir. Varsayım kesinleşmiş gibi yazılmadı.
+- **Dönüştürücü ve başlık:** `TespitDonusturucu(self._hazir_donusum().model)` döngü başında bir kez kurulur. `jsonl_ac` başlık bloğunu (`baslik_bilgisi`) **dosyayı açmadan önce** hesaplar; dönüşüm hazır değilse (açılış sırası hatası) boş bir JSONL dosyası kalmaz. `_hazir_donusum` `self.donusum` None ise `RuntimeError` verir (çalışma hatası, 1); normal akışta olmaz, tip denetleyicisi için de gereklidir. Grup 6 notundaki iki seçenekten `self.donusum` kullanımı seçildi: görev özeti (`self.donusum.model`, `baslik_bilgisi(self.donusum)`) bunu istiyordu.
+- **Özet:**
+  - FRD gecikmeleri `KareOlcumu.sureler_ms`'e yalnızca FRD'li karede konur; "yalnızca değeri olan karelerden" kuralı mevcut medyan hesabıyla kendiliğinden sağlanır (spec "Existing Code to Leverage").
+  - `frd_sayisi` ve `donusum_hata_sayisi` penceredeki bayrakların toplamıdır.
+  - **Spec'e ek karar: özet satırında sabit sıra.** Önceden gecikmeler ilk görülme sırasıyla yazılıyordu. Pencerenin ilk karesinde kişi yoksa `tespit_frd`/`sensorden_frd` `overlay`'den sonraya düşer, satırın düzeni saniyeden saniyeye değişirdi. `_OZET_SIRASI` = `ASAMALAR` + (`tespit_frd`, `sensorden_frd`); bunlar önce, diğerleri (ör. `overlay`) ilk görülme sırasıyla sonra gelir. Grup 9'da logdan değer okumayı kolaylaştırır. `Ozet.gecikmeler_ms` docstring'i buna göre güncellendi.
+- **Overlay:** `overlay_ciz(..., secilen=sonuc.secilen)`. Kişi yoksa ya da dönüşüm sonuç vermezse `secilen` None'dır ve çizim Grup 5'teki gibi `secilen`'siz çizimle aynıdır.
+- **Docstring'ler:** `insan_tespiti` modül docstring'inin döngü bölümü yeniden yazıldı: dönüşüm adımı, geçici seçim kuralı, `donusum`/`tespit_frd_ms`/`sensorden_frd_ms` tanımları, null kuralı ve gerekçesi, özet sayaçları. `tespit_kaydi` modül docstring'i v2 alanlarını, v1'e göre farkı, `secilen`'in ICD hedef vektörü olmadığını, seçim kuralının geçiciliğini ve iki "yok" durumunun `insanlar`'dan ayırt edildiğini yazar. Frame'ler, piksel kuralı ve saat eşliği varsayım olarak yazıldı.
+
+### Testlerin hata yakaladığının kontrolü (mutasyon)
+
+Kod geçici olarak bozuldu, iki test dosyası çalıştırıldı, dosya yedekten geri yüklendi (`cmp` ile doğrulandı). 14 bozmanın hepsi yakalandı:
+
+| Bozma | Yakalayan test |
+|---|---|
+| saat enjekte edilmedi (`time.monotonic_ns` doğrudan) | sahte saat testi |
+| `tespit_frd_ms` t4'ten | aşama toplamı kontrolü |
+| `tespit_frd_ms` t0'dan (kare alma dahil) | aşama toplamı kontrolü |
+| overlay'e `secilen` verilmedi | kısa döngü (sarı piksel) |
+| FRD gecikmeleri her karenin ölçümüne kondu | sahte saat testi (özet ölçümleri) |
+| negatif saat uyarısı her seferinde | sahte saat testi (tek uyarı) |
+| `donusum_hatasi` bayrağı hep False | null durumları testi |
+| `frd_uretildi` = kişi var mı | null durumları testi |
+| negatif `sensorden_frd_ms` reddedildi | kare v2 testi |
+| özet sırası ilk görülme sırası | özet testi |
+| −0.0 normalize edilmedi | kare v2 testi |
+| `govde` 3 ondalık | kare v2 testi |
+| `secilen.sira` aralık kontrolü yok | kare v2 testi |
+| `scaler_crop_maximum` başlığa yazılmadı | başlık testi |
+
+### Ölçüm (laptop)
+
+- Sahte kamera/modelle 300 kare (2/3'ünde kişi), ilk 50 kare atlanarak: `donusum` medyan/p95 0.2/0.3 ms, `tespit_frd` 0.6/0.7 ms (sahte çıkarım ~0). İlk karede `donusum` ~0.9 ms'dir (OpenCV'nin ilk çağrısı).
+- Bu laptop ölçümüdür. Pi'de `donusum` medyanı (≤ 1 ms hedefi), `tespit_frd_ms`, `sensorden_frd_ms` ve FPS Grup 9'da ölçülür.
+
+### Karşılaşılan sorunlar
+
+Önemli bir sorun çıkmadı.
+- Kısa döngü testinde saniyelik özet satırı oluşmaz (döngü 1 s'den kısa sürer). Sayaçları döngü üzerinden sınamak için testler `insan_tespiti.SaniyelikOzet`'i `ekle`'yi kaydeden bir alt sınıfla değiştirir (`monkeypatch`, mevcut `HamKayit` deseni) ve kaydedilen `KareOlcumu`'lardan `ozet_hesapla` ile özet kurar.
+- Sahte saatin değeri, çağrı sayısına değil son alınan kareye bağlandı (`kamera._sayac`). Böylece test saatin kaç kez okunduğuna bağlı kalmaz; değerler yine birebir tutar.
+- Güçlü distorsiyonlu profil yardımcısı `tests/test_tespit_donusumu.py`'de duruyordu. Testler arasında import yerine `tests/test_insan_tespiti.py`'ye küçük bir kopyası (`GUCLU_DISTORSIYON`, `guclu_distorsiyonlu_profil`) kondu; gerekçesi için o dosyaya gönderme yapıldı. `conftest.py` açmak bu tek yardımcı için gereksizdi.
+
+### Testler
+
+- `tests/test_tespit_kaydi.py` (11 → 13 test):
+  - Yeni `test_kare_satiri_v2_frd_sureleri_ve_secilen_yuvarlanir_null_kurali_negatif_gecikme`: alan sırası, beş aşama, 3 ondalıklı FRD süreleri, `secilen` yuvarlaması (6/3) ve −0.0, negatif `sensorden_frd_ms`'in yazılması, "dönüşüm sonuç vermedi" ve "kişi yok" satırları, 10 hatalı çağrı (negatif/NaN/inf/bool/metin süre, birlikte-dolu kuralı, `sira` aralığı, yanlış tip) ve hatalı çağrıların satır yazmaması.
+  - Yeni `test_ozet_frd_gecikmeleri_yalniz_frd_karelerinden_sayaclar_satirda`: FRD medyan/p95'i yalnızca FRD'li karelerden (negatif değer dahil), `frd=3 donusum_hata=2`, sabit gecikme sırası, boş özet.
+  - Güncellenen: `test_satir_turleri_beklenen_alanlara_sahip` (başlık alan sırası, `bicim_surumu` 2, `scaler_crop_maximum`, gerçek `donusum` bloğu), `test_baslik_ilk_satir_...` (`scaler_crop_maximum` null), `test_kare_satiri_..._sureler_bes_asama` (adı "dört aşama"dan değişti; `donusum` eksikse `ValueError`), diğer çağrılar yeni argümanlarla; `olcum` yardımcısı yeni `KareOlcumu` alanlarıyla.
+- `tests/test_insan_tespiti.py` (44 → 49 test):
+  - Yeni `test_en_yuksek_confli_kisi_secilir_secilen_m10_ile_bagimsiz_hesaplanana_esittir`: NMS'te düşük conf'lu kişi önce verilir; `secilen`, `tespit_donusumu` kullanılmadan m10 zinciriyle (profil → `montaj_egimini_ayarla(35)` → `ic_parametreleri_olcekle(1920, 1080)` → `pikselden_govde_dogrultusu(model, 719.5, 539.5)` → `govde_acilari_der`, yuvarlanmış) hesaplanan değere eşittir; `tespit_frd_ms` ≥ `donusum` ve aşama toplamına (letterbox + çıkarım + NMS + dönüşüm) 2.5e-3 ms içinde eşittir.
+  - Yeni `test_sensorden_frd_sahte_saatle_birebir_negatif_deger_yazilir_tek_uyari_dongu_surer`: kişili/kişisiz kareler sırayla; `sensorden_frd_ms` = [41.25, null, −2.5, null, −1.0] birebir; iki negatiften tek WARNING; döngü sürer; özet ölçümünde FRD gecikmesi yalnızca FRD'li karelerde, `frd=3`, `sensorden_frd` medyanı −1.0.
+  - Yeni `test_kisi_yoksa_ya_da_donusum_sonuc_vermezse_secilen_ve_frd_sureleri_null_dongu_surer` (3 örnek: `kisi_yok`, `cozum_yok` k1 = −10 profili `--ayarla` ile, `gecersiz_girdi` `monkeypatch` ile): `secilen` ve FRD süreleri null, `insanlar` boş/dolu, tür başına tek WARNING, `donusum_hata` sayacı 0/5, FRD gecikmesi özete girmez, çıkış kodu 0, önizlemede sarı yok.
+  - Güncellenen: `test_kisa_dongu_jsonl_kayit_ve_overlay` (`bicim_surumu` 2, `scaler_crop_maximum`, `donusum` bloğu, beş aşama sırası, her karede `secilen.sira` 0, önizleme katmanında sarı piksel). `SahteKamera` son katmanı saklar (`son_katman`), `calistir_sahteyle` `monotonik_ns` alır.
+- Grup testleri (`.venv/bin/pytest -q tests/test_tespit_kaydi.py tests/test_insan_tespiti.py tests/test_tespit_donusumu.py tests/test_overlay.py`): 101 geçti.
+- Commit öncesi tam kontrol (`ruff format`, `ruff check`, `pytest -q`): 338 geçti, 1 atlandı. Grup öncesi 331 geçti, 1 atlandı.

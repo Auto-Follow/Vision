@@ -4,7 +4,8 @@ Kamera ve model ``vision.insan_tespiti``'nin ``Protocol`` arayüzlerine uyan sah
 picamera2, libcamera, hailo_platform, kamera ve Hailo gerekmez. Ayarlar repodaki
 ``config/tespit/pi.yaml``'dan okunur; HEF, JSONL ve kayıt yolları ``tmp_path``'e çevrilir.
 Uçtan uca testler kamera → çıkarım → JSONL → ham kayıt (``pts.txt``, parça dosyaları)
-eşleşmesini gerçek ``HamKayit``/``ParcaliMjpegYazici``/``TespitKaydi`` ile sınar.
+eşleşmesini gerçek ``HamKayit``/``ParcaliMjpegYazici``/``TespitKaydi`` ile sınar. Gövde FRD
+dönüşümü (m10) gerçek ``TespitDonusturucu`` ile çalışır; ``sensorden_frd_ms``'in saati sahtedir.
 """
 
 import hashlib
@@ -14,6 +15,7 @@ import signal
 import subprocess
 import sys
 import types
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -21,9 +23,16 @@ import numpy as np
 import pytest
 import yaml
 
-from vision import insan_tespiti, pi_donanim
+from vision import insan_tespiti, pi_donanim, tespit_donusumu
+from vision.gorus_dogrultusu import govde_acilari_der, pikselden_govde_dogrultusu
 from vision.ham_kayit import ParcaliMjpegYazici, SistemDurumu, kare_pts_us, pts_metni
 from vision.insan_tespiti import CikisKodu, DurmaIstegi, calistir, sinyalleri_bagla
+from vision.kamera_modeli import (
+    ic_parametreleri_olcekle,
+    kamera_modeli_yukle,
+    montaj_egimini_ayarla,
+)
+from vision.overlay import KUTU_RENGI, SECILEN_KUTU_RENGI
 from vision.pi_donanim import (
     LORES_BICIMI,
     LORES_YEDEK_BICIMI,
@@ -36,7 +45,7 @@ from vision.pi_donanim import (
     lores_rgb_yap,
 )
 from vision.tespit_ayarlari import COCO_SINIF_SAYISI, ayarlari_yukle, dosya_sha256
-from vision.tespit_kaydi import pts_ms
+from vision.tespit_kaydi import ASAMALAR, ozet_hesapla, ozet_metni, pts_ms
 from vision.yolo_nms import NmsBicimHatasi
 
 AYAR_DOSYASI = Path(__file__).resolve().parents[1] / "config" / "tespit" / "pi.yaml"
@@ -57,6 +66,9 @@ def nms_ciktisi(kutular=()):
 # y 230..410; ana akışta (x3) x 480..960, y 270..810, merkez (720, 540).
 INSAN = (230 / 640, 160 / 640, 410 / 640, 320 / 640, 0.9)
 ESIK_ALTI = (0.4, 0.4, 0.5, 0.5, 0.3)
+# İkinci kişi, eşiğin (0.4) üstünde ama INSAN'dan düşük conf'lu: lores x 400..560, y 60..300 →
+# model girişi y 200..440; ana akışta x 1200..1680, y 180..900, merkez (1440, 540).
+DUSUK_CONF_KISI = (200 / 640, 400 / 640, 440 / 640, 560 / 640, 0.6)
 
 
 class SahteKamera:
@@ -75,6 +87,7 @@ class SahteKamera:
         self._yazici = None
         self.kayit_basladi = False
         self.overlay_sayisi = 0
+        self.son_katman = None
 
     @property
     def ana_boyut(self):
@@ -114,6 +127,7 @@ class SahteKamera:
     def overlay_ayarla(self, katman):
         assert katman.dtype == np.uint8 and katman.shape == (540, 960, 4)
         self.overlay_sayisi += 1
+        self.son_katman = katman
 
     def onizlemeyi_kapat(self):
         # Ham kayıt dosyaları önizlemeden önce kapanmış olmalı (kayit.log son satırı BITTI).
@@ -166,12 +180,19 @@ def argumanlar(tmp_path, *ek):
 
 
 def calistir_sahteyle(
-    tmp_path, *ek, cikti=None, kare_sayisi=5, ortam=None, kamera_yap=None, model_yap=None
+    tmp_path,
+    *ek,
+    cikti=None,
+    kare_sayisi=5,
+    ortam=None,
+    kamera_yap=None,
+    model_yap=None,
+    monotonik_ns=None,
 ):
     """Programı sahte kamera ve modelle çalıştırır: (çıkış kodu, kamera, kapanış olayları).
 
     ``kamera_yap(durma, olaylar)`` verilirse sahte kamera, ``model_yap(olaylar)`` verilirse sahte
-    model onunla kurulur.
+    model onunla kurulur. ``monotonik_ns`` verilirse ``sensorden_frd_ms``'in saati odur.
     """
     durma = DurmaIstegi()
     olaylar = []
@@ -191,12 +212,14 @@ def calistir_sahteyle(
             return model_yap(olaylar)
         return SahteModel(olaylar, nms_ciktisi([INSAN, ESIK_ALTI]) if cikti is None else cikti)
 
+    saat = {} if monotonik_ns is None else {"monotonik_ns": monotonik_ns}
     kod = calistir(
         argumanlar(tmp_path, *ek),
         kamera_ac=kamera_ac,
         model_ac=model_ac,
         durma=durma,
         ortam={} if ortam is None else ortam,
+        **saat,
     )
     return kod, (kameralar[0] if kameralar else None), olaylar
 
@@ -204,6 +227,11 @@ def calistir_sahteyle(
 def jsonl_satirlari(tmp_path):
     (dosya,) = (tmp_path / "tespit").glob("*.jsonl")
     return dosya, [json.loads(satir) for satir in dosya.read_text(encoding="utf-8").splitlines()]
+
+
+def renkli_piksel_var(katman, renk):
+    """RGBA katmanda tam olarak ``renk`` olan bir piksel varsa True."""
+    return bool(np.all(katman == np.asarray(renk, dtype=np.uint8), axis=-1).any())
 
 
 def test_pi_donanim_ve_ana_program_pi_kutuphaneleri_olmadan_import_edilir():
@@ -249,16 +277,35 @@ def test_kisa_dongu_jsonl_kayit_ve_overlay(tmp_path):
     (oturum,) = (tmp_path / "kayitlar").iterdir()
     assert dosya.name == f"{oturum.name}.jsonl"
 
-    assert satirlar[0]["tur"] == "baslik"
-    assert satirlar[0]["oturum_klasoru"] == str(oturum)
-    assert satirlar[0]["kamera"]["scaler_crop"] == [0, 0, 4608, 2592]
-    assert satirlar[0]["ayarlar"]["kayit"]["en_az_bos_alan_mb"] == 0
+    baslik = satirlar[0]
+    assert baslik["tur"] == "baslik" and baslik["bicim_surumu"] == 2
+    assert baslik["oturum_klasoru"] == str(oturum)
+    assert baslik["kamera"]["scaler_crop"] == [0, 0, 4608, 2592]
+    assert baslik["kamera"]["scaler_crop_maximum"] == [0, 0, 4608, 2592]
+    assert baslik["ayarlar"]["kayit"]["en_az_bos_alan_mb"] == 0
+    # donusum bloğu: çözülmüş profil, sha256'sı, kameranın ana akış boyutu, eğim, seçim kuralı.
+    donusum = baslik["donusum"]
+    assert donusum["kamera_profili"] == str(PI_PROFILI)
+    assert donusum["profil_sha256"] == dosya_sha256(PI_PROFILI)
+    assert (donusum["profil_boyutu"], donusum["ana_boyut"]) == ([2304, 1296], [1920, 1080])
+    assert donusum["kamera_egimi_der"] == 35.0
+    assert donusum["montaj"]["pitch"] == pytest.approx(-np.radians(35.0), abs=1e-12)
+    assert donusum["secim_kurali"] == "en_yuksek_conf_gecici"
     kareler = [s for s in satirlar if s["tur"] == "kare"]
     assert [k["kare_no"] for k in kareler] == [1, 2, 3, 4, 5]
     assert kareler[0]["insanlar"] == [
         {"x1": 480.0, "y1": 270.0, "x2": 960.0, "y2": 810.0, "cx": 720.0, "cy": 540.0, "conf": 0.9}
     ]
-    assert set(kareler[0]["sureler_ms"]) == {"kare_alma", "on_isleme", "cikarim", "son_isleme"}
+    assert list(kareler[0]["sureler_ms"]) == [
+        "kare_alma",
+        "on_isleme",
+        "cikarim",
+        "son_isleme",
+        "donusum",
+    ]
+    assert all(k["secilen"] is not None and k["secilen"]["sira"] == 0 for k in kareler)
+    # Önizlemeye seçilen kişiyle çizilen katman verildi: seçilen kutu sarıdır.
+    assert renkli_piksel_var(kamera.son_katman, SECILEN_KUTU_RENGI)
     assert satirlar[-1] == {**satirlar[-1], "tur": "bitis", "sebep": "test", "kare_sayisi": 5}
 
     # Kayıt olayları ve pts eşleşmesi: (sensor_ts_ns − pts_sifiri_ns) → pts.txt satırı.
@@ -563,6 +610,211 @@ def test_acilis_logu_profili_olcegi_montaji_ve_bayraklari_info_duzeyinde_yazar(
         for kayit in caplog.records
     )
     assert not [kayit for kayit in caplog.records if kayit.levelno >= logging.ERROR]
+
+
+def bagimsiz_secilen(cx, cy, egim_der=35.0):
+    """Seçilen kişinin JSONL değeri, ``tespit_donusumu``'ndan bağımsız m10 zinciriyle: profil →
+    eğim → 1920x1080 ölçeği → (cx − 0.5, cy − 0.5) → doğrultu → açılar; govde 6, açılar 3
+    ondalık."""
+    model = kamera_modeli_yukle(PI_PROFILI)
+    model = replace(model, montaj=montaj_egimini_ayarla(model.montaj, egim_der))
+    model = replace(model, ic=ic_parametreleri_olcekle(model.ic, 1920, 1080))
+    govde = pikselden_govde_dogrultusu(model, cx - 0.5, cy - 0.5)
+    azimut, yukselis = govde_acilari_der(govde)
+    return {
+        "sira": 0,
+        "govde": [round(float(eksen), 6) + 0.0 for eksen in govde],
+        "aci_der": {"azimut": round(azimut, 3) + 0.0, "yukselis": round(yukselis, 3) + 0.0},
+    }
+
+
+def test_en_yuksek_confli_kisi_secilir_secilen_m10_ile_bagimsiz_hesaplanana_esittir(tmp_path):
+    # NMS çıktısında düşük conf'lu kişi önce verilir; seçilen yine en yüksek conf'lu kişidir.
+    kod, _, _ = calistir_sahteyle(tmp_path, cikti=nms_ciktisi([DUSUK_CONF_KISI, INSAN]))
+
+    assert kod == CikisKodu.NORMAL
+    _, satirlar = jsonl_satirlari(tmp_path)
+    kareler = [s for s in satirlar if s["tur"] == "kare"]
+    beklenen = bagimsiz_secilen(720.0, 540.0)
+    digeri = bagimsiz_secilen(1440.0, 540.0)
+    assert beklenen["aci_der"]["azimut"] < 0 < digeri["aci_der"]["azimut"]  # sol / sağ kişi
+    assert len(kareler) == 5
+    for kare in kareler:
+        assert [(k["cx"], k["conf"]) for k in kare["insanlar"]] == [(720.0, 0.9), (1440.0, 0.6)]
+        assert kare["secilen"] == beklenen
+        assert list(kare["sureler_ms"]) == list(ASAMALAR) and "donusum" in ASAMALAR
+        # tespit_frd letterbox başından, donusum ana akışa dönüşümün bitişinden FRD'ye kadardır.
+        sureler = kare["sureler_ms"]
+        assert kare["tespit_frd_ms"] >= sureler["donusum"] >= 0.0
+        # tespit_frd = letterbox + çıkarım + NMS/ana akış + dönüşüm (kare alma hariç); beş değer
+        # ayrı ayrı 3 ondalığa yuvarlandığı için fark en çok 5 x 0.0005 ms'dir.
+        aradakiler = ("on_isleme", "cikarim", "son_isleme", "donusum")
+        assert kare["tespit_frd_ms"] == pytest.approx(
+            sum(sureler[asama] for asama in aradakiler), abs=2.5e-3 + 1e-9
+        )
+        assert kare["sensorden_frd_ms"] is not None
+
+
+class SirayliModel(SahteModel):
+    """Her çağrıda sıradaki NMS çıktısını veren sahte model (kişili ve kişisiz kareler)."""
+
+    def __init__(self, olaylar, ciktilar):
+        super().__init__(olaylar, None)
+        self._ciktilar = ciktilar
+        self._cagri = 0
+
+    def cikar(self, giris):
+        assert giris.shape == (640, 640, 3) and giris.dtype == np.uint8
+        cikti = self._ciktilar[self._cagri % len(self._ciktilar)]
+        self._cagri += 1
+        return cikti
+
+
+def ozet_olcumlerini_kaydet(monkeypatch):
+    """Döngünün saniyelik özete verdiği ``KareOlcumu``'ları bir listeye de yazar.
+
+    Kısa testte döngü 1 s sürmediği için özet satırı oluşmaz; sayaçlar ve medyanlar bu
+    ölçümlerden ``ozet_hesapla`` ile denetlenir.
+    """
+    olcumler = []
+
+    class KaydedenOzet(insan_tespiti.SaniyelikOzet):
+        def ekle(self, olcum):
+            olcumler.append(olcum)
+            super().ekle(olcum)
+
+    monkeypatch.setattr(insan_tespiti, "SaniyelikOzet", KaydedenOzet)
+    return olcumler
+
+
+def tum_pencerenin_ozeti(olcumler):
+    return ozet_hesapla(olcumler, simdi_s=olcumler[-1].zaman_s, pencere_s=60.0)
+
+
+# Sahte monotonik saatin, son alınan karenin SensorTimestamp'inden farkı [ns]. µs'nin katıdır:
+# ms değeri 3 ondalıkta tamdır. Kişisiz karelerde (2 ve 4) FRD yoktur, değer yazılmaz.
+SAAT_FARKLARI_NS = (41_250_000, 7_000_000, -2_500_000, 9_000_000, -1_000_000)
+
+
+def test_sensorden_frd_sahte_saatle_birebir_negatif_deger_yazilir_tek_uyari_dongu_surer(
+    tmp_path, caplog, monkeypatch
+):
+    olcumler = ozet_olcumlerini_kaydet(monkeypatch)
+    kameralar = []
+
+    def kamera_yap(durma, olaylar):
+        kameralar.append(SahteKamera(durma, olaylar, kare_sayisi=5))
+        return kameralar[0]
+
+    def sahte_monotonik_ns():
+        i = kameralar[0]._sayac - 1  # son alınan karenin indeksi
+        return T0_NS + i * KARE_ARALIGI_NS + SAAT_FARKLARI_NS[i]
+
+    with caplog.at_level(logging.WARNING):
+        kod, _, _ = calistir_sahteyle(
+            tmp_path,
+            kamera_yap=kamera_yap,
+            model_yap=lambda olaylar: SirayliModel(olaylar, [nms_ciktisi([INSAN]), nms_ciktisi()]),
+            monotonik_ns=sahte_monotonik_ns,
+        )
+
+    assert kod == CikisKodu.NORMAL
+    _, satirlar = jsonl_satirlari(tmp_path)
+    kareler = [s for s in satirlar if s["tur"] == "kare"]
+    # (saat − sensor_ts_ns) / 1e6, birebir; negatif değer reddedilmez, döngü durmaz.
+    assert [k["sensorden_frd_ms"] for k in kareler] == [41.25, None, -2.5, None, -1.0]
+    assert [k["secilen"] is not None for k in kareler] == [True, False, True, False, True]
+    assert [k["tespit_frd_ms"] is not None for k in kareler] == [True, False, True, False, True]
+    assert satirlar[-1] == {**satirlar[-1], "tur": "bitis", "sebep": "test", "kare_sayisi": 5}
+    uyarilar = [
+        kayit.getMessage()
+        for kayit in caplog.records
+        if kayit.name == "vision.insan_tespiti" and kayit.levelno == logging.WARNING
+    ]
+    assert len(uyarilar) == 1  # iki negatif değerden yalnızca ilki
+    assert "-2.500 ms" in uyarilar[0] and "varsayım" in uyarilar[0]
+
+    # Özet: FRD gecikmeleri yalnızca FRD'li karelerin ölçümünde; medyan o üç kareden.
+    assert [o.frd_uretildi for o in olcumler] == [True, False, True, False, True]
+    assert [("sensorden_frd" in o.sureler_ms) for o in olcumler] == [True, False, True, False, True]
+    assert not any(o.donusum_hatasi for o in olcumler)
+    ozet = tum_pencerenin_ozeti(olcumler)
+    assert (ozet.kare_sayisi, ozet.frd_sayisi, ozet.donusum_hata_sayisi) == (5, 3, 0)
+    assert ozet.gecikmeler_ms["sensorden_frd"].medyan == -1.0  # [41.25, -2.5, -1.0]
+    assert "frd=3 donusum_hata=0" in ozet_metni(ozet)
+
+
+# Güçlü distorsiyonlu None test profili (gerekçe: test_tespit_donusumu.py, GUCLU_DISTORSIYON):
+# k1 = −10'da INSAN kutusunun merkezine (720, 540) hiçbir nokta yansımaz, dönüşüm None verir.
+GUCLU_DISTORSIYON = [-10.0, 0.0, 0.0, 0.0]
+
+
+def guclu_distorsiyonlu_profil(klasor):
+    """Repodaki Pi profilinin yalnızca distorsiyonu değişmiş kopyasını yazar."""
+    veri = yaml.safe_load(PI_PROFILI.read_text(encoding="utf-8"))
+    veri["kamera"]["distorsiyon"] = GUCLU_DISTORSIYON
+    yol = klasor / "guclu_distorsiyon.yaml"
+    yol.write_text(yaml.safe_dump(veri, allow_unicode=True), encoding="utf-8")
+    return yol
+
+
+@pytest.mark.parametrize("durum", ["kisi_yok", "cozum_yok", "gecersiz_girdi"])
+def test_kisi_yoksa_ya_da_donusum_sonuc_vermezse_secilen_ve_frd_sureleri_null_dongu_surer(
+    tmp_path, caplog, monkeypatch, durum
+):
+    olcumler = ozet_olcumlerini_kaydet(monkeypatch)
+    ek = ["--ekran", "otomatik"]
+    cikti = None
+    if durum == "kisi_yok":
+        cikti = nms_ciktisi([ESIK_ALTI])
+    elif durum == "cozum_yok":
+        ek += ["--ayarla", f"donusum.kamera_profili={guclu_distorsiyonlu_profil(tmp_path)}"]
+    else:
+
+        def gecersiz_girdi(model, u, v, *argumanlar, **anahtarlar):
+            raise ValueError("piksel geçerli aralığın dışında (test)")
+
+        monkeypatch.setattr(tespit_donusumu, "pikselden_govde_dogrultusu", gecersiz_girdi)
+
+    with caplog.at_level(logging.WARNING):
+        kod, kamera, _ = calistir_sahteyle(
+            tmp_path, *ek, cikti=cikti, ortam={"WAYLAND_DISPLAY": "wayland-0"}
+        )
+
+    assert kod == CikisKodu.NORMAL == 0
+    _, satirlar = jsonl_satirlari(tmp_path)
+    kareler = [s for s in satirlar if s["tur"] == "kare"]
+    assert len(kareler) == 5 and satirlar[-1]["tur"] == "bitis"
+    kisi_var = durum != "kisi_yok"
+    for kare in kareler:
+        assert (kare["secilen"], kare["tespit_frd_ms"], kare["sensorden_frd_ms"]) == (None,) * 3
+        # "Kişi yok" ile "dönüşüm sonuç vermedi" insanlar'ın boşluğundan ayırt edilir.
+        assert bool(kare["insanlar"]) == kisi_var
+        assert list(kare["sureler_ms"]) == list(ASAMALAR)  # donusum her karede ölçülür
+    uyarilar = [
+        kayit.getMessage()
+        for kayit in caplog.records
+        if kayit.name == "vision.tespit_donusumu" and kayit.levelno == logging.WARNING
+    ]
+    if kisi_var:
+        assert len(uyarilar) == 1 and f"dönüşüm sonuç vermedi ({durum})" in uyarilar[0]
+    else:
+        assert uyarilar == []
+
+    # Özet: FRD yok, hatalı kareler sayıldı; FRD gecikmesi ölçüme konmadı.
+    hata_sayisi = 5 if kisi_var else 0
+    assert not any(o.frd_uretildi for o in olcumler)
+    assert sum(o.donusum_hatasi for o in olcumler) == hata_sayisi
+    ozet = tum_pencerenin_ozeti(olcumler)
+    assert (ozet.frd_sayisi, ozet.donusum_hata_sayisi) == (0, hata_sayisi)
+    assert "tespit_frd" not in ozet.gecikmeler_ms and "sensorden_frd" not in ozet.gecikmeler_ms
+    assert "donusum" in ozet.gecikmeler_ms
+    assert f"frd=0 donusum_hata={hata_sayisi}" in ozet_metni(ozet)
+
+    # Önizleme: seçilen yok → sarı yok; kutular yeşil çizilir.
+    assert kamera.overlay_sayisi == 5
+    assert not renkli_piksel_var(kamera.son_katman, SECILEN_KUTU_RENGI)
+    assert renkli_piksel_var(kamera.son_katman, KUTU_RENGI) == kisi_var
 
 
 def test_kayit_kapaliyken_kayit_dosyasi_olusmaz_tespit_surer(tmp_path):
