@@ -1,0 +1,10 @@
+{"steps": [
+  {"print": "ufk · Sayılar: kayıttan oynatmada yapay ufuk ve pusula kayıtta yok; kısa adlarla 'kayıtta yok'"},
+  {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
+  {"qml": "numbersPanel.addQgc()"}, {"wait": 200},
+  {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
+  {"wait_until": "root.replaying && timeline.ready && numbersPanel.fromRecord", "at_most": 10000, "must": true},
+  {"expect": "['qgcAttitudeIndicator', 'qgcCompass'].every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.live === false && g.below === 'kayıtta yok' })", "why": "kayıtta tutum yok: ikisi de gri, — ve 'kayıtta yok'"},
+  {"expect": "numbersPanel.gauge('qgcFlightTime').below === 'kayıtta yok (QGC: ⏱)' && numbersPanel.gauge('qgcAltitude').below === 'kayıtta yok (QGC: Alt)'", "why": "QGC'deki kısa adıyla"},
+  {"quit": 0}
+]}

@@ -947,6 +947,20 @@ def main() -> None:
     )
     write_tlog(out / "v2_qgc_ucus.tlog", qgc_flight())
 
+    # ufk (07.12): for QGC's attitude indicator and compass: roll 20, pitch -10, yaw 135.4 (QGC's
+    # compass cuts it to 135); a yaw just west of north (-0.3: 359.7, shown 359, never 360). Their
+    # own sender: the frames above keep their sequence numbers
+    instruments = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    for name, (roll, pitch, yaw) in {
+        "v2_qgc_ufuk.bin": (20.0, -10.0, 135.4),
+        "v2_qgc_kuzey_eksi.bin": (0.0, 0.0, -0.3),
+    }.items():
+        (out / name).write_bytes(
+            mavlink2.MAVLink_attitude_quaternion_message(
+                1100, *quaternion(roll, pitch, yaw), 0, 0, 0, [0, 0, 0, 0]
+            ).pack(instruments)
+        )
+
 
 if __name__ == "__main__":
     main()
