@@ -4,6 +4,7 @@
     <file>qml/AfComboBox.qml</file>
     <file>qml/AfSlider.qml</file>
     <file>qml/AfTextField.qml</file>
+    <file>qml/AttitudeIndicator.qml</file>
     <file>qml/BlockDetail.qml</file>
     <file>qml/BottomDock.qml</file>
     <file>qml/CompareBox.qml</file>

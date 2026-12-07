@@ -1,6 +1,9 @@
 // One number of the "Sayılar" panel: name, big value with its unit, a grey line under it and a small bar.
-// ufk (07.12): a "⏱" in the grey line is QGC's stopwatch, drawn.
+// ufk (07.12): or QGC's attitude indicator in place of the value (instrument "attitude"), filling what the card leaves
+// between the name and the grey line; a "⏱" in the grey line is QGC's stopwatch, drawn; the value may have a colour
+// (the battery: PX4's own level) and the gauge a tip shown when the mouse rests on it.
 import QtQuick 2.15
+import QtQuick.Controls 2.15
 import "."
 
 Rectangle {
@@ -12,48 +15,81 @@ Rectangle {
     property real bar: -1        // 0..1 position of a mark on the bar, -1 = no bar
     property color barColor: Theme.good
     property bool filled: false       // the bar is filled up to the mark (a share), not a mark on a scale
+    property string instrument: ""    // "" or "attitude" (AttitudeIndicator)
+    property bool live: false         // the instrument has PX4's attitude
+    property real roll: 0             // [deg]
+    property real pitch: 0            // [deg]
+    property color valueColor: Theme.textPrimary
+    property string tip
     color: "#2e2e2e"
     radius: 3
 
     Column {
+        id: head
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
         spacing: 2
         Text { text: g.name; color: Theme.textSecondary; font.pixelSize: 14; width: parent.width; elide: Text.ElideRight }
         Row {
+            visible: g.instrument === ""
             spacing: 4
-            Text { text: g.valueText; color: Theme.textPrimary; font.pixelSize: 30; font.bold: true }
+            Text { objectName: "gauge_value"; text: g.valueText; color: g.valueColor; font.pixelSize: 30; font.bold: true }
             Text { text: g.unit; color: Theme.textSecondary; font.pixelSize: 17; anchors.baseline: parent.children[0].baseline }
         }
-        Item {
-            id: belowLine
-            readonly property int mark: g.below.indexOf("⏱")
-            readonly property string before: mark >= 0 ? g.below.substring(0, mark) : ""
-            readonly property string after: mark >= 0 ? g.below.substring(mark + 1) : ""
+    }
+
+    // the grey line: under the value, or at the bottom under an instrument
+    Item {
+        id: belowLine
+        readonly property int mark: g.below.indexOf("⏱")
+        readonly property string before: mark >= 0 ? g.below.substring(0, mark) : ""
+        readonly property string after: mark >= 0 ? g.below.substring(mark + 1) : ""
+        x: 12
+        width: g.width - 24
+        height: belowText.implicitHeight
+        y: g.instrument === "" ? head.y + head.height + 2 : g.height - height - 10
+        Text {
+            id: belowText
+            visible: belowLine.mark < 0
             width: parent.width
-            height: belowText.implicitHeight
-            Text {
-                id: belowText
-                visible: belowLine.mark < 0
-                width: parent.width
-                text: g.below
-                color: Theme.textMuted
-                font.pixelSize: 13
-                elide: Text.ElideRight
-            }
-            Row {
-                visible: belowLine.mark >= 0
+            text: g.below
+            color: Theme.textMuted
+            font.pixelSize: 13
+            elide: Text.ElideRight
+        }
+        Row {
+            visible: belowLine.mark >= 0
+            height: parent.height
+            Text { text: belowLine.before.replace(/ +$/, ""); color: Theme.textMuted; font.pixelSize: 13 }
+            Item {
+                readonly property real gap: /\s$/.test(belowLine.before) ? 4 : 0
+                width: watch.width + gap + (/^\s/.test(belowLine.after) ? 4 : 0)
                 height: parent.height
-                Text { text: belowLine.before.replace(/ +$/, ""); color: Theme.textMuted; font.pixelSize: 13 }
-                Item {
-                    readonly property real gap: /\s$/.test(belowLine.before) ? 4 : 0
-                    width: watch.width + gap + (/^\s/.test(belowLine.after) ? 4 : 0)
-                    height: parent.height
-                    Stopwatch { id: watch; objectName: "gauge_stopwatch"; x: parent.gap; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Text { text: belowLine.after.replace(/^ +/, ""); color: Theme.textMuted; font.pixelSize: 13 }
+                Stopwatch { id: watch; objectName: "gauge_stopwatch"; x: parent.gap; anchors.verticalCenter: parent.verticalCenter }
             }
+            Text { text: belowLine.after.replace(/^ +/, ""); color: Theme.textMuted; font.pixelSize: 13 }
         }
     }
+
+    Loader {
+        id: instrumentPlace
+        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: belowLine.top
+                  leftMargin: 12; rightMargin: 12; topMargin: 4; bottomMargin: 4 }
+        active: g.instrument === "attitude"
+        sourceComponent: AttitudeIndicator { live: g.live; roll: g.roll; pitch: g.pitch }
+    }
+
+    // its own tip: as wide as its longest line (the shared one took the window's width for a tip of several lines)
+    HoverHandler { id: hover; enabled: g.tip !== "" }
+    ToolTip {
+        id: tipBox
+        objectName: "gauge_tip"
+        visible: hover.hovered && g.tip !== ""
+        delay: 500
+        text: g.tip
+        width: tipText.implicitWidth + leftPadding + rightPadding
+        contentItem: Text { id: tipText; text: tipBox.text; font: tipBox.font; color: tipBox.palette.toolTipText }
+    }
+
     Rectangle {
         visible: g.bar >= 0
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 10 }

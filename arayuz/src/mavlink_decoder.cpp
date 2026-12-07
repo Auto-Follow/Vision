@@ -2,6 +2,7 @@
 
 #include <QRegularExpression>
 #include <QTime>
+#include <QtNumeric>
 
 #include <algorithm>
 #include <cfloat>
@@ -15,6 +16,8 @@ constexpr quint32 HEARTBEAT = 0, SYS_STATUS = 1, ATTITUDE = 30, GLOBAL_POSITION_
 		  BATTERY_STATUS = 147, ESTIMATOR_STATUS = 230, VIBRATION = 241, EXTENDED_SYS_STATE = 245, STATUSTEXT = 253, AVAILABLE_MODES = 435;
 // tlm (07.12): QGC's telemetry bar
 constexpr quint32 GPS_RAW_INT = 24, ATTITUDE_QUATERNION = 31, VFR_HUD = 74, ALTITUDE = 141, HOME_POSITION = 242;
+// ufk (07.12): QGC's "Next WP distance"
+constexpr quint32 NAV_CONTROLLER_OUTPUT = 62;
 
 int crcExtra(quint32 msgId)
 {
@@ -35,6 +38,7 @@ int crcExtra(quint32 msgId)
 	case VFR_HUD: return 20;
 	case ALTITUDE: return 47;
 	case HOME_POSITION: return 104;
+	case NAV_CONTROLLER_OUTPUT: return 183;
 	default: return -1;
 	}
 }
@@ -214,6 +218,17 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			_v.batteryState = full[40];
 			_v.batteryMs = nowMs;
 			_v.batteryRate.onMessage(nowMs / 1000.0);
+
+			if (full[32] == 0) { qgcBattery(full); } // ufk: QGC's battery 0 (BatteryFactGroupListModel.cc:108-111)
+		}
+
+		break;
+
+	case NAV_CONTROLLER_OUTPUT: // ufk: QGC (VehicleFactGroup.cc:195-206): wp_dist uint16 at 24
+		if (fromAutopilot) {
+			_v.qgc.wpDist = readLe<quint16>(full, 24);
+			_v.qgc.navSeen = true;
+			_v.qgc.navMs = nowMs;
 		}
 
 		break;
@@ -519,6 +534,37 @@ void MavlinkDecoder::qgcAttitude(float roll, float pitch)
 	_v.qgc.attitudeSeen = true;
 }
 
+// ufk: QGC's BatteryFactGroup::_handleBatteryStatus (BatteryFactGroupListModel.cc:103-143): the cells added up to
+// the first UINT16_MAX, then the extension's up to the first 0; -1 = not known
+void MavlinkDecoder::qgcBattery(const uchar *full)
+{
+	double voltage = qQNaN();
+
+	for (int i = 0; i < 10; i++) {
+		const quint16 cell = readLe<quint16>(full, 10 + 2 * i);
+
+		if (cell == UINT16_MAX) { break; }
+
+		voltage = (i == 0 ? 0.0 : voltage) + cell / 1000.0;
+	}
+
+	for (int i = 0; i < 4; i++) {
+		const quint16 cell = readLe<quint16>(full, 41 + 2 * i);
+
+		if (cell == 0) { break; }
+
+		voltage += cell / 1000.0; // NaN stays NaN, as in QGC
+	}
+
+	const qint16 current = readLe<qint16>(full, 30);
+	const qint8 remaining = qint8(full[35]);
+	_v.qgc.batteryVoltage = voltage;
+	_v.qgc.batteryCurrent = current == -1 ? qQNaN() : current / 100.0;
+	_v.qgc.batteryPercent = remaining == -1 ? qQNaN() : double(remaining);
+	_v.qgc.chargeState = full[40];
+	_v.qgc.batterySeen = true;
+}
+
 double MavlinkDecoder::qgcDistance(double lat1, double lon1, double lat2, double lon2)
 {
 	// Qt 6's QGeoCoordinate::distanceTo (qgeocoordinate.cpp): haversine on a sphere of the earth's mean radius
@@ -554,6 +600,12 @@ QVariantMap MavlinkDecoder::qgcValues(double nowMs) const
 {
 	const QgcBar &q = _v.qgc;
 	const auto value = [](bool has, const QString &text) { return QVariantMap{{"has", has}, {"text", has ? text : QString()}}; };
+	// ufk: the attitude indicator's number as well [deg]
+	const auto angle = [&value](bool has, const QString &text, double deg) {
+		QVariantMap m = value(has, text);
+		m["value"] = has ? deg : 0.0;
+		return m;
+	};
 	const bool altitudeValid = q.altitudeSeen && !std::isnan(q.altitude);
 	const bool both = q.position.valid && q.home.valid;
 	// Vehicle.cc:1628-1631: every second the time since the arm, whole seconds; a disarm stops it (1623-1626)
@@ -564,10 +616,20 @@ QVariantMap MavlinkDecoder::qgcValues(double nowMs) const
 	m["altitude"] = value(altitudeValid, qgcNumber(q.altitude, 1));
 	m["homeDistance"] = value(both, both ? qgcNumber(qgcDistance(q.position.lat / 1e7, q.position.lon / 1e7, q.home.lat / 1e7,
 							       q.home.lon / 1e7), 1) : QString());
-	m["pitch"] = value(q.attitudeSeen, qgcNumber(q.pitch, 1));
-	m["roll"] = value(q.attitudeSeen, qgcNumber(q.roll, 1));
+	m["pitch"] = angle(q.attitudeSeen, qgcNumber(q.pitch, 1), q.pitch);
+	m["roll"] = angle(q.attitudeSeen, qgcNumber(q.roll, 1), q.roll);
 	m["flightTime"] = value(q.everArmed, qgcElapsed(std::max(0.0, flightS)));
 	m["flightDistance"] = value(q.everArmed, qgcNumber(q.flightDistance, 1));
+	// ufk: VehicleFact.json:152-157: no decimals; PX4 sends it only while the topic changes (NAV_CONTROLLER_OUTPUT.hpp)
+	QVariantMap next = value(q.navSeen, qgcNumber(q.wpDist, 0));
+	next["stale"] = q.navSeen && nowMs - q.navMs > 3000;
+	m["nextWaypointDistance"] = next;
+	// ufk: BatteryFact.json: percent no decimals, voltage and current two
+	QVariantMap battery = value(q.batterySeen, qgcNumber(q.batteryPercent, 0));
+	battery["voltage"] = q.batterySeen ? qgcNumber(q.batteryVoltage, 2) : QString();
+	battery["current"] = q.batterySeen ? qgcNumber(q.batteryCurrent, 2) : QString();
+	battery["chargeState"] = q.batterySeen ? q.chargeState : 0;
+	m["battery"] = battery;
 	m["armed"] = _v.armed;
 	m["everArmed"] = q.everArmed;
 	m["armedAtFirstSight"] = q.armedAtFirstSight;

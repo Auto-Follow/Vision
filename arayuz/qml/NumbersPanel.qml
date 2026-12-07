@@ -31,11 +31,27 @@ Panel {
         { id: "qgcClimbRate", name: "Tırmanma hızı", qgc: "Climb Rate", key: "climbRate", unit: "m/sn" },
         { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "⏱", key: "flightTime", unit: "" },
         { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
-        { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" }
+        { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" },
+        // ufk (07.12): QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT), its battery (BATTERY_STATUS) and its attitude
+        // indicator (QGCAttitudeWidget), two columns wide and three rows high (its numbers readable)
+        { id: "qgcNextWaypoint", name: "Sonraki noktaya uzaklık", qgc: "Next WP distance", key: "nextWaypointDistance", unit: "m" },
+        { id: "qgcBattery", name: "Batarya", special: "battery" },
+        { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude", columnSpan: 2, rowSpan: 3 }
     ]
-    // the eight of QGC's bar, in the order they stand in it
+    function entryOf(id) { return catalog.filter(function (c) { return c.id === id })[0] }
+    function isQgc(c) { return c.qgc !== undefined || c.special !== undefined }
+    // QGC's bar values (catalog order); QGC's battery and attitude indicator
     readonly property var qgcIds: catalog.filter(function (c) { return c.qgc !== undefined }).map(function (c) { return c.id })
-    readonly property var qgcMissing: qgcIds.filter(function (id) { return selected.indexOf(id) < 0 })
+    readonly property var qgcSpecialIds: catalog.filter(function (c) { return c.special !== undefined }).map(function (c) { return c.id })
+    // ufk: what "QGC'deki değerleri ekle" adds, in this order (Ahmet, 07.12: Flight Distance gave its place to Next WP
+    // distance; it stays in the list below the button); the attitude indicator before the battery: with the four
+    // default gauges no cell is left empty in two columns
+    readonly property var qgcSet: ["qgcGroundSpeed", "qgcAltitude", "qgcHomeDistance", "qgcNextWaypoint", "qgcClimbRate",
+                                   "qgcFlightTime", "qgcPitch", "qgcRoll", "qgcAttitudeIndicator", "qgcBattery"]
+    readonly property var qgcMissing: qgcSet.filter(function (id) { return selected.indexOf(id) < 0 })
+    // the editor's QGC part: everything of QGC's not shown, the button's first
+    readonly property var qgcUnpicked: qgcSet.concat(qgcIds.concat(qgcSpecialIds).filter(function (id) { return qgcSet.indexOf(id) < 0 }))
+                                       .filter(function (id) { return selected.indexOf(id) < 0 })
     function addQgc() { save(selected.concat(qgcMissing)) }
     readonly property var shown: selected.filter(function (id) { return id !== "simSpeed" || root.sim })
 
@@ -98,17 +114,94 @@ Panel {
             return none(time ? "bu açılışta motorlar hiç çalışmadı"
                         : c.key === "homeDistance" ? (q.homeSeen ? "PX4'ten konum gelmedi" : "ev konumu henüz gelmedi")
                         : c.key === "altitude" ? (q.altitudeInvalid ? "PX4'ün yüksekliği geçersiz" : "PX4'ten yükseklik gelmedi")
+                        : c.key === "nextWaypointDistance" ? "PX4 yollamıyor (çok rotorda yok)"
                         : c.key === "pitch" || c.key === "roll" ? "PX4'ten ATTITUDE gelmedi" : "PX4'ten VFR_HUD gelmedi")
         }
+        // ufk: PX4 sends it only while its topic changes (a rover's mission): stopped, not a distance any more
+        if (v.stale && mavlink.connected) return none("PX4 yollamayı bıraktı")
         return { name: c.name, value: c.key === "flightTime" ? v.text : v.text.replace(".", ","), unit: c.unit,
                  below: !mavlink.connected ? "PX4 sustu · son değer"
                         : time && q.armedAtFirstSight ? "arayüz açılışından (arm'lıydı)" : "QGC: " + c.qgc + " · PX4" }
     }
 
+    // ufk: QGC's attitude indicator: PX4's attitude as QGC reads it (MavlinkDecoder::qgcValues: roll, pitch), or grey
+    // with "—" and why not
+    function qgcAttitude(c) {
+        var o = { name: c.name, value: "—", unit: "", below: "", instrument: "attitude", live: false, roll: 0, pitch: 0 }
+        var q = mavlink.qgc
+        if (fromRecord) o.below = "kayıtta yok"
+        else if (!mavlink.everConnected) o.below = "QGC'den MAVLink gelmiyor"
+        else if (!q.roll || !q.roll.has) o.below = "PX4'ten ATTITUDE gelmedi"
+        else {
+            o.value = ""
+            o.live = true
+            o.roll = q.roll.value
+            o.pitch = q.pitch.value
+            o.below = !mavlink.connected ? "PX4 sustu · son değer" : "QGC gibi · PX4"
+        }
+        return o
+    }
+
+    // ufk: QGC's battery 0 (BatteryFactGroup: BATTERY_STATUS only): the percent; volts and amperes under it; the colour
+    // PX4's own level (charge_state: LOW orange; CRITICAL, EMERGENCY, FAILED, UNHEALTHY red), no threshold of ours
+    readonly property string simBatteryTip: "Simde bu, PX4'ün sim bataryası (battery_simulator): arm'lıyken\n"
+        + "SIM_BAT_DRAIN hızıyla iner (varsayılan: 60 sn'de %100), SIM_BAT_MIN_PCT'de\n"
+        + "durur (varsayılan %50), disarm'da yeniden dolar. Akım ölçülmez:\n"
+        + "PX4 −1 A yollar, QGC de −1,00 A gösterir."
+    readonly property string nextWaypointTip: "QGC gibi: PX4'ün NAV_CONTROLLER_OUTPUT mesajının wp_dist'i.\n"
+        + "PX4 v1.17 bu mesajı yalnız position_controller_status konusu yayımlanırken\n"
+        + "yollar; onu yalnız rover (Ackermann) yayımlar: X500 gibi çok rotorda\n"
+        + "hiç gelmez (QGC orada 0 m gösterir)."
+    function qgcBattery(c) {
+        var tip = "QGC gibi: PX4'ün BATTERY_STATUS mesajından (batarya 0): yüzde,\n"
+            + "hücrelerin toplam gerilimi ve akım. Renk PX4'ün kendi uyarısı\n"
+            + "(charge_state): turuncu düşük, kırmızı kritik/acil." + (root.sim ? "\n\n" + simBatteryTip : "")
+        var none = function (why) { return { name: c.name, value: "—", unit: "", below: why, tip: tip } }
+        if (fromRecord) return none("kayıtta yok")
+        if (!mavlink.everConnected) return none("QGC'den MAVLink gelmiyor")
+        var b = mavlink.qgc.battery
+        if (!b || !b.has) return none("PX4'ten BATTERY_STATUS gelmedi")
+        var comma = function (t) { return t === "" ? "—" : t.replace(".", ",") }
+        var st = b.chargeState
+        return { name: c.name, value: b.text === "" ? "—" : b.text, unit: b.text === "" ? "" : "%", tip: tip,
+                 valueColor: st === 2 ? Theme.warn : st >= 3 && st <= 6 ? Theme.bad : Theme.textPrimary,
+                 below: !mavlink.connected ? "PX4 sustu · son değer"
+                        : comma(b.voltage) + " V · " + comma(b.current) + " A · " + (root.sim ? "PX4 sim" : "PX4") }
+    }
+
+    // ufk: the rows of the grid: GridLayout's flow puts each in the next free cell where all of it fits (the cells
+    // under and beside a bigger one are taken)
+    function spanOf(id, columns) {
+        var c = entryOf(id)
+        return { columns: Math.min(columns, c && c.columnSpan ? c.columnSpan : 1), rows: c && c.rowSpan ? c.rowSpan : 1 }
+    }
+    function gridRows(ids, columns) {
+        var taken = {}, row = 0, col = 0, rows = 1
+        var free = function (r, c, sp) {
+            if (c + sp.columns > columns) return false
+            for (var i = 0; i < sp.rows; i++) for (var j = 0; j < sp.columns; j++) if (taken[(r + i) + ":" + (c + j)]) return false
+            return true
+        }
+        for (var i = 0; i < ids.length; i++) {
+            var sp = spanOf(ids[i], columns)
+            while (!free(row, col, sp)) { if (++col >= columns) { col = 0; row++ } }
+            for (var r = 0; r < sp.rows; r++) for (var k = 0; k < sp.columns; k++) taken[(row + r) + ":" + (col + k)] = true
+            rows = Math.max(rows, row + sp.rows)
+            if (++col >= columns) { col = 0; row++ }
+        }
+        return rows
+    }
+
     // one object per number: name, value, unit, the grey line under it, the bar
     function gauge(id) {
-        var entry = catalog.filter(function (c) { return c.id === id })[0]
-        if (entry && entry.qgc !== undefined) return qgcGauge(entry)
+        var entry = entryOf(id)
+        if (entry && entry.qgc !== undefined) {
+            var o = qgcGauge(entry)
+            if (entry.key === "nextWaypointDistance") o.tip = nextWaypointTip
+            return o
+        }
+        if (entry && entry.special === "attitude") return qgcAttitude(entry)
+        if (entry && entry.special === "battery") return qgcBattery(entry)
         switch (id) {
         case "ground":
             return { name: tahmin("Yerdeki uzaklık"), value: ground >= 0 ? Theme.num(ground, 1) : "—", unit: ground >= 0 ? "m" : "",
@@ -198,17 +291,29 @@ Panel {
             width: flick.width - (flick.contentHeight > flick.height ? 10 : 0)
             // tlm: the default four stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
             columns: p.shown.length <= 4 ? 2 : Math.max(2, Math.min(4, Math.floor((flick.width + columnSpacing) / (p.gaugeMinWidth + columnSpacing))))
-            readonly property int rows: Math.max(1, Math.ceil(p.shown.length / columns))
+            readonly property int rows: p.gridRows(p.shown, columns)
+            // not squeezed below its text (tlm: 92, was 76): a scroll bar instead
+            // ufk: whole pixels: the layout rounds each row up, fractions would add up to a scroll bar
+            readonly property real rowHeight: Math.max(p.gaugeMinHeight, Math.floor((flick.height - rowSpacing * (rows - 1)) / rows))
             rowSpacing: 6
             columnSpacing: 6
             Repeater {
                 model: p.shown
                 Gauge {
                     readonly property var g: p.gauge(modelData)
+                    readonly property var span: p.spanOf(modelData, grid.columns)
+                    readonly property bool big: g.instrument !== undefined
                     objectName: "gauge_" + modelData
                     Layout.fillWidth: true
-                    // not squeezed below its text (tlm: 92, was 76): a scroll bar instead
-                    Layout.preferredHeight: Math.max(p.gaugeMinHeight, (flick.height - 6 * (grid.rows - 1)) / grid.rows)
+                    Layout.columnSpan: span.columns
+                    Layout.rowSpan: span.rows
+                    Layout.preferredHeight: span.rows * grid.rowHeight + (span.rows - 1) * grid.rowSpacing
+                    instrument: big ? g.instrument : ""
+                    live: g.live === true
+                    roll: big ? g.roll : 0
+                    pitch: big ? g.pitch : 0
+                    valueColor: g.valueColor === undefined ? Theme.textPrimary : g.valueColor
+                    tip: g.tip === undefined ? "" : g.tip
                     name: g.name
                     valueText: g.value
                     unit: g.unit
@@ -238,7 +343,7 @@ Panel {
         padding: 8
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
-        // tlm: taller than the window (21 numbers): it scrolls
+        // tlm: taller than the window (21 numbers; ufk: 24 items): it scrolls
         contentItem: Flickable {
             implicitWidth: list.implicitWidth
             implicitHeight: Math.min(list.implicitHeight, (p.root && p.root.height > 0 ? p.root.height : 700) - 40)
@@ -252,7 +357,7 @@ Panel {
                 Text { text: "Göstergeler (işaretliler, bu sırayla)"; color: Theme.textMuted; font.pixelSize: 14; bottomPadding: 4 }
                 Repeater {
                     // the chosen ones first, in their order, then the rest; QGC's (not chosen) under their own heading
-                    model: p.selected.concat(p.catalog.filter(function (c) { return c.qgc === undefined }).map(function (c) { return c.id })
+                    model: p.selected.concat(p.catalog.filter(function (c) { return !p.isQgc(c) }).map(function (c) { return c.id })
                                                   .filter(function (id) { return p.selected.indexOf(id) < 0 }))
                             .filter(function (id) { return p.catalog.some(function (c) { return c.id === id && (!c.simOnly || p.root.sim) }) })
                     delegate: pickRow
@@ -260,14 +365,16 @@ Panel {
                 Text { text: "QGC değerleri (PX4)"; color: Theme.textMuted; font.pixelSize: 14; topPadding: 8; bottomPadding: 2 }
                 AfButton {
                     objectName: "numbers_add_qgc"
-                    text: "QGC'deki 8 değeri ekle"
+                    // ufk: QGC's flight screen: its bar's values (Next WP distance in Flight Distance's place), the
+                    // attitude indicator and the battery
+                    text: "QGC'deki değerleri ekle"
                     fontSize: 13
                     implicitHeight: 24
                     enabled: p.qgcMissing.length > 0
-                    tip: "QGC'nin uçuş ekranındaki değer çubuğunun 8 değeri: aynı PX4 mesajlarından, QGC'nin hesapladığı gibi"
+                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, yükseklik, eve ve sonraki\nnoktaya uzaklık, tırmanma hızı, uçuş süresi, pitch, roll, yapay ufuk ve\nbatarya; aynı PX4 mesajlarından, QGC'nin hesapladığı gibi"
                     onClicked: p.addQgc()
                 }
-                Repeater { model: p.qgcMissing; delegate: pickRow }
+                Repeater { model: p.qgcUnpicked; delegate: pickRow }
             }
         }
     }
