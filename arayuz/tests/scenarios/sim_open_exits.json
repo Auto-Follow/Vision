@@ -11,6 +11,7 @@
   {"no_overflow": true},
   {"shot": "simi_ac_hemen_kapandi.png"},
   {"click_item": "sim_open_no"}, {"wait": 200},
+  {"qml": "root.setPanelOpen('events', true)"}, {"wait": 300},
   {"shot": "olaylar_hemen_kapandi.png"},
   {"quit": 0}
 ]}
