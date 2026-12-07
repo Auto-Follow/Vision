@@ -20,8 +20,21 @@ Panel {
         { id: "personSpeed", name: "İnsanın hızı" }, { id: "droneSpeed", name: "Dronun hızı" },
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun yüksekliği" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
-        { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true }
+        { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
+        // tlm (07.12): QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues)
+        { id: "qgcGroundSpeed", name: "Yer hızı", qgc: "Ground Speed", key: "groundSpeed", unit: "m/sn" },
+        { id: "qgcAltitude", name: "Kalkışa göre yükseklik", qgc: "Alt (Rel)", key: "altitude", unit: "m" },
+        { id: "qgcHomeDistance", name: "Eve uzaklık", qgc: "Distance to Home", key: "homeDistance", unit: "m" },
+        { id: "qgcPitch", name: "Pitch", qgc: "Pitch", key: "pitch", unit: "°" },
+        { id: "qgcClimbRate", name: "Tırmanma hızı", qgc: "Climb Rate", key: "climbRate", unit: "m/sn" },
+        { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "Flight Time", key: "flightTime", unit: "" },
+        { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
+        { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" }
     ]
+    // the eight of QGC's bar, in the order they stand in it
+    readonly property var qgcIds: catalog.filter(function (c) { return c.qgc !== undefined }).map(function (c) { return c.id })
+    readonly property var qgcMissing: qgcIds.filter(function (id) { return selected.indexOf(id) < 0 })
+    function addQgc() { save(selected.concat(qgcMissing)) }
     readonly property var shown: selected.filter(function (id) { return id !== "simSpeed" || root.sim })
 
     heading: "Sayılar"
@@ -52,6 +65,10 @@ Panel {
         save(list)
     }
 
+    readonly property int gaugeMinWidth: 190   // "00:00:00" at the value's size, and the margins
+    readonly property int gaugeMinHeight: 92   // name, value, the grey line
+    readonly property int columns: grid.columns
+    readonly property bool scrolls: flick.contentHeight > flick.height + 0.5
     property double now: Date.now()
     Timer { interval: 1000; running: p.visible; repeat: true; onTriggered: p.now = Date.now() }
 
@@ -67,8 +84,29 @@ Panel {
     function tahmin(name) { return sim ? name : name + " (tahmin)" }
     function signed(v, digits) { return (v > 0 ? "+" : "") + Theme.num(v, digits) }
 
+    // tlm: one of QGC's values (catalog's qgc entries): the same number as QGC's bar, or "—" and why not
+    function qgcGauge(c) {
+        var none = function (why) { return { name: c.name, value: "—", unit: "", below: why } }
+        if (fromRecord) return none("kayıtta yok (QGC: " + c.qgc + ")")
+        if (!mavlink.everConnected) return none("QGC'den MAVLink gelmiyor")
+        var q = mavlink.qgc
+        var v = q[c.key]
+        var time = c.key === "flightTime" || c.key === "flightDistance"
+        if (!v || !v.has) {
+            return none(time ? "bu açılışta motorlar hiç çalışmadı"
+                        : c.key === "homeDistance" ? (q.homeSeen ? "PX4'ten konum gelmedi" : "ev konumu henüz gelmedi")
+                        : c.key === "altitude" ? (q.altitudeInvalid ? "PX4'ün yüksekliği geçersiz" : "PX4'ten yükseklik gelmedi")
+                        : c.key === "pitch" || c.key === "roll" ? "PX4'ten ATTITUDE gelmedi" : "PX4'ten VFR_HUD gelmedi")
+        }
+        return { name: c.name, value: c.key === "flightTime" ? v.text : v.text.replace(".", ","), unit: c.unit,
+                 below: !mavlink.connected ? "PX4 sustu · son değer"
+                        : time && q.armedAtFirstSight ? "arayüz açılışından (arm'lıydı)" : "QGC: " + c.qgc + " · PX4" }
+    }
+
     // one object per number: name, value, unit, the grey line under it, the bar
     function gauge(id) {
+        var entry = catalog.filter(function (c) { return c.id === id })[0]
+        if (entry && entry.qgc !== undefined) return qgcGauge(entry)
         switch (id) {
         case "ground":
             return { name: tahmin("Yerdeki uzaklık"), value: ground >= 0 ? Theme.num(ground, 1) : "—", unit: ground >= 0 ? "m" : "",
@@ -146,6 +184,7 @@ Panel {
 
     Flickable {
         id: flick
+        objectName: "numbers_flick"
         anchors.fill: parent
         clip: true
         contentHeight: grid.implicitHeight
@@ -153,8 +192,11 @@ Panel {
         ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         GridLayout {
             id: grid
+            objectName: "numbers_grid"
             width: flick.width - (flick.contentHeight > flick.height ? 10 : 0)
-            columns: 2
+            // tlm: the default four stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
+            columns: p.shown.length <= 4 ? 2 : Math.max(2, Math.min(4, Math.floor((flick.width + columnSpacing) / (p.gaugeMinWidth + columnSpacing))))
+            readonly property int rows: Math.max(1, Math.ceil(p.shown.length / columns))
             rowSpacing: 6
             columnSpacing: 6
             Repeater {
@@ -163,7 +205,8 @@ Panel {
                     readonly property var g: p.gauge(modelData)
                     objectName: "gauge_" + modelData
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(76, (flick.height - 6 * (Math.ceil(p.shown.length / 2) - 1)) / Math.max(1, Math.ceil(p.shown.length / 2)))
+                    // not squeezed below its text (tlm: 92, was 76): a scroll bar instead
+                    Layout.preferredHeight: Math.max(p.gaugeMinHeight, (flick.height - 6 * (grid.rows - 1)) / grid.rows)
                     name: g.name
                     valueText: g.value
                     unit: g.unit
@@ -193,32 +236,60 @@ Panel {
         padding: 8
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
-        contentItem: Column {
-            spacing: 2
-            Text { text: "Göstergeler (işaretliler, bu sırayla)"; color: Theme.textMuted; font.pixelSize: 14; bottomPadding: 4 }
-            Repeater {
-                // the chosen ones first, in their order, then the rest
-                model: p.selected.concat(p.catalog.map(function (c) { return c.id }).filter(function (id) { return p.selected.indexOf(id) < 0 }))
-                        .filter(function (id) { return p.catalog.some(function (c) { return c.id === id && (!c.simOnly || p.root.sim) }) })
-                Row {
-                    spacing: 4
-                    readonly property bool on: p.selected.indexOf(modelData) >= 0
-                    Rectangle {
-                        objectName: "numbers_pick_" + modelData
-                        width: 210; height: 24; radius: 2
-                        color: pickArea.containsMouse ? "#3a3a3a" : "transparent"
-                        Text {
-                            anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
-                            text: (parent.parent.on ? "☑  " : "☐  ") + p.catalog.filter(function (c) { return c.id === modelData })[0].name
-                            color: parent.parent.on ? Theme.textPrimary : Theme.textSecondary
-                            font.pixelSize: 14
-                        }
-                        MouseArea { id: pickArea; anchors.fill: parent; hoverEnabled: true; onClicked: p.toggle(modelData) }
-                    }
-                    AfButton { text: "▲"; implicitWidth: 28; implicitHeight: 22; fontSize: 13; visible: parent.on; onClicked: p.move(modelData, -1) }
-                    AfButton { text: "▼"; implicitWidth: 28; implicitHeight: 22; fontSize: 13; visible: parent.on; onClicked: p.move(modelData, 1) }
+        // tlm: taller than the window (21 numbers): it scrolls
+        contentItem: Flickable {
+            implicitWidth: list.implicitWidth
+            implicitHeight: Math.min(list.implicitHeight, (p.root && p.root.height > 0 ? p.root.height : 700) - 40)
+            contentHeight: list.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: list.implicitHeight > editor.availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+            Column {
+                id: list
+                spacing: 2
+                Text { text: "Göstergeler (işaretliler, bu sırayla)"; color: Theme.textMuted; font.pixelSize: 14; bottomPadding: 4 }
+                Repeater {
+                    // the chosen ones first, in their order, then the rest; QGC's (not chosen) under their own heading
+                    model: p.selected.concat(p.catalog.filter(function (c) { return c.qgc === undefined }).map(function (c) { return c.id })
+                                                  .filter(function (id) { return p.selected.indexOf(id) < 0 }))
+                            .filter(function (id) { return p.catalog.some(function (c) { return c.id === id && (!c.simOnly || p.root.sim) }) })
+                    delegate: pickRow
                 }
+                Text { text: "QGC değerleri (PX4)"; color: Theme.textMuted; font.pixelSize: 14; topPadding: 8; bottomPadding: 2 }
+                AfButton {
+                    objectName: "numbers_add_qgc"
+                    text: "QGC'deki 8 değeri ekle"
+                    fontSize: 13
+                    implicitHeight: 24
+                    enabled: p.qgcMissing.length > 0
+                    tip: "QGC'nin uçuş ekranındaki değer çubuğunun 8 değeri: aynı PX4 mesajlarından, QGC'nin hesapladığı gibi"
+                    onClicked: p.addQgc()
+                }
+                Repeater { model: p.qgcMissing; delegate: pickRow }
             }
+        }
+    }
+    Component {
+        id: pickRow
+        Row {
+            spacing: 4
+            readonly property bool on: p.selected.indexOf(modelData) >= 0
+            Rectangle {
+                objectName: "numbers_pick_" + modelData
+                width: 210; height: 24; radius: 2
+                color: pickArea.containsMouse ? "#3a3a3a" : "transparent"
+                Text {
+                    anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
+                    text: (parent.parent.on ? "☑  " : "☐  ") + p.catalog.filter(function (c) { return c.id === modelData })[0].name
+                    color: parent.parent.on ? Theme.textPrimary : Theme.textSecondary
+                    font.pixelSize: 14
+                    width: parent.width - 8
+                    elide: Text.ElideRight
+                }
+                MouseArea { id: pickArea; anchors.fill: parent; hoverEnabled: true; onClicked: p.toggle(modelData) }
+            }
+            AfButton { text: "▲"; implicitWidth: 28; implicitHeight: 22; fontSize: 13; visible: parent.on; onClicked: p.move(modelData, -1) }
+            AfButton { text: "▼"; implicitWidth: 28; implicitHeight: 22; fontSize: 13; visible: parent.on; onClicked: p.move(modelData, 1) }
         }
     }
 }

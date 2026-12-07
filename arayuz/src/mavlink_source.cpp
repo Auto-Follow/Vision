@@ -76,6 +76,7 @@ void MavlinkSource::refresh()
 	_radioAge = _summary.radioMs() > 0 ? (now - _summary.radioMs()) / 1000.0 : -1;
 	_otherSysId = _summary.otherSysId(now);
 	_duplicateSysId = _summary.duplicateSysId(now);
+	_qgc = _summary.qgcValues(now);
 
 	if (_duplicateSysId) { _summary.setBridgeModes({}); } // two PX4 with the shown id: whose list it is, nobody knows
 	const double duration = (now - _prevMs) / 1000.0;

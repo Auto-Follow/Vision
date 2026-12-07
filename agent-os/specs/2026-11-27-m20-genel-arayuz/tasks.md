@@ -1653,3 +1653,13 @@ kanıt programı koşuldu.
 - [x] Köprünün `output.auto_follow.other`'ı (Kurt'un `auto_follow_status`'unda olup köprünün adımlarına koymadığı alanlar) kartın DURUM bölümünde "Kurt'un öbür alanları" başlığı altında `ad = değer` satırları olarak, adına göre, canlı görünür; boşken (ya da köprü yokken) hiç görünmez. Kodda alan adı yok: Kurt'un eklediği her alan kendiliğinden gelir (AF_ parametrelerinin `param_prefix` ilkesi gibi). Köprü bu alanların birimini vermez: satırda birim yok (köprüye dokunulmaz).
 - [x] Derlemenin `parameters.json`'u okunur ama içinde Kurt'un öneki (AF_) hiç yoksa kart "parameters.json yok" demez; "Bu PX4 derlemesinde Kurt'un modunun parametresi yok" der (Kurt'un modülü olmadan derlenmiş); altında "Hepsi varsayılan değerinde" de yazmaz.
   (durum_diger, 06.12; commit'ler 00a1cd1, f325f0a; senaryo 330–331, `test_px4_bridge::kurtsOtherFields`, `test_px4_params::buildWithoutThePrefix`; eski kodda senaryolar 10 ve 2 denetimde kaldı; tam ctest 236/236, uyarı 0; Vision pytest 319 geçti, 1 atlandı; rapor `Follow/3_m06_Simulasyon/Deneme/durum_diger_0612/rapor.md`)
+
+### 07.12.2026 — Sayılar kartında QGC'nin değer çubuğu (Ahmet'in isteği, telemetri_0712)
+- [x] Sayılar kartına QGC'nin değer çubuğundaki 8 değer (Yer hızı, Kalkışa göre yükseklik, Eve uzaklık, Pitch,
+  Tırmanma hızı, Uçuş süresi, Uçuş mesafesi, Roll): PX4'ün MAVLink mesajlarından QGC v5.1.4'ün hesabıyla (VFR_HUD;
+  ALTITUDE yoksa GLOBAL_POSITION_INT; ATTITUDE_QUATERNION yoksa ATTITUDE; HOME_POSITION'a büyük daire uzaklığı;
+  arm–disarm arası süre ve 2 m eşikli yol), her birinin alt satırında kaynağı ve QGC'deki adı; veri yoksa "—" ve
+  nedeni, oynatmada "kayıtta yok". Düzenle'de "QGC değerleri (PX4)" başlığı ve "QGC'deki 8 değeri ekle" düğmesi;
+  4'ten çok göstergede kart genişliğine göre 4 sütuna kadar, küçük pencerede kaydırma. Testler: test_mavlink qgc*
+  (beklenen sayılar QGC'nin kendi Qt'siyle), senaryo 360–362; ctest 239/239, uyarı 0. (00ec7b2, 37d582c)
+- [ ] Yapay ufuk ve pusula (QGC'deki gibi, isteğe bağlı gösterge): yapılmadı (kullanım sınırı).

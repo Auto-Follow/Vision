@@ -1,0 +1,10 @@
+{"steps": [
+  {"print": "tlm · Sayılar: kayıttan oynatmada QGC değerleri kayıtta yok: — ve 'kayıtta yok'"},
+  {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
+  {"qml": "numbersPanel.addQgc()"}, {"wait": 200},
+  {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
+  {"wait_until": "root.replaying && timeline.ready && numbersPanel.fromRecord", "at_most": 10000, "must": true},
+  {"expect": "numbersPanel.qgcIds.every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.below.indexOf('kayıtta yok (QGC: ') === 0 })", "why": "kayıtta QGC değeri yok: sekizi de —"},
+  {"expect": "numbersPanel.gauge('qgcClimbRate').below === 'kayıtta yok (QGC: Climb Rate)'", "why": "QGC'deki adıyla"},
+  {"quit": 0}
+]}

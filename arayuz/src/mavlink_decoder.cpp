@@ -1,6 +1,10 @@
 #include "mavlink_decoder.h"
 
+#include <QRegularExpression>
+#include <QTime>
+
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstring>
 
@@ -9,6 +13,8 @@ namespace
 // message ids and CRC_EXTRA (MAVLink common.xml as built in PX4 v1.17: mavlink_msg_*.h)
 constexpr quint32 HEARTBEAT = 0, SYS_STATUS = 1, ATTITUDE = 30, GLOBAL_POSITION_INT = 33, RADIO_STATUS = 109,
 		  BATTERY_STATUS = 147, ESTIMATOR_STATUS = 230, VIBRATION = 241, EXTENDED_SYS_STATE = 245, STATUSTEXT = 253, AVAILABLE_MODES = 435;
+// tlm (07.12): QGC's telemetry bar
+constexpr quint32 GPS_RAW_INT = 24, ATTITUDE_QUATERNION = 31, VFR_HUD = 74, ALTITUDE = 141, HOME_POSITION = 242;
 
 int crcExtra(quint32 msgId)
 {
@@ -24,6 +30,11 @@ int crcExtra(quint32 msgId)
 	case EXTENDED_SYS_STATE: return 130;
 	case STATUSTEXT: return 83;
 	case AVAILABLE_MODES: return 134;
+	case GPS_RAW_INT: return 24;
+	case ATTITUDE_QUATERNION: return 246;
+	case VFR_HUD: return 20;
+	case ALTITUDE: return 47;
+	case HOME_POSITION: return 104;
 	default: return -1;
 	}
 }
@@ -61,6 +72,56 @@ QString fixedText(const uchar *p, int place, int size)
 constexpr int MAV_AUTOPILOT_PX4 = 12, MAV_TYPE_GCS = 6, MAV_COMP_ID_AUTOPILOT1 = 1;
 constexpr quint32 MAV_MODE_PROPERTY_NOT_USER_SELECTABLE = 2;
 constexpr int CLOCK_SLOTS = 4; // r6 K2: clocks kept per message kind (more PX4 than two, restarts)
+constexpr int GPS_FIX_TYPE_3D_FIX = 3;
+
+// tlm: the MAVLink C library's mavlink_quaternion_to_euler (mavlink_conversions.h, the same in PX4 v1.17's and in
+// QGC v5.1.4's library): through the rotation matrix, the matrix in float
+void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
+{
+	const double a = q[0], b = q[1], c = q[2], d = q[3];
+	const double aSq = a * a, bSq = b * b, cSq = c * c, dSq = d * d;
+	float dcm[3][3];
+	dcm[0][0] = float(aSq + bSq - cSq - dSq);
+	dcm[0][1] = float(2 * (b * c - a * d));
+	dcm[0][2] = float(2 * (a * c + b * d));
+	dcm[1][0] = float(2 * (b * c + a * d));
+	dcm[1][1] = float(aSq - bSq + cSq - dSq);
+	dcm[1][2] = float(2 * (c * d - a * b));
+	dcm[2][0] = float(2 * (b * d - a * c));
+	dcm[2][1] = float(2 * (a * b + c * d));
+	dcm[2][2] = float(aSq - bSq - cSq + dSq);
+	const float theta = asinf(-dcm[2][0]);
+	float phi, psi;
+
+	if (fabsf(theta - float(M_PI_2)) < 1.0e-3f) {
+		phi = 0.0f;
+		psi = atan2f(dcm[1][2] - dcm[0][1], dcm[0][2] + dcm[1][1]) + phi;
+	} else if (fabsf(theta + float(M_PI_2)) < 1.0e-3f) {
+		phi = 0.0f;
+		psi = atan2f(dcm[1][2] - dcm[0][1], dcm[0][2] + dcm[1][1] - phi);
+	} else {
+		phi = atan2f(dcm[2][1], dcm[2][2]);
+		psi = atan2f(dcm[1][0], dcm[0][0]);
+	}
+
+	roll = phi;
+	pitch = theta;
+	yaw = psi;
+}
+
+// QGC v5.1.4's QGC::limitAngleToPMPIf (src/Utilities/Math/QGCMath.cc:13-34)
+float limitAngleToPMPIf(double angle)
+{
+	if (angle > -20 * M_PI && angle < 20 * M_PI) {
+		while (angle > double(float(M_PI) + FLT_EPSILON)) { angle -= double(2.0f * float(M_PI)); }
+
+		while (angle <= -double(float(M_PI) + FLT_EPSILON)) { angle += double(2.0f * float(M_PI)); }
+	} else {
+		angle = double(fmodf(float(angle), float(M_PI)));
+	}
+
+	return float(angle);
+}
 }
 
 void MavlinkDecoder::feed(const QByteArray &datagram, double nowMs)
@@ -163,6 +224,9 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			_v.pitch = readLe<float>(full, 8);
 			_v.yaw = readLe<float>(full, 12);
 			_v.attitudeSeen = true;
+
+			// QGC: only the autopilot's, and not once ATTITUDE_QUATERNION came (VehicleFactGroup.cc:129-145)
+			if (compId == MAV_COMP_ID_AUTOPILOT1 && !_v.qgc.quaternionSeen) { qgcAttitude(_v.roll, _v.pitch); }
 		}
 
 		if (clockOfShown) { clockAt(_v.attitudeClocks, readLe<quint32>(full, 0), nowMs); } // time_boot_ms
@@ -173,6 +237,23 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		if (fromAutopilot) {
 			_v.altitude = readLe<qint32>(full, 16) / 1000.0; // relative_alt [mm]
 			_v.groundSpeed = std::hypot(readLe<qint16>(full, 20), readLe<qint16>(full, 22)) / 100.0; // vx, vy [cm/s]
+		}
+
+		// QGC (Vehicle.cc:855-882): the autopilot's; its height only until an ALTITUDE came; lat/lon 0/0 is no position
+		if (fromAutopilot && compId == MAV_COMP_ID_AUTOPILOT1) {
+			QgcBar &q = _v.qgc;
+
+			if (!q.altitudeMessage) {
+				q.altitude = readLe<qint32>(full, 16) / 1000.0;
+				q.altitudeSeen = true;
+			}
+
+			const qint32 lat = readLe<qint32>(full, 4), lon = readLe<qint32>(full, 8);
+
+			if (lat != 0 || lon != 0) {
+				q.globalPositionSeen = true;
+				qgcCoordinate(Coordinate{lat, lon, readLe<qint32>(full, 12), true});
+			}
 		}
 
 		if (clockOfShown) { clockAt(_v.positionClocks, readLe<quint32>(full, 0), nowMs); } // time_boot_ms
@@ -230,6 +311,65 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		_v.ekfRate.onMessage(nowMs / 1000.0);
 		break;
 	}
+
+	case GPS_RAW_INT: // QGC (Vehicle.cc:829-852): the position from it only while no GLOBAL_POSITION_INT ever came
+		if (fromAutopilot && compId == MAV_COMP_ID_AUTOPILOT1 && full[28] >= GPS_FIX_TYPE_3D_FIX && !_v.qgc.globalPositionSeen) {
+			qgcCoordinate(Coordinate{readLe<qint32>(full, 8), readLe<qint32>(full, 12), readLe<qint32>(full, 16), true});
+		}
+
+		break;
+
+	case ATTITUDE_QUATERNION: { // QGC (VehicleFactGroup.cc:160-188): from the first one on, ATTITUDE is not read
+		if (!fromAutopilot || compId != MAV_COMP_ID_AUTOPILOT1) { break; }
+
+		_v.qgc.quaternionSeen = true;
+		float q[4] = {readLe<float>(full, 4), readLe<float>(full, 8), readLe<float>(full, 12), readLe<float>(full, 16)};
+		const float o[4] = {readLe<float>(full, 32), readLe<float>(full, 36), readLe<float>(full, 40), readLe<float>(full, 44)};
+
+		// a tailsitter's representation offset (PX4 sends 0 0 0 0 otherwise): q * offset (the Hamilton product; Qt's
+		// operator* rounds its floats in another order: never a multicopter's case)
+		if (std::sqrt(double(o[0]) * o[0] + double(o[1]) * o[1] + double(o[2]) * o[2] + double(o[3]) * o[3]) >= 0.5) {
+			const float w = q[0] * o[0] - q[1] * o[1] - q[2] * o[2] - q[3] * o[3];
+			const float x = q[0] * o[1] + q[1] * o[0] + q[2] * o[3] - q[3] * o[2];
+			const float y = q[0] * o[2] + q[2] * o[0] + q[3] * o[1] - q[1] * o[3];
+			const float z = q[0] * o[3] + q[3] * o[0] + q[1] * o[2] - q[2] * o[1];
+			q[0] = w;
+			q[1] = x;
+			q[2] = y;
+			q[3] = z;
+		}
+
+		float roll, pitch, yaw;
+		quaternionToEuler(q, roll, pitch, yaw);
+		qgcAttitude(roll, pitch);
+		break;
+	}
+
+	case VFR_HUD: // QGC (VehicleFactGroup.cc:208-226): ground speed and climb rate; NaN shown as 0
+		if (fromAutopilot) {
+			const float ground = readLe<float>(full, 4), climb = readLe<float>(full, 12);
+			_v.qgc.groundSpeed = std::isnan(ground) ? 0 : double(ground);
+			_v.qgc.climbRate = std::isnan(climb) ? 0 : double(climb);
+			_v.qgc.vfrSeen = true;
+		}
+
+		break;
+
+	case ALTITUDE: // QGC (VehicleFactGroup.cc:147-158): altitude_relative, and GLOBAL_POSITION_INT's no more
+		if (fromAutopilot) {
+			_v.qgc.altitudeMessage = true;
+			_v.qgc.altitudeSeen = true;
+			_v.qgc.altitude = double(readLe<float>(full, 20));
+		}
+
+		break;
+
+	case HOME_POSITION: // QGC (Vehicle.cc:1193-1207)
+		if (fromAutopilot && compId == MAV_COMP_ID_AUTOPILOT1) {
+			_v.qgc.home = Coordinate{readLe<qint32>(full, 0), readLe<qint32>(full, 4), readLe<qint32>(full, 8), true};
+		}
+
+		break;
 
 	case EXTENDED_SYS_STATE:
 		if (fromAutopilot) { _v.landedState = full[1]; }
@@ -323,9 +463,118 @@ void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
 	}
 
 	_sysId = sysId;
+	const bool firstSight = _v.lastHeartbeatMs == 0;
+	const bool armed = full[6] & 0x80; // MAV_MODE_FLAG_SAFETY_ARMED
 	_v.lastHeartbeatMs = nowMs;
-	_v.armed = full[6] & 0x80; // MAV_MODE_FLAG_SAFETY_ARMED
 	_v.customMode = readLe<quint32>(full, 0);
+
+	// tlm: QGC's Vehicle::_updateArmed (Vehicle.cc:1209-1232): an arm starts the flight time and the flight distance
+	// from 0 and a new trajectory (_flightTimerStart 1615-1621, TrajectoryPoints::start); a disarm stops both
+	if (armed && !_v.armed) {
+		QgcBar &q = _v.qgc;
+		q.armedAtFirstSight = firstSight;
+		q.everArmed = true;
+		q.armMs = nowMs;
+		q.disarmMs = 0;
+		q.flightDistance = 0;
+		q.lastPoint = Coordinate();
+	} else if (!armed && _v.armed) {
+		_v.qgc.disarmMs = nowMs;
+	}
+
+	_v.armed = armed;
+}
+
+// tlm: QGC's Vehicle::coordinateChanged, sent only for a new coordinate (Vehicle.cc:876-880); while armed QGC's
+// TrajectoryPoints::_vehicleCoordinateChanged (TrajectoryPoints.cc:11-41) adds a step to the flight distance only when
+// it is longer than 2 m from the last point counted, and only then moves that point
+void MavlinkDecoder::qgcCoordinate(const Coordinate &c)
+{
+	QgcBar &q = _v.qgc;
+
+	if (c == q.position) { return; }
+
+	q.position = c;
+
+	if (!_v.armed) { return; }
+
+	if (!q.lastPoint.valid) {
+		q.lastPoint = c;
+		return;
+	}
+
+	const double step = qgcDistance(q.lastPoint.lat / 1e7, q.lastPoint.lon / 1e7, c.lat / 1e7, c.lon / 1e7);
+
+	if (step > QGC_TRAJECTORY_TOLERANCE_M) {
+		q.flightDistance += step;
+		q.lastPoint = c;
+	}
+}
+
+// tlm: QGC's VehicleFactGroup::_handleAttitudeWorker (VehicleFactGroup.cc:108-127)
+void MavlinkDecoder::qgcAttitude(float roll, float pitch)
+{
+	_v.qgc.roll = double(limitAngleToPMPIf(roll)) * (180.0 / M_PI); // qRadiansToDegrees
+	_v.qgc.pitch = double(limitAngleToPMPIf(pitch)) * (180.0 / M_PI);
+	_v.qgc.attitudeSeen = true;
+}
+
+double MavlinkDecoder::qgcDistance(double lat1, double lon1, double lat2, double lon2)
+{
+	// Qt 6's QGeoCoordinate::distanceTo (qgeocoordinate.cpp): haversine on a sphere of the earth's mean radius
+	constexpr double EARTH_MEAN_RADIUS_KM = 6371.0072;
+	const double toRad = M_PI / 180.0;
+	const double dlat = (lat2 - lat1) * toRad, dlon = (lon2 - lon1) * toRad;
+	double hLat = std::sin(dlat / 2.0), hLon = std::sin(dlon / 2.0);
+	hLat *= hLat;
+	hLon *= hLon;
+	const double y = hLat + std::cos(lat1 * toRad) * std::cos(lat2 * toRad) * hLon;
+	const double x = 2 * std::asin(std::sqrt(y));
+	return x * EARTH_MEAN_RADIUS_KM * 1000;
+}
+
+QString MavlinkDecoder::qgcNumber(double value, int decimals)
+{
+	if (std::isnan(value)) { return QString(); }
+
+	QString text = QStringLiteral("%1").arg(value, 0, 'f', decimals);
+	static const QRegularExpression negativeZero(QStringLiteral("^-0\\.0+$")); // Fact.cc:375-381
+
+	if (negativeZero.match(text).hasMatch() || text == QLatin1String("-0")) { text = text.mid(1); }
+
+	return text;
+}
+
+QString MavlinkDecoder::qgcElapsed(double seconds)
+{
+	return QTime(0, 0, 0, 0).addSecs(int(seconds)).toString(QStringLiteral("hh:mm:ss")); // Fact.cc:409-419
+}
+
+QVariantMap MavlinkDecoder::qgcValues(double nowMs) const
+{
+	const QgcBar &q = _v.qgc;
+	const auto value = [](bool has, const QString &text) { return QVariantMap{{"has", has}, {"text", has ? text : QString()}}; };
+	const bool altitudeValid = q.altitudeSeen && !std::isnan(q.altitude);
+	const bool both = q.position.valid && q.home.valid;
+	// Vehicle.cc:1628-1631: every second the time since the arm, whole seconds; a disarm stops it (1623-1626)
+	const double flightS = q.everArmed ? ((q.disarmMs > 0 ? q.disarmMs : nowMs) - q.armMs) / 1000.0 : 0;
+	QVariantMap m;
+	m["groundSpeed"] = value(q.vfrSeen, qgcNumber(q.groundSpeed, 1));
+	m["climbRate"] = value(q.vfrSeen, qgcNumber(q.climbRate, 1));
+	m["altitude"] = value(altitudeValid, qgcNumber(q.altitude, 1));
+	m["homeDistance"] = value(both, both ? qgcNumber(qgcDistance(q.position.lat / 1e7, q.position.lon / 1e7, q.home.lat / 1e7,
+							       q.home.lon / 1e7), 1) : QString());
+	m["pitch"] = value(q.attitudeSeen, qgcNumber(q.pitch, 1));
+	m["roll"] = value(q.attitudeSeen, qgcNumber(q.roll, 1));
+	m["flightTime"] = value(q.everArmed, qgcElapsed(std::max(0.0, flightS)));
+	m["flightDistance"] = value(q.everArmed, qgcNumber(q.flightDistance, 1));
+	m["armed"] = _v.armed;
+	m["everArmed"] = q.everArmed;
+	m["armedAtFirstSight"] = q.armedAtFirstSight;
+	m["homeSeen"] = q.home.valid;
+	m["positionSeen"] = q.position.valid;
+	m["altitudeInvalid"] = q.altitudeSeen && std::isnan(q.altitude);
+	return m;
 }
 
 int MavlinkDecoder::otherSysId(double nowMs) const
