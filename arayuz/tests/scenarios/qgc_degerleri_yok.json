@@ -2,7 +2,7 @@
   {"print": "tlm · Sayılar: QGC değerleri yokken \"—\" ve nedeni (MAVLink gelmiyor, ev konumu gelmedi, motorlar hiç çalışmadı); küçük pencerede kaydırma"},
   {"wait": 800},
   {"qml": "numbersPanel.addQgc()"}, {"wait": 300},
-  {"expect": "numbersPanel.shown.length === 14", "why": "8 QGC değeri eklendi (ufk: yapay ufuk ve pusula da)"},
+  {"expect": "numbersPanel.shown.length === 13", "why": "8 QGC değeri eklendi (ufk: yapay ufuk da)"},
   {"expect": "numbersPanel.qgcIds.every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.below === \"QGC'den MAVLink gelmiyor\" })", "why": "MAVLink yok: sekizi de — ve nedeni"},
   {"send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.connected && mavlink.qgc.flightTime !== undefined", "at_most": 3000, "must": true},

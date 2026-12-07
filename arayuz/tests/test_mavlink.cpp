@@ -111,8 +111,8 @@ private slots:
 	void qgcFlightTimeAndDistanceFollowArmAndDisarm();
 	void qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition();
 	void qgcBarOfAnotherPx4StartsAnew();
-	// ufk (07.12): QGC's attitude indicator and compass
-	void qgcInstrumentsReadAttitudeAndHeadingAsQgc();
+	// ufk (07.12): QGC's attitude indicator
+	void qgcAttitudeIndicatorReadsRollAndPitchAsQgc();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -999,38 +999,23 @@ void TestMavlink::qgcBarOfAnotherPx4StartsAnew()
 	QCOMPARE(q.value("pitch").toMap().value("text").toString(), QString("17.2")); // its own ATTITUDE (0.3 rad)
 }
 
-// ufk (07.12): the numbers of QGC v5.1.4's attitude indicator and compass (QGCAttitudeWidget, QGCCompassWidget): roll
-// and pitch [deg] from the bar's message (ATTITUDE_QUATERNION, before it ATTITUDE), and the compass's heading: the
-// same message's yaw in 0..360, cut to a whole degree, "so widget never displays 360" (VehicleFactGroup.cc:108-127);
-// not VFR_HUD's heading
-void TestMavlink::qgcInstrumentsReadAttitudeAndHeadingAsQgc()
+// ufk (07.12): the numbers of the attitude indicator: roll and pitch [deg] from the bar's message (ATTITUDE_QUATERNION,
+// before it ATTITUDE), as QGC v5.1.4's QGCAttitudeWidget reads them (VehicleFactGroup.cc:108-127)
+void TestMavlink::qgcAttitudeIndicatorReadsRollAndPitchAsQgc()
 {
 	MavlinkDecoder d;
 	const auto item = [&d](const char *key) { return d.qgcValues(1000).value(key).toMap(); };
 
-	QVERIFY(!item("heading").value("has").toBool());
-	d.feed(sample("v2_px4.bin"), 1000);                // ATTITUDE: roll 0.05, pitch -0.1, yaw 1.5 rad
-	QVERIFY(item("heading").value("has").toBool());
-	QCOMPARE(item("heading").value("text").toString(), QString("85")); // 85.94 deg: cut, not rounded
-	QCOMPARE(item("heading").value("value").toDouble(), 85.0);
+	d.feed(sample("v2_px4.bin"), 1000);                // ATTITUDE: roll 0.05, pitch -0.1 rad
 	QVERIFY(qAbs(item("roll").value("value").toDouble() - 2.8647890) < 1e-5);
 	QVERIFY(qAbs(item("pitch").value("value").toDouble() + 5.7295780) < 1e-5);
-
-	d.feed(sample("v2_qgc_vfr_hud.bin"), 1050);        // VFR_HUD's heading 90: not the compass's
-	QCOMPARE(item("heading").value("text").toString(), QString("85"));
-	d.feed(sample("v2_qgc_ufuk.bin"), 1100);           // ATTITUDE_QUATERNION: roll 20, pitch -10, yaw 135.4 [deg]
-	QCOMPARE(item("heading").value("text").toString(), QString("135"));
-	QCOMPARE(item("heading").value("value").toDouble(), 135.0);
+	d.feed(sample("v2_qgc_ufuk.bin"), 1100);           // ATTITUDE_QUATERNION: roll 20, pitch -10 [deg]
 	QVERIFY(qAbs(item("roll").value("value").toDouble() - 20.0) < 1e-3);
 	QVERIFY(qAbs(item("pitch").value("value").toDouble() + 10.0) < 1e-3);
 	QCOMPARE(item("roll").value("text").toString(), QString("20.0"));
 	QCOMPARE(item("pitch").value("text").toString(), QString("-10.0"));
-	d.feed(sample("v2_px4.bin"), 1200);                // ATTITUDE's yaw no more
-	QCOMPARE(item("heading").value("text").toString(), QString("135"));
-
-	d.feed(sample("v2_qgc_kuzey_eksi.bin"), 1300);     // yaw -0.3 deg: 359.7, shown 359 (never 360)
-	QCOMPARE(item("heading").value("text").toString(), QString("359"));
-	QCOMPARE(item("heading").value("value").toDouble(), 359.0);
+	d.feed(sample("v2_px4.bin"), 1200);                // ATTITUDE no more
+	QCOMPARE(item("roll").value("text").toString(), QString("20.0"));
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

@@ -1,0 +1,20 @@
+{"steps": [
+  {"print": "ufk · Sayılar: yapay ufuk verisi yokken gri, '—' ve nedeni; dar kartta (300 px) sığıyor"},
+  {"wait": 800},
+  {"qml": "numbersPanel.addQgc()"}, {"wait": 300},
+  {"expect": "numbersPanel.shown.length === 13", "why": "8 değer ve Yapay ufuk eklendi"},
+  {"expect": "['qgcAttitudeIndicator'].every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.live === false && g.below === \"QGC'den MAVLink gelmiyor\" })", "why": "MAVLink yok: — ve nedeni"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'); return f(a, 'attitude_none').visible && f(a, 'attitude_roll').rotation === 0 })()", "why": "gri gösterge: ufuk düz, sayı yerine —"},
+  {"send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
+  {"wait_until": "mavlink.connected", "at_most": 3000, "must": true},
+  {"expect": "['qgcAttitudeIndicator'].every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.below === \"PX4'ten ATTITUDE gelmedi\" })", "why": "PX4 var, tutum mesajı yok: hangisinin gelmediği yazar"},
+  {"expect": "numbersPanel.gauge('qgcFlightTime').below === 'bu açılışta motorlar hiç çalışmadı'", "why": "uçuş süresinin nedeni değişmedi"},
+  {"qml": "rightDock.SplitView.preferredWidth = 300"}, {"wait": 500},
+  {"qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"}, {"wait": 300},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return f(f(numbersPanel, 'gauge_qgcAttitudeIndicator'), 'attitude').size >= 100 })()", "why": "dar kartta göstergeler 100 px'ten küçük değil"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'); return a.height >= 2 * numbersPanel.gaugeMinHeight })()", "why": "iki satır boyunda"},
+  {"hover_item": "gauge_qgcAttitudeIndicator"},
+  {"shot": "ekran/ufuk_veri_yok_dar.png"},
+  {"no_overflow": true},
+  {"quit": 0}
+]}
