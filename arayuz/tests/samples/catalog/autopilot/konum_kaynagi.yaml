@@ -7,8 +7,28 @@ code_name: konum paylaşımı
 what: >-
   İnsanın konumunu, QGroundControl çalıştıran bir telefonun yaptığı gibi FOLLOW_TARGET mesajıyla PX4'e paylaşır;
   Follow Target modu bu konumu izler. Simde konum telefonun GPS'i gibi birkaç metre hatalıdır ve yavaşça kayar.
-input: {kind: position, text: "insanın ground truth konumu (sim) ya da telefonun GPS'i (gerçek uçuş)"}
-output: {kind: message, text: "FOLLOW_TARGET: enlem, boylam, yükseklik, hız; saniyede 4 mesaj, saniyede 1 yeni konum"}
+input:
+  kind: position
+  text: "insanın ground truth konumu (sim) ya da telefonun GPS'i (gerçek uçuş)"
+  from:
+    - {slot: dunya_insan, via: "insanın konumunu Gazebo'nun konum konusundan alır (gerçek uçuşta telefonun GPS'i)"}
+  carrier: "Gazebo'nun konum konusu (Pose_V, saniyede 50)"
+  hz: 1
+  live: input
+  fields:
+    - {name: t, unit: sn, what: "konumun sim zamanı", key: t}
+    - {name: position, unit: m, what: "insanın ground truth konumu (x doğu, y kuzey; Gazebo dünyası)", key: position, len: 2}
+output:
+  kind: message
+  text: "FOLLOW_TARGET: enlem, boylam, yükseklik, hız; saniyede 4 mesaj, saniyede 1 yeni konum"
+  carrier: "MAVLink FOLLOW_TARGET (UDP 14030: PX4'ün yük bilgisayarı bağlantısı); kart sim_konum_paylas'ın /auto_follow/sim_durum'undan okur"
+  hz: 4
+  rule: "PX4'ün Follow Target'ı eski ya da geçersiz konumu kullanmaz (tahmincisi kendi denetler)"
+  live: output
+  fields:
+    - {name: position, unit: m, what: "paylaşılan konum (x doğu, y kuzey; mesajda enlem, boylam olarak)", key: position, len: 2}
+    - {name: speed, unit: m/sn, what: "bildirilen hız (doğu, kuzey)", key: speed, len: 2}
+    - {name: model_error_m, unit: m, what: "hata modelinin o anki hatası", key: model_error_m, min: 0}
 swap: restart
 options:
   - option: sim_konum_paylas

@@ -42,6 +42,8 @@ af_unit_test(test_view)
 af_unit_test(test_sim_control)
 # task group 5: pipeline, catalogue, settings channel
 af_unit_test(test_pipeline)
+# blok_io (12.12): what goes in and out of every block, its live value checked against the card's format
+af_unit_test(test_block_io)
 # task group 5C: the SİM row live (/auto_follow/sim_durum)
 af_unit_test(test_sim_blocks)
 # task group 5B: the PX4 bridge's message, the Takip modu and Dron cards, the Follow Target request

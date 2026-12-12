@@ -5,8 +5,28 @@ row: pipeline
 name: İnsanı bul
 code_name: algılayıcı
 what: Kameranın her karesinde insanı arar; bulduğu her insanın çevresine bir kutu çizer ve kutuya 0–1 arası confidence verir.
-input: {kind: kare, text: "kamera karesi, renkli"}
-output: {kind: kutular, text: "(u0, v0, u1, v1, confidence) listesi"}
+input:
+  kind: frame
+  text: "kamera karesi, renkli (RGB)"
+  from:
+    - kare_kaynagi
+    - slot: ground_truth
+      when: "yalnız Simin gerçek kutusu seçeneğinde"
+      via: "kutuyu resimden değil ground truth'un kutu konusundan alır (aynı karenin zamanıyla)"
+output:
+  kind: boxes
+  text: "(u0, v0, u1, v1, confidence) listesi [px], confidence'ı en yüksekten başlayarak"
+  carrier: "Python değeri, aynı programda: list[Kutu] (src/vision/zincir/sozlesmeler.py)"
+  hz: 30
+  rule: "kutu_denetle: 5 sonlu sayı; 0 ≤ u0, u1 − u0 ≥ 1 px, u1 ≤ genişlik (v için de); confidence 0–1. Uymayan kare hata sayılır, kutusuz geçer."
+  live: kutular.*
+  empty: "bu karede kutu yok"
+  fields:
+    - {name: u0, unit: px, what: "sol kenar", key: 0, min: 0}
+    - {name: v0, unit: px, what: "üst kenar", key: 1, min: 0}
+    - {name: u1, unit: px, what: "sağ kenar", key: 2, min: 0}
+    - {name: v1, unit: px, what: "alt kenar", key: 3, min: 0}
+    - {name: guven, unit: "-", what: "confidence, 0–1", key: 4, min: 0, max: 1}
 swap: restart
 options:
   - {option: kusursuz_kutu, name: "Ground truth kutusu", owner: "Ahmet + Claude", item: m06, code: "Vision src/vision/zincir/bloklar.py", only: sim}

@@ -8,8 +8,28 @@ code_name: uçuş denetimi
 what: >-
   Takip modunun hız isteğini eğime ve motorlara çevirir: PX4'ün konum, hız ve tutum denetleyicileri. Kodu kilitli
   PX4 v1.17.0'dır, değiştirilmez; kart yalnız istenen ile ölçülen hızı ve eğimi gösterir.
-input: {kind: setpoint, text: "hız isteği ve burun yönü (trajectory_setpoint)"}
-output: {kind: motion, text: "eğim, motor komutları; ölçülen hız ve konum (vehicle_local_position)"}
+input:
+  kind: setpoint
+  text: "hız isteği ve burun yönü (trajectory_setpoint)"
+  from: [takip_modu]
+  carrier: "uORB trajectory_setpoint: uçan modun (AUTO FOLLOW, Follow Target, Hold) isteği; köprü ULog akışından okur"
+  hz: 50
+  live: input
+  empty: "şu an hiçbir mod hız istemiyor (ya da istek akışta eski)"
+  fields:
+    - {name: vel_sp, unit: m/sn, what: "hız isteği (kuzey, doğu, aşağı); boş eleman: o eksende istek yok", key: vel_sp, len: 3}
+output:
+  kind: motion
+  text: "eğim, motor komutları; ölçülen hız ve konum (vehicle_local_position)"
+  carrier: "simde Gazebo'ya motor komutları; ölçülen değerler uORB vehicle_local_position, vehicle_attitude (köprü, ULog akışı)"
+  hz: 50
+  rule: "PX4'ün kendi denetimi (kilitli v1.17.0): hız ve eğim sınırları MPC_* parametrelerinde"
+  live: output
+  fields:
+    - {name: vel, unit: m/sn, what: "ölçülen hız (kuzey, doğu, aşağı)", key: vel, len: 3}
+    - {name: speed, unit: m/sn, what: "ölçülen yatay hız", key: speed, min: 0}
+    - {name: tilt_deg, unit: "°", what: "eğim (yataydan)", key: tilt_deg, min: 0, max: 180}
+    - {name: rate_dps, unit: "°/sn", what: "açısal hız", key: rate_dps, min: 0}
 swap: build
 options:
   - option: px4

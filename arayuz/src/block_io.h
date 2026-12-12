@@ -1,0 +1,90 @@
+// What goes in and out of every block (blok_io, 12.12; open blocks, kararlar K12). Ahmet: "her bloğun girdisini ve
+// çıktısını görebilirsem güzel olur, böylece her bloğun içeriği yani kodu değişse bile zincirin neden bozulmadığını
+// kafamda daha iyi canlandırabilirim."
+//
+// The format of an arrow is written once, in the block catalogue, on the output of the block that makes it: carrier
+// (how it travels), hz (how often), rule (what the code checks), fields (name, unit, what, key: where it is in the live
+// value) and live (where the live value is in the message the interface already gets) or no_live (why it cannot be
+// seen). An input names the blocks it comes from (from: a slot or {slot, when, via}); where an output goes is found from
+// the inputs, never written twice. An input has fields of its own only when the chain changes the value on the way (via),
+// when nothing makes it, or when the block reports what it took itself (Kurt's mode: the last AF_LOS). Vision's
+// tests/test_zincir_blok_bicimi.py and Autopilot's tez/sim/testler/test_blok_bicimi.py check the cards against the real
+// code's messages; this class shows them, with the live value checked against the same format (the same rules as
+// vision/zincir/katalog.py bicim_denetle: what the card writes, nothing more).
+//
+// The live messages are the ones the interface already reads: the Vision chain's status (UDP 5610, every frame), the SİM
+// row's /auto_follow/sim_durum (twice a second a script) and the PX4 bridge (UDP 5613, ten a second). Nothing new is
+// subscribed; the panel asks five times a second (the pipeline's refresh), and only the open card's ends are made.
+#pragma once
+
+#include <QMap>
+#include <QObject>
+#include <QStringList>
+#include <QVariant>
+#include <QVariantList>
+#include <QVariantMap>
+
+class BlockCatalog;
+class Px4Bridge;
+class SimBlocks;
+class VisionStatusSource;
+
+// A slot's newest message as BlockIo reads it
+struct IoSource {
+	QVariantMap root;          // the message a card's live paths start from (Vision: the packet, its slot as "slot")
+	double ageMs{-1};          // [ms] since it came; -1 = none
+	double hz{-1};             // [1/s] the block's rate as its message tells it; -1 = not told
+	double reportMs{0};        // [ms] how often its message comes (0: with every value)
+	bool rateComparable{true}; // false: hz is a sampling of the value (the PX4 bridge reads ULog's logged rate)
+	QString source;            // Turkish: which message it is
+};
+
+class BlockIo : public QObject
+{
+	Q_OBJECT
+
+public:
+	enum Fresh { Coming = 0, Late = 1, Missing = 2, NoLamp = -1 };
+	static constexpr double STALE_MS = 2000; // [ms] older than this: "yok"
+
+	BlockIo(BlockCatalog *catalog, VisionStatusSource *vision, SimBlocks *sim, Px4Bridge *bridge, QObject *parent = nullptr);
+
+	// the value at a dotted path ("slot.output.dir", "a.0.b"): a map's key, a list's index; found = false when it leads
+	// nowhere (a null at its end is found)
+	static QVariant valueAt(const QVariant &root, const QString &path, bool *found);
+	// "" when the value fits the end's format, else what does not (Turkish); null fits (the end's "empty" says what it
+	// means). A live path ending in ".*" is a list of records, each checked.
+	static QString misfit(const QVariantMap &end, const QVariant &value);
+	// 0 coming, 1 late, 2 missing: no value, older than STALE_MS, or a rate of 0. Late: older than three expected
+	// periods, one and a half reports and 300 ms, or (comparable) less than half the expected rate.
+	static int freshness(bool hasValue, double ageMs, double hz, double expectedHz, double reportMs, bool rateComparable = true);
+	static QString freshText(int fresh);
+	// a value as a person reads it: numbers with a decimal comma, a list "(a · b · c)", true "evet", null "—"
+	static QString valueText(const QVariant &value);
+	// the blocks an end is joined to: an input's from, an output's consumers (found from every input's from), in the
+	// catalogue's order: [{slot, name, when, via}]
+	static QVariantList peersOf(const QString &slot, const QString &side, const QVariantMap &cards);
+	// a card's two ends with their live values: [{side, title, kind, text, peers, carrier, rule, empty, expectedHz,
+	// fields [{name, unit, what, value, inMessage}], records, liveText, hasValue, measuredHz, ageMs, fresh, freshText,
+	// freshTip, fit (1 fits, 0 not, -1 no value), fitText, formatFrom, formatFromName, source, note}]
+	static QVariantList ends(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources);
+	// arrows whose kinds differ with no "via" written (both cards present), Turkish, one line each
+	static QStringList edgeProblems(const QVariantMap &cards);
+	// the seven arrows of the pipeline: [{fresh, freshText, freshTip}] (what arrives at the next block: its input's own
+	// live value when it has one, else the previous block's output)
+	static QVariantList arrowStates(const QVariantMap &cards, const QMap<QString, IoSource> &sources);
+	static QVariantList withFreshness(const QVariantList &arrows, const QVariantList &states);
+
+	QMap<QString, IoSource> liveSources(double nowMs) const;
+
+	// QML
+	Q_INVOKABLE QVariantList endsOf(const QString &slot) const;
+	Q_INVOKABLE QVariantList arrowsWithFreshness(const QVariantList &arrows) const;
+	Q_INVOKABLE QStringList edgeProblemsOf() const;
+
+private:
+	BlockCatalog *_catalog;
+	VisionStatusSource *_vision;
+	SimBlocks *_sim;
+	Px4Bridge *_bridge;
+};

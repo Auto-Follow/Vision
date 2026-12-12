@@ -7,8 +7,22 @@ code_name: dünya
 what: >-
   Simin sahnesi: düz alan, zemin, kameralı dron (kamera 35° aşağı bakar) ve yalnız verilen komutlarla yürüyen tek
   bir insan. İnsanın boyu sim açılırken seçilir; açık simde değişmez.
-input: {kind: none, text: "—"}
-output: {kind: scene, text: "kamera kareleri (2304×1296, 30 FPS), dronun ve insanın konumları (50/s)"}
+input:
+  kind: motion
+  text: "dronun hareketi (PX4'ün motor komutları) ve insanın yürüyüşü (Rota): döngü burada kapanır"
+  from:
+    - dron
+    - rota
+output:
+  kind: scene
+  text: "kamera kareleri (1920×1080 ya da 2304×1296, 30 FPS), dronun ve insanın konumları (50/s)"
+  carrier: "Gazebo konuları: kameranın resmi (gz.msgs.Image) ve konumlar (/world/<dünya>/pose/info, gz.msgs.Pose_V)"
+  hz: 30
+  rule: "Gazebo'nun fizik adımı (4 ms); kamera saniyede 30 kare, konumlar saniyede 50"
+  no_live: "sahnenin kendi durum mesajı yok: kareleri Kamera panelinde (köşede FPS'i), konumları Ground truth'un girdisinde ve Üstten görünümde görürsün"
+  fields:
+    - {name: image, unit: "G×Y", what: "kamera karesi (1920×1080 ya da 2304×1296), saniyede 30"}
+    - {name: pose_info, unit: m, what: "dronun ve insanın konumları ve yönleri (Gazebo dünyası), saniyede 50"}
 swap: sim_restart
 options:
   - option: duz_alan

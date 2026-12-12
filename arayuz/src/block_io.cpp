@@ -1,0 +1,655 @@
+#include "block_io.h"
+
+#include "block_catalog.h"
+#include "camera_source.h" // nowMs
+#include "pipeline.h"      // slotIds, slotName, trNumber
+#include "px4_bridge.h"
+#include "sim_blocks.h"
+#include "vision_status_source.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace
+{
+constexpr double DIRECTION_TOLERANCE = 1e-3; // the chain's YON_TOLERANSI
+constexpr int TEXT_MAX = 90;                 // [characters] a live value's text
+
+bool isNull(const QVariant &v)
+{
+	return !v.isValid() || v.isNull();
+}
+
+bool isNumber(const QVariant &v)
+{
+	switch (int(v.type())) {
+	case QMetaType::Double:
+	case QMetaType::Float:
+	case QMetaType::Int:
+	case QMetaType::UInt:
+	case QMetaType::LongLong:
+	case QMetaType::ULongLong:
+		return true;
+
+	default:
+		return false;
+	}
+}
+
+bool isList(const QVariant &v)
+{
+	return v.type() == QVariant::List || v.type() == QVariant::StringList;
+}
+
+double numberOr(const QVariantMap &map, const char *key, double otherwise)
+{
+	const QVariant v = map.value(key);
+	return isNumber(v) ? v.toDouble() : otherwise;
+}
+
+QString cut(const QString &text)
+{
+	return text.size() > TEXT_MAX ? text.left(TEXT_MAX - 1) + QStringLiteral("…") : text;
+}
+
+QString number(double v)
+{
+	if (!std::isfinite(v)) { return std::isnan(v) ? QStringLiteral("NaN") : v > 0 ? QStringLiteral("∞") : QStringLiteral("-∞"); }
+
+	if (std::fabs(v) < 1e9 && v == std::floor(v)) { return QString::number(qint64(v)); }
+
+	return trNumber(v, std::fabs(v) < 1 ? 3 : std::fabs(v) < 100 ? 2 : 1);
+}
+
+QString listMisfit(const QString &name, const QVariant &value, int length, double norm)
+{
+	if (!isList(value)) { return QStringLiteral("%1 liste olmalı, gelen: %2").arg(name, BlockIo::valueText(value)); }
+
+	const QVariantList list = value.toList();
+
+	if (length >= 0 && list.size() != length) { return QStringLiteral("%1 %2 değer olmalı, gelen %3").arg(name).arg(length).arg(list.size()); }
+
+	if (std::isnan(norm)) { return QString(); }
+
+	double sum = 0;
+
+	for (const QVariant &x : list) {
+		if (!isNumber(x)) { return QStringLiteral("%1 sayı olmalı, gelen: %2").arg(name, BlockIo::valueText(value)); }
+
+		if (!std::isfinite(x.toDouble())) { return QStringLiteral("%1 sonlu olmalı, gelen: %2").arg(name, BlockIo::valueText(value)); }
+
+		sum += x.toDouble() * x.toDouble();
+	}
+
+	const double size = std::sqrt(sum);
+	return std::fabs(size - norm) >= DIRECTION_TOLERANCE ? QStringLiteral("%1 uzunluğu %2 olmalı, gelen %3")
+	       .arg(name, number(norm), trNumber(size, 4)) : QString();
+}
+
+int lengthOf(const QVariantMap &map)
+{
+	return isNumber(map.value("len")) ? map.value("len").toInt() : -1;
+}
+
+double normOf(const QVariantMap &map)
+{
+	return numberOr(map, "norm", std::numeric_limits<double>::quiet_NaN());
+}
+
+QString recordMisfit(const QVariantMap &end, const QVariant &record)
+{
+	if (end.contains("len") || end.contains("norm")) {
+		const QString why = listMisfit(QStringLiteral("değer"), record, lengthOf(end), normOf(end));
+
+		if (!why.isEmpty()) { return why; }
+	}
+
+	for (const QVariant &item : end.value("fields").toList()) {
+		const QVariantMap field = item.toMap();
+
+		if (!field.contains("key")) { continue; } // not in the live message (the card says so)
+
+		const QString name = field.value("name").toString();
+		bool found = false;
+		const QVariant x = BlockIo::valueAt(record, field.value("key").toString(), &found);
+
+		if (!found) { return QStringLiteral("%1 yok").arg(name); }
+
+		if (isNull(x)) { continue; } // empty is allowed: no value this time
+
+		if (field.contains("len") || field.contains("norm")) {
+			const QString why = listMisfit(name, x, lengthOf(field), normOf(field));
+
+			if (!why.isEmpty()) { return why; }
+		}
+
+		if (!field.contains("min") && !field.contains("max")) { continue; }
+
+		const QVariantList values = isList(x) ? x.toList() : QVariantList{x};
+
+		for (const QVariant &y : values) {
+			if (isNull(y)) { continue; }
+
+			if (!isNumber(y)) { return QStringLiteral("%1 sayı olmalı, gelen: %2").arg(name, BlockIo::valueText(y)); }
+
+			const double v = y.toDouble();
+
+			if (!std::isfinite(v)) { return QStringLiteral("%1 sonlu olmalı, gelen: %2").arg(name, number(v)); }
+
+			if (field.contains("min") && v < field.value("min").toDouble()) {
+				return QStringLiteral("%1 en az %2 olmalı, gelen %3").arg(name, number(field.value("min").toDouble()), number(v));
+			}
+
+			if (field.contains("max") && v > field.value("max").toDouble()) {
+				return QStringLiteral("%1 en çok %2 olmalı, gelen %3").arg(name, number(field.value("max").toDouble()), number(v));
+			}
+		}
+	}
+
+	return QString();
+}
+
+QString sourceSlot(const QVariant &source)
+{
+	return source.type() == QVariant::Map ? source.toMap().value("slot").toString() : source.toString();
+}
+
+QString nameOf(const QString &slot, const QVariantMap &cards)
+{
+	const QString name = cards.value(slot).toMap().value("name").toString();
+
+	if (!name.isEmpty()) { return name; }
+
+	return Pipeline::slotIds().contains(slot) ? Pipeline::slotName(slot) : slot;
+}
+
+// the cards in the catalogue's order (their "order")
+QStringList ordered(const QVariantMap &cards)
+{
+	QStringList ids = cards.keys();
+	std::stable_sort(ids.begin(), ids.end(), [&cards](const QString & a, const QString & b) {
+		return cards.value(a).toMap().value("order").toDouble() < cards.value(b).toMap().value("order").toDouble();
+	});
+	return ids;
+}
+
+QString sourceTextOf(const QString &slot)
+{
+	if (Pipeline::slotIds().indexOf(slot) >= 0 && Pipeline::slotIds().indexOf(slot) < 6) {
+		return QStringLiteral("Vision zincirinin durum mesajı (UDP 5610)");
+	}
+
+	if (slot == "takip_modu" || slot == "dron") { return QStringLiteral("PX4 köprüsünün mesajı (sim_px4_kopru)"); }
+
+	if (slot == "rota") { return QStringLiteral("insan eklentisinin (InsanHareket) /auto_follow/sim_durum mesajı"); }
+
+	const QString program = SimBlocks::programOf(slot);
+	return program.isEmpty() ? QString() : program + QStringLiteral("'ın /auto_follow/sim_durum mesajı");
+}
+
+// the live value of an end in a slot's message: found, value, has (found and not null)
+struct Live {
+	bool found{false};
+	QVariant value;
+	bool has{false};
+	bool records{false};
+	bool messageThere{false};
+};
+
+Live liveOf(const QVariantMap &end, const IoSource *source)
+{
+	Live l;
+	QString path = end.value("live").toString();
+	l.records = path.endsWith(".*");
+
+	if (l.records) { path.chop(2); }
+
+	l.messageThere = source != nullptr && !source->root.isEmpty();
+
+	if (!l.messageThere || path.isEmpty()) { return l; }
+
+	l.value = BlockIo::valueAt(source->root, path, &l.found);
+	l.has = l.found && !isNull(l.value);
+	return l;
+}
+
+QString freshTip(double expectedHz, const IoSource *source, const Live &live, const QVariantMap &end)
+{
+	QStringList parts;
+
+	if (expectedHz > 0) { parts << QStringLiteral("beklenen %1/sn").arg(number(expectedHz)); }
+
+	if (source != nullptr && source->hz >= 0) {
+		parts << QStringLiteral("ölçülen %1/sn%2").arg(trNumber(source->hz, source->hz < 10 ? 1 : 0),
+				source->rateComparable ? QString() : QStringLiteral(" (ULog akışının örneklemesi)"));
+	}
+
+	if (source != nullptr && source->ageMs >= 0 && live.messageThere) { parts << QStringLiteral("%1 ms önce").arg(qint64(std::lround(source->ageMs))); }
+
+	if (live.found && !live.has) {
+		const QString empty = end.value("empty").toString();
+		parts << (empty.isEmpty() ? QStringLiteral("değer boş") : QStringLiteral("boş: ") + empty);
+	}
+
+	if (!live.messageThere) { parts << QStringLiteral("mesaj gelmiyor"); }
+
+	return parts.join(QStringLiteral(" · "));
+}
+}
+
+BlockIo::BlockIo(BlockCatalog *catalog, VisionStatusSource *vision, SimBlocks *sim, Px4Bridge *bridge, QObject *parent)
+	: QObject(parent), _catalog(catalog), _vision(vision), _sim(sim), _bridge(bridge)
+{
+}
+
+QVariant BlockIo::valueAt(const QVariant &root, const QString &path, bool *found)
+{
+	QVariant value = root;
+
+	for (const QString &part : path.split('.')) {
+		if (value.type() == QVariant::Map) {
+			const QVariantMap map = value.toMap();
+			const auto it = map.constFind(part);
+
+			if (it == map.constEnd()) { *found = false; return QVariant(); }
+
+			value = *it;
+		} else if (isList(value)) {
+			const QVariantList list = value.toList();
+			bool ok = false;
+			const int i = part.toInt(&ok);
+
+			if (!ok || part.startsWith('+') || part.startsWith('-') || i < 0 || i >= list.size()) { *found = false; return QVariant(); }
+
+			value = list[i];
+		} else {
+			*found = false;
+			return QVariant();
+		}
+	}
+
+	*found = true;
+	return value;
+}
+
+QString BlockIo::misfit(const QVariantMap &end, const QVariant &value)
+{
+	if (isNull(value)) { return QString(); }
+
+	QVariantList records{value};
+
+	if (end.value("live").toString().endsWith(".*")) {
+		if (!isList(value)) { return QStringLiteral("kayıt listesi olmalı, gelen: %1").arg(valueText(value)); }
+
+		records = value.toList();
+	}
+
+	for (int i = 0; i < records.size(); i++) {
+		const QString why = recordMisfit(end, records[i]);
+
+		if (!why.isEmpty()) { return records.size() > 1 ? QStringLiteral("%1. kayıt: %2").arg(i + 1).arg(why) : why; }
+	}
+
+	return QString();
+}
+
+int BlockIo::freshness(bool hasValue, double ageMs, double hz, double expectedHz, double reportMs, bool rateComparable)
+{
+	if (!hasValue || ageMs < 0 || ageMs > STALE_MS || (hz >= 0 && hz == 0)) { return Missing; }
+
+	const double period = expectedHz > 0 ? 1000.0 / expectedHz : 0;
+
+	if (ageMs > std::max({3 * period, 1.5 * reportMs, 300.0})) { return Late; }
+
+	if (rateComparable && expectedHz > 0 && hz >= 0 && hz < 0.5 * expectedHz) { return Late; }
+
+	return Coming;
+}
+
+QString BlockIo::freshText(int fresh)
+{
+	switch (fresh) {
+	case Coming: return QStringLiteral("geliyor");
+
+	case Late: return QStringLiteral("gecikiyor");
+
+	case Missing: return QStringLiteral("yok");
+
+	default: return QString();
+	}
+}
+
+QString BlockIo::valueText(const QVariant &value)
+{
+	if (isNull(value)) { return QStringLiteral("—"); }
+
+	if (value.type() == QVariant::Bool) { return value.toBool() ? QStringLiteral("evet") : QStringLiteral("hayır"); }
+
+	if (isNumber(value)) { return number(value.toDouble()); }
+
+	if (isList(value)) {
+		const QVariantList list = value.toList();
+		const bool flat = list.size() <= 8 && std::all_of(list.begin(), list.end(), [](const QVariant & x) {
+			return !isList(x) && x.type() != QVariant::Map;
+		});
+
+		if (!flat) { return QStringLiteral("%1 öğe").arg(list.size()); }
+
+		QStringList parts;
+
+		for (const QVariant &x : list) { parts << valueText(x); }
+
+		return cut(QStringLiteral("(") + parts.join(QStringLiteral(" · ")) + QStringLiteral(")"));
+	}
+
+	if (value.type() == QVariant::Map) {
+		const QVariantMap map = value.toMap();
+		QStringList parts;
+
+		for (auto it = map.begin(); it != map.end(); ++it) {
+			const bool nested = it.value().type() == QVariant::Map;
+			parts << it.key() + QStringLiteral(" ") + (nested ? QStringLiteral("{…}") : valueText(it.value()));
+		}
+
+		return cut(parts.join(QStringLiteral(" · ")));
+	}
+
+	return cut(value.toString());
+}
+
+QVariantList BlockIo::peersOf(const QString &slot, const QString &side, const QVariantMap &cards)
+{
+	QVariantList peers;
+	auto peer = [&cards](const QString & other, const QVariant & source) {
+		const QVariantMap s = source.toMap();
+		return QVariantMap{{"slot", other}, {"name", nameOf(other, cards)}, {"when", s.value("when").toString()},
+			{"via", s.value("via").toString()}, {"known", cards.contains(other)}};
+	};
+
+	if (side == "input") {
+		for (const QVariant &source : cards.value(slot).toMap().value("input").toMap().value("from").toList()) {
+			peers << peer(sourceSlot(source), source);
+		}
+
+		return peers;
+	}
+
+	for (const QString &other : ordered(cards)) {
+		for (const QVariant &source : cards.value(other).toMap().value("input").toMap().value("from").toList()) {
+			if (sourceSlot(source) == slot) { peers << peer(other, source); }
+		}
+	}
+
+	return peers;
+}
+
+QStringList BlockIo::edgeProblems(const QVariantMap &cards)
+{
+	QStringList problems;
+
+	for (const QString &slot : ordered(cards)) {
+		const QVariantMap input = cards.value(slot).toMap().value("input").toMap();
+
+		for (const QVariant &source : input.value("from").toList()) {
+			const QString from = sourceSlot(source);
+
+			if (!cards.contains(from)) { continue; } // the other repository's catalogue may not be here
+
+			const QString made = cards.value(from).toMap().value("output").toMap().value("kind").toString(),
+				      taken = input.value("kind").toString();
+
+			if (made != taken && source.toMap().value("via").toString().isEmpty()) {
+				problems << QStringLiteral("%1 → %2: tür uyuşmuyor (%3 çıkıyor, %4 bekleniyor) ve nasıl dönüştüğü (via) yazılı değil")
+					 .arg(nameOf(from, cards), nameOf(slot, cards), made, taken);
+			}
+		}
+	}
+
+	return problems;
+}
+
+QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources)
+{
+	const QVariantMap card = cards.value(slot).toMap();
+	QVariantList out;
+
+	if (card.isEmpty()) { return out; }
+
+	const QStringList problems = edgeProblems(cards);
+
+	for (const QString &side : {QStringLiteral("input"), QStringLiteral("output")}) {
+		const QVariantMap end = card.value(side).toMap();
+		QVariantMap e{{"side", side}, {"title", side == "input" ? QStringLiteral("GİRDİ") : QStringLiteral("ÇIKTI")},
+			{"kind", end.value("kind")}, {"text", end.value("text")}, {"peers", peersOf(slot, side, cards)}};
+		// an input without a format of its own shows the format of the block it comes from (the arrow's format)
+		QVariantMap format = end;
+		QString formatSlot = slot;
+		const bool own = end.contains("live") || end.contains("no_live") || end.contains("fields");
+
+		if (side == "input" && !own) {
+			for (const QVariant &source : end.value("from").toList()) {
+				const QString from = sourceSlot(source);
+
+				if (cards.contains(from)) {
+					format = cards.value(from).toMap().value("output").toMap();
+					formatSlot = from;
+					e["formatFrom"] = from;
+					e["formatFromName"] = nameOf(from, cards);
+					break;
+				}
+			}
+		}
+
+		const double expectedHz = numberOr(format, "hz", -1);
+		e["carrier"] = format.value("carrier").toString();
+		e["rule"] = format.value("rule").toString();
+		e["empty"] = format.value("empty").toString();
+		e["expectedHz"] = expectedHz;
+		const auto found = sources.constFind(formatSlot);
+		const IoSource *source = found != sources.constEnd() ? &found.value() : nullptr;
+		e["source"] = source != nullptr && !source->source.isEmpty() ? source->source : sourceTextOf(formatSlot);
+		const Live live = format.contains("live") ? liveOf(format, source) : Live();
+		const QVariant record = live.records ? (isList(live.value) && !live.value.toList().isEmpty() ? live.value.toList().first() : QVariant())
+					: live.value;
+		QVariantList fields;
+		bool keyed = false;
+
+		for (const QVariant &item : format.value("fields").toList()) {
+			const QVariantMap f = item.toMap();
+			const bool inMessage = f.contains("key");
+			keyed = keyed || inMessage;
+			QString value;
+
+			if (!inMessage) {
+				value = QStringLiteral("mesajda yok");
+			} else if (live.has && !isNull(record)) {
+				bool found = false;
+				const QVariant v = valueAt(record, f.value("key").toString(), &found);
+				value = found ? valueText(v) : QStringLiteral("yok!");
+			}
+
+			fields << QVariantMap{{"name", f.value("name")}, {"unit", f.value("unit")}, {"what", f.value("what")},
+				{"value", value}, {"inMessage", inMessage}};
+		}
+
+		e["fields"] = fields;
+		e["records"] = live.records && isList(live.value) ? live.value.toList().size() : -1;
+		e["hasValue"] = live.has;
+		e["measuredHz"] = source != nullptr ? source->hz : -1;
+		e["ageMs"] = source != nullptr && live.messageThere ? source->ageMs : -1;
+		QString liveText, fitText;
+		int fit = -1, fresh = NoLamp;
+
+		if (format.contains("no_live")) {
+			liveText = QStringLiteral("canlı değer yok: ") + format.value("no_live").toString();
+		} else if (!format.contains("live")) {
+			liveText = QStringLiteral("kartta canlı değerin yeri (live) yazılı değil");
+		} else {
+			fresh = freshness(live.has, source != nullptr ? source->ageMs : -1, source != nullptr ? source->hz : -1, expectedHz,
+					  source != nullptr ? source->reportMs : 0, source == nullptr || source->rateComparable);
+
+			if (!live.messageThere) {
+				liveText = QStringLiteral("mesaj gelmiyor: ") + e["source"].toString();
+			} else if (!live.found) {
+				liveText = QStringLiteral("mesajda yok: ") + format.value("live").toString();
+				fit = 0;
+				fitText = QStringLiteral("biçim uymuyor: kartın yazdığı yer (%1) mesajda yok").arg(format.value("live").toString());
+			} else if (!live.has) {
+				const QString empty = format.value("empty").toString();
+				liveText = empty.isEmpty() ? QStringLiteral("boş (değer yok)") : QStringLiteral("boş: ") + empty;
+				fit = 1;
+				fitText = QStringLiteral("boş değer: biçime uyar");
+			} else {
+				if (live.records) {
+					const int n = live.value.toList().size();
+					liveText = n == 0 ? (format.value("empty").toString().isEmpty() ? QStringLiteral("liste boş") : format.value("empty").toString())
+						   : QStringLiteral("%1 kayıt · ilki aşağıda").arg(n);
+				} else if (!keyed) {
+					liveText = valueText(live.value);
+				}
+
+				const QString why = misfit(format, live.value);
+				fit = why.isEmpty() ? 1 : 0;
+				fitText = why.isEmpty() ? QStringLiteral("biçim uygun") : QStringLiteral("biçim uymuyor: ") + why;
+			}
+		}
+
+		e["liveText"] = liveText;
+		e["fit"] = fit;
+		e["fitText"] = fitText;
+		e["fresh"] = fresh;
+		e["freshText"] = freshText(fresh);
+		e["freshTip"] = fresh == NoLamp ? QString() : freshTip(expectedHz, source, live, format);
+		QStringList notes;
+
+		if (side == "input") {
+			const QString me = nameOf(slot, cards);
+
+			for (const QString &p : problems) {
+				if (p.contains(QStringLiteral("→ ") + me + QStringLiteral(":"))) { notes << p; }
+			}
+		}
+
+		e["note"] = notes.join('\n');
+		out << e;
+	}
+
+	return out;
+}
+
+QVariantList BlockIo::arrowStates(const QVariantMap &cards, const QMap<QString, IoSource> &sources)
+{
+	QVariantList states;
+	const QStringList &ids = Pipeline::slotIds();
+
+	for (int i = 0; i + 1 < ids.size(); i++) {
+		const QVariantMap made = cards.value(ids[i]).toMap().value("output").toMap(),
+				  taken = cards.value(ids[i + 1]).toMap().value("input").toMap();
+		const bool atNext = taken.contains("live");
+		const QVariantMap end = atNext ? taken : made;
+		const QString slot = atNext ? ids[i + 1] : ids[i];
+
+		if (!end.contains("live")) {
+			states << QVariantMap{{"fresh", int(NoLamp)}, {"freshText", QString()}, {"freshTip", QString()}};
+			continue;
+		}
+
+		const auto found = sources.constFind(slot);
+		const IoSource *source = found != sources.constEnd() ? &found.value() : nullptr;
+		const Live live = liveOf(end, source);
+		const double expectedHz = numberOr(end, "hz", numberOr(made, "hz", -1));
+		const int fresh = freshness(live.has, source != nullptr ? source->ageMs : -1, source != nullptr ? source->hz : -1, expectedHz,
+					    source != nullptr ? source->reportMs : 0, source == nullptr || source->rateComparable);
+		states << QVariantMap{{"fresh", fresh}, {"freshText", freshText(fresh)}, {"freshTip", freshTip(expectedHz, source, live, end)}};
+	}
+
+	return states;
+}
+
+QVariantList BlockIo::withFreshness(const QVariantList &arrows, const QVariantList &states)
+{
+	QVariantList out = arrows;
+
+	for (int i = 0; i < out.size() && i < states.size(); i++) {
+		QVariantMap arrow = out[i].toMap();
+		const QVariantMap state = states[i].toMap();
+
+		for (auto it = state.begin(); it != state.end(); ++it) { arrow[it.key()] = it.value(); }
+
+		out[i] = arrow;
+	}
+
+	return out;
+}
+
+QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
+{
+	QMap<QString, IoSource> sources;
+
+	if (_vision != nullptr && _vision->lastMs() > 0) {
+		const QVariantMap packet = _vision->packet();
+		const QString text = QStringLiteral("Vision zincirinin durum mesajı (UDP %1)").arg(_vision->port());
+
+		for (const QVariant &item : packet.value("yuvalar").toList()) {
+			const QVariantMap slotMap = item.toMap();
+			IoSource s;
+			s.root = packet;
+			s.root["slot"] = slotMap;
+			s.ageMs = nowMs - _vision->lastMs();
+			s.hz = numberOr(slotMap, "hz", -1);
+			s.source = text;
+			sources[slotMap.value("slot").toString()] = s;
+		}
+	}
+
+	if (_sim != nullptr) {
+		for (const QString &slot : {QStringLiteral("ground_truth"), QStringLiteral("kayit"), QStringLiteral("konum_kaynagi"), QStringLiteral("rota")}) {
+			const QVariantMap message = _sim->message(slot, nowMs);
+
+			if (message.isEmpty()) { continue; }
+
+			IoSource s;
+			s.root = message;
+			s.ageMs = _sim->ageMs(slot, nowMs);
+			s.hz = numberOr(message, "hz", -1);
+			s.reportMs = 500;
+			s.source = sourceTextOf(slot);
+			sources[slot] = s;
+		}
+	}
+
+	if (_bridge != nullptr) {
+		for (const QString &slot : {QStringLiteral("takip_modu"), QStringLiteral("dron")}) {
+			const QVariantMap message = _bridge->message(slot, nowMs);
+
+			if (message.isEmpty()) { continue; }
+
+			IoSource s;
+			s.root = message;
+			s.ageMs = _bridge->ageMs(slot, nowMs);
+			s.hz = numberOr(message, "hz", -1);
+			s.reportMs = 100;
+			s.rateComparable = false; // the ULog stream's samples: the logger's own intervals, not the topic's rate
+			s.source = sourceTextOf(slot);
+			sources[slot] = s;
+		}
+	}
+
+	return sources;
+}
+
+QVariantList BlockIo::endsOf(const QString &slot) const
+{
+	return ends(slot, _catalog != nullptr ? _catalog->cards() : QVariantMap(), liveSources(nowMs()));
+}
+
+QVariantList BlockIo::arrowsWithFreshness(const QVariantList &arrows) const
+{
+	return withFreshness(arrows, arrowStates(_catalog != nullptr ? _catalog->cards() : QVariantMap(), liveSources(nowMs())));
+}
+
+QStringList BlockIo::edgeProblemsOf() const
+{
+	return edgeProblems(_catalog != nullptr ? _catalog->cards() : QVariantMap());
+}

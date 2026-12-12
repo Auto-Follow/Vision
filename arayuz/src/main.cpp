@@ -8,6 +8,7 @@
 #include "app_settings.h"
 #include "block_catalog.h"
 #include "block_file.h"
+#include "block_io.h"
 #include "camera_image_provider.h"
 #include "camera_item.h"
 #include "camera_source.h"
@@ -219,6 +220,7 @@ int main(int argc, char **argv)
 	Pipeline pipeline;
 	SettingsChannel channel(settings.visionCommandAddress());
 	BlockCatalog catalog;
+	BlockIo blockIo(&catalog, &vision, &simBlocks, &bridge); // what goes in and out of every block (blok_io, 12.12)
 	PresetList presets;
 	ModelCheck modelCheck;
 	SetupCheck setupCheck;              // Kurulum denetimi and the route check: m06's own, only run (spec 13)
@@ -293,6 +295,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("pipeline", &pipeline);
 	context->setContextProperty("channel", &channel);
 	context->setContextProperty("catalog", &catalog);
+	context->setContextProperty("blockIo", &blockIo);
 	context->setContextProperty("presets", &presets);
 	context->setContextProperty("modelCheck", &modelCheck);
 	context->setContextProperty("blockFile", &blockFile);
