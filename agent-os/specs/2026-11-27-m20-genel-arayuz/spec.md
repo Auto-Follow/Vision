@@ -266,7 +266,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
       kaydedilmez: her açılış Gerçekçi. Yalnız sim kipinde. Aynı tohum aynı hata dizisini verir, ama dizi rotayla değil betikle
       başlar: rota daha geç başlarsa aynı hata rotanın daha erken bir yerine denk gelir.
     - Arayüzün açtığı ya da arayüzden kapatılan simin PX4'ü kaybolunca üçüne Ctrl+C gider. Arayüz kapanınca ya da
-      çökünce hiçbiri durmaz.
+      çökünce arayüz onlara bir şey göndermez; ama her birini `SIM_PX4_GIDINCE_DUR=10` ortam değişkeniyle başlatır
+      (Autopilot'un `--px4-gidince-dur` seçeneği): yardımcı kendi `GZ_PARTITION`'ındaki PX4'ü bir kez gördükten sonra o
+      PX4 10 sn çalışmazsa Ctrl+C almış gibi kendisi durur (arayüz açıksa onun 5 sn'deki Ctrl+C'si önce gelir). Seçenek
+      değil değişken: eski bir Autopilot'un betiği bilmediği değişkeni yok sayar, bilmediği seçenekte ise hiç açılmazdı.
     - Olaylar iletileri:
       - "<komut> başlatılıyor (günlük …)";
       - "<komut> başladı / durdu" (süreç bulucu);
