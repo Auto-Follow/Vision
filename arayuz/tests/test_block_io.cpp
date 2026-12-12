@@ -179,7 +179,7 @@ void TestBlockIo::misfitSaysWhatDoesNotFit()
 	const QVariantMap c = cards();
 	const QVariantMap boxes = c["algilayici"].toMap()["output"].toMap();
 	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 0.5]]})")["v"]), QString());
-	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 1.5]]})")["v"]), QString("guven en çok 1 olmalı, gelen 1,50"));
+	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 1.5]]})")["v"]), QString("guven en çok 1 olmalı, gelen 1,5"));
 	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 0.5], [-3, 2, 30, 40, 0.5]]})")["v"]),
 		 QString("2. kayıt: u0 en az 0 olmalı, gelen -3"));
 	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30]]})")["v"]), QString("v1 yok"));
@@ -222,6 +222,7 @@ void TestBlockIo::valuesAsAPersonReadsThem()
 	QCOMPARE(BlockIo::valueText(3.0), QString("3"));
 	QCOMPARE(BlockIo::valueText(0.99812), QString("0,998"));
 	QCOMPARE(BlockIo::valueText(16.04), QString("16,04"));
+	QCOMPARE(BlockIo::valueText(0.36), QString("0,36"));   // no trailing zeros
 	QCOMPARE(BlockIo::valueText(QVariantList{0.998, 0.0, -0.0632}), QString("(0,998 · 0 · -0,063)"));
 	QCOMPARE(BlockIo::valueText(json(R"({"v": [[1, 2], [3, 4]]})")["v"]), QString("2 öğe"));
 	QCOMPARE(BlockIo::valueText(json(R"({"a": 1, "b": {"c": 2}})")), QString("a 1 · b {…}"));
@@ -272,7 +273,7 @@ void TestBlockIo::theEndsOfACardWithTheirLiveValues()
 	QCOMPARE(chooserIn["formatFromName"].toString(), QString("İnsanı bul"));
 	QCOMPARE(chooserIn["records"].toInt(), 2);
 	QCOMPARE(chooserIn["liveText"].toString(), QString("2 kayıt · ilki aşağıda"));
-	QCOMPARE(field(chooserIn, "guven"), QString("0,900"));
+	QCOMPARE(field(chooserIn, "guven"), QString("0,9"));
 	// a field the message does not carry, and a block whose live value cannot be seen
 	const QVariantMap senderOut = endOf(BlockIo::ends("gonderici", c, visionSources(packet())), "output");
 	QCOMPARE(field(senderOut, "data[0]"), QString("0,998"));

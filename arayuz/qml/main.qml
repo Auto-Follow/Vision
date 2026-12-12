@@ -1044,6 +1044,8 @@ ApplicationWindow {
     property var blockInfo: ({})
     property var streamLines: []           // the Kamera card's "yayın" lines (spec 14c; only while that card is open)
     property string blockFlow: ""          // "Giren: …\nÇıkan: …" of the selected block
+    // blok_io (12.12): the selected block's input and output with their live values (BlockIo; only while the card shows)
+    property var blockEnds: []
     // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
     function sceneFacts() {
         return { world: settings.world, personHeight: scene.personHeight, sceneLive: scene.live, route: scene.route,
@@ -1076,7 +1078,9 @@ ApplicationWindow {
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
-        pipelineArrows = pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, followInfo, droneInfo)
+        // each arrow's lamp: does what it carries arrive at the next block (blok_io, 12.12)
+        pipelineArrows = blockIo.arrowsWithFreshness(pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected,
+                                                                      mavlink.flightMode, followInfo, droneInfo))
         if (replaying) {
             pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)
             pipelineArrows = pipeline.arrowsInReplay(pipelineArrows, replay)
@@ -1085,6 +1089,7 @@ ApplicationWindow {
         positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
         blockInfo = infoOf(selectedBlock)
         blockFlow = flowOf(selectedBlock, packet)
+        blockEnds = isShown("blocks") ? blockIo.endsOf(selectedBlock) : []
         streamLines = isShown("blocks") && selectedBlock === "kare_kaynagi"
                       ? simBlocks.streamLinesOf(sim ? simBlocks.messageOf("kayit") : ({}), streamTrial(), replaying) : []
     }
@@ -1214,6 +1219,7 @@ ApplicationWindow {
         selectedBlock = slot
         blockInfo = infoOf(slot)
         blockFlow = flowOf(slot)
+        blockEnds = blockIo.endsOf(slot)
         setPanelOpen("blocks", true)
     }
 

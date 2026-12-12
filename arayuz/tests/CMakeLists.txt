@@ -340,6 +340,13 @@ af_scenario(scenario_sim_blocks sim_blocks.json sim_blocks.ini 16 --kip sim --bo
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_sim_blocks PROPERTIES FIXTURES_REQUIRED clean_sim_blocks)
 
+# blok_io (12.12): every card's input and output with its live value, the arrows' lamp; Vision's real cards (this
+# repository's config/bloklar) with the samples of Autopilot's
+af_clean(clean_block_io block_io.ini)
+af_scenario(scenario_block_io block_io.json block_io.ini 380 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_block_io PROPERTIES FIXTURES_REQUIRED clean_block_io)
+
 # task group 5B: the Takip modu and Dron cards from made-up PX4 bridge messages (m06 Adım 52a schema)
 af_clean(clean_follow_card follow_card.ini)
 af_scenario(scenario_follow_card follow_card.json follow_card.ini 17 --kip sim --boyut 1920x1080

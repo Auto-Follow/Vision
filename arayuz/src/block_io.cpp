@@ -59,7 +59,13 @@ QString number(double v)
 
 	if (std::fabs(v) < 1e9 && v == std::floor(v)) { return QString::number(qint64(v)); }
 
-	return trNumber(v, std::fabs(v) < 1 ? 3 : std::fabs(v) < 100 ? 2 : 1);
+	QString text = trNumber(v, std::fabs(v) < 1 ? 3 : std::fabs(v) < 100 ? 2 : 1);
+
+	while (text.endsWith('0')) { text.chop(1); } // 0,360 -> 0,36; 1,50 -> 1,5
+
+	if (text.endsWith(',')) { text.chop(1); }
+
+	return text;
 }
 
 QString listMisfit(const QString &name, const QVariant &value, int length, double norm)
