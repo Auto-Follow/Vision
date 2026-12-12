@@ -422,6 +422,15 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 
 	if (card.isEmpty()) { return out; }
 
+	// a card of before (input and output with kind and text only): the card shows its old line
+	static const QStringList FORMAT_KEYS = {"from", "carrier", "hz", "rule", "live", "no_live", "fields"};
+	const auto described = [&card](const char *side) {
+		const QVariantMap end = card.value(side).toMap();
+		return std::any_of(FORMAT_KEYS.begin(), FORMAT_KEYS.end(), [&end](const QString & k) { return end.contains(k); });
+	};
+
+	if (!described("input") && !described("output")) { return out; }
+
 	const QStringList problems = edgeProblems(cards);
 
 	for (const QString &side : {QStringLiteral("input"), QStringLiteral("output")}) {
@@ -459,6 +468,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		const QVariant record = live.records ? (isList(live.value) && !live.value.toList().isEmpty() ? live.value.toList().first() : QVariant())
 					: live.value;
 		QVariantList fields;
+		QStringList summary; // "u 1136 px · v 587 px": the card's short line
 		bool keyed = false;
 
 		for (const QVariant &item : format.value("fields").toList()) {
@@ -473,6 +483,8 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 				bool found = false;
 				const QVariant v = valueAt(record, f.value("key").toString(), &found);
 				value = found ? valueText(v) : QStringLiteral("yok!");
+				const QString unit = f.value("unit").toString();
+				summary << f.value("name").toString() + ' ' + value + (unit.isEmpty() || unit == "-" ? QString() : ' ' + unit);
 			}
 
 			fields << QVariantMap{{"name", f.value("name")}, {"unit", f.value("unit")}, {"what", f.value("what")},
@@ -522,6 +534,8 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		}
 
 		e["liveText"] = liveText;
+		e["summary"] = live.has && !summary.isEmpty() ? (live.records ? QStringLiteral("%1 kayıt · ilki: ").arg(live.value.toList().size()) : QString())
+			       + summary.join(QStringLiteral(" · ")) : liveText;
 		e["fit"] = fit;
 		e["fitText"] = fitText;
 		e["fresh"] = fresh;

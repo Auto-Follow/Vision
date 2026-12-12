@@ -265,6 +265,8 @@ void TestBlockIo::theEndsOfACardWithTheirLiveValues()
 	QCOMPARE(field(out, "z"), QString("0,063"));
 	QCOMPARE(out["fit"].toInt(), 1);
 	QCOMPARE(out["fitText"].toString(), QString("biçim uygun"));
+	QCOMPARE(out["summary"].toString(), QString("x 0,998 · y 0 · z 0,063"));   // the card's short line
+	QCOMPARE(in["summary"].toString(), QString("u 1152 px · v 648 px"));
 	QCOMPARE(slotsOf(out["peers"].toList()), QStringList({"bozucu"}));
 	QVERIFY(out["freshTip"].toString().contains("beklenen 30/sn · ölçülen 30/sn · 20 ms önce"));
 	// an input without a format of its own shows the format of the arrow: the output of the block it comes from
@@ -273,6 +275,7 @@ void TestBlockIo::theEndsOfACardWithTheirLiveValues()
 	QCOMPARE(chooserIn["formatFromName"].toString(), QString("İnsanı bul"));
 	QCOMPARE(chooserIn["records"].toInt(), 2);
 	QCOMPARE(chooserIn["liveText"].toString(), QString("2 kayıt · ilki aşağıda"));
+	QCOMPARE(chooserIn["summary"].toString(), QString("2 kayıt · ilki: u0 1102 px · v0 548 px · u1 1202 px · v1 748 px · guven 0,9"));
 	QCOMPARE(field(chooserIn, "guven"), QString("0,9"));
 	// a field the message does not carry, and a block whose live value cannot be seen
 	const QVariantMap senderOut = endOf(BlockIo::ends("gonderici", c, visionSources(packet())), "output");
@@ -282,6 +285,11 @@ void TestBlockIo::theEndsOfACardWithTheirLiveValues()
 	QCOMPARE(world["fresh"].toInt(), int(BlockIo::NoLamp));
 	QCOMPARE(world["liveText"].toString(), QString("canlı değer yok: sahnenin kendi mesajı yok"));
 	QCOMPARE(world["fit"].toInt(), -1);
+	QCOMPARE(world["summary"].toString(), world["liveText"].toString());
+	// a card of before (kind and text only): no ends, the card keeps its old line
+	QVariantMap old = c;
+	old["dron"] = json(R"({"slot": "dron", "input": {"kind": "setpoint", "text": "hız isteği"}, "output": {"kind": "motion", "text": "hareket"}})");
+	QVERIFY(BlockIo::ends("dron", old, {}).isEmpty());
 	// no target this frame: an empty value fits, the card says what it means; nothing arrives on that arrow
 	QVariantMap p = packet();
 	QVariantList rows = p["yuvalar"].toList();
