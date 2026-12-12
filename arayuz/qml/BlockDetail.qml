@@ -271,84 +271,89 @@ Panel {
                 text: io.ok ? io.end.note : ""
                 color: Theme.bad; font.pixelSize: 13
             }
-            // the format itself ("Biçimi göster")
-            Column {
-                visible: io.open
+            // the format itself ("Biçimi göster"): made only while open, so a short card does not keep its bindings
+            Loader {
+                active: io.open
                 width: parent.width
-                spacing: 2
-                Text { width: parent.width; wrapMode: Text.WordWrap; text: io.ok ? io.end.kind + ": " + io.end.text : ""; color: Theme.textSecondary; font.pixelSize: 13 }
-                Text {
-                    visible: io.ok && io.end.freshTip !== ""
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: io.ok ? io.end.freshTip : ""
-                    color: Theme.textMuted; font.pixelSize: 13
-                }
-                Repeater {
-                    model: io.peerCount
-                    Text {
-                        readonly property var peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({})
-                        readonly property string extra: [peer.when ? (peer.when.indexOf("yalnız") === 0 ? peer.when : "yalnız " + peer.when)
-                                                                   : "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
-                        visible: extra !== ""
-                        width: io.cw; wrapMode: Text.WordWrap
-                        text: "↳ " + (peer.name || "") + ": " + extra
-                        color: Theme.textMuted; font.pixelSize: 13
-                    }
-                }
-                Text {
-                    visible: io.ok && io.end.carrier !== ""
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: io.ok ? "Taşıyan: " + io.end.carrier : ""
-                    color: Theme.textSecondary; font.pixelSize: 13
-                }
-                Text {
-                    visible: io.ok && io.end.formatFrom !== undefined
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: io.ok && io.end.formatFrom !== undefined ? "Biçim: " + io.end.formatFromName + " bloğunun çıktısı (okun biçimi onu üreten blokta yazılı)" : ""
-                    color: Theme.textMuted; font.pixelSize: 13
-                }
-                Row {
-                    visible: io.fieldCount > 0
-                    spacing: 6
-                    Text { width: io.cw * 0.22; text: "alan"; color: Theme.textMuted; font.pixelSize: 13 }
-                    Text { width: io.cw * 0.13; text: "birim"; color: Theme.textMuted; font.pixelSize: 13 }
-                    Text { width: io.cw * 0.25; text: "son değer"; color: Theme.textMuted; font.pixelSize: 13 }
-                    Text { width: io.cw * 0.40 - 18; text: "anlamı"; color: Theme.textMuted; font.pixelSize: 13 }
-                }
-                Repeater {
-                    model: io.fieldCount
-                    Row {
-                        readonly property var f: io.ok && io.end.fields[index] ? io.end.fields[index] : ({})
-                        spacing: 6
-                        Text { width: io.cw * 0.22; wrapMode: Text.WrapAnywhere; text: parent.f.name || ""; color: Theme.textPrimary; font.pixelSize: 13 }
-                        Text { width: io.cw * 0.13; wrapMode: Text.WrapAnywhere; text: parent.f.unit || ""; color: Theme.textSecondary; font.pixelSize: 13 }
+                sourceComponent: Component {
+                    Column {
+                        width: io.cw
+                        spacing: 2
+                        Text { width: parent.width; wrapMode: Text.WordWrap; text: io.ok ? io.end.kind + ": " + io.end.text : ""; color: Theme.textSecondary; font.pixelSize: 13 }
                         Text {
-                            width: io.cw * 0.25; wrapMode: Text.WrapAnywhere
-                            text: parent.f.value === undefined || parent.f.value === "" ? "—" : parent.f.value
-                            color: parent.f.inMessage === false ? Theme.textMuted : parent.f.value === "yok!" ? Theme.bad : Theme.textPrimary
-                            font.pixelSize: 13; font.bold: parent.f.inMessage !== false && parent.f.value !== ""
+                            visible: io.ok && io.end.freshTip !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? io.end.freshTip : ""
+                            color: Theme.textMuted; font.pixelSize: 13
                         }
-                        Text { width: io.cw * 0.40 - 18; wrapMode: Text.WordWrap; text: parent.f.what || ""; color: Theme.textMuted; font.pixelSize: 13 }
+                        Repeater {
+                            model: io.peerCount
+                            Text {
+                                readonly property var peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({})
+                                readonly property string extra: [peer.when ? (peer.when.indexOf("yalnız") === 0 ? peer.when : "yalnız " + peer.when)
+                                                                           : "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
+                                visible: extra !== ""
+                                width: io.cw; wrapMode: Text.WordWrap
+                                text: "↳ " + (peer.name || "") + ": " + extra
+                                color: Theme.textMuted; font.pixelSize: 13
+                            }
+                        }
+                        Text {
+                            visible: io.ok && io.end.carrier !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? "Taşıyan: " + io.end.carrier : ""
+                            color: Theme.textSecondary; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: io.ok && io.end.formatFrom !== undefined
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok && io.end.formatFrom !== undefined ? "Biçim: " + io.end.formatFromName + " bloğunun çıktısı (okun biçimi onu üreten blokta yazılı)" : ""
+                            color: Theme.textMuted; font.pixelSize: 13
+                        }
+                        Row {
+                            visible: io.fieldCount > 0
+                            spacing: 6
+                            Text { width: io.cw * 0.22; text: "alan"; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { width: io.cw * 0.13; text: "birim"; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { width: io.cw * 0.25; text: "son değer"; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { width: io.cw * 0.40 - 18; text: "anlamı"; color: Theme.textMuted; font.pixelSize: 13 }
+                        }
+                        Repeater {
+                            model: io.fieldCount
+                            Row {
+                                readonly property var f: io.ok && io.end.fields[index] ? io.end.fields[index] : ({})
+                                spacing: 6
+                                Text { width: io.cw * 0.22; wrapMode: Text.WrapAnywhere; text: parent.f.name || ""; color: Theme.textPrimary; font.pixelSize: 13 }
+                                Text { width: io.cw * 0.13; wrapMode: Text.WrapAnywhere; text: parent.f.unit || ""; color: Theme.textSecondary; font.pixelSize: 13 }
+                                Text {
+                                    width: io.cw * 0.25; wrapMode: Text.WrapAnywhere
+                                    text: parent.f.value === undefined || parent.f.value === "" ? "—" : parent.f.value
+                                    color: parent.f.inMessage === false ? Theme.textMuted : parent.f.value === "yok!" ? Theme.bad : Theme.textPrimary
+                                    font.pixelSize: 13; font.bold: parent.f.inMessage !== false && parent.f.value !== ""
+                                }
+                                Text { width: io.cw * 0.40 - 18; wrapMode: Text.WordWrap; text: parent.f.what || ""; color: Theme.textMuted; font.pixelSize: 13 }
+                            }
+                        }
+                        Text {
+                            objectName: io.objectName + "_live"
+                            visible: io.ok && io.end.liveText !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? io.end.liveText : ""
+                            color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: io.flow !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: "Kısaca: " + io.flow
+                            color: Theme.textSecondary; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: io.ok && io.end.rule !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? "Denetim: " + io.end.rule : ""
+                            color: Theme.textMuted; font.pixelSize: 13
+                        }
                     }
-                }
-                Text {
-                    objectName: io.objectName + "_live"
-                    visible: io.ok && io.end.liveText !== ""
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: io.ok ? io.end.liveText : ""
-                    color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
-                }
-                Text {
-                    visible: io.flow !== ""
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: "Kısaca: " + io.flow
-                    color: Theme.textSecondary; font.pixelSize: 13
-                }
-                Text {
-                    visible: io.ok && io.end.rule !== ""
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: io.ok ? "Denetim: " + io.end.rule : ""
-                    color: Theme.textMuted; font.pixelSize: 13
                 }
             }
         }

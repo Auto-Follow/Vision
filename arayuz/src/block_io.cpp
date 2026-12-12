@@ -608,7 +608,12 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 	QMap<QString, IoSource> sources;
 
 	if (_vision != nullptr && _vision->lastMs() > 0) {
-		const QVariantMap packet = _vision->packet();
+		if (_vision->lastMs() != _packetMs) {
+			_packet = _vision->packet();
+			_packetMs = _vision->lastMs();
+		}
+
+		const QVariantMap &packet = _packet;
 		const QString text = QStringLiteral("Vision zincirinin durum mesajı (UDP %1)").arg(_vision->port());
 
 		for (const QVariant &item : packet.value("yuvalar").toList()) {

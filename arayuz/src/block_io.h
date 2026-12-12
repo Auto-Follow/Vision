@@ -87,4 +87,8 @@ private:
 	VisionStatusSource *_vision;
 	SimBlocks *_sim;
 	Px4Bridge *_bridge;
+	// the newest Vision datagram as a map, made once per datagram: reading it converts all of it (spec 14a), and a refresh
+	// reads it for the card and again for the arrows
+	mutable double _packetMs{-1};
+	mutable QVariantMap _packet;
 };
