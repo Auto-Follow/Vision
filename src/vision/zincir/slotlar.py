@@ -21,6 +21,7 @@ from typing import Any
 
 from vision.algilama.yolo_cikti import GUVEN_ARALIGI
 from vision.zincir.bozucu import GECIKME_ARALIGI, HER_ARALIGI
+from vision.zincir.gonderici import af_los_verisi
 
 SLOTLAR = ("kare_kaynagi", "algilayici", "hedef_secici", "pikselden_yon", "bozucu", "gonderici")
 SLOT_ANAHTARLARI = (
@@ -79,6 +80,16 @@ def _yuvarla(x: float | None, basamak: int) -> float | None:
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return None
     return round(x, basamak)
+
+
+def _kutu(kutu: Any) -> list[float]:
+    """A box as the status carries it (the same rounding as kutular)."""
+    return [*(round(x, 1) for x in (kutu.u0, kutu.v0, kutu.u1, kutu.v1)), round(kutu.guven, 3)]
+
+
+def _yon_ve_hedef(sonuc: Any) -> dict[str, Any]:
+    """A frame's direction and whether it has a target (the disturber's in and out)."""
+    return {"dir": [round(c, 6) for c in sonuc.yon], "target": bool(sonuc.hedef_var)}
 
 
 def _kisa(metin: str | None) -> str | None:
@@ -192,7 +203,10 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
     )
     if s is not None and hatali != "algilayici":
         secici["input"] = {"boxes": len(s.kutular)}
-        secici["output"] = {"selected": None if s.secilen is None else s.kutular.index(s.secilen)}
+        secici["output"] = {
+            "selected": None if s.secilen is None else s.kutular.index(s.secilen),
+            "box": None if s.secilen is None else _kutu(s.secilen),  # what goes on (blok_io)
+        }
 
     # 4 Pikselden yön
     yb = zincir.yon_blogu
@@ -234,8 +248,11 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         ayarlar={"gecikme_ms": bz.gecikme_ms, "her": bz.her},
         output={"queued": bz.bekleyen},
     )
+    # what goes in and what was let out last (blok_io): the value, not only its time
     if s is not None:
-        bozucu["input"] = {"t": _yuvarla(s.kare.t_cekim, 4)}
+        bozucu["input"] = {"t": _yuvarla(s.kare.t_cekim, 4), **_yon_ve_hedef(s)}
+    if bz.son is not None:
+        bozucu["output"].update(_yon_ve_hedef(bz.son), t=_yuvarla(bz.son.kare.t_cekim, 4))
     if not zincir.ayar["bozucu_izni"]:
         _durum(bozucu, "off", f"'{zincir.ayar['profil']}' profilinde kapalı: yön olduğu gibi geçer")
     elif bz.gecikme_ms == 0 and bz.her == 1:
@@ -257,6 +274,10 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
             "seq": g.seq,
             "age_ms": _yuvarla(g.yas_ms, 1),
             "target": 1 if g.hedef_var else 0,
+            # the first six numbers of the AF_LOS itself (shadow mode: of the one not sent; blok_io)
+            "data": [
+                _yuvarla(x, 6) for x in af_los_verisi(g.yon, g.yas_ms, g.seq or 0, g.hedef_var)[:6]
+            ],
         }
     if oynatma:
         from vision.zincir.kayittan import PX4_YOK

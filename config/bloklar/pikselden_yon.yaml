@@ -8,8 +8,37 @@ code_name: pikselden yön
 what: >-
   Seçilen kutunun ortasındaki pikselden dronun gövdesine göre insana doğru yönü bulur (ileri, sağ, aşağı; uzunluğu 1).
   Kameranın 35° eğimi yönün içindedir; dronun eğimi değildir.
-input: {kind: pixel, text: "seçilen kutunun ortası (u, v) [px]"}
-output: {kind: direction, text: "gövde ekseninde birim yön (ileri, sağ, aşağı); yoksa bu kare bir şey söylemez"}
+input:
+  kind: pixel
+  text: "seçilen kutunun ortası (u, v) [px]"
+  from:
+    - slot: hedef_secici
+      via: "zincir kutunun ortasını verir: u = (u0 + u1) / 2, v = (v0 + v1) / 2 (Kutu.orta)"
+    - slot: ground_truth
+      when: "yalnız Simin gerçek yönü seçeneğinde"
+      via: "yönü hesaplamaz, ground truth'un yönünü (los_x, los_y, los_z) alır"
+  carrier: "Python değeri, aynı programda: Kutu; blok ortasını (u, v) kullanır"
+  hz: 30
+  live: slot.input.uv
+  empty: "bu karede hedef yok: blok çağrılmadı"
+  len: 2
+  fields:
+    - {name: u, unit: px, what: "yatay, soldan sağa", key: 0, min: 0}
+    - {name: v, unit: px, what: "dikey, yukarıdan aşağı", key: 1, min: 0}
+output:
+  kind: direction
+  text: "gövde ekseninde birim yön (ileri, sağ, aşağı); yoksa bu kare bir şey söylemez"
+  carrier: "Python değeri, aynı programda: Yon = (x, y, z) ya da None (src/vision/zincir/sozlesmeler.py)"
+  hz: 30
+  rule: "yon_denetle: 3 sonlu sayı, uzunluğu 1 (± 0,001); None: bu kare bir şey söylemez"
+  live: slot.output.dir
+  empty: "bu karede yön yok (hedef yok ya da çözüm yok)"
+  len: 3
+  norm: 1
+  fields:
+    - {name: x, unit: "-", what: "ileri (gövde ekseni)", key: 0, min: -1, max: 1}
+    - {name: y, unit: "-", what: "sağ", key: 1, min: -1, max: 1}
+    - {name: z, unit: "-", what: "aşağı", key: 2, min: -1, max: 1}
 swap: restart
 options:
   - option: ortatepe_m10

@@ -8,8 +8,26 @@ code_name: gönderici
 what: >-
   Yönü Kurt'un Takip modunun beklediği AF_LOS mesajıyla PX4'e verir. Shadow mode'da hiçbir şey göndermez (yalnız
   sayar ve kaydeder); active mode'da gönderir. Gönderimden önce denetler: sonlu, birim uzunluk, yeni kare, eski değil.
-input: {kind: direction, text: "yön ve hedef var / yok"}
-output: {kind: message, text: "AF_LOS: data[0..2] yön, data[3] gecikme [ms], data[4] sıra no, data[5] hedef 1 / 0"}
+input:
+  kind: direction
+  text: "yön ve hedef var / yok"
+  from: [bozucu]
+output:
+  kind: message
+  text: "AF_LOS: data[0..2] yön, data[3] gecikme [ms], data[4] sıra no, data[5] hedef 1 / 0"
+  carrier: "MAVLink 2 DEBUG_FLOAT_ARRAY, adı AF_LOS (simde UDP 14540; Pi'de seri hat, m04); shadow mode'da gitmez"
+  hz: 30
+  rule: "gonderim_denetle: sonlu, yön uzunluğu 1, öncekinden yeni kare, en eski mesaj sınırından genç; Kurt'un modu da aynı sırayla denetler"
+  live: slot.output.data
+  len: 6
+  fields:
+    - {name: "data[0]", unit: "-", what: "yön x (ileri)", key: 0, min: -1, max: 1}
+    - {name: "data[1]", unit: "-", what: "yön y (sağ)", key: 1, min: -1, max: 1}
+    - {name: "data[2]", unit: "-", what: "yön z (aşağı)", key: 2, min: -1, max: 1}
+    - {name: "data[3]", unit: ms, what: "yaş: gönderildiği an − karenin çekildiği an", key: 3, min: 0}
+    - {name: "data[4]", unit: "-", what: "sıra no (1, 2, 3 …)", key: 4, min: 1}
+    - {name: "data[5]", unit: "1 / 0", what: "hedef var / yok", key: 5, min: 0, max: 1}
+    - {name: time_usec, unit: µs, what: "karenin çekildiği an; durum mesajında yok"}
 swap: restart
 options:
   - option: af_los
