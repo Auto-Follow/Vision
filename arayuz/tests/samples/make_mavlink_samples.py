@@ -1022,8 +1022,9 @@ def main() -> None:
         ).pack(instruments)
     )
 
-    # the 3D attitude view: PX4's ATTITUDE (not the quaternion: the view reads ATTITUDE, as Mission Planner),
-    # roll 20, pitch -10, yaw 135 and roll -30, pitch 15, yaw -90 [deg]; rates 0. Its own sender
+    # the 3D attitude view: PX4's ATTITUDE (not the quaternion: the view reads ATTITUDE, as
+    # Mission Planner), roll 20, pitch -10, yaw 135 and roll -30, pitch 15, yaw -90 [deg];
+    # rates 0. Its own sender
     view = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
     for name, (boot, roll, pitch, yaw) in {
         "v2_attitude_3d.bin": (1200, 20.0, -10.0, 135.0),
