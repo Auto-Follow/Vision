@@ -119,7 +119,7 @@ void VisionStatusSource::refresh()
 	_frameRate = duration > 0 ? _counter / duration : 0;
 	_counter = 0;
 	_prevMs = now;
-	_live = _lastMs > 0 && now - _lastMs < 1500;
+	_live = _lastMs > 0 && now - _lastMs < LIVE_MS;
 
 	if (!_live) { _played = PlayedResults(); } // the next chain's results are its own (another preset, the same trial)
 

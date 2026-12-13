@@ -607,7 +607,9 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 {
 	QMap<QString, IoSource> sources;
 
-	if (_vision != nullptr && _vision->lastMs() > 0) {
+	// a chain that stopped leaves its last status in VisionStatusSource: no longer live, it is no source and the cards
+	// say "mesaj gelmiyor", as those of the bridge and of the sim do (a paused chain still sends it every second)
+	if (_vision != nullptr && _vision->lastMs() > 0 && nowMs - _vision->lastMs() < VisionStatusSource::LIVE_MS) {
 		if (_vision->lastMs() != _packetMs) {
 			_packet = _vision->packet();
 			_packetMs = _vision->lastMs();
