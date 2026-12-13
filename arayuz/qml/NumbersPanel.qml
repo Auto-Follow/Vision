@@ -21,6 +21,8 @@ Panel {
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun yüksekliği" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
         { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
+        // the 3D attitude view (its own, apart from QGC's 2D attitude indicator): two columns, three rows, as that one
+        { id: "attitude3d", name: "Yönelim (3B)", instrument: "attitude3d", columnSpan: 2, rowSpan: 3 },
         // tlm (07.12): QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
         // ufk (07.12): qgc = the name under the value on QGC's screen (Ahmet's picture of 07.12: the bar's own labels,
         // InstrumentValueData's text, not the facts' longer shortDescription); "⏱": QGC's stopwatch icon
@@ -143,6 +145,25 @@ Panel {
         return o
     }
 
+    // the 3D attitude view: PX4's ATTITUDE (the view reads mavlink.attitude itself, at the message's rate; this follows
+    // only the summary, 5 a second): live while PX4's heartbeat and its ATTITUDE come; the last attitude in grey when
+    // PX4 fell silent or ATTITUDE stopped (2 s); without any, grey and level with "—"; and why, in the grey line
+    function attitude3d(c) {
+        var o = { name: c.name, value: "—", unit: "", below: "", instrument: "attitude3d", live: false, hasValue: false, roll: 0, pitch: 0 }
+        if (fromRecord) o.below = "kayıtta yok"
+        else if (!mavlink.everConnected) o.below = "QGC'den MAVLink gelmiyor"
+        else if (!mavlink.attitudeSeen) o.below = "PX4'ten ATTITUDE gelmedi"
+        else {
+            o.value = ""
+            o.hasValue = true
+            o.live = mavlink.connected && mavlink.attitudeRate > 0
+            o.below = !mavlink.connected ? "PX4 sustu · son değer"
+                      : mavlink.attitudeRate <= 0 ? "ATTITUDE gelmiyor · son değer"
+                      : "PX4'ün ATTITUDE'u · " + Theme.num(mavlink.attitudeRate, 0) + "/sn"
+        }
+        return o
+    }
+
     // ufk: QGC's battery 0 (BatteryFactGroup: BATTERY_STATUS only): the percent; volts and amperes under it; the colour
     // PX4's own level (charge_state: LOW orange; CRITICAL, EMERGENCY, FAILED, UNHEALTHY red), no threshold of ours
     readonly property string simBatteryTip: "Simde bu, PX4'ün sim bataryası (battery_simulator): arm'lıyken\n"
@@ -203,6 +224,7 @@ Panel {
             return o
         }
         if (entry && entry.special === "attitude") return qgcAttitude(entry)
+        if (entry && entry.instrument === "attitude3d") return attitude3d(entry)
         if (entry && entry.special === "battery") return qgcBattery(entry)
         switch (id) {
         case "ground":
@@ -312,6 +334,7 @@ Panel {
                     Layout.preferredHeight: span.rows * grid.rowHeight + (span.rows - 1) * grid.rowSpacing
                     instrument: big ? g.instrument : ""
                     live: g.live === true
+                    hasValue: g.hasValue === true
                     roll: big ? g.roll : 0
                     pitch: big ? g.pitch : 0
                     valueColor: g.valueColor === undefined ? Theme.textPrimary : g.valueColor

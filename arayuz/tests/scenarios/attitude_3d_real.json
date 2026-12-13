@@ -35,7 +35,8 @@
   },
   {
    "send_udp": "../samples/mavlink/v2_attitude_3d.bin",
-   "port_expr": "mavlink.port"
+   "port_expr": "mavlink.port",
+   "every_ms": 100
   },
   {
    "wait_until": "mavlink.attitude.has",

@@ -67,6 +67,13 @@ public:
 	double pitch() const { return _v.pitch; }           // [rad]
 	double yaw() const { return _v.yaw; }               // [rad]
 	bool attitudeSeen() const { return _v.attitudeSeen; }
+	// the 3D attitude view: ATTITUDE messages of the shown PX4's autopilot so far (a new one: a new picture), and their
+	// rate [1/s]: the mean of the last ATTITUDE_RATE_INTERVALS intervals of their arrival, 0 after ATTITUDE_RATE_GONE_MS
+	// without one (now: the same steady clock as feed() [ms])
+	quint64 attitudeCount() const { return _v.attitudeCount; }
+	double attitudeRate(double nowMs) const;
+	static constexpr int ATTITUDE_RATE_INTERVALS = 30;
+	static constexpr double ATTITUDE_RATE_GONE_MS = 2000;
 	int battery() const { return _v.battery; }          // [%], -1 = not known
 	int radioErrors() const { return _radioErrors; }    // received packets with errors (RADIO_STATUS rxerrors)
 	// PX4's battery warning level, BATTERY_STATUS.charge_state (MAV_BATTERY_CHARGE_STATE: 1 ok, 2 low, 3 critical,
@@ -164,6 +171,9 @@ private:
 		int battery{-1}, batteryState{-1};
 		double batteryMs{0};
 		double altitude{0}, groundSpeed{0}, roll{0}, pitch{0}, yaw{0};
+		quint64 attitudeCount{0};      // the 3D attitude view: ATTITUDE of the autopilot, and when they came
+		double attitudeMs{0};
+		health::IntervalTracker attitudeArrivals{ATTITUDE_RATE_INTERVALS, std::numeric_limits<double>::quiet_NaN(), {}};
 		QHash<int, Chunked> chunks;    // STATUSTEXT id -> text so far (long texts come in chunks), when the last came
 		std::optional<Vibration> vibration;
 		std::optional<health::EkfFields> ekf;

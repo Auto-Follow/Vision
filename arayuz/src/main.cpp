@@ -6,6 +6,7 @@
 // af_arayuz                 opens the window
 // af_arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
 #include "app_settings.h"
+#include "attitude_view_3d.h"
 #include "block_catalog.h"
 #include "block_file.h"
 #include "block_io.h"
@@ -242,6 +243,7 @@ int main(int argc, char **argv)
 
 	CameraItem::setup(&camera, &metrics);
 	qmlRegisterType<CameraItem>("AutoFollow", 1, 0, "CameraItem");
+	qmlRegisterType<AttitudeView3D>("AutoFollow", 1, 0, "AttitudeView3D"); // "Yönelim (3B)" on the Sayılar card
 
 	const QStringList windowSize = parser.value("boyut").split('x');
 	const QString startMode = parser.value("kip");

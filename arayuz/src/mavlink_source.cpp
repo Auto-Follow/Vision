@@ -6,6 +6,8 @@
 #include <QUdpSocket>
 #include <QVariantMap>
 
+#include <cmath>
+
 MavlinkSource::MavlinkSource(int port, QObject *parent) : QObject(parent), _port(port)
 {
 	_reader.setObjectName("mavlink");
@@ -41,13 +43,45 @@ void MavlinkSource::startReading()
 void MavlinkSource::read()
 {
 	QByteArray buf;
+	bool ask = false;
 
 	while (_socket->hasPendingDatagrams()) {
 		buf.resize(int(_socket->pendingDatagramSize()));
 		_socket->readDatagram(buf.data(), buf.size());
 		QMutexLocker lock(&_lock);
+		const quint64 before = _decoder.attitudeCount();
 		_decoder.feed(buf, nowMs());
+
+		// a new ATTITUDE: the window takes it at its next event (one request at a time: a busy window gets the newest)
+		if (_decoder.attitudeCount() != before && !_attitudePending) {
+			_attitudePending = true;
+			ask = true;
+		}
 	}
+
+	if (ask) { QMetaObject::invokeMethod(this, [this] { takeAttitude(); }, Qt::QueuedConnection); }
+}
+
+// Window thread: the newest ATTITUDE (roll, pitch, yaw in degrees) for the 3D attitude view.
+void MavlinkSource::takeAttitude()
+{
+	double roll, pitch, yaw;
+	quint64 count;
+	{
+		QMutexLocker lock(&_lock);
+		_attitudePending = false;
+		roll = _decoder.roll();
+		pitch = _decoder.pitch();
+		yaw = _decoder.yaw();
+		count = _decoder.attitudeCount();
+	}
+
+	if (count == _attitudeCount) { return; }
+
+	_attitudeCount = count;
+	constexpr double DEG = 180.0 / M_PI;
+	_attitude = QVariantMap{{"has", true}, {"roll", roll * DEG}, {"pitch", pitch * DEG}, {"yaw", yaw * DEG}};
+	emit attitudeChanged();
 }
 
 void MavlinkSource::tick()
@@ -77,6 +111,7 @@ void MavlinkSource::refresh()
 	_otherSysId = _summary.otherSysId(now);
 	_duplicateSysId = _summary.duplicateSysId(now);
 	_qgc = _summary.qgcValues(now);
+	_attitudeRate = _summary.attitudeRate(now);
 
 	if (_duplicateSysId) { _summary.setBridgeModes({}); } // two PX4 with the shown id: whose list it is, nobody knows
 	const double duration = (now - _prevMs) / 1000.0;

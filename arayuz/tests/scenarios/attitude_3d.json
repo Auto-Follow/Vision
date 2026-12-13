@@ -47,7 +47,8 @@
   },
   {
    "send_udp": "../samples/mavlink/v2_attitude_3d.bin",
-   "port_expr": "mavlink.port"
+   "port_expr": "mavlink.port",
+   "every_ms": 100
   },
   {
    "wait_until": "mavlink.attitude.has && Math.abs(mavlink.attitude.roll - 20) < 0.01",
@@ -85,11 +86,21 @@
    "why": "1,5 sn yeni yönelim yok (heartbeat ve özet sürerken): yeniden çizim yok"
   },
   {
+   "qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"
+  },
+  {
+   "wait": 300
+  },
+  {
    "shot": "ekran/yonelim_3b_roll20.png"
   },
   {
+   "stop_udp": "../samples/mavlink/v2_attitude_3d.bin"
+  },
+  {
    "send_udp": "../samples/mavlink/v2_attitude_3d_2.bin",
-   "port_expr": "mavlink.port"
+   "port_expr": "mavlink.port",
+   "every_ms": 100
   },
   {
    "wait_until": "Math.abs(mavlink.attitude.roll + 30) < 0.01",
@@ -106,6 +117,12 @@
   {
    "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return Math.abs(v.attitude.x + 30) < 0.01 && Math.abs(v.attitude.y - 15) < 0.01 && Math.abs(v.attitude.z + 90) < 0.01 && v.partOnScreen('motor_front_left').y > v.partOnScreen('motor_front_right').y && v.ringOnScreen(0).x > v.width / 2 })()",
    "why": "roll -30: sol taraf aşağıda; yaw -90: N sağda"
+  },
+  {
+   "qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"
+  },
+  {
+   "wait": 300
   },
   {
    "shot": "ekran/yonelim_3b_roll-30.png"
@@ -153,6 +170,9 @@
   },
   {
    "stop_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin"
+  },
+  {
+   "stop_udp": "../samples/mavlink/v2_attitude_3d_2.bin"
   },
   {
    "wait_until": "!mavlink.connected",
