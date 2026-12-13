@@ -965,3 +965,40 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   yapar.
 - Her adımın yanında ne görüleceği yazar; uygulayıcı grubun sonunda bir de görsel çıktı verir (ekran görüntüsü ya da
   ölçüm grafiği).
+
+## Blokların girdisi ve çıktısı (giris, 12–13.12)
+
+1. **Kartta GİRDİ ve ÇIKTI.** Her blok kartı en üstte GİRDİ ve ÇIKTI'yı gösterir. Her uçta şunlar var:
+   - tazelik lambası: geliyor / gecikiyor / yok,
+   - "nereden:" ya da "nereye:" çipleri; çipe tıklayınca o bloğun kartı açılır,
+   - tek satır canlı değer, birimleriyle,
+   - biçime uygunluk: "✓ biçim uygun", ya da kırmızıyla neyin uymadığı.
+
+   "Biçimi göster ▾" şunları açar: taşıyan, alan tablosu (alan, birim, son değer, anlamı), beklenen ve ölçülen sıklık ve yaş, zincirin değeri yolda nasıl değiştirdiği, kodun denetimi ve "Bu bloğun kodu değişse de girdisi ve çıktısı bu biçimde kaldıkça zincir bozulmaz" cümlesi. Seçim pencere açık kaldıkça bütün kartlarda geçerlidir. Bütün yazılar en az 13 px. Kartın öbür denetimleri yerinde kalır.
+2. **Biçimin tek kaynağı blok kartıdır.** Vision'da `config/bloklar/<slot>.yaml`, Autopilot'ta `tez/sim/bloklar/<slot>.yaml`. `input` ve `output`'un isteğe bağlı anahtarları:
+   - `from` (yalnız girdi): slot ya da `{slot, when, via}`,
+   - `carrier`, `hz`, `rule`,
+   - `fields`: `{name, unit, what, key, len, norm, min, max}`,
+   - `live` (sonda `.*` = kayıt listesi) ya da `no_live`,
+   - `empty`.
+
+   Biçim, değeri üreten bloğun çıktısında yazılır. "Nereye" yazılmaz, girdilerin `from`'undan çıkarılır. Tür (`kind`) uyuşmuyorsa `via` yazılı olmalıdır; değilse kartta kırmızı not çıkar. Yeni anahtarı olmayan eski kart, eski "Giren / Çıkan" satırıyla gösterilir.
+3. **Canlı değerler yalnız arayüzün zaten aldığı mesajlardan gelir:** Vision durumu (UDP 5610), `/auto_follow/sim_durum`, PX4 köprüsü (UDP 5613). Yeni abonelik yok. Yalnız açık kartın uçları hesaplanır, saniyede en çok 5 kez. Canlı alınamayan değer için kart nedenini yazar (`no_live`); mesaj gelmiyorsa "mesaj gelmiyor: <hangi mesaj>" der. Değer hiçbir zaman 0 diye gösterilmez.
+4. **Lamba kuralları:**
+   - **yok:** değer yok, 2 sn'den eski ya da ölçülen sıklık 0.
+   - **gecikiyor:** değer şunların en büyüğünden eski: 3 beklenen periyot, 1,5 mesaj aralığı, 300 ms. Ya da ölçülen sıklık beklenenin yarısından az. PX4 köprüsünde sıklık karşılaştırılmaz, çünkü köprünün ölçtüğü ULog akışının örneklemesidir.
+   - **geliyor:** öbür durumlar.
+5. **Zincir panelinde lamba.** Her okun altında aynı lamba var. Ok, sonraki bloğa varanı gösterir: sonraki bloğun girdisinin kendi canlı değeri varsa onu, yoksa önceki bloğun çıktısını. Üstüne gelince ipucu beklenen ve ölçülen sıklığı ve yaşı söyler. Kayıttan oynatmada 5. ve 6. ok lambasızdır (`replayArrows` o iki oku yeniden yazar).
+6. **Zincirin durum mesajı (m12 sürüm 2, "Varsayımlar"):** Oklarda akan değer de taşınır:
+   - `hedef_secici.output.box`,
+   - `bozucu.input.{dir, target}`,
+   - `bozucu.output.{dir, target, t}`,
+   - `gonderici.output.data`: AF_LOS'un ilk 6 sayısı; shadow mode'da gönderilmeyeninki.
+
+   8 KB sınırı korunur.
+7. **Testler:**
+   - `tests/test_zincir_blok_bicimi.py`: gerçek zincirin durumunda her canlı yol ve alan bulunur ve biçime uyar. AF_LOS `data` alanı `af_los_verisi` ile aynı. Kutunun alanları `Kutu` ile aynı sırada.
+   - `arayuz/tests/test_block_io.cpp` ve `scenario_block_io`.
+8. **Bedel:** Vision mesajı datagram başına en çok bir kez sözlüğe çevrilir. Biçim bölümü yalnız açıkken kurulur. Ölçüm: kare atlaması yok, CPU farkı gürültü içinde.
+9. **Duran zincir (13.12, canlı simde bulundu):** zincirin durumu 1,5 sn'dir gelmiyorsa (`VisionStatusSource::LIVE_MS`, vision.live ile aynı eşik) Vision kaynak sayılmaz; Vision bloklarının kartları eski değer göstermeden "mesaj gelmiyor" der.
+10. **Değer kümesi olan birim** (ör. "evet / hayır") kartın kısa satırında değerden sonra tekrarlanmaz; alan tablosunda durur.

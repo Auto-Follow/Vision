@@ -1684,3 +1684,18 @@ kanıt programı koşuldu.
 
 ### 08–12.12.2026 — Sim yardımcıları arayüz kapalıyken de durur (yardimci_dur_0812)
 - [x] **Sim kapandı, arayüz kapandı, yardımcılar kaldı (yardimci_0712 → yardimci_dur_0812, ORTA):** arayüz başlattığı üç yardımcıya SIM_PX4_GIDINCE_DUR=10 verir (Launcher'ın yeni environment'ı, yalnız o programa; SELF_STOP_MS = 2 × OWN_WAIT_MS). Arayüz sim'den önce ya da 5 sn içinde kapansa da yardımcılar PX4 gittikten 10–11 sn sonra kendileri durur. Arayüz açıkken önce onun Ctrl+C'si gelir. Seçenek değil değişken: eski Autopilot'un betiği değişkeni yok sayar, bilmediği seçenekte ise açılmazdı. Önce test (9ea1813), sonra kod (4177f62). Öneri 1 (onClosing'de bekleyen kapanış) gerekmedi. Gerçek simde arayüzle uçtan uca denendi (12.12, `yardimci_dur_0812/gercek_sim`): arayüz kapanıp sonra sim kapanınca yardımcılar 10–12 sn'de kendileri durdu.
+
+### 12–13.12.2026 — Blokların girdisi ve çıktısı (giris → giris2 canlı sim)
+- [x] Blok girdisi/çıktısı, şema: `katalog.py` (`from`, `carrier`, `hz`, `rule`, `fields`, `live`/`no_live`, `empty`) ve `bicim_denetle`; 6 kart (giris, 12.12)
+- [x] Zincirin durumu: `hedef_secici.box`, `bozucu` girdi/çıktı yönü, `gonderici.data`; 8 KB testi geçiyor
+- [x] `test_zincir_blok_bicimi.py` (önce test: 08ec452)
+- [x] Arayüz `BlockIo` ve `test_block_io`
+- [x] Kartta GİRDİ / ÇIKTI, "Biçimi göster"; zincir oklarında lamba ve ipucu; `scenario_block_io`
+- [x] Ölçüm: öncesi/sonrası kare süresi ve CPU (rapor)
+- [x] Canlı simle deneme (giris2, 13.12): gerçek PX4 + başsız Gazebo + zincir + arayüz. 13 kart, 7 ok; gölge ve etkin kip; zincir ve köprü durdurma; oynatma. Ekran görüntüleri `Follow/3_m06_Simulasyon/Deneme/blok_io_1212/canli/resimler/`.
+- [x] Duran zincirin kartları "mesaj gelmiyor" der: 1,5 sn sonra, `VisionStatusSource::LIVE_MS` ile (önce test bcf911e, düzeltme 0e9d1bc).
+- [x] Kartın kısa satırında "evet / hayır" birimi değerden sonra tekrarlanmaz (5fe5877).
+- [ ] (KÜÇÜK) Zincir durunca ok 5'in metni "AF_LOS 30/sn" kalıyor (`Pipeline::arrows`: `active`, `flowing`a bakmıyor).
+- [ ] (KÜÇÜK) "mesaj gelmiyor: ... (UDP 5610)": `sourceTextOf` portu sabit yazıyor.
+- [ ] (KÜÇÜK) İpucunda "ölçülen" yuvanın mesaj hızı: Takip modu girdisinde 50/sn (Kurt'un durumu), Konum kaynağı girdisinde 4/sn.
+- [ ] Canlı simde Ahmet'in denemesi ("Kendin dene").
