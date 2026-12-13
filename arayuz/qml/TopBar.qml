@@ -1,4 +1,5 @@
-// The top strip, made plain (kararlar K6, spec 2): name · mode · Durum · (sim) ▶ ❚❚ ▸| · Kalkış · İniş · Mod ▾ …
+// The top strip, made plain (kararlar K6, spec 2): name · mode · Durum · link · ARMED / DISARMED · (sim) ▶ ❚❚ ▸| ·
+// Kalkış · İniş · Mod ▾ …
 // (sim) Kayıt · ☰ Paneller · Yardım. Everything else is inside Durum (hover) or the Paneller menu. In real flight the
 // sim-only buttons are hidden, not greyed (spec 9).
 import QtQuick 2.15
@@ -38,6 +39,7 @@ Rectangle {
     // r4 D1: the command is "mode ext1": offered only when AUTO FOLLOW is PX4's first external mode
     readonly property bool autoFollowAvailable: autoFollowListed && mavlink.modes.length >= 0 && mavlink.isFirstExternalMode("AUTO FOLLOW")
     property alias statusLamp: statusLamp // the scenarios read whether Durum's details are open
+    property alias armIndicator: armIndicator
     // the items the introduction tour points at (IntroTour)
     property alias modeSwitch: modeSwitch
     property alias simControls: simControlsRow
@@ -51,7 +53,7 @@ Rectangle {
     Row {
         id: leftRow
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-        spacing: 10
+        spacing: 8   // 10 before the arm state came: it fits at 1366 px with every sim button and the longest mode name
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -104,6 +106,12 @@ Rectangle {
         LinkIndicator {
             anchors.verticalCenter: parent.verticalCenter
             root: s.root
+        }
+
+        // the drone's arm state, right of the link, in both modes (Mission Planner's DISARMED / ARMED)
+        ArmStatusIndicator {
+            id: armIndicator
+            anchors.verticalCenter: parent.verticalCenter
         }
 
         // ▶ ❚❚ ▸| : the simulation's own play / pause / step (Gazebo's world control), as in Unity
