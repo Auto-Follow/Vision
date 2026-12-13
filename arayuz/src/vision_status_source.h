@@ -63,11 +63,14 @@ class VisionStatusSource : public QObject
 	Q_PROPERTY(int version READ version NOTIFY frameChanged)             // "surum" of the newest datagram
 
 public:
+	static constexpr double LIVE_MS = 1500; // [ms] a datagram younger than this: the chain is live
+
 	explicit VisionStatusSource(int port, QObject *parent = nullptr);
 
 	bool live() const { return _live; }
 	bool portOpen() const { return _portOpen; }
 	int port() const { return _port; }
+	double lastMs() const { return _lastMs; } // [ms] steady clock (nowMs()) of the newest datagram, 0 = none
 	double frameRate() const { return _frameRate; }
 	int dropped() const { return _dropped; }
 	double ageMs() const { return _status.ageMs(); }

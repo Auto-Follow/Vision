@@ -14,8 +14,33 @@ what: >-
   PX4'ün içinde, gelen yönden (AUTO FOLLOW) ya da telefonun paylaştığı konumdan (Follow Target) dronun hız isteğini
   ve burun yönünü üretir. Mod uçarken anında değişir, parametreler canlı değişir; modun kodunun başka bir sürümü PX4'ü
   yeniden derlemek demektir.
-input: {kind: message, text: "AF_LOS (yön, gecikme, sıra no, hedef var / yok); Follow Target'ta FOLLOW_TARGET konumu"}
-output: {kind: setpoint, text: "hız isteği (kuzey, doğu) [m/s], burun yönü [°], yükseklik (trajectory_setpoint)"}
+input:
+  kind: message
+  text: "AF_LOS (yön, gecikme, sıra no, hedef var / yok); Follow Target'ta FOLLOW_TARGET konumu"
+  from:
+    - gonderici
+    - {slot: konum_kaynagi, when: "yalnız Follow Target (PX4'ün kendi modu) uçarken"}
+  carrier: "Kurt'un auto_follow_status'u: modun aldığı son AF_LOS (köprü PX4'ün ULog akışından okur)"
+  hz: 30
+  live: input
+  empty: "Kurt'un modu AF_LOS almıyor ya da konusu akışta yok"
+  fields:
+    - {name: los_seq, unit: "-", what: "aldığı son AF_LOS'un sıra no'su (= data[4])", key: los_seq, min: 0}
+    - {name: los_age, unit: ms, what: "onun yaşı (= data[3])", key: los_age, min: 0}
+    - {name: los_target, unit: "evet / hayır", what: "hedef var mı (= data[5])", key: los_target}
+output:
+  kind: setpoint
+  text: "hız isteği (kuzey, doğu) [m/s], burun yönü [°], yükseklik (trajectory_setpoint)"
+  carrier: "uORB trajectory_setpoint (PX4'ün içinde); kart Kurt'un auto_follow_status'undan okur (köprü, ULog akışı)"
+  hz: 50
+  rule: "Kurt'un check_input'u: AF_LOS sonlu, yönü birim, sırası artan, yaşı sınırın altında; değilse istek kayıp kuralına geçer"
+  live: output.auto_follow.guidance
+  empty: "Kurt'un modu (AUTO FOLLOW) uçmuyor ya da konusu akışta yok; uçan modun isteği Dron'un girdisinde"
+  fields:
+    - {name: vel_cmd, unit: m/sn, what: "yatay hız isteği (kuzey, doğu)", key: vel_cmd, len: 2}
+    - {name: yaw_cmd, unit: rad, what: "burun yönü (kuzeyden saat yönüne)", key: yaw_cmd}
+    - {name: alt_hold_z, unit: m, what: "tutulan yükseklik (NED z: aşağı +)", key: alt_hold_z}
+    - {name: range_est, unit: m, what: "insana tahmini yer uzaklığı (isteğin dayandığı)", key: range_est}
 swap: live
 options:
   - option: auto_follow

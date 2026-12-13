@@ -19,14 +19,27 @@ their limits come from the build's parameters.json, not from the card), an optio
 param_prefix (every PX4 parameter beginning with it is on the card, the params lines are optional
 additions; kartaf, 06.12) and the swaps build (PX4 is built again) and sim_restart (the
 simulation is opened again).
+
+What goes in and out (blok_io, 12.12; Ahmet: to see why the chain does not break when a block's
+code changes). The format of an arrow belongs to the block that makes it: its output says how the
+value travels (carrier), how often (hz), what the code checks (rule), its fields (name, unit, what,
+and where the field is in the live value: key) and where the live value is in the message the
+interface gets (live; or no_live: why it cannot be seen). An input names the blocks it comes from
+(from: a slot, or {slot, when, via}); where an output goes is not written, it is found from the
+inputs (one place, so it cannot drift). An input has a format of its own only when the chain
+changes the value on the way (via) or nothing makes it. Every new key is optional for the reader:
+the tests ask them of our own cards. The interface (m20) shows them and checks the live value
+against them (bicim_denetle here is the same check, for the tests).
 """
 
+import math
 import re
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from vision.zincir.sozlesmeler import YON_TOLERANSI
 from vision.zincir.tarif import depo_koku
 
 TAKASLAR = ("live", "restart", "build", "sim_restart")  # how a change of option takes effect
@@ -49,7 +62,31 @@ KART_ALANLARI: dict[str, tuple[tuple[type, ...], bool]] = {
     "ayarlar": ((dict,), True),
     "metrikler": ((dict,), True),
 }
-UC_ALANLARI = {"kind": ((str,), True), "text": ((str,), True)}
+UC_ALANLARI = {
+    "kind": ((str,), True),
+    "text": ((str,), True),
+    "from": ((list,), False),  # input only: the blocks it comes from
+    "carrier": ((str,), False),  # how the value travels
+    "hz": ((int, float), False),  # [1/s] how often it is expected
+    "rule": ((str,), False),  # what the code checks
+    "live": ((str,), False),  # the path of the live value in the message the interface gets
+    "no_live": ((str,), False),  # why it cannot be seen live
+    "empty": ((str,), False),  # what an empty (null) live value means
+    "len": ((int,), False),  # the live value is a list of this many
+    "norm": ((int, float), False),  # ... of this length (a direction: 1)
+    "fields": ((list,), False),
+}
+KAYNAK_ALANLARI = {"slot": ((str,), True), "when": ((str,), False), "via": ((str,), False)}
+ALAN_ALANLARI = {
+    "name": ((str,), True),
+    "unit": ((str,), True),
+    "what": ((str,), False),
+    "key": ((str, int), False),  # where it is in the live value (a dict's key path, a list's index)
+    "len": ((int,), False),
+    "norm": ((int, float), False),
+    "min": ((int, float), False),
+    "max": ((int, float), False),
+}
 SECENEK_ALANLARI = {
     "option": ((str,), True),
     "name": ((str,), True),
@@ -107,6 +144,119 @@ def _denetle(dosya: str, yer: str, veri: Any, alanlar: dict[str, tuple]) -> None
             raise KatalogError(f"{dosya}: {yer}{anahtar} türü yanlış: {deger!r}")
 
 
+def _uc_denetle(dosya: str, uc: str, veri: Any) -> None:
+    """An input or output of a card (blok_io): its keys, its sources, its fields."""
+    _denetle(dosya, f"{uc}.", veri, UC_ALANLARI)
+    if "from" in veri:
+        if uc != "input":
+            raise KatalogError(
+                f"{dosya}: output.from olmaz: nereye gittiği girdilerin from'undan çıkar"
+            )
+        for i, kaynak in enumerate(veri["from"]):
+            if not isinstance(kaynak, str):
+                _denetle(dosya, f"input.from[{i}].", kaynak, KAYNAK_ALANLARI)
+    if "live" in veri and "no_live" in veri:
+        raise KatalogError(f"{dosya}: {uc}: live ile no_live birlikte olmaz")
+    if "live" in veri and "*" in veri["live"].split(".")[:-1]:
+        raise KatalogError(f"{dosya}: {uc}.live: * yalnız sonda olur (kayıt listesi)")
+    if "hz" in veri and not veri["hz"] > 0:
+        raise KatalogError(f"{dosya}: {uc}.hz 0'dan büyük olmalı [1/sn]")
+    adlar: set[str] = set()
+    for i, alan in enumerate(veri.get("fields", [])):
+        _denetle(dosya, f"{uc}.fields[{i}].", alan, ALAN_ALANLARI)
+        if alan["name"] in adlar:
+            raise KatalogError(f"{dosya}: {uc}.fields: '{alan['name']}' iki kez")
+        adlar.add(alan["name"])
+
+
+def canli_deger(kok: Any, yol: str) -> tuple[bool, Any]:
+    """The value at a path of a live message ("slot.output.dir", "a.b.0"): (found, value). A dict
+    part is a key, a list part an index; a path that leads nowhere is (False, None), an empty value
+    on the way is (True, None) only at its end."""
+    deger = kok
+    for parca in yol.split("."):
+        if isinstance(deger, dict) and parca in deger:
+            deger = deger[parca]
+        elif isinstance(deger, list) and re.fullmatch(r"\d+", parca) and int(parca) < len(deger):
+            deger = deger[int(parca)]
+        else:
+            return False, None
+    return True, deger
+
+
+def _sayi_mi(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _liste_denetle(ad: str, deger: Any, uzunluk: int | None, norm: float | None) -> str | None:
+    if not isinstance(deger, list):
+        return f"{ad} liste olmalı, gelen: {deger!r}"
+    if uzunluk is not None and len(deger) != uzunluk:
+        return f"{ad} {uzunluk} değer olmalı, gelen {len(deger)}"
+    if norm is not None:
+        if not all(_sayi_mi(x) for x in deger):
+            return f"{ad} sayı olmalı, gelen: {deger!r}"
+        if not all(math.isfinite(x) for x in deger):
+            return f"{ad} sonlu olmalı, gelen: {deger!r}"
+        boy = math.sqrt(sum(x * x for x in deger))
+        if abs(boy - norm) >= YON_TOLERANSI:
+            return f"{ad} uzunluğu {norm:g} olmalı, gelen {boy:.4f}"
+    return None
+
+
+def _kayit_denetle(uc: dict[str, Any], kayit: Any) -> str | None:
+    if "len" in uc or "norm" in uc:
+        neden = _liste_denetle("değer", kayit, uc.get("len"), uc.get("norm"))
+        if neden:
+            return neden
+    for alan in uc.get("fields", []):
+        if "key" not in alan:
+            continue  # not in the live message (the card says so)
+        ad = alan["name"]
+        bulundu, deger = canli_deger(kayit, str(alan["key"]))
+        if not bulundu:
+            return f"{ad} yok"
+        if deger is None:
+            continue  # empty is allowed: no value this time
+        if "len" in alan or "norm" in alan:
+            neden = _liste_denetle(ad, deger, alan.get("len"), alan.get("norm"))
+            if neden:
+                return neden
+        if "min" in alan or "max" in alan:
+            sayilar = deger if isinstance(deger, list) else [deger]
+            for x in sayilar:
+                if x is None:
+                    continue
+                if not _sayi_mi(x):
+                    return f"{ad} sayı olmalı, gelen: {x!r}"
+                if not math.isfinite(x):
+                    return f"{ad} sonlu olmalı, gelen: {x!r}"
+                if "min" in alan and x < alan["min"]:
+                    return f"{ad} en az {alan['min']:g} olmalı, gelen {x:g}"
+                if "max" in alan and x > alan["max"]:
+                    return f"{ad} en çok {alan['max']:g} olmalı, gelen {x:g}"
+    return None
+
+
+def bicim_denetle(uc: dict[str, Any], deger: Any) -> str | None:
+    """None when a live value fits an end's format, else the first thing that does not (Turkish).
+    An empty value (null) fits: the end's "empty" says what it means. A live path ending in ".*"
+    is a list of records, each checked. Only what the card writes is checked: a field without a
+    key, the order of a box's edges (kutu_denetle) are the code's business."""
+    if deger is None:
+        return None
+    kayitlar = [deger]
+    if uc.get("live", "").endswith(".*"):
+        if not isinstance(deger, list):
+            return f"kayıt listesi olmalı, gelen: {deger!r}"
+        kayitlar = deger
+    for i, kayit in enumerate(kayitlar):
+        neden = _kayit_denetle(uc, kayit)
+        if neden:
+            return f"{i + 1}. kayıt: {neden}" if len(kayitlar) > 1 else neden
+    return None
+
+
 def kart_oku(yol: Path) -> dict[str, Any]:
     """One card, checked against the schema. Raises KatalogError."""
     dosya = str(yol)
@@ -116,7 +266,7 @@ def kart_oku(yol: Path) -> dict[str, Any]:
         raise KatalogError(f"{dosya}: okunamadı: {hata}") from hata
     _denetle(dosya, "", veri, KART_ALANLARI)
     for uc in ("input", "output"):
-        _denetle(dosya, f"{uc}.", veri[uc], UC_ALANLARI)
+        _uc_denetle(dosya, uc, veri[uc])
     if "row" in veri and veri["row"] not in SIRALAR:
         raise KatalogError(f"{dosya}: row şunlardan biri olmalı: {', '.join(SIRALAR)}")
     if veri["swap"] not in TAKASLAR:

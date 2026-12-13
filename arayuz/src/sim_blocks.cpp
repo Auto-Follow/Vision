@@ -184,6 +184,12 @@ void SimBlocks::takeText(const QString &text)
 	emit changed();
 }
 
+double SimBlocks::ageMs(const QString &slot, double nowMs) const
+{
+	const auto it = _slots.constFind(slot);
+	return it == _slots.constEnd() ? -1 : nowMs - it->atMs;
+}
+
 QVariantMap SimBlocks::message(const QString &slot, double nowMs) const
 {
 	const auto it = _slots.constFind(slot);

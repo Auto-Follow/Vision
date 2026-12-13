@@ -7,8 +7,32 @@ code_name: rota
 what: >-
   İnsanın ne yapacağını söyler: bir rota dosyasının satırları (git, dön, bekle) bölüm bölüm, ya da klavyeyle anlık
   komut. Rota yürürken başka bir rota ya da bölüm anında verilir; insan önce o bölümün başına koşar.
-input: {kind: command, text: "rota ve bölüm adı (sim_rota takip_testi donus) ya da hız komutu (cmd_vel)"}
-output: {kind: motion, text: "insanın yürüyüşü; /model/insan/bolum'da rota, bölüm ve yüzde"}
+input:
+  kind: command
+  text: "rota ve bölüm adı (sim_rota takip_testi donus), rotaların hızı (sim_rota --hiz kosu) ya da hız komutu (cmd_vel)"
+  from: []
+  carrier: "gz konuları /model/insan/rota, /model/insan/hiz, /model/insan/cmd_vel (sim_rota, arayüzün Rota paneli, klavye)"
+  live: input
+  fields:
+    - {name: command, unit: "-", what: "son komut, eklentinin aldığı gibi", key: command}
+output:
+  kind: motion
+  text: "insanın yürüyüşü; /auto_follow/sim_durum'da (slot rota) rota, bölüm, yüzde ve yürünen satır"
+  carrier: "insan Gazebo'da yürür (eklenti InsanHareket); kart eklentinin /auto_follow/sim_durum'undan okur (saniyede 2 ve değişince)"
+  rule: "RotaDosyasi.hpp: rota dosyasının her satırı okunurken denetlenir; okunamayan rota hiç başlamaz"
+  live: output
+  fields:
+    - {name: route, unit: "-", what: "yürünen rota", key: route}
+    - {name: section, unit: "-", what: "bölüm", key: section}
+    - {name: percent, unit: "%", what: "rotanın yüzde kaçı yüründü", key: percent, min: 0, max: 100}
+    - {name: line, unit: "-", what: "yürünen satırın numarası", key: line, min: 1}
+    - {name: text, unit: "-", what: "o satır, dosyada yazıldığı gibi", key: text}
+# Canlı kısmı eklentinin (InsanHareket) /auto_follow/sim_durum'daki mesajı, slot rota (m06 spec gereksinim 15,
+# "Varsayımlar"): option (rotanın adı, dosya, klavye ya da yok), name (dosyanın tam yolu), output.route, section,
+# percent, approach, line, text, job, request (son istek ve reddedildiyse nedeni); ayarlar.secilen_hiz_m_s (05.12:
+# /model/insan/hiz'den seçilen, git satırlarının yerine geçen hız; null = rotadaki gibi); saniyede 2 ve değişince.
+# /model/insan/bolum ("<rota> <bölüm> %<yüzde>", saniyede bir) eskisi gibi sürer (kayıt onu yazar). Rota dosyasının
+# bütün satırları: sim_rota --denetle <rota> --json (jobs).
 # Canlı kısmı eklentinin /model/insan/bolum'u ("<rota> <bölüm> %<yüzde>", saniyede bir; "rota yok"), rota satırları
 # rota dosyalarından: Rota kutusunun /auto_follow/sim_durum'da ayrı bir mesajı yok (m06 spec gereksinim 13).
 swap: live

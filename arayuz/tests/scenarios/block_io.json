@@ -1,0 +1,181 @@
+{
+ "steps": [
+  {
+   "print": "blok_io (12.12): her bloğun girdisi ve çıktısı: nereden / nereye, biçim (alan, birim, sıklık), canlı son değer, biçime uyuyor mu, geliyor mu; oklarda tazelik lambası"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "qml": "root.setView('bloklar')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "wait_until": "catalog.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "expect": "blockIo.edgeProblemsOf().length === 0",
+   "why": "Vision'ın gerçek kartlarıyla Autopilot'un örnek kartları arasında türü uyuşmayan ok yok"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "send_udp": "../samples/kopru/dron.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "sim_status": "../samples/sim/kosu.jsonl"
+  },
+  {
+   "wait_until": "vision.live && bridge.live",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "click_item": "box_pikselden_yon"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "root.blockEnds.length === 2 && root.blockEnds[0].side === 'input' && root.blockEnds[1].side === 'output'",
+   "why": "kartın iki ucu"
+  },
+  {
+   "expect": "root.blockEnds[0].fields[0].value === '1136' && root.blockEnds[0].peers[0].slot === 'hedef_secici'",
+   "why": "girdi: (u, v) Hedefi seç'ten, canlı değeriyle"
+  },
+  {
+   "expect": "root.blockEnds[1].fit === 1 && root.blockEnds[1].fields[0].value === '0,837' && root.blockEnds[1].peers[0].slot === 'bozucu'",
+   "why": "çıktı: birim yön biçime uyuyor, Gecikme / gürültü'ye gidiyor"
+  },
+  {
+   "expect": "root.blockEnds[1].fresh === 0 && root.blockEnds[1].freshTip.indexOf('beklenen 30/sn') === 0",
+   "why": "çıktı geliyor; beklenen sıklık kartta"
+  },
+  {
+   "expect": "root.pipelineArrows[0].fresh === 0 && root.pipelineArrows[5].fresh === 0 && root.pipelineArrows[6].fresh === 0",
+   "why": "oklarda lamba: kare, AF_LOS'un Kurt'un moduna varışı, hız isteğinin drona varışı"
+  },
+  {
+   "hover_item": "io_input_peer_hedef_secici"
+  },
+  {
+   "expect": "root.blockEnds[1].summary === 'x 0,837 · y -0,008 · z 0,546'",
+   "why": "kısa satır: alanlar ve son değerleri"
+  },
+  {
+   "hover_item": "io_output_summary"
+  },
+  {
+   "smallest_text": 13
+  },
+  {
+   "click_item": "io_toggle"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "hover_item": "io_why"
+  },
+  {
+   "hover_item": "io_output_fit"
+  },
+  {
+   "smallest_text": 13
+  },
+  {
+   "shot": "kart_pikselden_yon.png"
+  },
+  {
+   "click_item": "io_input_peer_hedef_secici"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "root.selectedBlock === 'hedef_secici' && root.blockEnds[1].fields[0].value === '1104'",
+   "why": "nereden çipine tıklayınca o bloğun kartı; seçilen kutu canlı"
+  },
+  {
+   "click_item": "box_algilayici"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "root.blockEnds[1].records === 2 && root.blockEnds[1].fit === 1 && root.blockEnds[0].peers.length === 2",
+   "why": "İnsanı bul: 2 kutu, biçime uyuyor; girdisi Kamera ve (gerçek kutu seçeneğinde) Ground truth"
+  },
+  {
+   "shot": "kart_algilayici.png"
+  },
+  {
+   "click_item": "box_takip_modu"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "root.blockEnds[0].fields[0].value === '3381' && root.blockEnds[1].fit === 1 && root.blockEnds[1].fields[0].value === '(3,38 · 0,36)'",
+   "why": "Takip modu: aldığı AF_LOS ve hız isteği köprüden, biçime uyuyor"
+  },
+  {
+   "expect": "root.blockEnds[0].peers[1].when !== ''",
+   "why": "konum kaynağı yalnız Follow Target'ta"
+  },
+  {
+   "shot": "kart_takip_modu.png"
+  },
+  {
+   "sim_status": "../samples/sim/kosu.jsonl"
+  },
+  {
+   "qml": "root.openBlock('dunya_insan')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "root.blockEnds[1].fresh === -1 && root.blockEnds[1].liveText.indexOf('canlı değer yok: ') === 0",
+   "why": "Dünya ve insan: canlı değer yoksa nedeni yazılı, lamba yok"
+  },
+  {
+   "expect": "root.blockEnds[1].peers.length === 4",
+   "why": "dünyadan Kamera, Ground truth, Kayıt ve Konum kaynağına gider (girdilerin from'undan çıkar)"
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu.json"
+  },
+  {
+   "stop_udp": "../samples/kopru/dron.json"
+  },
+  {
+   "wait": 1600
+  },
+  {
+   "expect": "root.pipelineArrows[5].fresh === 2 && root.pipelineArrows[0].fresh === 0",
+   "why": "köprü susunca AF_LOS'un varışı 'yok'; kare hâlâ geliyor"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

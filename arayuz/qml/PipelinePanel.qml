@@ -297,6 +297,21 @@ Panel {
                         }
                         Text { text: "▸"; color: line.parent.flowing ? Theme.accent : "#666"; font.pixelSize: 13 }
                     }
+                    // blok_io (12.12): does what this arrow carries arrive at the next block? green coming, orange late,
+                    // grey missing (BlockIo: the next block's input as it reports it, else this block's output); the
+                    // tooltip says the expected and the measured rate and how old it is
+                    readonly property int fresh: parent.a && parent.a.fresh !== undefined ? parent.a.fresh : -1
+                    Rectangle {
+                        objectName: parent.parent.isBox ? "" : "arrow_lamp_" + (index - 1) / 2
+                        visible: parent.fresh >= 0
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
+                        width: 8; height: 8; radius: 4
+                        color: parent.fresh === 0 ? Theme.good : parent.fresh === 1 ? Theme.warn : Theme.grey
+                    }
+                    MouseArea { id: arrowArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                    ToolTip.visible: arrowArea.containsMouse && fresh >= 0
+                    ToolTip.text: parent.a && fresh >= 0 ? parent.a.text + " · " + parent.a.freshText + (parent.a.freshTip ? "\n" + parent.a.freshTip : "") : ""
+                    ToolTip.delay: 300
                 }
             }
         }

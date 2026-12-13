@@ -33,6 +33,7 @@ class Bozucu:
         self.her = int(her)
         self._kuyruk: collections.deque[tuple[float, Any]] = collections.deque()
         self._sayac = 0
+        self.son: Any = None  # the last message let out (its card's output, blok_io)
 
     @property
     def bekleyen(self) -> int:
@@ -60,6 +61,8 @@ class Bozucu:
         cikanlar = []
         while self._kuyruk and simdi is not None and self._kuyruk[0][0] <= simdi:
             cikanlar.append(self._kuyruk.popleft()[1])
+        if cikanlar:
+            self.son = cikanlar[-1]
         if self._kuyruk and simdi is not None and simdi < self._kuyruk[-1][0] - 60.0:
             self._kuyruk.clear()  # the clock went back by a lot: the simulation was started again
         return cikanlar

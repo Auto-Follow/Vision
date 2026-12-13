@@ -60,6 +60,8 @@ public:
 	// the newest message of a slot ("takip_modu", "dron"), empty when none came or it is older than STALE_MS
 	QVariantMap message(const QString &slot, double nowMs) const;
 	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
+	// [ms] since a slot's newest message came, -1 when none (blok_io: the cards' and the arrows' freshness)
+	double ageMs(const QString &slot, double nowMs) const;
 	// mk (01.12, m06 Adım 62): PX4's mode list the bridge asked for on its own link (the Dron message's
 	// output.available_modes: {system, seq, modes}); empty without a fresh Dron message or a whole list
 	QVariantMap availableModes(double nowMs) const;

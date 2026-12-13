@@ -70,6 +70,8 @@ public:
 	// the newest message of a slot, empty when none came or it is older than STALE_MS
 	QVariantMap message(const QString &slot, double nowMs) const;
 	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
+	// [ms] since a slot's newest message came, -1 when none (blok_io: the cards' and the arrows' freshness)
+	double ageMs(const QString &slot, double nowMs) const;
 
 	// the six chips, in order: dunya_insan, rota, ground_truth, kayit, konum_kaynagi, follow_target. A chip:
 	// {slot, order, name (the card's), chipName (short), codeName, level (0 good, 1 off / no information, 2 warning,

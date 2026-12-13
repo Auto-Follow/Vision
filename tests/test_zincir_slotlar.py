@@ -143,7 +143,9 @@ def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
     assert a["input"] == {"frame": sonuc.kare.kare_no} and a["output"] == {"boxes": 3}
     assert a["ms"] is not None and a["status"] == "running"
     h = _slot(paket, "hedef_secici")
-    assert h["option"] == "en_guvenli" and h["output"] == {"selected": paket["secilen"]}
+    assert h["option"] == "en_guvenli" and h["output"] == {
+        "selected": paket["secilen"], "box": paket["kutular"][paket["secilen"]],
+    }  # fmt: skip  # the box itself goes on (blok_io, 12.12)
     y = _slot(paket, "pikselden_yon")
     assert y["option"] == "ortatepe_m10" and y["name"].startswith("ortatepe_m10+sitl.yaml@")
     assert y["input"] == {"uv": [1152.0, 648.0]}
@@ -151,9 +153,14 @@ def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
     b = _slot(paket, "bozucu")
     assert b["option"] == "gecikme_her" and b["status"] == "off"
     assert b["ayarlar"] == {"gecikme_ms": 0.0, "her": 1}
+    # the disturber's in and out and the AF_LOS (blok_io, 12.12): off, the same goes through
+    t = round(sonuc.kare.t_cekim, 4)
+    assert b["input"] == {"t": t, "dir": y["output"]["dir"], "target": True}
+    assert b["output"] == {"queued": 0, "dir": y["output"]["dir"], "target": True, "t": t}
     g = _slot(paket, "gonderici")
     assert g["option"] == "af_los" and g["ayarlar"] == {"en_eski_s": 0.5}
     assert g["output"]["seq"] == 1 and g["output"]["target"] == 1
+    assert g["output"]["data"][:3] == y["output"]["dir"] and g["output"]["data"][4:] == [1.0, 1.0]
 
 
 def test_durumlar_bozucu_hata_ve_durdu(tmp_path):

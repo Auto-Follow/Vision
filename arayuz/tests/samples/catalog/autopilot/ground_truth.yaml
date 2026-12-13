@@ -9,8 +9,30 @@ what: >-
   Simin bildiği gerçeği her kamera karesinde yayınlar: insanın kameradaki kutusu, insanın ne kadarının görüntüde
   olduğu ve kameradan insanın ortasına yön. Hatasız bir algılayıcının bulacağı kutu ve hatasız bir Pikselden yön'ün
   vereceği yöndür; "hedef var" kararı (en az yarısı görüntüde) onu okuyanındır.
-input: {kind: scene, text: "dronun, kameranın ve insanın konumları (aynı karenin)"}
-output: {kind: ground_truth, text: "/model/insan/kutu: [u_min, v_min, u_max, v_max, görünen, los_x, los_y, los_z] ya da []"}
+input:
+  kind: scene
+  text: "dronun, kameranın ve insanın konumları (aynı karenin)"
+  from: [dunya_insan]
+  carrier: "Gazebo konuları: konumlar (Pose_V, saniyede 50) ve kameranın camera_info'su (her karede)"
+  hz: 30
+  live: input
+  fields:
+    - {name: t, unit: sn, what: "kullanılan konumların sim zamanı", key: t}
+    - {name: age_ms, unit: ms, what: "konumların karenin anından eskiliği", key: age_ms, min: 0}
+output:
+  kind: ground_truth
+  text: "/model/insan/kutu: [u_min, v_min, u_max, v_max, görünen, los_x, los_y, los_z] ya da []"
+  carrier: "gz konusu /model/insan/kutu (gz.msgs.Float_V, her karede); kart sim_kutu_paylas'ın /auto_follow/sim_durum'undan okur"
+  hz: 30
+  rule: "[] : insanın bir kısmı kameranın arkasında (kutu ve yön yok); yön her zaman birim uzunlukta"
+  live: output
+  fields:
+    - {name: t, unit: sn, what: "karenin sim zamanı (kutu bu kareye aittir)", key: t}
+    - {name: box, unit: px, what: "u_min, v_min, u_max, v_max (resmin dışına taşabilir)", key: box, len: 4}
+    - {name: visible, unit: "-", what: "görünen pay, 0–1", key: visible, min: 0, max: 1}
+    - {name: direction, unit: "-", what: "los_x, los_y, los_z: kameradan insana gövde yönü (ileri, sağ, aşağı)", key: direction, len: 3, norm: 1}
+    - {name: range_m, unit: m, what: "insana yer uzaklığı", key: range_m, min: 0}
+    - {name: target, unit: "evet / hayır", what: "görünen eşiğine göre hedef var mı", key: target}
 swap: restart
 options:
   - option: acik

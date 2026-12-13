@@ -7,8 +7,25 @@ code_name: hedef seçici
 what: >-
   Bulunan kutulardan takip edilecek tek kutuyu seçer ya da "hedef yok" der. Tek insan izleniyor (K11): confidence'ı en
   yüksek kutu; kilitlenme ve çok kişi m11'in işi.
-input: {kind: boxes, text: "İnsanı bul'un kutuları"}
-output: {kind: box, text: "seçilen kutu ya da yok (bu karede hedef yok)"}
+input:
+  kind: boxes
+  text: "İnsanı bul'un kutuları"
+  from: [algilayici]
+output:
+  kind: box
+  text: "seçilen kutu ya da yok (bu karede hedef yok)"
+  carrier: "Python değeri, aynı programda: Kutu ya da None (src/vision/zincir/sozlesmeler.py)"
+  hz: 30
+  rule: "verilen kutulardan biri ya da None; başka bir değer hata sayılır, kare kutusuz geçer"
+  live: slot.output.box
+  empty: "bu karede hedef yok (None): Pikselden yön çağrılmaz, PX4'e 'hedef yok' gider"
+  len: 5
+  fields:
+    - {name: u0, unit: px, what: "sol kenar", key: 0, min: 0}
+    - {name: v0, unit: px, what: "üst kenar", key: 1, min: 0}
+    - {name: u1, unit: px, what: "sağ kenar", key: 2, min: 0}
+    - {name: v1, unit: px, what: "alt kenar", key: 3, min: 0}
+    - {name: guven, unit: "-", what: "confidence, 0–1", key: 4, min: 0, max: 1}
 swap: restart
 options:
   - option: en_guvenli

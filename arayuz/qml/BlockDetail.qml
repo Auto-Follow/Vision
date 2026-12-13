@@ -45,6 +45,28 @@ Panel {
     readonly property string bridgeNamesText: bridgeNow && info.ayarlar ? Object.keys(info.ayarlar).sort().join("\n") : ""
     readonly property var px4Params: hasCard ? params.cardRows(card, currentOption, bridgeNamesText === "" ? [] : bridgeNamesText.split("\n")) : []
     readonly property bool lockedNow: root.lockedNow
+    // blok_io (12.12): the card's input and output (BlockIo: from the catalogue's formats and the messages the interface
+    // already gets), five times a second while the card shows
+    readonly property var ends: root.blockEnds || []
+    readonly property var inputEnd: ends.length > 0 ? ends[0] : null
+    readonly property var outputEnd: ends.length > 1 ? ends[1] : null
+    property bool ioOpen: false   // "Biçimi göster": the format of both ends (kept while the window is open)
+    // the old one-line flow (Pipeline / SimBlocks / the bridge: "Giren: …\nÇıkan: …"), its half for each end
+    readonly property bool flowLive: simSide || (px4Side && bridgeNow) || (!px4Side && vision.live)
+    function flowPart(prefix) {
+        if (!flowLive) return ""
+        var lines = (root.blockFlow || "").split("\n"), out = [], on = false
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i]
+            if (l.indexOf("Giren: ") === 0) on = prefix === "Giren: "
+            else if (l.indexOf("Çıkan: ") === 0) on = prefix === "Çıkan: "
+            if (on) out.push(l.indexOf(prefix) === 0 ? l.substring(prefix.length) : l)
+        }
+        var t = out.join("\n")
+        return t === "—" ? "" : t
+    }
+    function freshColor(f) { return f === 0 ? Theme.good : f === 1 ? Theme.warn : Theme.grey }
+    function escaped(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     // The card's lists change their items only when the list itself changes: the window gives a new array five times a
     // second and a Repeater would make all its items anew for each (measured: up to 5 ms more a frame under load). Key
     // lists go through their text; lists of values are Repeaters over a count, the values read by index.
@@ -126,6 +148,216 @@ Panel {
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
+    // one end of the block (blok_io): its lamp and the blocks it comes from / goes to (a click opens that card), then
+    // one short line of its live values with units and whether it fits the format. "Biçimi göster" opens the format
+    // itself: how it travels, the fields' table (unit, last value, what it is), the expected and measured rate, how
+    // the chain changes it on the way and what the code checks. Lists are Repeaters over a count (the values read by
+    // index), so the five refreshes a second change texts, never items.
+    component IoEnd: Rectangle {
+        id: io
+        property var end: null
+        property string flow: ""
+        readonly property bool ok: end !== null && end !== undefined
+        readonly property bool open: p.ioOpen
+        readonly property int peerCount: ok && end.peers ? end.peers.length : 0
+        readonly property int fieldCount: ok && end.fields ? end.fields.length : 0
+        readonly property real cw: width - 16
+        width: column.width
+        height: ok ? ioColumn.implicitHeight + 10 : 0
+        visible: ok
+        color: Theme.raised
+        radius: 4
+        border.color: Theme.line
+        Column {
+            id: ioColumn
+            x: 8; y: 5
+            width: io.cw
+            spacing: 2
+            // GİRDİ ● geliyor  nereden: [Hedefi seç] [Ground truth *]
+            Flow {
+                width: parent.width
+                spacing: 5
+                Text {
+                    text: io.ok ? io.end.title : ""
+                    color: Theme.accent; font.bold: true; font.pixelSize: 13
+                    height: 22; verticalAlignment: Text.AlignVCenter
+                }
+                Item {
+                    visible: io.ok && io.end.fresh >= 0
+                    width: freshRow.implicitWidth; height: 22
+                    Row {
+                        id: freshRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        Rectangle {
+                            objectName: io.objectName + "_lamp"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 9; height: 9; radius: 4.5
+                            color: io.ok ? p.freshColor(io.end.fresh) : Theme.grey
+                        }
+                        Text {
+                            objectName: io.objectName + "_fresh"
+                            text: io.ok ? io.end.freshText : ""
+                            color: io.ok ? p.freshColor(io.end.fresh) : Theme.grey
+                            font.pixelSize: 13; font.bold: true
+                        }
+                    }
+                    MouseArea { id: freshArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                    ToolTip.visible: freshArea.containsMouse && io.ok && io.end.freshTip !== ""
+                    ToolTip.text: io.ok ? io.end.freshTip : ""
+                    ToolTip.delay: 300
+                }
+                Text {
+                    text: io.ok && io.end.side === "input" ? "nereden:" : "nereye:"
+                    color: Theme.textMuted; font.pixelSize: 13
+                    height: 22; verticalAlignment: Text.AlignVCenter
+                }
+                Repeater {
+                    model: io.peerCount
+                    Rectangle {
+                        readonly property var peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({})
+                        readonly property bool canOpen: peer.known === true || p.root.boxOf(peer.slot || "") !== null
+                        readonly property string extra: [peer.when || "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
+                        objectName: io.objectName + "_peer_" + (peer.slot || "")
+                        width: peerText.implicitWidth + 14; height: 22; radius: 11
+                        color: peerArea.containsMouse && canOpen ? Theme.accentDark : Theme.card
+                        border.color: canOpen ? Theme.accent : Theme.line
+                        Text {
+                            id: peerText
+                            anchors.centerIn: parent
+                            text: (parent.peer.name || "") + (parent.peer.when ? " *" : "")
+                            color: parent.canOpen ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
+                        }
+                        MouseArea {
+                            id: peerArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: parent.canOpen ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: if (parent.canOpen) p.root.openBlock(parent.peer.slot)
+                        }
+                        ToolTip.visible: peerArea.containsMouse && extra !== ""
+                        ToolTip.text: extra
+                        ToolTip.delay: 300
+                    }
+                }
+                Text {
+                    visible: io.ok && io.peerCount === 0
+                    text: io.ok && io.end.side === "input" ? "— (dışarıdan: hiçbir blok vermez)" : "— (kataloglardaki hiçbir blok almıyor)"
+                    color: Theme.textMuted; font.pixelSize: 13
+                    height: 22; verticalAlignment: Text.AlignVCenter
+                }
+            }
+            // the live values in one short line, and whether they fit
+            Text {
+                objectName: io.objectName + "_summary"
+                visible: !io.open && io.ok && io.end.summary !== ""
+                width: parent.width; wrapMode: Text.WordWrap
+                textFormat: Text.StyledText
+                text: io.ok ? p.escaped(io.end.summary) + (io.end.fit === 1 ? "&nbsp;&nbsp;<font color=\"" + Theme.good + "\">✓&nbsp;biçim&nbsp;uygun</font>" : "") : ""
+                color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
+            }
+            // a format that does not fit is always said in full; one that fits is the ✓ above until the format is open
+            Text {
+                objectName: io.objectName + "_fit"
+                visible: io.ok && io.end.fit >= 0 && (io.open || io.end.fit === 0)
+                width: parent.width; wrapMode: Text.WordWrap
+                text: io.ok ? (io.end.fit === 1 ? "✓ " : "✗ ") + io.end.fitText : ""
+                color: io.ok && io.end.fit === 1 ? Theme.good : Theme.bad
+                font.pixelSize: 13; font.bold: io.ok && io.end.fit !== 1
+            }
+            Text {
+                visible: io.ok && io.end.note !== ""
+                width: parent.width; wrapMode: Text.WordWrap
+                text: io.ok ? io.end.note : ""
+                color: Theme.bad; font.pixelSize: 13
+            }
+            // the format itself ("Biçimi göster"): made only while open, so a short card does not keep its bindings
+            Loader {
+                active: io.open
+                width: parent.width
+                sourceComponent: Component {
+                    Column {
+                        width: io.cw
+                        spacing: 2
+                        Text { width: parent.width; wrapMode: Text.WordWrap; text: io.ok ? io.end.kind + ": " + io.end.text : ""; color: Theme.textSecondary; font.pixelSize: 13 }
+                        Text {
+                            visible: io.ok && io.end.freshTip !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? io.end.freshTip : ""
+                            color: Theme.textMuted; font.pixelSize: 13
+                        }
+                        Repeater {
+                            model: io.peerCount
+                            Text {
+                                readonly property var peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({})
+                                readonly property string extra: [peer.when ? (peer.when.indexOf("yalnız") === 0 ? peer.when : "yalnız " + peer.when)
+                                                                           : "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
+                                visible: extra !== ""
+                                width: io.cw; wrapMode: Text.WordWrap
+                                text: "↳ " + (peer.name || "") + ": " + extra
+                                color: Theme.textMuted; font.pixelSize: 13
+                            }
+                        }
+                        Text {
+                            visible: io.ok && io.end.carrier !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? "Taşıyan: " + io.end.carrier : ""
+                            color: Theme.textSecondary; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: io.ok && io.end.formatFrom !== undefined
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok && io.end.formatFrom !== undefined ? "Biçim: " + io.end.formatFromName + " bloğunun çıktısı (okun biçimi onu üreten blokta yazılı)" : ""
+                            color: Theme.textMuted; font.pixelSize: 13
+                        }
+                        Row {
+                            visible: io.fieldCount > 0
+                            spacing: 6
+                            Text { width: io.cw * 0.22; text: "alan"; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { width: io.cw * 0.13; text: "birim"; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { width: io.cw * 0.25; text: "son değer"; color: Theme.textMuted; font.pixelSize: 13 }
+                            Text { width: io.cw * 0.40 - 18; text: "anlamı"; color: Theme.textMuted; font.pixelSize: 13 }
+                        }
+                        Repeater {
+                            model: io.fieldCount
+                            Row {
+                                readonly property var f: io.ok && io.end.fields[index] ? io.end.fields[index] : ({})
+                                spacing: 6
+                                Text { width: io.cw * 0.22; wrapMode: Text.WrapAnywhere; text: parent.f.name || ""; color: Theme.textPrimary; font.pixelSize: 13 }
+                                Text { width: io.cw * 0.13; wrapMode: Text.WrapAnywhere; text: parent.f.unit || ""; color: Theme.textSecondary; font.pixelSize: 13 }
+                                Text {
+                                    width: io.cw * 0.25; wrapMode: Text.WrapAnywhere
+                                    text: parent.f.value === undefined || parent.f.value === "" ? "—" : parent.f.value
+                                    color: parent.f.inMessage === false ? Theme.textMuted : parent.f.value === "yok!" ? Theme.bad : Theme.textPrimary
+                                    font.pixelSize: 13; font.bold: parent.f.inMessage !== false && parent.f.value !== ""
+                                }
+                                Text { width: io.cw * 0.40 - 18; wrapMode: Text.WordWrap; text: parent.f.what || ""; color: Theme.textMuted; font.pixelSize: 13 }
+                            }
+                        }
+                        Text {
+                            objectName: io.objectName + "_live"
+                            visible: io.ok && io.end.liveText !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? io.end.liveText : ""
+                            color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: io.flow !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: "Kısaca: " + io.flow
+                            color: Theme.textSecondary; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: io.ok && io.end.rule !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.ok ? "Denetim: " + io.end.rule : ""
+                            color: Theme.textMuted; font.pixelSize: 13
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     Flickable {
         id: flick
@@ -162,7 +394,23 @@ Panel {
                 font.pixelSize: 13
             }
 
-            Heading { text: "GİREN → ÇIKAN (canlı)" }
+            // blok_io (12.12): what goes in and what comes out, at the top of the card; "Biçimi göster" opens the format
+            Item {
+                width: column.width
+                height: ioHeading.implicitHeight
+                Heading { id: ioHeading; text: "GİRDİ → ÇIKTI (canlı)" }
+                Text {
+                    objectName: "io_toggle"
+                    visible: p.ends.length > 0
+                    anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 2 }
+                    text: p.ioOpen ? "Biçimi gizle ▴" : "Biçimi göster ▾"
+                    color: ioToggleArea.containsMouse ? Theme.textPrimary : Theme.accent
+                    font.pixelSize: 13
+                    MouseArea { id: ioToggleArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: p.ioOpen = !p.ioOpen }
+                }
+            }
+            IoEnd { objectName: "io_input"; end: p.inputEnd; flow: p.flowPart("Giren: ") }
+            Item { width: 1; height: 2 }
             // design r2: the frame that went in and what the model saw (its input size, scale and grey band from the model
             // card, m08), twice a second; the frame is the one the boxes belong to while frame matching is on
             property int previewTick: 0
@@ -223,10 +471,22 @@ Panel {
                     }
                 }
             }
+            Item { width: 1; height: 2 }
+            IoEnd { objectName: "io_output"; end: p.outputEnd; flow: p.flowPart("Çıkan: ") }
+            Line {
+                objectName: "io_why"
+                visible: p.ends.length > 0 && p.ioOpen
+                topPadding: 2
+                text: "Bu bloğun kodu değişse de girdisi ve çıktısı bu biçimde kaldıkça zincir bozulmaz: komşu bloklar yalnız bu biçimi bilir."
+                color: Theme.textSecondary
+                font.italic: true
+                font.pixelSize: 13
+            }
+            // without a catalogue (or before it is read): the old line
             Line {
                 objectName: "block_flow"
                 text: p.simSide || p.px4Side || vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
-                visible: !p.px4Side || p.bridgeNow
+                visible: p.ends.length === 0 && (!p.px4Side || p.bridgeNow)
             }
             // Rota (spec 13; k6): the route's lines from m06's route check (sim_rota --denetle; no sim needed), the line the
             // person walks highlighted (the plugin's Rota message: output.line), errors and warnings by line number

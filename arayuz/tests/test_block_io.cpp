@@ -1,0 +1,437 @@
+// blok_io (12.12): what goes in and out of every block. The cards' formats (from, carrier, hz, rule, fields, live) with
+// the live values of the messages the interface already gets: where a value comes from and goes to, whether it fits the
+// format, whether it arrives (coming / late / missing); the pipeline's arrows get the same lamp. The catalogue of the
+// samples (both repositories' cards) has no arrow whose kinds differ without saying how it changes.
+#include "block_catalog.h"
+#include "block_io.h"
+#include "pipeline.h"
+#include "vision_status_source.h"
+
+#include <cmath>
+
+#include <QJsonDocument>
+#include <QSignalSpy>
+#include <QtTest/QtTest>
+
+// declared before the samples: Qt 5's moc loses its way in the raw string literals below
+class TestBlockIo : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void valuesAtAPath();
+	void misfitSaysWhatDoesNotFit();
+	void freshnessComingLateMissing();
+	void valuesAsAPersonReadsThem();
+	void whereItComesFromAndGoesTo();
+	void theEndsOfACardWithTheirLiveValues();
+	void aValueThatDoesNotFitOrIsNotThere();
+	void theArrowsGetALamp();
+	void theValuesOfAChainThatStoppedAreNotShown();
+	void kindsThatDifferAreReported();
+	void theSampleCataloguesHaveNoBrokenArrow();
+};
+
+namespace
+{
+QVariantMap json(const char *text)
+{
+	return QJsonDocument::fromJson(QByteArray(text)).toVariant().toMap();
+}
+
+// the cards of the chain as the catalogue gives them (the formats of config/bloklar/, shortened)
+QVariantMap cards()
+{
+	return json(R"({
+	 "kare_kaynagi": {"slot": "kare_kaynagi", "order": 1, "name": "Kamera",
+	   "input": {"kind": "scene", "text": "dışarıdan", "from": [{"slot": "dunya_insan", "when": "simde", "via": "yalnız resim"}],
+	             "carrier": "gz konusu", "no_live": "resim durum mesajında taşınmaz", "fields": [{"name": "resim", "unit": "G×Y"}]},
+	   "output": {"kind": "frame", "text": "kare", "carrier": "Python değeri", "hz": 30, "live": "slot.output",
+	              "fields": [{"name": "resim", "unit": "Y×G×3"}, {"name": "t_cekim", "unit": "sn", "key": "t"},
+	                         {"name": "genislik", "unit": "px", "key": "size.0", "min": 1}]}},
+	 "algilayici": {"slot": "algilayici", "order": 2, "name": "İnsanı bul",
+	   "input": {"kind": "frame", "text": "kare", "from": ["kare_kaynagi", {"slot": "ground_truth", "when": "gerçek kutu", "via": "kutu konusu"}]},
+	   "output": {"kind": "boxes", "text": "kutular", "carrier": "list[Kutu]", "hz": 30, "rule": "kutu_denetle", "live": "kutular.*",
+	              "empty": "kutu yok",
+	              "fields": [{"name": "u0", "unit": "px", "key": 0, "min": 0}, {"name": "v0", "unit": "px", "key": 1, "min": 0},
+	                         {"name": "u1", "unit": "px", "key": 2, "min": 0}, {"name": "v1", "unit": "px", "key": 3, "min": 0},
+	                         {"name": "guven", "unit": "-", "key": 4, "min": 0, "max": 1}]}},
+	 "hedef_secici": {"slot": "hedef_secici", "order": 3, "name": "Hedefi seç",
+	   "input": {"kind": "boxes", "text": "kutular", "from": ["algilayici"]},
+	   "output": {"kind": "box", "text": "seçilen", "carrier": "Kutu ya da None", "hz": 30, "live": "slot.output.box", "len": 5,
+	              "empty": "bu karede hedef yok", "fields": [{"name": "u0", "unit": "px", "key": 0, "min": 0}]}},
+	 "pikselden_yon": {"slot": "pikselden_yon", "order": 4, "name": "Pikselden yön",
+	   "input": {"kind": "pixel", "text": "kutunun ortası", "from": [{"slot": "hedef_secici", "via": "Kutu.orta"}],
+	             "carrier": "Kutu", "hz": 30, "live": "slot.input.uv", "len": 2, "empty": "hedef yok",
+	             "fields": [{"name": "u", "unit": "px", "key": 0, "min": 0}, {"name": "v", "unit": "px", "key": 1, "min": 0}]},
+	   "output": {"kind": "direction", "text": "yön", "carrier": "Yon", "hz": 30, "rule": "yon_denetle", "live": "slot.output.dir",
+	              "len": 3, "norm": 1, "empty": "yön yok",
+	              "fields": [{"name": "x", "unit": "-", "key": 0}, {"name": "y", "unit": "-", "key": 1}, {"name": "z", "unit": "-", "key": 2}]}},
+	 "bozucu": {"slot": "bozucu", "order": 5, "name": "Gecikme / gürültü",
+	   "input": {"kind": "direction", "text": "yön", "from": [{"slot": "pikselden_yon", "via": "hedef ve t eklenir"}],
+	             "carrier": "KareSonucu", "hz": 30, "live": "slot.input",
+	             "fields": [{"name": "yon", "unit": "-", "key": "dir", "len": 3, "norm": 1}, {"name": "hedef_var", "unit": "evet / hayır", "key": "target"},
+	                        {"name": "t_cekim", "unit": "sn", "key": "t"}]},
+	   "output": {"kind": "direction", "text": "yön", "carrier": "aynı", "hz": 30, "live": "slot.output",
+	              "fields": [{"name": "yon", "unit": "-", "key": "dir", "len": 3, "norm": 1}]}},
+	 "gonderici": {"slot": "gonderici", "order": 6, "name": "PX4'e gönder",
+	   "input": {"kind": "direction", "text": "yön", "from": ["bozucu"]},
+	   "output": {"kind": "message", "text": "AF_LOS", "carrier": "MAVLink", "hz": 30, "live": "slot.output.data", "len": 6,
+	              "fields": [{"name": "data[0]", "unit": "-", "key": 0}, {"name": "time_usec", "unit": "µs"}]}},
+	 "takip_modu": {"slot": "takip_modu", "order": 7, "name": "Takip modu",
+	   "input": {"kind": "message", "text": "AF_LOS", "from": ["gonderici", {"slot": "konum_kaynagi", "when": "Follow Target"}],
+	             "carrier": "auto_follow_status", "hz": 30, "live": "input", "empty": "AF_LOS almıyor",
+	             "fields": [{"name": "los_seq", "unit": "-", "key": "los_seq"}]},
+	   "output": {"kind": "setpoint", "text": "hız isteği", "carrier": "uORB", "hz": 50, "live": "output.auto_follow.guidance",
+	              "fields": [{"name": "vel_cmd", "unit": "m/sn", "key": "vel_cmd", "len": 2}]}},
+	 "dron": {"slot": "dron", "order": 8, "name": "Dron",
+	   "input": {"kind": "setpoint", "text": "hız isteği", "from": ["takip_modu"], "carrier": "uORB", "hz": 50, "live": "input",
+	             "fields": [{"name": "vel_sp", "unit": "m/sn", "key": "vel_sp", "len": 3}]},
+	   "output": {"kind": "motion", "text": "hareket", "carrier": "Gazebo", "hz": 50, "live": "output",
+	              "fields": [{"name": "speed", "unit": "m/sn", "key": "speed", "min": 0}]}},
+	 "dunya_insan": {"slot": "dunya_insan", "order": 9, "name": "Dünya ve insan",
+	   "input": {"kind": "motion", "text": "hareket", "from": ["dron"]},
+	   "output": {"kind": "scene", "text": "sahne", "carrier": "gz konuları", "no_live": "sahnenin kendi mesajı yok",
+	              "fields": [{"name": "image", "unit": "G×Y"}]}}
+	})");
+}
+
+// the chain's status (version 2) with one frame's values
+QVariantMap packet()
+{
+	return json(R"({"surum": 2, "kutular": [[1102, 548, 1202, 748, 0.9], [10, 0, 15, 5, 0.5]], "secilen": 0,
+	  "yuvalar": [
+	   {"slot": "kare_kaynagi", "hz": 30, "output": {"frame": 7, "t": 100.2, "size": [2304, 1296], "dropped": 1}},
+	   {"slot": "algilayici", "hz": 30, "input": {"frame": 7}, "output": {"boxes": 2}},
+	   {"slot": "hedef_secici", "hz": 30, "output": {"selected": 0, "box": [1102, 548, 1202, 748, 0.9]}},
+	   {"slot": "pikselden_yon", "hz": 30, "input": {"uv": [1152, 648]}, "output": {"dir": [0.998, 0.0, 0.0632], "right_deg": 0}},
+	   {"slot": "bozucu", "hz": 30, "input": {"t": 100.2, "dir": [0.998, 0.0, 0.0632], "target": true},
+	    "output": {"queued": 0, "dir": [0.998, 0.0, 0.0632], "target": true, "t": 100.2}},
+	   {"slot": "gonderici", "hz": 30, "output": {"seq": 3, "data": [0.998, 0.0, 0.0632, 16.0, 3.0, 1.0]}}
+	  ]})");
+}
+
+QMap<QString, IoSource> visionSources(const QVariantMap &p, double ageMs = 20)
+{
+	QMap<QString, IoSource> sources;
+
+	for (const QVariant &item : p.value("yuvalar").toList()) {
+		IoSource s;
+		s.root = p;
+		s.root["slot"] = item.toMap();
+		s.ageMs = ageMs;
+		s.hz = item.toMap().value("hz").toDouble();
+		s.source = "Vision zincirinin durum mesajı (UDP 5610)";
+		sources[item.toMap().value("slot").toString()] = s;
+	}
+
+	return sources;
+}
+
+QVariantMap endOf(const QVariantList &ends, const QString &side)
+{
+	for (const QVariant &e : ends) {
+		if (e.toMap().value("side").toString() == side) { return e.toMap(); }
+	}
+
+	return QVariantMap();
+}
+
+QStringList slotsOf(const QVariantList &peers)
+{
+	QStringList out;
+
+	for (const QVariant &p : peers) { out << p.toMap().value("slot").toString(); }
+
+	return out;
+}
+
+QString field(const QVariantMap &end, const QString &name)
+{
+	for (const QVariant &f : end.value("fields").toList()) {
+		if (f.toMap().value("name").toString() == name) { return f.toMap().value("value").toString(); }
+	}
+
+	return "?";
+}
+}
+
+
+void TestBlockIo::valuesAtAPath()
+{
+	const QVariantMap root = json(R"({"a": {"b": [10, {"c": 3}]}, "n": null})");
+	bool found = false;
+	QCOMPARE(BlockIo::valueAt(root, "a.b.0", &found).toInt(), 10);
+	QVERIFY(found);
+	QCOMPARE(BlockIo::valueAt(root, "a.b.1.c", &found).toInt(), 3);
+	QVERIFY(found);
+	BlockIo::valueAt(root, "n", &found);
+	QVERIFY(found); // a null at its end is found
+	BlockIo::valueAt(root, "a.x", &found);
+	QVERIFY(!found);
+	BlockIo::valueAt(root, "a.b.5", &found);
+	QVERIFY(!found);
+	BlockIo::valueAt(root, "a.b.-1", &found);
+	QVERIFY(!found);
+	BlockIo::valueAt(root, "n.x", &found);
+	QVERIFY(!found);
+}
+
+void TestBlockIo::misfitSaysWhatDoesNotFit()
+{
+	const QVariantMap c = cards();
+	const QVariantMap boxes = c["algilayici"].toMap()["output"].toMap();
+	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 0.5]]})")["v"]), QString());
+	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 1.5]]})")["v"]), QString("guven en çok 1 olmalı, gelen 1,5"));
+	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30, 40, 0.5], [-3, 2, 30, 40, 0.5]]})")["v"]),
+		 QString("2. kayıt: u0 en az 0 olmalı, gelen -3"));
+	QCOMPARE(BlockIo::misfit(boxes, json(R"({"v": [[1, 2, 30]]})")["v"]), QString("v1 yok"));
+	QVERIFY(BlockIo::misfit(boxes, json(R"({"v": {"boxes": 1}})")["v"]).startsWith("kayıt listesi olmalı"));
+	QCOMPARE(BlockIo::misfit(boxes, QVariant()), QString()); // null fits: the end's "empty" says what it means
+	const QVariantMap dir = c["pikselden_yon"].toMap()["output"].toMap();
+	QCOMPARE(BlockIo::misfit(dir, QVariantList{1.0, 0.0, 0.0}), QString());
+	QCOMPARE(BlockIo::misfit(dir, QVariantList{0.9, 0.0, 0.0}), QString("değer uzunluğu 1 olmalı, gelen 0,9000"));
+	QCOMPARE(BlockIo::misfit(dir, QVariantList{1.0, 0.0}), QString("değer 3 değer olmalı, gelen 2"));
+	QVERIFY(BlockIo::misfit(dir, QVariantList{1.0, "x", 0.0}).contains("sayı olmalı"));
+	QVERIFY(BlockIo::misfit(dir, QVariantList{std::nan(""), 0.0, 0.0}).contains("sonlu olmalı"));
+	const QVariantMap disturber = c["bozucu"].toMap()["output"].toMap();
+	QVERIFY(BlockIo::misfit(disturber, json(R"({"dir": [1, 1, 0]})")).startsWith("yon uzunluğu 1 olmalı"));
+	QCOMPARE(BlockIo::misfit(disturber, json(R"({"dir": null})")), QString()); // an empty field is allowed
+}
+
+void TestBlockIo::freshnessComingLateMissing()
+{
+	// the Vision chain: a packet with every value (30 a second)
+	QCOMPARE(BlockIo::freshness(true, 20, 30, 30, 0), int(BlockIo::Coming));
+	QCOMPARE(BlockIo::freshness(true, 450, 30, 30, 0), int(BlockIo::Late));   // older than 300 ms
+	QCOMPARE(BlockIo::freshness(true, 20, 12, 30, 0), int(BlockIo::Late));    // less than half the expected rate
+	QCOMPARE(BlockIo::freshness(true, 20, 0, 30, 0), int(BlockIo::Missing));  // nothing flows
+	QCOMPARE(BlockIo::freshness(true, 2500, 30, 30, 0), int(BlockIo::Missing));
+	QCOMPARE(BlockIo::freshness(false, 20, 30, 30, 0), int(BlockIo::Missing));
+	QCOMPARE(BlockIo::freshness(true, -1, 30, 30, 0), int(BlockIo::Missing));
+	// /auto_follow/sim_durum: twice a second; a message of 600 ms is not late, one of 900 ms is
+	QCOMPARE(BlockIo::freshness(true, 600, 30, 30, 500), int(BlockIo::Coming));
+	QCOMPARE(BlockIo::freshness(true, 900, 30, 30, 500), int(BlockIo::Late));
+	// the PX4 bridge: its rate is ULog's sampling, not the topic's: not compared
+	QCOMPARE(BlockIo::freshness(true, 50, 10, 50, 100, false), int(BlockIo::Coming));
+	QCOMPARE(BlockIo::freshness(true, 50, -1, -1, 100), int(BlockIo::Coming)); // no rate told, none expected
+	QCOMPARE(BlockIo::freshText(BlockIo::Late), QString("gecikiyor"));
+}
+
+void TestBlockIo::valuesAsAPersonReadsThem()
+{
+	QCOMPARE(BlockIo::valueText(QVariant()), QString("—"));
+	QCOMPARE(BlockIo::valueText(true), QString("evet"));
+	QCOMPARE(BlockIo::valueText(3.0), QString("3"));
+	QCOMPARE(BlockIo::valueText(0.99812), QString("0,998"));
+	QCOMPARE(BlockIo::valueText(16.04), QString("16,04"));
+	QCOMPARE(BlockIo::valueText(0.36), QString("0,36"));   // no trailing zeros
+	QCOMPARE(BlockIo::valueText(QVariantList{0.998, 0.0, -0.0632}), QString("(0,998 · 0 · -0,063)"));
+	QCOMPARE(BlockIo::valueText(json(R"({"v": [[1, 2], [3, 4]]})")["v"]), QString("2 öğe"));
+	QCOMPARE(BlockIo::valueText(json(R"({"a": 1, "b": {"c": 2}})")), QString("a 1 · b {…}"));
+	QVERIFY(BlockIo::valueText(QString(200, 'x')).size() <= 90);
+}
+
+void TestBlockIo::whereItComesFromAndGoesTo()
+{
+	const QVariantMap c = cards();
+	QCOMPARE(slotsOf(BlockIo::peersOf("algilayici", "input", c)), QStringList({"kare_kaynagi", "ground_truth"}));
+	const QVariantMap truth = BlockIo::peersOf("algilayici", "input", c)[1].toMap();
+	QCOMPARE(truth["when"].toString(), QString("gerçek kutu"));
+	QCOMPARE(truth["via"].toString(), QString("kutu konusu"));
+	QCOMPARE(truth["known"].toBool(), false);   // ground_truth's card is not in this catalogue
+	QCOMPARE(truth["name"].toString(), QString("ground_truth"));
+	// where an output goes is found from the inputs, never written twice
+	QCOMPARE(slotsOf(BlockIo::peersOf("kare_kaynagi", "output", c)), QStringList({"algilayici"}));
+	QCOMPARE(slotsOf(BlockIo::peersOf("gonderici", "output", c)), QStringList({"takip_modu"}));
+	QCOMPARE(slotsOf(BlockIo::peersOf("dron", "output", c)), QStringList({"dunya_insan"}));
+	QCOMPARE(BlockIo::peersOf("dron", "output", c)[0].toMap()["name"].toString(), QString("Dünya ve insan"));
+}
+
+void TestBlockIo::theEndsOfACardWithTheirLiveValues()
+{
+	const QVariantMap c = cards();
+	const QVariantList ends = BlockIo::ends("pikselden_yon", c, visionSources(packet()));
+	QCOMPARE(ends.size(), 2);
+	const QVariantMap in = endOf(ends, "input"), out = endOf(ends, "output");
+	QCOMPARE(in["title"].toString(), QString("GİRDİ"));
+	QCOMPARE(slotsOf(in["peers"].toList()), QStringList({"hedef_secici"}));
+	QCOMPARE(in["peers"].toList()[0].toMap()["via"].toString(), QString("Kutu.orta"));
+	QCOMPARE(field(in, "u"), QString("1152"));
+	QCOMPARE(field(in, "v"), QString("648"));
+	QCOMPARE(in["fit"].toInt(), 1);
+	QCOMPARE(in["fresh"].toInt(), int(BlockIo::Coming));
+	QCOMPARE(out["carrier"].toString(), QString("Yon"));
+	QCOMPARE(out["rule"].toString(), QString("yon_denetle"));
+	QCOMPARE(out["expectedHz"].toDouble(), 30.0);
+	QCOMPARE(field(out, "x"), QString("0,998"));
+	QCOMPARE(field(out, "z"), QString("0,063"));
+	QCOMPARE(out["fit"].toInt(), 1);
+	QCOMPARE(out["fitText"].toString(), QString("biçim uygun"));
+	QCOMPARE(out["summary"].toString(), QString("x 0,998 · y 0 · z 0,063"));   // the card's short line
+	QCOMPARE(in["summary"].toString(), QString("u 1152 px · v 648 px"));
+	QCOMPARE(slotsOf(out["peers"].toList()), QStringList({"bozucu"}));
+	QVERIFY(out["freshTip"].toString().contains("beklenen 30/sn · ölçülen 30/sn · 20 ms önce"));
+	// an input without a format of its own shows the format of the arrow: the output of the block it comes from
+	const QVariantMap chooserIn = endOf(BlockIo::ends("hedef_secici", c, visionSources(packet())), "input");
+	QCOMPARE(chooserIn["formatFrom"].toString(), QString("algilayici"));
+	QCOMPARE(chooserIn["formatFromName"].toString(), QString("İnsanı bul"));
+	QCOMPARE(chooserIn["records"].toInt(), 2);
+	QCOMPARE(chooserIn["liveText"].toString(), QString("2 kayıt · ilki aşağıda"));
+	QCOMPARE(chooserIn["summary"].toString(), QString("2 kayıt · ilki: u0 1102 px · v0 548 px · u1 1202 px · v1 748 px · guven 0,9"));
+	QCOMPARE(field(chooserIn, "guven"), QString("0,9"));
+	// a field the message does not carry, and a block whose live value cannot be seen
+	const QVariantMap senderOut = endOf(BlockIo::ends("gonderici", c, visionSources(packet())), "output");
+	QCOMPARE(field(senderOut, "data[0]"), QString("0,998"));
+	QCOMPARE(field(senderOut, "time_usec"), QString("mesajda yok"));
+	// a "unit" that lists the values ("evet / hayır", "1 / 0") is not said again after the value (the live sim of 13.12:
+	// "hedef_var evet evet / hayır"); the table of the fields still has it
+	const QVariantMap disturberIn = endOf(BlockIo::ends("bozucu", c, visionSources(packet())), "input");
+	QCOMPARE(disturberIn["summary"].toString(), QString("yon (0,998 · 0 · 0,063) · hedef_var evet · t_cekim 100,2 sn"));
+	QCOMPARE(field(disturberIn, "hedef_var"), QString("evet"));
+	const QVariantMap world = endOf(BlockIo::ends("dunya_insan", c, {}), "output");
+	QCOMPARE(world["fresh"].toInt(), int(BlockIo::NoLamp));
+	QCOMPARE(world["liveText"].toString(), QString("canlı değer yok: sahnenin kendi mesajı yok"));
+	QCOMPARE(world["fit"].toInt(), -1);
+	QCOMPARE(world["summary"].toString(), world["liveText"].toString());
+	// a card of before (kind and text only): no ends, the card keeps its old line
+	QVariantMap old = c;
+	old["dron"] = json(R"({"slot": "dron", "input": {"kind": "setpoint", "text": "hız isteği"}, "output": {"kind": "motion", "text": "hareket"}})");
+	QVERIFY(BlockIo::ends("dron", old, {}).isEmpty());
+	// no target this frame: an empty value fits, the card says what it means; nothing arrives on that arrow
+	QVariantMap p = packet();
+	QVariantList rows = p["yuvalar"].toList();
+	QVariantMap chooser = rows[2].toMap();
+	chooser["output"] = json(R"({"selected": null, "box": null})");
+	rows[2] = chooser;
+	p["yuvalar"] = rows;
+	const QVariantMap chosen = endOf(BlockIo::ends("hedef_secici", c, visionSources(p)), "output");
+	QCOMPARE(chosen["liveText"].toString(), QString("boş: bu karede hedef yok"));
+	QCOMPARE(chosen["fit"].toInt(), 1);
+	QCOMPARE(chosen["fresh"].toInt(), int(BlockIo::Missing));
+}
+
+void TestBlockIo::aValueThatDoesNotFitOrIsNotThere()
+{
+	const QVariantMap c = cards();
+	QVariantMap p = packet();
+	QVariantList rows = p["yuvalar"].toList();
+	QVariantMap direction = rows[3].toMap();
+	direction["output"] = json(R"({"dir": [0.5, 0.0, 0.0]})"); // a block's new code that forgot to normalise
+	rows[3] = direction;
+	QVariantMap sender = rows[5].toMap();
+	sender["output"] = json(R"({"seq": 3})");                  // ... and one whose message lost a key
+	rows[5] = sender;
+	p["yuvalar"] = rows;
+	const QVariantMap out = endOf(BlockIo::ends("pikselden_yon", c, visionSources(p)), "output");
+	QCOMPARE(out["fit"].toInt(), 0);
+	QCOMPARE(out["fitText"].toString(), QString("biçim uymuyor: değer uzunluğu 1 olmalı, gelen 0,5000"));
+	const QVariantMap sent = endOf(BlockIo::ends("gonderici", c, visionSources(p)), "output");
+	QCOMPARE(sent["fit"].toInt(), 0);
+	QCOMPARE(sent["liveText"].toString(), QString("mesajda yok: slot.output.data"));
+	// no message at all: said, never a zero
+	const QVariantMap follow = endOf(BlockIo::ends("takip_modu", c, {}), "input");
+	QCOMPARE(follow["liveText"].toString(), QString("mesaj gelmiyor: PX4 köprüsünün mesajı (sim_px4_kopru)"));
+	QCOMPARE(follow["fresh"].toInt(), int(BlockIo::Missing));
+	QCOMPARE(follow["fit"].toInt(), -1);
+	QCOMPARE(field(follow, "los_seq"), QString());
+}
+
+void TestBlockIo::theArrowsGetALamp()
+{
+	const QVariantMap c = cards();
+	QMap<QString, IoSource> sources = visionSources(packet());
+	IoSource bridge;
+	bridge.root = json(R"({"input": null, "output": {"auto_follow": null}})");  // shadow mode: Kurt's mode takes no AF_LOS
+	bridge.ageMs = 50;
+	bridge.hz = 10;
+	bridge.reportMs = 100;
+	bridge.rateComparable = false;
+	sources["takip_modu"] = bridge;
+	IoSource drone = bridge;
+	drone.root = json(R"({"input": {"vel_sp": [1.5, 0.0, null]}, "output": {"speed": 1.0}})");
+	sources["dron"] = drone;
+	const QVariantList states = BlockIo::arrowStates(c, sources);
+	QCOMPARE(states.size(), Pipeline::slotIds().size() - 1);
+	for (int i = 0; i < 5; i++) { QCOMPARE(states[i].toMap()["fresh"].toInt(), int(BlockIo::Coming)); }
+	// gonderici → takip_modu: what arrives at Kurt's mode (its own report), not what Vision sent
+	QCOMPARE(states[5].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+	QVERIFY(states[5].toMap()["freshTip"].toString().contains("boş: AF_LOS almıyor"));
+	QCOMPARE(states[6].toMap()["fresh"].toInt(), int(BlockIo::Coming)); // the speed asked arrives at the drone
+	QVERIFY(states[6].toMap()["freshTip"].toString().contains("ULog akışının örneklemesi"));
+	// the pipeline's arrows keep their text and get the lamp
+	QVariantList arrows;
+	for (int i = 0; i < 7; i++) { arrows << QVariantMap{{"text", QString("ok %1").arg(i)}, {"flowing", true}}; }
+	const QVariantList lit = BlockIo::withFreshness(arrows, states);
+	QCOMPARE(lit[2].toMap()["text"].toString(), QString("ok 2"));
+	QCOMPARE(lit[2].toMap()["freshText"].toString(), QString("geliyor"));
+	QCOMPARE(lit[5].toMap()["freshText"].toString(), QString("yok"));
+	// the chain is slow: its packet is late
+	const QVariantList late = BlockIo::arrowStates(c, visionSources(packet(), 600));
+	QCOMPARE(late[0].toMap()["fresh"].toInt(), int(BlockIo::Late));
+	// no catalogue: no lamp
+	QCOMPARE(BlockIo::arrowStates({}, sources)[0].toMap()["fresh"].toInt(), int(BlockIo::NoLamp));
+}
+
+void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
+{
+	// the live sim of 13.12 (giris2): the chain stopped, its last status stayed in VisionStatusSource and the cards of
+	// Vision's blocks kept its values with "biçim uygun". When the chain is no longer live (1.5 s without a status, as
+	// vision.live) they say "mesaj gelmiyor", as the cards of the bridge and of the sim do; no old value, no 0
+	VisionStatusSource vision(0); // port 0: any free port, nothing is sent to it here
+	BlockIo io(nullptr, &vision, nullptr, nullptr);
+	const double t0 = 1000000;
+	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0);
+	const QVariantMap c = cards();
+	const QVariantMap coming = endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 500)), "output");
+	QCOMPARE(coming["summary"].toString(), QString("x 0,998 · y 0 · z 0,063"));
+	QVERIFY(io.liveSources(t0 + 1400).contains("pikselden_yon")); // a paused chain sends its status every second
+	const QMap<QString, IoSource> later = io.liveSources(t0 + 1600);
+	QVERIFY(!later.contains("pikselden_yon"));
+	const QVariantMap gone = endOf(BlockIo::ends("pikselden_yon", c, later), "output");
+	QVERIFY2(gone["liveText"].toString().startsWith("mesaj gelmiyor: "), qPrintable(gone["liveText"].toString()));
+	QCOMPARE(gone["summary"].toString(), gone["liveText"].toString());
+	QCOMPARE(gone["fit"].toInt(), -1);
+	QCOMPARE(gone["fresh"].toInt(), int(BlockIo::Missing));
+	QCOMPARE(BlockIo::arrowStates(c, later)[3].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+	// it comes again: its values again
+	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0 + 5000);
+	QVERIFY(io.liveSources(t0 + 5100).contains("pikselden_yon"));
+}
+
+void TestBlockIo::kindsThatDifferAreReported()
+{
+	QVariantMap c = cards();
+	QCOMPARE(BlockIo::edgeProblems(c), QStringList());
+	QVariantMap chooser = c["hedef_secici"].toMap();
+	QVariantMap in = chooser["input"].toMap();
+	in["kind"] = "pixel";
+	chooser["input"] = in;
+	c["hedef_secici"] = chooser;
+	const QStringList problems = BlockIo::edgeProblems(c);
+	QCOMPARE(problems.size(), 1);
+	QCOMPARE(problems[0], QString("İnsanı bul → Hedefi seç: tür uyuşmuyor (boxes çıkıyor, pixel bekleniyor) ve nasıl dönüştüğü (via) yazılı değil"));
+	QCOMPARE(endOf(BlockIo::ends("hedef_secici", c, {}), "input")["note"].toString(), problems[0]);
+}
+
+void TestBlockIo::theSampleCataloguesHaveNoBrokenArrow()
+{
+	BlockCatalog catalog;
+	QSignalSpy loaded(&catalog, &BlockCatalog::loaded);
+	catalog.load({QStringLiteral(AF_TEST_DATA "/catalog/vision"), QStringLiteral(AF_TEST_DATA "/catalog/autopilot")});
+	QVERIFY(loaded.wait(10000));
+	const QVariantMap c = catalog.cards();
+	QVERIFY(c.contains("takip_modu") && c.contains("algilayici"));
+	QCOMPARE(BlockIo::edgeProblems(c), QStringList());
+	// both repositories' cards: the world takes the drone and the route, gives the ground truth, the record, the position
+	QCOMPARE(slotsOf(BlockIo::peersOf("dunya_insan", "output", c)), QStringList({"ground_truth", "kayit", "konum_kaynagi"}));
+	QCOMPARE(slotsOf(BlockIo::peersOf("dunya_insan", "input", c)), QStringList({"dron", "rota"}));
+	const QVariantMap world = endOf(BlockIo::ends("dunya_insan", c, {}), "output");
+	QVERIFY(world["liveText"].toString().startsWith("canlı değer yok: "));
+	const QVariantMap follow = endOf(BlockIo::ends("takip_modu", c, {}), "output");
+	QCOMPARE(follow["expectedHz"].toDouble(), 50.0);
+	QVERIFY(follow["fields"].toList().size() >= 3);
+}
+
+QTEST_GUILESS_MAIN(TestBlockIo)
+#include "test_block_io.moc"

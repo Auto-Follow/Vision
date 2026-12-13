@@ -8,8 +8,37 @@ code_name: kare kaynağı
 what: >-
   Kameranın karelerini zincire verir. Zincir geride kalmamak için yalnız en yeni kareyi işler; arada gelenler atlanır
   ve sayılır (kayıtlı videoda her kare seçeneği hiçbirini atlamaz).
-input: {kind: "-", text: "dışarıdan: Gazebo'nun kamera konusu, Pi kamerası, video dosyası ya da bir denemenin kaydı"}
-output: {kind: frame, text: "kare: renkli resim (RGB), çekildiği an (kaynağın saati), kare numarası"}
+# input / output: what goes in and out (blok_io, 12.12). The format of an arrow is written once, on the output of the
+# block that makes it; an input names the block it comes from (from) and has fields of its own only when the chain
+# changes the value on the way (via) or nothing in the catalogues makes it. tests/test_zincir_blok_bicimi.py checks
+# every live path and field against the status message the real chain sends.
+input:
+  kind: scene
+  text: "dışarıdan: Gazebo'nun kamera konusu, Pi kamerası, video dosyası ya da bir denemenin kaydı"
+  from:
+    - slot: dunya_insan
+      when: "simde (Gazebo kamerası); gerçek uçuşta Pi kamerası, kayıttan oynatmada kamera.mkv"
+      via: "sahnenin yalnız kamera resmini alır"
+  carrier: "simde gz konusu /camera (gz.msgs.Image); Pi'de libcamera; kayıttan oynatmada kamera.mkv ve kareler.csv"
+  hz: 30
+  no_live: "resim durum mesajında taşınmaz (çok büyük); aynı resmi Kamera paneli gösterir"
+  fields:
+    - {name: resim, unit: "G×Y", what: "kameranın ham resmi (simde 1920×1080 ya da 2304×1296)"}
+    - {name: zaman, unit: sn, what: "resmin zaman damgası (simde sim saati)"}
+output:
+  kind: frame
+  text: "kare: renkli resim (RGB), çekildiği an (kaynağın saati), kare numarası"
+  carrier: "Python değeri, aynı programda: Kare (src/vision/zincir/sozlesmeler.py)"
+  hz: 30
+  rule: "yalnız en yeni kare işlenir; arada gelenler atlanan'da sayılır"
+  live: slot.output
+  fields:
+    - {name: resim, unit: "Y×G×3", what: "renkli resim (RGB); durum mesajında yok, arayüz aynı kareyi kendisi alır"}
+    - {name: t_cekim, unit: sn, what: "çekildiği an (kaynağın saati; simde sim saati)", key: t}
+    - {name: kare_no, unit: "-", what: "kaynağın verdiği artan numara", key: frame, min: 0}
+    - {name: genislik, unit: px, what: "tam resmin eni", key: size.0, min: 1}
+    - {name: yukseklik, unit: px, what: "tam resmin boyu", key: size.1, min: 1}
+    - {name: atlanan, unit: kare, what: "bundan önce atlanan kare", key: dropped, min: 0}
 swap: restart
 options:
   - option: gz
