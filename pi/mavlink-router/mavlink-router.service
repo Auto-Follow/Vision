@@ -1,0 +1,22 @@
+# mavlink-router — systemd SİSTEM servisi (Karar S3, 2026-12-13)
+# Sistem servisi seçildi: Pi açılınca kimse oturum açmadan başlar (araçta oturum açılmaz).
+# ICD spec'i 2.2 kural 1 ve 5: TELEM2'yi yalnız router açar; hata olursa kendiliğinden
+# yeniden başlar. kur.sh bu dosyayı /etc/systemd/system/ altına kopyalar; v4'ün kendi
+# kurduğu /usr/lib/systemd/system/mavlink-router.service dosyasının yerine bu geçerlidir.
+
+[Unit]
+Description=MAVLink Router (Pi <-> Pixhawk TELEM2, ICD surum 1)
+After=dev-ttyAMA0.device
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/mavlink-routerd -c /etc/mavlink-router/main.conf
+Restart=always
+RestartSec=1
+# root olarak değil, geçici bir kullanıcıyla çalışır; seri porta dialout grubuyla erişir.
+DynamicUser=yes
+SupplementaryGroups=dialout
+
+[Install]
+WantedBy=multi-user.target
