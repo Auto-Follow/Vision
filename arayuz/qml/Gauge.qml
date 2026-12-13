@@ -2,8 +2,11 @@
 // ufk (07.12): or QGC's attitude indicator in place of the value (instrument "attitude"), filling what the card leaves
 // between the name and the grey line; a "⏱" in the grey line is QGC's stopwatch, drawn; the value may have a colour
 // (the battery: PX4's own level) and the gauge a tip shown when the mouse rests on it.
+// The 3D attitude view (instrument "attitude3d", AttitudeView3D) in the same place: it reads PX4's attitude itself
+// (mavlink.attitude, at the message's rate), the gauge only says whether it is live and whether there is one.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import AutoFollow 1.0
 import "."
 
 Rectangle {
@@ -15,8 +18,9 @@ Rectangle {
     property real bar: -1        // 0..1 position of a mark on the bar, -1 = no bar
     property color barColor: Theme.good
     property bool filled: false       // the bar is filled up to the mark (a share), not a mark on a scale
-    property string instrument: ""    // "" or "attitude" (AttitudeIndicator)
+    property string instrument: ""    // "", "attitude" (AttitudeIndicator) or "attitude3d" (AttitudeView3D)
     property bool live: false         // the instrument has PX4's attitude
+    property bool hasValue: false     // attitude3d: an attitude to show (live or the last one, in grey)
     property real roll: 0             // [deg]
     property real pitch: 0            // [deg]
     property color valueColor: Theme.textPrimary
@@ -74,8 +78,30 @@ Rectangle {
         id: instrumentPlace
         anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: belowLine.top
                   leftMargin: 12; rightMargin: 12; topMargin: 4; bottomMargin: 4 }
-        active: g.instrument === "attitude"
-        sourceComponent: AttitudeIndicator { live: g.live; roll: g.roll; pitch: g.pitch }
+        active: g.instrument === "attitude" || g.instrument === "attitude3d"
+        sourceComponent: g.instrument === "attitude3d" ? view3d : horizon
+    }
+    Component { id: horizon; AttitudeIndicator { live: g.live; roll: g.roll; pitch: g.pitch } }
+    Component {
+        id: view3d
+        Item {
+            AttitudeView3D {
+                objectName: "attitude_3d"
+                anchors.fill: parent
+                live: g.live
+                attitude: g.hasValue ? Qt.vector3d(mavlink.attitude.roll, mavlink.attitude.pitch, mavlink.attitude.yaw) : Qt.vector3d(0, 0, 0)
+            }
+            Text {
+                objectName: "attitude_3d_none"
+                visible: !g.hasValue
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: -parent.height * 0.15
+                text: "—"
+                color: Theme.textPrimary
+                font.pixelSize: 30
+                font.bold: true
+            }
+        }
     }
 
     // its own tip: as wide as its longest line (the shared one took the window's width for a tip of several lines)

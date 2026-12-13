@@ -24,6 +24,7 @@ set(AF_WARNINGS -Wall -Wextra -Werror)
 # Everything but main(): the window program and the unit tests link the same code.
 add_library(af_core STATIC
 	src/app_settings.cpp
+	src/attitude_view_3d.cpp
 	src/block_catalog.cpp
 	src/block_io.cpp
 	src/block_file.cpp

@@ -1,0 +1,196 @@
+{
+ "steps": [
+  {
+   "print": "Yönelim (3B) · Sayılar kartında dronun canlı 3B görünümü (PX4'ün ATTITUDE'u): kovalayan kamera, ön kollar kırmızı, yön halkası; yalnız yeni yönelimde yeniden çizilir; kartla ölçeklenir"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "expect": "numbersPanel.entryOf('attitude3d').name === 'Yönelim (3B)' && !numbersPanel.isQgc(numbersPanel.entryOf('attitude3d')) && numbersPanel.qgcSet.indexOf('attitude3d') < 0 && numbersPanel.qgcUnpicked.indexOf('attitude3d') < 0",
+   "why": "katalogda 'Yönelim (3B)'; QGC değerlerinden değil (QGC'deki değerleri ekle onu eklemez)"
+  },
+  {
+   "expect": "numbersPanel.shown.indexOf('attitude3d') < 0 && numbersPanel.entryOf('qgcAttitudeIndicator').name === 'Yapay ufuk'",
+   "why": "varsayılanda yok; 2B yapay ufuk yerinde duruyor"
+  },
+  {
+   "qml": "numbersPanel.toggle('attitude3d')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return g !== null && v !== null && v.visible && !v.live && f(g, 'attitude_3d_none').visible && numbersPanel.gauge('attitude3d').below === \"QGC'den MAVLink gelmiyor\" })()",
+   "why": "MAVLink yokken gri, — ve nedeni"
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var o = f(numbersPanel, 'gauge_ground'); return Math.abs(g.width - (2 * o.width + 6)) < 2 && Math.abs(g.height - (3 * o.height + 12)) < 2 && v.width >= 200 && v.height >= 160 })()",
+   "why": "iki sütun, üç satır; görünüm okunur boyda"
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin",
+   "port_expr": "mavlink.port",
+   "every_ms": 1000
+  },
+  {
+   "wait_until": "mavlink.connected",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return !v.live && numbersPanel.gauge('attitude3d').below === \"PX4'ten ATTITUDE gelmedi\" })()",
+   "why": "heartbeat var, ATTITUDE yok: gri ve nedeni"
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_attitude_3d.bin",
+   "port_expr": "mavlink.port",
+   "every_ms": 100
+  },
+  {
+   "wait_until": "mavlink.attitude.has && Math.abs(mavlink.attitude.roll - 20) < 0.01",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return v.live && Math.abs(v.attitude.x - 20) < 0.01 && Math.abs(v.attitude.y + 10) < 0.01 && Math.abs(v.attitude.z - 135) < 0.01 && !f(g, 'attitude_3d_none').visible })()",
+   "why": "PX4'ün ATTITUDE'u: roll 20, pitch -10, yaw 135"
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return numbersPanel.gauge('attitude3d').below.indexOf(\"PX4'ün ATTITUDE'u\") === 0 })()",
+   "why": "alt satır kaynağı söylüyor"
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return v.partOnScreen('motor_front_right').y > v.partOnScreen('motor_front_left').y && v.partOnScreen('motor_front_right').x > v.partOnScreen('motor_front_left').x })()",
+   "why": "roll 20: sağ taraf aşağıda, sağ kol sağda"
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var n = v.ringOnScreen(0), s = v.ringOnScreen(180); return n.y > s.y && n.x < v.width / 2 })()",
+   "why": "yaw 135: N halkada arkada solda (yakın: aşağıda), S önde"
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return v.paintsSinceChange() === 1 })()",
+   "why": "yeni yönelim: bir resim"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return v.paintsSinceChange() === 1 })()",
+   "why": "1,5 sn yeni yönelim yok (heartbeat ve özet sürerken): yeniden çizim yok"
+  },
+  {
+   "qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "ekran/yonelim_3b_roll20.png"
+  },
+  {
+   "stop_udp": "../samples/mavlink/v2_attitude_3d.bin"
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_attitude_3d_2.bin",
+   "port_expr": "mavlink.port",
+   "every_ms": 100
+  },
+  {
+   "wait_until": "Math.abs(mavlink.attitude.roll + 30) < 0.01",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return v.paintsSinceChange() === 1 && v.paintCount() >= 2 })()",
+   "why": "ikinci yönelim: yine bir resim"
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return Math.abs(v.attitude.x + 30) < 0.01 && Math.abs(v.attitude.y - 15) < 0.01 && Math.abs(v.attitude.z + 90) < 0.01 && v.partOnScreen('motor_front_left').y > v.partOnScreen('motor_front_right').y && v.ringOnScreen(0).x > v.width / 2 })()",
+   "why": "roll -30: sol taraf aşağıda; yaw -90: N sağda"
+  },
+  {
+   "qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "ekran/yonelim_3b_roll-30.png"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "qml": "rightDock.SplitView.preferredWidth = 300; numbersPanel.SplitView.preferredHeight = 560"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return v.width >= 200 && b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height && b.width < 300 })()",
+   "why": "dar kartta (300 px) drone ve halka görünümün içinde"
+  },
+  {
+   "smallest_text": 13
+  },
+  {
+   "shot": "ekran/yonelim_3b_dar.png"
+  },
+  {
+   "qml": "rightDock.SplitView.preferredWidth = 1000; numbersPanel.SplitView.preferredHeight = 760"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height && b.width > 320 })()",
+   "why": "geniş kartta büyüyor, yine içinde"
+  },
+  {
+   "shot": "ekran/yonelim_3b_genis.png"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "stop_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin"
+  },
+  {
+   "stop_udp": "../samples/mavlink/v2_attitude_3d_2.bin"
+  },
+  {
+   "wait_until": "!mavlink.connected",
+   "at_most": 5000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return !v.live && Math.abs(v.attitude.x + 30) < 0.01 && numbersPanel.gauge('attitude3d').below === 'PX4 sustu · son değer' })()",
+   "why": "PX4 sustu: son yönelim gri, nedeni"
+  },
+  {
+   "shot": "ekran/yonelim_3b_sustu.png"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

@@ -3,9 +3,11 @@
 // (no number tied to a name in the code); "no heartbeat for 3 s" = PX4 not there. Task group 12: two PX4 forwarded by
 // QGC (r6 K3), two PX4 with one system id (r6 K2; telemetry logs with arrival times).
 #include "mavlink_decoder.h"
+#include "mavlink_source.h"
 
 #include <QFile>
 #include <QSet>
+#include <QUdpSocket>
 #include <QtEndian>
 #include <QtTest/QtTest>
 
@@ -115,6 +117,9 @@ private slots:
 	void qgcAttitudeIndicatorReadsRollAndPitchAsQgc();
 	void qgcNextWaypointDistanceAsQgc();
 	void qgcBatteryAsQgc();
+	// the 3D attitude view: every ATTITUDE of the shown PX4 counted, its rate, and the source's own fast path
+	void attitudeCountedWithItsRate();
+	void theSourceGivesEveryAttitude();
 };
 
 void TestMavlink::v2FramesOfOneDatagram()
@@ -1062,6 +1067,58 @@ void TestMavlink::qgcBatteryAsQgc()
 	QCOMPARE(battery().value("voltage").toString(), QString("16.00"));
 	QCOMPARE(battery().value("current").toString(), QString());
 	QCOMPARE(battery().value("chargeState").toInt(), 2);
+}
+
+// the 3D attitude view reads PX4's ATTITUDE (Mission Planner's source; PX4 v1.17 sends it 15 times a second on a
+// ground station's link, mavlink_main.cpp:1412): each of the shown PX4's counted; the rate is the mean of the last
+// intervals of their arrival, 0 after 2 s without one; ATTITUDE_QUATERNION does not count
+void TestMavlink::attitudeCountedWithItsRate()
+{
+	MavlinkDecoder d;
+	QCOMPARE(d.attitudeCount(), quint64(0));
+	QCOMPARE(d.attitudeRate(0), 0.0);
+	d.feed(sample("v2_heartbeat_disarmed.bin"), 900);
+
+	for (int i = 0; i < 16; i++) { d.feed(sample(i % 2 ? "v2_attitude_3d_2.bin" : "v2_attitude_3d.bin"), 1000 + i * 1000.0 / 15); }
+
+	QCOMPARE(d.attitudeCount(), quint64(16));
+	QVERIFY2(qAbs(d.attitudeRate(2100) - 15) < 0.01, qPrintable(QString::number(d.attitudeRate(2100))));
+	QVERIFY(qAbs(d.roll() - qDegreesToRadians(-30.0)) < 1e-6);   // the last: roll -30, pitch 15, yaw -90
+	QVERIFY(qAbs(d.pitch() - qDegreesToRadians(15.0)) < 1e-6);
+	QVERIFY(qAbs(d.yaw() - qDegreesToRadians(-90.0)) < 1e-6);
+	QCOMPARE(d.attitudeRate(1000 + 15 * 1000.0 / 15 + 2001), 0.0);
+	d.feed(sample("v2_qgc_ufuk.bin"), 5000);
+	QCOMPARE(d.attitudeCount(), quint64(16));
+}
+
+// the source hands every ATTITUDE to the window as it comes (attitudeChanged, newest only), not 5 times a second with
+// the summary; roll, pitch, yaw in degrees; nothing new without a new ATTITUDE
+void TestMavlink::theSourceGivesEveryAttitude()
+{
+	MavlinkSource source(34445 + 397);
+	QTRY_VERIFY_WITH_TIMEOUT(source.portOpen(), 3000);
+	QCOMPARE(source.attitude().value("has").toBool(), false);
+	QSignalSpy spy(&source, &MavlinkSource::attitudeChanged);
+	QUdpSocket out;
+	out.writeDatagram(sample("v2_heartbeat_disarmed.bin"), QHostAddress::LocalHost, quint16(source.port()));
+
+	for (int i = 0; i < 8; i++) {
+		out.writeDatagram(sample(i % 2 ? "v2_attitude_3d_2.bin" : "v2_attitude_3d.bin"), QHostAddress::LocalHost, quint16(source.port()));
+		QTest::qWait(50);
+	}
+
+	QTRY_VERIFY_WITH_TIMEOUT(source.attitude().value("has").toBool(), 2000);
+	QTest::qWait(100);
+	// eight ATTITUDE in 400 ms: about one each (the summary would give two)
+	QVERIFY2(spy.count() >= 6, qPrintable(QString::number(spy.count())));
+	const QVariantMap a = source.attitude();
+	QVERIFY2(qAbs(a.value("roll").toDouble() + 30) < 1e-3, qPrintable(a.value("roll").toString()));
+	QVERIFY(qAbs(a.value("pitch").toDouble() - 15) < 1e-3);
+	QVERIFY(qAbs(a.value("yaw").toDouble() + 90) < 1e-3);
+	const int seen = spy.count();
+	QTest::qWait(500);
+	QCOMPARE(spy.count(), seen);
+	QVERIFY2(source.attitudeRate() > 8 && source.attitudeRate() < 40, qPrintable(QString::number(source.attitudeRate())));
 }
 
 QTEST_GUILESS_MAIN(TestMavlink)

@@ -8,6 +8,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstring>
+#include <numeric>
 
 namespace
 {
@@ -239,6 +240,12 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			_v.pitch = readLe<float>(full, 8);
 			_v.yaw = readLe<float>(full, 12);
 			_v.attitudeSeen = true;
+
+			if (compId == MAV_COMP_ID_AUTOPILOT1) {
+				_v.attitudeCount++;
+				_v.attitudeMs = nowMs;
+				_v.attitudeArrivals.onMessage(nowMs / 1000.0);
+			}
 
 			// QGC: only the autopilot's, and not once ATTITUDE_QUATERNION came (VehicleFactGroup.cc:129-145)
 			if (compId == MAV_COMP_ID_AUTOPILOT1 && !_v.qgc.quaternionSeen) { qgcAttitude(_v.roll, _v.pitch); }
@@ -594,6 +601,15 @@ QString MavlinkDecoder::qgcNumber(double value, int decimals)
 QString MavlinkDecoder::qgcElapsed(double seconds)
 {
 	return QTime(0, 0, 0, 0).addSecs(int(seconds)).toString(QStringLiteral("hh:mm:ss")); // Fact.cc:409-419
+}
+
+double MavlinkDecoder::attitudeRate(double nowMs) const
+{
+	if (_v.attitudeMs <= 0 || nowMs - _v.attitudeMs > ATTITUDE_RATE_GONE_MS) { return 0; }
+
+	const auto &intervals = _v.attitudeArrivals.intervals;
+	const double sum = std::accumulate(intervals.begin(), intervals.end(), 0.0);
+	return intervals.isEmpty() || sum <= 0 ? 0 : intervals.size() / sum;
 }
 
 QVariantMap MavlinkDecoder::qgcValues(double nowMs) const

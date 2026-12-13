@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "Arm göstergesi · gerçek uçuş kipinde de üst şeritte: PX4 yokken —, disarm'da DISARMED"},
+  {"wait": 800},
+  {"expect": "!root.sim && strip.armIndicator.visible && strip.armIndicator.text === '—' && !strip.armIndicator.known", "why": "gerçek uçuşta da görünür; MAVLink yokken tahmin yok"},
+  {"send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
+  {"wait_until": "mavlink.connected && !mavlink.armed", "at_most": 3000, "must": true},
+  {"wait": 300},
+  {"expect": "strip.armIndicator.text === 'DISARMED' && String(strip.armIndicator.textColor) === '#ff0000'", "why": "gerçek uçuşta disarm: DISARMED kırmızı"},
+  {"expect": "strip.fits", "why": "gerçek uçuşta üst şerit sığıyor"},
+  {"shot": "ekran/arm_gercek_disarmed.png"},
+  {"quit": 0}
+]}

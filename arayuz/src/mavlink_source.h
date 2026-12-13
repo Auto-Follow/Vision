@@ -4,7 +4,9 @@
 // thread of their own: PX4 sends hundreds of messages a second and none of them may cost the window thread anything.
 // The window thread copies a summary five times a second and makes the health summary five times a second, the two
 // in turn 100 ms apart (spec 14a: one event of the window thread never re-evaluates the bindings of both); PX4's text
-// messages (STATUSTEXT) come out as a signal.
+// messages (STATUSTEXT) come out as a signal. The attitude of the 3D attitude view does not wait for the summary: each
+// new ATTITUDE of the shown PX4 is handed to the window thread as it comes (attitude, attitudeChanged: 15 a second on
+// PX4's ground station link; the newest only, never queued up), only the view reads it.
 #pragma once
 
 #include "mavlink_decoder.h"
@@ -32,6 +34,9 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(double roll READ roll NOTIFY changed)               // [rad]
 	Q_PROPERTY(double pitch READ pitch NOTIFY changed)             // [rad]
 	Q_PROPERTY(bool attitudeSeen READ attitudeSeen NOTIFY changed)
+	// the 3D attitude view: {has, roll, pitch, yaw} [deg] of the newest ATTITUDE, as it comes (not with the summary)
+	Q_PROPERTY(QVariantMap attitude READ attitude NOTIFY attitudeChanged)
+	Q_PROPERTY(double attitudeRate READ attitudeRate NOTIFY changed) // [1/s] ATTITUDE coming, 0 = none for 2 s
 	Q_PROPERTY(int battery READ battery NOTIFY changed)            // [%], -1 = not known
 	Q_PROPERTY(int radioErrors READ radioErrors NOTIFY changed)    // packets received with errors
 	Q_PROPERTY(int batteryState READ batteryState NOTIFY changed)  // PX4's warning level (MavlinkDecoder::batteryState)
@@ -69,6 +74,8 @@ public:
 	double roll() const { return _summary.roll(); }
 	double pitch() const { return _summary.pitch(); }
 	bool attitudeSeen() const { return _summary.attitudeSeen(); }
+	QVariantMap attitude() const { return _attitude; }
+	double attitudeRate() const { return _attitudeRate; }
 	int battery() const { return _summary.battery(); }
 	int radioErrors() const { return _summary.radioErrors(); }
 	int batteryState() const { return _summary.batteryState(); }
@@ -100,6 +107,7 @@ public:
 signals:
 	void changed();
 	void healthChanged();
+	void attitudeChanged();
 	void textArrived(int severity, const QString &text); // PX4's STATUSTEXT, on the window thread
 
 private slots:
@@ -111,6 +119,7 @@ private:
 	void tick();                        // window thread, every 100 ms: refresh and refreshHealth in turn
 	void refresh();                     // window thread
 	void refreshHealth();               // window thread
+	void takeAttitude();                // window thread: the newest ATTITUDE, asked for by the reader
 
 	int _port;
 	QThread _reader;
@@ -133,4 +142,8 @@ private:
 	QVariantMap _health;
 	QVariantMap _qgc;
 	QVariantMap _bridgeModes;           // the last one given (setBridgeModes)
+	bool _attitudePending{false};       // under _lock: a takeAttitude() is on its way to the window thread
+	quint64 _attitudeCount{0};          // the window's: the last ATTITUDE taken
+	QVariantMap _attitude{{"has", false}, {"roll", 0.0}, {"pitch", 0.0}, {"yaw", 0.0}};
+	double _attitudeRate{0};
 };
