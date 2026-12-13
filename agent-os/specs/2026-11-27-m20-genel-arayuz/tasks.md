@@ -1699,3 +1699,10 @@ kanıt programı koşuldu.
 - [ ] (KÜÇÜK) "mesaj gelmiyor: ... (UDP 5610)": `sourceTextOf` portu sabit yazıyor.
 - [ ] (KÜÇÜK) İpucunda "ölçülen" yuvanın mesaj hızı: Takip modu girdisinde 50/sn (Kurt'un durumu), Konum kaynağı girdisinde 4/sn.
 - [ ] Canlı simde Ahmet'in denemesi ("Kendin dene").
+
+
+### 13.12.2026 — Arm durumu göstergesi ve canlı 3B yönelim
+- [x] **Arm durumu göstergesi:** üst şeritte, bağlantı lambasının sağında; iki kipte ve her görünümde (yapay ufuk kartı kapalıyken de). Mission Planner'ın görünüşü: DISARMED kırmızı (#ff0000), koyu kenarlı (#262728); ARMED arm edildikten sonra 8 sn büyük (26 px), sonra normal (18 px). PX4 bilinmiyorsa gri "—", nedeni ipucunda (HEARTBEAT hiç gelmedi / 3 sn'dir yok / aynı numarayla iki PX4). Önce testler 45f08f3 (eski kodda 16 + 2 denetim düşer), uygulama 77d55fb. Canlı simde disarm → arm → uçuş → iniş → disarm doğrulandı.
+- [x] **Canlı 3B yönelim ("Yönelim (3B)"):** Sayılar kartında ayrı gösterge (2×3, Düzenle'den açılır; 2B yapay ufuk değişmedi). AttitudeView3D: yazılımla çizilen X500 V2 (ön kollar kırmızı, Pixhawk oku, kamera, GPS direği, kızaklar). Kovalayan kamera 30° sol-arka, 25° yukarıda; yaw'ı dönen pusula halkası gösterir. PX4'ün ATTITUDE'u her gelişte iletilir (5 Hz özeti beklemez), görünüm yalnız yeni yönelimde çizilir; ölçülen sıklık alt satırda (simde 50/sn). Veri yoksa gri "—", PX4 susarsa gri son değer. Önce testler 9df747a, uygulama 6d231a7, ruff 8e58bf4. Kasmama: 33 ms'yi aşan kare yok, 16 ms'yi aşan kare tabanla aynı düzeyde; 3B açıkken tek çekirdeğin ~%7'si kadar ek yük.
+- [ ] Ahmet'in canlı simde denemesi ("Kendin dene").
+

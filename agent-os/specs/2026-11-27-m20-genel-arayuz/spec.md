@@ -1002,3 +1002,29 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
 8. **Bedel:** Vision mesajı datagram başına en çok bir kez sözlüğe çevrilir. Biçim bölümü yalnız açıkken kurulur. Ölçüm: kare atlaması yok, CPU farkı gürültü içinde.
 9. **Duran zincir (13.12, canlı simde bulundu):** zincirin durumu 1,5 sn'dir gelmiyorsa (`VisionStatusSource::LIVE_MS`, vision.live ile aynı eşik) Vision kaynak sayılmaz; Vision bloklarının kartları eski değer göstermeden "mesaj gelmiyor" der.
 10. **Değer kümesi olan birim** (ör. "evet / hayır") kartın kısa satırında değerden sonra tekrarlanmaz; alan tablosunda durur.
+
+## Arm durumu göstergesi ve canlı 3B yönelim (13.12)
+
+İki ayrı iş; ayrı testler, ayrı commit'ler. Birbirine ve 2B yapay ufka bağlı değiller.
+
+### Arm durumu göstergesi
+- **Amaç:** dronun arm edilip edilmediği her an, her görünümde görünsün (Mission Planner'daki büyük kırmızı DISARMED gibi).
+- **Yer:** üst şerit, bağlantı lambasının sağı (`ArmStatusIndicator.qml`); Simülasyon ve Gerçek uçuş kiplerinde aynı.
+- **Görünüş:** DISARMED kırmızı (#ff0000), koyu kenarlı (#262728). ARMED arm'dan sonra 8 sn büyük (26 px), sonra normal (18 px). PX4 bilinmiyorsa gri "—"; nedeni ipucunda (HEARTBEAT hiç gelmedi / 3 sn'dir yok / aynı numarayla iki PX4).
+- **Mission Planner'dan bilerek sapma:** MP'de ARMED 8 sn sonra kaybolur; burada normal boyda kalır, çünkü gösterge hep görünmeli.
+- **Kaynak:** PX4'ün HEARTBEAT'i (`base_mode` arm biti).
+
+### Canlı 3B yönelim ("Yönelim (3B)")
+- **Amaç:** dronun o anki yönelimi canlı, üç boyutlu görünsün. 2B yapay ufkun yerine değil, yanında.
+- **Yer:** Sayılar kartında ayrı gösterge (2×3). Varsayılan kapalı; Düzenle'den açılır.
+- **Çizim:** `AttitudeView3D`, yazılımla çizilen X500 V2 (ön kollar kırmızı, Pixhawk oku, kamera, GPS direği, kızaklar). Yeni paket yok (QtQuick3D/Qt3D kurulu değil). Kamera 30° sol-arka, 25° yukarıda; yaw'ı dönen pusula halkası gösterir.
+- **Veri:** PX4'ün ATTITUDE'u her gelişte iletilir (5 Hz özeti beklemez); görünüm yalnız yeni yönelimde çizilir. Ölçülen sıklık alt satırda. Veri yoksa gri "—", PX4 susarsa gri son değer ve "PX4 sustu".
+- **Varsayım (denenmedi):** gerçek telsizde PX4'ün ATTITUDE varsayılanı 15/sn (kod okunarak). Simde ölçülen 50/sn.
+
+### Ölçüm ve testler
+- Kasmama (dron dönerken, taban ve yeni, 2 koşu): 33 ms'yi aşan kare yok; 16 ms'yi aşan kare tabanla aynı düzeyde (2'ye 2). 3B açıkken tek çekirdeğin ~%7'si kadar ek yük; kapalıyken fark yok.
+- Testler önce yazıldı, eski kodda düştü, yenide geçti. Canlı simde disarm → arm → uçuş → iniş → disarm 4/4.
+- Kararsız test (bu işle ilgisiz): `scenario_cross_single`, `ctest -j4` yükünde bir kez düştü; tek başına 3/3 geçti.
+- Denenmeyenler: gerçek Pixhawk ve telsiz; gerçek uçuş kipi yalnız senaryo testiyle (`arm_state_real.json`, `attitude_3d_real.json`).
+- Ayrıntı, resimler ve video: `Follow/3_m06_Simulasyon/Deneme/arm_3b_1312/` (repoda değil).
+- Birleştirmeden sonra (`deney/ekip-denemesi`, 9c8d787): derleme uyarısı 0, ctest 259/259, Vision pytest 457 geçti 2 atlandı, ruff temiz, ev klasörü değişmedi.
