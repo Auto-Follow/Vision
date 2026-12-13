@@ -174,3 +174,12 @@ def test_beklenen_kodlar_spec_6_3_ile_tutarli(vektor):
         assert kod == adim["beklenen"]["kontrol_sonuc"]
         if "gecikme_yontem" in adim["beklenen"]:
             assert yontem == adim["beklenen"]["gecikme_yontem"]
+
+
+def test_sozluk_px4un_mod_mesajlarini_taniyor():
+    # PX4 v1.17.0 AVAILABLE_MODES (435) ve CURRENT_MODE (436) gönderir; OSD bunları okur (4.1).
+    # pymavlink 2.4.50'nin common sözlüğünde yoktur, development'ta vardır.
+    from pymavlink.dialects.v20 import development
+
+    assert icd.mavlink2 is development
+    assert {435, 436, icd.MSG_ID_DEBUG_FLOAT_ARRAY} <= set(development.mavlink_map)

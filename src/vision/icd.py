@@ -15,6 +15,10 @@ kopyalanmıştır. ICD değişirse önce spec, sonra bu modül değişir ve ``IC
 Bu modül yalnız mesajın biçimini bilir: göndermeden önceki doğrulama (kutu sırası vb.),
 gönderme sıklığı ve zaman eşleme göndericinin (m12) işidir. Saf modüldür: ağ ya da seri
 port açmaz; yalnız pymavlink'in MAVLink 2 sözlüğünü kullanır.
+
+Sözlük ``development``'tır (``common``'ı içerir). pymavlink 2.4.50'nin ``common`` sözlüğünde
+PX4 v1.17.0'ın gönderdiği ``AVAILABLE_MODES`` (435) ve ``CURRENT_MODE`` (436) yoktur (ICD 4.1,
+OSD için); ``development``'ta vardır. Laptop SITL doğrulamasında görüldü (2026-12-13).
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass, fields
 
-from pymavlink.dialects.v20 import common as mavlink2
+from pymavlink.dialects.v20 import development as mavlink2
 
 # --- Genel (ICD sürüm 1) -------------------------------------------------------------------
 ICD_SURUM = 1

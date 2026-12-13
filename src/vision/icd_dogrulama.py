@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pymavlink import mavutil
-from pymavlink.dialects.v20 import common as mavlink2
+from pymavlink.dialects.v20 import development as mavlink2
 
 from vision import icd
 
@@ -212,7 +212,7 @@ def gidis_donus_ozeti(
 
 def _baglan(adres: str, compid: int) -> mavutil.mavfile:
     return mavutil.mavlink_connection(
-        adres, source_system=icd.SYSID, source_component=compid, dialect="common"
+        adres, source_system=icd.SYSID, source_component=compid, dialect="development"
     )
 
 

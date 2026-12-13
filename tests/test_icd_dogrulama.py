@@ -6,7 +6,7 @@ Ağ ya da seri port açılmaz; mesajlar pymavlink ile üretilip paket üzerinden
 import random
 
 import pytest
-from pymavlink.dialects.v20 import common as mavlink2
+from pymavlink.dialects.v20 import development as mavlink2
 
 from vision import icd
 from vision.icd_dogrulama import (
