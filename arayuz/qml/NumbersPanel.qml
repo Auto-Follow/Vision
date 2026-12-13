@@ -1,5 +1,7 @@
-// "Sayılar": four numbers by default; "✎ Düzenle" picks and orders them from panel.md's twelve (and the sim speed).
-// The choice is part of the layout of each mode (saved with it, "Varsayılan düzene dön" brings the four back).
+// "Sayılar": by default the attitude indicator, the 3D attitude view and four numbers; "✎ Düzenle" picks and orders them
+// from panel.md's twelve (and the sim speed, QGC's values, the two instruments). The choice is part of the layout of each
+// mode (saved with it, "Varsayılan düzene dön" brings the default back). The attitude indicator and the 3D view open on
+// every start (Ahmet, 13.12): see load().
 // In the sim the numbers are the truth (Gazebo's poses, sim_kutu_paylas's box); in real flight they are estimates
 // (the Vision chain's direction + PX4's attitude and height, flat ground) and say so ("tahmin").
 import QtQuick 2.15
@@ -10,8 +12,12 @@ import "."
 Panel {
     id: p
     property var root
-    readonly property var defaultChoice: ["ground", "bearing", "visible", "lastLoss"]
+    // open on every start, in this order at the top of the card when missing (13.12)
+    readonly property var openOnStart: ["qgcAttitudeIndicator", "attitude3d"]
+    readonly property var defaultChoice: openOnStart.concat(["ground", "bearing", "visible", "lastLoss"])
     property var selected: defaultChoice
+    // the saved choices (one per mode, root.key("numbers")) already read in this run of the interface
+    property var readInThisRun: ({})
     // every number this panel knows, in panel.md's order; simOnly ones are not offered in real flight
     readonly property var catalog: [
         { id: "ground", name: "Yerdeki uzaklık" }, { id: "camera", name: "Kameraya uzaklık" },
@@ -64,9 +70,20 @@ Panel {
     buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 14; implicitHeight: 24; chosen: editor.opened
                           tip: "Göstergeleri seç ve sırala (düzenle birlikte hatırlanır)"; onClicked: editor.opened ? editor.close() : editor.open() } ]
 
+    // the mode's saved choice ("" or none: the default). The first time in a run (load runs again at every view and mode
+    // change) the attitude indicator and the 3D view missing from it go to the top, the indicator first, and that is
+    // saved, so that the later loads of this run (a view or the other mode and back) find them; one already in it keeps
+    // its place. Closed with ✎ Düzenle they stay closed until the next start
     function load() {
-        var v = layoutStore.read(root.key("numbers"), "")
-        selected = v === "" || v === undefined ? defaultChoice : String(v).split(",")
+        var key = root.key("numbers")
+        var v = layoutStore.read(key, "")
+        var list = v === "" || v === undefined ? defaultChoice : String(v).split(",")
+        if (!readInThisRun[key]) {
+            readInThisRun[key] = true
+            var missing = openOnStart.filter(function (id) { return list.indexOf(id) < 0 })
+            if (missing.length > 0) { save(missing.concat(list)); return }
+        }
+        selected = list
     }
     function save(list) {
         selected = list
@@ -313,7 +330,7 @@ Panel {
             id: grid
             objectName: "numbers_grid"
             width: flick.width - (flick.contentHeight > flick.height ? 10 : 0)
-            // tlm: the default four stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
+            // tlm: four or fewer stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
             columns: p.shown.length <= 4 ? 2 : Math.max(2, Math.min(4, Math.floor((flick.width + columnSpacing) / (p.gaugeMinWidth + columnSpacing))))
             readonly property int rows: p.gridRows(p.shown, columns)
             // not squeezed below its text (tlm: 92, was 76): a scroll bar instead

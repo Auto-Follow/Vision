@@ -1,10 +1,14 @@
 {
  "steps": [
   {
-   "print": "Yönelim (3B) · gerçek uçuş kipinde, 1366 × 768: Düzenle'den seçilir, okunur boyda, taşmaz"
+   "print": "Yönelim (3B) · gerçek uçuş kipinde, 1366 × 768: açılışta açık; Düzenle'den kapatılır ve yeniden seçilir, okunur boyda, taşmaz"
   },
   {
    "wait": 800
+  },
+  {
+   "expect": "numbersPanel.selected.indexOf('attitude3d') === 1",
+   "why": "gerçek uçuşta da açılışta açık (yapay ufuktan sonra)"
   },
   {
    "click_item": "numbers_edit"
@@ -19,14 +23,24 @@
    "wait": 300
   },
   {
+   "expect": "numbersPanel.selected.indexOf('attitude3d') < 0",
+   "why": "Düzenle'den kapatıldı"
+  },
+  {
+   "click_item": "numbers_pick_attitude3d"
+  },
+  {
+   "wait": 300
+  },
+  {
    "key": "Escape"
   },
   {
    "wait": 300
   },
   {
-   "expect": "numbersPanel.selected.indexOf('attitude3d') >= 0",
-   "why": "Düzenle'deki listeden seçildi"
+   "expect": "numbersPanel.selected.indexOf('attitude3d') === numbersPanel.selected.length - 1",
+   "why": "Düzenle'deki listeden yeniden seçildi (sona)"
   },
   {
    "send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin",
