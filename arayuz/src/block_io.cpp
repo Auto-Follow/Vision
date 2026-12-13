@@ -484,7 +484,9 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 				const QVariant v = valueAt(record, f.value("key").toString(), &found);
 				value = found ? valueText(v) : QStringLiteral("yok!");
 				const QString unit = f.value("unit").toString();
-				summary << f.value("name").toString() + ' ' + value + (unit.isEmpty() || unit == "-" ? QString() : ' ' + unit);
+				// "evet / hayır", "1 / 0": the values it may have, not a unit; the value says which ("evet")
+				const bool listsValues = unit.contains(QStringLiteral(" / "));
+				summary << f.value("name").toString() + ' ' + value + (unit.isEmpty() || unit == "-" || listsValues ? QString() : ' ' + unit);
 			}
 
 			fields << QVariantMap{{"name", f.value("name")}, {"unit", f.value("unit")}, {"what", f.value("what")},
