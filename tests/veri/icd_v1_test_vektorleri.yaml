@@ -1,0 +1,290 @@
+# KOPYA — ICD sürüm 1
+# Asıl kopya: çatı repo agent-os/specs/2026-12-08-m04-m05-pi-pixhawk-icd/test-vektorleri/icd-v1-test-vektorleri.yaml
+# Kopya tarihi: 2026-12-13. Bu dosyayı burada değiştirme; önce asıl kopya değişir, sonra yeniden kopyalanır.
+#
+# Pi <-> Pixhawk ICD sürüm 1: ortak test vektörleri (TV1–TV14) — ASIL KOPYA
+#
+# Kaynak spec : agent-os/specs/2026-12-08-m04-m05-pi-pixhawk-icd/spec.md (Bölüm 3.2, 3.3, 4.2, 5.4, 6.1, 6.3, 7.2)
+# Tarih       : 2026-12-13
+# Kural       : Bu dosya alt repolara KOPYALANIR (kural 7, spec 7.1, Karar Ö20). Kopyanın başına
+#               ICD sürümü, bu dosyanın yolu ve kopya tarihi yazılır. Değişiklik önce burada yapılır.
+#
+# Biçim: YAML. Gerekçe: NaN `.nan` olarak yazılabilir, yorum alır; PyYAML 6.0.3 Vision'da sabit.
+#        Autopilot tarafı (m15, GoogleTest) değerleri C++ sabitlerine elle kopyalar (7.1).
+#
+# Okuma kuralları
+# - `data`: KISI_BRG için indeks 0–19 (20 alan), TAKIP_DRM için indeks 0–22 (23 alan).
+#   Ayrılmış alanlar (KISI_BRG 20–57, TAKIP_DRM 23–57) yazılmaz; değerleri 0'dır.
+# - "Tam sayı" alanlar float32 olarak taşınır; okurken en yakın tam sayıya yuvarlanır.
+# - Zamanlar PX4 saatiyle [µs] (açılıştan beri). `varis_us` = mesajın PX4'e varışı (t3),
+#   `px4_simdi_us` = PX4'ün mesajı kontrol ettiği an.
+# - `beklenen.kontrol_sonuc`: spec 4.2 kod tablosu; kontroller 6.3 sırasıyla yapılır.
+# - Her vektör yalnız BİR kontrolü bozacak şekilde seçildi (dosya sonundaki elle kontrol tablosu).
+# - Bir vektörde birden çok adım varsa adımlar sırayla aynı PX4 durumuna uygulanır;
+#   `onceki` = 1–4. kontrolleri geçen son mesaj (6.3). İlk adımda önceki mesaj yoktur.
+
+icd_surum: 1
+
+sabitler:
+  AF_NORM_TOL: 0.1          # bearing normu 1 ± 0,1 (m15, Karar 2026-12-08)
+  zaman_asimi_s: 0.5        # AF_DATA_TOUT, gerçek yaş sınırı (6.1, 6.3 kontrol 9)
+  tutarlilik_esigi_ms: 100  # iki gecikme yöntemi arasındaki en büyük fark (5.4)
+
+# KISI_BRG data[] indeksleri (3.2):
+#  0 icd_surum  1 oturum_no  2 sira_no  3 durum  4 saat_eslendi  5 pi_durum
+#  6 cekim_s  7 cekim_us  8 yas_ms  9 algilama_ms  10 tilt_deg
+#  11 brg_x  12 brg_y  13 brg_z  14 guven  15 kutu_u0  16 kutu_v0  17 kutu_u1  18 kutu_v1  19 mesafe_m
+
+kisi_brg:
+  - ad: TV1
+    aciklama: Geçerli mesaj; kişi var, saat eşlenmiş
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000          # çekim zamanı t0 = 100,250000 s (Karar Ö21)
+          data: [1, 4242, 100, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+    paket_bayt: 112
+
+  - ad: TV2
+    aciklama: Kişi yok (durum = 0); bearing, güven ve kutu NaN
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [1, 4242, 100, 0, 1, 2, 100, 250000, 60, 40, -35.0,
+                 .nan, .nan, .nan, .nan, .nan, .nan, .nan, .nan, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 6}    # kişi kayıp hemen başlar (6.1)
+    paket_bayt: 112
+
+  - ad: TV3
+    aciklama: Karesiz geçersiz mesaj (durum = 2); zaman alanları NaN (6.2)
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 0                  # saat eşlenmemiş ya da kare yok -> 0
+          data: [1, 4242, 100, 2, 0, 2, .nan, .nan, .nan, .nan, -35.0,
+                 .nan, .nan, .nan, .nan, .nan, .nan, .nan, .nan, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 11}
+    paket_bayt: 112
+
+  - ad: TV4
+    aciklama: Saat eşlenmemiş; çekim zamanı NaN, yas_ms = 60
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 0
+          data: [1, 4242, 100, 1, 0, 2, .nan, .nan, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 1}
+    paket_bayt: 112
+
+  - ad: TV5
+    aciklama: Sıra başa dönüyor; aynı oturumda 16 777 215 ardından 0
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [1, 4242, 16777215, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100350000
+          data: [1, 4242, 0, 1, 1, 2, 100, 350000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100411000, px4_simdi_us: 100415000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+
+  - ad: TV6
+    aciklama: Oturum değişiyor (Pi yeniden başladı), sira_no küçülüyor
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [1, 4242, 500, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100350000
+          data: [1, 777, 3, 1, 1, 2, 100, 350000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100411000, px4_simdi_us: 100415000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+
+  - ad: TV7
+    aciklama: Aynı oturumda sira_no tekrar ediyor, sonra geri gidiyor
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [1, 4242, 100, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+      - mesaj:                          # tekrar: fark = 0
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100350000
+          data: [1, 4242, 100, 1, 1, 2, 100, 350000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100411000, px4_simdi_us: 100415000}
+        beklenen: {kontrol_sonuc: 4}
+      - mesaj:                          # geri: fark = 16 777 215 (>= 8 388 608)
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100450000
+          data: [1, 4242, 99, 1, 1, 2, 100, 450000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100511000, px4_simdi_us: 100515000}
+        beklenen: {kontrol_sonuc: 4}
+
+  - ad: TV8
+    aciklama: ICD sürümü uyuşmuyor (icd_surum = 2); diğer her şey TV1 ile aynı
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [2, 4242, 100, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 10}
+
+  - ad: TV9
+    aciklama: durum = 1 ama brg_y NaN
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [1, 4242, 100, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.8, .nan, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 2}
+
+  - ad: TV10
+    aciklama: Bearing normu 1,2 (tolerans 0,1'in dışında)
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 100250000
+          data: [1, 4242, 100, 1, 1, 2, 100, 250000, 60, 40, -35.0,
+                 0.96, 0.0, 0.72, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 3}
+
+  - ad: TV11
+    aciklama: Veri eski; yas_ms = 600 (saat eşlenmemiş, gerçek yaş = 4 + 600 ms)
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 0
+          data: [1, 4242, 100, 1, 0, 2, .nan, .nan, 600, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 100311000, px4_simdi_us: 100315000}
+        beklenen: {kontrol_sonuc: 5}
+
+  - ad: TV12
+    aciklama: Çekim zamanının bölünmesi; 12 345,678901 s -> cekim_s 12345, cekim_us 678901
+    cekim_zamani_us: 12345678901
+    adimlar:
+      - mesaj:
+          name: KISI_BRG
+          array_id: 1
+          time_usec: 12345678901
+          data: [1, 4242, 100, 1, 1, 2, 12345, 678901, 60, 40, -35.0,
+                 0.8, 0.0, 0.6, 0.87, 0.40, 0.30, 0.55, 0.80, .nan]
+        baglam: {varis_us: 12345739901, px4_simdi_us: 12345743901}
+        beklenen: {kontrol_sonuc: 0, gecikme_yontem: 2}
+    beklenen_bolme: {cekim_s: 12345, cekim_us: 678901}
+
+# TAKIP_DRM data[] indeksleri (4.2):
+#  0 icd_surum  1 takip_durum  2 mod_aktif  3 arac_arm  4 nav_state  5 mod_nav_state  6 pi_bagli
+#  7 debug_frame  8 kontrol_sonuc  9 kabul_sayisi  10 ret_sayisi  11 son_oturum_no  12 son_sira_no
+#  13 gecikme_yontem  14 gecikme_ms  15 islem_ms  16 varis_s  17 varis_us
+#  18 ned_x  19 ned_y  20 ned_z  21 mesafe_filtreli_m  22 mesafe_ham_m
+# Kaynak: sysid 1 / compid 1. Pi programları yalnız bu kaynağı, bu adı ve array_id 2'yi kabul eder (4.3).
+
+takip_drm:
+  - ad: TV13
+    aciklama: TAKIP durumu, bütün alanlar dolu
+    kaynak: {sysid: 1, compid: 1}
+    mesaj:
+      name: TAKIP_DRM
+      array_id: 2
+      time_usec: 100314500
+      data: [1, 1, 1, 1, 23, 23, 1, 0, 0, 1520, 3, 4242, 1620, 2, 72.5, 3.5, 100, 311000,
+             6.0, -2.5, 8.0, 6.5, 6.6]
+    beklenen: {kullanilir: true, veri_yok: []}
+    paket_bayt: 124
+
+  - ad: TV14
+    aciklama: PASIF durumu, henüz hiç kabul yok (indeks 14–22 NaN)
+    kaynak: {sysid: 1, compid: 1}
+    mesaj:
+      name: TAKIP_DRM
+      array_id: 2
+      time_usec: 5000000
+      # kontrol_sonuc (8) "değer yok" olamaz; hiç mesaj gelmemişken 0 yazılır ve
+      # kabul_sayisi = 0 ile birlikte okunur. Bu yorum m15'e devredilir (devir notu).
+      data: [1, 0, 0, 0, 4, 23, 1, 0, 0, 0, 0, 0, 0, 0,
+             .nan, .nan, .nan, .nan, .nan, .nan, .nan, .nan, .nan]
+    beklenen:
+      kullanilir: true
+      veri_yok: [gecikme_ms, islem_ms, varis_s, varis_us, ned_x, ned_y, ned_z,
+                 mesafe_filtreli_m, mesafe_ham_m]
+    paket_bayt: 124
+
+# -----------------------------------------------------------------------------------------
+# Elle kontrol tablosu (her vektör neden bu sonucu alıyor)
+#
+# Ortak: TV1 bearing (0,8; 0; 0,6) -> norm² = 0,64 + 0 + 0,36 = 1,00 (tolerans 0,1 içinde).
+#        Kutu: u0 0,40 < u1 0,55; v0 0,30 < v1 0,80. tilt -35,0 (aşağı eğik, negatif; 3.2).
+#
+# TV1  Çekim t0 = 100 × 1 000 000 + 250 000 = 100 250 000 µs. Gerçek yaş (yöntem 2) =
+#      100 315 000 − 100 250 000 = 65 ms < 500 ms. Yöntem 1 = (100 315 000 − 100 311 000) µs
+#      + 60 ms = 64 ms; fark 1 ms < 100 ms -> tutarlı, gecikme_yontem 2. Kod 0.
+# TV2  Kontrol 1–5 geçer; kontrol 6: durum = 0 -> kod 6 (ret sayılmaz, ayrı sayaç).
+# TV3  Kontrol 3: indeks 0–5 ve 10 sonlu (zaman alanları 6–9 bu kontrolde değil) -> geçer;
+#      kontrol 5: durum = 2 -> kod 11.
+# TV4  saat_eslendi = 0 -> çekim zamanı aranmaz (kontrol 7); gerçek yaş = 4 ms + 60 ms = 64 ms.
+#      Mutlak yöntem kullanılamaz -> gecikme_yontem 1. Kod 0.
+# TV5  Adım 2: fark = (0 − 16 777 215) mod 16 777 216 = 1 -> ileri. İkisi de kod 0.
+# TV6  Adım 2: oturum 777 ≠ 4242 -> sıra karşılaştırılmaz. Kod 0.
+# TV7  Adım 2: fark = (100 − 100) mod 2²⁴ = 0 -> kod 4. Adım 3: "önceki" hâlâ 100
+#      (adım 2 kontrol 4'te kaldı); fark = (99 − 100) mod 2²⁴ = 16 777 215 ≥ 8 388 608 -> kod 4.
+# TV8  Kontrol 1 geçer; kontrol 2: icd_surum 2 ≠ 1 -> kod 10.
+# TV9  Kontrol 1–6 geçer; kontrol 7: brg_y NaN -> kod 2.
+# TV10 (0,96; 0; 0,72) -> norm = √(0,9216 + 0,5184) = √1,44 = 1,2; |1,2 − 1| = 0,2 > 0,1 -> kod 3.
+# TV11 saat_eslendi = 0; gerçek yaş = 4 ms + 600 ms = 604 ms ≥ 500 ms -> kod 5.
+# TV12 ⌊12 345 678 901 / 1 000 000⌋ = 12 345; kalan 678 901. İkisi de < 2²⁴ = 16 777 216 ->
+#      float32'de hatasız. Birleştirme: 12 345 × 1 000 000 + 678 901 = 12 345 678 901.
+#      Gerçek yaş = 12 345 743 901 − 12 345 678 901 = 65 ms. Kod 0, yöntem 2.
+# TV13 ned (6,0; −2,5) -> yatay mesafe √(36 + 6,25) = 6,5 = mesafe_filtreli_m.
+#      Varış = 100 s + 311 000 µs (TV1'in varışı). Paket = 12 + 20 + 4 × 23 = 124 bayt.
+# TV14 nav_state 4 = AUTO_LOITER; indeks 14–22 NaN -> Pi programı "veri yok" gösterir.
+#      Son alan (22) NaN olduğu için kırpılmaz -> 124 bayt.
+#
+# Paket boyutu (3.3): 12 (çerçeve) + 20 (time_usec 8 + array_id 2 + name 10) + 4 × alan sayısı.
+# KISI_BRG: son alan (19) her zaman NaN (bit deseni sıfır değil) -> MAVLink 2 sondaki sıfır
+# kırpması indeks 20'de durur -> 12 + 20 + 80 = 112 bayt.
