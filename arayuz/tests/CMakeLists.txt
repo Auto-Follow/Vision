@@ -800,6 +800,13 @@ af_scenario(scenario_yapay_ufuk_kayit yapay_ufuk_kayit.json yapay_ufuk_kayit.ini
 af_scenario(scenario_arm_state arm_state.json arm_state.ini 395 --kip sim --boyut 1366x768)
 af_scenario(scenario_arm_state_real arm_state_real.json arm_state_real.ini 396 --kip gercek --boyut 1920x1080)
 
+# The 3D attitude view ("Yönelim (3B)" on the Sayılar card): PX4's ATTITUDE as it comes, a chase camera, the front arms
+# red, a compass ring; a new picture only for a new attitude; it scales with the card. Its own; the 2D attitude
+# indicator stays as it is
+af_unit_test(test_attitude_view)
+af_scenario(scenario_attitude_3d attitude_3d.json attitude_3d.ini 398 --kip sim --boyut 1920x1080)
+af_scenario(scenario_attitude_3d_real attitude_3d_real.json attitude_3d_real.ini 399 --kip gercek --boyut 1366x768)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

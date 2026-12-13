@@ -1,0 +1,68 @@
+{
+ "steps": [
+  {
+   "print": "Yönelim (3B) · gerçek uçuş kipinde, 1366 × 768: Düzenle'den seçilir, okunur boyda, taşmaz"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "click_item": "numbers_edit"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "click_item": "numbers_pick_attitude3d"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "numbersPanel.selected.indexOf('attitude3d') >= 0",
+   "why": "Düzenle'deki listeden seçildi"
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin",
+   "port_expr": "mavlink.port",
+   "every_ms": 1000
+  },
+  {
+   "send_udp": "../samples/mavlink/v2_attitude_3d.bin",
+   "port_expr": "mavlink.port"
+  },
+  {
+   "wait_until": "mavlink.attitude.has",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return v.live && v.width >= 200 && v.height >= 150 && b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height })()",
+   "why": "gerçek uçuşta canlı, okunur boyda, içinde"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "shot": "ekran/yonelim_3b_gercek_1366.png"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}
