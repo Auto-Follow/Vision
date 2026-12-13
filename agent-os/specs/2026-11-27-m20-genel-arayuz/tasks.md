@@ -1706,3 +1706,9 @@ kanıt programı koşuldu.
 - [x] **Canlı 3B yönelim ("Yönelim (3B)"):** Sayılar kartında ayrı gösterge (2×3, Düzenle'den açılır; 2B yapay ufuk değişmedi). AttitudeView3D: yazılımla çizilen X500 V2 (ön kollar kırmızı, Pixhawk oku, kamera, GPS direği, kızaklar). Kovalayan kamera 30° sol-arka, 25° yukarıda; yaw'ı dönen pusula halkası gösterir. PX4'ün ATTITUDE'u her gelişte iletilir (5 Hz özeti beklemez), görünüm yalnız yeni yönelimde çizilir; ölçülen sıklık alt satırda (simde 50/sn). Veri yoksa gri "—", PX4 susarsa gri son değer. Önce testler 9df747a, uygulama 6d231a7, ruff 8e58bf4. Kasmama: 33 ms'yi aşan kare yok, 16 ms'yi aşan kare tabanla aynı düzeyde; 3B açıkken tek çekirdeğin ~%7'si kadar ek yük.
 - [ ] Ahmet'in canlı simde denemesi ("Kendin dene").
 
+
+### 13.12.2026 — Yapay ufuk ve 3B yönelim her açılışta açık
+- [ ] Önce testler: spec'teki 1–4. ölçütler (eski kodda düşmeli).
+- [ ] Uygulama; tam ctest, derleme uyarısı 0, ruff.
+- [ ] Kare süresi ölçümü (ölçüt 5).
+- [ ] Ahmet'in denemesi ("Kendin dene").

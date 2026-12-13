@@ -1028,3 +1028,13 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
 - Denenmeyenler: gerçek Pixhawk ve telsiz; gerçek uçuş kipi yalnız senaryo testiyle (`arm_state_real.json`, `attitude_3d_real.json`).
 - Ayrıntı, resimler ve video: `Follow/3_m06_Simulasyon/Deneme/arm_3b_1312/` (repoda değil).
 - Birleştirmeden sonra (`deney/ekip-denemesi`, 9c8d787): derleme uyarısı 0, ctest 259/259, Vision pytest 457 geçti 2 atlandı, ruff temiz, ev klasörü değişmedi.
+
+### Yapay ufuk ve 3B yönelim her açılışta açık (13.12)
+- **Amaç (Ahmet, 13.12):** arayüz her açıldığında Sayılar kartında 2B yapay ufuk ("Yapay ufuk") ve "Yönelim (3B)" açık gelsin; Düzenle'den açmak gerekmesin.
+- **Kabul ölçütleri:**
+  1. Kayıtlı düzen yokken de, eski bir düzen (ikisi de yok) kayıtlıyken de açılışta ikisi görünür; eksik olan kartın en üstüne eklenir (önce yapay ufuk, sonra 3B).
+  2. Kayıtlı düzende zaten varsa yerleri değişmez, iki kez eklenmez.
+  3. Simülasyon ve Gerçek uçuş kiplerinde aynı.
+  4. Oturum içinde Düzenle'den kapatılabilir; sonraki açılışta yine gelir.
+  5. Kasmama: 3B artık hep açık olduğundan ek yük (13.12 ölçümü: tek çekirdeğin ~%7'si) her açılışta var; kare süreleri yine ölçülür.
+- **Nasıl yapılacağı** uygulayana bırakıldı; mevcut testlerdeki "4 gösterge" gibi beklentiler gerekirse bu ölçütlere göre güncellenir, gerekçesiyle.
