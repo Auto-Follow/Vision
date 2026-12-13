@@ -5,6 +5,7 @@
 #include "block_catalog.h"
 #include "block_io.h"
 #include "pipeline.h"
+#include "vision_status_source.h"
 
 #include <cmath>
 
@@ -26,6 +27,7 @@ private slots:
 	void theEndsOfACardWithTheirLiveValues();
 	void aValueThatDoesNotFitOrIsNotThere();
 	void theArrowsGetALamp();
+	void theValuesOfAChainThatStoppedAreNotShown();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
 };
@@ -68,7 +70,8 @@ QVariantMap cards()
 	 "bozucu": {"slot": "bozucu", "order": 5, "name": "Gecikme / gürültü",
 	   "input": {"kind": "direction", "text": "yön", "from": [{"slot": "pikselden_yon", "via": "hedef ve t eklenir"}],
 	             "carrier": "KareSonucu", "hz": 30, "live": "slot.input",
-	             "fields": [{"name": "yon", "unit": "-", "key": "dir", "len": 3, "norm": 1}, {"name": "t_cekim", "unit": "sn", "key": "t"}]},
+	             "fields": [{"name": "yon", "unit": "-", "key": "dir", "len": 3, "norm": 1}, {"name": "hedef_var", "unit": "evet / hayır", "key": "target"},
+	                        {"name": "t_cekim", "unit": "sn", "key": "t"}]},
 	   "output": {"kind": "direction", "text": "yön", "carrier": "aynı", "hz": 30, "live": "slot.output",
 	              "fields": [{"name": "yon", "unit": "-", "key": "dir", "len": 3, "norm": 1}]}},
 	 "gonderici": {"slot": "gonderici", "order": 6, "name": "PX4'e gönder",
@@ -281,6 +284,11 @@ void TestBlockIo::theEndsOfACardWithTheirLiveValues()
 	const QVariantMap senderOut = endOf(BlockIo::ends("gonderici", c, visionSources(packet())), "output");
 	QCOMPARE(field(senderOut, "data[0]"), QString("0,998"));
 	QCOMPARE(field(senderOut, "time_usec"), QString("mesajda yok"));
+	// a "unit" that lists the values ("evet / hayır", "1 / 0") is not said again after the value (the live sim of 13.12:
+	// "hedef_var evet evet / hayır"); the table of the fields still has it
+	const QVariantMap disturberIn = endOf(BlockIo::ends("bozucu", c, visionSources(packet())), "input");
+	QCOMPARE(disturberIn["summary"].toString(), QString("yon (0,998 · 0 · 0,063) · hedef_var evet · t_cekim 100,2 sn"));
+	QCOMPARE(field(disturberIn, "hedef_var"), QString("evet"));
 	const QVariantMap world = endOf(BlockIo::ends("dunya_insan", c, {}), "output");
 	QCOMPARE(world["fresh"].toInt(), int(BlockIo::NoLamp));
 	QCOMPARE(world["liveText"].toString(), QString("canlı değer yok: sahnenin kendi mesajı yok"));
@@ -363,6 +371,32 @@ void TestBlockIo::theArrowsGetALamp()
 	QCOMPARE(late[0].toMap()["fresh"].toInt(), int(BlockIo::Late));
 	// no catalogue: no lamp
 	QCOMPARE(BlockIo::arrowStates({}, sources)[0].toMap()["fresh"].toInt(), int(BlockIo::NoLamp));
+}
+
+void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
+{
+	// the live sim of 13.12 (giris2): the chain stopped, its last status stayed in VisionStatusSource and the cards of
+	// Vision's blocks kept its values with "biçim uygun". When the chain is no longer live (1.5 s without a status, as
+	// vision.live) they say "mesaj gelmiyor", as the cards of the bridge and of the sim do; no old value, no 0
+	VisionStatusSource vision(0); // port 0: any free port, nothing is sent to it here
+	BlockIo io(nullptr, &vision, nullptr, nullptr);
+	const double t0 = 1000000;
+	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0);
+	const QVariantMap c = cards();
+	const QVariantMap coming = endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 500)), "output");
+	QCOMPARE(coming["summary"].toString(), QString("x 0,998 · y 0 · z 0,063"));
+	QVERIFY(io.liveSources(t0 + 1400).contains("pikselden_yon")); // a paused chain sends its status every second
+	const QMap<QString, IoSource> later = io.liveSources(t0 + 1600);
+	QVERIFY(!later.contains("pikselden_yon"));
+	const QVariantMap gone = endOf(BlockIo::ends("pikselden_yon", c, later), "output");
+	QVERIFY2(gone["liveText"].toString().startsWith("mesaj gelmiyor: "), qPrintable(gone["liveText"].toString()));
+	QCOMPARE(gone["summary"].toString(), gone["liveText"].toString());
+	QCOMPARE(gone["fit"].toInt(), -1);
+	QCOMPARE(gone["fresh"].toInt(), int(BlockIo::Missing));
+	QCOMPARE(BlockIo::arrowStates(c, later)[3].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+	// it comes again: its values again
+	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0 + 5000);
+	QVERIFY(io.liveSources(t0 + 5100).contains("pikselden_yon"));
 }
 
 void TestBlockIo::kindsThatDifferAreReported()
