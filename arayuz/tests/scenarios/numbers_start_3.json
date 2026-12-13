@@ -1,0 +1,9 @@
+{"steps": [
+  {"print": "Sayılar · açılış 3/3: kayıtlı düzende zaten olanın yeri değişmez, iki kez eklenmez; eksik olan (gerçek uçuşta 3B) en üste gelir"},
+  {"wait": 800},
+  {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'ground,qgcAttitudeIndicator,bearing,attitude3d,visible,lastLoss'", "why": "ikisi kayıtlı düzende vardı: yerleri aynı, iki kez eklenmedi"},
+  {"click_item": "mode_real"}, {"wait": 300},
+  {"expect": "root.mode === 'real' && numbersPanel.selected.join(',') === 'attitude3d,qgcAttitudeIndicator,ground,bearing,visible,lastLoss'", "why": "gerçek uçuşta kapatılan 3B en üstte geri geldi; yapay ufuk yerinde, bir kez"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible && b.x === 0 && b.y === 0 })()", "why": "3B ilk hücrede, yapay ufuk da kartta"},
+  {"quit": 0}
+]}

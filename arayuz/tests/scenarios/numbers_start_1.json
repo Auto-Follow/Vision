@@ -1,0 +1,23 @@
+{"steps": [
+  {"print": "Sayılar · açılış 1/3: kayıtlı düzen yokken yapay ufuk ve Yönelim (3B) kartın en üstünde; Düzenle'den kapatılan bu oturumda kapalı kalır (görünüm ve kip değişse de); gerçek uçuş kipinde de ikisi açık gelir"},
+  {"wait": 800},
+  {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "kayıtlı düzen yok: önce yapay ufuk, sonra 3B, sonra dört sayı"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible && a.x === 0 && a.y === 0 && (b.y > a.y || b.x > a.x) && f(b, 'attitude_3d') !== null && f(b, 'attitude_3d').visible })()", "why": "ikisi kartta görünür; yapay ufuk ilk hücrede, 3B ondan sonra"},
+  {"no_overflow": true},
+  {"shot": "ekran/sayilar_acilis_sim.png"},
+  {"click_item": "numbers_edit"}, {"wait": 300},
+  {"click_item": "numbers_pick_qgcAttitudeIndicator"}, {"wait": 200},
+  {"click_item": "numbers_pick_attitude3d"}, {"wait": 200},
+  {"key": "Escape"}, {"wait": 200},
+  {"expect": "numbersPanel.selected.join(',') === 'ground,bearing,visible,lastLoss'", "why": "Düzenle'den ikisi de kapatıldı"},
+  {"absent_item": "gauge_qgcAttitudeIndicator"}, {"absent_item": "gauge_attitude3d"},
+  {"qml": "root.setView('kayitlar')"}, {"wait": 300},
+  {"qml": "root.setView('ucus')"}, {"wait": 300},
+  {"expect": "numbersPanel.selected.join(',') === 'ground,bearing,visible,lastLoss'", "why": "görünüm değişip dönünce bu oturumda yine kapalı"},
+  {"click_item": "mode_real"}, {"wait": 300},
+  {"expect": "root.mode === 'real' && numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "gerçek uçuş kipinin ilk açılışı: ikisi en üstte"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible && a.x === 0 && a.y === 0 })()", "why": "gerçek uçuşta da ikisi kartta görünür"},
+  {"click_item": "mode_sim"}, {"wait": 300},
+  {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'ground,bearing,visible,lastLoss'", "why": "sime dönünce bu oturumda kapatılanlar kapalı; iki kez eklenmedi"},
+  {"quit": 0}
+]}
