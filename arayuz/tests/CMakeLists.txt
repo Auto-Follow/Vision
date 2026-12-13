@@ -92,7 +92,9 @@ set_tests_properties(test_closing_recordsClosedWhileTheCardsAreRead test_closing
 # and its arguments, ending with "--"), when set, starts the interface and works beside it.
 set(AF_WORK ${CMAKE_CURRENT_BINARY_DIR}/work)
 function(af_scenario name file ini offset)
-	if(DEFINED AF_LAYOUT_FROM)
+	if(DEFINED AF_LAYOUT_SAMPLE)
+		set(from ${AF_LAYOUT_SAMPLE})
+	elseif(DEFINED AF_LAYOUT_FROM)
 		set(from ${AF_WORK}/${AF_LAYOUT_FROM})
 	else()
 		set(from -)
@@ -142,6 +144,14 @@ endfunction()
 # af_scenario_after(<test name> <from layout file> <scenario file> <layout file> <port offset> [extra arguments...])
 function(af_scenario_after name from file ini offset)
 	set(AF_LAYOUT_FROM ${from})
+	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
+endfunction()
+
+# a scenario that starts from a layout file kept in samples/duzen (one an earlier version of the interface saved): every
+# run starts from a copy of it in <layout file>
+# af_scenario_from_sample(<test name> <sample layout file> <scenario file> <layout file> <port offset> [extra arguments...])
+function(af_scenario_from_sample name sample file ini offset)
+	set(AF_LAYOUT_SAMPLE ${CMAKE_CURRENT_SOURCE_DIR}/samples/duzen/${sample})
 	af_scenario(${name} ${file} ${ini} ${offset} ${ARGN})
 endfunction()
 
@@ -806,6 +816,19 @@ af_scenario(scenario_arm_state_real arm_state_real.json arm_state_real.ini 396 -
 af_unit_test(test_attitude_view)
 af_scenario(scenario_attitude_3d attitude_3d.json attitude_3d.ini 398 --kip sim --boyut 1920x1080)
 af_scenario(scenario_attitude_3d_real attitude_3d_real.json attitude_3d_real.ini 399 --kip gercek --boyut 1366x768)
+
+# The attitude indicator and the 3D attitude view open on every start (Ahmet, 13.12), in both modes: the one missing from
+# the saved choice comes at the top of the Sayılar card (the attitude indicator first); one already in it keeps its place
+# and is not added twice; closed with ✎ Düzenle it stays closed in that run (views and modes changed) and comes back at
+# the next start. 1 → 2 → 3 go on from each other's layout file; "old" starts from a layout an earlier version saved
+af_scenario(scenario_numbers_start_1 numbers_start_1.json numbers_start.ini 400 --kip sim --boyut 1920x1080)
+set_tests_properties(scenario_numbers_start_1 PROPERTIES FIXTURES_SETUP numbers_start)
+af_scenario_after(scenario_numbers_start_2 numbers_start.ini numbers_start_2.json numbers_start_2.ini 401 --boyut 1920x1080)
+set_tests_properties(scenario_numbers_start_2 PROPERTIES FIXTURES_REQUIRED numbers_start FIXTURES_SETUP numbers_start_2)
+af_scenario_after(scenario_numbers_start_3 numbers_start_2.ini numbers_start_3.json numbers_start_3.ini 402 --boyut 1920x1080)
+set_tests_properties(scenario_numbers_start_3 PROPERTIES FIXTURES_REQUIRED numbers_start_2)
+af_scenario_from_sample(scenario_numbers_start_old onceki_surum.ini numbers_start_old.json numbers_start_old.ini 403
+	--kip gercek --boyut 1366x768)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

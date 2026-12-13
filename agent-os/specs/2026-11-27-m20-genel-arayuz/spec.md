@@ -1028,3 +1028,34 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
 - Denenmeyenler: gerçek Pixhawk ve telsiz; gerçek uçuş kipi yalnız senaryo testiyle (`arm_state_real.json`, `attitude_3d_real.json`).
 - Ayrıntı, resimler ve video: `Follow/3_m06_Simulasyon/Deneme/arm_3b_1312/` (repoda değil).
 - Birleştirmeden sonra (`deney/ekip-denemesi`, 9c8d787): derleme uyarısı 0, ctest 259/259, Vision pytest 457 geçti 2 atlandı, ruff temiz, ev klasörü değişmedi.
+
+### Yapay ufuk ve 3B yönelim her açılışta açık (13.12)
+- **Amaç (Ahmet, 13.12):** arayüz her açıldığında Sayılar kartında 2B yapay ufuk ("Yapay ufuk") ve "Yönelim (3B)" açık gelsin; Düzenle'den açmak gerekmesin.
+- **Kabul ölçütleri:**
+  1. Kayıtlı düzen yokken de, eski bir düzen (ikisi de yok) kayıtlıyken de açılışta ikisi görünür; eksik olan kartın en üstüne eklenir (önce yapay ufuk, sonra 3B).
+  2. Kayıtlı düzende zaten varsa yerleri değişmez, iki kez eklenmez.
+  3. Simülasyon ve Gerçek uçuş kiplerinde aynı.
+  4. Oturum içinde Düzenle'den kapatılabilir; sonraki açılışta yine gelir.
+  5. Kasmama: 3B artık hep açık olduğundan ek yük (13.12 ölçümü: tek çekirdeğin ~%7'si) her açılışta var; kare süreleri yine ölçülür.
+- **Nasıl yapılacağı** uygulayana bırakıldı; mevcut testlerdeki "4 gösterge" gibi beklentiler gerekirse bu ölçütlere göre güncellenir, gerekçesiyle.
+- **Uygulama (13.12, `NumbersPanel.load()`):**
+  - Bir kipin kayıtlı seçimi bu açılışta ilk kez okunurken, seçimde olmayan yapay ufuk ve 3B en üste eklenir (önce yapay ufuk). Bu liste kaydedilir.
+  - Kaydetmenin nedeni: `load()` her görünüm ve kip değişiminde yeniden çalışır. Kaydedilmezse ikisi ilk görünüm değişiminde kendiliğinden kaybolurdu (test bunu yakalıyor).
+  - Seçimde zaten olanın yeri değişmez. Düzenle'den kapatılan, o açılışta kapalı kalır (görünüm ve kip değişse de). Sonraki açılışta yine gelir.
+  - Varsayılan seçim artık yapay ufuk, 3B ve dört sayı. "Varsayılan düzene dön" bunu getirir. Böylece kayıtlı düzeni olmayan bir açılış ile varsayılana dönüş aynı kartı gösterir.
+- **Testler:** `numbers_start_1/2/3` (kayıtlı düzen yok → ikisi kapatıldı → yeri değiştirildi; sim ve gerçek uçuş) ve `numbers_start_old`. Sonuncusu önceki bir sürümün düzeniyle açılır (`tests/samples/duzen/onceki_surum.ini`): gerçek uçuşta yapay ufuk ortada, simde ikisi de yok. Eski kodda 9 + 6 + 6 denetim düştü. `numbers_start_3`, 2'ye bağlı olduğu için eski kodda koşmadı. Son hâlde tam ctest 263/263, derleme uyarısı 0, ruff temiz.
+- **Güncellenen eski testler:**
+  - `numbers_1/2` yeni varsayılanı bekliyor.
+  - `yapay_ufuk`, `qgc_degerleri` ve bunların `_yok` senaryoları bilerek dört sayıyla başlıyor (QGC değerlerini sınıyorlar, varsayılanı değil).
+  - `arm_state` önce yapay ufku kapatıyor (arm göstergesinin ona bağlı olmadığını sınıyor).
+  - `attitude_3d` ve `attitude_3d_real` 3B'yi açılışta açık görüyor, sonra Düzenle'den kapatıp yeniden seçiyor. `attitude_3d` yapay ufku da kapatıyor: boy denetimleri ve resimleri dört sayı ile 3B'nin olduğu kart için.
+- **Kare süreleri (ölçüt 5):** Arayüz offscreen, 1920 × 1080, kayıtlı düzen yok. Taban c3ac495 ile yeni sürüm karşılaştırıldı, sıra taban1 → yeni1 → taban2 → yeni2.
+  - Açılışın ilk 10 sn'si ve ATTITUDE 50/sn gelirken sürekli çizim: 16 ms'yi ve 33 ms'yi aşan kare dört koşunun hiçbirinde yok.
+  - ATTITUDE 50/sn gelirken yeni sürümde kare işinin %99'u 2,1 ms (taban 0,4–0,6 ms). İşlemci yükü tek çekirdeğin ~%7–9'u kadar fazla.
+  - Yalnız değişince çizimde (kullanımdaki gibi) yeni sürüm 50 kare/sn çiziyor, taban ~1 kare/sn. Pencere iş parçacığının 8 ms'den geç kaldığı adım 15 sn'de 29–52 (taban 9). En geç adım ikisinde de 10–12 ms.
+  - Açılışta, ATTITUDE yokken fark yok.
+  - Ayrıntı: `Follow/3_m06_Simulasyon/Deneme/yonelim_acilista_acik/` (repoda değil).
+- **Bilinen sınırlar:**
+  - Varsayılan kart boyunda (1920 × 1080'de 250 px, 1366 × 768'de 240 px) yapay ufkun yalnız üst kısmı görünür. 3B'yi görmek için kaydırmak gerekir. Kart yaklaşık 620 px uzun olunca ikisi tam görünür.
+  - Kart boyu bu işte değiştirilmedi: büyütülseydi Üstten görünüş küçülürdü, bu da istenmemişti.
+  - Kayıtlı düzende yapay ufuk sonlardaysa (ölçüt 2 gereği) orada kalır. Üste almak için Düzenle'de ▲ kullanılır; bundan sonra orada kalır.

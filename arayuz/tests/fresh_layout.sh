@@ -12,6 +12,7 @@ shift 2
 if [ "$from" = "-" ]; then
 	rm -f "$layout"
 else
+	mkdir -p "$(dirname "$layout")"   # a sample layout file: its scenario may be the first to use the work folder
 	cp "$from" "$layout"
 fi
 

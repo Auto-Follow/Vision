@@ -11,14 +11,18 @@
    "why": "katalogda 'Yönelim (3B)'; QGC değerlerinden değil (QGC'deki değerleri ekle onu eklemez)"
   },
   {
-   "expect": "numbersPanel.shown.indexOf('attitude3d') < 0 && numbersPanel.entryOf('qgcAttitudeIndicator').name === 'Yapay ufuk'",
-   "why": "varsayılanda yok; 2B yapay ufuk yerinde duruyor"
+   "expect": "numbersPanel.shown[0] === 'qgcAttitudeIndicator' && numbersPanel.shown[1] === 'attitude3d' && numbersPanel.entryOf('qgcAttitudeIndicator').name === 'Yapay ufuk'",
+   "why": "açılışta açık (13.12): yapay ufuktan sonra, ikinci; 2B yapay ufuk ayrı gösterge"
   },
   {
-   "qml": "numbersPanel.toggle('attitude3d')"
+   "qml": "numbersPanel.toggle('qgcAttitudeIndicator'); numbersPanel.toggle('attitude3d'); numbersPanel.toggle('attitude3d')"
   },
   {
    "wait": 400
+  },
+  {
+   "expect": "numbersPanel.shown.join(',') === 'ground,bearing,visible,lastLoss,attitude3d'",
+   "why": "yapay ufuk kapatıldı, 3B kapatılıp yeniden açılınca sona geldi, bir kez: bu senaryonun kartı (4 sayı ve 3B; boy denetimleri ve resimler buna göre)"
   },
   {
    "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return g !== null && v !== null && v.visible && !v.live && f(g, 'attitude_3d_none').visible && numbersPanel.gauge('attitude3d').below === \"QGC'den MAVLink gelmiyor\" })()",

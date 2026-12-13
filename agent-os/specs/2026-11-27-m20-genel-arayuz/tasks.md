@@ -1706,3 +1706,9 @@ kanıt programı koşuldu.
 - [x] **Canlı 3B yönelim ("Yönelim (3B)"):** Sayılar kartında ayrı gösterge (2×3, Düzenle'den açılır; 2B yapay ufuk değişmedi). AttitudeView3D: yazılımla çizilen X500 V2 (ön kollar kırmızı, Pixhawk oku, kamera, GPS direği, kızaklar). Kovalayan kamera 30° sol-arka, 25° yukarıda; yaw'ı dönen pusula halkası gösterir. PX4'ün ATTITUDE'u her gelişte iletilir (5 Hz özeti beklemez), görünüm yalnız yeni yönelimde çizilir; ölçülen sıklık alt satırda (simde 50/sn). Veri yoksa gri "—", PX4 susarsa gri son değer. Önce testler 9df747a, uygulama 6d231a7, ruff 8e58bf4. Kasmama: 33 ms'yi aşan kare yok, 16 ms'yi aşan kare tabanla aynı düzeyde; 3B açıkken tek çekirdeğin ~%7'si kadar ek yük.
 - [ ] Ahmet'in canlı simde denemesi ("Kendin dene").
 
+
+### 13.12.2026 — Yapay ufuk ve 3B yönelim her açılışta açık
+- [x] Önce testler: spec'teki 1–4. ölçütler (eski kodda düşmeli). `numbers_start_1/2/3` ve `numbers_start_old` (önceki sürümün düzen dosyasıyla). Eski kodda 9 + 6 + 6 denetim düştü (74ae69c).
+- [x] Uygulama; tam ctest 263/263, derleme uyarısı 0, ruff temiz (5745488). `load()` eksik olanı ilk okumada en üste ekler ve kaydeder. Varsayılan seçim yapay ufuk, 3B ve dört sayı. Güncellenen eski testler ve gerekçeleri spec'te.
+- [x] Kare süresi ölçümü (ölçüt 5): offscreen, taban c3ac495 ile 2 + 2 koşu. Sürekli çizimde 16 ve 33 ms'yi aşan kare yok. ATTITUDE 50/sn gelirken tek çekirdeğin ~%7–9'u kadar ek yük var. Yalnız değişince çizimde 50 kare/sn çiziliyor; 8 ms'den geç adım 29–52 (taban 9), en geç adım ikisinde de 10–12 ms.
+- [ ] Ahmet'in denemesi ("Kendin dene").

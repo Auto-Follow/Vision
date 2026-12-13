@@ -190,7 +190,7 @@ ApplicationWindow {
         applyDefaultSizes()
         bottomTab = defaultBottomTab()
         fixBottomTab()
-        if (view === "ucus") { layoutStore.write(key("numbers"), ""); numbersPanel.load() }   // Sayılar's four again
+        if (view === "ucus") { layoutStore.write(key("numbers"), ""); numbersPanel.load() }   // Sayılar's default again
         logEvent("Varsayılan düzene dönüldü (" + viewLabel(view) + ", " + (sim ? "simülasyon" : "gerçek uçuş") + ")", 1)
     }
     function saveLayout() {

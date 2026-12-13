@@ -1,7 +1,8 @@
 {"steps": [
   {"print": "tlm · Sayılar: QGC'nin değer çubuğundaki 8 değer, PX4'ün mesajlarından QGC v5.1.4'ün hesabıyla; Düzenle'de ayrı başlık, tek tıkla ekleme; geniş kartta 4 sütun"},
   {"wait": 800},
-  {"expect": "numbersPanel.shown.join(',') === 'ground,bearing,visible,lastLoss' && numbersPanel.columns === 2", "why": "varsayılan 4 gösterge, 2 sütun: değişmedi"},
+  {"qml": "numbersPanel.save(['ground', 'bearing', 'visible', 'lastLoss'])"}, {"wait": 300},
+  {"expect": "numbersPanel.shown.join(',') === 'ground,bearing,visible,lastLoss' && numbersPanel.columns === 2", "why": "4 sayı, 2 sütun: bu senaryo yapay ufuk ve 3B kapalı başlar (13.12'den beri açılışta ikisi de açık)"},
   {"expect": "numbersPanel.qgcIds.join(',') === 'qgcGroundSpeed,qgcAltitude,qgcHomeDistance,qgcPitch,qgcClimbRate,qgcFlightTime,qgcFlightDistance,qgcRoll,qgcNextWaypoint'", "why": "QGC'nin çubuğundaki sırayla 8 değer (ufk: ardından Next WP distance)"},
   {"send_udp": "../samples/mavlink/v2_qgc_degerler.bin", "port_expr": "mavlink.port"},
   {"send_udp": "../samples/mavlink/v2_heartbeat_follow.bin", "port_expr": "mavlink.port", "every_ms": 1000},

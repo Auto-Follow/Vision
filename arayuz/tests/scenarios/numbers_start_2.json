@@ -1,0 +1,21 @@
+{"steps": [
+  {"print": "Sayılar · açılış 2/3: önceki oturumda kapatılan yapay ufuk ve Yönelim (3B) yeniden açılışta yine en üstte; yerleri değiştirilir, gerçek uçuşta 3B kapatılır"},
+  {"wait": 800},
+  {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "önceki oturumda kapatılmıştı: yeniden açılışta yine geldi, en üstte"},
+  {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible })()", "why": "ikisi kartta görünür"},
+  {"qml": "root.setView('kayitlar')"}, {"wait": 300},
+  {"qml": "root.setView('ucus')"}, {"wait": 300},
+  {"expect": "numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "görünüm değişip dönünce de ikisi yerinde (kendiliğinden kaybolmadı)"},
+  {"qml": "numbersPanel.move('qgcAttitudeIndicator', 1); numbersPanel.move('qgcAttitudeIndicator', 1); numbersPanel.move('attitude3d', 1); numbersPanel.move('attitude3d', 1); numbersPanel.move('attitude3d', 1)"},
+  {"wait": 200},
+  {"expect": "numbersPanel.selected.join(',') === 'ground,qgcAttitudeIndicator,bearing,attitude3d,visible,lastLoss'", "why": "▼ ile ikisi aşağı alındı"},
+  {"click_item": "mode_real"}, {"wait": 300},
+  {"expect": "root.mode === 'real' && numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "gerçek uçuş: ikisi en üstte"},
+  {"click_item": "numbers_edit"}, {"wait": 300},
+  {"click_item": "numbers_pick_attitude3d"}, {"wait": 200},
+  {"key": "Escape"}, {"wait": 200},
+  {"expect": "numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,ground,bearing,visible,lastLoss'", "why": "gerçek uçuşta yalnız 3B kapatıldı"},
+  {"click_item": "mode_sim"}, {"wait": 300},
+  {"expect": "numbersPanel.selected.join(',') === 'ground,qgcAttitudeIndicator,bearing,attitude3d,visible,lastLoss'", "why": "simin sırası bu oturumda korundu"},
+  {"quit": 0}
+]}
