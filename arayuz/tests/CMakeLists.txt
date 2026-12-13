@@ -794,6 +794,12 @@ af_scenario(scenario_yapay_ufuk yapay_ufuk.json yapay_ufuk.ini 370 --kip gercek 
 af_scenario(scenario_yapay_ufuk_yok yapay_ufuk_yok.json yapay_ufuk_yok.ini 371 --kip sim --boyut 1366x768)
 af_scenario(scenario_yapay_ufuk_kayit yapay_ufuk_kayit.json yapay_ufuk_kayit.ini 372 --kip sim --boyut 1920x1080)
 
+# The arm status indicator: the drone's arm state in the top strip, always in sight and in both modes (Ahmet: "arm veya disarm
+# olup olmadığını görmek istiyorum"): Mission Planner's look and timing (DISARMED red, ARMED larger for 8 s), a grey
+# "—" without PX4's heartbeat, after 3 s of silence or with two PX4 of one number; not tied to the attitude indicator
+af_scenario(scenario_arm_state arm_state.json arm_state.ini 395 --kip sim --boyut 1366x768)
+af_scenario(scenario_arm_state_real arm_state_real.json arm_state_real.ini 396 --kip gercek --boyut 1920x1080)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
