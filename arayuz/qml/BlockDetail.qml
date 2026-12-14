@@ -55,6 +55,14 @@ Panel {
     readonly property var ends: root.blockEnds || []
     readonly property var inputEnd: ends.length > 0 ? ends[0] : null
     readonly property var outputEnd: ends.length > 1 ? ends[1] : null
+    // the GİRDİ → ÇIKTI heading says what its values are (review of 14.12): live while a message of one of its ends comes,
+    // the frozen moment's while the bridge says "stopped", nothing live when no message comes; a card whose ends have no
+    // live place, and a playback (the card's values are the record's), add nothing
+    readonly property bool endsMessage: ends.some(function (e) { return e.ageMs >= 0 })
+    readonly property bool endsListened: ends.some(function (e) { return e.fresh !== -1 })
+    readonly property string ioHeadingText: "GİRDİ → ÇIKTI" + (replayPx4 ? ""
+                                                             : endsMessage ? (bridgeStopped ? " (durdu · son değerler)" : " (canlı)")
+                                                             : endsListened ? " (mesaj gelmiyor)" : "")
     property bool ioOpen: false   // "Biçimi göster": the format of both ends (kept while the window is open)
     // the old one-line flow (Pipeline / SimBlocks / the bridge: "Giren: …\nÇıkan: …"), its half for each end
     readonly property bool flowLive: simSide || (px4Side && bridgeNow) || (!px4Side && vision.live)
@@ -403,7 +411,7 @@ Panel {
             Item {
                 width: column.width
                 height: ioHeading.implicitHeight
-                Heading { id: ioHeading; text: "GİRDİ → ÇIKTI (canlı)" }
+                Heading { id: ioHeading; objectName: "io_heading"; text: p.ioHeadingText }
                 Text {
                     objectName: "io_toggle"
                     visible: p.ends.length > 0
