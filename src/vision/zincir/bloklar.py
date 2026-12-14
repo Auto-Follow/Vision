@@ -59,6 +59,14 @@ class KutuDinleyici:
                 self.son_yonlu = self.son_gelis
             self._kosul.notify_all()
 
+    def ileridekileri_unut(self, t: float) -> None:
+        """Forgets the boxes more than 1 s later than t [s]: those of a simulation that was closed
+        (the one started again has published none yet, so ekle has not cleared them)."""
+        with self._kosul:
+            kalan = [k for k in self._kutular if k[0] <= t + 1.0]
+            self._kutular.clear()
+            self._kutular.extend(kalan)
+
     def taze_mi(self) -> bool:
         """Whether box messages come (one within TAZE_S)."""
         return self.son_gelis is not None and time.monotonic() - self.son_gelis <= TAZE_S
