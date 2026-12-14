@@ -1124,7 +1124,11 @@ ApplicationWindow {
     // a busy moment the window hears of the new process first and only then reads that last packet, which waited in the
     // socket: what is read in the first 300 ms does not count (a chain sends at least one packet a second)
     property bool chainSpoke: false
-    onChainPidChanged: { chainSpoke = false; chainSettle.restart() }
+    onChainPidChanged: {
+        chainSpoke = false
+        chainSettle.restart()
+        if (activeChainPid === -1 && chainPid > 0) activeChainPid = chainPid  // went active before the finder saw it
+    }
     Timer { id: chainSettle; interval: 300 }
     Connections {
         target: vision
@@ -1169,7 +1173,7 @@ ApplicationWindow {
         onTriggered: if (!root.chainRunning && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
     // shadow / active (PX4'e gönder): one sender to PX4's 14540 at a time
     function setChainMode(active) {
-        if (!active) { askChain({ komut: "kip", kip: "golge" }, "shadow mode"); return }
+        if (!active) { shadowAskedMs = Date.now(); askChain({ komut: "kip", kip: "golge" }, "shadow mode"); return }
         if (processes.directionSenders > 0)
             confirmDialog.ask("Active mode'a geçilsin mi?", "PX4'e (14540) şu an " + processes.directionSender + " gönderiyor; aynı anda tek gönderici olur. "
                               + "Önce o durdurulur, sonra zincirin yönü PX4'e gider.", "Durdur ve geç", "activeAfterStop")
@@ -1180,6 +1184,39 @@ ApplicationWindow {
                               "Active mode", "active")
     }
     Timer { id: activeLater; interval: 1000; onTriggered: root.askChain({ komut: "kip", kip: "etkin" }, "active mode") }
+    // the chain leaving active mode without the interface asking (Vision m12: the chain noticed a sim started again)
+    // is a line in Olaylar with its reason and what to do (VisionStatus::shadowReturnLine). No line for the
+    // interface's own Shadow mode (its answer's line says it), Durdur, a preset change or a chain started again (a new
+    // chain process starts in shadow mode; one that falls silent is forgotten: VisionStatusSource) or a closing chain
+    // ("Vision zincirinden durum gelmiyor"). Every return of the chain is one change of kip: written once.
+    property double shadowAskedMs: -1     // when the interface asked for shadow mode; its return is not written
+    property int activeChainPid: -1       // the chain process that went into active mode (-1: not known, real flight)
+    property var pendingReturn: null      // a line whose reason is not the chain's own, until returnCheck
+    function sameChain() { return activeChainPid <= 0 || chainPid === activeChainPid }
+    Connections {
+        target: vision
+        function onModeChanged(before, after, lastEvent) {
+            if (after === "etkin") { root.activeChainPid = root.chainPid; return }
+            if (before !== "etkin" || after !== "golge") return
+            var asked = root.shadowAskedMs >= 0 && Date.now() - root.shadowAskedMs < 5000
+            root.shadowAskedMs = -1
+            if (asked || !root.sameChain()) return
+            var line = vision.shadowReturnLine(lastEvent)
+            if (!line.wait) { root.logEvent(line.text, line.kind); return }
+            root.pendingReturn = line
+            returnCheck.restart()
+        }
+    }
+    // a chain started again in a terminal may send its first packet before the process finder (once a second) sees it
+    Timer {
+        id: returnCheck
+        interval: 2000
+        onTriggered: {
+            var line = root.pendingReturn
+            root.pendingReturn = null
+            if (line && root.sameChain()) root.logEvent(line.text, line.kind)
+        }
+    }
     // "Model yükle…": the file's first bytes are checked here, the rest by the chain (m08)
     function loadModel(path) {
         modelError = modelCheck.check(path, sim)

@@ -149,3 +149,33 @@ double VisionStatus::frameTime() const
 	return _object.value("t_kare").toDouble(-1);
 }
 
+
+QVariantMap VisionStatus::shadowReturnLine(const QString &lastEvent)
+{
+	static const QString todo = QStringLiteral("Yön PX4'e gitmiyor; yeniden göndermek için PX4'e gönder → Active mode");
+
+	// the chain accepted a request the interface did not send (vision_ayar kip golge in a terminal): "kip golge kabul: …"
+	if (lastEvent.startsWith(QStringLiteral("kip golge"))) {
+		return {{"text", QStringLiteral("Zincir shadow mode'a geçti: istek arayüzün dışından geldi (ör. terminalde "
+						"vision_ayar). Yön PX4'e gitmiyor")},
+			{"kind", 1}, {"wait", false}};
+	}
+
+	// the chain's event (Vision m12, dongu.py): "sim yeniden başladı: sim saati 812,4 s'den 0,6 s'ye döndü; önceki simin
+	// kareleri …; active mode kapandı, …": the first part tells which sim; the rest is the chain's own advice, said here
+	// in the interface's words
+	static const QString simRestart = QStringLiteral("sim yeniden başladı");
+
+	if (lastEvent.startsWith(simRestart)) {
+		QString clock = lastEvent.mid(simRestart.size());
+		clock = clock.startsWith(QStringLiteral(": ")) ? clock.mid(2).section(';', 0, 0).trimmed() : QString();
+		return {{"text", QStringLiteral("Zincir shadow mode'a döndü: sim yeniden başladı")
+					 + (clock.isEmpty() ? QString() : " (" + clock + ")") + ". " + todo},
+			{"kind", 2}, {"wait", false}};
+	}
+
+	return {{"text", QStringLiteral("Zincir kendiliğinden shadow mode'a döndü (")
+				 + (lastEvent.isEmpty() ? QStringLiteral("zincir nedenini söylemedi") : "zincirin son olayı: " + lastEvent)
+				 + "). " + todo},
+		{"kind", 2}, {"wait", true}};
+}
