@@ -183,7 +183,7 @@ QStringList ordered(const QVariantMap &cards)
 QString sourceTextOf(const QString &slot)
 {
 	if (Pipeline::slotIds().indexOf(slot) >= 0 && Pipeline::slotIds().indexOf(slot) < 6) {
-		return QStringLiteral("Vision zincirinin durum mesajı (UDP 5610)");
+		return QStringLiteral("Vision zincirinin durum mesajı"); // its port: liveSources, from the one listened on
 	}
 
 	if (slot == "takip_modu" || slot == "dron") { return QStringLiteral("PX4 köprüsünün mesajı (sim_px4_kopru)"); }
@@ -609,16 +609,29 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 {
 	QMap<QString, IoSource> sources;
 
-	// a chain that stopped leaves its last status in VisionStatusSource: no longer live, it is no source and the cards
-	// say "mesaj gelmiyor", as those of the bridge and of the sim do (a paused chain still sends it every second)
-	if (_vision != nullptr && _vision->lastMs() > 0 && nowMs - _vision->lastMs() < VisionStatusSource::LIVE_MS) {
+	// the port is the one listened on (--durum-port; 5610 by default), not one written here (the live sim of 13.12: 27643)
+	const QString visionText = _vision != nullptr ? QStringLiteral("Vision zincirinin durum mesajı (UDP %1)").arg(_vision->port()) : QString();
+	const bool visionLive = _vision != nullptr && _vision->lastMs() > 0 && nowMs - _vision->lastMs() < VisionStatusSource::LIVE_MS;
+
+	// none came, or the chain stopped and left its last status in VisionStatusSource: its six slots have no message and
+	// the cards say "mesaj gelmiyor" with the port, as those of the bridge and of the sim do (a paused chain still sends
+	// it every second)
+	if (_vision != nullptr && !visionLive) {
+		for (int i = 0; i < 6; i++) {
+			IoSource s;
+			s.source = visionText;
+			sources[Pipeline::slotIds()[i]] = s;
+		}
+	}
+
+	if (visionLive) {
 		if (_vision->lastMs() != _packetMs) {
 			_packet = _vision->packet();
 			_packetMs = _vision->lastMs();
 		}
 
 		const QVariantMap &packet = _packet;
-		const QString text = QStringLiteral("Vision zincirinin durum mesajı (UDP %1)").arg(_vision->port());
+		const QString &text = visionText;
 
 		for (const QVariant &item : packet.value("yuvalar").toList()) {
 			const QVariantMap slotMap = item.toMap();

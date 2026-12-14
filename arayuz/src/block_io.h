@@ -12,9 +12,10 @@
 // code's messages; this class shows them, with the live value checked against the same format (the same rules as
 // vision/zincir/katalog.py bicim_denetle: what the card writes, nothing more).
 //
-// The live messages are the ones the interface already reads: the Vision chain's status (UDP 5610, every frame), the SİM
-// row's /auto_follow/sim_durum (twice a second a script) and the PX4 bridge (UDP 5613, ten a second). Nothing new is
-// subscribed; the panel asks five times a second (the pipeline's refresh), and only the open card's ends are made.
+// The live messages are the ones the interface already reads: the Vision chain's status (UDP 5610 by default, every
+// frame), the SİM row's /auto_follow/sim_durum (twice a second a script) and the PX4 bridge (UDP 5613, ten a second).
+// Nothing new is subscribed; the panel asks five times a second (the pipeline's refresh), and only the open card's ends
+// are made.
 #pragma once
 
 #include <QMap>
@@ -31,7 +32,8 @@ class VisionStatusSource;
 
 // A slot's newest message as BlockIo reads it
 struct IoSource {
-	QVariantMap root;          // the message a card's live paths start from (Vision: the packet, its slot as "slot")
+	QVariantMap root;          // the message a card's live paths start from (Vision: the packet, its slot as "slot");
+	                           // empty: listened to, nothing live (source still says where it would come from)
 	double ageMs{-1};          // [ms] since it came; -1 = none
 	double hz{-1};             // [1/s] the block's rate as its message tells it; -1 = not told
 	double reportMs{0};        // [ms] how often its message comes (0: with every value)

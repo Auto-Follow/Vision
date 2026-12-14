@@ -389,9 +389,9 @@ void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 	const QVariantMap c = cards();
 	const QVariantMap coming = endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 500)), "output");
 	QCOMPARE(coming["summary"].toString(), QString("x 0,998 · y 0 · z 0,063"));
-	QVERIFY(io.liveSources(t0 + 1400).contains("pikselden_yon")); // a paused chain sends its status every second
+	QVERIFY(!io.liveSources(t0 + 1400).value("pikselden_yon").root.isEmpty()); // a paused chain sends its status every second
 	const QMap<QString, IoSource> later = io.liveSources(t0 + 1600);
-	QVERIFY(!later.contains("pikselden_yon"));
+	QVERIFY(later.value("pikselden_yon").root.isEmpty()); // no message: only where it would come from (its port)
 	const QVariantMap gone = endOf(BlockIo::ends("pikselden_yon", c, later), "output");
 	QVERIFY2(gone["liveText"].toString().startsWith("mesaj gelmiyor: "), qPrintable(gone["liveText"].toString()));
 	QCOMPARE(gone["summary"].toString(), gone["liveText"].toString());
@@ -400,7 +400,7 @@ void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 	QCOMPARE(BlockIo::arrowStates(c, later)[3].toMap()["fresh"].toInt(), int(BlockIo::Missing));
 	// it comes again: its values again
 	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0 + 5000);
-	QVERIFY(io.liveSources(t0 + 5100).contains("pikselden_yon"));
+	QVERIFY(!io.liveSources(t0 + 5100).value("pikselden_yon").root.isEmpty());
 }
 
 // 14.12 (the live sim of 13.12, its chain sent to UDP 27643): "mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 5610)"
