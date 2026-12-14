@@ -49,6 +49,7 @@ private slots:
 	void aPlaybackNeverShowsAMatchedLiveFrame();
 	void aMatchedFrameIsAsSharpAsTheLiveOne();
 	void theShownFramesAreCounted();
+	void theShownRateFollowsTheStream();
 	void theSpeedOfTheRoutesGoesToThePerson();
 };
 
@@ -207,6 +208,61 @@ void TestGzTopics::theShownFramesAreCounted()
 	camera.setMatching(false);             // "En yeni kare": the newest frame, nothing counted
 	camera.newest();
 	QCOMPARE(camera.shownFrames() - before, 3);
+}
+
+// 14.12 (review K3): the shown rate as the window computes it twice a second, end to end: camera frames at ~30 a second
+// through gz-transport, the chain's packets for every fourth frame (the COCO model on the CPU: slow), then for every
+// frame (keeps up), then no matching. The rates come from wall time, so the checks are loose: only which side of the
+// thresholds they are on.
+void TestGzTopics::theShownRateFollowsTheStream()
+{
+	CameraSource camera(QString::fromStdString(IMAGE), QString(), QString(), true);
+	camera.setMatching(true);
+	gz::transport::Node node;
+	auto pub = node.Advertise<gz::msgs::Image>(IMAGE);
+	gz::msgs::Image m;
+	m.set_width(8);
+	m.set_height(4);
+	m.set_step(24);
+	m.set_pixel_format_type(gz::msgs::PixelFormatType::RGB_INT8);
+	m.set_data(std::string(96, '\x50'));
+	int frame = 0;
+	// one camera frame (33 ms of sim time apart); every <every>-th one the chain's packet for the frame before it (that
+	// one is kept by now) and the window drawing it
+	auto stream = [&](int every, int frames) {
+		for (int k = 0; k < frames; k++, frame++) {
+			const double stamp = 500 + frame / 30.0;
+			m.mutable_header()->mutable_stamp()->set_sec(int(stamp));
+			m.mutable_header()->mutable_stamp()->set_nsec(int((stamp - int(stamp)) * 1e9));
+			pub.Publish(m);
+
+			if (frame > 0 && frame % every == 0) {
+				camera.setMatchTime(500 + (frame - 1) / 30.0);
+				camera.newest();
+			}
+
+			QTest::qWait(33);
+		}
+	};
+	m.mutable_header()->mutable_stamp()->set_sec(499); // a frame with no stamp is not kept for matching
+	QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && camera.matching(), 5000); // the subscription is up
+
+	stream(4, 60); // ~2 s: a quarter of the frames shown
+	QVERIFY2(camera.frameRate() > 15, qPrintable(QString::number(camera.frameRate())));
+	QVERIFY2(camera.shownSlow(), qPrintable(QString("%1 of %2").arg(camera.shownRate()).arg(camera.frameRate())));
+	QVERIFY(camera.shownRate() > 0 && camera.shownRate() < CameraSource::SLOW_BELOW * camera.frameRate());
+
+	stream(1, 45); // every frame shown: back (a frame or two of jitter at a window's edge: at most a few windows more)
+
+	for (int more = 0; more < 4 && camera.shownSlow(); more++) { stream(1, 15); }
+
+	QVERIFY2(!camera.shownSlow(), qPrintable(QString("%1 of %2").arg(camera.shownRate()).arg(camera.frameRate())));
+	QVERIFY(camera.shownRate() >= CameraSource::SLOW_BELOW * camera.frameRate());
+
+	camera.setMatching(false); // "En yeni kare": nothing shown is counted, never slow
+	stream(4, 30);
+	QCOMPARE(camera.shownRate(), 0.0);
+	QVERIFY(!camera.shownSlow());
 }
 
 void TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne()

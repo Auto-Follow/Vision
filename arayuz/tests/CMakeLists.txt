@@ -843,6 +843,11 @@ af_scenario(scenario_camera_box_edges camera_box_edges.json camera_box_edges.ini
 set_tests_properties(scenario_camera_box_edges PROPERTIES FIXTURES_REQUIRED truth_box_video)
 af_scenario(scenario_camera_box_edges_ab camera_box_edges_ab.json camera_box_edges_ab.ini 411 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+# the purple box (a Canvas as large as the panel) is painted again only when its box or its cut edges change, not with
+# every status packet while the person stands
+af_scenario(scenario_camera_truth_box_repaint camera_truth_box_repaint.json camera_truth_box_repaint.ini 414 --kip sim
+	--boyut 1920x1080 --kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
+set_tests_properties(scenario_camera_truth_box_repaint PROPERTIES FIXTURES_REQUIRED truth_box_video)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
