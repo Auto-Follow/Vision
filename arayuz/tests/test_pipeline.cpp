@@ -48,6 +48,7 @@ private slots:
 	void boxesFromVersion2();
 	void boxesWithoutAChain();
 	void arrowsShowWhatFlows();
+	void arrowFiveOfAStoppedChain();
 	void missingIsNotZero();
 	void boxesInAPlayback();
 	void catalogueThroughPython();
@@ -133,6 +134,48 @@ void TestPipeline::arrowsShowWhatFlows()
 
 	in.statusLive = false;
 	QVERIFY(!Pipeline::arrows(in)[0].toMap().value("flowing").toBool());
+}
+
+// 14.12 (the live sim of 13.12): the chain stopped in active mode and its last packet stayed; arrow 5 went on writing
+// that packet's rate ("AF_LOS 30/sn") while its lamp said "yok". It writes no rate then and says why; the measured rate
+// comes back when the chain's status flows again
+void TestPipeline::arrowFiveOfAStoppedChain()
+{
+	PipelineInputs in;
+	in.chainRunning = in.statusLive = true;
+	in.packet = samplePacket("durum_v2.json");
+	QVariantList slotList = in.packet.value("yuvalar").toList();
+
+	for (QVariant &v : slotList) {
+		QVariantMap slot = v.toMap();
+
+		if (slot.value("slot").toString() == "gonderici") {
+			slot["mode"] = "active";
+			slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", 30.0}};
+		}
+
+		v = slot;
+	}
+
+	in.packet["yuvalar"] = slotList;
+	QVariantMap five = Pipeline::arrows(in)[5].toMap();
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS 30/sn"));
+	QVERIFY(five.value("flowing").toBool());
+
+	in.chainRunning = in.statusLive = false; // the chain was closed: its last packet stays
+	five = Pipeline::arrows(in)[5].toMap();
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS: durdu"));
+	QVERIFY(!five.value("flowing").toBool());
+
+	in.chainRunning = true;                   // it runs, but no status comes: whether AF_LOS goes is not known
+	five = Pipeline::arrows(in)[5].toMap();
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS: bilgi yok"));
+	QVERIFY(!five.value("flowing").toBool());
+
+	in.statusLive = true;                     // it flows again
+	five = Pipeline::arrows(in)[5].toMap();
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS 30/sn"));
+	QVERIFY(five.value("flowing").toBool());
 }
 
 // 04.12: what the chain did not tell is "—", never 0. The slots' input and output are null before the first frame and in

@@ -5,6 +5,8 @@
 #include "block_catalog.h"
 #include "block_io.h"
 #include "pipeline.h"
+#include "px4_bridge.h"
+#include "sim_blocks.h"
 #include "vision_status_source.h"
 
 #include <cmath>
@@ -28,6 +30,8 @@ private slots:
 	void aValueThatDoesNotFitOrIsNotThere();
 	void theArrowsGetALamp();
 	void theValuesOfAChainThatStoppedAreNotShown();
+	void theCardWritesThePortItListensOn();
+	void eachEndTellsItsOwnMeasuredRate();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
 };
@@ -397,6 +401,91 @@ void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 	// it comes again: its values again
 	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0 + 5000);
 	QVERIFY(io.liveSources(t0 + 5100).contains("pikselden_yon"));
+}
+
+// 14.12 (the live sim of 13.12, its chain sent to UDP 27643): "mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 5610)"
+// wrote a port of its own, not the one the interface listens on (--durum-port)
+void TestBlockIo::theCardWritesThePortItListensOn()
+{
+	VisionStatusSource vision(36029); // a port no scenario uses (block card scenarios: offsets 415–418)
+	BlockIo io(nullptr, &vision, nullptr, nullptr);
+	const QVariantMap c = cards();
+	const QString none = QStringLiteral("mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 36029)");
+	const double t0 = 1000000;
+	// none came yet
+	QCOMPARE(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0)), "output")["liveText"].toString(), none);
+	QCOMPARE(endOf(BlockIo::ends("algilayici", c, io.liveSources(t0)), "input")["liveText"].toString(), none);
+	// it came, then the chain stopped
+	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0);
+	QVERIFY(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 500)), "output")["liveText"].toString().isEmpty());
+	QCOMPARE(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 1600)), "output")["liveText"].toString(), none);
+}
+
+// 14.12 (the live sim of 13.12): a tip's "ölçülen" was the rate of the slot's message, not of the end. Takip modu's
+// input (the AF_LOS Kurt's mode took) said 50/sn, the rate of Kurt's status; Konum kaynağı's input (a new position once a
+// second) said 4/sn, the rate of the messages it sends; Dron's input (the speed asked) the rate of the measured motion.
+// Each end tells its own measured rate, or that its message does not carry one
+void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
+{
+	QVariantMap c = cards();
+	c["konum_kaynagi"] = json(R"({"slot": "konum_kaynagi", "order": 13, "name": "Konum kaynağı",
+	  "input": {"kind": "position", "text": "konum", "from": [{"slot": "dunya_insan", "via": "konum konusu"}], "carrier": "Pose_V",
+	            "hz": 1, "live": "input", "fields": [{"name": "t", "unit": "sn", "key": "t"}]},
+	  "output": {"kind": "position", "text": "FOLLOW_TARGET", "carrier": "MAVLink", "hz": 4, "live": "output",
+	             "fields": [{"name": "position", "unit": "m", "key": "position", "len": 2}]}})");
+	const auto sample = [](const char *name) {
+		QFile f(QStringLiteral(AF_TEST_DATA "/kopru/") + name);
+		return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).toVariant().toMap() : QVariantMap();
+	};
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	SimBlocks sim(false);
+	BlockIo io(nullptr, nullptr, &sim, &bridge);
+	QVariantMap follow = sample("takip_modu.json"), drone = sample("dron.json");
+	QVERIFY(!follow.isEmpty() && !drone.isEmpty());
+	QCOMPARE(follow["hz"].toDouble(), 50.0); // Kurt's status, every cycle
+	drone["hz"] = 47.0;                      // the measured motion's rate (vehicle_local_position)
+	const double t0 = 1000000;
+
+	// two seconds of the bridge's messages, ten a second; Kurt's mode took three AF_LOS between two of them (30/s)
+	for (int i = 0; i <= 20; i++) {
+		QVariantMap input = follow["input"].toMap();
+		input["los_seq"] = 3381 + 3 * i;
+		follow["input"] = input;
+		QVERIFY(bridge.take(QJsonDocument::fromVariant(follow).toJson(QJsonDocument::Compact), t0 + 100 * i));
+		QVERIFY(bridge.take(QJsonDocument::fromVariant(drone).toJson(QJsonDocument::Compact), t0 + 100 * i));
+	}
+
+	QFile run(QStringLiteral(AF_TEST_DATA "/sim/kosu.jsonl"));
+	QVERIFY(run.open(QIODevice::ReadOnly));
+
+	for (const QByteArray &line : run.readAll().split('\n')) {
+		if (line.contains("\"konum_kaynagi\"")) { QVERIFY(sim.take(line, t0 + 1900)); }
+	}
+
+	const QMap<QString, IoSource> sources = io.liveSources(t0 + 2050);
+	const QVariantMap followIn = endOf(BlockIo::ends("takip_modu", c, sources), "input"),
+			  followOut = endOf(BlockIo::ends("takip_modu", c, sources), "output");
+	QVERIFY2(followIn["freshTip"].toString().contains("ölçülen 30/sn"), qPrintable(followIn["freshTip"].toString()));
+	QVERIFY2(!followIn["freshTip"].toString().contains("50/sn"), qPrintable(followIn["freshTip"].toString()));
+	QCOMPARE(followIn["measuredHz"].toDouble(), 30.0);
+	QCOMPARE(followIn["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY2(followOut["freshTip"].toString().contains("ölçülen 50/sn (ULog akışının örneklemesi)"), qPrintable(followOut["freshTip"].toString()));
+	// arrow 5 (PX4'e gönder → Takip modu) reads Takip modu's input: the same rate
+	const QString arrowTip = BlockIo::arrowStates(c, sources)[5].toMap()["freshTip"].toString();
+	QVERIFY2(arrowTip.contains("ölçülen 30/sn") && !arrowTip.contains("50/sn"), qPrintable(arrowTip));
+
+	const QVariantMap droneIn = endOf(BlockIo::ends("dron", c, sources), "input"),
+			  droneOut = endOf(BlockIo::ends("dron", c, sources), "output");
+	QVERIFY2(droneIn["freshTip"].toString().contains("ölçülen —") && !droneIn["freshTip"].toString().contains("47"),
+		 qPrintable(droneIn["freshTip"].toString()));
+	QVERIFY2(droneOut["freshTip"].toString().contains("ölçülen 47/sn"), qPrintable(droneOut["freshTip"].toString()));
+
+	const QVariantMap placeIn = endOf(BlockIo::ends("konum_kaynagi", c, sources), "input"),
+			  placeOut = endOf(BlockIo::ends("konum_kaynagi", c, sources), "output");
+	QVERIFY2(placeIn["freshTip"].toString().contains("ölçülen —") && !placeIn["freshTip"].toString().contains("ölçülen 4"),
+		 qPrintable(placeIn["freshTip"].toString()));
+	QCOMPARE(placeIn["fresh"].toInt(), int(BlockIo::Coming)); // its message comes: the lamp by its age
+	QVERIFY2(placeOut["freshTip"].toString().contains("ölçülen 4,0/sn"), qPrintable(placeOut["freshTip"].toString()));
 }
 
 void TestBlockIo::kindsThatDifferAreReported()
