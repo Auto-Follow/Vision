@@ -1044,3 +1044,18 @@ uyar):
   noktası tasarlanır (`vision_zinciri <tarif>`, `vision_ayar <ad> <değer>`).
 - Kalkışla biten adımlarda: "QGC'yi Claude açar" yazar; kur.sh gibi hazırlıkları da Claude önceden yapar.
 - Her adımın yanında ne görüleceği yazar; sim adımları standart sim (`make px4_sitl gz_x500_kamera_35_duz_alan`) ile.
+
+## Sim yeniden açılınca zincir (14.12)
+- **Sorun (04.12, gerçek simli deneme):** zincir açıkken sim kapatılıp yeniden açılırsa zincir yön göndermiyor (gölge kipte 744 / 744, active kipte 609 / 609 ret). AUTO FOLLOW 2–3 sn'de Hold'a dönüyor. Arayüz uyarmıyor. Bugünkü çare: Durdur → Başlat → Active mode. Kılavuz bu yüzden simi kapatmadan önce zinciri durdurtuyor.
+- **Aday düzeltmeler** (birim testleri geçti, simde denenmedi; arşiv dallarında):
+  - Zincir: `e36746f` (`arsiv/m12-sim-saati`). Yeni sim fark edilir, eskisi unutulur, zincir gölge kipe geçer.
+  - Arayüz (m20): `feb089a` (`arsiv/m20-olay-satiri`). Zincir active kipten kendiliğinden çıkınca Olaylar'a bir satır yazılır ("sim yeniden başladı").
+  - İkisi de eski bir tabandan. Bugünkü kodda (ör. 13.12'deki "duran zincir" düzeltmesi) uyarlanması gerekebilir.
+- **Kabul ölçütleri:**
+  1. Zincir açıkken sim kapatılıp açılınca zincir takılı kalmaz: yeni simi fark eder, gölge kipe geçer, yön mesajları reddedilmez. Active kip yeniden seçilince takip çalışır.
+  2. Zincir active kipten kendiliğinden çıkınca arayüz Olaylar'a nedeniyle bir satır yazar. Arayüzün kendi istediği geçişte yazmaz.
+  3. Önce eski kodda düşen testler, sonra düzeltme. Vision pytest ve arayüz ctest geçer, ruff temiz, derleme uyarısı 0.
+  4. Gerçek simde bir kez denenir (başsız, ayrı `GZ_PARTITION`, kilit altında): zincir açıkken sim kapatılır ve açılır. Gönderilen ve reddedilen mesaj sayıları buraya yazılır.
+  5. Aynı simde zincirin olağan davranışı değişmez.
+- Yalnız simdeki zinciri ilgilendirir. Gerçek uçuşta Pi'de Ortatepe'nin programı koşar (06.12 kararı). Ortatepe'nin algılama kodu değişmez.
+- **Nasıl yapılacağı** uygulayana bırakıldı. Daha iyi bir yol bulunursa o uygulanır, gerekçesi buraya yazılır.

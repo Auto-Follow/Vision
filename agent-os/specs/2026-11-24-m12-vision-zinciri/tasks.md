@@ -1104,3 +1104,12 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 
 ### 06.12.2026 — gz-transport kuyruk sınırı (hwm, ram_0612'nin kalıcı düzeltmesi)
 - [x] Zincirin tek gz düğümü (`kaynaklar.gz_dugumu`) oluşmadan önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM` kullanıcı koymadıysa 50: zincir terminalden tek başına açılınca da yetişemediği kareler bellekte 1000'e kadar birikmez (en yeni kare zaten alınıyor). (hwm, 06.12; ölçüm: `Follow/3_m06_Simulasyon/Deneme/hwm_0612/rapor.md`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 6d365a2, 6b2218f; Vision pytest 319 geçti, 1 atlandı)
+
+### 14.12.2026 — Sim yeniden açılınca zincir
+- [ ] Önce testler (eski kodda düşmeli): yeni sim fark edilir; Olaylar satırı
+- [ ] Zincir: yeni simi fark eder, gölge kipe geçer (`e36746f`'ten, bugünkü koda uyarlanarak)
+- [ ] Arayüz: kendiliğinden active → gölge geçişinde Olaylar satırı (`feb089a`'dan)
+- [ ] Vision pytest, ctest, ruff, derleme uyarısı 0
+- [ ] Gerçek simde deneme: sim kapat → aç, zincir açık; sayılar
+- [ ] Kılavuzdaki "simi kapatmadan zinciri durdur" cümlesi gerekmiyorsa not (kılavuz ana oturumda güncellenir)
+- [ ] Ahmet'in denemesi ("Kendin dene")
