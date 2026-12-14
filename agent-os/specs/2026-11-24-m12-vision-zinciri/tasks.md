@@ -1106,10 +1106,19 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
 - [x] Zincirin tek gz düğümü (`kaynaklar.gz_dugumu`) oluşmadan önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM` kullanıcı koymadıysa 50: zincir terminalden tek başına açılınca da yetişemediği kareler bellekte 1000'e kadar birikmez (en yeni kare zaten alınıyor). (hwm, 06.12; ölçüm: `Follow/3_m06_Simulasyon/Deneme/hwm_0612/rapor.md`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 6d365a2, 6b2218f; Vision pytest 319 geçti, 1 atlandı)
 
 ### 14.12.2026 — Sim yeniden açılınca zincir
-- [ ] Önce testler (eski kodda düşmeli): yeni sim fark edilir; Olaylar satırı
-- [ ] Zincir: yeni simi fark eder, gölge kipe geçer (`e36746f`'ten, bugünkü koda uyarlanarak)
-- [ ] Arayüz: kendiliğinden active → gölge geçişinde Olaylar satırı (`feb089a`'dan)
-- [ ] Vision pytest, ctest, ruff, derleme uyarısı 0
-- [ ] Gerçek simde deneme: sim kapat → aç, zincir açık; sayılar
-- [ ] Kılavuzdaki "simi kapatmadan zinciri durdur" cümlesi gerekmiyorsa not (kılavuz ana oturumda güncellenir)
-- [ ] Ahmet'in denemesi ("Kendin dene")
+- [x] Önce testler (eski kodda düşmeli):
+  - `379e920`: `test_zincir_sim_saati.py`, 20 test, eski kodda 10 düştü. Biri yeni: yeni simin aynı kamerası da denetlenir.
+  - `30eff7d`: `scenario_chain_mode_return`, port 420, eski kodda 10 denetim düştü.
+- [x] Zincir: yeni simi fark eder, shadow mode'a geçer (`1cced60` gecikme kuyruğu, `65d2526`). Bugünkü kamera denetimine uyarlandı: uyarlamasız hâlde koruma testi 2 / 2 düşüyor.
+- [x] Arayüz: kendiliğinden active → shadow geçişinde Olaylar satırı (`d05e5b4`, `feb089a`'dan; 13.12'nin `LIVE_MS`'i korundu).
+- [x] Vision pytest 477 geçti, 2 atlandı. ctest 265 / 265. ruff temiz, derleme uyarısı 0.
+- [x] Gerçek simde deneme (simyeniden, 14.12, örnek 44, `Deneme/2026-12-14-sim-yeniden-baslatma/`):
+  - Zincir açıkken sim kapatıldı ve açıldı.
+  - Yeni sim 1,2. sn'de fark edildi; 2 ret, sonra 0.
+  - Shadow'da 741 karar; active yeniden seçilince 1034 gönderildi, 0 ret; AUTO FOLLOW 30 sn Hold'suz.
+  - Olaylar'da bir sarı satır.
+  - Sim 1'de olağan davranış değişmedi (735 gönderildi, 0 ret).
+- [x] Kılavuz notu: "simi kapatmadan zinciri durdur" artık gerekmiyor; Bölüm 6 için hazır satır raporda. Kılavuzu ana oturum günceller.
+- [x] Bağımsız inceleme: engel yok, ORTA 1 (gölge uyarısıyla active seçilince çöküş). Önce testler 9f9832d (eski kodda 2 düştü, TypeError), düzeltme 588edf0; pytest 479 geçti, 2 atlandı; ruff temiz.
+- [ ] Kılavuza: active mode'u yeni simde kamera görüntüsü geldikten sonra seç.
+- [ ] Ahmet'in denemesi ("Kendin dene").
