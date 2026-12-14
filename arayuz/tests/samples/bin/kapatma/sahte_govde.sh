@@ -1,4 +1,4 @@
-# Body of the stand-ins of the easy shutdown's tests (kpt, 05.12), sourced by the scripts beside it. Those are named as
+# Body of the stand-ins of the easy shutdown's tests (05.12), sourced by the scripts beside it. Those are named as
 # the real programs are, because the interface knows a program by its command line (process_finder.cpp), not by its
 # short name: their own short name stays "bash" or the script's, so no lock check (^px4$, ^gz$) takes one for a real sim.
 # Writes what happens to it into $AF_SAHTE_KLASOR/olaylar.txt ("<time> <name> <event> <pid>"), and leaves on Ctrl+C

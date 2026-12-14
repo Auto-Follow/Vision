@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "KK1 (kpt) · Simi kapat: onay penceresi ne durdurulacağını listeler; sıra kayıt → zincir → PX4 → Gazebo ve yardımcılar"},
+  {"print": "Kolay kapatma · Simi kapat: onay penceresi ne durdurulacağını listeler; sıra kayıt → zincir → PX4 → Gazebo ve yardımcılar"},
   {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit') && processes.isRunning('vision_zinciri') && simHelpers.running.length === 3", "at_most": 6000, "must": true},
   {"qml": "root.statusAction('closeSim')"},
   {"wait": 300},

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stand-in for gnome-terminal in "Simi aç" (kpt): instead of running the line it is given, starts a stand-in PX4 (its
+# Stand-in for gnome-terminal in "Simi aç": instead of running the line it is given, starts a stand-in PX4 (its
 # command line as PX4's: <Autopilot folder>/build/px4_sitl_default/bin/px4 ... -i 0) and a stand-in Gazebo server
 # ("gz sim -s"), and leaves; they stay in the session the interface started it in (setsid).
 here=$(dirname "$(readlink -f "$0")")

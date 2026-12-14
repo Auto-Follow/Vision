@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "KK7 (kpt) · SIGHUP: sormadan hepsini sırayla durdurur ve kapanır"},
+  {"print": "Kolay kapatma · SIGHUP: sormadan hepsini sırayla durdurur ve kapanır"},
   {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit') && processes.isRunning('vision_zinciri') && simHelpers.running.length === 1", "at_most": 6000, "must": true},
   {"print": "SINYAL HUP"},
   {"wait": 1500},

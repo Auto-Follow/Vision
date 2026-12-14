@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "KK4 (kpt) · arayüzü kapatırken bir şey çalışıyorsa sorar: Vazgeç (Esc) açık tutar; Açık bırak ve kapat (Ctrl+Q ile) eskisi gibi kapatır"},
+  {"print": "Kolay kapatma · arayüzü kapatırken bir şey çalışıyorsa sorar: Vazgeç (Esc) açık tutar; Açık bırak ve kapat (Ctrl+Q ile) eskisi gibi kapatır"},
   {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('vision_zinciri')", "at_most": 6000, "must": true},
   {"qml": "root.close()"},
   {"wait": 400},

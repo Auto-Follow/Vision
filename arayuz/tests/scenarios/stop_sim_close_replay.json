@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "KK2 (kpt) · Simi kapat kayıttan oynatılan zinciri durdurmaz"},
+  {"print": "Kolay kapatma · Simi kapat kayıttan oynatılan zinciri durdurmaz"},
   {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('vision_zinciri')", "at_most": 6000, "must": true},
   {"qml": "root.statusAction('closeSim')"},
   {"wait": 300},

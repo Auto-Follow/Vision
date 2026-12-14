@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "KK15 (kpt) · gerçek uçuş kipinde SIGTERM: arayüz kapanır, hiçbir şeyi durdurmaz"},
+  {"print": "Kolay kapatma · gerçek uçuş kipinde SIGTERM: arayüz kapanır, hiçbir şeyi durdurmaz"},
   {"wait": 2000},
   {"print": "SINYAL TERM"},
   {"wait": 5000},

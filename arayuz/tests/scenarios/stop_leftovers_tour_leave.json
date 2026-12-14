@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "KK12 (kpt) · açılıştaki soru tanıtım turuyla üst üste binmez; Bırak: hiçbir şey durmaz, bir kez sorulur"},
+  {"print": "Kolay kapatma · açılıştaki soru tanıtım turuyla üst üste binmez; Bırak: hiçbir şey durmaz, bir kez sorulur"},
   {"wait": 1800},
   {"expect": "tour.visible && (typeof stopDialog === 'undefined' || !stopDialog.opened)", "why": "tur açık, soru turun üstüne açılmadı"},
   {"key": "Escape"},

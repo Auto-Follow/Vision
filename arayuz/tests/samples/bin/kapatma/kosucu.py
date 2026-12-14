@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs one scenario of the easy shutdown (kpt, 05.12) with real stand-ins beside the interface.
+"""Runs one scenario of the easy shutdown (05.12) with real stand-ins beside the interface.
 
 The other scenarios read a fake /proc tree, to which no signal can go (ProcessFinder::signalKind).
 Stopping things is what is tested here, so the interface reads the real /proc, in a Gazebo partition
@@ -65,7 +65,7 @@ class Run:
         shutil.rmtree(self.folder, ignore_errors=True)
         self.folder.mkdir(parents=True)
         (self.folder / "olaylar.txt").touch()
-        self.mark = f"kpt-{os.getpid()}-{time.time_ns()}"
+        self.mark = f"kapatma-{os.getpid()}-{time.time_ns()}"
         self.env = dict(os.environ)
         self.env["GZ_PARTITION"] = arguments.bolum or "af_kapatma_" + self.work.name
         self.env["AF_SAHTE_ISARET"] = self.mark

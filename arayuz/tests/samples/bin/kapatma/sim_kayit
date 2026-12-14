@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Stand-in for sim_kayit <name> (Ctrl+C: it writes its summary, then leaves) in the easy shutdown's tests (kpt): sahte_govde.sh.
+# Stand-in for sim_kayit <name> (Ctrl+C: it writes its summary, then leaves) in the easy shutdown's tests: sahte_govde.sh.
 SAHTE_AD=kayit
 . "$(dirname "$0")/sahte_govde.sh"
