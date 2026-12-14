@@ -10,6 +10,8 @@
 #include "vision_status_source.h"
 
 #include <cmath>
+#include <tuple>
+#include <utility>
 
 #include <QJsonDocument>
 #include <QSignalSpy>
@@ -33,6 +35,7 @@ private slots:
 	void theCardWritesThePortItListensOn();
 	void eachEndTellsItsOwnMeasuredRate();
 	void aRateTheBridgeDoesNotTellSaysWhy();
+	void aChainThatGetsNoFrameIsNotShownLive();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
 };
@@ -506,6 +509,70 @@ void TestBlockIo::aRateTheBridgeDoesNotTellSaysWhy()
 	QMap<QString, IoSource> vision = visionSources(packet());
 	vision["pikselden_yon"].hz = -1;
 	QVERIFY(!endOf(BlockIo::ends("pikselden_yon", c, vision), "output")["freshTip"].toString().contains("ölçülen"));
+}
+
+// after the review of 14.12: the sim paused, the chain gets no frame but goes on sending its status every second; its
+// slots' rates (the last 2 s) become null, and a null rate read as "not told" left every Vision card "geliyor". A chain
+// that tells its frame rate (kare_kaynagi has "hz") and tells null gets no frame: its six slots' values are the last
+// frame's, the lamp says "yok", the card keeps the values. A chain that tells no rate, a playback (paused on purpose)
+// and a slot of its own with a null rate while frames come (no target: pikselden_yon) are as before
+void TestBlockIo::aChainThatGetsNoFrameIsNotShownLive()
+{
+	const QVariantMap c = cards();
+	const double t0 = 1000000;
+	const auto withRates = [](const QVariant &frameHz, const QVariant &otherHz, bool told = true) {
+		QVariantMap p = packet();
+		QVariantList slotList = p.value("yuvalar").toList();
+
+		for (QVariant &v : slotList) {
+			QVariantMap slot = v.toMap();
+
+			if (!told) {
+				slot.remove("hz");
+			} else {
+				slot["hz"] = slot.value("slot").toString() == "kare_kaynagi" ? frameHz : otherHz;
+			}
+
+			v = slot;
+		}
+
+		p["yuvalar"] = slotList;
+		return p;
+	};
+	const auto endsWith = [&c, t0](const QVariantMap &p, const QString &slot) {
+		VisionStatusSource vision(0);
+		BlockIo io(nullptr, &vision, nullptr, nullptr);
+		vision.take({QJsonDocument::fromVariant(p).toJson(QJsonDocument::Compact)}, t0);
+		const QMap<QString, IoSource> sources = io.liveSources(t0 + 300);
+		return std::make_pair(endOf(BlockIo::ends(slot, c, sources), "output"), BlockIo::arrowStates(c, sources));
+	};
+	const QVariant null = QVariant::fromValue(nullptr);
+
+	// no frame in the last 2 s
+	auto [out, arrows] = endsWith(withRates(null, null), "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Missing));
+	QVERIFY2(out["freshTip"].toString().contains("kare gelmiyor"), qPrintable(out["freshTip"].toString()));
+	QVERIFY(!out["stalled"].toString().isEmpty());
+	QCOMPARE(out["summary"].toString(), QString("x 0,998 · y 0 · z 0,063")); // the last values stay
+	QCOMPARE(arrows[0].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+	QCOMPARE(arrows[3].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+
+	// frames come; pikselden_yon gave nothing in the last 2 s (no target): not a chain without frames
+	std::tie(out, arrows) = endsWith(withRates(30.0, null), "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY(out["stalled"].toString().isEmpty());
+
+	// a chain that tells no rate: as before
+	std::tie(out, arrows) = endsWith(withRates(null, null, false), "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY(out["stalled"].toString().isEmpty());
+
+	// a playback paused on purpose: not "gelmiyor"
+	QVariantMap played = withRates(null, null);
+	played["oynatma"] = QVariantMap{{"kare", 10}, {"durdu", true}};
+	std::tie(out, arrows) = endsWith(played, "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY(out["stalled"].toString().isEmpty());
 }
 
 void TestBlockIo::kindsThatDifferAreReported()

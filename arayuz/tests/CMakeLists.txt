@@ -371,6 +371,12 @@ af_scenario(scenario_block_card_review block_card_review.json block_card_review.
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_card_review PROPERTIES FIXTURES_REQUIRED clean_block_card_review)
 
+# a paused sim's Vision cards (14.12): the chain sends its status every second with a null frame rate: not "canlı"
+af_clean(clean_block_card_no_frame block_card_no_frame.ini)
+af_scenario(scenario_block_card_no_frame block_card_no_frame.json block_card_no_frame.ini 417 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_block_card_no_frame PROPERTIES FIXTURES_REQUIRED clean_block_card_no_frame)
+
 # task group 5B: the Takip modu and Dron cards from made-up PX4 bridge messages (m06 Adım 52a schema)
 af_clean(clean_follow_card follow_card.ini)
 af_scenario(scenario_follow_card follow_card.json follow_card.ini 17 --kip sim --boyut 1920x1080
