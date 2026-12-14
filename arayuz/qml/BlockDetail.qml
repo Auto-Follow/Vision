@@ -1111,7 +1111,7 @@ Panel {
                 Text {
                     readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
                     text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ")"
-                          + (p.bridgeStopped ? " · değerler PX4'ün ULog'undan (durdu: son değerler)"
+                          + (p.bridgeStopped && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (durdu: son değerler)"
                              : p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
                     color: Theme.textMuted; font.pixelSize: 13
                 }
