@@ -8,6 +8,9 @@ from typing import Any
 
 GECIKME_ARALIGI = (0.0, 1000.0)  # [ms]
 HER_ARALIGI = (1, 30)
+# [s] the first message can wait at most GECIKME_ARALIGI's end: due later than this, the clock went
+# back (the simulation was started again)
+SAAT_GERI_S = 2.0
 
 
 def bozucu_denetle(gecikme_ms: Any = None, her: Any = None) -> None:
@@ -63,8 +66,8 @@ class Bozucu:
             cikanlar.append(self._kuyruk.popleft()[1])
         if cikanlar:
             self.son = cikanlar[-1]
-        if self._kuyruk and simdi is not None and simdi < self._kuyruk[-1][0] - 60.0:
-            self._kuyruk.clear()  # the clock went back by a lot: the simulation was started again
+        if self._kuyruk and simdi is not None and simdi < self._kuyruk[0][0] - SAAT_GERI_S:
+            self._kuyruk.clear()  # never to come out at the same time of the new simulation
         return cikanlar
 
     def zamanlar(self) -> list[float]:
