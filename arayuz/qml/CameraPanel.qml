@@ -28,17 +28,22 @@ Panel {
                                + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
                                + Theme.num(root.replay.t || 0, 1) + " sn" + (replayVideo.error !== "" ? " · " + replayVideo.error : "")
                                + (root.replay.not ? " · " + root.replay.not : "")   // the chain's note (a short video: rg, Vision r3 D5)
-            : camera.live ? liveSubtitle(camera)
+            : camera.live ? liveSubtitle(camera, vision.frameRate)
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
-    // the live camera's title (c: the camera, or the same values in a test: off screen the camera is never live). In frame
-    // matching the picture changes only with the chain's packets: while it shows visibly fewer frames than come
-    // (c.shownSlow), both rates are said, the shown one before the matching's gap so a narrow panel still shows it
-    // (Ahmet, 05.12: a stuttering picture is not hidden behind the camera's 30 FPS); while the chain keeps up, as before
-    function liveSubtitle(c) {
+    // the live camera's title (c: the camera, or the same values in a test: off screen the camera is never live;
+    // statusRate: the chain's packets a second as they come, vision.frameRate). In frame matching the picture changes only
+    // with the chain's packets: while it shows visibly fewer frames than come (c.shownSlow), both rates are said, the
+    // shown one before the matching's gap so a narrow panel still shows it (Ahmet, 05.12: a stuttering picture is not
+    // hidden behind the camera's 30 FPS); while the chain keeps up, as before. The cause is said only as far as it is
+    // known: the chain's packets come as slowly too (one a frame it processed) -> the chain; they come at the camera's
+    // rate but fewer frames are shown -> the interface (packets read together, a frame drawn late)
+    function liveSubtitle(c, statusRate) {
+        var chainSlow = statusRate < c.slowBelow * c.frameRate
         return (c.path === "gz" ? "Gazebo" : c.path) + " · 35° aşağı · " + c.frameWidth + " × " + c.frameHeight + " · "
                + Theme.num(c.frameRate, 0) + " FPS"
-               + (c.matching && c.shownSlow ? " geliyor · " + Theme.num(c.shownRate, 0) + " FPS gösteriliyor (zincirin hızı)" : "")
+               + (c.matching && c.shownSlow ? " geliyor · " + Theme.num(c.shownRate, 0) + " FPS gösteriliyor"
+                                              + (chainSlow ? " (zincirin hızı)" : " (arayüz yetişemiyor)") : "")
                + (c.matching ? " · kutularla aynı an (" + Math.round(c.matchGapMs) + " ms fark)" : "")
     }
     bodyMargin: 8

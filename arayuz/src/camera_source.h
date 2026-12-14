@@ -51,6 +51,7 @@ class CameraSource : public QObject
 	Q_PROPERTY(int matchMissed READ matchMissed NOTIFY statusChanged)    // asked times without a frame within 50 ms
 	Q_PROPERTY(double shownRate READ shownRate NOTIFY statusChanged)     // [frames/s] different frames drawn while matching
 	Q_PROPERTY(bool shownSlow READ shownSlow NOTIFY statusChanged)       // matching, and those visibly slower than received
+	Q_PROPERTY(double slowBelow READ slowBelow CONSTANT)                 // SLOW_BELOW, for the title's cause
 	Q_PROPERTY(bool replay READ replay NOTIFY statusChanged)              // a recorded video's frames are shown (spec 8b)
 	Q_PROPERTY(bool hasSample READ hasSample CONSTANT)                     // a labelled sample frame (tests only)                // "gz" or "H.264 UDP <port> (<decoder>)"
 
@@ -91,6 +92,7 @@ public:
 	int matchMissed() const { return _matchMissed.load(); }
 	double shownRate() const { return _shownRate; }
 	bool shownSlow() const { return _shownSlow; }
+	double slowBelow() const { return SLOW_BELOW; }
 	int shownFrames() const { return _shownFrames.load(); } // different matched frames handed out so far
 
 	// In frame matching the picture changes only with the chain's status packets: a chain slower than the camera (the
