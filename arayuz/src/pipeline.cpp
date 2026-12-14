@@ -362,8 +362,12 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	list << arrow(flowing ? (chosen ? "1 kutu" : "hedef yok") : "seçilen kutu", flowing && chosen);
 	list << arrow("yön", flowing && hasDirection);
 	list << arrow("yön", flowing && hasDirection);
-	list << arrow(active && has(sent, "msg_hz") ? "AF_LOS " + told(sent, "msg_hz", 0) + "/sn" : active ? "AF_LOS"
-		      : (flowing ? "shadow: gitmez" : "AF_LOS"), flowing && active);
+	// AF_LOS's rate only while the chain's status flows: a chain that stopped leaves its last packet, "active" with its
+	// last rate (the live sim of 13.12). Then whether it stopped (no chain process) or only its status does not come
+	const QString afLos = !active ? (flowing ? QStringLiteral("shadow: gitmez") : QStringLiteral("AF_LOS"))
+			      : !flowing ? (in.chainRunning ? QStringLiteral("AF_LOS: bilgi yok") : QStringLiteral("AF_LOS: durdu"))
+			      : has(sent, "msg_hz") ? "AF_LOS " + told(sent, "msg_hz", 0) + "/sn" : QStringLiteral("AF_LOS");
+	list << arrow(afLos, flowing && active);
 	// what the flying mode asks: Kurt's vel_cmd in AUTO FOLLOW; in PX4's Follow Target and Hold the number of Dron's "istenen"
 	const QString mode = in.follow.value("option").toString();
 	const QVariantMap followOut = in.follow.value("output").toMap();
