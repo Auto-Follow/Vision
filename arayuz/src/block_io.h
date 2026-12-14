@@ -30,6 +30,14 @@ class Px4Bridge;
 class SimBlocks;
 class VisionStatusSource;
 
+// The rate of one end of a slot (its live path) when it is not the rate of the slot's message: Takip modu's input (the
+// AF_LOS Kurt's mode took) comes 30 a second while his status comes 50; Konum kaynağı's input (a new position) once a
+// second while it sends 4 messages (the live sim of 13.12)
+struct IoEndRate {
+	double hz{-1}; // [1/s] measured; -1 = not known ("ölçülen —")
+	QString how;   // Turkish: how it was measured, or why it is not known
+};
+
 // A slot's newest message as BlockIo reads it
 struct IoSource {
 	QVariantMap root;          // the message a card's live paths start from (Vision: the packet, its slot as "slot");
@@ -39,6 +47,9 @@ struct IoSource {
 	double reportMs{0};        // [ms] how often its message comes (0: with every value)
 	bool rateComparable{true}; // false: hz is a sampling of the value (the PX4 bridge reads ULog's logged rate)
 	QString source;            // Turkish: which message it is
+	// an end whose rate differs from hz: its live path ("input") -> its own rate. The tip and measuredHz write it;
+	// the lamp keeps the message's (hz, rateComparable): a message that stopped coming stops both
+	QMap<QString, IoEndRate> endRates;
 };
 
 class BlockIo : public QObject

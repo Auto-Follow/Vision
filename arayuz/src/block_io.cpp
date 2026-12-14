@@ -220,15 +220,31 @@ Live liveOf(const QVariantMap &end, const IoSource *source)
 	return l;
 }
 
+// the measured rate of an end (its live path): its own when the source has one, else the rate of the slot's message
+IoEndRate rateOf(const IoSource *source, const QString &livePath)
+{
+	if (source == nullptr) { return IoEndRate(); }
+
+	const auto own = source->endRates.constFind(livePath);
+
+	if (own != source->endRates.constEnd()) { return *own; }
+
+	return IoEndRate{source->hz, source->rateComparable ? QString() : QStringLiteral("ULog akışının örneklemesi")};
+}
+
 QString freshTip(double expectedHz, const IoSource *source, const Live &live, const QVariantMap &end)
 {
 	QStringList parts;
 
 	if (expectedHz > 0) { parts << QStringLiteral("beklenen %1/sn").arg(number(expectedHz)); }
 
-	if (source != nullptr && source->hz >= 0) {
-		parts << QStringLiteral("ölçülen %1/sn%2").arg(trNumber(source->hz, source->hz < 10 ? 1 : 0),
-				source->rateComparable ? QString() : QStringLiteral(" (ULog akışının örneklemesi)"));
+	const IoEndRate rate = rateOf(source, end.value("live").toString());
+	const QString how = rate.how.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(rate.how);
+
+	if (rate.hz >= 0) {
+		parts << QStringLiteral("ölçülen %1/sn").arg(trNumber(rate.hz, rate.hz < 10 ? 1 : 0)) + how;
+	} else if (!rate.how.isEmpty()) {
+		parts << QStringLiteral("ölçülen —") + how;
 	}
 
 	if (source != nullptr && source->ageMs >= 0 && live.messageThere) { parts << QStringLiteral("%1 ms önce").arg(qint64(std::lround(source->ageMs))); }
@@ -496,7 +512,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		e["fields"] = fields;
 		e["records"] = live.records && isList(live.value) ? live.value.toList().size() : -1;
 		e["hasValue"] = live.has;
-		e["measuredHz"] = source != nullptr ? source->hz : -1;
+		e["measuredHz"] = rateOf(source, format.value("live").toString()).hz;
 		e["ageMs"] = source != nullptr && live.messageThere ? source->ageMs : -1;
 		QString liveText, fitText;
 		int fit = -1, fresh = NoLamp;
@@ -657,6 +673,11 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.hz = numberOr(message, "hz", -1);
 			s.reportMs = 500;
 			s.source = sourceTextOf(slot);
+
+			// its hz is the rate of the FOLLOW_TARGET messages it sends (its output); a new position comes once every
+			// --guncelleme s and its message does not tell when
+			if (slot == "konum_kaynagi") { s.endRates["input"] = IoEndRate{-1, QStringLiteral("mesaj yeni konumun hızını taşımıyor")}; }
+
 			sources[slot] = s;
 		}
 	}
@@ -674,6 +695,15 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.reportMs = 100;
 			s.rateComparable = false; // the ULog stream's samples: the logger's own intervals, not the topic's rate
 			s.source = sourceTextOf(slot);
+
+			// Takip modu's hz is Kurt's status (every cycle), Dron's the measured motion: not the rate of their inputs.
+			// The AF_LOS Kurt's mode took: from its sequence number; the speed asked: not in the message
+			if (slot == "takip_modu") {
+				s.endRates["input"] = IoEndRate{_bridge->losRate(nowMs), QStringLiteral("AF_LOS sıra no'sunun artışından")};
+			} else {
+				s.endRates["input"] = IoEndRate{-1, QStringLiteral("mesaj hız isteğinin hızını taşımıyor")};
+			}
+
 			sources[slot] = s;
 		}
 	}
