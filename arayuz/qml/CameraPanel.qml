@@ -241,8 +241,13 @@ Panel {
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
         readonly property var cut: visible ? geometry.boxOnPicture(p.truthBoxNow, p.root.frameW, p.root.frameH, p.area) : ({})
+        // painted again only when the box or its cut edges change: cut is new at every computation (the box comes again
+        // with every message, 30 a second, at the same value while the person stands), a rect and a string signal only
+        // a new value
         readonly property rect r: visible ? cut.rect : Qt.rect(0, 0, 0, 0)
-        onCutChanged: requestPaint()
+        readonly property string drawnEdges: visible ? [cut.top, cut.bottom, cut.left, cut.right].join(",") : ""
+        onRChanged: requestPaint()
+        onDrawnEdgesChanged: requestPaint()
         onVisibleChanged: requestPaint()
         onPaint: {
             var c = getContext("2d")
