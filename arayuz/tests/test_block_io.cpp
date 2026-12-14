@@ -32,6 +32,7 @@ private slots:
 	void theValuesOfAChainThatStoppedAreNotShown();
 	void theCardWritesThePortItListensOn();
 	void eachEndTellsItsOwnMeasuredRate();
+	void aRateTheBridgeDoesNotTellSaysWhy();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
 };
@@ -486,6 +487,25 @@ void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
 		 qPrintable(placeIn["freshTip"].toString()));
 	QCOMPARE(placeIn["fresh"].toInt(), int(BlockIo::Coming)); // its message comes: the lamp by its age
 	QVERIFY2(placeOut["freshTip"].toString().contains("ölçülen 4,0/sn"), qPrintable(placeOut["freshTip"].toString()));
+}
+
+// the review of 14.12 (K2): the bridge sends hz null when Kurt's status is not in PX4's ULog stream (a PX4 without his
+// mode); the tip said "ölçülen — (ULog akışının örneklemesi)", which is not why. It says why the rate is not known
+void TestBlockIo::aRateTheBridgeDoesNotTellSaysWhy()
+{
+	const QVariantMap c = cards();
+	IoSource bridge;
+	bridge.root = json(R"({"input": null, "output": {"auto_follow": {"guidance": {"vel_cmd": [1.0, 0.0]}}}})");
+	bridge.ageMs = 50;
+	bridge.hz = -1;
+	bridge.reportMs = 100;
+	bridge.rateComparable = false;
+	const QString tip = endOf(BlockIo::ends("takip_modu", c, {{"takip_modu", bridge}}), "output")["freshTip"].toString();
+	QVERIFY2(tip.contains("ölçülen — (köprü hız bildirmiyor") && !tip.contains("örneklemesi"), qPrintable(tip));
+	// a Vision slot that tells no rate: nothing about it, as before
+	QMap<QString, IoSource> vision = visionSources(packet());
+	vision["pikselden_yon"].hz = -1;
+	QVERIFY(!endOf(BlockIo::ends("pikselden_yon", c, vision), "output")["freshTip"].toString().contains("ölçülen"));
 }
 
 void TestBlockIo::kindsThatDifferAreReported()

@@ -49,6 +49,7 @@ private slots:
 	void boxesWithoutAChain();
 	void arrowsShowWhatFlows();
 	void arrowFiveOfAStoppedChain();
+	void arrowFiveOfAPausedSim();
 	void missingIsNotZero();
 	void boxesInAPlayback();
 	void catalogueThroughPython();
@@ -151,6 +152,7 @@ void TestPipeline::arrowFiveOfAStoppedChain()
 
 		if (slot.value("slot").toString() == "gonderici") {
 			slot["mode"] = "active";
+			slot["hz"] = 30.0;
 			slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", 30.0}};
 		}
 
@@ -176,6 +178,43 @@ void TestPipeline::arrowFiveOfAStoppedChain()
 	five = Pipeline::arrows(in)[5].toMap();
 	QCOMPARE(five.value("text").toString(), QString("AF_LOS 30/sn"));
 	QVERIFY(five.value("flowing").toBool());
+}
+
+// the review of 14.12 (O1): the sim paused, the camera gives no frame, the chain sends no AF_LOS, but it goes on sending
+// its status every second (vision.live, flowing) and its msg_hz (a 30 s window that ends at the last frame) stays 30.
+// Arrow 5 said "AF_LOS 30/sn" and flowed while its lamp said "yok". It reads the sender's own rate (its slot's hz: the
+// last 2 s of wall time, null when nothing was sent in them)
+void TestPipeline::arrowFiveOfAPausedSim()
+{
+	const auto chain = [](const QVariant &hz) {
+		PipelineInputs in;
+		in.chainRunning = in.statusLive = true;
+		in.packet = samplePacket("durum_v2.json");
+		QVariantList slotList = in.packet.value("yuvalar").toList();
+
+		for (QVariant &v : slotList) {
+			QVariantMap slot = v.toMap();
+
+			if (slot.value("slot").toString() == "gonderici") {
+				slot["mode"] = "active";
+				slot["hz"] = hz;
+				slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", 30.0}};
+			}
+
+			v = slot;
+		}
+
+		in.packet["yuvalar"] = slotList;
+		return Pipeline::arrows(in)[5].toMap();
+	};
+	QVariantMap five = chain(29.8);
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS 30/sn"));
+	QVERIFY(five.value("flowing").toBool());
+	five = chain(14.6);                                  // the first seconds of the pause: fewer in the window
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS 15/sn"));
+	five = chain(QVariant::fromValue(nullptr));          // nothing sent in the last 2 s
+	QCOMPARE(five.value("text").toString(), QString("AF_LOS: gitmiyor"));
+	QVERIFY(!five.value("flowing").toBool());
 }
 
 // 04.12: what the chain did not tell is "—", never 0. The slots' input and output are null before the first frame and in
@@ -204,6 +243,7 @@ void TestPipeline::missingIsNotZero()
 
 		if (id == "gonderici") {
 			slot["mode"] = "active";
+			slot["hz"] = null;
 			slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", null}};
 		}
 	});
@@ -211,7 +251,7 @@ void TestPipeline::missingIsNotZero()
 	QVERIFY(box(boxes, "algilayici").value("live").toString().startsWith("— kutu · — ms · "));
 	QVERIFY(box(boxes, "gonderici").value("live").toString().endsWith("gecikme — ms"));
 	QCOMPARE(arrows[1].toMap().value("text").toString(), QString("kutular"));
-	QCOMPARE(arrows[5].toMap().value("text").toString(), QString("AF_LOS"));
+	QCOMPARE(arrows[5].toMap().value("text").toString(), QString("AF_LOS: gitmiyor")); // none sent in the last 2 s
 	QVERIFY(Pipeline::flowText("kare_kaynagi", in.packet).endsWith("Çıkan: —"));
 	QVERIFY(Pipeline::flowText("algilayici", in.packet).startsWith("Giren: —\nÇıkan: —"));
 	QCOMPARE(Pipeline::flowText("hedef_secici", in.packet).section('\n', 0, 0), QString("Giren: —"));
@@ -225,6 +265,7 @@ void TestPipeline::missingIsNotZero()
 			slot["ms"] = 0.0;
 		} else if (id == "gonderici") {
 			slot["mode"] = "active";
+			slot["hz"] = 0.0;
 			slot["output"] = QVariantMap{{"seq", 0}, {"age_ms", 0.0}, {"target", 0}};
 			slot["metrikler"] = QVariantMap{{"window_s", 30}, {"msg_hz", 0.0}};
 		}
