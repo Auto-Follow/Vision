@@ -254,6 +254,8 @@ QString freshTip(double expectedHz, const IoSource *source, const Live &live, co
 
 	if (source != nullptr && source->ageMs >= 0 && live.messageThere) { parts << QStringLiteral("%1 ms önce").arg(qint64(std::lround(source->ageMs))); }
 
+	if (source != nullptr && live.messageThere && !source->stalled.isEmpty()) { parts << source->stalled; }
+
 	if (live.found && !live.has) {
 		const QString empty = end.value("empty").toString();
 		parts << (empty.isEmpty() ? QStringLiteral("değer boş") : QStringLiteral("boş: ") + empty);
@@ -519,6 +521,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		e["hasValue"] = live.has;
 		e["measuredHz"] = rateOf(source, format.value("live").toString()).hz;
 		e["ageMs"] = source != nullptr && live.messageThere ? source->ageMs : -1;
+		e["stalled"] = source != nullptr && live.messageThere ? source->stalled : QString();
 		QString liveText, fitText;
 		int fit = -1, fresh = NoLamp;
 
@@ -653,6 +656,18 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 
 		const QVariantMap &packet = _packet;
 		const QString &text = visionText;
+		// the sim paused (or the camera stopped): the chain gets no frame but sends its status every second, so it is
+		// live; its slots' rates (the last 2 s) are null. A chain that tells its frame rate (kare_kaynagi has "hz") and
+		// tells null gets no frame: every slot's values are the last frame's (rate 0, the lamp "yok"). A chain that
+		// tells no rate, and a playback (paused on purpose), are as before; a slot of its own with a null rate while
+		// frames come (pikselden_yon without a target) is the frame's empty value, not this
+		QVariantMap frames;
+
+		for (const QVariant &item : packet.value("yuvalar").toList()) {
+			if (item.toMap().value("slot").toString() == "kare_kaynagi") { frames = item.toMap(); }
+		}
+
+		const bool noFrame = packet.value("oynatma").type() != QVariant::Map && frames.contains("hz") && frames.value("hz").isNull();
 
 		for (const QVariant &item : packet.value("yuvalar").toList()) {
 			const QVariantMap slotMap = item.toMap();
@@ -660,8 +675,11 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.root = packet;
 			s.root["slot"] = slotMap;
 			s.ageMs = nowMs - _vision->lastMs();
-			s.hz = numberOr(slotMap, "hz", -1);
+			s.hz = noFrame ? 0 : numberOr(slotMap, "hz", -1);
 			s.source = text;
+
+			if (noFrame) { s.stalled = QStringLiteral("kare gelmiyor (son 2 sn): sim duraklamış ya da kamera durmuş; değerler son karenin"); }
+
 			sources[slotMap.value("slot").toString()] = s;
 		}
 	}

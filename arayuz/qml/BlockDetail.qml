@@ -60,8 +60,11 @@ Panel {
     // live place, and a playback (the card's values are the record's), add nothing
     readonly property bool endsMessage: ends.some(function (e) { return e.ageMs >= 0 })
     readonly property bool endsListened: ends.some(function (e) { return e.fresh !== -1 })
+    // a Vision chain that gets no frame (a paused sim): its status comes, its values are the last frame's
+    readonly property bool endsStalled: ends.some(function (e) { return !!e.stalled })
     readonly property string ioHeadingText: "GİRDİ → ÇIKTI" + (replayPx4 ? ""
-                                                             : endsMessage ? (bridgeStopped ? " (durdu · son değerler)" : " (canlı)")
+                                                             : endsMessage ? (bridgeStopped ? " (durdu · son değerler)"
+                                                                              : endsStalled ? " (kare gelmiyor · son değerler)" : " (canlı)")
                                                              : endsListened ? " (mesaj gelmiyor)" : "")
     property bool ioOpen: false   // "Biçimi göster": the format of both ends (kept while the window is open)
     // the old one-line flow (Pipeline / SimBlocks / the bridge: "Giren: …\nÇıkan: …"), its half for each end
