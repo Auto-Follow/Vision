@@ -1594,16 +1594,24 @@ kanıt programı koşuldu.
   - [x] 12.49 **README ve bir ipucu (04.12, tst; `1a26c80`, `f6bd01d`; r17 K2, K3):** README başarısız analizde düğmenin gizlendiğini söyler;
     Konum hatası
     ipucu, betik zaten o ayardaysa yeniden başlamadığını söyler. Testi yok; dalda ctest 210/210.
-  - [ ] 12.52 **Kolay kapatma (05.12; Ahmet: "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir
-    şeyler kalıyor"):** spec 1'in 05.12 maddesi. Neden: kılavuzun Kapatma'sı 10 adım; bir adım atlanınca zincir, yardımcılar ya da sim
-    arkada kalıyor (04.12'de zincir 45 dk; 04.12 19:04 denemesinden 3 yardımcı; 05.12 05:13'te `v01_onnx` zinciri sim kapandıktan sonra).
-    Dal `deney/m20-kolay-kapatma` (`9bb8d64`'ten, Cumartesi ucu), klasör `~/Desktop/Projects/Vision-kolay-kapatma`.
-    - [ ] Simi kapat: onay penceresi listesi; kayıt → zincir → PX4 sırası.
-    - [ ] Arayüzün simi kendiliğinden kapanınca simden beslenen zincir de durur.
-    - [ ] Arayüzü kapatırken "Arkada çalışanlar" penceresi (Hepsini durdur ve kapat / Açık bırak ve kapat / Vazgeç), adım adım ilerleme.
-    - [ ] SIGHUP / SIGINT / SIGTERM: sormadan Hepsini durdur ve kapat.
-    - [ ] Açılışta simsiz kalanlar: Olaylar satırı ve Durdur / Bırak.
-    - [ ] Testler önce eski kodda kalır; tam ctest; bağımsız inceleme; Ahmet'in simde denemesi; kılavuzun Kapatma bölümü sadeleşir.
+  - [x] 12.52 **Kolay kapatma (05.12; Ahmet: "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir
+    şeyler kalıyor"):** spec 1'in 05.12 maddesi. Neden: kılavuzun Kapatma'sı 10 adım; bir adım atlanınca zincir, yardımcılar ya da
+    sim arkada kalıyor (04.12'de zincir 45 dk; 05.12 05:13'te `v01_onnx` zinciri sim kapandıktan sonra). Dal `ozellik/m20-kolay-kapatma` (`deney/ekip-denemesi`
+    0e43dc0'dan). Commit'ler: 5edde2a (önce testler), 6efb951 (kurallar ve sinyaller), e7bdcd5 (pencere), 1ee743f (belgeler);
+    inceleme sonrası 073a296 (önce testler), 62c00bb (kurallar), f3c8307 (pencere). `src/stop_all.{h,cpp}` (StopPlan: kurallar,
+    uydurma saatle sınanır; StopAll), `src/signal_watch.{h,cpp}` (socketpair + QSocketNotifier; ikinci sinyal = SIGHUP olmayan ve
+    ilkinden ≥ 0,5 sn sonra gelen; SIGPIPE'e boş işleyici), `qml/StopDialog.qml`. Süreler: zincir 5, PX4 10, yardımcılar 5 sn, sonra
+    SIGTERM; kayda SIGTERM yok, 120 sn sonra dokunmadan geçilir; Gazebo OrphanWatch kuralıyla. 19 senaryo (`scenario_stop_*`, kapı
+    250–267, her biri kendi GZ_PARTITION'ında; başka bölüm, QGC ve yön göndericisi sinyal almıyor) + `test_stop_all`. Tam ctest
+    282/282 (17:25, f3c8307), uyarı 0.
+    - [x] Simi kapat: onay penceresi listesi; kayıt → zincir → PX4 sırası.
+    - [x] Arayüzün simi kendiliğinden kapanınca simden beslenen zincir de durur (yalnız sim kipinde).
+    - [x] Arayüzü kapatırken "Arkada çalışanlar" penceresi, adım adım ilerleme.
+    - [x] SIGHUP / SIGINT / SIGTERM: sormadan Hepsini durdur ve kapat (terminal kapanınca gelen iki SIGHUP tek sayılır).
+    - [x] Açılışta simsiz kalanlar: Olaylar satırı ve Durdur / Bırak (PX4 gelirse soru kapanır).
+    - [x] Bağımsız inceleme (14.12): 1 ENGEL, 2 ORTA, 6 KÜÇÜK; ENGEL, ORTA'lar, K1 K3 K4 K6 ve K5'in yarısı düzeldi, K2 ve
+      K5'in ikinci yarısı not.
+    - [ ] Ahmet'in simde denemesi (terminal penceresini kapatma dahil); kılavuzun Kapatma bölümü sadeleşir.
   - [x] 12.51 **Tanıtım turu (04.12, tur; Ahmet: "ilk yükleyip açan birisi için ekrandaki şeylerin ne olduğunu açıklayan, İleri
     diyerek geçilen pop-up"; inceleme r22: girebilir):** `IntroTour.qml`: pencere kararır, anlatılan öğe vurgulanır, yanında kutu
     (başlık, 1–3 cümle, "n / 12", Turu kapat, Geri, İleri / Bitir; → Enter ← Esc). Simde 12 adım (Hoş geldiniz, Kip, Durum, ▶ ❚❚ ▸|,

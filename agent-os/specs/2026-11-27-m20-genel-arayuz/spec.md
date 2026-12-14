@@ -48,6 +48,15 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   - **Terminal kapanınca ya da terminalde Ctrl+C** (SIGHUP, SIGINT, SIGTERM): sormadan Hepsini durdur ve kapat.
   - **Açılışta** PX4 çalışmıyor ama zincir, sim yardımcıları ya da kayıt çalışıyorsa (önceki oturumdan kalmış): Olaylar'a turuncu satır
     ve bir kez sorar: **Durdur** / **Bırak**. PX4 çalışıyorsa bugünkü gibi hepsi kullanılır, sorulmaz.
+  Süreler: zincir 5 sn, PX4 10 sn, yardımcılar 5 sn; süresinde durmayana SIGTERM, 5 sn sonra "durmadı" denip sıradakine
+  geçilir; Gazebo OrphanWatch'ın kuralıyla. Kayda hiç SIGTERM gitmez (bitirirken yok sayar, öldürülürse özet yarım kalır):
+  120 sn'de bitmezse dokunulmadan sıradakilere geçilir. Durdurma sürerken yardımcılara yalnız durdurma sinyal gönderir
+  (HelperWatch beklemede). Kayıtlar'dan başlatılmış ozet / karsilastir listede görünür, durdurulmaz. İkinci sinyal
+  (SIGHUP değil, ilkinden en az 0,5 sn sonra) beklemeden çıkarır, çıkış kodu 128+sinyal; terminal kapanınca gelen iki
+  SIGHUP tek sayılır. Açılış sorusu yalnız gerçek /proc'ta, ilk taramadan ve tanıtım turundan sonra; soru açıkken PX4
+  gelirse kendiliğinden kapanır, Durdur PX4 varken hiçbir şey durdurmaz. Ctrl+Q yalnız simde. Arayüz ölçeği değişince
+  yeniden açılış sormaz. Arayüz çökerse ya da "Açık bırak ve kapat" denirse, arayüzün başlattığı yardımcılar PX4
+  kapandıktan 10 sn sonra kendileri durur (12.12).
   **01.12:** klasörsüz yazılan komut önce çalışma klasörünün kendi Python ortamında (`.venv/bin`; Vision'ın kurulumu `vision_zinciri`'yi oraya koyar, `PATH`'e
   değil), sonra `PATH`'te aranır: arayüz, preset'lerini ve kartlarını gösterdiği Vision klasörünün zincirini başlatır. Komut yoksa ya da çalıştırılamıyorsa
   `setsid` başlatılmaz (kendisi hep başladığı için numarası "başladı" demek değildir) ve Olaylar "başlatılamadı" der; zincirde nereye bakıldığı da yazar.
