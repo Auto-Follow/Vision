@@ -1714,10 +1714,18 @@ kanıt programı koşuldu.
 - [ ] Ahmet'in denemesi ("Kendin dene").
 
 ### 14.12.2026 — Blok kartlarının küçük düzeltmeleri
-- [ ] Önce testler (eski kodda düşmeli): ok 5 zincir durunca; kartta port; ipucunda yuvanın hızı; duraklayan simde iki kart
-- [ ] Ok 5 duran zincirde hız yazmıyor
-- [ ] Port gerçekte dinlenen port
-- [ ] İpucunda her yuvanın kendi hızı
-- [ ] Duraklayan simde "durdu · son değerler" (`484ae64`'ten, bugünkü koda uyarlanarak)
-- [ ] Tam ctest, derleme uyarısı 0, ruff temiz
+- [x] Önce testler (eski kodda düşmeli): ok 5 zincir durunca; kartta port; ipucunda ucun hızı; duraklayan simde iki kart (d177f25)
+- [x] Ok 5 duran zincirde hız yazmıyor: "AF_LOS: durdu" / "AF_LOS: bilgi yok" (ee8430f)
+- [x] Port gerçekte dinlenen port (f9d77c8)
+- [x] İpucunda her ucun kendi hızı: Takip modu girdisi los_seq'ten; Konum kaynağı ve Dron girdisi "ölçülen —" (5cd7d3f)
+- [x] Duraklayan simde "durdu · son değerler" (484ae64'ten, bugünkü koda uyarlanarak; parametre satırı dahil) (9d913e6)
+- [x] Bağımsız inceleme (14.12): ENGEL yok, 1 ORTA, 4 KÜÇÜK
+- [x] İnceleme testleri önce (b64b310): duraklayan simde ok 5, başlık, K2, K3; losRate kenarları (bugünkü kodda da geçiyor: koruma testi)
+- [x] O1: ok 5 göndericinin yuva hızını okur; duraklayan simde "AF_LOS: gitmiyor" (1436ca7)
+- [x] "GİRDİ → ÇIKTI" başlığı: "(canlı)" / "(durdu · son değerler)" / "(mesaj gelmiyor)" (561e3d3)
+- [x] K2: köprü hız bildirmiyorsa nedeni (6362869); K3: yol C'de parametre satırı (8f135d0); K4: yorumlar (d1e45df)
+- [x] Tam ctest 269/269 (17:05), derleme uyarısı 0; Python değişmedi
+- [x] Duraklayan simde Vision kartları: kare hızı bildirilmiş ama null ise lamba "yok", başlık "(kare gelmiyor · son değerler)", değerler durur (önce test f6fa2c3, düzeltme bf3ffe8)
+- [ ] (m24) Gerçek uçuşta "AF_LOS: durdu" yerine "AF_LOS: bilgi yok" (zincir Pi'de)
+- [ ] Canlı simde deneme (Gazebo pause, zinciri durdurma, ayrı port, gerçek los_seq)
 - [ ] Ahmet'in denemesi ("Kendin dene")
