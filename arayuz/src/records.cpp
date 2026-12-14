@@ -580,9 +580,9 @@ double Records::jobSeconds(const QString &kind) const
 	return _jobs.contains(kind) ? (QDateTime::currentMSecsSinceEpoch() - _jobs[kind].startMs) / 1000.0 : -1;
 }
 
-bool Records::signalJob(const QString &kind, int signal)
+bool Records::interruptJob(const QString &kind)
 {
-	return _jobs.contains(kind) && ::kill(pid_t(_jobs[kind].pid), signal) == 0;
+	return _jobs.contains(kind) && ::kill(pid_t(_jobs[kind].pid), SIGINT) == 0;
 }
 
 void Records::checkJobs()

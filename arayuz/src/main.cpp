@@ -237,8 +237,13 @@ int main(int argc, char **argv)
 	StopAll stopAll(&processes, &simHelpers, &records, &simControl);
 	// SIGHUP / SIGINT / SIGTERM: the first goes to the window (StopAll in the sim), a second closes the interface at once
 	SignalWatch signalWatch;
-	QObject::connect(&signalWatch, &SignalWatch::arrived, &app, [](int signal, int count) {
+	QObject::connect(&signalWatch, &SignalWatch::arrived, &app, [&signalWatch](int signal, int count) {
 		if (count < 2) { return; }
+
+		if (!SignalWatch::endsAtOnce(signal, signalWatch.sinceFirstMs())) { // the closed terminal's second SIGHUP
+			StopAll::say(QStringLiteral("arayüz: %1 yine geldi: durdurma sürüyor").arg(SignalWatch::name(signal)));
+			return;
+		}
 
 		StopAll::say(QStringLiteral("arayüz kapanıyor: ikinci sinyal (%1): beklemeden çıkılıyor").arg(SignalWatch::name(signal)));
 		QCoreApplication::exit(128 + signal);

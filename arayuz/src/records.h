@@ -79,8 +79,7 @@ public:
 	Q_INVOKABLE void watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra = {});
 	Q_INVOKABLE bool jobRunning(const QString &kind) const { return _jobs.contains(kind); }
 	Q_INVOKABLE double jobSeconds(const QString &kind) const;   // how long it runs [s], -1 = not running
-	Q_INVOKABLE bool interruptJob(const QString &kind) { return signalJob(kind, 2); } // SIGINT (Ctrl+C) to a watched program
-	Q_INVOKABLE bool signalJob(const QString &kind, int signal); // SIGTERM too, while everything is stopped
+	Q_INVOKABLE bool interruptJob(const QString &kind);         // SIGINT (Ctrl+C) to a watched program
 	// A trial name as sim_kayit makes it into a folder name: letters, digits, "_" and "-"; others become "_".
 	Q_INVOKABLE static QString cleanName(const QString &name);
 

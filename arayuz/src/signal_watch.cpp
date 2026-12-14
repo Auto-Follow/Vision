@@ -71,9 +71,16 @@ void SignalWatch::read()
 	const ssize_t n = ::read(fds[1], numbers, sizeof numbers);
 
 	for (ssize_t i = 0; i < n; i++) {
+		if (_count == 0) { _first.start(); }
+
 		_count++;
 		emit arrived(int(numbers[i]), _count);
 	}
+}
+
+bool SignalWatch::endsAtOnce(int signal, qint64 sinceFirstMs)
+{
+	return signal != SIGHUP && sinceFirstMs >= SECOND_MIN_MS;
 }
 
 QString SignalWatch::name(int signal)

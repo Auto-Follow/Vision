@@ -26,6 +26,8 @@ private slots:
 	void theOpeningsQuestion();
 	void inOrderOneAfterTheOther();
 	void sigtermAfterItsTime();
+	void theRecordingNeverGetsSigterm();
+	void aSecondSignal();
 	void gazeboByTheOrphanRule();
 	void goneMeanwhile();
 	void signalsReachTheWindowThread();
@@ -73,9 +75,9 @@ void TestStopAll::whatEachPurposeStops()
 	px4.px4 = true;
 	QCOMPARE(StopPlan::stepsFor(StopPlan::SimClose, px4), QStringList({"px4", "gazebo"}));
 
-	// the opening's Durdur never stops a PX4 (nor its Gazebo) that came after the question
+	// the opening's Durdur stops nothing once a PX4 came after the question: what it listed belongs to a live sim
 	Facts later = everything();
-	QCOMPARE(StopPlan::stepsFor(StopPlan::Leftovers, later), QStringList({"kayit", "zincir", "yardimcilar"}));
+	QCOMPARE(StopPlan::stepsFor(StopPlan::Leftovers, later), QStringList());
 	later.px4 = false;
 	QCOMPARE(StopPlan::stepsFor(StopPlan::Leftovers, later), QStringList({"kayit", "zincir", "gazebo", "yardimcilar"}));
 }
@@ -158,9 +160,46 @@ void TestStopAll::sigtermAfterItsTime()
 	QVERIFY(!plan.active());                          // over, with a step that did not stop
 	QVERIFY(plan.failed());
 
-	// the recording has a long time: logger restarts and the summary
-	QCOMPARE(StopPlan::waitOf("kayit"), 60000.0);
 	QVERIFY(StopPlan::waitOf("px4") > StopPlan::waitOf("zincir"));
+}
+
+void TestStopAll::theRecordingNeverGetsSigterm()
+{
+	// sim_kayit ignores SIGTERM while it ends and a killed one leaves half a summary: only Ctrl+C, then it is waited
+	// for RECORD_WAIT_MS (five px4-* commands of up to 20 s, and the summary); after that the next steps go on
+	StopPlan plan;
+	Facts f;
+	f.recording = true;
+	f.px4 = true;
+	double now = 0;
+	QCOMPARE(plan.begin(StopPlan::AppClose, f, now), QList<Action>({{"own_sim", "gazebo"}, {"interrupt", "kayit"}}));
+	QCOMPARE(StopPlan::RECORD_WAIT_MS, 120000.0);
+
+	while ((now += 250) < StopPlan::RECORD_WAIT_MS) { QVERIFY(plan.tick(f, now).isEmpty()); }
+
+	QCOMPARE(plan.tick(f, now), QList<Action>({{"interrupt", "px4"}}));
+	QCOMPARE(plan.steps()[0].state, StopPlan::Failed);
+	QCOMPARE(plan.steps()[0].termMs, -1.0);
+}
+
+void TestStopAll::aSecondSignal()
+{
+	// a closed terminal sends two SIGHUPs 0.3 ms apart: neither the second SIGHUP nor a signal within SECOND_MIN_MS
+	// ends the interface at once; a later SIGINT (Ctrl+C again) or SIGTERM does
+	QVERIFY(!SignalWatch::endsAtOnce(SIGHUP, 0));
+	QVERIFY(!SignalWatch::endsAtOnce(SIGHUP, 5000));
+	QVERIFY(!SignalWatch::endsAtOnce(SIGINT, 0));
+	QVERIFY(!SignalWatch::endsAtOnce(SIGTERM, SignalWatch::SECOND_MIN_MS - 1));
+	QVERIFY(SignalWatch::endsAtOnce(SIGINT, SignalWatch::SECOND_MIN_MS));
+	QVERIFY(SignalWatch::endsAtOnce(SIGTERM, 1000));
+
+	SignalWatch watch;
+	QSignalSpy spy(&watch, &SignalWatch::arrived);
+	QCOMPARE(watch.sinceFirstMs(), qint64(-1));
+	QCOMPARE(::raise(SIGHUP), 0);
+	QCOMPARE(::raise(SIGHUP), 0);
+	QTRY_COMPARE(spy.count(), 2);
+	QVERIFY(watch.sinceFirstMs() >= 0 && watch.sinceFirstMs() < SignalWatch::SECOND_MIN_MS);
 }
 
 void TestStopAll::gazeboByTheOrphanRule()

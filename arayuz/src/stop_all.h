@@ -6,14 +6,15 @@
 //      1 the recording (sim_kayit): Ctrl+C, then it is waited for while it writes its summary. It must end before
 //        PX4 and Gazebo: it starts PX4's logger again to close the trial's ULog, and finds Gazebo's state.tlog through
 //        the running Gazebo (Autopilot tez/sim/kayit.py, close_recording); it ignores another Ctrl+C or SIGTERM while
-//        it ends, so its time is long.
+//        it ends (and a killed one leaves half a summary), so it never gets SIGTERM and its time is long: after it
+//        the next steps go on and the recording is left alone.
 //      2 the Vision chain fed by the sim. A chain that plays a recorded trial needs no sim: "Simi kapat" and the
 //        opening's question leave it; closing the interface stops it too (its playback is driven from the window).
 //      3 PX4: Ctrl+C, as in pxh>.
 //      4 once PX4 is gone: Gazebo and the sim's three helpers. Gazebo by OrphanWatch's rule (5 s after PX4 Ctrl+C,
 //        5 s later SIGTERM): the plan makes the sim "ours" (closingByUs) and waits for it; the helpers get Ctrl+C here.
-//    A step that is not over in its time gets SIGTERM and is given up some seconds later (shown as not stopped); the
-//    next steps go on either way. Never touched: QGC, sim_yon_paylas and the other AF_LOS sender (started by hand, not ours),
+//    Any other step that is not over in its time gets SIGTERM and is given up some seconds later (shown as not stopped); the
+//    next steps go on either way. Never touched: QGC, sim_yon_paylas and the other AF_LOS sender (by hand, not ours),
 //    ozet and karsilastir started from Kayıtlar (listed, not stopped: they end by themselves, and a stopped one
 //    leaves half its files).
 //  - StopAll: the window's handle: what runs now (the questions' lists), the steps while they run, their signals.
@@ -38,7 +39,8 @@ public:
 	// Simi kapat; closing the interface (its window, Ctrl+Q, SIGHUP / SIGINT / SIGTERM); the opening's "Durdur"
 	enum Purpose { SimClose = 0, AppClose = 1, Leftovers = 2 };
 	enum State { Waiting = 0, Stopping = 1, Terminating = 2, Done = 3, Failed = 4 };
-	static constexpr double RECORD_WAIT_MS = 60000; // [ms] sim_kayit: logger restart (up to 3 × 20 s) and the summary
+	// [ms] sim_kayit: five px4-* commands for the logger's restart (up to 20 s each) and the summary
+	static constexpr double RECORD_WAIT_MS = 120000;
 	static constexpr double CHAIN_WAIT_MS = 5000;   // [ms] the chain stops in ~1.5 s
 	static constexpr double PX4_WAIT_MS = 10000;    // [ms] as "Simi kapat" waited before its warning
 	static constexpr double HELPER_WAIT_MS = 5000;

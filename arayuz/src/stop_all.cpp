@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <cstdio>
 
-#include <signal.h>
 
 namespace
 {
@@ -29,18 +28,20 @@ QStringList StopPlan::stepsFor(Purpose purpose, const Facts &facts)
 {
 	QStringList ids;
 
+	// the opening's Durdur stops only while PX4 does not run: a PX4 that came after the question (a sim started from
+	// a terminal) makes everything it lists part of a live sim (review O1)
+	if (purpose == Leftovers && facts.px4) { return ids; }
+
 	if (facts.recording) { ids << "kayit"; }
 
 	if (facts.chain && (purpose == AppClose || !facts.chainReplay)) { ids << "zincir"; }
 
-	// the opening's Durdur is asked only without PX4; a PX4 that came meanwhile is not stopped by it
 	const bool px4 = facts.px4 && purpose != Leftovers;
 
 	if (px4) { ids << "px4"; }
 
-	// PX4's Gazebo may come into sight late: waited for all the same. A Gazebo with a PX4 that came after the opening's
-	// question is not a leftover (OrphanWatch closes a Gazebo only without PX4)
-	if ((facts.gazebo && !(purpose == Leftovers && facts.px4)) || px4) { ids << "gazebo"; }
+	// PX4's Gazebo may come into sight late: waited for all the same
+	if (facts.gazebo || px4) { ids << "gazebo"; }
 
 	if (facts.helpers > 0) { ids << "yardimcilar"; }
 
@@ -136,6 +137,9 @@ QList<StopPlan::Action> StopPlan::tick(const Facts &facts, double nowMs)
 			s.state = Done;
 		} else if (s.id == "gazebo") {
 			if (nowMs - s.startMs >= GAZEBO_WAIT_MS) { s.state = Failed; } // OrphanWatch sent its SIGTERM long ago
+		} else if (s.id == "kayit") {
+			// never SIGTERM: sim_kayit ignores it while it ends, and a killed one leaves half a summary (review K3)
+			if (nowMs - s.startMs >= RECORD_WAIT_MS) { s.state = Failed; }
 		} else if (s.state == Stopping && nowMs - s.startMs >= waitOf(s.id)) {
 			s.state = Terminating;
 			s.termMs = nowMs;
@@ -316,7 +320,9 @@ QVariantList StopAll::steps() const
 			break;
 
 		case StopPlan::Failed:
-			note = "durmadı";
+			note = s.id == "kayit" ? QStringLiteral("%1 sn'de bitmedi (özetini yazıyor olabilir; dokunulmadı), sıradakilere geçildi")
+			       .arg(int(StopPlan::RECORD_WAIT_MS / 1000))
+			       : QStringLiteral("durmadı");
 			break;
 		}
 
@@ -369,7 +375,9 @@ void StopAll::tick()
 		if (s.state == StopPlan::Done && before[i].state != StopPlan::Waiting) {
 			emit event(prefix() + _texts.value(s.id) + " durdu", 0);
 		} else if (s.state == StopPlan::Failed) {
-			emit event(prefix() + _texts.value(s.id) + " durmadı (SIGTERM'den sonra da çalışıyor)", 3);
+			emit event(prefix() + _texts.value(s.id) + (s.id == "kayit"
+				   ? QStringLiteral(" %1 sn'de bitmedi: özetini yazıyor olabilir, dokunulmadı; sıradakilere geçildi")
+				   .arg(int(StopPlan::RECORD_WAIT_MS / 1000)) : QStringLiteral(" durmadı (SIGTERM'den sonra da çalışıyor)")), 3);
 		}
 	}
 
@@ -398,11 +406,11 @@ void StopAll::apply(const StopPlan::Action &action)
 			    : QStringLiteral("Ctrl+C (SIGINT) gönderildi");
 
 	if (id == "kayit") {
-		// one started from a terminal is found; one the window started is also a watched job (its own Ctrl+C button)
-		if (signalKind("sim_kayit") == 0) { _records->signalJob("sim_kayit", term ? SIGTERM : SIGINT); }
+		// one started from a terminal is found; one the window started is also a watched job (its own Ctrl+C button).
+		// Only Ctrl+C: the plan never sends it SIGTERM
+		if (_finder->interrupt("sim_kayit") == 0) { _records->interruptJob("sim_kayit"); }
 
-		emit event(prefix() + (term ? name + ": " + how : QStringLiteral("kayıt durduruluyor: sim_kayit'e Ctrl+C (SIGINT); özetini yazana dek beklenir")),
-			   term ? 2 : 1);
+		emit event(prefix() + QStringLiteral("kayıt durduruluyor: sim_kayit'e Ctrl+C (SIGINT); özetini yazana dek beklenir"), 1);
 		return;
 	}
 
