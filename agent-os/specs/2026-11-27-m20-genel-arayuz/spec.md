@@ -1059,3 +1059,18 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   - Varsayılan kart boyunda (1920 × 1080'de 250 px, 1366 × 768'de 240 px) yapay ufkun yalnız üst kısmı görünür. 3B'yi görmek için kaydırmak gerekir. Kart yaklaşık 620 px uzun olunca ikisi tam görünür.
   - Kart boyu bu işte değiştirilmedi: büyütülseydi Üstten görünüş küçülürdü, bu da istenmemişti.
   - Kayıtlı düzende yapay ufuk sonlardaysa (ölçüt 2 gereği) orada kalır. Üste almak için Düzenle'de ▲ kullanılır; bundan sonra orada kalır.
+
+### Blok kartlarının küçük düzeltmeleri (14.12)
+- **Amaç:** dört küçük kusur. İlk üçü 13.12'deki canlı sim denemesinde bulundu, dördüncüsü r20'de (04.12).
+  1. Zincir durunca ok 5'in metni "AF_LOS 30/sn" kalıyor: `Pipeline::arrows` yalnız `active`'e bakıyor, `flowing`'e bakmıyor.
+  2. "mesaj gelmiyor: ... (UDP 5610)": `sourceTextOf` portu sabit yazıyor.
+  3. İpucunda "ölçülen" hız başka bir yuvanın hızı: Takip modu girdisinde 50/sn (Kurt'un durum mesajı), Konum kaynağı girdisinde 4/sn.
+  4. Sim duraklayınca Takip modu ve Dron kartları üst satırda yeşil "canlı" diyor. Oysa gösterdikleri donmuş andır. Aday düzeltme `484ae64` (arşiv dalı `arsiv/m20-iki-kutu`; testsiz, simde denenmedi): turuncu "durdu · son değerler".
+- **Kabul ölçütleri:**
+  1. Zincir durunca ok 5 hız yazmaz, durduğunu söyler. Zincir yeniden akınca ölçülen hız geri gelir.
+  2. Kartta yazan port gerçekte dinlenen porttur.
+  3. Her yuvanın ipucu kendi ölçülen hızını yazar.
+  4. Sim duraklayınca iki kart "durdu · son değerler" der (turuncu). Sayılar silinmez. Sim yeniden koşunca "canlı" geri gelir.
+  5. Önce eski kodda düşen test, sonra düzeltme. Tam ctest geçer, derleme uyarısı 0, ruff temiz.
+- Kurt'un kodu (`src/modules/auto_follow`, `AF_*` mesajları) değişmez. Yalnız arayüzün okuma ve gösterme biçimi değişir.
+- **Nasıl yapılacağı** uygulayana bırakıldı. Daha iyi bir yol bulunursa o uygulanır, gerekçesi buraya yazılır.
