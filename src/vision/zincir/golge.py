@@ -45,9 +45,11 @@ class GolgeKarsilastirma:
         self.uyari = False
 
     def sifirla(self) -> None:
-        """Forgets the window (a jump in a playback, spec §20)."""
+        """Forgets the window (a jump in a playback, spec §20; a simulation started again): the
+        warning was about the forgotten values, so it ends too."""
         self._degerler.clear()
         self.son_fark, self.ortanca = None, None
+        self.uyari = False
 
     def fark(self, kare: Kare, yon: Yon | None) -> float | None:
         """The angle between the chain's direction of this frame and m10's of its true box [deg]."""

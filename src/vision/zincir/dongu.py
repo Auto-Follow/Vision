@@ -1332,7 +1332,12 @@ class Zincir:
         self.kip, self.gonderici = "etkin", self.mavlink
         mesaj = "PX4 bulundu: AF_LOS gönderiliyor (active mode)"
         if self.golge is not None and self.golge.uyari:  # K1: the warning goes with the answer
-            mesaj += f"; UYARI: shadow mode'da yön farkı ortancası {sayi(self.golge.ortanca, 2)}°"
+            ortanca = self.golge.ortanca  # None: too few values in the window, the warning stays on
+            mesaj += (
+                "; UYARI: shadow mode'da yön farkı uyarısı sürüyor (pencerede yeterli değer yok)"
+                if ortanca is None
+                else f"; UYARI: shadow mode'da yön farkı ortancası {sayi(ortanca, 2)}°"
+            )
         g["cevapla"](True, mesaj)
 
     def olay(self, olay: str, not_: str = "") -> None:
