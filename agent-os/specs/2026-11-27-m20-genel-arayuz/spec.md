@@ -1059,3 +1059,16 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   - Varsayılan kart boyunda (1920 × 1080'de 250 px, 1366 × 768'de 240 px) yapay ufkun yalnız üst kısmı görünür. 3B'yi görmek için kaydırmak gerekir. Kart yaklaşık 620 px uzun olunca ikisi tam görünür.
   - Kart boyu bu işte değiştirilmedi: büyütülseydi Üstten görünüş küçülürdü, bu da istenmemişti.
   - Kayıtlı düzende yapay ufuk sonlardaysa (ölçüt 2 gereği) orada kalır. Üste almak için Düzenle'de ▲ kullanılır; bundan sonra orada kalır.
+
+### Kamera paneli ve başlık düzeltmeleri (14.12)
+- **Amaç:** Ahmet'in daha önce söylediği üç küçük kusur.
+  1. "Auto-Follow" adı iki kez yazıyor: pencere başlığında (`main.qml`) ve hemen altındaki üst şeritte (`TopBar.qml`) (Ahmet, 21.11). QGC'nin üst çubuğunda uygulamanın adı yazmaz.
+  2. Zincir yavaşken (ör. CPU'da COCO modeli, 5–9 kare/sn) kamera paneli eşleme kipinde zincirin işlediği kareyi gösterir. Ama başlıktaki kare hızı Gazebo'dan gelen karenin hızıdır (30). Görüntü kasar, başlık bunu açıklamaz. Ahmet'in 05.12 kararı: başlık gösterilen karenin hızını da yazsın.
+  3. Görüntünün kenarının kestiği kutu kapalı çiziliyor: dördüncü kenarı görüntünün kenarında, sanki insan orada bitiyor (r19, 04.12). Kesilen kenarlar açık kalsın. Aday düzeltme `21d336d` (arşiv dalı `arsiv/m20-pr2-kucuk`; testsiz, simde denenmedi).
+- **Kabul ölçütleri:**
+  1. Ad ekranda bir kez görünür. Üst şeridin geri kalanı (v2 görünüşü) değişmez.
+  2. Eşleme kipinde gösterilen kare kaynaktan belirgin yavaşken başlık iki hızı ayırt edilebilir biçimde yazar. Zincir yetişirken başlık bugünkü gibi kalır. Yavaşlık gizlenmez.
+  3. Kenarı kesilen kutuda yalnız kesilen kenar açıktır. Tamamı görüntüde olan kutu bugünkü gibidir. Mor kutu, zincirin kutuları ve A | B kutuları için geçerlidir.
+  4. Önce eski kodda düşen test, sonra düzeltme. Tam ctest geçer, derleme uyarısı 0.
+  5. Kamera paneli değiştiği için kare süresi önce ve sonra ölçülür (offscreen). Kötüleşme olmaz.
+- **Nasıl yapılacağı** (metin, yer, eşik) uygulayana bırakıldı. Daha iyi bir yol bulunursa o uygulanır, gerekçesi buraya yazılır.
