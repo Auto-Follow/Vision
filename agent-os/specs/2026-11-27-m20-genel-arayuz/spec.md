@@ -1059,3 +1059,51 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   - Varsayılan kart boyunda (1920 × 1080'de 250 px, 1366 × 768'de 240 px) yapay ufkun yalnız üst kısmı görünür. 3B'yi görmek için kaydırmak gerekir. Kart yaklaşık 620 px uzun olunca ikisi tam görünür.
   - Kart boyu bu işte değiştirilmedi: büyütülseydi Üstten görünüş küçülürdü, bu da istenmemişti.
   - Kayıtlı düzende yapay ufuk sonlardaysa (ölçüt 2 gereği) orada kalır. Üste almak için Düzenle'de ▲ kullanılır; bundan sonra orada kalır.
+
+### Blok kartlarının küçük düzeltmeleri (14.12)
+- **Amaç:** dört küçük kusur. İlk üçü 13.12'deki canlı sim denemesinde bulundu, dördüncüsü r20'de (04.12).
+  1. Zincir durunca ok 5'in metni "AF_LOS 30/sn" kalıyor: `Pipeline::arrows` yalnız `active`'e bakıyor, `flowing`'e bakmıyor.
+  2. "mesaj gelmiyor: ... (UDP 5610)": `sourceTextOf` portu sabit yazıyor.
+  3. İpucunda "ölçülen" hız başka bir yuvanın hızı: Takip modu girdisinde 50/sn (Kurt'un durum mesajı), Konum kaynağı girdisinde 4/sn.
+  4. Sim duraklayınca Takip modu ve Dron kartları üst satırda yeşil "canlı" diyor. Oysa gösterdikleri donmuş andır. Aday düzeltme `484ae64` (arşiv dalı `arsiv/m20-iki-kutu`; testsiz, simde denenmedi): turuncu "durdu · son değerler".
+- **Kabul ölçütleri:**
+  1. Zincir durunca ok 5 hız yazmaz, durduğunu söyler. Zincir yeniden akınca ölçülen hız geri gelir.
+  2. Kartta yazan port gerçekte dinlenen porttur.
+  3. Her yuvanın ipucu kendi ölçülen hızını yazar.
+  4. Sim duraklayınca iki kart "durdu · son değerler" der (turuncu). Sayılar silinmez. Sim yeniden koşunca "canlı" geri gelir.
+  5. Önce eski kodda düşen test, sonra düzeltme. Tam ctest geçer, derleme uyarısı 0, ruff temiz.
+- Kurt'un kodu (`src/modules/auto_follow`, `AF_*` mesajları) değişmez. Yalnız arayüzün okuma ve gösterme biçimi değişir.
+- **Nasıl yapılacağı** uygulayana bırakıldı. Daha iyi bir yol bulunursa o uygulanır, gerekçesi buraya yazılır.
+- **Nasıl yapıldı (14.12, incelemeden sonra):**
+  1. Ok 5 (`Pipeline::arrows`): hız göndericinin kendi yuva hızından (`gonderici.hz`: son 2 sn, gerçek zaman; gönderim
+     yoksa null) okunur, zincirin 30 sn'lik msg_hz'sinden değil. Duraklayan simde zincir durumunu saniyede bir
+     göndermeyi sürdürür, ama msg_hz'nin penceresi son karede donar; bu yüzden ok 5 "AF_LOS 30/sn" diyordu. Şimdi 2 sn
+     içinde "AF_LOS: gitmiyor" der ve akmaz. Zincir durursa: süreç yoksa "AF_LOS: durdu", süreç var ama durum yoksa
+     "AF_LOS: bilgi yok". Gölge kip ve zincirsiz durum değişmedi. Söylenen 0: "AF_LOS 0/sn".
+  2. Port: zincir canlı değilken `BlockIo::liveSources` altı Vision yuvasına mesajsız bir kaynak verir; kaynak
+     dinlenen portu taşır. `sourceTextOf` port yazmaz.
+  3. Ölçülen hız: `IoSource.endRates`, mesajın hızından farklı hızda gelen bir ucun kendi hızıdır.
+     - Takip modu girdisi: `Px4Bridge::losRate`, PX4'e varan son AF_LOS'un sıra no'sunun artış hızı (reddedilen ve
+       yolda kaybolan dahil; son 2 sn, varış zamanı; en az 0,5 sn; sıra geri giderse baştan; girdi null ya da 1 sn
+       mesaj yoksa "—").
+     - Konum kaynağı girdisi ve Dron girdisi: "ölçülen —" ve nedeni.
+     - Köprü hız bildirmezse: "ölçülen — (köprü hız bildirmiyor: konusu PX4'ün ULog akışında yok)".
+     - Lamba bilerek mesajın hızına bakar.
+     - Karesiz zincir (duraklayan sim): zincir kare hızını bildiriyor (`kare_kaynagi` yuvasında "hz" var) ama null
+       gönderiyorsa son 2 sn'de kare yok. Altı Vision yuvasının hızı 0 sayılır, lamba "yok" der. İpucu "kare gelmiyor
+       (son 2 sn): sim duraklamış ya da kamera durmuş; değerler son karenin" der. Değerler silinmez.
+       `IoSource.stalled` ve uçların `stalled` alanı bunu taşır.
+       Hız hiç bildirilmiyorsa, kayıttan oynatma duraklatılmışsa ve kareler gelirken tek bir yuvanın hızı null ise
+       (hedefsiz Pikselden yön) eski davranış sürer.
+  4. Duraklayan sim: köprü "stopped" derken Takip modu ve Dron kartlarının üst satırı turuncu "durdu · son değerler",
+     "GİRDİ → ÇIKTI" başlığı "(durdu · son değerler)", parametre satırı "(durdu: son değerler)". Yol C'de
+     (px4-listener) parametre satırı kendi kaynağını söyler. Sayılar kalır.
+  5. "GİRDİ → ÇIKTI" başlığı: "(canlı)" yalnız bir ucun mesajı gelirken; karesiz zincirde "(kare gelmiyor · son
+     değerler)"; mesaj yoksa "(mesaj gelmiyor)"; canlı yeri
+     olmayan kartta ve kayıttan oynatmada ek yok.
+- **Testler:** test_pipeline::arrowFiveOfAStoppedChain, arrowFiveOfAPausedSim; test_block_io::
+  theCardWritesThePortItListensOn, eachEndTellsItsOwnMeasuredRate, aRateTheBridgeDoesNotTellSaysWhy;
+  aChainThatGetsNoFrameIsNotShownLive; test_px4_bridge::losRateEdgeCases; senaryolar scenario_block_card_fixes
+  (ofset 415), scenario_block_card_review (416), scenario_block_card_no_frame (417).
+- **Bilinen sınırlar:** gerçek uçuşta "AF_LOS: durdu" (m24, zincir Pi'de); canlı simde denenmedi.
+- **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 1, KÜÇÜK 4; hepsi düzeltildi (m24'e ait K1 dışında). Rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-kucuk-duzeltmeler-incelemesi/` (repoda değil).

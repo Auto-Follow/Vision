@@ -69,6 +69,7 @@ private slots:
 	void followTargetRequest();
 	void availableModesFromTheDronMessage();
 	void kurtsOtherFields();
+	void losRateEdgeCases();
 };
 
 void TestPx4Bridge::keepsAndForgets()
@@ -445,6 +446,51 @@ void TestPx4Bridge::kurtsOtherFields()
 	QVERIFY(bridge.take(text, 1000));
 	QCOMPARE(bridge.otherFieldsOf(bridge.message("takip_modu", 1000)),
 		 (QStringList{"est_quality = 0,8731", "hold_reason = 2"}));
+}
+
+// losRate (blok kartı, 14.12): how fast the sequence number of the last AF_LOS that reached PX4 grows (the rejected
+// ones and the ones lost on the way included). The edges: too short, a sequence that goes back (the chain started
+// again), no input (null), no message for a second, the same number again and again (a paused sim: 0)
+void TestPx4Bridge::losRateEdgeCases()
+{
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	const auto send = [&bridge](const QVariant &seq, double ms) {
+		const QVariantMap input = seq.isValid() ? QVariantMap{{"los_seq", seq}} : QVariantMap();
+		const QVariantMap message{{"slot", "takip_modu"}, {"status", "running"},
+			{"input", seq.isValid() ? QVariant(input) : QVariant::fromValue(nullptr)}};
+		QVERIFY(bridge.take(QJsonDocument::fromVariant(message).toJson(QJsonDocument::Compact), ms));
+	};
+	const double t0 = 1000000;
+	QCOMPARE(bridge.losRate(t0), -1.0); // none came
+
+	send(100, t0);
+	send(103, t0 + 100);
+	QCOMPARE(bridge.losRate(t0 + 100), -1.0); // less than half a second
+
+	for (int i = 2; i <= 20; i++) { send(100 + 3 * i, t0 + 100 * i); }
+
+	QCOMPARE(bridge.losRate(t0 + 2000), 30.0);
+	QCOMPARE(bridge.losRate(t0 + 2900), 30.0);  // the newest message is 0.9 s old
+	QCOMPARE(bridge.losRate(t0 + 3100), -1.0);  // more than a second: no fresh message
+
+	// the chain started again: its sequence anew, no mixing with the old one
+	send(2, t0 + 3200);
+	QCOMPARE(bridge.losRate(t0 + 3200), -1.0);
+
+	for (int i = 1; i <= 10; i++) { send(2 + 3 * i, t0 + 3200 + 100 * i); }
+
+	QCOMPARE(bridge.losRate(t0 + 4200), 30.0);
+
+	// no input (no AF_LOS reaches the follow mode: the bridge's null): forgotten
+	send(QVariant(), t0 + 4300);
+	QCOMPARE(bridge.losRate(t0 + 4300), -1.0);
+	send(40, t0 + 4400);
+	QCOMPARE(bridge.losRate(t0 + 4400), -1.0);
+
+	// the same number again and again for more than the window (a paused sim): 0, not "—"
+	for (int i = 1; i <= 25; i++) { send(40, t0 + 4400 + 100 * i); }
+
+	QCOMPARE(bridge.losRate(t0 + 6900), 0.0);
 }
 
 QTEST_GUILESS_MAIN(TestPx4Bridge)

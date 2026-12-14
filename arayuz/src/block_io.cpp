@@ -183,7 +183,7 @@ QStringList ordered(const QVariantMap &cards)
 QString sourceTextOf(const QString &slot)
 {
 	if (Pipeline::slotIds().indexOf(slot) >= 0 && Pipeline::slotIds().indexOf(slot) < 6) {
-		return QStringLiteral("Vision zincirinin durum mesajı (UDP 5610)");
+		return QStringLiteral("Vision zincirinin durum mesajı"); // its port: liveSources, from the one listened on
 	}
 
 	if (slot == "takip_modu" || slot == "dron") { return QStringLiteral("PX4 köprüsünün mesajı (sim_px4_kopru)"); }
@@ -220,18 +220,41 @@ Live liveOf(const QVariantMap &end, const IoSource *source)
 	return l;
 }
 
+// the measured rate of an end (its live path): its own when the source has one, else the rate of the slot's message.
+// The bridge (rate not comparable) sends hz null when the topic of its rate is not in PX4's ULog stream: said so; a
+// source that tells no rate otherwise says nothing of it
+IoEndRate rateOf(const IoSource *source, const QString &livePath)
+{
+	if (source == nullptr) { return IoEndRate(); }
+
+	const auto own = source->endRates.constFind(livePath);
+
+	if (own != source->endRates.constEnd()) { return *own; }
+
+	if (source->rateComparable) { return IoEndRate{source->hz, QString()}; }
+
+	return IoEndRate{source->hz, source->hz >= 0 ? QStringLiteral("ULog akışının örneklemesi")
+			 : QStringLiteral("köprü hız bildirmiyor: konusu PX4'ün ULog akışında yok")};
+}
+
 QString freshTip(double expectedHz, const IoSource *source, const Live &live, const QVariantMap &end)
 {
 	QStringList parts;
 
 	if (expectedHz > 0) { parts << QStringLiteral("beklenen %1/sn").arg(number(expectedHz)); }
 
-	if (source != nullptr && source->hz >= 0) {
-		parts << QStringLiteral("ölçülen %1/sn%2").arg(trNumber(source->hz, source->hz < 10 ? 1 : 0),
-				source->rateComparable ? QString() : QStringLiteral(" (ULog akışının örneklemesi)"));
+	const IoEndRate rate = rateOf(source, end.value("live").toString());
+	const QString how = rate.how.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(rate.how);
+
+	if (rate.hz >= 0) {
+		parts << QStringLiteral("ölçülen %1/sn").arg(trNumber(rate.hz, rate.hz < 10 ? 1 : 0)) + how;
+	} else if (!rate.how.isEmpty()) {
+		parts << QStringLiteral("ölçülen —") + how;
 	}
 
 	if (source != nullptr && source->ageMs >= 0 && live.messageThere) { parts << QStringLiteral("%1 ms önce").arg(qint64(std::lround(source->ageMs))); }
+
+	if (source != nullptr && live.messageThere && !source->stalled.isEmpty()) { parts << source->stalled; }
 
 	if (live.found && !live.has) {
 		const QString empty = end.value("empty").toString();
@@ -496,8 +519,9 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		e["fields"] = fields;
 		e["records"] = live.records && isList(live.value) ? live.value.toList().size() : -1;
 		e["hasValue"] = live.has;
-		e["measuredHz"] = source != nullptr ? source->hz : -1;
+		e["measuredHz"] = rateOf(source, format.value("live").toString()).hz;
 		e["ageMs"] = source != nullptr && live.messageThere ? source->ageMs : -1;
+		e["stalled"] = source != nullptr && live.messageThere ? source->stalled : QString();
 		QString liveText, fitText;
 		int fit = -1, fresh = NoLamp;
 
@@ -609,16 +633,41 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 {
 	QMap<QString, IoSource> sources;
 
-	// a chain that stopped leaves its last status in VisionStatusSource: no longer live, it is no source and the cards
-	// say "mesaj gelmiyor", as those of the bridge and of the sim do (a paused chain still sends it every second)
-	if (_vision != nullptr && _vision->lastMs() > 0 && nowMs - _vision->lastMs() < VisionStatusSource::LIVE_MS) {
+	// the port is the one listened on (--durum-port; 5610 by default), not one written here (the live sim of 13.12: 27643)
+	const QString visionText = _vision != nullptr ? QStringLiteral("Vision zincirinin durum mesajı (UDP %1)").arg(_vision->port()) : QString();
+	const bool visionLive = _vision != nullptr && _vision->lastMs() > 0 && nowMs - _vision->lastMs() < VisionStatusSource::LIVE_MS;
+
+	// none came, or the chain stopped and left its last status in VisionStatusSource: its six slots have no message and
+	// the cards say "mesaj gelmiyor" with the port, as those of the bridge and of the sim do (a paused chain still sends
+	// it every second)
+	if (_vision != nullptr && !visionLive) {
+		for (int i = 0; i < 6; i++) {
+			IoSource s;
+			s.source = visionText;
+			sources[Pipeline::slotIds()[i]] = s;
+		}
+	}
+
+	if (visionLive) {
 		if (_vision->lastMs() != _packetMs) {
 			_packet = _vision->packet();
 			_packetMs = _vision->lastMs();
 		}
 
 		const QVariantMap &packet = _packet;
-		const QString text = QStringLiteral("Vision zincirinin durum mesajı (UDP %1)").arg(_vision->port());
+		const QString &text = visionText;
+		// the sim paused (or the camera stopped): the chain gets no frame but sends its status every second, so it is
+		// live; its slots' rates (the last 2 s) are null. A chain that tells its frame rate (kare_kaynagi has "hz") and
+		// tells null gets no frame: every slot's values are the last frame's (rate 0, the lamp "yok"). A chain that
+		// tells no rate, and a playback (paused on purpose), are as before; a slot of its own with a null rate while
+		// frames come (pikselden_yon without a target) is the frame's empty value, not this
+		QVariantMap frames;
+
+		for (const QVariant &item : packet.value("yuvalar").toList()) {
+			if (item.toMap().value("slot").toString() == "kare_kaynagi") { frames = item.toMap(); }
+		}
+
+		const bool noFrame = packet.value("oynatma").type() != QVariant::Map && frames.contains("hz") && frames.value("hz").isNull();
 
 		for (const QVariant &item : packet.value("yuvalar").toList()) {
 			const QVariantMap slotMap = item.toMap();
@@ -626,8 +675,11 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.root = packet;
 			s.root["slot"] = slotMap;
 			s.ageMs = nowMs - _vision->lastMs();
-			s.hz = numberOr(slotMap, "hz", -1);
+			s.hz = noFrame ? 0 : numberOr(slotMap, "hz", -1);
 			s.source = text;
+
+			if (noFrame) { s.stalled = QStringLiteral("kare gelmiyor (son 2 sn): sim duraklamış ya da kamera durmuş; değerler son karenin"); }
+
 			sources[slotMap.value("slot").toString()] = s;
 		}
 	}
@@ -644,6 +696,11 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.hz = numberOr(message, "hz", -1);
 			s.reportMs = 500;
 			s.source = sourceTextOf(slot);
+
+			// its hz is the rate of the FOLLOW_TARGET messages it sends (its output); a new position comes once every
+			// --guncelleme s and its message does not tell when
+			if (slot == "konum_kaynagi") { s.endRates["input"] = IoEndRate{-1, QStringLiteral("mesaj yeni konumun hızını taşımıyor")}; }
+
 			sources[slot] = s;
 		}
 	}
@@ -661,6 +718,15 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.reportMs = 100;
 			s.rateComparable = false; // the ULog stream's samples: the logger's own intervals, not the topic's rate
 			s.source = sourceTextOf(slot);
+
+			// Takip modu's hz is the follow mode's status (every cycle), Dron's the measured motion: not the rate of their
+			// inputs. The AF_LOS that reach PX4: from their sequence number; the speed asked: not in the message
+			if (slot == "takip_modu") {
+				s.endRates["input"] = IoEndRate{_bridge->losRate(nowMs), QStringLiteral("AF_LOS sıra no'sunun artışından")};
+			} else {
+				s.endRates["input"] = IoEndRate{-1, QStringLiteral("mesaj hız isteğinin hızını taşımıyor")};
+			}
+
 			sources[slot] = s;
 		}
 	}

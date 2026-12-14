@@ -199,9 +199,39 @@ bool Px4Bridge::take(const QByteArray &text, double nowMs)
 	_received++;
 	_dirty = true;
 
-	if (slot == "takip_modu") { keepSamples(message.value("output").toMap().value("series").toMap()); }
+	if (slot == "takip_modu") {
+		keepSamples(message.value("output").toMap().value("series").toMap());
+		keepLosSeq(message.value("input").toMap(), nowMs);
+	}
 
 	return true;
+}
+
+void Px4Bridge::keepLosSeq(const QVariantMap &input, double nowMs)
+{
+	const QVariant told = input.value("los_seq");
+	bool ok = false;
+	const double seq = told.isNull() ? 0 : told.toDouble(&ok);
+
+	// no input (the bridge's null: no AF_LOS reaches the follow mode)
+	if (!ok) {
+		_losSeq.clear();
+		return;
+	}
+
+	if (!_losSeq.isEmpty() && seq < _losSeq.last().second) { _losSeq.clear(); } // the chain started again: a new sequence
+
+	_losSeq.append(qMakePair(nowMs, seq));
+
+	while (_losSeq.size() > 2 && _losSeq.first().first < nowMs - LOS_RATE_MS) { _losSeq.removeFirst(); }
+}
+
+double Px4Bridge::losRate(double nowMs) const
+{
+	if (_losSeq.size() < 2 || nowMs - _losSeq.last().first > STALE_MS) { return -1; }
+
+	const double span = _losSeq.last().first - _losSeq.first().first; // [ms]
+	return span >= 500 ? (_losSeq.last().second - _losSeq.first().second) * 1000 / span : -1;
 }
 
 void Px4Bridge::keepSamples(const QVariantMap &series)

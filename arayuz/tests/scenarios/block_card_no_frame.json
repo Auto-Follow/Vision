@@ -1,0 +1,88 @@
+{
+ "steps": [
+  {
+   "print": "Duraklayan simde Vision kartları (14.12, incelemeden sonra): zincir durumunu saniyede bir gönderir, kare hızı null: kartlar 'canlı' demez, lamba 'yok', değerler durur"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "qml": "root.setView('bloklar')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "wait_until": "catalog.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33
+  },
+  {
+   "wait_until": "vision.live",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "click_item": "box_pikselden_yon"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "(function () { var f = function (it, pre) { if (!it) return null; if (typeof it.text === 'string' && it.text.indexOf(pre) === 0 && it.visible) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], pre); if (r) return r } return null }; var t = f(blockDetail, 'GİRDİ → ÇIKTI'); return t ? t.text : '' })() === 'GİRDİ → ÇIKTI (canlı)' && root.blockEnds[1].fresh === 0",
+   "why": "kareler geliyor: canlı, lamba geliyor"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 1000,
+   "replace": {
+    "\"slot\": \"kare_kaynagi\", \"option\": \"gz\", \"name\": null, \"status\": \"running\", \"reason\": null, \"hz\": 29.8": "'\"slot\": \"kare_kaynagi\", \"option\": \"gz\", \"name\": null, \"status\": \"running\", \"reason\": null, \"hz\": null'"
+   }
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "qml": "vision.live + ' | ' + (function () { var f = function (it, pre) { if (!it) return null; if (typeof it.text === 'string' && it.text.indexOf(pre) === 0 && it.visible) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], pre); if (r) return r } return null }; var t = f(blockDetail, 'GİRDİ → ÇIKTI'); return t ? t.text : '' })() + ' | ' + root.blockEnds[1].freshText + ' | ' + root.blockEnds[1].freshTip + ' | ' + root.blockEnds[1].summary",
+   "show": true
+  },
+  {
+   "expect": "vision.live && (function () { var f = function (it, pre) { if (!it) return null; if (typeof it.text === 'string' && it.text.indexOf(pre) === 0 && it.visible) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], pre); if (r) return r } return null }; var t = f(blockDetail, 'GİRDİ → ÇIKTI'); return t ? t.text : '' })() === 'GİRDİ → ÇIKTI (kare gelmiyor · son değerler)'",
+   "why": "duraklayan sim: başlık 'canlı' demiyor"
+  },
+  {
+   "expect": "root.blockEnds[1].fresh === 2 && root.blockEnds[1].freshTip.indexOf('kare gelmiyor') >= 0",
+   "why": "lamba 'yok', ipucu nedenini söylüyor"
+  },
+  {
+   "expect": "root.blockEnds[1].summary.indexOf('x 0,837') === 0",
+   "why": "değerler silinmiyor"
+  },
+  {
+   "expect": "root.pipelineArrows[0].fresh === 2",
+   "why": "kare okunun lambası da 'yok'"
+  },
+  {
+   "shot": "vision_karti_kare_gelmiyor.png"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33
+  },
+  {
+   "wait_until": "(function () { var f = function (it, pre) { if (!it) return null; if (typeof it.text === 'string' && it.text.indexOf(pre) === 0 && it.visible) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], pre); if (r) return r } return null }; var t = f(blockDetail, 'GİRDİ → ÇIKTI'); return t ? t.text : '' })() === 'GİRDİ → ÇIKTI (canlı)' && root.blockEnds[1].fresh === 0",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

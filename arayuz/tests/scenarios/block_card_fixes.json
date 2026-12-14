@@ -1,0 +1,209 @@
+{
+ "steps": [
+  {
+   "print": "Blok kartlarının küçük düzeltmeleri (14.12): kartta dinlenen port, zincir durunca ok 5, duraklayan simde Takip modu ve Dron kartları"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "qml": "root.setView('bloklar')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "wait_until": "catalog.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "click_item": "box_pikselden_yon"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "qml": "root.blockEnds[1].liveText",
+   "show": true
+  },
+  {
+   "expect": "vision.port !== 5610 && root.blockEnds[1].liveText === 'mesaj gelmiyor: Vision zincirinin durum mesajı (UDP ' + vision.port + ')'",
+   "why": "zincirden hiç mesaj gelmedi: kart dinlenen portu yazıyor (--durum-port), sabit 5610'u değil"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33,
+   "replace": {
+    "\"mode\": \"shadow\"": "'\"mode\": \"active\"'"
+   }
+  },
+  {
+   "wait_until": "vision.live",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "wait": 500
+  },
+  {
+   "qml": "root.pipelineArrows[5].text",
+   "show": true
+  },
+  {
+   "expect": "root.pipelineArrows[5].text.indexOf('AF_LOS ') === 0 && root.pipelineArrows[5].text.indexOf('/sn') > 0 && root.pipelineArrows[5].flowing",
+   "why": "etkin kip, zincir akıyor: ok 5 ölçülen hızı yazıyor"
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
+   "wait_until": "!vision.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 500
+  },
+  {
+   "qml": "root.pipelineArrows[5].text + ' | ' + root.blockEnds[1].liveText",
+   "show": true
+  },
+  {
+   "expect": "root.pipelineArrows[5].text === 'AF_LOS: durdu' && !root.pipelineArrows[5].flowing",
+   "why": "zincir durdu (son paketi etkin kipte): ok 5 hız yazmıyor, durduğunu söylüyor"
+  },
+  {
+   "expect": "root.blockEnds[1].liveText === 'mesaj gelmiyor: Vision zincirinin durum mesajı (UDP ' + vision.port + ')'",
+   "why": "zincir durunca da kart dinlenen portu yazıyor"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33,
+   "replace": {
+    "\"mode\": \"shadow\"": "'\"mode\": \"active\"'"
+   }
+  },
+  {
+   "wait_until": "vision.live",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "wait_until": "root.pipelineArrows[5].text.indexOf('/sn') > 0 && root.pipelineArrows[5].flowing",
+   "at_most": 2000,
+   "must": true
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "send_udp": "../samples/kopru/dron.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait_until": "bridge.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "click_item": "box_takip_modu"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "blockDetail.px4SourceText.indexOf('canlı · ') === 0 && (function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return String(f(blockDetail, 'px4_source').color) })() === String(Theme.good)",
+   "why": "sim sürüyor: Takip modu kartının üst satırı yeşil 'canlı'"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100,
+   "replace": {
+    "\"status\": \"running\"": "'\"status\": \"stopped\"'"
+   }
+  },
+  {
+   "send_udp": "../samples/kopru/dron.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100,
+   "replace": {
+    "\"status\": \"running\"": "'\"status\": \"stopped\"'"
+   }
+  },
+  {
+   "wait_until": "root.followInfo.status === 'stopped' && root.droneInfo.status === 'stopped'",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 500
+  },
+  {
+   "qml": "blockDetail.px4SourceText + ' | ' + (function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return String(f(blockDetail, 'px4_source').color) })() + ' | ' + root.blockEnds[1].summary",
+   "show": true
+  },
+  {
+   "expect": "blockDetail.px4SourceText.indexOf('durdu · son değerler') === 0 && (function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return String(f(blockDetail, 'px4_source').color) })() === String(Theme.warn)",
+   "why": "sim duraklatıldı (köprü 'stopped'): Takip modu kartı turuncu 'durdu · son değerler' diyor"
+  },
+  {
+   "expect": "root.blockEnds[1].summary.indexOf('vel_cmd (3,38 · 0,36) m/sn') === 0",
+   "why": "sayılar silinmiyor: donmuş anın son değerleri duruyor"
+  },
+  {
+   "shot": "takip_modu_durdu.png"
+  },
+  {
+   "click_item": "box_dron"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "root.selectedBlock === 'dron' && blockDetail.px4SourceText.indexOf('durdu · son değerler') === 0 && (function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return String(f(blockDetail, 'px4_source').color) })() === String(Theme.warn)",
+   "why": "Dron kartı da"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "send_udp": "../samples/kopru/dron.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait_until": "root.droneInfo.status === 'running' && blockDetail.px4SourceText.indexOf('canlı · ') === 0",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return String(f(blockDetail, 'px4_source').color) })() === String(Theme.good)",
+   "why": "sim yeniden koşuyor: 'canlı' geri geldi"
+  },
+  {
+   "click_item": "box_takip_modu"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "blockDetail.px4SourceText.indexOf('canlı · ') === 0 && (function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; return String(f(blockDetail, 'px4_source').color) })() === String(Theme.good)",
+   "why": "Takip modu kartında da"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

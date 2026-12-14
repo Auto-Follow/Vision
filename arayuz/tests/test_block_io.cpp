@@ -5,9 +5,13 @@
 #include "block_catalog.h"
 #include "block_io.h"
 #include "pipeline.h"
+#include "px4_bridge.h"
+#include "sim_blocks.h"
 #include "vision_status_source.h"
 
 #include <cmath>
+#include <tuple>
+#include <utility>
 
 #include <QJsonDocument>
 #include <QSignalSpy>
@@ -28,6 +32,10 @@ private slots:
 	void aValueThatDoesNotFitOrIsNotThere();
 	void theArrowsGetALamp();
 	void theValuesOfAChainThatStoppedAreNotShown();
+	void theCardWritesThePortItListensOn();
+	void eachEndTellsItsOwnMeasuredRate();
+	void aRateTheBridgeDoesNotTellSaysWhy();
+	void aChainThatGetsNoFrameIsNotShownLive();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
 };
@@ -385,9 +393,9 @@ void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 	const QVariantMap c = cards();
 	const QVariantMap coming = endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 500)), "output");
 	QCOMPARE(coming["summary"].toString(), QString("x 0,998 · y 0 · z 0,063"));
-	QVERIFY(io.liveSources(t0 + 1400).contains("pikselden_yon")); // a paused chain sends its status every second
+	QVERIFY(!io.liveSources(t0 + 1400).value("pikselden_yon").root.isEmpty()); // a paused chain sends its status every second
 	const QMap<QString, IoSource> later = io.liveSources(t0 + 1600);
-	QVERIFY(!later.contains("pikselden_yon"));
+	QVERIFY(later.value("pikselden_yon").root.isEmpty()); // no message: only where it would come from (its port)
 	const QVariantMap gone = endOf(BlockIo::ends("pikselden_yon", c, later), "output");
 	QVERIFY2(gone["liveText"].toString().startsWith("mesaj gelmiyor: "), qPrintable(gone["liveText"].toString()));
 	QCOMPARE(gone["summary"].toString(), gone["liveText"].toString());
@@ -396,7 +404,175 @@ void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 	QCOMPARE(BlockIo::arrowStates(c, later)[3].toMap()["fresh"].toInt(), int(BlockIo::Missing));
 	// it comes again: its values again
 	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0 + 5000);
-	QVERIFY(io.liveSources(t0 + 5100).contains("pikselden_yon"));
+	QVERIFY(!io.liveSources(t0 + 5100).value("pikselden_yon").root.isEmpty());
+}
+
+// 14.12 (the live sim of 13.12, its chain sent to UDP 27643): "mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 5610)"
+// wrote a port of its own, not the one the interface listens on (--durum-port)
+void TestBlockIo::theCardWritesThePortItListensOn()
+{
+	VisionStatusSource vision(36029); // a port no scenario uses (block card scenarios: offsets 415–418)
+	BlockIo io(nullptr, &vision, nullptr, nullptr);
+	const QVariantMap c = cards();
+	const QString none = QStringLiteral("mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 36029)");
+	const double t0 = 1000000;
+	// none came yet
+	QCOMPARE(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0)), "output")["liveText"].toString(), none);
+	QCOMPARE(endOf(BlockIo::ends("algilayici", c, io.liveSources(t0)), "input")["liveText"].toString(), none);
+	// it came, then the chain stopped
+	vision.take({QJsonDocument::fromVariant(packet()).toJson(QJsonDocument::Compact)}, t0);
+	QVERIFY(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 500)), "output")["liveText"].toString().isEmpty());
+	QCOMPARE(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0 + 1600)), "output")["liveText"].toString(), none);
+}
+
+// 14.12 (the live sim of 13.12): a tip's "ölçülen" was the rate of the slot's message, not of the end. Takip modu's
+// input (the AF_LOS that reach PX4) said 50/sn, the rate of the follow mode's status; Konum kaynağı's input (a new position once a
+// second) said 4/sn, the rate of the messages it sends; Dron's input (the speed asked) the rate of the measured motion.
+// Each end tells its own measured rate, or that its message does not carry one
+void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
+{
+	QVariantMap c = cards();
+	c["konum_kaynagi"] = json(R"({"slot": "konum_kaynagi", "order": 13, "name": "Konum kaynağı",
+	  "input": {"kind": "position", "text": "konum", "from": [{"slot": "dunya_insan", "via": "konum konusu"}], "carrier": "Pose_V",
+	            "hz": 1, "live": "input", "fields": [{"name": "t", "unit": "sn", "key": "t"}]},
+	  "output": {"kind": "position", "text": "FOLLOW_TARGET", "carrier": "MAVLink", "hz": 4, "live": "output",
+	             "fields": [{"name": "position", "unit": "m", "key": "position", "len": 2}]}})");
+	const auto sample = [](const char *name) {
+		QFile f(QStringLiteral(AF_TEST_DATA "/kopru/") + name);
+		return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).toVariant().toMap() : QVariantMap();
+	};
+	Px4Bridge bridge(0, "127.0.0.1:1", 500);
+	SimBlocks sim(false);
+	BlockIo io(nullptr, nullptr, &sim, &bridge);
+	QVariantMap follow = sample("takip_modu.json"), drone = sample("dron.json");
+	QVERIFY(!follow.isEmpty() && !drone.isEmpty());
+	QCOMPARE(follow["hz"].toDouble(), 50.0); // the follow mode's status, every cycle
+	drone["hz"] = 47.0;                      // the measured motion's rate (vehicle_local_position)
+	const double t0 = 1000000;
+
+	// two seconds of the bridge's messages, ten a second; three AF_LOS reached PX4 between two of them (30/s)
+	for (int i = 0; i <= 20; i++) {
+		QVariantMap input = follow["input"].toMap();
+		input["los_seq"] = 3381 + 3 * i;
+		follow["input"] = input;
+		QVERIFY(bridge.take(QJsonDocument::fromVariant(follow).toJson(QJsonDocument::Compact), t0 + 100 * i));
+		QVERIFY(bridge.take(QJsonDocument::fromVariant(drone).toJson(QJsonDocument::Compact), t0 + 100 * i));
+	}
+
+	QFile run(QStringLiteral(AF_TEST_DATA "/sim/kosu.jsonl"));
+	QVERIFY(run.open(QIODevice::ReadOnly));
+
+	for (const QByteArray &line : run.readAll().split('\n')) {
+		if (line.contains("\"konum_kaynagi\"")) { QVERIFY(sim.take(line, t0 + 1900)); }
+	}
+
+	const QMap<QString, IoSource> sources = io.liveSources(t0 + 2050);
+	const QVariantMap followIn = endOf(BlockIo::ends("takip_modu", c, sources), "input"),
+			  followOut = endOf(BlockIo::ends("takip_modu", c, sources), "output");
+	QVERIFY2(followIn["freshTip"].toString().contains("ölçülen 30/sn"), qPrintable(followIn["freshTip"].toString()));
+	QVERIFY2(!followIn["freshTip"].toString().contains("50/sn"), qPrintable(followIn["freshTip"].toString()));
+	QCOMPARE(followIn["measuredHz"].toDouble(), 30.0);
+	QCOMPARE(followIn["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY2(followOut["freshTip"].toString().contains("ölçülen 50/sn (ULog akışının örneklemesi)"), qPrintable(followOut["freshTip"].toString()));
+	// arrow 5 (PX4'e gönder → Takip modu) reads Takip modu's input: the same rate
+	const QString arrowTip = BlockIo::arrowStates(c, sources)[5].toMap()["freshTip"].toString();
+	QVERIFY2(arrowTip.contains("ölçülen 30/sn") && !arrowTip.contains("50/sn"), qPrintable(arrowTip));
+
+	const QVariantMap droneIn = endOf(BlockIo::ends("dron", c, sources), "input"),
+			  droneOut = endOf(BlockIo::ends("dron", c, sources), "output");
+	QVERIFY2(droneIn["freshTip"].toString().contains("ölçülen —") && !droneIn["freshTip"].toString().contains("47"),
+		 qPrintable(droneIn["freshTip"].toString()));
+	QVERIFY2(droneOut["freshTip"].toString().contains("ölçülen 47/sn"), qPrintable(droneOut["freshTip"].toString()));
+
+	const QVariantMap placeIn = endOf(BlockIo::ends("konum_kaynagi", c, sources), "input"),
+			  placeOut = endOf(BlockIo::ends("konum_kaynagi", c, sources), "output");
+	QVERIFY2(placeIn["freshTip"].toString().contains("ölçülen —") && !placeIn["freshTip"].toString().contains("ölçülen 4"),
+		 qPrintable(placeIn["freshTip"].toString()));
+	QCOMPARE(placeIn["fresh"].toInt(), int(BlockIo::Coming)); // its message comes: the lamp by its age
+	QVERIFY2(placeOut["freshTip"].toString().contains("ölçülen 4,0/sn"), qPrintable(placeOut["freshTip"].toString()));
+}
+
+// the review of 14.12 (K2): the bridge sends hz null when the follow mode's status is not in PX4's ULog stream (a PX4
+// without that mode); the tip said "ölçülen — (ULog akışının örneklemesi)", which is not why. It says why the rate is not known
+void TestBlockIo::aRateTheBridgeDoesNotTellSaysWhy()
+{
+	const QVariantMap c = cards();
+	IoSource bridge;
+	bridge.root = json(R"({"input": null, "output": {"auto_follow": {"guidance": {"vel_cmd": [1.0, 0.0]}}}})");
+	bridge.ageMs = 50;
+	bridge.hz = -1;
+	bridge.reportMs = 100;
+	bridge.rateComparable = false;
+	const QString tip = endOf(BlockIo::ends("takip_modu", c, {{"takip_modu", bridge}}), "output")["freshTip"].toString();
+	QVERIFY2(tip.contains("ölçülen — (köprü hız bildirmiyor") && !tip.contains("örneklemesi"), qPrintable(tip));
+	// a Vision slot that tells no rate: nothing about it, as before
+	QMap<QString, IoSource> vision = visionSources(packet());
+	vision["pikselden_yon"].hz = -1;
+	QVERIFY(!endOf(BlockIo::ends("pikselden_yon", c, vision), "output")["freshTip"].toString().contains("ölçülen"));
+}
+
+// after the review of 14.12: the sim paused, the chain gets no frame but goes on sending its status every second; its
+// slots' rates (the last 2 s) become null, and a null rate read as "not told" left every Vision card "geliyor". A chain
+// that tells its frame rate (kare_kaynagi has "hz") and tells null gets no frame: its six slots' values are the last
+// frame's, the lamp says "yok", the card keeps the values. A chain that tells no rate, a playback (paused on purpose)
+// and a slot of its own with a null rate while frames come (no target: pikselden_yon) are as before
+void TestBlockIo::aChainThatGetsNoFrameIsNotShownLive()
+{
+	const QVariantMap c = cards();
+	const double t0 = 1000000;
+	const auto withRates = [](const QVariant &frameHz, const QVariant &otherHz, bool told = true) {
+		QVariantMap p = packet();
+		QVariantList slotList = p.value("yuvalar").toList();
+
+		for (QVariant &v : slotList) {
+			QVariantMap slot = v.toMap();
+
+			if (!told) {
+				slot.remove("hz");
+			} else {
+				slot["hz"] = slot.value("slot").toString() == "kare_kaynagi" ? frameHz : otherHz;
+			}
+
+			v = slot;
+		}
+
+		p["yuvalar"] = slotList;
+		return p;
+	};
+	const auto endsWith = [&c, t0](const QVariantMap &p, const QString &slot) {
+		VisionStatusSource vision(0);
+		BlockIo io(nullptr, &vision, nullptr, nullptr);
+		vision.take({QJsonDocument::fromVariant(p).toJson(QJsonDocument::Compact)}, t0);
+		const QMap<QString, IoSource> sources = io.liveSources(t0 + 300);
+		return std::make_pair(endOf(BlockIo::ends(slot, c, sources), "output"), BlockIo::arrowStates(c, sources));
+	};
+	const QVariant null = QVariant::fromValue(nullptr);
+
+	// no frame in the last 2 s
+	auto [out, arrows] = endsWith(withRates(null, null), "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Missing));
+	QVERIFY2(out["freshTip"].toString().contains("kare gelmiyor"), qPrintable(out["freshTip"].toString()));
+	QVERIFY(!out["stalled"].toString().isEmpty());
+	QCOMPARE(out["summary"].toString(), QString("x 0,998 · y 0 · z 0,063")); // the last values stay
+	QCOMPARE(arrows[0].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+	QCOMPARE(arrows[3].toMap()["fresh"].toInt(), int(BlockIo::Missing));
+
+	// frames come; pikselden_yon gave nothing in the last 2 s (no target): not a chain without frames
+	std::tie(out, arrows) = endsWith(withRates(30.0, null), "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY(out["stalled"].toString().isEmpty());
+
+	// a chain that tells no rate: as before
+	std::tie(out, arrows) = endsWith(withRates(null, null, false), "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY(out["stalled"].toString().isEmpty());
+
+	// a playback paused on purpose: not "gelmiyor"
+	QVariantMap played = withRates(null, null);
+	played["oynatma"] = QVariantMap{{"kare", 10}, {"durdu", true}};
+	std::tie(out, arrows) = endsWith(played, "pikselden_yon");
+	QCOMPARE(out["fresh"].toInt(), int(BlockIo::Coming));
+	QVERIFY(out["stalled"].toString().isEmpty());
 }
 
 void TestBlockIo::kindsThatDifferAreReported()

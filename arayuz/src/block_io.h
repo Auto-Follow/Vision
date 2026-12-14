@@ -12,9 +12,10 @@
 // code's messages; this class shows them, with the live value checked against the same format (the same rules as
 // vision/zincir/katalog.py bicim_denetle: what the card writes, nothing more).
 //
-// The live messages are the ones the interface already reads: the Vision chain's status (UDP 5610, every frame), the SİM
-// row's /auto_follow/sim_durum (twice a second a script) and the PX4 bridge (UDP 5613, ten a second). Nothing new is
-// subscribed; the panel asks five times a second (the pipeline's refresh), and only the open card's ends are made.
+// The live messages are the ones the interface already reads: the Vision chain's status (UDP 5610 by default, every
+// frame), the SİM row's /auto_follow/sim_durum (twice a second a script) and the PX4 bridge (UDP 5613, ten a second).
+// Nothing new is subscribed; the panel asks five times a second (the pipeline's refresh), and only the open card's ends
+// are made.
 #pragma once
 
 #include <QMap>
@@ -29,14 +30,28 @@ class Px4Bridge;
 class SimBlocks;
 class VisionStatusSource;
 
+// The rate of one end of a slot (its live path) when it is not the rate of the slot's message: Takip modu's input (the
+// AF_LOS that reach PX4) comes 30 a second while the follow mode's status comes 50; Konum kaynağı's input (a new
+// position) once a second while it sends 4 messages (the live sim of 13.12)
+struct IoEndRate {
+	double hz{-1}; // [1/s] measured; -1 = not known ("ölçülen —")
+	QString how;   // Turkish: how it was measured, or why it is not known
+};
+
 // A slot's newest message as BlockIo reads it
 struct IoSource {
-	QVariantMap root;          // the message a card's live paths start from (Vision: the packet, its slot as "slot")
+	QVariantMap root;          // the message a card's live paths start from (Vision: the packet, its slot as "slot");
+	                           // empty: listened to, nothing live (source still says where it would come from)
 	double ageMs{-1};          // [ms] since it came; -1 = none
 	double hz{-1};             // [1/s] the block's rate as its message tells it; -1 = not told
 	double reportMs{0};        // [ms] how often its message comes (0: with every value)
 	bool rateComparable{true}; // false: hz is a sampling of the value (the PX4 bridge reads ULog's logged rate)
 	QString source;            // Turkish: which message it is
+	QString stalled;           // Turkish, why: the message comes but its block gets nothing to work on (a Vision chain
+	                           // without frames); its values are the last ones, hz is 0
+	// an end whose rate differs from hz: its live path ("input") -> its own rate. The tip and measuredHz write it;
+	// the lamp keeps the message's (hz, rateComparable): a message that stopped coming stops both
+	QMap<QString, IoEndRate> endRates;
 };
 
 class BlockIo : public QObject
@@ -65,7 +80,7 @@ public:
 	// catalogue's order: [{slot, name, when, via}]
 	static QVariantList peersOf(const QString &slot, const QString &side, const QVariantMap &cards);
 	// a card's two ends with their live values: [{side, title, kind, text, peers, carrier, rule, empty, expectedHz,
-	// fields [{name, unit, what, value, inMessage}], records, liveText, hasValue, measuredHz, ageMs, fresh, freshText,
+	// fields [{name, unit, what, value, inMessage}], records, liveText, hasValue, measuredHz, ageMs, stalled, fresh, freshText,
 	// freshTip, fit (1 fits, 0 not, -1 no value), fitText, formatFrom, formatFromName, source, note}]
 	static QVariantList ends(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources);
 	// arrows whose kinds differ with no "via" written (both cards present), Turkish, one line each

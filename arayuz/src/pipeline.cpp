@@ -350,7 +350,7 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	const QVariantMap camera = slotOf(in.packet, "kare_kaynagi"), detector = slotOf(in.packet, "algilayici"),
 			  chooser = slotOf(in.packet, "hedef_secici"), direction = slotOf(in.packet, "pikselden_yon"),
 			  sender = slotOf(in.packet, "gonderici");
-	const QVariantMap found = detector.value("output").toMap(), sent = sender.value("metrikler").toMap();
+	const QVariantMap found = detector.value("output").toMap();
 	const bool chosen = !chooser.value("output").toMap().value("selected").isNull()
 			    && chooser.value("output").toMap().contains("selected");
 	const bool hasDirection = direction.value("output").toMap().contains("dir")
@@ -362,8 +362,16 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	list << arrow(flowing ? (chosen ? "1 kutu" : "hedef yok") : "seçilen kutu", flowing && chosen);
 	list << arrow("yön", flowing && hasDirection);
 	list << arrow("yön", flowing && hasDirection);
-	list << arrow(active && has(sent, "msg_hz") ? "AF_LOS " + told(sent, "msg_hz", 0) + "/sn" : active ? "AF_LOS"
-		      : (flowing ? "shadow: gitmez" : "AF_LOS"), flowing && active);
+	// AF_LOS's rate only while the chain's status flows: a chain that stopped leaves its last packet, "active" with its
+	// last rate (the live sim of 13.12). Then whether it stopped (no chain process) or only its status does not come.
+	// The rate is the sender's own (its slot's hz: the last 2 s of wall time, null when it sent none in them), not the
+	// 30 s msg_hz: a paused sim gives no frame, the chain sends no AF_LOS but its status every second, and msg_hz's
+	// window ends at the last frame, so it stayed 30 (the review of 14.12)
+	const bool sending = has(sender, "hz") && sender.value("hz").toDouble() > 0;
+	const QString afLos = !active ? (flowing ? QStringLiteral("shadow: gitmez") : QStringLiteral("AF_LOS"))
+			      : !flowing ? (in.chainRunning ? QStringLiteral("AF_LOS: bilgi yok") : QStringLiteral("AF_LOS: durdu"))
+			      : has(sender, "hz") ? "AF_LOS " + told(sender, "hz", 0) + "/sn" : QStringLiteral("AF_LOS: gitmiyor");
+	list << arrow(afLos, flowing && active && sending);
 	// what the flying mode asks: Kurt's vel_cmd in AUTO FOLLOW; in PX4's Follow Target and Hold the number of Dron's "istenen"
 	const QString mode = in.follow.value("option").toString();
 	const QVariantMap followOut = in.follow.value("output").toMap();

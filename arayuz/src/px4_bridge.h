@@ -18,6 +18,7 @@
 #include <QHostAddress>
 #include <QMap>
 #include <QObject>
+#include <QPair>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
@@ -42,6 +43,7 @@ public:
 	static constexpr int MAX_BYTES = 8192;   // the bridge keeps a datagram at most 8 KB (m06 Adım 52f)
 	static constexpr double STALE_MS = 1000; // [ms] the bridge sends ten a second
 	static constexpr double SERIES_S = 10;   // [s] of PX4's clock in the card's graph
+	static constexpr double LOS_RATE_MS = 2000; // [ms] of messages behind losRate
 
 	// port: where the messages come (0 = none, tests); requestAddress "<ip>:<port>"; timeoutMs: an unanswered request
 	Px4Bridge(int port, const QString &requestAddress, int timeoutMs = 5000, QObject *parent = nullptr);
@@ -62,6 +64,11 @@ public:
 	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
 	// [ms] since a slot's newest message came, -1 when none (blok_io: the cards' and the arrows' freshness)
 	double ageMs(const QString &slot, double nowMs) const;
+	// [1/s] how fast the sequence number of the last AF_LOS that reached PX4 grows (Takip modu's input los_seq, written
+	// before the follow mode's check: the rejected ones and the ones lost on the way are counted too), over the last
+	// LOS_RATE_MS of the bridge's messages (their arrival: a real second, as the chain's rates); -1 when it cannot be
+	// told (no input, less than half a second of it, no fresh message). A sequence that goes back starts it anew
+	double losRate(double nowMs) const;
 	// mk (01.12, m06 Adım 62): PX4's mode list the bridge asked for on its own link (the Dron message's
 	// output.available_modes: {system, seq, modes}); empty without a fresh Dron message or a whole list
 	QVariantMap availableModes(double nowMs) const;
@@ -146,6 +153,8 @@ private:
 	QHostAddress _requestHost;
 	quint16 _requestPort{0};
 	QMap<QString, Kept> _slots;
+	QVector<QPair<double, double>> _losSeq; // (arrival [ms], los_seq) of the last LOS_RATE_MS
+	void keepLosSeq(const QVariantMap &input, double nowMs);
 	int _received{0}, _dropped{0};
 	QVector<double> _t, _speed, _tilt;
 	QVector<int> _state;
