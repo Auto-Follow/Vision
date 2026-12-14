@@ -28,6 +28,19 @@ QRectF ViewGeometry::boxInView(const QVariantList &box, double srcWidth, double 
 	return QRectF(area.x() + u0 * sx, area.y() + v0 * sy, (u1 - u0) * sx, (v1 - v0) * sy);
 }
 
+QVariantMap ViewGeometry::boxOnPicture(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area)
+{
+	const QRectF part = boxInView(box, srcWidth, srcHeight, area).intersected(area);
+
+	if (!(part.width() > 0 && part.height() > 0)) {
+		return {{"rect", QRectF()}, {"top", false}, {"bottom", false}, {"left", false}, {"right", false}};
+	}
+
+	const double u0 = box[0].toDouble(), v0 = box[1].toDouble(), u1 = box[2].toDouble(), v1 = box[3].toDouble();
+	return {{"rect", part}, {"top", v0 > CUT_PX}, {"bottom", v1 < srcHeight - CUT_PX}, {"left", u0 > CUT_PX},
+		{"right", u1 < srcWidth - CUT_PX}};
+}
+
 QVariantMap ViewGeometry::estimate(const QVariantList &direction, double roll, double pitch, double altitude,
 				   double targetHeight)
 {

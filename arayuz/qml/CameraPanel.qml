@@ -164,6 +164,25 @@ Panel {
     readonly property bool boxesOfBlock: blockView && (blockSlot === "algilayici" || blockSlot === "hedef_secici")
     readonly property bool crossOfBlock: blockView && blockSlot === "pikselden_yon"
 
+    // a box's edges, 2 px inside its place on the picture as its border was; an edge the picture's edge cuts is left open
+    // (ViewGeometry::boxOnPicture). The edges do not overlap: a half-transparent colour stays even at the corners
+    component BoxEdges: Item {
+        id: edges
+        property var cut: ({})     // boxOnPicture's answer for the parent's box
+        property color tone
+        anchors.fill: parent
+        readonly property real l: edges.cut.left === true ? 2 : 0
+        readonly property real rr: edges.cut.right === true ? 2 : 0
+        Rectangle { objectName: "camera_box_edge_top"; visible: edges.cut.top === true
+                    x: edges.l; width: parent.width - edges.l - edges.rr; height: 2; color: edges.tone }
+        Rectangle { objectName: "camera_box_edge_bottom"; visible: edges.cut.bottom === true
+                    x: edges.l; y: parent.height - 2; width: parent.width - edges.l - edges.rr; height: 2; color: edges.tone }
+        Rectangle { objectName: "camera_box_edge_left"; visible: edges.cut.left === true
+                    width: 2; height: parent.height; color: edges.tone }
+        Rectangle { objectName: "camera_box_edge_right"; visible: edges.cut.right === true
+                    x: parent.width - 2; width: 2; height: parent.height; color: edges.tone }
+    }
+
     // "Modelin gördüğü": the boxes of the newest status (in a playback of the frame on the screen: r7 B1), from full-size
     // pixels to the picture's place (ViewGeometry)
     Item {
@@ -174,18 +193,22 @@ Panel {
         Repeater {
             // a count, not the array: the boxes stay and move (the array is new with every status, 30 a second: spec 14a)
             model: p.shownBoxes.length
-            Rectangle {
+            Item {
+                id: chainBox
                 readonly property var b: p.shownBoxes[index] || []
-                readonly property rect r: geometry.boxInView(b, p.root.frameW, p.root.frameH, p.area)
+                readonly property var cut: geometry.boxOnPicture(b, p.root.frameW, p.root.frameH, p.area)
+                readonly property rect r: cut.rect
                 objectName: "camera_box_" + index
+                visible: r.width > 0
                 x: r.x; y: r.y; width: r.width; height: r.height
-                color: "transparent"
-                border.width: 2
-                // İnsanı bul's view: every box alike (what the detector found); otherwise the chosen one green
-                border.color: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === p.shownSelected ? Theme.good : "#ffd34d"
+                BoxEdges {
+                    cut: chainBox.cut
+                    // İnsanı bul's view: every box alike (what the detector found); otherwise the chosen one green
+                    tone: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === p.shownSelected ? Theme.good : "#ffd34d"
+                }
                 Text {
                     y: -18
-                    text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(parent.b[4] * 100)
+                    text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(chainBox.b[4] * 100)
                     color: "white"; font.pixelSize: 13; font.bold: true
                     style: Text.Outline; styleColor: "black"
                 }
@@ -217,15 +240,26 @@ Panel {
         visible: p.truthShown
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
-        readonly property rect r: visible ? geometry.boxInView(p.truthBoxNow, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
-        onRChanged: requestPaint()
+        readonly property var cut: visible ? geometry.boxOnPicture(p.truthBoxNow, p.root.frameW, p.root.frameH, p.area) : ({})
+        readonly property rect r: visible ? cut.rect : Qt.rect(0, 0, 0, 0)
+        onCutChanged: requestPaint()
         onVisibleChanged: requestPaint()
         onPaint: {
             var c = getContext("2d")
             c.reset()
-            if (!visible) return
+            if (!visible || r.width <= 0) return
             c.strokeStyle = "#c58cff"; c.lineWidth = 2; c.setLineDash([6, 4])
-            c.strokeRect(r.x, r.y, r.width, r.height)
+            if (cut.top && cut.bottom && cut.left && cut.right) {
+                c.strokeRect(r.x, r.y, r.width, r.height)   // wholly on the picture: as before
+            } else {                                        // the edges the picture cuts left open
+                var x1 = r.x + r.width, y1 = r.y + r.height
+                c.beginPath()
+                if (cut.top) { c.moveTo(r.x, r.y); c.lineTo(x1, r.y) }
+                if (cut.bottom) { c.moveTo(r.x, y1); c.lineTo(x1, y1) }
+                if (cut.left) { c.moveTo(r.x, r.y); c.lineTo(r.x, y1) }
+                if (cut.right) { c.moveTo(x1, r.y); c.lineTo(x1, y1) }
+                c.stroke()
+            }
             c.fillStyle = "#c58cff"; c.font = "bold 13px Ubuntu"
             c.fillText("◆ ground truth", r.x, r.y + r.height + 14)
         }
@@ -279,12 +313,14 @@ Panel {
                 color: "white"; font.pixelSize: 14; font.bold: true
             }
         }
-        Rectangle {
-            readonly property rect r: half.box ? geometry.boxInView(half.box, half.frameW, half.frameH, half.area) : Qt.rect(0, 0, 0, 0)
+        Item {
+            id: halfBox
+            readonly property var cut: geometry.boxOnPicture(half.box || [], half.frameW, half.frameH, half.area)
+            readonly property rect r: cut.rect
             objectName: "camera_ab_box_" + half.side
-            visible: half.box !== null
+            visible: half.box !== null && r.width > 0
             x: r.x; y: r.y; width: r.width; height: r.height
-            color: "transparent"; border.width: 2; border.color: half.chooser ? half.tone : "#c0ffffff"
+            BoxEdges { cut: halfBox.cut; tone: half.chooser ? half.tone : "#c0ffffff" }
         }
         Text {
             objectName: "camera_ab_none_" + half.side

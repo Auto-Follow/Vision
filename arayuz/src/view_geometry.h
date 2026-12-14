@@ -1,7 +1,8 @@
 // The small sums of the camera panel, the numbers and the top view, kept out of QML so they can be tested:
 //  - badge: KADRAJDA / KISMEN / KAYIP from the share of the person inside the picture (sim_kutu_paylas, spec 4) and
 //    the edge it left by;
-//  - boxInView: a box in full-size camera pixels (2304 x 1296) placed on the picture's area in the panel;
+//  - boxInView: a box in full-size camera pixels (2304 x 1296) placed on the picture's area in the panel (boxOnPicture:
+//    only its part on the picture, the edges the picture cuts open);
 //  - estimate (real flight, "tahmin"): the Vision chain's direction (body FRD unit vector, the camera's tilt inside it)
 //    turned level with PX4's roll and pitch, down to flat ground at the target point's height.
 // Assumption (update when m03/m05 are written): flat ground, the target point 0.86 m above it (like AF_TGT_HGT).
@@ -31,6 +32,13 @@ public:
 
 	// [u0, v0, u1, v1, ...] in a picture of srcWidth x srcHeight -> the rectangle on area (the picture's place)
 	Q_INVOKABLE static QRectF boxInView(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area);
+	// the same box as drawn (r19, 04.12): only its part on the picture, and which of its edges are its own. An edge the
+	// picture's edge cuts is left open, so the picture's edge is not taken for where the person ends: the chain cuts its
+	// boxes to the picture (they end at exactly 0 / the width / the height: yolo_cikti, kutu_kirp), the ground truth box
+	// may reach beyond it. {rect: the part on area (a null rectangle when none of it is there), top, bottom, left, right:
+	// true = that edge is drawn}
+	Q_INVOKABLE static QVariantMap boxOnPicture(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area);
+	static constexpr double CUT_PX = 0.5;     // [px of the full-size picture] an edge this near the picture's or beyond is cut
 
 	// direction [x, y, z] body FRD, roll and pitch [rad], altitude [m] above the ground ->
 	// {valid, ahead, right [m], ground [m], camera [m] straight line, bearing [deg, + right], down [deg below level]}

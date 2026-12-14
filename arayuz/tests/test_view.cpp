@@ -25,6 +25,7 @@ private slots:
 	void splitAndPixelOfADirection();
 	void truthBoxOfTheShownFrame();
 	void shownFramesSlowerThanTheCamera();
+	void edgesThePictureCutsAreOpen();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -207,6 +208,35 @@ void TestView::shownFramesSlowerThanTheCamera()
 	QVERIFY(!CameraSource::slowAfter(true, 30, 28));
 	QVERIFY(!CameraSource::slowAfter(false, 0, 0));     // no stream
 	QVERIFY(!CameraSource::slowAfter(true, 0.5, 0));
+}
+
+// r19 (04.12): a box the picture's edge cuts is drawn only on the picture, the cut edges open; the chain's boxes end at
+// exactly 0 / the width / the height (cut by the chain), the ground truth box may reach beyond the picture
+void TestView::edgesThePictureCutsAreOpen()
+{
+	const QRectF area(100, 50, 1152, 648); // a 2304 x 1296 picture at half size
+	auto edges = [](const QVariantMap &m) {
+		QString e;
+
+		for (const char *k : {"top", "bottom", "left", "right"}) { e += m.value(k).toBool() ? k[0] : '-'; }
+
+		return e;
+	};
+	QVariantMap m = ViewGeometry::boxOnPicture({1104.0, 498.0, 1168.0, 676.0, 0.9}, 2304, 1296, area);
+	QCOMPARE(m.value("rect").toRectF(), ViewGeometry::boxInView({1104.0, 498.0, 1168.0, 676.0}, 2304, 1296, area));
+	QCOMPARE(edges(m), QString("tblr"));                            // wholly on the picture: as before
+	m = ViewGeometry::boxOnPicture({2150.0, 900.0, 2304.0, 1296.0, 0.9}, 2304, 1296, area);
+	QCOMPARE(edges(m), QString("t-l-"));                            // cut by the chain at the right and the bottom
+	QCOMPARE(m.value("rect").toRectF(), QRectF(1175, 500, 77, 198));
+	m = ViewGeometry::boxOnPicture({0.0, 0.0, 300.0, 400.0, 0.9}, 2304, 1296, area);
+	QCOMPARE(edges(m), QString("-b-r"));
+	m = ViewGeometry::boxOnPicture({2250.0, 700.0, 2390.0, 1050.0, 0.2}, 2304, 1296, area); // beyond the right edge
+	QCOMPARE(edges(m), QString("tbl-"));
+	QCOMPARE(m.value("rect").toRectF(), QRectF(1225, 400, 27, 175)); // only its part on the picture
+	m = ViewGeometry::boxOnPicture({2400.0, 0.0, 2500.0, 100.0, 0.2}, 2304, 1296, area);   // wholly outside
+	QVERIFY(m.value("rect").toRectF().isNull());
+	QCOMPARE(edges(m), QString("----"));
+	QVERIFY(ViewGeometry::boxOnPicture({}, 2304, 1296, area).value("rect").toRectF().isNull());
 }
 
 QTEST_GUILESS_MAIN(TestView)
