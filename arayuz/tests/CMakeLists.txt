@@ -342,6 +342,13 @@ af_clean(clean_preset_restart preset_restart.ini)
 af_chain_scenario(scenario_preset_restart zincir_yeniden.json preset_restart.json preset_restart.ini 96 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc)
 set_tests_properties(scenario_preset_restart PROPERTIES FIXTURES_REQUIRED clean_preset_restart)
+# m12 (sim started again, 14.12): the chain leaves active mode by itself (a sim started again): a warning line in Olaylar
+# with the reason and what to do; the interface's own Shadow mode, Durdur and a new chain write none, a request from
+# elsewhere an information line, the same return is written once
+af_clean(clean_chain_mode_return chain_mode_return.ini)
+af_chain_scenario(scenario_chain_mode_return kip_donusu.json chain_mode_return.json chain_mode_return.ini 420 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc)
+set_tests_properties(scenario_chain_mode_return PROPERTIES FIXTURES_REQUIRED clean_chain_mode_return)
 
 
 # task group 5C: the SİM row live from recorded /auto_follow/sim_durum messages (sk's trial), its cards
