@@ -125,6 +125,8 @@ public:
 	Q_INVOKABLE bool start(const QString &kind);
 	// Ctrl+C (SIGINT) to every found process of the kind and to the one the interface started; how many were signalled
 	Q_INVOKABLE int stop(const QString &kind);
+	// SIGTERM to the same (the easy shutdown: one that did not stop on Ctrl+C in its time while everything is stopped); no event
+	Q_INVOKABLE int terminate(const QString &kind);
 	Q_INVOKABLE void startAll();               // "Simi aç"
 	// once a second from the window (HelperWatch); true when the interface's sim closed and the helpers were stopped
 	Q_INVOKABLE bool watchSim(bool ownSim, bool px4Running);

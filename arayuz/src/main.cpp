@@ -37,8 +37,10 @@
 #include "sim_launch.h"
 #include "settings_channel.h"
 #include "setup_check.h"
+#include "signal_watch.h"
 #include "sim_status.h"
 #include "status_summary.h"
+#include "stop_all.h"
 #include "trial_timeline.h"
 #include "ui_scale.h"
 #include "view_geometry.h"
@@ -231,6 +233,16 @@ int main(int argc, char **argv)
 	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
 	TrialTimeline timeline;             // the played trial's time line, the comparison's result
 	RecordedScene recordedScene(&timeline); // the played trial's scene for the top view and the numbers (spec 14b)
+	// the easy shutdown (05.12): the easy shutdown; Simi kapat, closing the window and the signals stop what runs in order (sim only)
+	StopAll stopAll(&processes, &simHelpers, &records, &simControl);
+	// SIGHUP / SIGINT / SIGTERM: the first goes to the window (StopAll in the sim), a second closes the interface at once
+	SignalWatch signalWatch;
+	QObject::connect(&signalWatch, &SignalWatch::arrived, &app, [](int signal, int count) {
+		if (count < 2) { return; }
+
+		StopAll::say(QStringLiteral("arayüz kapanıyor: ikinci sinyal (%1): beklemeden çıkılıyor").arg(SignalWatch::name(signal)));
+		QCoreApplication::exit(128 + signal);
+	});
 	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
 		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
@@ -306,6 +318,8 @@ int main(int argc, char **argv)
 	context->setContextProperty("replayVideo", &replayVideo);
 	context->setContextProperty("timeline", &timeline);
 	context->setContextProperty("recordedScene", &recordedScene);
+	context->setContextProperty("stopAll", &stopAll);
+	context->setContextProperty("signalWatch", &signalWatch);
 	context->setContextProperty("appInfo", appInfo);
 	engine.addImageProvider("kamera", new CameraImageProvider(&camera)); // the engine owns it
 	engine.load(QUrl("qrc:/qml/main.qml"));
