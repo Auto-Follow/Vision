@@ -883,7 +883,8 @@ af_stop_scenario(scenario_stop_app_all stop_app_all.json 254 ${AF_ALL_SIX} --sir
 # nothing runs: the window closes without a question and saves its layout, as before
 af_stop_scenario(scenario_stop_app_nothing stop_app_nothing.json 255
 	--dosyada ${AF_WORK}/scenario_stop_app_nothing.ini::main= --yok-satir "arayüz kapanıyor" -- --kip sim)
-# a closed terminal (SIGHUP) and kill (SIGTERM): Hepsini durdur ve kapat without a question; a second signal: out at once
+# a closed terminal (SIGHUP; two of them, as bash passes one on and the kernel sends one more when bash leaves) and kill
+# (SIGTERM): Hepsini durdur ve kapat without a question; a second signal a moment later (not SIGHUP): out at once
 set(AF_SIGNAL_PORT 256)
 foreach(sig hup term)
 	af_stop_scenario(scenario_stop_signal_${sig} stop_signal_${sig}.json ${AF_SIGNAL_PORT} --ac kayit:deneme
@@ -909,6 +910,20 @@ af_stop_scenario(scenario_stop_real_mode stop_real_mode.json 263 --ac px4 --ac g
 	--sinyalsiz px4,gz,zincir --yok-satir "arayüz kapanıyor" -- --kip gercek)
 af_stop_scenario(scenario_stop_real_signal stop_real_signal.json 264 --ac px4 --ac gz --ac zincir:v01_onnx --kalmali hepsi
 	--sinyalsiz px4,gz,zincir --en-erken-sinyal 3 -- --kip gercek)
+# Ctrl+C in the terminal (SIGINT): everything of the interface's partition stopped in order; never what is not its
+# own: a PX4 and a chain of another Gazebo partition, QGC (whatever its partition) and a direction sender started
+# from a terminal
+af_stop_scenario(scenario_stop_signal_int stop_signal_int.json 265 --ac kayit:deneme --ac zincir:v01_onnx --ac px4 --ac gz
+	--ac kutu --ac px4@baska --ac zincir:v01_onnx@baska --ac qgc --ac yon --sira kayit,zincir,px4,gz+kutu
+	--kalmali px4_baska,zincir_baska,qgc,yon --sinyalsiz px4_baska,zincir_baska,qgc,yon --satir ${AF_STOPPED_LINE}
+	--en-erken-sinyal 40 -- --kip sim)
+# PX4 and a helper that do not stop on Ctrl+C: PX4 gets SIGTERM after 10 s, the helper after 5 s
+af_stop_scenario(scenario_stop_stubborn_px4 stop_stubborn_px4.json 266 --ac px4 --ac gz --ac kutu --inatci px4,kutu
+	--sira px4,gz+kutu --olay "px4 SIGTERM" --olay "kutu SIGTERM" --satir ${AF_STOPPED_LINE} -- --kip sim)
+# the opening's question is open when PX4 comes (a sim started from a terminal): the list empties, the question closes
+# by itself and nothing is stopped
+af_stop_scenario(scenario_stop_leftovers_px4_came stop_leftovers_px4_came.json 267 --ac zincir:v01_onnx --ac kutu
+	--kalmali px4,zincir,kutu --sinyalsiz zincir,kutu -- --kip sim)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

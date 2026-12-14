@@ -1,0 +1,13 @@
+{"steps": [
+  {"print": "Kolay kapatma · açılış sorusu açıkken PX4 gelir (terminalden açılan sim): liste boşalır, soru kendiliğinden kapanır, hiçbir şey durmaz"},
+  {"wait_until": "typeof stopDialog !== 'undefined' && stopDialog.opened && stopDialog.mode === 'startup'", "at_most": 5000, "must": true},
+  {"expect": "stopDialog.rows.length === 2", "why": "soru: zincir ve 1 yardımcı"},
+  {"print": "SAHTE_AC px4"},
+  {"wait_until": "processes.px4Running", "at_most": 5000, "must": true},
+  {"wait_until": "!stopDialog.opened", "at_most": 3000, "must": true},
+  {"expect": "root.findEvent('PX4 geldi')", "why": "Olaylar sorunun neden kapandığını söylüyor"},
+  {"key": "Return"},
+  {"wait": 2500},
+  {"expect": "!stopAll.active && processes.isRunning('vision_zinciri') && simHelpers.running.length === 1", "why": "Enter bir şey durdurmadı"},
+  {"quit": 0}
+]}

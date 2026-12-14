@@ -4,8 +4,10 @@
 # Writes what happens to it into $AF_SAHTE_KLASOR/olaylar.txt ("<time> <name> <event> <pid>"), and leaves on Ctrl+C
 # (SIGINT) or SIGTERM like the real ones; leaves by itself after 90 s, so a failed test leaves nothing running.
 #   SAHTE_AD                     its name in olaylar.txt (set by the script that sources this)
+#   AF_SAHTE_AD_BASKA=<name>     another name in olaylar.txt (one of another partition beside one of the run's own)
 #   AF_SAHTE_INATCI=zincir,gz    names that do not leave on Ctrl+C (only SIGTERM stops them)
 #   AF_SAHTE_GECIKME_<name>=1.5  seconds between Ctrl+C and leaving (sim_kayit writing its summary); 0.3 otherwise
+[ -n "${AF_SAHTE_AD_BASKA:-}" ] && SAHTE_AD=$AF_SAHTE_AD_BASKA
 sahte_log() {
 	if [ -n "${AF_SAHTE_KLASOR:-}" ]; then
 		printf '%s %s %s %s\n' "$(date +%s.%N)" "$SAHTE_AD" "$1" "$$" >> "$AF_SAHTE_KLASOR/olaylar.txt"

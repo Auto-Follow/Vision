@@ -13,7 +13,10 @@ leaves nothing behind. It signals only its own child (the interface) and process
 
   --ac <spec>             a stand-in started before the interface (repeated): px4, gz,
                           zincir:<argument>, kayit:<name>, kutu, konum, kopru (sim_kutu_paylas,
-                          sim_konum_paylas, sim_px4_kopru)
+                          sim_konum_paylas, sim_px4_kopru), yon (sim_yon_paylas, started from a
+                          terminal), qgc (QGroundControl: argv[0] its AppImage, run by
+                          bash). "@baska" after it: in another Gazebo partition, named
+                          <kind>_baska in the events (the interface must never signal it)
   --inatci <a,b>          stand-ins that do not leave on Ctrl+C (only SIGTERM stops them)
   --gecikme <name>=<s>    seconds a stand-in takes to leave after Ctrl+C (repeated)
   --kalmali <a,b|hepsi>   stand-ins that must still run when the interface has left; every
@@ -67,7 +70,9 @@ class Run:
         (self.folder / "olaylar.txt").touch()
         self.mark = f"kapatma-{os.getpid()}-{time.time_ns()}"
         self.env = dict(os.environ)
-        self.env["GZ_PARTITION"] = arguments.bolum or "af_kapatma_" + self.work.name
+        # the work folder's name and this runner's number: one scenario run from two build folders
+        # at once (without the lock script) never shares a partition
+        self.env["GZ_PARTITION"] = arguments.bolum or f"af_kapatma_{self.work.name}_{os.getpid()}"
         self.env["AF_SAHTE_ISARET"] = self.mark
         self.env["AF_SAHTE_KLASOR"] = str(self.folder)
         self.env["AF_SAHTE_INATCI"] = arguments.inatci
@@ -90,6 +95,12 @@ class Run:
         """A stand-in in a session of its own (as one started in a terminal), its output into the
         work folder."""
         kind, _, value = spec.partition(":")
+        env = self.env
+        if spec.endswith("@baska"):
+            kind, value = kind.removesuffix("@baska"), value.removesuffix("@baska")
+            env = dict(self.env)
+            env["GZ_PARTITION"] = self.env["GZ_PARTITION"] + "_baska"
+            env["AF_SAHTE_AD_BASKA"] = kind + "_baska"
         if kind == "px4":
             command = [
                 str(AUTOPILOT / "build/px4_sitl_default/bin/px4"),
@@ -109,6 +120,12 @@ class Run:
             command, executable = [str(HERE / "sim_kayit"), value or "deneme"], None
         elif kind in HELPERS:
             command, executable = [str(HERE / HELPERS[kind])], None
+        elif kind == "yon":
+            command, executable = [str(HERE / "sim_yon_paylas")], None
+        elif kind == "qgc":
+            # argv[0] is QGC's AppImage, as the process finder knows QGC; its short name stays bash
+            command = [str(self.work / "QGroundControl.AppImage"), str(HERE / "sahte_qgc")]
+            executable = "/bin/bash"
         else:
             self.fail(f"bilinmeyen sahte süreç: {spec}")
             return
@@ -117,7 +134,7 @@ class Run:
                 subprocess.Popen(
                     command,
                     executable=executable,
-                    env=self.env,
+                    env=env,
                     stdin=subprocess.DEVNULL,
                     stdout=log,
                     stderr=subprocess.STDOUT,

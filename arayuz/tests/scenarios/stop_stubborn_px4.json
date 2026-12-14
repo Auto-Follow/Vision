@@ -1,0 +1,13 @@
+{"steps": [
+  {"print": "Kolay kapatma · Ctrl+C ile durmayan PX4'e 10 sn sonra SIGTERM, durmayan sim yardımcısına 5 sn sonra SIGTERM"},
+  {"wait_until": "processes.px4Running && processes.gzServer && simHelpers.running.length === 1", "at_most": 6000, "must": true},
+  {"qml": "root.close()"},
+  {"wait": 400},
+  {"click_item": "stop_all_yes"},
+  {"wait": 11500},
+  {"expect": "stopDialog.rowNotes.join('|').indexOf('SIGTERM') >= 0", "why": "pencere PX4'e SIGTERM gittiğini gösteriyor"},
+  {"wait": 10000},
+  {"qml": "console.log('adımlar: ' + JSON.stringify(stopAll.steps.map(function (s) { return s.id + '=' + s.state + ' ' + s.note })) + ' yardımcılar: ' + simHelpers.running)"},
+  {"wait": 30000},
+  {"expect": "false", "why": "hepsi durunca kapanmalıydı"}
+]}
