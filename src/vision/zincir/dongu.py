@@ -66,6 +66,8 @@ _log = logging.getLogger(__name__)
 HATA_SURESI_S = 1.0  # [s, the source's clock] failed frames without a break -> sending stops
 EKRAN_ARALIGI_S = 1.0  # [s, wall] one line on the terminal
 BEKLEME_SATIRI_S = 5.0  # [s, wall] "PX4 bekleniyor" while the start waits for PX4
+SAAT_GERI_S = 2.0  # [s] a frame this much before the newest one: perhaps another simulation ...
+SAAT_GERI_KARE = 3  # ... and this many in a row: it was started again (one alone is an old frame)
 DURUM_ARALIGI_S = 1.0  # [s, wall] the status while no frame comes
 KILIT_MESAJI = "Motorlar çalışıyor ya da durum bilinmiyor: değişiklik yapılmaz"
 OYNATMA_PX4 = "kayıttan oynatmada PX4'e hiçbir şey gönderilmez; shadow mode'da kalındı"
@@ -216,6 +218,9 @@ class Zincir:
         # a playback of a trial folder (spec §20-§23): nothing ever goes to PX4
         self.oynatma = bool(getattr(kaynak, "oynatma", False))
         self._sicrama_no = 0
+        # a simulation started again: the newest frame time so far [s], the frames before it
+        self._en_ileri_t: float | None = None
+        self._geri_kare = 0
         self._bitti_yazildi = False
         self._kuyruk_yazildi = False  # the disturber's queue written at the record's end (D3)
         self.karsilastirma: Any = None  # a comparison: on a record (a process) or live (§24)
@@ -235,23 +240,71 @@ class Zincir:
         if sicrama != self._sicrama_no:
             self._sicrama_no = sicrama
             self._sicrama_sonrasi(kare)
+        eski_t = self._en_ileri_t
+        if self._sim_yeniden_basladi_mi(kare.t_cekim):
+            self._sim_yeniden_basladi(kare, eski_t)
         return self.kare_isle(kare)
 
-    def _sicrama_sonrasi(self, kare: Kare) -> None:
-        """After a jump in a playback nothing of the frames before it carries on (spec §20): the
-        disturber's queue, the shadow sender's last frame, the windows, the last box and
-        direction, the failed frames."""
+    def _gecmisi_unut(self) -> None:
+        """Nothing of the frames before carries on: the disturber's queue, the shadow sender's last
+        frame, the windows, the last box and direction, the failed frames."""
         self.bozucu.bosalt()
         self.golge_gonderici.son_t = None
         self.metrikler = Metrikler()
         self.onceki, self.son_yon = None, (1.0, 0.0, 0.0)
-        self.hata_baslangic, self._bitti_yazildi = None, False
-        self._kuyruk_yazildi = False
+        self.hata_baslangic = None
         if self.golge is not None:
             self.golge.sifirla()
         if getattr(self.karsilastirma, "tur", None) == "canli":
             self.karsilastirma.sifirla()
+
+    def _sicrama_sonrasi(self, kare: Kare) -> None:
+        """After a jump in a playback nothing of the frames before it carries on (spec §20)."""
+        self._gecmisi_unut()
+        self._bitti_yazildi = self._kuyruk_yazildi = False
         self.olay("kayıtta atlama", f"kare {kare.kare_no - 1}, t {kare.t_cekim:.3f} s")
+
+    def _sim_yeniden_basladi_mi(self, t: float) -> bool:
+        """Whether the frame taken at t [s] shows that the simulation was started again: several
+        frames in a row long before the newest one. Never for a camera (its clock cannot go back);
+        until then the old frames are refused as any old frame."""
+        if not getattr(self.kaynak, "sim_saati", False):
+            return False
+        if self._en_ileri_t is None or t >= self._en_ileri_t - SAAT_GERI_S:
+            self._en_ileri_t = t if self._en_ileri_t is None else max(t, self._en_ileri_t)
+            self._geri_kare = 0
+            return False
+        self._geri_kare += 1
+        if self._geri_kare < SAAT_GERI_KARE:
+            return False
+        self._en_ileri_t, self._geri_kare = t, 0
+        return True
+
+    def _sim_yeniden_basladi(self, kare: Kare, eski_t: float | None) -> None:
+        """A new simulation (with a new PX4, perhaps another camera): the old one is forgotten and
+        the chain is in the shadow, as at its own start; the active kip must be chosen again. The
+        camera is checked again with the new simulation's camera_info, even if it is the same."""
+        self._gecmisi_unut()
+        if self.kutu_dinleyici is not None:
+            self.kutu_dinleyici.ileridekileri_unut(kare.t_cekim)
+        self.kamera_ayni = self.kaynak.kamera_bilgisi = self._denetlenen_kamera = None
+        mesaj = (
+            f"sim saati {sayi(eski_t or 0.0)} s'den {sayi(kare.t_cekim)} s'ye döndü; önceki simin "
+            "kareleri ve bekleyen kararları unutuldu"
+        )
+        gecis, etkindi = self.gecis, self.kip == "etkin"
+        self._golgeye_don()
+        if etkindi:
+            mesaj += (
+                "; active mode kapandı, shadow mode'dayız: PX4'e göndermek için active mode'u "
+                "yeniden seç"
+            )
+        self.yaz(f"Sim yeniden başladı: {mesaj}")
+        self.olay("sim yeniden başladı", mesaj)
+        if gecis is not None:
+            gecis["cevapla"](
+                False, "sim yeniden başladı; shadow mode'da kalındı: active mode'u yeniden seç"
+            )
 
     def _bloklar(self, kare: Kare) -> tuple[list[Kutu], Kutu | None, Yon | None, str, dict]:
         """The three blocks on one frame. A failed block: no boxes in this frame, the reason."""
@@ -1196,6 +1249,13 @@ class Zincir:
             self.mavlink.kapat()
             self.mavlink = None
 
+    def _golgeye_don(self) -> None:
+        """The shadow kip now: a change under way is dropped, nothing goes to PX4 any more."""
+        self.gecis = None
+        if self.kip == "etkin":
+            self.kip, self.gonderici = "golge", self.golge_gonderici
+        self._baglanti_kapat()
+
     def kip_iste(self, kip: str, cevap: Cevap | None = None, sinirsiz: bool = False) -> None:
         """A request for a kip. The answer goes to cevap (and the terminal) when it is known: at
         once for the shadow and a refusal, after PX4's heartbeat and the silence for the active kip.
@@ -1209,11 +1269,7 @@ class Zincir:
 
         self.durdu, self.hata_baslangic = False, None
         if kip == "golge":
-            if self.gecis is not None:
-                self.gecis = None
-            if self.kip == "etkin":
-                self.kip, self.gonderici = "golge", self.golge_gonderici
-            self._baglanti_kapat()
+            self._golgeye_don()
             cevapla(True, "Shadow mode: PX4'e hiçbir şey gönderilmez")
             return
         if self.oynatma:
@@ -1276,7 +1332,12 @@ class Zincir:
         self.kip, self.gonderici = "etkin", self.mavlink
         mesaj = "PX4 bulundu: AF_LOS gönderiliyor (active mode)"
         if self.golge is not None and self.golge.uyari:  # K1: the warning goes with the answer
-            mesaj += f"; UYARI: shadow mode'da yön farkı ortancası {sayi(self.golge.ortanca, 2)}°"
+            ortanca = self.golge.ortanca  # None: too few values in the window, the warning stays on
+            mesaj += (
+                "; UYARI: shadow mode'da yön farkı uyarısı sürüyor (pencerede yeterli değer yok)"
+                if ortanca is None
+                else f"; UYARI: shadow mode'da yön farkı ortancası {sayi(ortanca, 2)}°"
+            )
         g["cevapla"](True, mesaj)
 
     def olay(self, olay: str, not_: str = "") -> None:

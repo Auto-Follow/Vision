@@ -1044,3 +1044,36 @@ uyar):
   noktası tasarlanır (`vision_zinciri <tarif>`, `vision_ayar <ad> <değer>`).
 - Kalkışla biten adımlarda: "QGC'yi Claude açar" yazar; kur.sh gibi hazırlıkları da Claude önceden yapar.
 - Her adımın yanında ne görüleceği yazar; sim adımları standart sim (`make px4_sitl gz_x500_kamera_35_duz_alan`) ile.
+
+## Sim yeniden açılınca zincir (14.12)
+- **Sorun (04.12, gerçek simli deneme):** zincir açıkken sim kapatılıp yeniden açılırsa zincir yön göndermiyor (gölge kipte 744 / 744, active kipte 609 / 609 ret). AUTO FOLLOW 2–3 sn'de Hold'a dönüyor. Arayüz uyarmıyor. Bugünkü çare: Durdur → Başlat → Active mode. Kılavuz bu yüzden simi kapatmadan önce zinciri durdurtuyor.
+- **Aday düzeltmeler** (birim testleri geçti, simde denenmedi; arşiv dallarında):
+  - Zincir: `e36746f` (`arsiv/m12-sim-saati`). Yeni sim fark edilir, eskisi unutulur, zincir gölge kipe geçer.
+  - Arayüz (m20): `feb089a` (`arsiv/m20-olay-satiri`). Zincir active kipten kendiliğinden çıkınca Olaylar'a bir satır yazılır ("sim yeniden başladı").
+  - İkisi de eski bir tabandan. Bugünkü kodda (ör. 13.12'deki "duran zincir" düzeltmesi) uyarlanması gerekebilir.
+- **Kabul ölçütleri:**
+  1. Zincir açıkken sim kapatılıp açılınca zincir takılı kalmaz: yeni simi fark eder, gölge kipe geçer, yön mesajları reddedilmez. Active kip yeniden seçilince takip çalışır.
+  2. Zincir active kipten kendiliğinden çıkınca arayüz Olaylar'a nedeniyle bir satır yazar. Arayüzün kendi istediği geçişte yazmaz.
+  3. Önce eski kodda düşen testler, sonra düzeltme. Vision pytest ve arayüz ctest geçer, ruff temiz, derleme uyarısı 0.
+  4. Gerçek simde bir kez denenir (başsız, ayrı `GZ_PARTITION`, kilit altında): zincir açıkken sim kapatılır ve açılır. Gönderilen ve reddedilen mesaj sayıları buraya yazılır.
+  5. Aynı simde zincirin olağan davranışı değişmez.
+- Yalnız simdeki zinciri ilgilendirir. Gerçek uçuşta Pi'de Ortatepe'nin programı koşar (06.12 kararı). Ortatepe'nin algılama kodu değişmez.
+- **Nasıl yapılacağı** uygulayana bırakıldı. Daha iyi bir yol bulunursa o uygulanır, gerekçesi buraya yazılır.
+- **Yapılan (14.12, dal `ozellik/m12-sim-yeniden-baslatma`):**
+  - `e36746f`, `bcb6575` ve `feb089a` bugünkü koda elle uyarlandı.
+  - Kural: yalnız Gazebo kaynağında, art arda 3 kare en yeni kareden 2 sn'den çok gerideyse sim yeniden başlamıştır. Zincir o zaman eski karelerin geçmişini, gecikme kuyruğunu, eski simin kutularını ve gölge karşılaştırmasını unutur. Active mode'daysa (ya da active mode'a geçiş sürüyorsa) shadow mode'a geçer. Olayı terminale, `olaylar.txt`'ye ve durumun `son_olay`'ına yazar.
+  - Arayüz: kendiliğinden olan active → shadow geçişinde Olaylar'a satır yazar. Neden "sim yeniden başladı" ise satır sarıdır, sim saatini ve yapılacak işi söyler. Arayüzün kendi isteğinde, Durdur'da, yeni zincir sürecinde satır yazılmaz.
+  - **Uyarlama:** 13.12'den beri kamera, kaynak başka bir kamera söyleyince denetleniyor. Bu yüzden yeni sim fark edilince "denetlenen kamera" da unutulur ve yeni simin kamerası, eskisiyle aynı olsa bile denetlenir. Böylece yanlış bir kamera "bilinmiyor" diye active mode'a geçemez.
+- **Gerekçe:** daha küçük yol (yalnız göndericide son kareyi unutmak) gecikme kuyruğundaki eski kararı, eski kutuları ve kullanıcı bilmeden süren active mode'u çözmüyor. Kare saatine bakmak, PX4'e ya da saat konusuna ek bir bağ istemiyor.
+- **Ölçüm (gerçek sim, 14.12, örnek 44):**
+  - Yeni sim sim saatinin 1,2. sn'sinde fark edildi, yalnız 2 karar reddedildi. Yeni simde shadow'da 741 karar, 0 ret.
+  - Active yeniden seçilince 1034 gönderildi, 0 ret; AUTO FOLLOW 30 sn Hold'suz.
+  - Olaylar'da sarı satır bir kez.
+  - Sim 1'de olağan davranış: 773 karar, 735 gönderildi, 0 ret.
+- **Kılavuz:** "simi kapatmadan zinciri durdur" artık zorunlu değil. Önerilen Bölüm 6 satırı rapordadır (`Deneme/2026-12-14-sim-yeniden-baslatma/rapor.md`).
+- **Bağımsız inceleme (14.12):** engel yok; ORTA 1, KÜÇÜK 4, şüphe 2 (rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-sim-yeniden-baslatma-incelemesi/`, repoda değil).
+  - ORTA (düzeltildi): gölge uyarısı açıkken sim yeniden başlar ve active mode yeniden seçilirse zincir `sayi(None)` ile çöküyordu. Aynı çöküş insan pencereden (10 sn) uzun süre kareden çıkınca da oluyordu. Düzeltme: `GolgeKarsilastirma.sifirla()` uyarıyı da kapatır (uyarı unutulan değerler içindi); pencerede yeterli değer yokken süren uyarı active cevabında sayısız yazılır.
+- **Bilinen sınırlar:**
+  - Eski sim 2 sn'den kısa sürdüyse yeniden başlama anlaşılmaz; active mode yeni sime taşınır (sahte veriyle 23 AF_LOS).
+  - Sim açılıp ilk kareler gelmeden seçilen active mode ilk karelerde geri alınır: active mode'u kamera görüntüsü geldikten sonra seç.
+  - Zincir zaten shadow mode'dayken sim yeniden başlarsa arayüzde satır çıkmaz (spec'e uygun; `olaylar.txt`'de var).

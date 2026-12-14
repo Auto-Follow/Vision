@@ -38,6 +38,12 @@ public:
 	QVariantList slotList() const;             // version 2's "yuvalar" (empty in version 1)
 	QVariantMap slotById(const QString &id) const; // one slot, empty when the chain does not tell it
 
+	// the Olaylar line for the chain going from active to shadow mode ("kip" etkin -> golge) that
+	// the interface did not ask for. lastEvent: that packet's "son_olay" (empty when none). {text, kind (as Olaylar: 1
+	// information, 2 warning), wait}: wait when the reason is not the chain's own, so the line can wait until a new
+	// chain process (a restart's first packet may come before the process finder sees it) can be told apart.
+	static QVariantMap shadowReturnLine(const QString &lastEvent);
+
 private:
 	QJsonValue value(const QString &path) const;
 

@@ -109,6 +109,8 @@ class GzKaynagi:
     callback), only the newest kept; parsed in the main loop, its pixels made an array only when
     the detector needs them. t_cekim is the stamp of the image (the simulation's clock)."""
 
+    sim_saati = True  # the clock starts again when the simulation is started again
+
     def __init__(self, ayar: dict[str, Any]) -> None:
         adlar = {"dunya": ayar["dunya"], "dron": ayar["dron"]}
         self.goruntu_konusu = ayar["goruntu_konusu"].format(**adlar)

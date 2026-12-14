@@ -42,6 +42,15 @@ void VisionStatusSource::take(const QList<QByteArray> &datagrams, double nowMs)
 		}
 
 		_played.add(s); // every one: the video may stop at a frame between two newest ones
+
+		const QString mode = s.object().value("kip").toString();
+
+		if (mode != _mode) {
+			const QString before = _mode;
+			_mode = mode;
+			emit modeChanged(before, mode, s.object().value("son_olay").toString());
+		}
+
 		newest = s;
 		_counter++;
 	}
@@ -121,7 +130,10 @@ void VisionStatusSource::refresh()
 	_prevMs = now;
 	_live = _lastMs > 0 && now - _lastMs < LIVE_MS;
 
-	if (!_live) { _played = PlayedResults(); } // the next chain's results are its own (another preset, the same trial)
+	if (!_live) {
+		_played = PlayedResults(); // the next chain's results are its own (another preset, the same trial)
+		_mode.clear();             // and its first kip is no change of this one's
+	}
 
 	emit statusChanged();
 }

@@ -17,6 +17,8 @@ private slots:
 	void visionStatusFields();
 	void visionStatusMissingAndTooBig();
 	void sourceKeepsTheNewestGoodDatagram();
+	void sourceTellsModeChanges();
+	void shadowReturnLines();
 	void directionPixelOfThePacket();
 	void playedResultsByFrame();
 	void headlineAllWellAndWorst();
@@ -76,6 +78,65 @@ void TestStatus::sourceKeepsTheNewestGoodDatagram()
 	QCOMPARE(source.error(), QString("kamera yok")); // only the newest one counts
 	QCOMPARE(source.boxes().size(), 0);
 	QCOMPARE(source.fieldText("yas_ms"), QString("bilinmiyor"));
+}
+
+// every change of "kip" between two datagrams, with that datagram's "son_olay"
+void TestStatus::sourceTellsModeChanges()
+{
+	VisionStatusSource source(0);
+	QSignalSpy spy(&source, &VisionStatusSource::modeChanged);
+	const double now = nowMs();
+	auto change = [&spy](int i) {
+		const QList<QVariant> c = spy.at(i);
+		return QStringList{c.at(0).toString(), c.at(1).toString(), c.at(2).toString()};
+	};
+	// every datagram is looked at, not only the newest of a read: active mode and its return in one read are both told
+	source.take({R"({"kip": "golge"})", R"({"kip": "etkin", "son_olay": "kip etkin kabul: PX4 bulundu"})", R"({"kip": "etkin"})",
+		     R"({"kip": "golge", "son_olay": "sim yeniden başladı: sim saati 812,4 s'den 0,6 s'ye döndü; önceki simin kareleri"})"},
+		    now);
+	QCOMPARE(spy.count(), 3);
+	QCOMPARE(change(0), (QStringList{"", "golge", ""}));
+	QCOMPARE(change(1), (QStringList{"golge", "etkin", "kip etkin kabul: PX4 bulundu"}));
+	QCOMPARE(change(2), (QStringList{"etkin", "golge", "sim yeniden başladı: sim saati 812,4 s'den 0,6 s'ye döndü; önceki simin kareleri"}));
+	source.take({R"({"kip": "golge", "son_olay": "kamera AYNI"})"}, now + 100); // the same kip in every packet: told once
+	QCOMPARE(spy.count(), 3);
+	source.take({R"({"kip": "etkin"})"}, now + 200);
+	QCOMPARE(spy.count(), 4);
+	// a chain that falls silent is forgotten: the next chain's first kip (shadow, as every chain starts) is no return
+	source.take({R"({"kip": "etkin"})"}, now - 10000);
+	QTRY_VERIFY_WITH_TIMEOUT(!source.live(), 3000);
+	source.take({R"({"kip": "golge"})"}, nowMs());
+	QCOMPARE(spy.count(), 5);
+	QCOMPARE(change(4), (QStringList{"", "golge", ""}));
+}
+
+// the Olaylar line of a return to shadow mode the interface did not ask for
+void TestStatus::shadowReturnLines()
+{
+	const QString todo = "Yön PX4'e gitmiyor; yeniden göndermek için PX4'e gönder → Active mode";
+	// the chain's own event (Vision m12, dongu.py, _sim_yeniden_basladi)
+	QVariantMap l = VisionStatus::shadowReturnLine("sim yeniden başladı: sim saati 812,4 s'den 0,6 s'ye döndü; önceki simin kareleri "
+						       "ve bekleyen kararları unutuldu; active mode kapandı, shadow mode'dayız: PX4'e "
+						       "göndermek için active mode'u yeniden seç");
+	QCOMPARE(l["text"].toString(), "Zincir shadow mode'a döndü: sim yeniden başladı (sim saati 812,4 s'den 0,6 s'ye döndü). " + todo);
+	QCOMPARE(l["kind"].toInt(), 2);
+	QVERIFY(!l["wait"].toBool());
+	// the event without its details: still the sim, without the clock
+	l = VisionStatus::shadowReturnLine("sim yeniden başladı");
+	QCOMPARE(l["text"].toString(), "Zincir shadow mode'a döndü: sim yeniden başladı. " + todo);
+	// a request from elsewhere (vision_ayar kip golge) the chain accepted: kip_iste's own event; information, not a warning
+	l = VisionStatus::shadowReturnLine("kip golge kabul: Shadow mode: PX4'e hiçbir şey gönderilmez");
+	QVERIFY(l["text"].toString().startsWith("Zincir shadow mode'a geçti: istek arayüzün dışından geldi"));
+	QCOMPARE(l["kind"].toInt(), 1);
+	QVERIFY(!l["wait"].toBool());
+	// a reason the interface does not know, or none: the chain's last event, and the line waits for the process finder
+	l = VisionStatus::shadowReturnLine("kamera FARKLI: en büyük fark 12.000 px");
+	QCOMPARE(l["text"].toString(), "Zincir kendiliğinden shadow mode'a döndü (zincirin son olayı: kamera FARKLI: en büyük fark 12.000 px). " + todo);
+	QCOMPARE(l["kind"].toInt(), 2);
+	QVERIFY(l["wait"].toBool());
+	l = VisionStatus::shadowReturnLine("");
+	QCOMPARE(l["text"].toString(), "Zincir kendiliğinden shadow mode'a döndü (zincir nedenini söylemedi). " + todo);
+	QVERIFY(l["wait"].toBool());
 }
 
 // r5 B5: the point Pikselden yön turned into a direction, from the packet itself

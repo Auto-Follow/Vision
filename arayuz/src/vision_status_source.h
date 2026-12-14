@@ -96,6 +96,7 @@ public:
 	Q_INVOKABLE QVariantMap playedResult(int frame) const;
 
 	Q_INVOKABLE QString fieldText(const QString &path) const { return _status.text(path); }
+	Q_INVOKABLE QVariantMap shadowReturnLine(const QString &lastEvent) const { return VisionStatus::shadowReturnLine(lastEvent); }
 
 	// the newest good datagram among these; the others are counted (public for the tests)
 	void take(const QList<QByteArray> &datagrams, double nowMs);
@@ -103,6 +104,10 @@ public:
 signals:
 	void statusChanged();
 	void frameChanged();
+	// "kip" changed between two datagrams of a live chain (every datagram is looked at, not only
+	// the newest of a read); lastEvent: the changed datagram's "son_olay". A chain that falls silent (not live) is
+	// forgotten without a signal: the next one's first kip is no change.
+	void modeChanged(const QString &before, const QString &after, const QString &lastEvent);
 
 private:
 	void read();
@@ -121,4 +126,5 @@ private:
 	VisionStatus _status;
 	PlayedResults _played;
 	QVariantList _boxes;
+	QString _mode; // "kip" of the last datagram while live
 };
