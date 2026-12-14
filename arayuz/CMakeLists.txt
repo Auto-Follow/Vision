@@ -54,12 +54,14 @@ add_library(af_core STATIC
 	src/scene_source.cpp
 	src/settings_channel.cpp
 	src/setup_check.cpp
+	src/signal_watch.cpp
 	src/sim_blocks.cpp
 	src/sim_control.cpp
 	src/sim_helpers.cpp
 	src/sim_launch.cpp
 	src/sim_status.cpp
 	src/status_summary.cpp
+	src/stop_all.cpp
 	src/trial_timeline.cpp
 	src/ui_scale.cpp
 	src/view_geometry.cpp

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stand-in for QGroundControl in the easy shutdown's tests: started by bash with QGC's AppImage as argv[0]
+# (kosucu.py), so that the process finder takes it for QGC while its short name stays "bash" (no lock check takes
+# it for a real QGC). The interface never signals QGC. sahte_govde.sh.
+SAHTE_AD=qgc
+. "$(dirname "$0")/sahte_govde.sh"

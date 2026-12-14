@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stand-in for sim_kutu_paylas in the easy shutdown's tests: sahte_govde.sh.
+SAHTE_AD=kutu
+. "$(dirname "$0")/sahte_govde.sh"

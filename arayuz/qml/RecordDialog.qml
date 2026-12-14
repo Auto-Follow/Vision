@@ -30,7 +30,7 @@ Popup {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "PX4'ün kaydı (ULog), ground truth, kamera videosu ve olaylar tek klasöre yazılır. Durdurmak için şeritteki ■'e bas "
-                  + "(Ctrl+C ile aynı); özeti sim_kayit yazar. Arayüzü kapatmak kaydı durdurmaz."
+                  + "(Ctrl+C ile aynı); özeti sim_kayit yazar. Arayüzü kapatırken kayıt sürüyorsa sorulur; Simi kapat önce kaydı durdurur."
             color: Theme.textSecondary
             font.pixelSize: 14
         }

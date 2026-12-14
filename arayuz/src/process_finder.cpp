@@ -280,7 +280,7 @@ QList<QPair<QString, int>> ProcessFinder::changes(const QList<FoundProcess> &bef
 
 int ProcessFinder::signalKind(const QString &kind, int signal)
 {
-	if (_procRoot != "/proc") { return 0; } // a fake tree (tests): its numbers are not real processes
+	if (!canSignal()) { return 0; } // a fake tree (tests): its numbers are not real processes
 
 	int n = 0;
 

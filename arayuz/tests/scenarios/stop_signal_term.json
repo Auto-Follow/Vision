@@ -1,0 +1,9 @@
+{"steps": [
+  {"print": "Kolay kapatma · SIGTERM: sormadan hepsini sırayla durdurur ve kapanır"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit') && processes.isRunning('vision_zinciri') && simHelpers.running.length === 1", "at_most": 6000, "must": true},
+  {"print": "SINYAL TERM"},
+  {"wait": 1500},
+  {"expect": "stopAll.active && stopDialog.opened && stopDialog.mode === 'progress'", "why": "sormadan durdurma başladı"},
+  {"wait": 30000},
+  {"expect": "false", "why": "hepsi durunca kapanmalıydı"}
+]}

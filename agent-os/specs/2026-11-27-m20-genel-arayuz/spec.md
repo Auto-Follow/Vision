@@ -33,7 +33,30 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Komut `af_arayuz` (yerel pencere; tarayıcı değil). Üst şeritte **Simülasyon | Gerçek uçuş**; kip hatırlanır. Gerçek
   kipte sime özgü her şey **gizlenir** (soluklaşmaz).
 - Arayüz hiçbir sürecin sahibi değildir: başlattığı her programı yeni oturumda (`setsid`) başlatır, çıktısını
-  `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz kapanınca ya da çökünce hiçbiri durmaz.
+  `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz çökünce hiçbiri durmaz.
+  **05.12 (kolay kapatma; Ahmet: "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir şeyler kalıyor"):**
+  sahiplik kuralı yalnız çökmede geçerlidir; olağan kapatmada arayüz arkada bir şey bırakmaz. Yalnız sim kipinde (gerçek kip eskisi gibi):
+  - **Simi kapat**, onay penceresinde ne durdurulacağını listeler (kayıt, zincir, sim yardımcıları, PX4 ve Gazebo) ve sırayla durdurur:
+    kayıt (sim_kayit özetini yazana dek beklenir) → simden beslenen zincir (Kayıttan oynat'taki zincir durmaz) → PX4 → Gazebo
+    ve üç yardımcı (eskisi gibi). İniş gerekmez.
+  - Arayüzün açtığı sim kendiliğinden kapanınca (PX4 penceresi X, `pxh> shutdown`) yardımcılarla birlikte simden beslenen zincir de
+    Ctrl+C alır (simsiz zincir boşa çalışır; sim yeniden açılınca eski zincir yön gönderemez, 12.50 ORTA).
+  - **Arayüzü kapatmak** (pencerenin X'i, Ctrl+Q): bir şey çalışıyorsa pencere kapanmaz, sorar: "Arkada çalışanlar" listesi;
+    **Hepsini durdur ve kapat** (varsayılan, Enter), **Açık bırak ve kapat**, **Vazgeç** (Esc). Hepsini durdur, Simi kapat'ın sırasını
+    izler, her adımı pencerede gösterir; süre sınırında durmayana SIGTERM gider; hepsi durunca arayüz kapanır. QGC'ye dokunulmaz.
+    Hiçbir şey çalışmıyorsa sormadan kapanır.
+  - **Terminal kapanınca ya da terminalde Ctrl+C** (SIGHUP, SIGINT, SIGTERM): sormadan Hepsini durdur ve kapat.
+  - **Açılışta** PX4 çalışmıyor ama zincir, sim yardımcıları ya da kayıt çalışıyorsa (önceki oturumdan kalmış): Olaylar'a turuncu satır
+    ve bir kez sorar: **Durdur** / **Bırak**. PX4 çalışıyorsa bugünkü gibi hepsi kullanılır, sorulmaz.
+  Süreler: zincir 5 sn, PX4 10 sn, yardımcılar 5 sn; süresinde durmayana SIGTERM, 5 sn sonra "durmadı" denip sıradakine
+  geçilir; Gazebo OrphanWatch'ın kuralıyla. Kayda hiç SIGTERM gitmez (bitirirken yok sayar, öldürülürse özet yarım kalır):
+  120 sn'de bitmezse dokunulmadan sıradakilere geçilir. Durdurma sürerken yardımcılara yalnız durdurma sinyal gönderir
+  (HelperWatch beklemede). Kayıtlar'dan başlatılmış ozet / karsilastir listede görünür, durdurulmaz. İkinci sinyal
+  (SIGHUP değil, ilkinden en az 0,5 sn sonra) beklemeden çıkarır, çıkış kodu 128+sinyal; terminal kapanınca gelen iki
+  SIGHUP tek sayılır. Açılış sorusu yalnız gerçek /proc'ta, ilk taramadan ve tanıtım turundan sonra; soru açıkken PX4
+  gelirse kendiliğinden kapanır, Durdur PX4 varken hiçbir şey durdurmaz. Ctrl+Q yalnız simde. Arayüz ölçeği değişince
+  yeniden açılış sormaz. Arayüz çökerse ya da "Açık bırak ve kapat" denirse, arayüzün başlattığı yardımcılar PX4
+  kapandıktan 10 sn sonra kendileri durur (12.12).
   **01.12:** klasörsüz yazılan komut önce çalışma klasörünün kendi Python ortamında (`.venv/bin`; Vision'ın kurulumu `vision_zinciri`'yi oraya koyar, `PATH`'e
   değil), sonra `PATH`'te aranır: arayüz, preset'lerini ve kartlarını gösterdiği Vision klasörünün zincirini başlatır. Komut yoksa ya da çalıştırılamıyorsa
   `setsid` başlatılmaz (kendisi hep başladığı için numarası "başladı" demek değildir) ve Olaylar "başlatılamadı" der; zincirde nereye bakıldığı da yazar.
@@ -270,6 +293,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
       (Autopilot'un `--px4-gidince-dur` seçeneği): yardımcı kendi `GZ_PARTITION`'ındaki PX4'ü bir kez gördükten sonra o
       PX4 10 sn çalışmazsa Ctrl+C almış gibi kendisi durur (arayüz açıksa onun 5 sn'deki Ctrl+C'si önce gelir). Seçenek
       değil değişken: eski bir Autopilot'un betiği bilmediği değişkeni yok sayar, bilmediği seçenekte ise hiç açılmazdı.
+      Arayüzün olağan kapatılışı: 1'in 05.12 maddesi (kolay kapatma).
     - Olaylar iletileri:
       - "<komut> başlatılıyor (günlük …)";
       - "<komut> başladı / durdu" (süreç bulucu);

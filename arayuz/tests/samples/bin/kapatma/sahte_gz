@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in for Gazebo's server in the easy shutdown's tests: started as "sahte_gz gz sim -s ...", so that its
+# command line holds "gz sim" as Gazebo's does. sahte_govde.sh.
+SAHTE_AD=gz
+. "$(dirname "$0")/sahte_govde.sh"

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stand-in for gnome-terminal in "Simi aç": instead of running the line it is given, starts a stand-in PX4 (its
+# command line as PX4's: <Autopilot folder>/build/px4_sitl_default/bin/px4 ... -i 0) and a stand-in Gazebo server
+# ("gz sim -s"), and leaves; they stay in the session the interface started it in (setsid).
+here=$(dirname "$(readlink -f "$0")")
+dir=.
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--working-directory) dir=$2; shift 2 ;;
+		--) break ;;
+		*) shift ;;
+	esac
+done
+(exec -a "$dir/build/px4_sitl_default/bin/px4" bash "$here/sahte_px4" -i 0) &
+"$here/sahte_gz" gz sim -s -r duz_alan.sdf &
+echo "sahte terminal: PX4 ve Gazebo başlatıldı ($dir)"

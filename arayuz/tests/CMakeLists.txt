@@ -62,6 +62,8 @@ af_unit_test(test_measure)
 af_unit_test(test_px4_command)
 # task group 12 (yb): the sim's helpers the interface starts itself
 af_unit_test(test_sim_helpers)
+# the easy shutdown's order and times, and the signals (the whole window: scenario_stop_*, below)
+af_unit_test(test_stop_all)
 # kurtk (05.12): Kurt's AF_ settings (px4-param show / set / reset, the limits, the read-back) and "Kodu aç"'s files
 af_unit_test(test_px4_params)
 # task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes, the camera),
@@ -875,6 +877,99 @@ af_scenario(scenario_camera_box_edges_ab camera_box_edges_ab.json camera_box_edg
 af_scenario(scenario_camera_truth_box_repaint camera_truth_box_repaint.json camera_truth_box_repaint.ini 414 --kip sim
 	--boyut 1920x1080 --kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
 set_tests_properties(scenario_camera_truth_box_repaint PROPERTIES FIXTURES_REQUIRED truth_box_video)
+
+# The easy shutdown (05.12, "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir şeyler
+# kalıyor"): the easy shutdown, in the sim mode only. Stopping is what is tested, so these runs use real stand-in
+# processes (samples/bin/kapatma: named as PX4, Gazebo, the chain, sim_kayit and the helpers are, so that the process
+# finder finds them by their command lines) and the real /proc, each run in a Gazebo partition of its own: the interface
+# can signal only that run's stand-ins. kosucu.py starts the interface and the stand-ins, obeys the scenario's printed
+# orders (SAHTE_AC, SAHTE_KAPAT, SINYAL) and, after the interface left, checks what still runs, in which order things were
+# stopped and what the interface printed; then it stops whatever of the run is left.
+# af_stop_scenario(<test name> <scenario file> <port offset> [runner options...] [-- interface arguments...])
+set(AF_STOP_BIN ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/kapatma)
+function(af_stop_scenario name file offset)
+	set(runner_options)
+	set(app_options)
+	set(in_app OFF)
+	foreach(a IN LISTS ARGN)
+		if(a STREQUAL "--")
+			set(in_app ON)
+		elseif(in_app)
+			list(APPEND app_options "${a}")
+		else()
+			list(APPEND runner_options "${a}")
+		endif()
+	endforeach()
+	set(AF_RUNNER python3 ${AF_STOP_BIN}/kosucu.py --is ${AF_WORK}/${name} ${runner_options} --)
+	af_scenario(${name} ${file} ${name}.ini ${offset} --boyut 1920x1080 --proc-kok /proc
+		--terminal ${AF_STOP_BIN}/sahte_terminal --zincir-komutu ${AF_STOP_BIN}/vision_zinciri
+		--kayit-komutu ${AF_STOP_BIN}/sim_kayit --kopru-komutu ${AF_STOP_BIN}/sim_px4_kopru
+		--kutu-komutu ${AF_STOP_BIN}/sim_kutu_paylas --konum-komutu ${AF_STOP_BIN}/sim_konum_paylas ${app_options})
+	set_tests_properties(${name} PROPERTIES TIMEOUT 120 ENVIRONMENT
+		"QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_IP=127.0.0.1;PYTHONDONTWRITEBYTECODE=1")
+endfunction()
+set(AF_ALL_SIX --ac kayit:deneme --ac zincir:v01_onnx --ac px4 --ac gz --ac kutu --ac konum --ac kopru --gecikme kayit=1.5)
+set(AF_STOPPED_LINE "arayüz kapanıyor: arkada çalışanlar durduruldu")
+# Simi kapat: the confirmation lists what stops; recording (waited for) → chain → PX4 → Gazebo and the helpers
+af_stop_scenario(scenario_stop_sim_close stop_sim_close.json 250 ${AF_ALL_SIX} --sira kayit,zincir,px4,gz+kutu+konum+kopru
+	-- --kip sim)
+# Simi kapat leaves a chain that plays a recorded trial (it needs no sim)
+af_stop_scenario(scenario_stop_sim_close_replay stop_sim_close_replay.json 251
+	--ac zincir:${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar --ac px4 --ac gz --kalmali zincir --sinyalsiz zincir -- --kip sim)
+# the sim the interface opened closes by itself (PX4's window closed): the chain fed by it gets Ctrl+C with the helpers.
+# The chain starts after the opening's scan (SAHTE_AC), as one started from the window: else the opening asks about it
+af_stop_scenario(scenario_stop_sim_gone stop_sim_gone.json 252 --sira px4,zincir+kutu+konum+kopru+gz
+	-- --kip sim)
+# closing the window while something runs: the question; Vazgeç (Esc) keeps it open; Açık bırak ve kapat (Ctrl+Q) as before
+af_stop_scenario(scenario_stop_app_cancel_leave stop_app_cancel_leave.json 253 --ac px4 --ac gz --ac zincir:v01_onnx
+	--kalmali hepsi --sinyalsiz px4,gz,zincir --satir "arayüz kapanıyor: arkada çalışanlar açık bırakıldı" -- --kip sim)
+# Hepsini durdur ve kapat (Enter, the default): in order, every step in the window, then the interface closes
+af_stop_scenario(scenario_stop_app_all stop_app_all.json 254 ${AF_ALL_SIX} --sira kayit,zincir,px4,gz+kutu+konum+kopru
+	--satir ${AF_STOPPED_LINE} -- --kip sim)
+# nothing runs: the window closes without a question and saves its layout, as before
+af_stop_scenario(scenario_stop_app_nothing stop_app_nothing.json 255
+	--dosyada ${AF_WORK}/scenario_stop_app_nothing.ini::main= --yok-satir "arayüz kapanıyor" -- --kip sim)
+# a closed terminal (SIGHUP; two of them, as bash passes one on and the kernel sends one more when bash leaves) and kill
+# (SIGTERM): Hepsini durdur ve kapat without a question; a second signal a moment later (not SIGHUP): out at once
+set(AF_SIGNAL_PORT 256)
+foreach(sig hup term)
+	af_stop_scenario(scenario_stop_signal_${sig} stop_signal_${sig}.json ${AF_SIGNAL_PORT} --ac kayit:deneme
+		--ac zincir:v01_onnx --ac px4 --ac gz --ac kutu --gecikme kayit=1.5 --sira kayit,zincir,px4,gz+kutu --satir ${AF_STOPPED_LINE} --en-erken-sinyal 40
+		-- --kip sim)
+	math(EXPR AF_SIGNAL_PORT "${AF_SIGNAL_PORT} + 1")
+endforeach()
+af_stop_scenario(scenario_stop_signal_twice stop_signal_twice.json 258 --ac kayit:deneme --ac px4 --ac gz --gecikme kayit=8
+	--kalmali kayit,px4,gz --sinyalsiz px4,gz --olay "kayit SIGINT" --cikis 143 --en-erken-sinyal 1.5 -- --kip sim)
+# what does not stop on Ctrl+C: SIGTERM after its time (the chain 5 s; Gazebo by the orphan watch's rule, 5 s + 5 s)
+af_stop_scenario(scenario_stop_stubborn stop_stubborn.json 259 --ac zincir:v01_onnx --ac px4 --ac gz --inatci zincir,gz
+	--sira zincir,px4,gz --olay "zincir SIGTERM" --olay "gz SIGTERM" --satir ${AF_STOPPED_LINE} -- --kip sim)
+# the opening, PX4 missing while the chain, a helper and sim_kayit run (left from an earlier session): asked once
+af_stop_scenario(scenario_stop_leftovers_stop stop_leftovers_stop.json 260 --ac zincir:v01_onnx --ac kutu --ac kayit:deneme
+	--sira kayit,zincir,kutu -- --kip sim)
+af_stop_scenario(scenario_stop_leftovers_tour_leave stop_leftovers_tour_leave.json 261 --ac zincir:v01_onnx --kalmali hepsi
+	--sinyalsiz zincir -- --kip sim --tanitim-turu)
+# PX4 runs: not asked (as before)
+af_stop_scenario(scenario_stop_leftovers_px4 stop_leftovers_px4.json 262 --ac px4 --ac gz --ac zincir:v01_onnx
+	--kalmali hepsi --sinyalsiz px4,gz,zincir -- --kip sim)
+# real flight: nothing changes (no question at the opening or the close, a signal stops nothing)
+af_stop_scenario(scenario_stop_real_mode stop_real_mode.json 263 --ac px4 --ac gz --ac zincir:v01_onnx --kalmali hepsi
+	--sinyalsiz px4,gz,zincir --yok-satir "arayüz kapanıyor" -- --kip gercek)
+af_stop_scenario(scenario_stop_real_signal stop_real_signal.json 264 --ac px4 --ac gz --ac zincir:v01_onnx --kalmali hepsi
+	--sinyalsiz px4,gz,zincir --en-erken-sinyal 3 -- --kip gercek)
+# Ctrl+C in the terminal (SIGINT): everything of the interface's partition stopped in order; never what is not its
+# own: a PX4 and a chain of another Gazebo partition, QGC (whatever its partition) and a direction sender started
+# from a terminal
+af_stop_scenario(scenario_stop_signal_int stop_signal_int.json 265 --ac kayit:deneme --ac zincir:v01_onnx --ac px4 --ac gz
+	--ac kutu --ac px4@baska --ac zincir:v01_onnx@baska --ac qgc --ac yon --sira kayit,zincir,px4,gz+kutu
+	--kalmali px4_baska,zincir_baska,qgc,yon --sinyalsiz px4_baska,zincir_baska,qgc,yon --satir ${AF_STOPPED_LINE}
+	--en-erken-sinyal 40 -- --kip sim)
+# PX4 and a helper that do not stop on Ctrl+C: PX4 gets SIGTERM after 10 s, the helper after 5 s
+af_stop_scenario(scenario_stop_stubborn_px4 stop_stubborn_px4.json 266 --ac px4 --ac gz --ac kutu --inatci px4,kutu
+	--sira px4,gz+kutu --olay "px4 SIGTERM" --olay "kutu SIGTERM" --satir ${AF_STOPPED_LINE} -- --kip sim)
+# the opening's question is open when PX4 comes (a sim started from a terminal): the list empties, the question closes
+# by itself and nothing is stopped
+af_stop_scenario(scenario_stop_leftovers_px4_came stop_leftovers_px4_came.json 267 --ac zincir:v01_onnx --ac kutu
+	--kalmali px4,zincir,kutu --sinyalsiz zincir,kutu -- --kip sim)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

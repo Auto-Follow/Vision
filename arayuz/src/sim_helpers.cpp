@@ -316,6 +316,23 @@ int SimHelpers::stop(const QString &kind)
 	return n;
 }
 
+int SimHelpers::terminate(const QString &kind)
+{
+	if (!KINDS.contains(kind)) { return 0; }
+
+	_restart.remove(kind);
+	int n = _finder->terminate(kind);
+	const auto it = _own.find(kind);
+
+	if (it != _own.end() && alive(it->pid)) {
+		it->stopping = true;
+
+		if (!found(kind, it->pid) && ::kill(pid_t(it->pid), SIGTERM) == 0) { n++; }
+	}
+
+	return n;
+}
+
 int SimHelpers::signalAll(const QString &why)
 {
 	QStringList names;

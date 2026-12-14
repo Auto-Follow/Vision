@@ -67,8 +67,11 @@ Popup {
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
                 text: "Bu arayüz simde ve gerçek uçuşta aynıdır; üst şeritte modu seçin (gerçek uçuşta sime özgü paneller ve "
-                      + "düğmeler gizlenir). Arayüz hiçbir programın sahibi değildir: kapansa ya da çökse de sim, PX4, Vision "
-                      + "zinciri ve kayıt sürer. PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (QGC → Application Settings → "
+                      + "düğmeler gizlenir). Arayüz çökerse sim, PX4, Vision zinciri ve kayıt sürer. Simde kapatırken bunlar "
+                      + "çalışıyorsa sorar: Hepsini durdur ve kapat (sırayla kayıt, zincir, PX4, Gazebo ve sim yardımcıları), Açık "
+                      + "bırak ve kapat ya da Vazgeç; arayüzü açtığınız terminal kapanırsa ya da orada Ctrl+C'ye basarsanız sormadan "
+                      + "hepsini durdurup kapanır. Durum → Simi kapat da aynı sırayla durdurur. PX4 bilgisi QGC'nin MAVLink "
+                      + "yönlendirmesinden okunur (QGC → Application Settings → "
                       + "Telemetry → MAVLink Forwarding: açın, adres localhost:14445; bir kez yapılır). Soldaki çubuk görünümü seçer "
                       + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Sayılar, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
                       + "Kurulum (Ayarlar ve Kurulum denetimi). Paneller ☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; "
@@ -107,6 +110,7 @@ Popup {
                 pairs: ["F1", "Bu pencere",
                         "Ctrl+D", "Ölçüm katmanı: arayüzün kendi hızı (pencere gecikmesi, kare süresi)",
                         "Ctrl+,", "Ayarlar",
+                        "Ctrl+Q", "Arayüzü kapat (yalnız simde; arkada çalışanlar varsa önce sorar)",
                         "P", "Simi duraklat / sürdür (yalnız simde)",
                         "N", "Simi tek adım ilerlet (yalnız simde)",
                         "W A S D", "İnsanı yürüt (\"İnsanı klavyeyle yönet\" paneli açıkken; Shift koşu, bırakınca durur)",

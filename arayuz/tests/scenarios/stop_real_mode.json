@@ -1,0 +1,8 @@
+{"steps": [
+  {"print": "Kolay kapatma · gerçek uçuş kipinde değişiklik yok: açılışta soru yok, arayüz sormadan kapanır, hiçbir şey durmaz"},
+  {"wait": 2500},
+  {"expect": "(typeof stopDialog === 'undefined' || !stopDialog.opened) && !root.findEvent('PX4 çalışmıyor ama')", "why": "gerçek kipte açılışta soru yok"},
+  {"qml": "root.close()"},
+  {"wait": 4000},
+  {"expect": "false", "why": "sormadan kapanmalıydı"}
+]}

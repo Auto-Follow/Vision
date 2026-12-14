@@ -1,0 +1,10 @@
+{"steps": [
+  {"print": "Kolay kapatma · terminalde Ctrl+C (SIGINT): bu bölümdekiler sırayla durur; başka bölümdeki PX4 ve zincir, QGC ve terminalden açılmış yön göndericisi sinyal almaz"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('sim_kayit') && processes.isRunning('vision_zinciri') && processes.isRunning('sim_yon_paylas') && processes.qgcRunning && simHelpers.running.length === 1", "at_most": 6000, "must": true},
+  {"expect": "processes.processes.filter(function (p) { return p.kind === 'px4' }).length === 1 && processes.processes.filter(function (p) { return p.kind === 'vision_zinciri' }).length === 1", "why": "başka bölümdeki PX4 ve zincir görünmüyor"},
+  {"print": "SINYAL INT"},
+  {"wait": 1500},
+  {"expect": "stopAll.active && stopDialog.opened && stopDialog.mode === 'progress'", "why": "sormadan durdurma başladı"},
+  {"wait": 30000},
+  {"expect": "false", "why": "hepsi durunca kapanmalıydı"}
+]}

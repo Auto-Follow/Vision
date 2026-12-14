@@ -41,6 +41,10 @@ class ProcessFinder : public QObject
 	// the kinds that run now ("vision_zinciri", "sim_kayit", ...): what a QML binding reads to follow the finder;
 	// isRunning() is a call, and a binding that only calls it is computed once and never again (zb, se's H1)
 	Q_PROPERTY(QStringList kinds READ kinds NOTIFY changed)
+	// the first scan has come (the easy shutdown: the opening's question about what an earlier session left waits for it)
+	Q_PROPERTY(bool scanned READ scanned NOTIFY changed)
+	// interrupt() and terminate() can reach the found processes: the real /proc (a test's fake tree has no real numbers)
+	Q_PROPERTY(bool canSignal READ canSignal CONSTANT)
 
 public:
 	// procRoot "/proc" normally; a test gives a fake tree. intervalMs 0: no thread, scan only when asked (tests).
@@ -75,6 +79,8 @@ public:
 	int directionSenders() const;
 	QString partition() const { return _partition; }
 	QStringList kinds() const;
+	bool scanned() const { return !_first; }
+	bool canSignal() const { return _procRoot == "/proc"; }
 
 	// for functions and handlers; a binding reads kinds instead (kinds.indexOf(kind) >= 0)
 	Q_INVOKABLE bool isRunning(const QString &kind) const;

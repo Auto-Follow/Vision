@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "Kolay kapatma · Ctrl+C ile durmayan zincire 5 sn sonra SIGTERM; Gazebo'ya mevcut kural (5 sn sonra Ctrl+C, 5 sn sonra SIGTERM)"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.isRunning('vision_zinciri')", "at_most": 6000, "must": true},
+  {"qml": "root.close()"},
+  {"wait": 400},
+  {"click_item": "stop_all_yes"},
+  {"wait": 7500},
+  {"expect": "stopDialog.rowNotes.join('|').indexOf('SIGTERM') >= 0", "why": "pencere zincire SIGTERM gittiğini gösteriyor"},
+  {"shot": "durmayan_sigterm.png"},
+  {"wait": 40000},
+  {"expect": "false", "why": "hepsi durunca kapanmalıydı"}
+]}

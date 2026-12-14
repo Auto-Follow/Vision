@@ -1,0 +1,6 @@
+{"steps": [
+  {"print": "Kolay kapatma · açılışta PX4 çalışıyorsa sorulmaz (bugünkü gibi)"},
+  {"wait": 3000},
+  {"expect": "processes.px4Running && processes.isRunning('vision_zinciri') && (typeof stopDialog === 'undefined' || !stopDialog.opened) && !root.findEvent('PX4 çalışmıyor ama')", "why": "PX4 var: soru yok, turuncu satır yok"},
+  {"quit": 0}
+]}

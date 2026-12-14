@@ -226,7 +226,36 @@ ApplicationWindow {
         // --tanitim-turu asks for it
         if (sim && (appInfo.windowed || appInfo.introTour) && !isYes(layoutStore.read("tour/seen"), false)) tourFirst.start()
     }
-    onClosing: saveLayout()
+    // the easy shutdown (spec 1's 05.12 item): in the sim, closing the window (its ×, Ctrl+Q) while something runs asks first
+    // (StopDialog: Hepsini durdur ve kapat / Açık bırak ve kapat / Vazgeç); nothing running, or real flight: as before
+    onClosing: function (event) {
+        if (closeKept) { saveLayout(); return }
+        if (stopAll.active) {           // closed again while the steps run: the interface closes when they are over
+            event.accepted = false
+            if (!stopDialog.quitAfter) logEvent("Kapatma: durdurma bitince arayüz kapanır", 1)
+            stopDialog.quitAfter = true
+            if (!stopDialog.opened) stopDialog.show("progress")
+            return
+        }
+        if (sim && stopAll.anything(1)) {
+            event.accepted = false
+            if (tour.visible) tour.close()
+            // the opening's question or the steps that did not all stop: the window's close turns them into this one
+            if (!stopDialog.opened || stopDialog.mode !== "app") stopDialog.askApp()
+            return
+        }
+        saveLayout()
+    }
+    // the interface closes without asking (Açık bırak ve kapat, the steps over, the UI scale's restart, a signal in
+    // real flight): a line on its terminal, its layout saved
+    property bool closeKept: false
+    function quitNow(line) {
+        if (line !== "") stopAll.say(line)
+        closeKept = true
+        saveLayout()
+        Qt.quit()
+    }
+    function closeKeepingAll() { closeKept = true; root.close() }
 
     // the camera's topic only while its panel is shown in the sim (spec 4); real flight never listens to Gazebo
     readonly property bool cameraWanted: sim && isShown("camera")
@@ -281,6 +310,19 @@ ApplicationWindow {
     // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
     Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
+    // the easy shutdown's names: the recording's clock, the chain's preset, a playback (Simi kapat leaves it)
+    Binding { target: stopAll; property: "replaying"; value: root.replaying }
+    Binding {
+        target: stopAll
+        property: "recordText"
+        value: root.recording && root.recordSeconds > 0
+               ? "■ " + ("0" + Math.floor(root.recordSeconds / 60)).slice(-2) + ":" + ("0" + root.recordSeconds % 60).slice(-2) : ""
+    }
+    Binding {
+        target: stopAll
+        property: "chainText"
+        value: root.chainRunning && root.runningPreset !== "" ? root.runningPreset + (root.comparing ? " (karşılaştırma sürüyor: yarım kalır)" : "") : ""
+    }
     // Konum kaynağı's "Konum hatası"; in Follow Target, the mode that uses this position, a
     // restart of the running one asks first, as another preset does
     function askPositionError(choice) {
@@ -961,7 +1003,7 @@ ApplicationWindow {
         if (id === "health") { openHealth(); return }
         if (id === "qgc") openQgc()
         else if (id === "openSim") openSimDialog()
-        else if (id === "closeSim") confirmDialog.ask("Sim kapatılsın mı?", "PX4'e Ctrl+C (SIGINT) gider: \"PX4 SITL\" penceresinde pxh>'te Ctrl+C'ye basmakla aynıdır. Gazebo da kapanır.", "Simi kapat", "closeSim")
+        else if (id === "closeSim") confirmDialog.ask("Sim kapatılsın mı?", stopAll.summary(0), "Simi kapat", "closeSim")
         else if (id === "closeGazebo") confirmDialog.ask("Gazebo kapatılsın mı?", "PX4 olmadan çalışan Gazebo'ya (bu bölümdeki sunucu ve pencere) Ctrl+C (SIGINT) gider; 5 sn'de kapanmazsa SIGTERM.", "Gazebo'yu kapat", "closeGazebo")
     }
     ConfirmDialog {
@@ -1309,12 +1351,19 @@ ApplicationWindow {
             logEvent("Terminal açılamadı: " + settings.terminal, 3)
         }
     }
+    // the easy shutdown (05.12): the recording (waited for while it writes its summary), the chain fed by the sim, PX4, then Gazebo
+    // (5 s after PX4, r4 D5) and the sim's helpers; each step in StopDialog and in Olaylar (StopAll)
     function closeSim() {
-        var n = processes.interrupt("px4")
-        logEvent(n > 0 ? "Simi kapat: PX4'e Ctrl+C (SIGINT) gönderildi" : "Simi kapat: bu bölümde çalışan PX4 bulunamadı", n > 0 ? 1 : 2)
-        if (n > 0) { simControl.closingByUs(); closeCheck.restart() }   // its Gazebo follows 5 s after PX4 (r4 D5)
+        if (stopAll.active) { stopDialog.show("progress"); return }
+        if (!stopAll.anything(0)) { logEvent("Simi kapat: bu bölümde çalışan sim bulunamadı", 2); return }
+        stopDialog.run(0, false)
     }
-    Timer { id: closeCheck; interval: 10000; onTriggered: if (processes.px4Running) root.logEvent("PX4 10 sn içinde kapanmadı: \"PX4 SITL\" penceresindeki pxh>'e bakın", 2) }
+    // the sim the interface opened closed by itself (its PX4 window was closed): the helpers got Ctrl+C (SimHelpers),
+    // the chain fed by it too; a chain that plays a recorded trial needs no sim
+    function simGone() {
+        if (!sim || stopAll.active || !chainRunning || stopAll.chainReplay()) return
+        if (processes.interrupt("vision_zinciri") > 0) logEvent("Sim kapandı: simden beslenen zincire Ctrl+C (SIGINT)", 1)
+    }
     function closeGazebo() {
         var n = processes.interrupt("gz_server") + processes.interrupt("gz_gui")
         logEvent(n > 0 ? "Gazebo'ya Ctrl+C (SIGINT) gönderildi" : "Kapatılacak Gazebo bulunamadı", n > 0 ? 1 : 2)
@@ -1331,11 +1380,19 @@ ApplicationWindow {
         repeat: true
         running: true
         onTriggered: {
-            simHelpers.watchSim(simControl.ownSim(), processes.px4Running)   // before watchOrphan forgets "ours"
+            // before watchOrphan forgets "ours"; not while the easy shutdown runs: its plan alone signals the helpers (its
+            // Ctrl+C and the sim-closed Ctrl+C a moment apart lost a stand-in's SIGTERM; one owner, one order)
+            if (!stopAll.active && simHelpers.watchSim(simControl.ownSim(), processes.px4Running)) root.simGone()
             var action = simControl.watchOrphan(processes.px4Running, processes.gzServer || processes.isRunning("gz_gui"))
+            var closing = stopAll.active   // the easy shutdown waits for this rule: its own words
             if (action === 1) root.logEvent("Gazebo arkada kaldı: PX4 yok (başka yerden açılmış sim; Durum → Gazebo'yu kapat)", 2)
-            else if (action === 2) { processes.interrupt("gz_server"); processes.interrupt("gz_gui"); root.logEvent("Gazebo arkada kalmıştı (PX4 kapandı): Ctrl+C gönderildi", 2) }
-            else if (action === 3) { processes.terminate("gz_server"); processes.terminate("gz_gui"); root.logEvent("Gazebo arkada kalmıştı: kapatıldı (SIGTERM)", 2) }
+            else if (action === 2) {
+                processes.interrupt("gz_server"); processes.interrupt("gz_gui")
+                root.logEvent(closing ? "Gazebo: PX4 kapandıktan 5 sn sonra Ctrl+C (SIGINT) gönderildi" : "Gazebo arkada kalmıştı (PX4 kapandı): Ctrl+C gönderildi", closing ? 1 : 2)
+            } else if (action === 3) {
+                processes.terminate("gz_server"); processes.terminate("gz_gui")
+                root.logEvent(closing ? "Gazebo: 5 sn'de kapanmadı: SIGTERM gönderildi" : "Gazebo arkada kalmıştı: kapatıldı (SIGTERM)", 2)
+            }
         }
     }
     // px4-commander goes to the PX4 that runs (its folder and instance), else to the settings' folder
@@ -1418,6 +1475,8 @@ ApplicationWindow {
     Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]; enabled: !root.tourOpen; onActivated: root.stepView(-1) }
     Shortcut { sequence: "P"; enabled: root.sim && !root.tourOpen; onActivated: simStatus.paused ? simStatus.resume() : simStatus.pause() }
     Shortcut { sequence: "N"; enabled: root.sim && !root.tourOpen; onActivated: simStatus.step() }
+    // closing as with the window's ×: in the sim it asks first when something runs
+    Shortcut { sequence: "Ctrl+Q"; enabled: root.sim; onActivated: root.close() }   // never by a slip in real flight
 
     // --- the window ---------------------------------------------------------------------------------------------------
     TopBar {
@@ -1572,6 +1631,70 @@ ApplicationWindow {
 
     HelpDialog { id: help; root: root }
     CodeViewer { id: codeViewer; root: root }   // "Kodu aç": Kurt's module, read only (kurtk)
+
+    // --- the easy shutdown (05.12; "sürekli arka planda bir şeyler kalıyor"): only in the sim ------------------------------
+    StopDialog { id: stopDialog; root: root }
+    Connections {
+        target: stopAll
+        function onEvent(text, kind) { root.logEvent(text, kind) }
+        function onFinished(purpose, ok) {
+            if (stopDialog.quitAfter) {
+                // Simi kapat or the opening's Durdur leave what closing the interface also stops (a playback): a signal
+                // goes on without asking, the window's close asks (Açık bırak ve kapat stays possible)
+                if (purpose !== 1 && stopAll.anything(1)) {
+                    if (stopDialog.bySignal) stopAll.begin(1)
+                    else { stopDialog.quitAfter = false; stopDialog.askApp() }
+                    return
+                }
+                if (ok) root.quitNow("arayüz kapanıyor: arkada çalışanlar durduruldu")
+                else if (stopDialog.bySignal) root.quitNow("arayüz kapanıyor: durmayanlar var (" + stopAll.steps.filter(function (s) {
+                    return s.state === 4 }).map(function (s) { return s.text }).join(", ") + ")")
+                // else: the window keeps the steps with Kapat (StopDialog)
+            } else if (ok) {
+                stopDialog.closeSoon()
+            }
+        }
+    }
+    // SIGHUP (the terminal closed), SIGINT (Ctrl+C in it), SIGTERM (kill): no question, everything stopped in order,
+    // then the interface closes; a second signal closes it at once (main.cpp). Real flight: it closes as before, with
+    // its layout saved
+    Connections {
+        target: signalWatch
+        function onArrived(signal, count) { if (count === 1) root.closeBySignal(signalWatch.name(signal)) }
+    }
+    function closeBySignal(name) {
+        if (!sim || (!stopAll.active && !stopAll.anything(1))) { quitNow("arayüz kapanıyor: " + name + " geldi"); return }
+        logEvent(name + " geldi: arkada çalışanlar sırayla durduruluyor, sonra arayüz kapanır (bir Ctrl+C daha: beklemeden)", 2)
+        stopAll.say("arayüz: " + name + " geldi: arkada çalışanlar sırayla durduruluyor (bir Ctrl+C daha: beklemeden çıkar)")
+        if (tour.visible) tour.close()
+        confirmDialog.close()
+        stopDialog.bySignal = true
+        if (stopAll.active) { stopDialog.quitAfter = true; stopDialog.show("progress") }
+        else stopDialog.run(1, true)
+    }
+    // the opening (sim): PX4 missing while an earlier session's recording, chain fed by the sim or helpers run: an orange
+    // line and one question, after the finder's first scan and never over the introduction tour
+    property bool leftoversAsked: false
+    readonly property bool leftoversReady: sim && processes.scanned && processes.canSignal && !leftoversAsked && !tourFirst.running && !tour.visible
+    onLeftoversReadyChanged: if (leftoversReady) leftoversCheck.restart()
+    Timer { id: leftoversCheck; interval: 300; onTriggered: root.checkLeftovers() }
+    function checkLeftovers() {
+        if (!leftoversReady) return
+        if (stopDialog.opened || stopAll.active) { leftoversCheck.restart(); return }   // asked once that is over
+        leftoversAsked = true
+        if (!stopAll.anything(2)) return
+        var names = stopAll.leftoverList.map(function (r) { return r.text })
+        logEvent("PX4 çalışmıyor ama bunlar çalışıyor (önceki oturumdan kalmış olabilir): " + names.join(", "), 2)
+        stopDialog.askLeftovers()
+    }
+    function leftoversGone() {
+        stopDialog.close()
+        logEvent("PX4 geldi: önceki oturumdan kalanlar sorusu kapandı, hiçbir şey durdurulmadı", 1)
+    }
+    function leaveLeftovers() {
+        stopDialog.close()
+        logEvent("Önceki oturumdan kalanlar: Bırakıldı (durdurulmadı)", 1)
+    }
     function openHelp() { help.open() }
 
     // --- the introduction tour (Ahmet 04.12): the window's parts, step by step with İleri. Once by itself at the first

@@ -1,0 +1,7 @@
+{"steps": [
+  {"print": "Kolay kapatma · gerçek uçuş kipinde SIGTERM: arayüz kapanır, hiçbir şeyi durdurmaz"},
+  {"wait": 2000},
+  {"print": "SINYAL TERM"},
+  {"wait": 5000},
+  {"expect": "false", "why": "kapanmalıydı"}
+]}

@@ -65,7 +65,7 @@ Rectangle {
         scaleError = reason
         if (reason !== "") { sd.root.logEvent("Arayüz ölçeği: " + reason, 2); return }
         sd.root.logEvent("Arayüz ölçeği %" + percent + ": arayüz yeniden açılıyor (sim, zincir ve kayıt sürer)", 1)
-        sd.root.close()
+        sd.root.closeKeepingAll()   // a restart: no question, everything goes on
     }
     property int revision: 0      // re-reads the values after a save
     function shown(name, isPath) {

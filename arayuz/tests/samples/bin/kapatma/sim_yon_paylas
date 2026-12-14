@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in for sim_yon_paylas, started from a terminal (the interface never starts it nor stops it), in the easy
+# shutdown's tests: sahte_govde.sh.
+SAHTE_AD=yon
+. "$(dirname "$0")/sahte_govde.sh"
