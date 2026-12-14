@@ -28,11 +28,24 @@ Panel {
                                + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
                                + Theme.num(root.replay.t || 0, 1) + " sn" + (replayVideo.error !== "" ? " · " + replayVideo.error : "")
                                + (root.replay.not ? " · " + root.replay.not : "")   // the chain's note (a short video: rg, Vision r3 D5)
-            : camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
-                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS" + matchText
+            : camera.live ? liveSubtitle(camera, vision.frameRate)
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
-    readonly property string matchText: camera.matching ? " · kutularla aynı an (" + Math.round(camera.matchGapMs) + " ms fark)" : ""
+    // the live camera's title (c: the camera, or the same values in a test: off screen the camera is never live;
+    // statusRate: the chain's packets a second as they come, vision.frameRate). In frame matching the picture changes only
+    // with the chain's packets: while it shows visibly fewer frames than come (c.shownSlow), both rates are said, the
+    // shown one before the matching's gap so a narrow panel still shows it (Ahmet, 05.12: a stuttering picture is not
+    // hidden behind the camera's 30 FPS); while the chain keeps up, as before. The cause is said only as far as it is
+    // known: the chain's packets come as slowly too (one a frame it processed) -> the chain; they come at the camera's
+    // rate but fewer frames are shown -> the interface (packets read together, a frame drawn late)
+    function liveSubtitle(c, statusRate) {
+        var chainSlow = statusRate < c.slowBelow * c.frameRate
+        return (c.path === "gz" ? "Gazebo" : c.path) + " · 35° aşağı · " + c.frameWidth + " × " + c.frameHeight + " · "
+               + Theme.num(c.frameRate, 0) + " FPS"
+               + (c.matching && c.shownSlow ? " geliyor · " + Theme.num(c.shownRate, 0) + " FPS gösteriliyor"
+                                              + (chainSlow ? " (zincirin hızı)" : " (arayüz yetişemiyor)") : "")
+               + (c.matching ? " · kutularla aynı an (" + Math.round(c.matchGapMs) + " ms fark)" : "")
+    }
     bodyMargin: 8
 
     // a live comparison (ko's shadow form: the status's karsilastirma.son, Vision m12 §24b): "A | B" shows the same frame
@@ -156,6 +169,25 @@ Panel {
     readonly property bool boxesOfBlock: blockView && (blockSlot === "algilayici" || blockSlot === "hedef_secici")
     readonly property bool crossOfBlock: blockView && blockSlot === "pikselden_yon"
 
+    // a box's edges, 2 px inside its place on the picture as its border was; an edge the picture's edge cuts is left open
+    // (ViewGeometry::boxOnPicture). The edges do not overlap: a half-transparent colour stays even at the corners
+    component BoxEdges: Item {
+        id: edges
+        property var cut: ({})     // boxOnPicture's answer for the parent's box
+        property color tone
+        anchors.fill: parent
+        readonly property real l: edges.cut.left === true ? 2 : 0
+        readonly property real rr: edges.cut.right === true ? 2 : 0
+        Rectangle { objectName: "camera_box_edge_top"; visible: edges.cut.top === true
+                    x: edges.l; width: parent.width - edges.l - edges.rr; height: 2; color: edges.tone }
+        Rectangle { objectName: "camera_box_edge_bottom"; visible: edges.cut.bottom === true
+                    x: edges.l; y: parent.height - 2; width: parent.width - edges.l - edges.rr; height: 2; color: edges.tone }
+        Rectangle { objectName: "camera_box_edge_left"; visible: edges.cut.left === true
+                    width: 2; height: parent.height; color: edges.tone }
+        Rectangle { objectName: "camera_box_edge_right"; visible: edges.cut.right === true
+                    x: parent.width - 2; width: 2; height: parent.height; color: edges.tone }
+    }
+
     // "Modelin gördüğü": the boxes of the newest status (in a playback of the frame on the screen: r7 B1), from full-size
     // pixels to the picture's place (ViewGeometry)
     Item {
@@ -166,18 +198,22 @@ Panel {
         Repeater {
             // a count, not the array: the boxes stay and move (the array is new with every status, 30 a second: spec 14a)
             model: p.shownBoxes.length
-            Rectangle {
+            Item {
+                id: chainBox
                 readonly property var b: p.shownBoxes[index] || []
-                readonly property rect r: geometry.boxInView(b, p.root.frameW, p.root.frameH, p.area)
+                readonly property var cut: geometry.boxOnPicture(b, p.root.frameW, p.root.frameH, p.area)
+                readonly property rect r: cut.rect
                 objectName: "camera_box_" + index
+                visible: r.width > 0
                 x: r.x; y: r.y; width: r.width; height: r.height
-                color: "transparent"
-                border.width: 2
-                // İnsanı bul's view: every box alike (what the detector found); otherwise the chosen one green
-                border.color: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === p.shownSelected ? Theme.good : "#ffd34d"
+                BoxEdges {
+                    cut: chainBox.cut
+                    // İnsanı bul's view: every box alike (what the detector found); otherwise the chosen one green
+                    tone: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === p.shownSelected ? Theme.good : "#ffd34d"
+                }
                 Text {
                     y: -18
-                    text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(parent.b[4] * 100)
+                    text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(chainBox.b[4] * 100)
                     color: "white"; font.pixelSize: 13; font.bold: true
                     style: Text.Outline; styleColor: "black"
                 }
@@ -209,15 +245,31 @@ Panel {
         visible: p.truthShown
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
-        readonly property rect r: visible ? geometry.boxInView(p.truthBoxNow, p.root.frameW, p.root.frameH, p.area) : Qt.rect(0, 0, 0, 0)
+        readonly property var cut: visible ? geometry.boxOnPicture(p.truthBoxNow, p.root.frameW, p.root.frameH, p.area) : ({})
+        // painted again only when the box or its cut edges change: cut is new at every computation (the box comes again
+        // with every message, 30 a second, at the same value while the person stands), a rect and a string signal only
+        // a new value
+        readonly property rect r: visible ? cut.rect : Qt.rect(0, 0, 0, 0)
+        readonly property string drawnEdges: visible ? [cut.top, cut.bottom, cut.left, cut.right].join(",") : ""
         onRChanged: requestPaint()
+        onDrawnEdgesChanged: requestPaint()
         onVisibleChanged: requestPaint()
         onPaint: {
             var c = getContext("2d")
             c.reset()
-            if (!visible) return
+            if (!visible || r.width <= 0) return
             c.strokeStyle = "#c58cff"; c.lineWidth = 2; c.setLineDash([6, 4])
-            c.strokeRect(r.x, r.y, r.width, r.height)
+            if (cut.top && cut.bottom && cut.left && cut.right) {
+                c.strokeRect(r.x, r.y, r.width, r.height)   // wholly on the picture: as before
+            } else {                                        // the edges the picture cuts left open
+                var x1 = r.x + r.width, y1 = r.y + r.height
+                c.beginPath()
+                if (cut.top) { c.moveTo(r.x, r.y); c.lineTo(x1, r.y) }
+                if (cut.bottom) { c.moveTo(r.x, y1); c.lineTo(x1, y1) }
+                if (cut.left) { c.moveTo(r.x, r.y); c.lineTo(r.x, y1) }
+                if (cut.right) { c.moveTo(x1, r.y); c.lineTo(x1, y1) }
+                c.stroke()
+            }
             c.fillStyle = "#c58cff"; c.font = "bold 13px Ubuntu"
             c.fillText("◆ ground truth", r.x, r.y + r.height + 14)
         }
@@ -271,12 +323,14 @@ Panel {
                 color: "white"; font.pixelSize: 14; font.bold: true
             }
         }
-        Rectangle {
-            readonly property rect r: half.box ? geometry.boxInView(half.box, half.frameW, half.frameH, half.area) : Qt.rect(0, 0, 0, 0)
+        Item {
+            id: halfBox
+            readonly property var cut: geometry.boxOnPicture(half.box || [], half.frameW, half.frameH, half.area)
+            readonly property rect r: cut.rect
             objectName: "camera_ab_box_" + half.side
-            visible: half.box !== null
+            visible: half.box !== null && r.width > 0
             x: r.x; y: r.y; width: r.width; height: r.height
-            color: "transparent"; border.width: 2; border.color: half.chooser ? half.tone : "#c0ffffff"
+            BoxEdges { cut: halfBox.cut; tone: half.chooser ? half.tone : "#c0ffffff" }
         }
         Text {
             objectName: "camera_ab_none_" + half.side

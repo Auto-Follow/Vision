@@ -2,6 +2,7 @@
 // the edge), boxes from full-size pixels to the panel, the real flight estimate (9 m, 35° down, level, target point
 // 0.86 m -> 11.62 m on the ground), and the camera's newest-frame slot (of three fast frames only the last is drawn).
 #include "camera_item.h"
+#include "camera_source.h"
 #include "frame_history.h"
 #include "newest_slot.h"
 #include "scene_source.h"
@@ -23,6 +24,8 @@ private slots:
 	void frameOfTheBoxes();
 	void splitAndPixelOfADirection();
 	void truthBoxOfTheShownFrame();
+	void shownFramesSlowerThanTheCamera();
+	void edgesThePictureCutsAreOpen();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -191,6 +194,49 @@ void TestView::truthBoxOfTheShownFrame()
 	h.add(5.0, {1.0, 2.0, 3.0, 4.0, 1.0});   // a new sim (time back): the old boxes go
 	QCOMPARE(h.size(), 1);
 	QVERIFY(h.nearest(101.0).isEmpty());
+}
+
+// 14.12 (Ahmet, 05.12): in frame matching the camera's title says the shown rate too, only while it is visibly lower than
+// the received one; a chain that keeps up (a frame or two less in half a second) does not make the title waver
+void TestView::shownFramesSlowerThanTheCamera()
+{
+	QVERIFY(!CameraSource::slowAfter(false, 30, 30));
+	QVERIFY(!CameraSource::slowAfter(false, 30, 26));   // 13 of 15 frames in half a second: keeps up
+	QVERIFY(CameraSource::slowAfter(false, 30, 8));     // the COCO model on the CPU
+	QVERIFY(CameraSource::slowAfter(false, 30, 0));     // nothing shown while frames come
+	QVERIFY(CameraSource::slowAfter(true, 30, 26));     // slow stays slow until clearly back
+	QVERIFY(!CameraSource::slowAfter(true, 30, 28));
+	QVERIFY(!CameraSource::slowAfter(false, 0, 0));     // no stream
+	QVERIFY(!CameraSource::slowAfter(true, 0.5, 0));
+}
+
+// r19 (04.12): a box the picture's edge cuts is drawn only on the picture, the cut edges open; the chain's boxes end at
+// exactly 0 / the width / the height (cut by the chain), the ground truth box may reach beyond the picture
+void TestView::edgesThePictureCutsAreOpen()
+{
+	const QRectF area(100, 50, 1152, 648); // a 2304 x 1296 picture at half size
+	auto edges = [](const QVariantMap &m) {
+		QString e;
+
+		for (const char *k : {"top", "bottom", "left", "right"}) { e += m.value(k).toBool() ? k[0] : '-'; }
+
+		return e;
+	};
+	QVariantMap m = ViewGeometry::boxOnPicture({1104.0, 498.0, 1168.0, 676.0, 0.9}, 2304, 1296, area);
+	QCOMPARE(m.value("rect").toRectF(), ViewGeometry::boxInView({1104.0, 498.0, 1168.0, 676.0}, 2304, 1296, area));
+	QCOMPARE(edges(m), QString("tblr"));                            // wholly on the picture: as before
+	m = ViewGeometry::boxOnPicture({2150.0, 900.0, 2304.0, 1296.0, 0.9}, 2304, 1296, area);
+	QCOMPARE(edges(m), QString("t-l-"));                            // cut by the chain at the right and the bottom
+	QCOMPARE(m.value("rect").toRectF(), QRectF(1175, 500, 77, 198));
+	m = ViewGeometry::boxOnPicture({0.0, 0.0, 300.0, 400.0, 0.9}, 2304, 1296, area);
+	QCOMPARE(edges(m), QString("-b-r"));
+	m = ViewGeometry::boxOnPicture({2250.0, 700.0, 2390.0, 1050.0, 0.2}, 2304, 1296, area); // beyond the right edge
+	QCOMPARE(edges(m), QString("tbl-"));
+	QCOMPARE(m.value("rect").toRectF(), QRectF(1225, 400, 27, 175)); // only its part on the picture
+	m = ViewGeometry::boxOnPicture({2400.0, 0.0, 2500.0, 100.0, 0.2}, 2304, 1296, area);   // wholly outside
+	QVERIFY(m.value("rect").toRectF().isNull());
+	QCOMPARE(edges(m), QString("----"));
+	QVERIFY(ViewGeometry::boxOnPicture({}, 2304, 1296, area).value("rect").toRectF().isNull());
 }
 
 QTEST_GUILESS_MAIN(TestView)

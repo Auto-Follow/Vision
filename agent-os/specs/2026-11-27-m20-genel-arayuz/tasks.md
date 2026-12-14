@@ -1729,3 +1729,17 @@ kanıt programı koşuldu.
 - [ ] (m24) Gerçek uçuşta "AF_LOS: durdu" yerine "AF_LOS: bilgi yok" (zincir Pi'de)
 - [ ] Canlı simde deneme (Gazebo pause, zinciri durdurma, ayrı port, gerçek los_seq)
 - [ ] Ahmet'in denemesi ("Kendin dene")
+
+### 14.12.2026 — Kamera paneli ve başlık düzeltmeleri
+- [x] Önce testler (eski kodda düşmeli) (1d9d803): `app_name_once` 1, `camera_shown_rate` 7, `camera_box_edges` 1, `camera_box_edges_ab` 1 denetim düştü.
+- [x] Ad bir kez (89958b0): üst şeritten kaldırıldı, pencere başlığı kaldı (QGC gibi). `status_popup_hover`'ın dışarı tıklaması şeridin boş kenarına.
+- [x] Başlıkta gösterilen karenin hızı (0b1f2b1): `shownRate`, `shownSlow` (0,8 / 0,9), "30 FPS geliyor · N FPS gösteriliyor (zincirin hızı)". Birim: `test_view`, `test_gz_topics`.
+- [x] Kesilen kenar açık (a45fa35): `boxOnPicture` + `BoxEdges`, mor kutu çizgiyle. Aday `21d336d` zincirin kırpılmış kutularında çalışmadığı için kenar kararı kutunun kendi sayılarından. `boxes_replay` uyarlandı.
+- [x] Tam ctest 267/267, derleme uyarısı 0. Kare süresi (offscreen, taban 0e43dc0, 2 + 2): sürekli çizimde 16 ms'yi aşan kare yok, kare işi %99 ~1 ms, kötüleşme yok.
+- [x] İnceleme sonrası (3 KÜÇÜK):
+  - Önce testler (7a34636).
+  - K2 (9850794): mor kutu duran kutu için yeniden boyanmıyor. Ground truth açık, insan duruyor: değişince çizimde 52 → 7 kare/sn, CPU %26 → %12.
+  - K1 (240d50f): başlıkta neden zincirin paket hızına göre: "(zincirin hızı)" ya da "(arayüz yetişemiyor)".
+  - K3: gösterilen hızın uçtan uca testi (`test_gz_topics`).
+  - Tam ctest 268/268, uyarı 0.
+- [ ] Ahmet'in denemesi ("Kendin dene"): canlı simde coco_onnx ile başlık; kenara çıkan insanın kutusu.

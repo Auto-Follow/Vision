@@ -216,6 +216,9 @@ CameraSource::Frame CameraSource::newest()
 
 		if (!m.image.isNull()) {
 			_matchGapMs.store(m.gap * 1000);
+
+			if (_lastShownStamp.exchange(m.stamp) != m.stamp) { _shownFrames++; } // a redraw of the same frame is not counted
+
 			Frame f;
 			f.image = m.image;
 			f.arrivalMs = 0;                                     // not a new arrival: not counted by Metrics
@@ -237,6 +240,7 @@ void CameraSource::setMatching(bool on)
 	if (!on) {
 		_history.clear();
 		_matchGapMs.store(-1);
+		_lastShownStamp.store(-1);
 	}
 
 	{
@@ -280,6 +284,13 @@ void CameraSource::setMatchTime(double simTime)
 	requestRedraw();
 }
 
+bool CameraSource::slowAfter(bool wasSlow, double receivedRate, double shownRate)
+{
+	if (!(receivedRate >= 1)) { return false; } // no stream: nothing to be slower than
+
+	return shownRate < (wasSlow ? BACK_AT : SLOW_BELOW) * receivedRate;
+}
+
 void CameraSource::addItem(QQuickItem *item)
 {
 	_items.append(item);
@@ -292,6 +303,10 @@ void CameraSource::updateStatus()
 	const double duration = (now - _prevTime) / 1000.0;
 	_frameRate = duration > 0 ? (received - _prevReceived) / duration : 0;
 	_prevReceived = received;
+	const int shown = _shownFrames.load();
+	_shownRate = matching() && duration > 0 ? (shown - _prevShown) / duration : 0;
+	_prevShown = shown;
+	_shownSlow = matching() && slowAfter(_shownSlow, _frameRate, _shownRate);
 	_prevTime = now;
 
 	// a playback is "live" from its first frame on, also while paused (the same frame stays)

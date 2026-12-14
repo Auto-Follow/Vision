@@ -1,5 +1,6 @@
-// The top strip, made plain (kararlar K6, spec 2): name · mode · Durum · link · ARMED / DISARMED · (sim) ▶ ❚❚ ▸| ·
+// The top strip, made plain (kararlar K6, spec 2): mode · Durum · link · ARMED / DISARMED · (sim) ▶ ❚❚ ▸| ·
 // Kalkış · İniş · Mod ▾ …
+// The application's name is in the window's title just above, not written again here (QGC's top bar has none either).
 // (sim) Kayıt · ☰ Paneller · Yardım. Everything else is inside Durum (hover) or the Paneller menu. In real flight the
 // sim-only buttons are hidden, not greyed (spec 9).
 import QtQuick 2.15
@@ -54,14 +55,6 @@ Rectangle {
         id: leftRow
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 8   // 10 before the arm state came: it fits at 1366 px with every sim button and the longest mode name
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Auto-Follow"
-            color: Theme.textPrimary
-            font.pixelSize: 19
-            font.bold: true
-        }
 
         // Simülasyon | Gerçek uçuş
         Row {

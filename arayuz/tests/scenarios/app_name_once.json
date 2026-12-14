@@ -1,0 +1,11 @@
+{"steps": [
+  {"print": "Uygulamanın adı ekranda bir kez: pencere başlığında; üst şeritte yok (QGC'nin üst çubuğunda da uygulamanın adı yazmaz). Üst şeridin geri kalanı yerinde"},
+  {"wait": 800},
+  {"expect": "root.title === 'Auto-Follow'", "why": "pencere başlığı (görev çubuğu, Alt+Tab) adı söyler"},
+  {"qml": "'DURUM pencerenin içinde Auto-Follow yazısı: ' + (function () { function all(it, out) { if (!it) return out; if (it.text === 'Auto-Follow' && it.visible) out.push(it); var c = it.children || []; for (var i = 0; i < c.length; i++) all(c[i], out); return out } return all(root.contentItem, []).length })()", "show": true},
+  {"expect": "(function () { function all(it, out) { if (!it) return out; if (it.text === 'Auto-Follow' && it.visible) out.push(it); var c = it.children || []; for (var i = 0; i < c.length; i++) all(c[i], out); return out } return all(root.contentItem, []).length })() === 0", "why": "ad pencere başlığının hemen altında, üst şeritte ikinci kez yazmaz"},
+  {"expect": "strip.modeSwitch.visible && strip.armIndicator.visible && strip.simControls.visible && strip.flightButtons.visible && strip.recordButton.visible && strip.panelsButton.visible && strip.helpButton.visible", "why": "üst şeridin geri kalanı (v2) yerinde"},
+  {"expect": "strip.fits && strip.height === 52", "why": "1366 px'te iki yarı üst üste binmez; şeridin boyu aynı"},
+  {"shot": "ekran/ust_serit.png"},
+  {"quit": 0}
+]}

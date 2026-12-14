@@ -1107,3 +1107,41 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   (ofset 415), scenario_block_card_review (416), scenario_block_card_no_frame (417).
 - **Bilinen sınırlar:** gerçek uçuşta "AF_LOS: durdu" (m24, zincir Pi'de); canlı simde denenmedi.
 - **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 1, KÜÇÜK 4; hepsi düzeltildi (m24'e ait K1 dışında). Rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-kucuk-duzeltmeler-incelemesi/` (repoda değil).
+
+### Kamera paneli ve başlık düzeltmeleri (14.12)
+- **Amaç:** Ahmet'in daha önce söylediği üç küçük kusur.
+  1. "Auto-Follow" adı iki kez yazıyor: pencere başlığında (`main.qml`) ve hemen altındaki üst şeritte (`TopBar.qml`) (Ahmet, 21.11). QGC'nin üst çubuğunda uygulamanın adı yazmaz.
+  2. Zincir yavaşken (ör. CPU'da COCO modeli, 5–9 kare/sn) kamera paneli eşleme kipinde zincirin işlediği kareyi gösterir. Ama başlıktaki kare hızı Gazebo'dan gelen karenin hızıdır (30). Görüntü kasar, başlık bunu açıklamaz. Ahmet'in 05.12 kararı: başlık gösterilen karenin hızını da yazsın.
+  3. Görüntünün kenarının kestiği kutu kapalı çiziliyor: dördüncü kenarı görüntünün kenarında, sanki insan orada bitiyor (r19, 04.12). Kesilen kenarlar açık kalsın. Aday düzeltme `21d336d` (arşiv dalı `arsiv/m20-pr2-kucuk`; testsiz, simde denenmedi).
+- **Kabul ölçütleri:**
+  1. Ad ekranda bir kez görünür. Üst şeridin geri kalanı (v2 görünüşü) değişmez.
+  2. Eşleme kipinde gösterilen kare kaynaktan belirgin yavaşken başlık iki hızı ayırt edilebilir biçimde yazar. Zincir yetişirken başlık bugünkü gibi kalır. Yavaşlık gizlenmez.
+  3. Kenarı kesilen kutuda yalnız kesilen kenar açıktır. Tamamı görüntüde olan kutu bugünkü gibidir. Mor kutu, zincirin kutuları ve A | B kutuları için geçerlidir.
+  4. Önce eski kodda düşen test, sonra düzeltme. Tam ctest geçer, derleme uyarısı 0.
+  5. Kamera paneli değiştiği için kare süresi önce ve sonra ölçülür (offscreen). Kötüleşme olmaz.
+- **Nasıl yapılacağı** (metin, yer, eşik) uygulayana bırakıldı. Daha iyi bir yol bulunursa o uygulanır, gerekçesi buraya yazılır.
+- **Nasıl yapıldı:**
+  - **Ad:** Üst şeritteki "Auto-Follow" yazısı kaldırıldı, pencere başlığı kaldı (QGC'de de böyle: başlıkta "QGroundControl", üst çubukta ad yok). Şeridin geri kalanı aynı; sol sıra mod düğmesiyle başlıyor.
+  - **Gösterilen kare hızı:**
+    - `CameraSource` eşleme kipinde ekrana verilen farklı kareleri, gelen karelerle aynı yarım saniyede sayıyor (`shownRate`).
+    - `shownSlow`: gösterilen, gelenin 0,8'inin altına düşünce yavaş; 0,9'da geri döner. Yarım saniyede 15 kare gelir ve yetişen zincir bir iki kare oynar; başlık gidip gelmesin diye iki eşik var.
+    - Yavaşken başlık: "30 FPS geliyor · 8 FPS gösteriliyor (zincirin hızı) · kutularla aynı an (… ms fark)". Gösterilen hız dar panelde de görünsün diye "kutularla aynı an"dan önce.
+    - Yetişirken ve "En yeni kare"de başlık değişmedi.
+    - Görüntü üstü not eklenmedi; "En yeni kare" düğmesinin ipucu duruyor.
+  - **Kesilen kenar:**
+    - `ViewGeometry::boxOnPicture` kutunun görüntüdeki parçasını ve hangi kenarlarının kendisinin olduğunu verir. Görüntünün kenarında ya da dışında kalan kenar (yarım piksel payla) kesiktir, çizilmez.
+    - Karar kutunun kendi sayılarından verilir. Zincir kutularını görüntüye kırpıyor (0 / genişlik / yükseklik); aday `21d336d` panel dikdörtgenlerini karşılaştırdığı için bu kutularda kenarı kapalı bırakırdı.
+    - Zincirin kutuları ve A | B kutuları dört kenar parçasıyla (`BoxEdges`, 2 px içte, köşede üst üste binmeden), mor kutu çizgilerle çizilir.
+    - **Görünür davranış değişikliği:** mor kutunun görüntünün dışındaki parçası artık çizilmez. Önceden siyah şeridin ve oynatma çubuğunun üstüne taşıyordu. Tamamı görüntünün dışında kalan kutu hiç çizilmez. Kişinin hangi kenardan çıktığını rozet (KISMEN / KAYIP ve kenar) söyler.
+    - Mor kutu yalnız yeri ya da kesik kenarları değişince yeniden boyanır (`rect` ve `string` özellikleri). Kutu her mesajla aynı değerde yeniden hesaplanır; `var` her hesapta sinyal verdiği için ona bağlanmaz.
+  - **Gösterilen hızın nedeni:** başlık nedeni yalnız bildiği kadar yazar.
+    - Zincir işlediği her kare için bir durum paketi gönderir. Paketler de yavaş geliyorsa (`vision.frameRate`, gelen karelerin 0,8'inden az: `camera.slowBelow`) "(zincirin hızı)" yazar.
+    - Paketler kamera hızında geliyor ama daha az kare gösteriliyorsa "(arayüz yetişemiyor)" yazar. Bu, paketlerin toplu okunması ya da geç çizilen kare demek.
+- **Güncellenen eski testler:**
+  - `status_popup_hover`: dışarı tıklama artık adın yerine şeridin boş sol kenarına.
+  - `boxes_replay`: kutuyu ekrandaki yerinden değil delegenin tuttuğu kutudan okur. 64 × 36 videoda kutular görüntünün dışında, artık çizilmiyorlar. Beklentiler aynı.
+- **Bilinen sınırlar:**
+  - Eşleme pencerenin ortasında açılırsa ilk yarım saniyede başlık bir kez "yavaş" diyebilir, sonra döner. Bu zararsız.
+  - Kesik kutunun etiketleri ("seçilen · %NN", "◆ ground truth") görüntünün kenarından taşabilir. Bu iş değiştirmedi.
+  - Canlı simde başlık henüz görülmedi.
+- **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 0, KÜÇÜK 3; üçü de düzeltildi (K2: duran mor kutu artık yeniden boyanmıyor; ground truth açık, insan duruyor: değişince çizimde 52 → 7 kare/sn, CPU %26 → %12). Rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-kucuk-duzeltmeler-incelemesi/` (repoda değil).

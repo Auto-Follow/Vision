@@ -857,6 +857,25 @@ set_tests_properties(scenario_numbers_start_3 PROPERTIES FIXTURES_REQUIRED numbe
 af_scenario_from_sample(scenario_numbers_start_old onceki_surum.ini numbers_start_old.json numbers_start_old.ini 403
 	--kip gercek --boyut 1366x768)
 
+# Camera panel and title fixes (14.12). The name once: in the window's title, not again in the top strip under it (QGC's
+# top bar has no application name either). The camera title in frame matching: while the shown frames (the chain's)
+# come visibly slower than the camera's, both rates are said; while the chain keeps up the title is as before (the
+# camera is never live off screen: the title is checked with values). A box the picture's edge cuts has that edge open,
+# its own edges drawn: the chain's boxes (cut to the picture by the chain: they end at 0 / the width / the height), the
+# purple box (reaching beyond the picture) on the full-size trial, and A | B's boxes on the sample frame
+af_scenario(scenario_app_name_once app_name_once.json app_name_once.ini 412 --kip sim --boyut 1366x768)
+af_scenario(scenario_camera_shown_rate camera_shown_rate.json camera_shown_rate.ini 413 --kip sim --boyut 1920x1080)
+af_scenario(scenario_camera_box_edges camera_box_edges.json camera_box_edges.ini 410 --kip sim --boyut 1920x1080
+	--kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
+set_tests_properties(scenario_camera_box_edges PROPERTIES FIXTURES_REQUIRED truth_box_video)
+af_scenario(scenario_camera_box_edges_ab camera_box_edges_ab.json camera_box_edges_ab.ini 411 --kip sim --boyut 1920x1080
+	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
+# the purple box (a Canvas as large as the panel) is painted again only when its box or its cut edges change, not with
+# every status packet while the person stands
+af_scenario(scenario_camera_truth_box_repaint camera_truth_box_repaint.json camera_truth_box_repaint.ini 414 --kip sim
+	--boyut 1920x1080 --kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
+set_tests_properties(scenario_camera_truth_box_repaint PROPERTIES FIXTURES_REQUIRED truth_box_video)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

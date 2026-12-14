@@ -49,6 +49,9 @@ class CameraSource : public QObject
 	Q_PROPERTY(bool matching READ matching NOTIFY statusChanged)         // drawing the frame the chain's boxes belong to
 	Q_PROPERTY(double matchGapMs READ matchGapMs NOTIFY statusChanged)   // [ms] asked time - shown frame, -1 = none
 	Q_PROPERTY(int matchMissed READ matchMissed NOTIFY statusChanged)    // asked times without a frame within 50 ms
+	Q_PROPERTY(double shownRate READ shownRate NOTIFY statusChanged)     // [frames/s] different frames drawn while matching
+	Q_PROPERTY(bool shownSlow READ shownSlow NOTIFY statusChanged)       // matching, and those visibly slower than received
+	Q_PROPERTY(double slowBelow READ slowBelow CONSTANT)                 // SLOW_BELOW, for the title's cause
 	Q_PROPERTY(bool replay READ replay NOTIFY statusChanged)              // a recorded video's frames are shown (spec 8b)
 	Q_PROPERTY(bool hasSample READ hasSample CONSTANT)                     // a labelled sample frame (tests only)                // "gz" or "H.264 UDP <port> (<decoder>)"
 
@@ -87,6 +90,19 @@ public:
 	bool matching() const { return _matchingWanted.load() && !_replay.load() && _history.size() > 0; }
 	double matchGapMs() const { return _matchGapMs.load(); }
 	int matchMissed() const { return _matchMissed.load(); }
+	double shownRate() const { return _shownRate; }
+	bool shownSlow() const { return _shownSlow; }
+	double slowBelow() const { return SLOW_BELOW; }
+	int shownFrames() const { return _shownFrames.load(); } // different matched frames handed out so far
+
+	// In frame matching the picture changes only with the chain's status packets: a chain slower than the camera (the
+	// COCO model on the CPU: 5-9 a second) makes the picture stutter while the camera's rate is 30 (Ahmet, 05.12: the
+	// title says the shown rate too). Slow below SLOW_BELOW of the received rate, back at BACK_AT: the rates are counted
+	// over half a second (15 frames at 30 a second), so a chain that keeps up wavers by a frame or two (0.87-1.0)
+	// without the title changing back and forth.
+	static constexpr double SLOW_BELOW = 0.8;
+	static constexpr double BACK_AT = 0.9;
+	static bool slowAfter(bool wasSlow, double receivedRate, double shownRate);
 
 	// Frame matching (open blocks, design §5.2): while on, the last ~1 s of frames is kept at the live size and the item
 	// draws the one nearest to the asked sim time (the status packet's t_kare) instead of the newest. A playback never
@@ -142,6 +158,8 @@ private:
 	std::atomic<double> _matchGapMs{-1};
 	std::atomic<int> _matchMissed{0};
 	std::atomic<double> _lastMissedTime{-1};
+	std::atomic<int> _shownFrames{0};
+	std::atomic<double> _lastShownStamp{-1};  // [s] sim time of the matched frame handed out last
 	std::atomic<double> _lastSimClock{-1};   // [s] newest sim clock seen
 	std::atomic<double> _lastArrival{0};       // [ms] steady clock of the newest frame
 	std::atomic<int> _received{0};
@@ -152,6 +170,9 @@ private:
 	bool _live{false};
 	int _frameWidth{0}, _frameHeight{0};
 	double _frameRate{0};
+	double _shownRate{0};
+	bool _shownSlow{false};
+	int _prevShown{0};
 	double _simDelayMs{-1};
 	int _prevReceived{0};
 	double _prevTime{0};
