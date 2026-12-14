@@ -25,10 +25,15 @@ Panel {
     // Takip modu and Dron: the PX4 bridge's message (sim, m06 Adım 52); without it QGC's forwarding
     readonly property bool bridgeNow: px4Side && info.output !== undefined && info.output !== null
     readonly property bool listenerOnly: bridgeNow && info.output.source === "px4_listener"
+    // the bridge says "stopped" (3 s without anything from PX4: the sim paused or PX4 closed) and goes on sending its last
+    // values. The card keeps them (PX4's clock stands too: they are that frozen moment's); its top line says they are not
+    // live, in orange; the reason is in DURUM
+    readonly property bool bridgeStopped: bridgeNow && info.status === "stopped"
     // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
     readonly property string px4SourceText: replayPx4 ? "kayıttan oynatma · o uçuşun kaydı (denemenin dosyaları: olaylar.txt, gercek_degerler.csv)"
-                                            : bridgeNow ? (listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
-                                                                        : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
+                                            : bridgeNow ? (bridgeStopped ? "durdu · son değerler: PX4'ten yeni değer gelmiyor (nedeni DURUM'da)"
+                                                          : listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
+                                                          : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
                                             : root.sim ? "canlı akış yok: " + root.bridgeSilence + " · uçuş modu ve eğim QGC'den"
                                             : "gerçek uçuş: uçuş modu, hız isteği, eğim canlı (QGC'den); iç durum uçuştan sonra ULog'dan"
     readonly property var follow: bridgeNow && slot === "takip_modu" && info.output.auto_follow ? info.output.auto_follow : null
@@ -610,7 +615,7 @@ Panel {
                 width: column.width
                 wrapMode: Text.WordWrap
                 font.pixelSize: 13
-                color: p.replayPx4 ? Theme.accent : p.bridgeNow && !p.listenerOnly ? Theme.good : Theme.warn
+                color: p.replayPx4 ? Theme.accent : p.bridgeNow && !p.listenerOnly && !p.bridgeStopped ? Theme.good : Theme.warn
                 text: p.px4SourceText
             }
             // a playback: that moment of the recorded flight; Kurt's inside is in the ULog (PlotJuggler opens it)
@@ -1098,7 +1103,8 @@ Panel {
                 Text {
                     readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
                     text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ")"
-                          + (p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
+                          + (p.bridgeStopped ? " · değerler PX4'ün ULog'undan (durdu: son değerler)"
+                             : p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
                     color: Theme.textMuted; font.pixelSize: 13
                 }
                 Repeater {
