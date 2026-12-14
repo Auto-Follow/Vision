@@ -31,8 +31,8 @@ class SimBlocks;
 class VisionStatusSource;
 
 // The rate of one end of a slot (its live path) when it is not the rate of the slot's message: Takip modu's input (the
-// AF_LOS Kurt's mode took) comes 30 a second while his status comes 50; Konum kaynağı's input (a new position) once a
-// second while it sends 4 messages (the live sim of 13.12)
+// AF_LOS that reach PX4) comes 30 a second while the follow mode's status comes 50; Konum kaynağı's input (a new
+// position) once a second while it sends 4 messages (the live sim of 13.12)
 struct IoEndRate {
 	double hz{-1}; // [1/s] measured; -1 = not known ("ölçülen —")
 	QString how;   // Turkish: how it was measured, or why it is not known

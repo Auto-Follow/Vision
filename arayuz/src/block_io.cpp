@@ -701,8 +701,8 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			s.rateComparable = false; // the ULog stream's samples: the logger's own intervals, not the topic's rate
 			s.source = sourceTextOf(slot);
 
-			// Takip modu's hz is Kurt's status (every cycle), Dron's the measured motion: not the rate of their inputs.
-			// The AF_LOS Kurt's mode took: from its sequence number; the speed asked: not in the message
+			// Takip modu's hz is the follow mode's status (every cycle), Dron's the measured motion: not the rate of their
+			// inputs. The AF_LOS that reach PX4: from their sequence number; the speed asked: not in the message
 			if (slot == "takip_modu") {
 				s.endRates["input"] = IoEndRate{_bridge->losRate(nowMs), QStringLiteral("AF_LOS sıra no'sunun artışından")};
 			} else {

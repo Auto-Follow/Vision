@@ -423,7 +423,7 @@ void TestBlockIo::theCardWritesThePortItListensOn()
 }
 
 // 14.12 (the live sim of 13.12): a tip's "ölçülen" was the rate of the slot's message, not of the end. Takip modu's
-// input (the AF_LOS Kurt's mode took) said 50/sn, the rate of Kurt's status; Konum kaynağı's input (a new position once a
+// input (the AF_LOS that reach PX4) said 50/sn, the rate of the follow mode's status; Konum kaynağı's input (a new position once a
 // second) said 4/sn, the rate of the messages it sends; Dron's input (the speed asked) the rate of the measured motion.
 // Each end tells its own measured rate, or that its message does not carry one
 void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
@@ -443,11 +443,11 @@ void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
 	BlockIo io(nullptr, nullptr, &sim, &bridge);
 	QVariantMap follow = sample("takip_modu.json"), drone = sample("dron.json");
 	QVERIFY(!follow.isEmpty() && !drone.isEmpty());
-	QCOMPARE(follow["hz"].toDouble(), 50.0); // Kurt's status, every cycle
+	QCOMPARE(follow["hz"].toDouble(), 50.0); // the follow mode's status, every cycle
 	drone["hz"] = 47.0;                      // the measured motion's rate (vehicle_local_position)
 	const double t0 = 1000000;
 
-	// two seconds of the bridge's messages, ten a second; Kurt's mode took three AF_LOS between two of them (30/s)
+	// two seconds of the bridge's messages, ten a second; three AF_LOS reached PX4 between two of them (30/s)
 	for (int i = 0; i <= 20; i++) {
 		QVariantMap input = follow["input"].toMap();
 		input["los_seq"] = 3381 + 3 * i;
@@ -489,8 +489,8 @@ void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
 	QVERIFY2(placeOut["freshTip"].toString().contains("ölçülen 4,0/sn"), qPrintable(placeOut["freshTip"].toString()));
 }
 
-// the review of 14.12 (K2): the bridge sends hz null when Kurt's status is not in PX4's ULog stream (a PX4 without his
-// mode); the tip said "ölçülen — (ULog akışının örneklemesi)", which is not why. It says why the rate is not known
+// the review of 14.12 (K2): the bridge sends hz null when the follow mode's status is not in PX4's ULog stream (a PX4
+// without that mode); the tip said "ölçülen — (ULog akışının örneklemesi)", which is not why. It says why the rate is not known
 void TestBlockIo::aRateTheBridgeDoesNotTellSaysWhy()
 {
 	const QVariantMap c = cards();

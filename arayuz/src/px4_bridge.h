@@ -64,7 +64,8 @@ public:
 	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
 	// [ms] since a slot's newest message came, -1 when none (blok_io: the cards' and the arrows' freshness)
 	double ageMs(const QString &slot, double nowMs) const;
-	// [1/s] how many AF_LOS Kurt's mode takes a second: the increase of Takip modu's input los_seq over the last
+	// [1/s] how fast the sequence number of the last AF_LOS that reached PX4 grows (Takip modu's input los_seq, written
+	// before the follow mode's check: the rejected ones and the ones lost on the way are counted too), over the last
 	// LOS_RATE_MS of the bridge's messages (their arrival: a real second, as the chain's rates); -1 when it cannot be
 	// told (no input, less than half a second of it, no fresh message). A sequence that goes back starts it anew
 	double losRate(double nowMs) const;

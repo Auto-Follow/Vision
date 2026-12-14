@@ -213,7 +213,7 @@ void Px4Bridge::keepLosSeq(const QVariantMap &input, double nowMs)
 	bool ok = false;
 	const double seq = told.isNull() ? 0 : told.toDouble(&ok);
 
-	// no input (the bridge's null: Kurt's mode takes no AF_LOS)
+	// no input (the bridge's null: no AF_LOS reaches the follow mode)
 	if (!ok) {
 		_losSeq.clear();
 		return;

@@ -481,7 +481,7 @@ void TestPx4Bridge::losRateEdgeCases()
 
 	QCOMPARE(bridge.losRate(t0 + 4200), 30.0);
 
-	// no input (Kurt's mode takes no AF_LOS: the bridge's null): forgotten
+	// no input (no AF_LOS reaches the follow mode: the bridge's null): forgotten
 	send(QVariant(), t0 + 4300);
 	QCOMPARE(bridge.losRate(t0 + 4300), -1.0);
 	send(40, t0 + 4400);
