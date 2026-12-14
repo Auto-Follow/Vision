@@ -220,7 +220,9 @@ Live liveOf(const QVariantMap &end, const IoSource *source)
 	return l;
 }
 
-// the measured rate of an end (its live path): its own when the source has one, else the rate of the slot's message
+// the measured rate of an end (its live path): its own when the source has one, else the rate of the slot's message.
+// The bridge (rate not comparable) sends hz null when the topic of its rate is not in PX4's ULog stream: said so; a
+// source that tells no rate otherwise says nothing of it
 IoEndRate rateOf(const IoSource *source, const QString &livePath)
 {
 	if (source == nullptr) { return IoEndRate(); }
@@ -229,7 +231,10 @@ IoEndRate rateOf(const IoSource *source, const QString &livePath)
 
 	if (own != source->endRates.constEnd()) { return *own; }
 
-	return IoEndRate{source->hz, source->rateComparable ? QString() : QStringLiteral("ULog akışının örneklemesi")};
+	if (source->rateComparable) { return IoEndRate{source->hz, QString()}; }
+
+	return IoEndRate{source->hz, source->hz >= 0 ? QStringLiteral("ULog akışının örneklemesi")
+			 : QStringLiteral("köprü hız bildirmiyor: konusu PX4'ün ULog akışında yok")};
 }
 
 QString freshTip(double expectedHz, const IoSource *source, const Live &live, const QVariantMap &end)
