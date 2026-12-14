@@ -48,6 +48,7 @@ private slots:
 	void readersDestroyedWhileMessagesArrive();
 	void aPlaybackNeverShowsAMatchedLiveFrame();
 	void aMatchedFrameIsAsSharpAsTheLiveOne();
+	void theShownFramesAreCounted();
 	void theSpeedOfTheRoutesGoesToThePerson();
 };
 
@@ -167,6 +168,47 @@ void TestGzTopics::aPlaybackNeverShowsAMatchedLiveFrame()
 // 01.12 (nk, Ahmet: "canlı kadar net olsun"): while the chain runs, the frame its boxes belong to is shown at the live
 // frame's size (half of the camera's), not smaller; the boxes and the cross stay where they were on the picture. A sim
 // frame (2304 x 1296) black with a white box where the sample status's chosen box is ([1104, 498, 1168, 676]).
+// 14.12: the camera's title says how many frames are shown in frame matching: a different matched frame counts once,
+// however often it is drawn again (a new camera frame redraws the item without changing the matched one)
+void TestGzTopics::theShownFramesAreCounted()
+{
+	CameraSource camera(QString::fromStdString(IMAGE), QString(), QString(), true);
+	QCOMPARE(camera.shownRate(), 0.0);
+	QVERIFY(!camera.shownSlow());
+	camera.setMatching(true);
+	gz::transport::Node node;
+	auto pub = node.Advertise<gz::msgs::Image>(IMAGE);
+	gz::msgs::Image m;
+	m.set_width(8);
+	m.set_height(4);
+	m.set_step(24);
+	m.set_pixel_format_type(gz::msgs::PixelFormatType::RGB_INT8);
+	m.set_data(std::string(96, '\x50'));
+
+	for (const int ms : {0, 100, 200}) { // three frames 0.1 s apart, each kept before the next is sent
+		m.mutable_header()->mutable_stamp()->set_sec(400);
+		m.mutable_header()->mutable_stamp()->set_nsec(ms * 1000000);
+		QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && (camera.setMatchTime(400 + ms / 1000.0), camera.newest(),
+							   camera.matchGapMs() >= 0 && camera.matchGapMs() < 1), 5000);
+	}
+
+	const int before = camera.shownFrames();
+	camera.setMatchTime(400.0);
+	camera.newest();
+	camera.newest();                       // drawn again: the same frame
+	camera.setMatchTime(400.1);
+	camera.newest();
+	camera.setMatchTime(400.1);            // a packet of the same frame
+	camera.newest();
+	camera.setMatchTime(400.2);
+	camera.newest();
+	QCOMPARE(camera.shownFrames() - before, 3);
+
+	camera.setMatching(false);             // "En yeni kare": the newest frame, nothing counted
+	camera.newest();
+	QCOMPARE(camera.shownFrames() - before, 3);
+}
+
 void TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne()
 {
 	const int W = 2304, H = 1296;

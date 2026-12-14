@@ -2,6 +2,7 @@
 // the edge), boxes from full-size pixels to the panel, the real flight estimate (9 m, 35° down, level, target point
 // 0.86 m -> 11.62 m on the ground), and the camera's newest-frame slot (of three fast frames only the last is drawn).
 #include "camera_item.h"
+#include "camera_source.h"
 #include "frame_history.h"
 #include "newest_slot.h"
 #include "scene_source.h"
@@ -23,6 +24,7 @@ private slots:
 	void frameOfTheBoxes();
 	void splitAndPixelOfADirection();
 	void truthBoxOfTheShownFrame();
+	void shownFramesSlowerThanTheCamera();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -191,6 +193,20 @@ void TestView::truthBoxOfTheShownFrame()
 	h.add(5.0, {1.0, 2.0, 3.0, 4.0, 1.0});   // a new sim (time back): the old boxes go
 	QCOMPARE(h.size(), 1);
 	QVERIFY(h.nearest(101.0).isEmpty());
+}
+
+// 14.12 (Ahmet, 05.12): in frame matching the camera's title says the shown rate too, only while it is visibly lower than
+// the received one; a chain that keeps up (a frame or two less in half a second) does not make the title waver
+void TestView::shownFramesSlowerThanTheCamera()
+{
+	QVERIFY(!CameraSource::slowAfter(false, 30, 30));
+	QVERIFY(!CameraSource::slowAfter(false, 30, 26));   // 13 of 15 frames in half a second: keeps up
+	QVERIFY(CameraSource::slowAfter(false, 30, 8));     // the COCO model on the CPU
+	QVERIFY(CameraSource::slowAfter(false, 30, 0));     // nothing shown while frames come
+	QVERIFY(CameraSource::slowAfter(true, 30, 26));     // slow stays slow until clearly back
+	QVERIFY(!CameraSource::slowAfter(true, 30, 28));
+	QVERIFY(!CameraSource::slowAfter(false, 0, 0));     // no stream
+	QVERIFY(!CameraSource::slowAfter(true, 0.5, 0));
 }
 
 QTEST_GUILESS_MAIN(TestView)

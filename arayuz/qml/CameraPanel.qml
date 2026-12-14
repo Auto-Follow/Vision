@@ -28,11 +28,19 @@ Panel {
                                + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
                                + Theme.num(root.replay.t || 0, 1) + " sn" + (replayVideo.error !== "" ? " · " + replayVideo.error : "")
                                + (root.replay.not ? " · " + root.replay.not : "")   // the chain's note (a short video: rg, Vision r3 D5)
-            : camera.live ? (camera.path === "gz" ? "Gazebo" : camera.path) + " · 35° aşağı · " + camera.frameWidth + " × "
-                            + camera.frameHeight + " · " + Theme.num(camera.frameRate, 0) + " FPS" + matchText
+            : camera.live ? liveSubtitle(camera)
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
-    readonly property string matchText: camera.matching ? " · kutularla aynı an (" + Math.round(camera.matchGapMs) + " ms fark)" : ""
+    // the live camera's title (c: the camera, or the same values in a test: off screen the camera is never live). In frame
+    // matching the picture changes only with the chain's packets: while it shows visibly fewer frames than come
+    // (c.shownSlow), both rates are said, the shown one before the matching's gap so a narrow panel still shows it
+    // (Ahmet, 05.12: a stuttering picture is not hidden behind the camera's 30 FPS); while the chain keeps up, as before
+    function liveSubtitle(c) {
+        return (c.path === "gz" ? "Gazebo" : c.path) + " · 35° aşağı · " + c.frameWidth + " × " + c.frameHeight + " · "
+               + Theme.num(c.frameRate, 0) + " FPS"
+               + (c.matching && c.shownSlow ? " geliyor · " + Theme.num(c.shownRate, 0) + " FPS gösteriliyor (zincirin hızı)" : "")
+               + (c.matching ? " · kutularla aynı an (" + Math.round(c.matchGapMs) + " ms fark)" : "")
+    }
     bodyMargin: 8
 
     // a live comparison (ko's shadow form: the status's karsilastirma.son, Vision m12 §24b): "A | B" shows the same frame
