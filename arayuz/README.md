@@ -90,8 +90,8 @@ Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip mo
 `sim_kutu_paylas` (Ground truth) ve `sim_konum_paylas` (Konum kaynağı). Ayrı terminal açmak gerekmez. Zaten çalışan ikinci kez
 başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başlatıp durdurabilirsiniz. Arayüzün açtığı (ya da arayüzden
 "Simi kapat" ile kapatılan) sim kapanınca üçü de Ctrl+C ile durur; terminalden açılmış olanlar da (özel seçenekle açtıysanız
-sonraki simde yeniden kendiniz açın). Terminalden açılıp terminalden kapatılan simde durmazlar; arayüz kapanınca da
-durmazlar. Günlükleri `~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
+sonraki simde yeniden kendiniz açın). Terminalden açılıp terminalden kapatılan simde durmazlar. Günlükleri
+`~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
 
 Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --tohum 1` ile başlatır (telefon GPS'i gibi
 hata; betik her başladığında aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
@@ -102,6 +102,27 @@ başlar.
 Kayıt penceresindeki **Amaç** satırı isteğe bağlıdır; doluysa `sim_kayit <ad> --amac="<metin>"` olur ve Kayıtlar'da denemenin
 adının üstüne gelince görünür. Kayıtlar'da seçili denemede `af_log_analiz.txt` varsa (ozet yazar) **Kurt'un analizini aç**
 düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir.
+
+## Kapatmak
+
+Yalnız simde (gerçek uçuşta kapatma eskisi gibidir: hiçbir şey durmaz, soru da sorulmaz):
+
+- **Durum → Sim → Simi kapat**: onay penceresi neyin duracağını sayar. Sırayla durur: kayıt (`sim_kayit` özetini yazana dek
+  beklenir), simden beslenen Vision zinciri, PX4 (Ctrl+C), PX4 kapanınca Gazebo (5 sn sonra) ve sim yardımcıları. Her adım
+  pencerede ve Olaylar'da görünür. Kayıttan oynatılan zincir durmaz (sime gerek duymaz).
+- **Arayüzü kapatmak** (pencerenin ×'i ya da Ctrl+Q): arkada bir şey çalışıyorsa "Arkada çalışanlar" sorulur:
+  **Hepsini durdur ve kapat** (Enter; yukarıdaki sırayla durdurur, hepsi durunca arayüz kapanır), **Açık bırak ve kapat**
+  (eskisi gibi: hiçbiri durmaz), **Vazgeç** (Esc). Hiçbir şey çalışmıyorsa sormadan kapanır. QGC'ye ve terminalden açılmış
+  `sim_yon_paylas`'a dokunulmaz; Kayıtlar'dan başlatılmış `ozet` ve `karsilastir` listede görünür ama durdurulmaz (kendileri biter).
+- **Terminal**: arayüzü açtığınız terminal kapanırsa ya da orada Ctrl+C'ye basarsanız (SIGHUP, SIGINT; `kill` ile SIGTERM)
+  arayüz sormadan hepsini aynı sırayla durdurup kapanır. İkinci bir Ctrl+C beklemeden çıkarır (o an duranlar yarım kalabilir).
+- Ctrl+C ile süresinde durmayan programa SIGTERM gider (kayıt 60 sn, zincir 5 sn, PX4 10 sn, yardımcılar 5 sn; Gazebo PX4'ten
+  5 sn sonra Ctrl+C, 5 sn sonra SIGTERM). Yine durmayan pencerede "durmadı" diye kalır.
+- **Açılışta**: PX4 çalışmıyor ama önceki oturumdan kalan kayıt, zincir ya da sim yardımcısı çalışıyorsa Olaylar'a turuncu bir
+  satır düşer ve bir kez sorulur: **Durdur** ya da **Bırak**.
+
+Arayüz çökerse (ya da `kill -9`) hiçbir şey durmaz; sonraki açılışta yukarıdaki soru gelir. Arayüzün başlattığı sim yardımcıları
+bu durumda da (ya da **Açık bırak ve kapat**tan sonra) PX4'leri kapandıktan 10 sn sonra kendileri durur.
 
 ## Modeller
 
