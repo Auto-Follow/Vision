@@ -240,7 +240,8 @@ ApplicationWindow {
         if (sim && stopAll.anything(1)) {
             event.accepted = false
             if (tour.visible) tour.close()
-            if (!stopDialog.opened) stopDialog.askApp()
+            // the opening's question or the steps that did not all stop: the window's close turns them into this one
+            if (!stopDialog.opened || stopDialog.mode !== "app") stopDialog.askApp()
             return
         }
         saveLayout()
@@ -1323,7 +1324,7 @@ ApplicationWindow {
     // the sim the interface opened closed by itself (its PX4 window was closed): the helpers got Ctrl+C (SimHelpers),
     // the chain fed by it too; a chain that plays a recorded trial needs no sim
     function simGone() {
-        if (stopAll.active || !chainRunning || stopAll.chainReplay()) return
+        if (!sim || stopAll.active || !chainRunning || stopAll.chainReplay()) return
         if (processes.interrupt("vision_zinciri") > 0) logEvent("Sim kapandı: simden beslenen zincire Ctrl+C (SIGINT)", 1)
     }
     function closeGazebo() {
@@ -1342,7 +1343,9 @@ ApplicationWindow {
         repeat: true
         running: true
         onTriggered: {
-            if (simHelpers.watchSim(simControl.ownSim(), processes.px4Running)) root.simGone()   // before watchOrphan forgets "ours"
+            // before watchOrphan forgets "ours"; not while the easy shutdown runs: its plan alone signals the helpers (its
+            // Ctrl+C and the sim-closed Ctrl+C a moment apart lost a stand-in's SIGTERM; one owner, one order)
+            if (!stopAll.active && simHelpers.watchSim(simControl.ownSim(), processes.px4Running)) root.simGone()
             var action = simControl.watchOrphan(processes.px4Running, processes.gzServer || processes.isRunning("gz_gui"))
             var closing = stopAll.active   // the easy shutdown waits for this rule: its own words
             if (action === 1) root.logEvent("Gazebo arkada kaldı: PX4 yok (başka yerden açılmış sim; Durum → Gazebo'yu kapat)", 2)
@@ -1436,7 +1439,7 @@ ApplicationWindow {
     Shortcut { sequence: "P"; enabled: root.sim && !root.tourOpen; onActivated: simStatus.paused ? simStatus.resume() : simStatus.pause() }
     Shortcut { sequence: "N"; enabled: root.sim && !root.tourOpen; onActivated: simStatus.step() }
     // closing as with the window's ×: in the sim it asks first when something runs
-    Shortcut { sequence: "Ctrl+Q"; onActivated: root.close() }
+    Shortcut { sequence: "Ctrl+Q"; enabled: root.sim; onActivated: root.close() }   // never by a slip in real flight
 
     // --- the window ---------------------------------------------------------------------------------------------------
     TopBar {
@@ -1599,8 +1602,13 @@ ApplicationWindow {
         function onEvent(text, kind) { root.logEvent(text, kind) }
         function onFinished(purpose, ok) {
             if (stopDialog.quitAfter) {
-                // Simi kapat or the opening's Durdur leave what closing the interface also stops (a playback): on
-                if (purpose !== 1 && stopAll.anything(1)) { stopAll.begin(1); return }
+                // Simi kapat or the opening's Durdur leave what closing the interface also stops (a playback): a signal
+                // goes on without asking, the window's close asks (Açık bırak ve kapat stays possible)
+                if (purpose !== 1 && stopAll.anything(1)) {
+                    if (stopDialog.bySignal) stopAll.begin(1)
+                    else { stopDialog.quitAfter = false; stopDialog.askApp() }
+                    return
+                }
                 if (ok) root.quitNow("arayüz kapanıyor: arkada çalışanlar durduruldu")
                 else if (stopDialog.bySignal) root.quitNow("arayüz kapanıyor: durmayanlar var (" + stopAll.steps.filter(function (s) {
                     return s.state === 4 }).map(function (s) { return s.text }).join(", ") + ")")
@@ -1619,8 +1627,8 @@ ApplicationWindow {
     }
     function closeBySignal(name) {
         if (!sim || (!stopAll.active && !stopAll.anything(1))) { quitNow("arayüz kapanıyor: " + name + " geldi"); return }
-        logEvent(name + " geldi: arkada çalışanlar sırayla durduruluyor, sonra arayüz kapanır (ikinci sinyalde beklemeden)", 2)
-        stopAll.say("arayüz: " + name + " geldi: arkada çalışanlar sırayla durduruluyor (bir sinyal daha: beklemeden çıkar)")
+        logEvent(name + " geldi: arkada çalışanlar sırayla durduruluyor, sonra arayüz kapanır (bir Ctrl+C daha: beklemeden)", 2)
+        stopAll.say("arayüz: " + name + " geldi: arkada çalışanlar sırayla durduruluyor (bir Ctrl+C daha: beklemeden çıkar)")
         if (tour.visible) tour.close()
         confirmDialog.close()
         stopDialog.bySignal = true
@@ -1634,12 +1642,17 @@ ApplicationWindow {
     onLeftoversReadyChanged: if (leftoversReady) leftoversCheck.restart()
     Timer { id: leftoversCheck; interval: 300; onTriggered: root.checkLeftovers() }
     function checkLeftovers() {
-        if (!leftoversReady || stopDialog.opened || stopAll.active) return
+        if (!leftoversReady) return
+        if (stopDialog.opened || stopAll.active) { leftoversCheck.restart(); return }   // asked once that is over
         leftoversAsked = true
         if (!stopAll.anything(2)) return
         var names = stopAll.leftoverList.map(function (r) { return r.text })
         logEvent("PX4 çalışmıyor ama bunlar çalışıyor (önceki oturumdan kalmış olabilir): " + names.join(", "), 2)
         stopDialog.askLeftovers()
+    }
+    function leftoversGone() {
+        stopDialog.close()
+        logEvent("PX4 geldi: önceki oturumdan kalanlar sorusu kapandı, hiçbir şey durdurulmadı", 1)
     }
     function leaveLeftovers() {
         stopDialog.close()

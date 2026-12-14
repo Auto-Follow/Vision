@@ -110,7 +110,7 @@ Popup {
                 pairs: ["F1", "Bu pencere",
                         "Ctrl+D", "Ölçüm katmanı: arayüzün kendi hızı (pencere gecikmesi, kare süresi)",
                         "Ctrl+,", "Ayarlar",
-                        "Ctrl+Q", "Arayüzü kapat (simde arkada çalışanlar varsa önce sorar)",
+                        "Ctrl+Q", "Arayüzü kapat (yalnız simde; arkada çalışanlar varsa önce sorar)",
                         "P", "Simi duraklat / sürdür (yalnız simde)",
                         "N", "Simi tek adım ilerlet (yalnız simde)",
                         "W A S D", "İnsanı yürüt (\"İnsanı klavyeyle yönet\" paneli açıkken; Shift koşu, bırakınca durur)",

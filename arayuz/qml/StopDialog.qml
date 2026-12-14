@@ -32,7 +32,7 @@ Popup {
     }
     function chooseDefault() {
         if (mode === "app") run(1, true)
-        else if (mode === "startup") run(2, false)
+        else if (mode === "startup") { if (stopAll.anything(2)) run(2, false); else root.leftoversGone() }
         else if (over) finish()
     }
     function chooseCancel() {
@@ -45,6 +45,8 @@ Popup {
         if (quitAfter) root.quitNow("arayüz kapanıyor: durmayanlar var (Olaylar'da ayrıntı)")
     }
     function closeSoon() { closing.restart() }
+    // the opening's question: PX4 came while it was open (a sim started from a terminal): nothing is left over
+    onRowsChanged: if (opened && mode === "startup" && rows.length === 0) root.leftoversGone()
     Timer { id: closing; interval: 900; onTriggered: if (d.over && !stopAll.failed) d.close() }
 
     readonly property string title: mode === "app" ? "Arkada çalışanlar"
@@ -55,10 +57,10 @@ Popup {
                                     : bySignal ? "Kapatılıyor (terminal kapandı ya da Ctrl+C)" : "Durduruluyor, sonra arayüz kapanır"
     readonly property string intro: mode === "app" ? "Arayüz kapanınca bunlar kendiliğinden durmaz:"
                                     : mode === "startup" ? "PX4 çalışmıyor ama bunlar çalışıyor (önceki oturumdan kalmış olabilir):"
-                                    : over && stopAll.failed ? "Bunlar SIGTERM'den sonra da durmadı. Olaylar'da ayrıntı var; terminalden kapatılabilir."
+                                    : over && stopAll.failed ? "Bunlar süresinde durmadı; Olaylar'da ayrıntı var. Kayıt özetini yazıyor olabilir: onu kapatmayın, kendisi biter."
                                     : "Sırayla: önce kayıt (özetini yazar), sonra zincir, PX4, en son Gazebo ve sim yardımcıları."
     readonly property string note: mode === "app" ? "Hepsini durdur: sırayla kayıt, zincir, PX4, sonra Gazebo ve sim yardımcıları. "
-                                                    + "QGC'ye ve terminalden açılmış sim_yon_paylas'a dokunulmaz."
+                                                    + "QGC'ye ve terminalden açılmış yön göndericisine dokunulmaz."
                                    : mode === "startup" ? "Durdur: sırayla kayıt, zincir, Gazebo ve sim yardımcıları. Kayıttan oynatılan zincir durmaz."
                                    : ""
     function glyph(r) {
