@@ -372,3 +372,41 @@ def test_yeni_simin_ayni_kamerasi_da_denetlenir(tmp_path, dogru):
     cevaplar = []
     d.z.kip_iste("etkin", cevap=lambda tamam, mesaj: cevaplar.append(tamam))
     assert cevaplar == ([] if dogru else [False])
+
+
+def _golge_uyarisi_acik(d):
+    """A shadow comparison whose warning is on (median 20 deg over 1 deg), as in a team member's
+    trial of a block that forgets the camera tilt."""
+    d.z.golge = GolgeKarsilastirma(KutuDinleyici(), d.z.yon_blogu, 1.0, 10.0, 5, 0.0)
+    d.kareler(90.0, 5)
+    for i in range(6):
+        d.z.golge.ekle(90.2 + i * 0.01, 20.0)
+    assert d.z.golge.uyari
+
+
+def _active_cevabi(d, t0):
+    cevap = []
+    d.z.kip_iste("etkin", cevap=lambda tamam, mesaj: cevap.append((tamam, mesaj)))
+    d.kareler(t0, 30)
+    return cevap
+
+
+def test_golge_uyarisi_yeni_simde_sifirlanir_ve_active_secilince_cokmez(tmp_path):
+    d = Deneme(tmp_path)
+    _golge_uyarisi_acik(d)
+    d.kareler(1.0, 5)  # the new simulation: the old comparison is forgotten, its warning too
+    assert d.z.golge.ortanca is None and not d.z.golge.uyari
+    cevap = _active_cevabi(d, 1.0 + 5 * KARE_S)
+    assert cevap and cevap[-1][0] is True and "UYARI" not in cevap[-1][1]
+    assert d.z.kip == "etkin"
+
+
+def test_golge_penceresi_bosken_suren_uyari_active_cevabinda_sayisiz_yazilir(tmp_path):
+    # the person out of view longer than the window: too few values, the warning stays on
+    d = Deneme(tmp_path)
+    _golge_uyarisi_acik(d)
+    d.kareler(101.0, 5)
+    assert d.z.golge.ortanca is None and d.z.golge.uyari
+    cevap = _active_cevabi(d, 101.0 + 5 * KARE_S)
+    assert cevap and cevap[-1][0] is True and "UYARI" in cevap[-1][1]
+    assert "None" not in cevap[-1][1] and d.z.kip == "etkin"
