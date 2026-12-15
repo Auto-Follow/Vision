@@ -208,3 +208,30 @@ def test_alt_surec_olunce_ayni_kural(tmp_path):
     assert kararlar[:2] == ["gonder", "gonder"]  # the warm-up was the first call
     assert "durdu" in kararlar and kararlar[-1] == "durdu"
     assert "süreci kapandı" in zincir.son.hata
+
+
+def test_gec_cevap_sonraki_karenin_kutusu_olmaz(tmp_path, monkeypatch):
+    """The box's x says which frame it was found in; frame 1 takes longer than a frame may."""
+    monkeypatch.setattr("vision.zincir.algilayici_sureci.KARE_SURESI_S", 0.8)
+    yol = _dosya(
+        tmp_path,
+        "yavas.py",
+        "import time\n"
+        "TUR = 'algilayici'\n"
+        "def algila(resim):\n"
+        "    no = int(resim[0, 0, 0])\n"
+        "    if no == 1:\n"
+        "        time.sleep(1.2)\n"
+        "    return [(no * 10.0, 10.0, no * 10.0 + 20.0, 60.0, 0.9)]\n",
+    )
+    algilayici = SurecAlgilayici({"tur": "dosya", "yol": str(yol), "baslama_s": 20.0}, (120, 160))
+    try:
+        kareler = [
+            Kare(10.0 + no, no, 160, 120, np.full((120, 160, 3), no, np.uint8)) for no in (1, 2, 3)
+        ]
+        with pytest.raises(RuntimeError, match="cevap vermedi"):
+            algilayici.algila(kareler[0])
+        assert algilayici.algila(kareler[1])[0][0] == 20.0
+        assert algilayici.algila(kareler[2])[0][0] == 30.0
+    finally:
+        algilayici.kapat()
