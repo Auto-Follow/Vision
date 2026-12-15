@@ -1763,7 +1763,7 @@ kanıt programı koşuldu.
 - [ ] Ahmet'in denemesi ("Kendin dene"): canlı simde coco_onnx ile başlık; kenara çıkan insanın kutusu.
 
 ### 15.12.2026 — Uyarlanan kodun kaynak notları
-- [ ] `mavlink_decoder.cpp`: iki fonksiyonun üstünde kaynak, sürüm, lisans, değişiklik
-- [ ] Arayüz README'si: "Üçüncü taraf kod ve modeller"
-- [ ] Tam ctest, derleme uyarısı 0
+- [x] `mavlink_decoder.cpp`: iki fonksiyonun üstünde kaynak, sürüm, lisans, değişiklik (a762319)
+- [x] Arayüz README'si: "Üçüncü taraf kod ve modeller" (a762319)
+- [x] Tam ctest 295/295, derleme uyarısı 0 (15.12)
 - [ ] (Ekip) Vision'a LICENSE dosyası: repo sorumlusunun kararı
