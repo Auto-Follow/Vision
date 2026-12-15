@@ -1,0 +1,8 @@
+{"steps": [
+  {"print": "Oynatmada GStreamer'ın bir eklentisi eksikse adı ve paketi yazılır; sağlam video için bozuk denmez"},
+  {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
+  {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "every_ms": 200, "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
+  {"wait_until": "root.replaying && replayVideo.error !== ''", "at_most": 15000, "must": true},
+  {"expect": "replayVideo.error.indexOf('h264parse') >= 0 && replayVideo.error.indexOf('gstreamer1.0-plugins-bad') >= 0 && replayVideo.error.indexOf('bozuk') < 0", "why": "eksik eklenti ve paketi yazıyor"},
+  {"quit": 0}
+]}

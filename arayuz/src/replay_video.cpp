@@ -169,6 +169,22 @@ bool ReplayVideo::build(Job &job, QString *why)
 {
 	const auto stop = [&job] { return job.cancelled(); };
 	GError *error = nullptr;
+
+	// gst_parse_launch builds a pipeline without the parts that are not installed: named here, or the video would be blamed
+	const QList<QPair<const char *, const char *>> parts = {{"matroskademux", "gstreamer1.0-plugins-good"},
+		{"h264parse", "gstreamer1.0-plugins-bad"}, {"videoscale", "gstreamer1.0-plugins-base"}, {"appsink", "gstreamer1.0-plugins-base"}};
+
+	for (const auto &part : parts) {
+		GstElementFactory *factory = gst_element_factory_find(part.first);
+
+		if (!factory) {
+			*why = QStringLiteral("GStreamer eklentisi eksik: %1. Terminalde kur: sudo apt install %2").arg(part.first, part.second);
+			return false;
+		}
+
+		gst_object_unref(factory);
+	}
+
 	GstElement *probe = gst_parse_launch("filesrc name=dosya ! matroskademux ! h264parse name=ayristir ! fakesink", &error);
 
 	if (!probe) {

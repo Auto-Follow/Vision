@@ -365,7 +365,9 @@ ApplicationWindow {
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
 
     // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
-    readonly property var replay: vision.live && vision.replayPart ? vision.replayPart : null
+    // a chain that is silent for a moment while it plays (a slow frame) keeps the playback open; one that ended does not
+    readonly property bool chainHeard: vision.live || (vision.heard && chainRunning)
+    readonly property var replay: chainHeard && vision.replayPart ? vision.replayPart : null
     readonly property bool replaying: replay !== null
     // spec 14b: while a trial plays, Üstten görünüm and Sayılar draw the recording's moment (gercek_degerler.csv), not
     // the live Gazebo; when the playback ends, the live scene again
@@ -493,7 +495,7 @@ ApplicationWindow {
     // --- comparing two options on the same frames (spec 8b; Vision m12 §24–§26, ko) ---------------------------------
     // the chain's "karsilastirma" status: evre a / b / metrikler, yuzde, kalan_s; durum "bitti" with its folder; live:
     // son (the newest frame's two outputs) and metrikler (the last 30 s)
-    readonly property var comparison: vision.live && vision.comparisonPart ? vision.comparisonPart : null
+    readonly property var comparison: (replaying ? chainHeard : vision.live) && vision.comparisonPart ? vision.comparisonPart : null
     readonly property bool comparing: comparison !== null && comparison.durum !== "bitti" && comparison.durum !== "durduruldu"
                                       && comparison.durum !== "hata"
     readonly property string comparisonFolder: comparison !== null && comparison.durum === "bitti" && comparison.klasor ? comparison.klasor : ""
@@ -1739,7 +1741,8 @@ ApplicationWindow {
     }
     function leftoversGone() {
         stopDialog.close()
-        logEvent("PX4 geldi: önceki oturumdan kalanlar sorusu kapandı, hiçbir şey durdurulmadı", 1)
+        logEvent(processes.px4Running ? "PX4 geldi: önceki oturumdan kalanlar sorusu kapandı, hiçbir şey durdurulmadı"
+                                      : "Önceki oturumdan kalanlar kendiliğinden bitti", 1)
     }
     function leaveLeftovers() {
         stopDialog.close()

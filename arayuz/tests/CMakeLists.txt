@@ -500,6 +500,12 @@ set_tests_properties(scenario_compare_no_trial PROPERTIES FIXTURES_REQUIRED clea
 # a playback beside a running sim: no card, box or panel shows the live sim's value (the PX4 bridge's, the SİM row's)
 af_scenario(scenario_replay_no_live replay_no_live.json replay_no_live.ini 462 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+# a chain that is silent for a moment (a slow frame) keeps the playback open; a missing GStreamer plugin is named
+af_scenario(scenario_replay_short_silence replay_short_silence.json replay_short_silence.ini 468 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_eklentisiz gstvideoparsersbad)
+af_scenario(scenario_replay_missing_plugin replay_missing_plugin.json replay_missing_plugin.ini 469 --kip sim --boyut 1920x1080)
+unset(AF_RUNNER)
 # task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
 add_test(NAME make_missing_trials COMMAND ${CMAKE_COMMAND}
@@ -1000,6 +1006,8 @@ af_stop_scenario(scenario_stop_stubborn_px4 stop_stubborn_px4.json 266 --ac px4 
 # by itself and nothing is stopped
 af_stop_scenario(scenario_stop_leftovers_px4_came stop_leftovers_px4_came.json 267 --ac zincir:v01_onnx --ac kutu
 	--kalmali px4,zincir,kutu --sinyalsiz zincir,kutu -- --kip sim)
+# the same question while what was left ends by itself, without any PX4
+af_stop_scenario(scenario_stop_leftovers_ended stop_leftovers_ended.json 467 --ac zincir:v01_onnx -- --kip sim)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
