@@ -117,7 +117,7 @@ Panel {
 
     // "Yardımcı çizgiler": rings on flat ground at 10, 20, 30 m around the drone, seen through the camera (35° down,
     // the camera's angles; Theme), and the picture's centre
-    readonly property real guideHeight: root.sim ? (scene.droneSeen ? scene.droneHeight : 0) : (mavlink.connected ? mavlink.altitude : 0)
+    readonly property real guideHeight: root.sim || root.sceneFromRecord ? (root.sceneNow.droneSeen ? root.sceneNow.droneHeight : 0) : (mavlink.connected ? mavlink.altitude : 0)
     Canvas {
         id: guides
         objectName: "camera_guides_layer"

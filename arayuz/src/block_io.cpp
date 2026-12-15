@@ -682,6 +682,9 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 
 			sources[slotMap.value("slot").toString()] = s;
 		}
+
+		// the chain plays a recorded trial: the sim's and the bridge's messages are of a sim that runs now, another flight
+		if (packet.value("oynatma").type() == QVariant::Map) { return sources; }
 	}
 
 	if (_sim != nullptr) {

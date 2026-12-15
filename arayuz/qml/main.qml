@@ -1093,7 +1093,7 @@ ApplicationWindow {
     // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
     function sceneFacts() {
         return { world: settings.world, personHeight: scene.personHeight, sceneLive: scene.live, route: scene.route,
-                 section: scene.section, percent: scene.percent, flightMode: mavlink.connected ? mavlink.flightMode : "" }
+                 section: scene.section, percent: scene.percent, flightMode: mavlink.connected ? mavlink.flightMode : "", replaying: replaying }
     }
     // a block's live values: the chain's slot, or a SİM box's message (m06 Adım 51)
     function infoOf(slot) {
@@ -1117,8 +1117,8 @@ ApplicationWindow {
         droneInfo = sim && !replaying ? bridge.messageOf("dron") : ({})
         replayValues = replaying && timeline.ready ? timeline.valuesAt(replay.t) : ({})
         var px4Card = isShown("blocks") && (selectedBlock === "takip_modu" || selectedBlock === "dron")
-        followSeries = sim && px4Card ? bridge.series() : ({})
-        followTransitions = sim ? bridge.transitions() : ({})
+        followSeries = sim && !replaying && px4Card ? bridge.series() : ({})
+        followTransitions = sim && !replaying ? bridge.transitions() : ({})
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)

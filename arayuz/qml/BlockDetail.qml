@@ -19,6 +19,8 @@ Panel {
     readonly property bool px4Side: slot === "takip_modu" || slot === "dron"
     // a playback: Takip modu and Dron show the flight's record at that moment (spec 8b), not a live stream
     readonly property bool replayPx4: px4Side && root.replaying
+    // … and the SİM row's cards nothing of the sim that runs now: it is another flight
+    readonly property bool replayOther: root.replaying && (px4Side || simSide)
     readonly property bool compareSlot: slot === "algilayici" || slot === "hedef_secici" || slot === "pikselden_yon" || slot === "bozucu"
     // SİM row and the position line (m06's blocks; their live part is /auto_follow/sim_durum, m06 Adım 51)
     readonly property bool simSide: card.row === "sim" || card.row === "konum" || simBlocks.isSimSlotOf(slot)
@@ -42,7 +44,7 @@ Panel {
     readonly property string currentOption: slot === "dron" ? "px4"
                                             : slot === "takip_modu" ? (bridgeNow && info.option ? info.option
                                                                        : ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
-                                                                            "Hold": "hold" })[mavlink.flightMode] || "")
+                                                                            "Hold": "hold" })[replayPx4 ? root.replayValues.mode : mavlink.flightMode] || "")
                                             : (info.option || "")
     // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): the names and lines of the
     // catalogue, then those beginning with its param_prefix that PX4 has (kartaf, 06.12; Px4Params.cardRows); their
@@ -62,7 +64,7 @@ Panel {
     readonly property bool endsListened: ends.some(function (e) { return e.fresh !== -1 })
     // a Vision chain that gets no frame (a paused sim): its status comes, its values are the last frame's
     readonly property bool endsStalled: ends.some(function (e) { return !!e.stalled })
-    readonly property string ioHeadingText: "GİRDİ → ÇIKTI" + (replayPx4 ? ""
+    readonly property string ioHeadingText: "GİRDİ → ÇIKTI" + (replayOther ? " (kayıttan oynatma: canlı değer gösterilmez)"
                                                              : endsMessage ? (bridgeStopped ? " (durdu · son değerler)"
                                                                               : endsStalled ? " (kare gelmiyor · son değerler)" : " (canlı)")
                                                              : endsListened ? " (mesaj gelmiyor)" : "")
@@ -199,7 +201,7 @@ Panel {
                     height: 22; verticalAlignment: Text.AlignVCenter
                 }
                 Item {
-                    visible: io.ok && io.end.fresh >= 0
+                    visible: io.ok && io.end.fresh >= 0 && !p.replayOther
                     width: freshRow.implicitWidth; height: 22
                     Row {
                         id: freshRow
@@ -352,7 +354,7 @@ Panel {
                         }
                         Text {
                             objectName: io.objectName + "_live"
-                            visible: io.ok && io.end.liveText !== ""
+                            visible: io.ok && io.end.liveText !== "" && !p.replayOther
                             width: parent.width; wrapMode: Text.WordWrap
                             text: io.ok ? io.end.liveText : ""
                             color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
@@ -512,18 +514,18 @@ Panel {
                 visible: p.slot === "rota"
                 width: column.width
                 spacing: 1
-                readonly property var msg: p.slot === "rota" ? simBlocks.messageOf("rota") : ({})
+                readonly property var msg: p.slot === "rota" && !p.replayOther ? simBlocks.messageOf("rota") : ({})
                 readonly property var out: msg.output || ({})
                 // the route to check: an own file by its full path (the message's name), else the route's name
                 readonly property string wanted: msg.option === "dosya" && msg.name ? msg.name.replace("~", appInfo.home)
-                                                 : out.route ? out.route : scene.route
+                                                 : p.replayOther ? "" : out.route ? out.route : scene.route
                 readonly property var res: setupCheck.route === wanted ? setupCheck.routeResult : ({})
                 onWantedChanged: if (visible && wanted !== "" && setupCheck.route !== wanted) setupCheck.checkRoute(settings.autopilotDir, wanted)
                 onVisibleChanged: if (visible && wanted !== "" && setupCheck.route !== wanted) setupCheck.checkRoute(settings.autopilotDir, wanted)
                 Heading { text: "ROTANIN SATIRLARI" + (routeLines.res.route ? " · " + routeLines.res.route + (routeLines.res.own ? " (kendi dosyan)" : "") : "") }
                 Line {
                     visible: routeLines.wanted === ""
-                    text: "rota yok: insan bir rota yürümüyor (Uçuş → Rota'dan başlat)"
+                    text: p.replayOther ? "kayıttan oynatma: simin rotası gösterilmez" : "rota yok: insan bir rota yürümüyor (Uçuş → Rota'dan başlat)"
                     color: Theme.textMuted
                 }
                 Line { visible: setupCheck.routeRunning && setupCheck.route === routeLines.wanted; text: "denetleniyor (sim_rota --denetle)…"; color: Theme.textMuted }
@@ -1339,7 +1341,8 @@ Panel {
             }
             Line {
                 visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0
-                text: p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
+                text: p.replayOther ? "kayıttan oynatma: canlı metrik gösterilmez"
+                      : p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
                       : p.simSide ? (p.slot === "dunya_insan" || p.slot === "rota" ? "bu kutunun metriği yok" : "metrik yok: " + simBlocks.programOfSlot(p.slot) + " çalışmıyor")
                       : "zincir metrik bildirmiyor"
                 color: Theme.textMuted

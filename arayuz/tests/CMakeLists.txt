@@ -497,6 +497,9 @@ set_tests_properties(scenario_takeoff_watch PROPERTIES FIXTURES_REQUIRED "clean_
 af_clean(clean_compare_no_trial compare_no_trial.ini)
 af_scenario(scenario_compare_no_trial compare_no_trial.json compare_no_trial.ini 66 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_compare_no_trial PROPERTIES FIXTURES_REQUIRED clean_compare_no_trial)
+# a playback beside a running sim: no card, box or panel shows the live sim's value (the PX4 bridge's, the SİM row's)
+af_scenario(scenario_replay_no_live replay_no_live.json replay_no_live.ini 462 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 # task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
 add_test(NAME make_missing_trials COMMAND ${CMAKE_COMMAND}
