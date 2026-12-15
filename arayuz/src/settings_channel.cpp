@@ -33,7 +33,8 @@ int SettingsChannel::request(const QVariantMap &fields)
 		emit waitingChanged();
 		emit answered(number, false, _message);
 	});
-	timer->start(_timeoutMs);
+	static const QStringList slow{"blok", "model", "revert"};
+	timer->start(slow.contains(fields.value("komut").toString()) ? SLOW_TIMEOUT_MS : _timeoutMs);
 	_pending[number] = timer;
 	emit waitingChanged();
 	return number;

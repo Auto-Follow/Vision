@@ -451,13 +451,12 @@ ApplicationWindow {
             root.chainAnswer(kind, fields)
         }
         function onAnswered(number, ok, message) {
-            // no answer at all (the channel's timeout): what waited for the answer stops waiting
-            if (!ok && message === "zincir cevap vermiyor" && root.chainKinds[number] !== undefined) {
-                var kind = root.chainKinds[number]
-                var k = root.chainKinds
-                delete k[number]
-                root.chainKinds = k
-                root.chainAnswer(kind, { tamam: false, mesaj: message })
+            // no answer yet (the channel's timeout): what waited for the answer stops waiting, but the request is kept:
+            // a busy chain's late answer is still taken
+            if (!ok && message === "zincir cevap vermiyor") {
+                if (root.chainKinds[number] !== undefined) root.chainAnswer(root.chainKinds[number], { tamam: false, mesaj: message })
+                if (root.chainRequests[number] !== undefined) root.logEvent("Zincir (" + root.chainRequests[number] + "): " + message, 2)
+                return
             }
             if (root.chainRequests[number] === undefined) return
             root.logEvent("Zincir (" + root.chainRequests[number] + "): " + message, ok ? 1 : 2)
@@ -564,7 +563,9 @@ ApplicationWindow {
                                             : { state: "refused", mesaj: a.mesaj, yol: "" })
             if (a.tamam && a.yol) blockFile.read(a.yol, settings.visionDir)   // its card then follows the file (r5 N)
         } else if (kind.kind === "blok") {
-            setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
+            // another file chosen meanwhile (a late answer): that one waits for its own Tak
+            if (blockWork[kind.slot] === undefined || blockWork[kind.slot].state !== "chosen")
+                setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
         }
     }
     // "Kendi .py dosyam…" and a dropped file: its header is read without running it, then "Tak" sends it

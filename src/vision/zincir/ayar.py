@@ -26,9 +26,9 @@
     vision_ayar presetler             git's presets and yours (spec §31; needs no chain)
     vision_ayar --help | -h           this usage (exit 0; needs no chain)
 
-The answer is written in Turkish. Exit codes: 0 accepted, 1 refused, 2 no chain answered (15 s) or
-the command is not one of these. Without an installed entry point: ``python -m vision.zincir.ayar``
-from the src/ folder.
+The answer is written in Turkish. Exit codes: 0 accepted, 1 refused, 2 no chain answered (15 s;
+a block, a model, geri_al 45 s) or the command is not one of these. Without an installed entry
+point: ``python -m vision.zincir.ayar`` from the src/ folder.
 """
 
 import os
@@ -43,6 +43,8 @@ from vision.zincir.tarif import VARSAYILAN
 
 KOMUT = "vision_ayar"
 CEVAP_SURESI_S = 15.0
+YAVAS_CEVAP_SURESI_S = 45.0  # a block, a model: the chain tries and starts it first (30 s at most)
+YAVAS_KOMUTLAR = ("blok", "model", "revert")
 SAYISAL = {
     "gecikme": ("gecikme_ms", float),
     "her": ("her", int),
@@ -214,7 +216,7 @@ def ayarlar_metni(ayarlar: dict[str, Any]) -> str:
 
 
 def main(
-    argv: list[str] | None = None, adres: str | None = None, sure_s: float = CEVAP_SURESI_S
+    argv: list[str] | None = None, adres: str | None = None, sure_s: float | None = None
 ) -> int:
     """The command vision_ayar; returns the exit code."""
     argumanlar = sys.argv[1:] if argv is None else argv
@@ -231,6 +233,8 @@ def main(
         print(f"HATA: {hata}", file=sys.stderr, flush=True)
         return 2
     adres = adres or VARSAYILAN["komut"]["adres"]
+    if sure_s is None:
+        sure_s = YAVAS_CEVAP_SURESI_S if istek["komut"] in YAVAS_KOMUTLAR else CEVAP_SURESI_S
     cevap = istek_gonder(adres, istek, sure_s)
     if cevap is None:
         print(

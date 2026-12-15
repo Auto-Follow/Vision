@@ -1,8 +1,8 @@
 // The Vision chain's settings channel (m12 spec requirement 8; UDP 5611, 127.0.0.1 in the sim): a request is one JSON
 // datagram {"komut": "<name>", ..., "no": <n>}, the answer comes back to the sender as {"tamam": bool, "mesaj":
 // "<Turkish>", "ayarlar": {...}, "no": <n>}. A slider sends at most 5 requests a second while it is dragged and the last
-// value surely when it is let go; the value shown is the one in the chain's answer. 15 s without an answer: "zincir
-// cevap vermiyor". Assumption H15 (update when m05 is written).
+// value surely when it is let go; the value shown is the one in the chain's answer. 15 s without an answer (a block, a
+// model: 45 s): "zincir cevap vermiyor"; an answer that comes later still is given. Assumption H15 (update when m05 is written).
 #pragma once
 
 #include <QHostAddress>
@@ -23,6 +23,9 @@ class SettingsChannel : public QObject
 
 public:
 	static constexpr int MIN_GAP_MS = 200;      // 5 requests a second while a slider is dragged
+	// a block, a model, the preset's own blocks: the chain tries and starts them before it answers (tarif.py: a .py
+	// file 10 + 20 s, a .pt model 30 s at most)
+	static constexpr int SLOW_TIMEOUT_MS = 45000;
 
 	// address "<ip>:<port>"; timeoutMs: when an unanswered request is given up
 	explicit SettingsChannel(const QString &address, int timeoutMs = 15000, QObject *parent = nullptr);
