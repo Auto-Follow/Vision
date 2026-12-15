@@ -100,6 +100,7 @@ public:
 	static QString writtenFolder(const QByteArray &log);
 	// why a program ended, from its log: its last error line ("HATA: ...", argparse's "...: error: ...") without that
 	// word, after an uncaught Python exception the exception's line, else the last line; "" = the log is empty
+	static QString recordedFolder(const QString &log); // the trial folder sim_kayit said it opened, "" = none
 	static QString endReason(const QByteArray &log);
 
 signals:

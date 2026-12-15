@@ -283,6 +283,29 @@ private slots:
 		QVERIFY2(text.contains("sahte sim_kayit: deneme_a") && text.contains("kayıt durdu"), qPrintable(text));
 	}
 
+	// a recorder that was killed wrote no summary: its end is not "özeti yazdı"
+	void aRecordingWithoutItsSummaryIsCutShort()
+	{
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		QSignalSpy done(&r, &Records::jobFinished);
+		QVERIFY(QDir(tmp.path()).mkpath("tam") && QDir(tmp.path()).mkpath("yarim"));
+
+		for (const QString &name : {QString("tam"), QString("yarim")}) {
+			const QString folder = tmp.path() + "/" + name;
+			const QString end = name == "tam" ? "echo {} > '" + folder + "/ozet.json'" : QString("kill -9 $$");
+			const qint64 pid = launcher.start("sim_kayit", "bash", {"-c", "echo 'Kayıt: " + folder + "'; sleep 0.3; " + end});
+			r.watchJob("sim_kayit", pid, launcher.lastLog());
+			const int before = done.count();
+			QTRY_COMPARE_WITH_TIMEOUT(done.count(), before + 1, 10000);
+		}
+
+		QVERIFY(done[0][1].toBool());
+		QVERIFY(!done[1][1].toBool());
+		QVERIFY2(done[1][2].toString().contains("özet yok"), qPrintable(done[1][2].toString()));
+	}
+
 	// Qt 5.15 looked a bare program name up after the fork, under qgetenv's lock: with another thread inside qgetenv at
 	// that moment the start never returned (a run of this test hung 21 min on 29.11, the window thread would freeze the
 	// same way). Starts while a thread reads the environment all end; before the fix the first one hung.
@@ -393,11 +416,18 @@ private slots:
 
 	void cleanName()
 	{
-		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));
+		// the same rule as sim_kayit's (Autopilot tez/sim/deneme_klasoru.py, clean_name): the name shown is the folder's
+		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx_s"));
+		QCOMPARE(Records::cleanName(QString::fromUtf8("yürüyüş")), QString("yuruyus"));
+		QCOMPARE(Records::cleanName(QString::fromUtf8("ÇĞİÖŞÜ çğıöşü")), QString("CGIOSU_cgiosu"));
+		QCOMPARE(Records::cleanName(QString::fromUtf8("yu\u0308ru\u0308yu\u0308s\u0327")), QString("yuruyus")); // letters in two parts
+		QCOMPARE(Records::cleanName("a  / .b"), QString("a_b"));
+		QCOMPARE(Records::cleanName("_deneme_"), QString("deneme"));
+		QCOMPARE(Records::cleanName(" ?! "), QString());
 		QCOMPARE(Records::cleanName("ft-hizli_2"), QString("ft-hizli_2"));
 		// r5 KA: a leading "-" would make sim_kayit read the name as its own option (-h: help, no recording)
-		QCOMPARE(Records::cleanName("-hizli"), QString("_hizli"));
-		QCOMPARE(Records::cleanName("--x"), QString("_-x"));
+		QCOMPARE(Records::cleanName("-hizli"), QString("hizli"));
+		QCOMPARE(Records::cleanName("--x"), QString("x"));
 	}
 };
 

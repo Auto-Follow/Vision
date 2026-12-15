@@ -333,16 +333,16 @@ QVariantMap Records::comparisonAt(const QString &path) const
 
 QString Records::cleanName(const QString &name)
 {
-	QString out;
-
-	for (const QChar c : name.trimmed()) {
-		out += (c.isLetterOrNumber() && c.unicode() < 128) || c == '_' || c == '-' ? c : QChar('_');
-	}
-
+	// the rule of Autopilot's clean_name (tez/sim/deneme_klasoru.py): the name shown here is the folder sim_kayit makes
+	static const QString turkish = QString::fromUtf8("çğıöşüÇĞİÖŞÜ"), latin = QStringLiteral("cgiosuCGIOSU");
+	static const QRegularExpression other(QStringLiteral("[^A-Za-z0-9_-]+"));
 	// r5 KA: a leading "-" is an option to sim_kayit's argument reader ("-hizli" = -h: help, no recording)
-	if (out.startsWith('-')) { out[0] = '_'; }
+	static const QRegularExpression ends(QStringLiteral("^[-_]+|_+$"));
+	QString out = name.normalized(QString::NormalizationForm_C).trimmed();
 
-	return out;
+	for (int i = 0; i < turkish.size(); i++) { out.replace(turkish[i], latin[i]); }
+
+	return out.replace(other, "_").remove(ends);
 }
 
 QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
@@ -566,6 +566,14 @@ QString Records::writtenFolder(const QByteArray &log)
 	return found;
 }
 
+QString Records::recordedFolder(const QString &log)
+{
+	QFile f(log); // sim_kayit's first line; a long recording's log is megabytes
+	const QByteArray head = f.open(QIODevice::ReadOnly) ? f.read(8 * 1024) : QByteArray();
+	static const QRegularExpression line(QStringLiteral("^Kayıt: (.+?)\\s*$"), QRegularExpression::MultilineOption);
+	return line.match(QString::fromUtf8(head)).captured(1);
+}
+
 QString Records::endReason(const QByteArray &log)
 {
 	static const QRegularExpression error(QStringLiteral("^(?:HATA:?|\\S+: error:)\\s*(.+)$"));
@@ -643,6 +651,11 @@ void Records::checkJobs()
 			message = endReason(tail);
 		} else {
 			message = ok ? QStringLiteral("%1 bitti").arg(kind) : QStringLiteral("%1: %2").arg(kind, errors.first());
+		}
+
+		if (kind == "sim_kayit" && ok && !QFile::exists(recordedFolder(job.log) + "/ozet.json")) { // killed
+			ok = false;
+			message = QStringLiteral("yarıda kesildi, özet yok");
 		}
 
 		extra["log"] = job.log;
