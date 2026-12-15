@@ -79,8 +79,9 @@ constexpr quint32 MAV_MODE_PROPERTY_NOT_USER_SELECTABLE = 2;
 constexpr int CLOCK_SLOTS = 4; // r6 K2: clocks kept per message kind (more PX4 than two, restarts)
 constexpr int GPS_FIX_TYPE_3D_FIX = 3;
 
-// tlm: the MAVLink C library's mavlink_quaternion_to_euler (mavlink_conversions.h, the same in PX4 v1.17's and in
-// QGC v5.1.4's library): through the rotation matrix, the matrix in float
+// Adapted from the MAVLink C library, mavlink_conversions.h (mavlink_quaternion_to_euler; authors James Goppert and
+// Thomas Gubler), as generated for PX4 v1.17 and QGC v5.1.4. Licence: MIT (generated MAVLink code).
+// Changed: quaternion to matrix to angles in one function. The matrix stays in float, so the values are QGC's.
 void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
 {
 	const double a = q[0], b = q[1], c = q[2], d = q[3];
@@ -114,7 +115,9 @@ void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
 	yaw = psi;
 }
 
-// QGC v5.1.4's QGC::limitAngleToPMPIf (src/Utilities/Math/QGCMath.cc:13-34)
+// Adapted from QGroundControl v5.1.4, src/Utilities/Math/QGCMath.cc (QGC::limitAngleToPMPIf),
+// https://github.com/mavlink/qgroundcontrol. Licence: Apache-2.0 (QGC is offered under Apache-2.0 or GPL-3.0).
+// Changed: explicit casts and this project's code style; the same arithmetic, so the values are QGC's.
 float limitAngleToPMPIf(double angle)
 {
 	if (angle > -20 * M_PI && angle < 20 * M_PI) {
