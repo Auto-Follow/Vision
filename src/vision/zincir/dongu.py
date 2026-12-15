@@ -1431,7 +1431,7 @@ class Zincir:
         """camera_info of the source vs the camera profile: the same picture size and fx, fy, cx,
         cy within KAMERA_FARKI_PX. Another camera of the profile's list (kamera_profilleri: the
         sim's 1920x1080 and 2304x1296) is taken first, if it is the source's. A wrong profile would
-        give wrong directions: with FARKLI the active kip is not entered."""
+        give wrong directions: with FARKLI the active kip is not entered, and left at once."""
         g, y, fx, fy, cx, cy = bilgi
         once = kamera_farki(self.kamera, bilgi)
         if once is None or once >= KAMERA_FARKI_PX:
@@ -1450,6 +1450,16 @@ class Zincir:
             f"(kaynak {g}×{y}, fx {sayi(fx, 3)}, cx {sayi(cx)}, cy {sayi(cy)}; "
             f"profil {k['genislik']}×{k['yukseklik']}; en büyük fark {sayi(fark, 3)} px)"
         )
+        if self.kamera_ayni:
+            return
+        gecis, etkin = self.gecis, self.kip == "etkin"
+        self._golgeye_don()
+        neden = "kamera değerleri FARKLI: yanlış profil yanlış yön verir"
+        if gecis is not None:
+            gecis["cevapla"](False, f"{neden}; shadow mode'da kalındı")
+        elif etkin:
+            self.yaz(f"HATA: {neden}; shadow mode'a dönüldü, PX4'e yön gitmiyor")
+            self.olay("shadow mode'a dönüldü", f"{neden}; PX4'e yön gitmiyor")
 
     def _kamera_profili_degistir(self, yol: str, g: int, y: int) -> None:
         """The frames come from another camera of the profile (kamera_profilleri): the camera

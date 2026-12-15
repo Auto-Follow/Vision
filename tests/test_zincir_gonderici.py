@@ -209,6 +209,39 @@ def test_golge_etkin_gecisi_kapi_kalp_atisi_susma(tmp_path):
         px4.close()
 
 
+FARKLI_KAMERA = (1280, 720, 900.0, 900.0, 640.0, 360.0)  # no profile of the sim has it
+
+
+def test_farkli_kamera_active_moda_gecisi_durdurur(tmp_path):
+    kapi = _bos_kapi()
+    zincir = _zincir(tmp_path, kapi, bekle_s=5.0)
+    zincir.adim()
+    cevaplar = []
+    zincir.kip_iste("etkin", cevap=lambda t, m: cevaplar.append((t, m)))
+    assert zincir.gecis is not None  # PX4's heartbeat is waited for
+    zincir.kaynak.kamera_bilgisi = FARKLI_KAMERA
+    zincir.adim()
+    assert zincir.gecis is None and zincir.kip == "golge" and zincir.mavlink is None
+    assert len(cevaplar) == 1 and cevaplar[0][0] is False and "FARKLI" in cevaplar[0][1]
+
+
+def test_farkli_kamera_active_modu_birakir(tmp_path):
+    kapi = _bos_kapi()
+    zincir = _zincir(tmp_path, kapi, bekle_s=5.0)
+    px4, kalp_atisi = _sahte_px4(kapi)
+    try:
+        zincir.kip_iste("etkin")
+        kalp_atisi()
+        assert _bekle(lambda: (zincir.adim(), zincir.kip == "etkin")[1])
+        zincir.kaynak.kamera_bilgisi = FARKLI_KAMERA
+        sonuc = zincir.adim()  # this very frame: its direction would be wrong
+        assert zincir.kip == "golge" and zincir.mavlink is None
+        assert sonuc.seq is None or not zincir.gonderici.gercek
+        assert zincir.son_olay.startswith("shadow mode'a dönüldü: kamera değerleri FARKLI")
+    finally:
+        px4.close()
+
+
 class SahteBaglanti:
     def __init__(self, bozuk):
         self.bozuk = bozuk
