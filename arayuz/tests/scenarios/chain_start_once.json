@@ -8,7 +8,7 @@
   {"wait_until": "processes.isRunning('vision_zinciri')", "at_most": 4000, "must": true},
   {"wait": 2500, "why": "the chain is silent meanwhile: it loads its model"},
   {"expect": "processes.processes.filter(function (p) { return p.kind === 'vision_zinciri' }).length === 1", "why": "tek zincir süreci var"},
-  {"expect": "root.findEvent('Zincir zaten açılıyor')", "why": "ikinci başlatmanın neden olmadığı yazıyor"},
+  {"expect": "root.findEvent('Zincir zaten ')", "why": "ikinci başlatmanın neden olmadığı yazıyor (açılıyor ya da, listeye girdiyse, çalışıyor)"},
   {"expect": "!root.findEvent('açılamadı')", "why": "süreç yaşıyor: açılamadı denmiyor"},
   {"qml": "root.switchPreset({name: 'kusursuz', file: settings.visionDir + '/config/tarifler/kusursuz.yaml', mode: 'golge'})"},
   {"wait_until": "root.runningPreset === 'kusursuz'", "at_most": 8000, "must": true},

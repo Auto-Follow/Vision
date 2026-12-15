@@ -21,6 +21,7 @@ must come within mavlink.kalp_atisi_bekle_s, then the chain is silent for mavlin
 shadow: sending stops, the link closes.
 """
 
+import contextlib
 import logging
 import math
 import threading
@@ -53,7 +54,7 @@ from vision.zincir.bloklar import (
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.durum import DurumYayini, durum_paketi
 from vision.zincir.gonderici import BaglantiError, GolgeGonderici, GonderimError, MavlinkGonderici
-from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri
+from vision.zincir.kayit import KayitError, af_los_satiri, algilama_satiri, yazma_nedeni
 from vision.zincir.komut import KomutError, KomutKanali
 from vision.zincir.metrikler import GORUNUR_PAY, KareKaydi, Metrikler
 from vision.zincir.preset import CANLI_ALANLAR, PresetDurumu, bolumler, kimlik
@@ -161,7 +162,7 @@ class Zincir:
         self.ayar = ayar
         self.kaynak, self.algilayici = kaynak, algilayici
         self.secici, self.yon_blogu = secici, yon_blogu
-        self.yaz = yaz
+        self._yaz = yaz
         self.kayit = kayit
         self.kayit_kur = kayit_kur  # a new record in a folder (None: a new default one), Ö1
         self.golge: Any = None  # the shadow comparison (Ö2): with a perfect box topic only (sim)
@@ -401,8 +402,7 @@ class Zincir:
             hata_yuva=hata_yuva,
         )
         self.son = sonuc
-        if self.kayit is not None:
-            self.kayit.satir("algilama", algilama_satiri(sonuc))
+        self._kayda(lambda kayit: kayit.satir("algilama", algilama_satiri(sonuc)))
         kayit = self._metrik_kaydi(sonuc, t_al)
         if karar in ("gonder", "yok") and self.bozucu.ekle(kare.t_cekim, sonuc):
             self.hizlar["bozucu"].ekle()
@@ -1155,14 +1155,18 @@ class Zincir:
         try:
             yeni = self.kayit_kur(klasor)
         except (KayitError, OSError) as hata:
-            cevapla(False, f"{hata}; kayıt eski klasörde sürüyor")
+            simdiki = "kayıt yok" if self.kayit is None else "kayıt eski klasörde sürüyor"
+            cevapla(False, f"{hata}; {simdiki}")
             return
         eski, t = self.kayit, self.kaynak.simdi()
-        if eski is not None:
-            eski.olay(t, "kayıt klasörü değişti", f"yeni: {yeni.klasor}")
-            eski.kapat()
+        self._kayda(lambda kayit: kayit.olay(t, "kayıt klasörü değişti", f"yeni: {yeni.klasor}"))
+        self._kayda(lambda kayit: kayit.kapat())
         self.kayit = yeni
-        yeni.olay(t, "zincirin kaydı bu klasörde", f"önceki: {eski.klasor if eski else '-'}")
+        onceki = eski.klasor if eski else "-"
+        self._kayda(lambda kayit: kayit.olay(t, "zincirin kaydı bu klasörde", f"önceki: {onceki}"))
+        if self.kayit is None:
+            cevapla(False, f"{yeni.klasor} klasörüne yazılamıyor; kayıt yok, zincir sürüyor")
+            return
         self.yaz(f"Kayıt artık: {yeni.klasor}")
         cevapla(True, f"kayıt artık {yeni.klasor}")
 
@@ -1215,9 +1219,12 @@ class Zincir:
             )
 
     def _af_los_yaz(self, sonuc: KareSonucu, gonderildi: bool, t_gonderim: float | None) -> None:
-        if self.kayit is not None:
-            t_duvar = time.monotonic() if t_gonderim is not None else None
-            self.kayit.satir("af_los", af_los_satiri(sonuc, gonderildi, t_gonderim, t_duvar))
+        t_duvar = time.monotonic() if t_gonderim is not None else None
+        self._kayda(
+            lambda kayit: kayit.satir(
+                "af_los", af_los_satiri(sonuc, gonderildi, t_gonderim, t_duvar)
+            )
+        )
 
     # --- the kip --------------------------------------------------------------------------------
 
@@ -1343,8 +1350,28 @@ class Zincir:
     def olay(self, olay: str, not_: str = "") -> None:
         """An event in olaylar.txt on the source's clock (and the status's son_olay)."""
         self.son_olay = f"{olay}: {not_}" if not_ else olay
-        if self.kayit is not None:
-            self.kayit.olay(self.kaynak.simdi(), olay, not_)
+        self._kayda(lambda kayit: kayit.olay(self.kaynak.simdi(), olay, not_))
+
+    def yaz(self, metin: str) -> None:
+        """A line on the terminal; a log on a full disk or a closed terminal stops nothing."""
+        with contextlib.suppress(OSError):
+            self._yaz(metin)
+
+    def _kayda(self, islem: Callable[[Any], object]) -> None:
+        """One write to the record. A record that cannot be written any more (disk full, folder
+        deleted) is closed and said once; the chain and the AF_LOS go on without it."""
+        kayit = self.kayit
+        if kayit is None:
+            return
+        try:
+            islem(kayit)
+        except OSError as hata:
+            self.kayit = None
+            with contextlib.suppress(OSError):
+                kayit.kapat()
+            neden = f"{yazma_nedeni(hata)} ({kayit.klasor})"
+            self.son_olay = f"kayıt yazılamıyor: {neden}"
+            self.yaz(f"HATA: kayıt yazılamıyor: {neden}; kayıt durdu, zincir sürüyor")
 
     # --- periodic work --------------------------------------------------------------------------
 
@@ -1511,7 +1538,7 @@ class Zincir:
             self.kaynak.kapat,
             getattr(self.kutu_dinleyici, "kapat", None),
             getattr(self.mavlink, "kapat", None),
-            getattr(self.kayit, "kapat", None),
+            lambda: self._kayda(lambda kayit: kayit.kapat()),
             getattr(self.durum_yayini, "kapat", None),
             getattr(self.komut_kanali, "kapat", None),
         )

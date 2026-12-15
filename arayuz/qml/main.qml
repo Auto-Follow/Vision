@@ -1209,6 +1209,18 @@ ApplicationWindow {
         // not a stopped chain's last packet, which may still wait in the socket: no chain speaks this soon after its start
         function onFrameChanged() { if (!root.chainOpened && Date.now() - root.chainStartMs > 300) root.chainOpened = true }
     }
+    // the chain's own record could not be written any more (disk full, folder deleted): it goes on without it; said once
+    property string recordProblem: ""
+    Connections {
+        target: vision
+        function onFrameChanged() {
+            var last = vision.fieldText("son_olay"), head = "kayıt yazılamıyor: "
+            var problem = last.indexOf(head) === 0 ? last.substring(head.length) : ""
+            if (problem === root.recordProblem) return
+            root.recordProblem = problem
+            if (problem !== "") root.logEvent("Zincirin kaydı durdu: " + problem + "; zincir sürüyor", 3)
+        }
+    }
     function chainEnded(ok, reason, extra) {
         if (extra.interrupted || processes.wasSignalled(extra.pid)) return
         if (chainOpened && ok) return          // it had opened and ended without an error: the finder's line says it
