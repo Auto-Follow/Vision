@@ -26,15 +26,21 @@ int SettingsChannel::request(const QVariantMap &fields)
 
 	auto *timer = new QTimer(this);
 	timer->setSingleShot(true);
-	connect(timer, &QTimer::timeout, this, [this, number, timer] {
+	static const QStringList slowOnes{"blok", "model", "revert"};
+	const bool slow = slowOnes.contains(fields.value("komut").toString());
+	connect(timer, &QTimer::timeout, this, [this, number, timer, slow] {
+		if (slow && timer->interval() == _timeoutMs && _chainHeard && _chainHeard()) { // it is at work
+			timer->start(SLOW_TIMEOUT_MS - _timeoutMs);
+			return;
+		}
+
 		_pending.remove(number);
 		timer->deleteLater();
 		_message = QStringLiteral("zincir cevap vermiyor");
 		emit waitingChanged();
 		emit answered(number, false, _message);
 	});
-	static const QStringList slow{"blok", "model", "revert"};
-	timer->start(slow.contains(fields.value("komut").toString()) ? SLOW_TIMEOUT_MS : _timeoutMs);
+	timer->start(_timeoutMs);
 	_pending[number] = timer;
 	emit waitingChanged();
 	return number;

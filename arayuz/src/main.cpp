@@ -227,6 +227,7 @@ int main(int argc, char **argv)
 	SimLaunch simLaunch(launcher.logDir(), [&processes] { return processes.px4Running(); });
 	Pipeline pipeline;
 	SettingsChannel channel(settings.visionCommandAddress());
+	channel.setChainHeard([&vision] { return vision.heard(); });
 	BlockCatalog catalog;
 	BlockIo blockIo(&catalog, &vision, &simBlocks, &bridge); // what goes in and out of every block (blok_io, 12.12)
 	PresetList presets;
