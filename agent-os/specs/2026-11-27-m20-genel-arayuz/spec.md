@@ -1177,3 +1177,19 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   2. Arayüz README'sinde "Üçüncü taraf kod ve modeller" bölümü vardır; insan modelinin atfı da (CC BY 4.0) oradadır.
   3. Yalnız yorum ve belge değişir; davranış aynıdır (tam ctest geçer).
 - **Kapsam dışı:** Vision'ın kendi LICENSE dosyası (ekip kararı; repo sorumlusuna sorulacak).
+
+### Süreç izleme, oynatma ve zincir dayanıklılığı (15.12)
+Arayüzün ve zincirin bütün olarak incelenmesinde ve temiz klon denemesinde (15.12) bulunan kusurlar. Ortak neden: parçalar tek tek doğru, birlikteyken yanlış bilgi veriyor ya da susuyor.
+
+- **Amaç ve kabul ölçütleri:**
+  1. **Yalnız gerçekten çalışan sim betikleri süreç sayılır.** Betiğin dosyasını bir düzenleyicide açan programa sinyal gitmez, "kalanlar" sorusu çıkmaz.
+  2. **Zincir açılamazsa nedeni Olaylar'da yazar** (günlükteki hata satırı ve günlüğün yeri); oynatmada da. Zincir açılırken ikinci başlatma reddedilir.
+  3. **Oynatmada hiçbir kart o an açık simin değerini göstermez.**
+  4. **Kayıt yazılamayınca** (disk dolu, klasör silindi) zincir sürer, AF_LOS kesilmez, bir kez açıkça söylenir; durumda kayıt yok görünür.
+  5. **Sim açılırken ▶ kapalıdır** ve nedenini söyler; ikinci terminal açılmaz. Açılış düşerse ▶ geri gelir.
+  6. Zincirin geç gelen cevabı da işlenir; yavaş model takılınca arayüz yanlış blok göstermez.
+  7. Arayüz ikinci kez açılınca birincinin verisi kesilmez; kullanıcıya "zaten açık" denir.
+  8. Küçükler: geç algılama cevabı başka kareye sayılmaz; kamera FARKLI çıkınca active mode bırakılır; duran simde son kare canlı gibi kalmaz; Türkçe deneme adı terminaldekiyle aynı kurala uyar; UTF-8 olmayan preset listeyi düşürmez; pitch ±90°'de ufuk boşalmaz; eksik GStreamer eklentisi adıyla söylenir; yarıda kesilen kayda "özeti yazdı" denmez; oynatma kısa suskunlukta kapanmaz.
+  9. "Simi aç" penceresi, arayüz kapanınca ne olacağını doğru söyler. Türkçe yerelde ctest geçer. README, ikonlar için gereken `libqt5svg5` paketini söyler.
+- **Kısıtlar:** Her madde önce eski kodda düşen testle. Arayüz modeli olduğundan iyi göstermez. Kayıt biçimi ve durum mesajı sözleşmesi değişmez (yalnız ekleme).
+- **Bilinen sınır:** Yavaş bilgisayarda (sim hızı 0,5'in altında) heartbeat süreleri yanlış "bağlı değil" verebilir; ölçülmedi.

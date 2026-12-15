@@ -1767,3 +1767,15 @@ kanıt programı koşuldu.
 - [x] Arayüz README'si: "Üçüncü taraf kod ve modeller" (a762319)
 - [x] Tam ctest 295/295, derleme uyarısı 0 (15.12)
 - [ ] (Ekip) Vision'a LICENSE dosyası: repo sorumlusunun kararı
+
+### 15.12.2026 — Süreç izleme, oynatma ve zincir dayanıklılığı
+- [ ] 1 Süreç bulucu: sim betiği yalnız python/bash ile çalışıyorsa sayılır
+- [ ] 2 Açılamayan zincirin nedeni Olaylar'da; ikinci başlatma reddedilir
+- [ ] 3 Oynatmada canlı köprü değeri yok
+- [ ] 4 Kayıt yazılamazsa zincir sürer (m12)
+- [ ] 5 Sim açılırken ▶ kapalı
+- [ ] 6 Geç gelen cevap
+- [ ] 7 Arayüz ikinci kez açılınca
+- [ ] 8 Küçükler (arayüz: donmuş kare, deneme adı, pitch ±90°, kalanlar sorusu, GStreamer, kesilen kayıt, oynatma suskunluğu; zincir: geç algılama cevabı, FARKLI kamera, UTF-8 olmayan preset)
+- [ ] 9 "Simi aç" metni, Türkçe yerelde ctest, README'de `libqt5svg5`
+- [ ] Tam ctest, pytest, ruff; bağımsız inceleme; birleştirme; Ahmet'in denemesi
