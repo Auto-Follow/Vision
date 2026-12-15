@@ -155,3 +155,11 @@ ile pymavlink 2.4.50 (Autopilot kurulumundaki `tez/env/requirements-lock.txt` ad
 | Olaylar'da "kur.sh başarısız" | Son satırları Simi aç penceresinde, tamamı `gunluk/kur_<tarih>.log`'da. Autopilot klasöründe `bash tez/sim/kur.sh` ile kendiniz çalıştırıp çıktısına bakın |
 | Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da `sim_kutu_paylas`, `sim_konum_paylas`, `sim_kayit`, `ozet`, `karsilastir`) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştırın. Arayüz bu komutları PATH'te, yoksa `~/.local/bin`'de arar |
 | `af_arayuz: command not found` | Oturumu kapatıp açın ya da `~/.local/bin/af_arayuz` yazın |
+
+## Üçüncü taraf kod ve modeller
+
+| Ne | Nerede | Kaynak | Lisans |
+|---|---|---|---|
+| Açıyı −180…180° arasına sarma (`limitAngleToPMPIf`) | `src/mavlink_decoder.cpp` | [QGroundControl](https://github.com/mavlink/qgroundcontrol) v5.1.4, `src/Utilities/Math/QGCMath.cc`; uyarlandı | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) (QGC, Apache-2.0 ya da GPL-3.0 ile dağıtılır) |
+| Quaternion'dan roll, pitch, yaw (`quaternionToEuler`) | `src/mavlink_decoder.cpp` | [MAVLink](https://github.com/mavlink/mavlink) C kütüphanesi, `mavlink_conversions.h`; uyarlandı | MIT (üretilen MAVLink kodu) |
+| Simdeki insan modeli | Autopilot `tez/sim/models/insan/` | Gazebo Fuel ["actor"](https://app.gazebosim.org/Mingfei/fuel/models/actor), sürüm 1, yazar Mingfei; animasyonları uyarlandı (ayrıntı o klasörün `KAYNAK.md`'sinde) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
