@@ -826,6 +826,18 @@ af_scenario(scenario_sim_open_kur_fails sim_open_kur_fails.json sim_open_kur_fai
 set_tests_properties(scenario_sim_open_kur_fails PROPERTIES FIXTURES_REQUIRED autopilot_kur_bozuk)
 af_scenario(scenario_sim_open_exits sim_open_exits.json sim_open_exits.ini 352 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal)
+# the interface opened a second time on the same status port: it says so and leaves, the first one loses nothing
+af_unit_test(test_single_instance)
+math(EXPR second_mav "34445 + 466")
+math(EXPR second_vis "35610 + 466")
+add_test(NAME second_opening COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/ikinci_acilis.py ${AF_WORK}/second_opening
+	${CMAKE_CURRENT_SOURCE_DIR}/samples ${second_vis} -- $<TARGET_FILE:af_arayuz> --gz-yok --kip sim --boyut 1280x800
+	--mavlink-port ${second_mav} --kopru-port 37079 --kopru-istek 127.0.0.1:38078 --ayar-adresi 127.0.0.1:39077
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty --autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot
+	--gunluk-klasoru ${AF_WORK}/second_opening/gunluk --kayit-klasoru ${AF_WORK}/second_opening/kayitlar
+	--gazebo-kayitlari ${AF_WORK}/second_opening/gz_log --terminal true --zincir-komutu true)
+set_tests_properties(second_opening PROPERTIES TIMEOUT 120 LABELS scenario
+	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1")
 # ▶ stays shut while the terminal compiles PX4 and comes back when the terminal is closed or its command fails
 af_scenario(scenario_sim_open_compiling sim_open_compiling.json sim_open_compiling.ini 464 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_derleyen)

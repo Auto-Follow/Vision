@@ -40,6 +40,7 @@
 #include "signal_watch.h"
 #include "sim_status.h"
 #include "status_summary.h"
+#include "single_instance.h"
 #include "stop_all.h"
 #include "trial_timeline.h"
 #include "ui_scale.h"
@@ -183,6 +184,10 @@ int main(int argc, char **argv)
 	if (scale.source == "komut") { overrides["uiScale"] = scale.selected; }
 
 	AppSettings settings(parser.value("duzen"), overrides);
+	const SingleInstance only(settings.visionStatusPort()); // after uiScale: freed before that opens the interface again
+
+	if (only.alreadyOpen()) { return SingleInstance::tell(!offscreen); }
+
 	LayoutStore layoutStore(parser.value("duzen"));
 
 	const bool gz = !parser.isSet("gz-yok");

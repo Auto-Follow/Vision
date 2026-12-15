@@ -1,6 +1,7 @@
 <RCC>
   <qresource prefix="/">
     <file>qml/AfButton.qml</file>
+    <file>qml/AlreadyOpen.qml</file>
     <file>qml/AfComboBox.qml</file>
     <file>qml/AfSlider.qml</file>
     <file>qml/AfTextField.qml</file>

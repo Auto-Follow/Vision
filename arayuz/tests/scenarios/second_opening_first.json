@@ -1,0 +1,10 @@
+{"steps": [
+  {"wait": 500},
+  {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port", "every_ms": 50},
+  {"wait_until": "vision.live", "at_most": 3000, "must": true},
+  {"print": "birinci açık"},
+  {"wait": 3500},
+  {"expect": "vision.live && vision.frameRate > 15", "why": "ikinci açılış zincirin paketlerini almadı"},
+  {"wait": 3000},
+  {"quit": 0}
+]}
