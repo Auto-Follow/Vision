@@ -67,7 +67,8 @@ Popup {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "Ubuntu'nun terminalinde \"PX4 SITL\" başlıklı bir pencere açılır ve içinde simin standart komutu çalışır; "
-                  + "pxh> o pencerede durur. Arayüzü kapatmak simi durdurmaz. Açmadan önce kurulum denetlenir: PX4 yeniden "
+                  + "pxh> o pencerede durur. Arayüzü kapatırken simin de durdurulup "
+                  + "durdurulmayacağı sorulur. Açmadan önce kurulum denetlenir: PX4 yeniden "
                   + "derlenmişse kur.sh'ı arayüz kendisi çalıştırır."
             color: Theme.textSecondary
             font.pixelSize: 14

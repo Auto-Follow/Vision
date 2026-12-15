@@ -824,8 +824,10 @@ set_tests_properties(scenario_sim_open_kur PROPERTIES FIXTURES_REQUIRED autopilo
 af_scenario(scenario_sim_open_kur_fails sim_open_kur_fails.json sim_open_kur_fails.ini 351 --kip sim --boyut 1920x1080
 	--autopilot ${AF_WORK}/autopilot_kur_bozuk)
 set_tests_properties(scenario_sim_open_kur_fails PROPERTIES FIXTURES_REQUIRED autopilot_kur_bozuk)
+set(AF_RUNNER env LC_ALL=C) # make's own words are checked: in Turkish it says "Durdu.", not "Stop."
 af_scenario(scenario_sim_open_exits sim_open_exits.json sim_open_exits.ini 352 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal)
+unset(AF_RUNNER)
 # an answer of the chain that comes after 15 s (a heavy block) is still taken
 af_chain_scenario(scenario_chain_late_answer gec_cevap.json chain_late_answer.json chain_late_answer.ini 465 --kip sim
 	--boyut 1920x1080)
