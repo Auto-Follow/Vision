@@ -829,6 +829,8 @@ ApplicationWindow {
             var gazeboAlone = (processes.gzServer || processes.isRunning("gz_gui")) && !processes.px4Running
             k.push(gazeboAlone ? { name: "Sim", shortName: "Gazebo arkada kaldı", level: 2, action: { id: "closeGazebo", text: "Gazebo'yu kapat" },
                                    message: "Gazebo çalışıyor ama PX4 yok (arkada kalmış olabilir)" }
+                  : !simStatus.running && simLaunch.opening ? { name: "Sim", shortName: "Sim açılıyor", level: 2,
+                                           message: "terminalde açılıyor; PX4 derleniyorsa birkaç dakika sürebilir (\"PX4 SITL\" penceresine bak)" }
                   : !simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
                                            action: processes.px4Running ? undefined : { id: "openSim", text: "Simi aç" },
                                            message: processes.px4Running ? "PX4 çalışıyor, Gazebo'nun dünyası henüz yayın yapmıyor (açılıyor olabilir)"
@@ -1348,7 +1350,10 @@ ApplicationWindow {
 
     // --- sim control (spec 5; sim only) -----------------------------------------------------------------------------
     SimOpenDialog { id: simOpenDialog; root: root }
-    function openSimDialog() { simOpenDialog.open() }
+    function openSimDialog() {
+        if (simLaunch.opening) { logEvent("Sim zaten açılıyor: ikinci terminal açılmadı", 1); return }
+        simOpenDialog.open()
+    }
     property string simHeightText: ""   // the height the interface opened the sim with ("" = not opened here)
     property string simCameraSize: ""   // and its camera's size ("1920x1080", "2304x1296"; k1080)
     // sim_acilis (06.12): "Aç" first lets simLaunch check the set-up (kur.sh --denetle; kur.sh run when it mends what is

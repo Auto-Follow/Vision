@@ -12,6 +12,6 @@
   {"expect": "root.findEvent('kur.sh bitti') && !simOpenDialog.opened && simControl.ownSim() && !simLaunch.busy && simLaunch.problem === ''", "why": "kur.sh bitti, sim açıldı, pencere kapandı"},
   {"shot": "simi_ac_kur_bitti.png"},
   {"click_item": "sim_play"}, {"wait": 300},
-  {"click_item": "sim_open_no"}, {"wait": 200},
+  {"expect": "!simOpenDialog.opened", "why": "sim açılıyor: ▶ ikinci terminal açtırmıyor"},
   {"quit": 0}
 ]}

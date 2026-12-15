@@ -826,6 +826,9 @@ af_scenario(scenario_sim_open_kur_fails sim_open_kur_fails.json sim_open_kur_fai
 set_tests_properties(scenario_sim_open_kur_fails PROPERTIES FIXTURES_REQUIRED autopilot_kur_bozuk)
 af_scenario(scenario_sim_open_exits sim_open_exits.json sim_open_exits.ini 352 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal)
+# ▶ stays shut while the terminal compiles PX4 and comes back when the terminal is closed or its command fails
+af_scenario(scenario_sim_open_compiling sim_open_compiling.json sim_open_compiling.ini 464 --kip sim --boyut 1920x1080
+	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_derleyen)
 af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
 
 # ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)

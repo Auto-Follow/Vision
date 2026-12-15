@@ -106,6 +106,9 @@ private slots:
 	void earlyExitIsReported();
 	void px4ThatStopsAtOnceIsAFailedOpening();
 	void endAfterPx4RanIsOnlyInformation();
+	void openingLastsUntilPx4Comes();
+	void openingEndsWhenNoTerminalCame();
+	void aClosedWindowLeavesNothingBehind();
 };
 
 void TestSimLaunch::needFromTheSetupCheck()
@@ -375,6 +378,67 @@ void TestSimLaunch::endAfterPx4RanIsOnlyInformation()
 	QTRY_VERIFY_WITH_TIMEOUT(anyContains(texts(events), "Sim terminali kapandı (çıkış 0"), 5000);
 	QCOMPARE(failed.count(), 0);
 	QVERIFY(launch.problem().isEmpty());
+}
+
+void TestSimLaunch::openingLastsUntilPx4Comes()
+{
+	QTemporaryDir dir;
+	bool px4 = false;
+	SimLaunch launch(dir.path() + "/gunluk", [&px4] { return px4; });
+	QSignalSpy events(&launch, &SimLaunch::event);
+	QVERIFY(!launch.opening());
+	QStringList bash = launch.terminalArguments(dir.path(), "sleep 5");
+	bash = bash.mid(bash.indexOf("--") + 1);
+	bash.removeAll("-i");
+	launch.watch();
+	QProcess p;
+	p.start(bash.takeFirst(), bash);
+	QTest::qWait(1500); // the terminal compiles
+	QVERIFY(launch.opening());
+	px4 = true;
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 1500);
+	QVERIFY2(texts(events).isEmpty(), qPrintable(texts(events).join(" | ")));
+	p.terminate();
+	p.waitForFinished(5000);
+}
+
+void TestSimLaunch::openingEndsWhenNoTerminalCame()
+{
+	QTemporaryDir dir;
+	SimLaunch launch(dir.path() + "/gunluk", [] { return false; });
+	QSignalSpy events(&launch, &SimLaunch::event);
+	launch.setWindowWait(1000);
+	launch.terminalArguments(dir.path(), "true");
+	launch.watch();
+	QVERIFY(launch.opening());
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 4000);
+	QVERIFY(anyContains(texts(events), "Sim açılmadı: terminal penceresi görünmedi"));
+}
+
+void TestSimLaunch::aClosedWindowLeavesNothingBehind()
+{
+	// the window closed while PX4 compiles: the shell ends at once, script and what it runs would go on without it
+	QTemporaryDir dir;
+	SimLaunch launch(dir.path() + "/gunluk", [] { return false; });
+	QSignalSpy events(&launch, &SimLaunch::event), failed(&launch, &SimLaunch::failed);
+	const QString pidFile = dir.path() + "/derleme.pid";
+	QStringList bash = launch.terminalArguments(dir.path(), "echo $$ > " + pidFile + "; sleep 30; true");
+	bash = bash.mid(bash.indexOf("--") + 1);
+	bash.removeAll("-i");
+	launch.watch();
+	QProcess p;
+	p.start(bash.takeFirst(), bash);
+	QTest::qWait(1200);
+	QFile f(pidFile);
+	QVERIFY(f.open(QIODevice::ReadOnly));
+	const QString compiling = "/proc/" + f.readAll().trimmed() + "/cmdline";
+	QVERIFY(QFileInfo::exists(compiling));
+	p.kill();
+	p.waitForFinished(5000);
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 3000);
+	QVERIFY(anyContains(texts(events), "terminal penceresi PX4 başlamadan kapandı"));
+	QCOMPARE(failed.count(), 0);
+	QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(compiling), 5000);
 }
 
 QTEST_GUILESS_MAIN(TestSimLaunch)

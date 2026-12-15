@@ -11,6 +11,8 @@ Button {
     property bool danger: false
     property string tip: ""
     property real flash: 0          // 0..1: an orange tint over the button (the flight mode flashes when it changes)
+    property bool hoveredWhileOff: false   // a disabled button gets no hover: its parent tells, for a tip that says why
+    readonly property bool tipShown: tip !== "" && (hovered || hoveredWhileOff) && !menuOpen
     property bool menuOpen: false   // a menu button: its tip is not over the menu it opened
     property int fontSize: 14
     hoverEnabled: true
@@ -39,7 +41,7 @@ Button {
         border.color: d.danger ? Theme.bad : (d.primary || d.chosen) ? Theme.accent : Theme.line
         opacity: d.enabled ? 1 : 0.6
     }
-    ToolTip.visible: tip !== "" && hovered && !menuOpen
+    ToolTip.visible: tipShown
     ToolTip.text: tip
     ToolTip.delay: 400
 }
