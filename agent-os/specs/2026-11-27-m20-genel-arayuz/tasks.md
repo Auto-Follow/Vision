@@ -1769,13 +1769,13 @@ kanıt programı koşuldu.
 - [ ] (Ekip) Vision'a LICENSE dosyası: repo sorumlusunun kararı
 
 ### 15.12.2026 — Süreç izleme, oynatma ve zincir dayanıklılığı
-- [ ] 1 Süreç bulucu: sim betiği yalnız python/bash ile çalışıyorsa sayılır
-- [ ] 2 Açılamayan zincirin nedeni Olaylar'da; ikinci başlatma reddedilir
-- [ ] 3 Oynatmada canlı köprü değeri yok
-- [ ] 4 Kayıt yazılamazsa zincir sürer (m12)
-- [ ] 5 Sim açılırken ▶ kapalı
-- [ ] 6 Geç gelen cevap
-- [ ] 7 Arayüz ikinci kez açılınca
-- [ ] 8 Küçükler (arayüz: donmuş kare, deneme adı, pitch ±90°, kalanlar sorusu, GStreamer, kesilen kayıt, oynatma suskunluğu; zincir: geç algılama cevabı, FARKLI kamera, UTF-8 olmayan preset)
-- [ ] 9 "Simi aç" metni, Türkçe yerelde ctest, README'de `libqt5svg5`
-- [ ] Tam ctest, pytest, ruff; bağımsız inceleme; birleştirme; Ahmet'in denemesi
+- [x] Süreç bulucu: yalnız python/bash'in çalıştırdığı sim betiği sayılır
+- [x] Zincir açılamazsa nedeni ve günlüğü Olaylar'da; açılırken ikinci başlatma reddedilir
+- [x] Oynatmada hiçbir kart, kutu ve ok canlı simin değerini göstermez
+- [x] Kayıt yazılamayınca zincir ve AF_LOS sürer, bir kez söylenir, durumda kayıt yok
+- [x] Sim açılırken ▶ kapalı ve nedenini söyler; açılış düşerse ya da pencere kapanırsa geri gelir, arkada derleme kalmaz
+- [x] Zincirin geç cevabı işlenir; blok / model / geri al 45 sn beklenir (vision_ayar da)
+- [x] İkinci arayüz "zaten açık" der, birincinin verisi kesilmez
+- [x] "Simi aç" metni, Türkçe yerelde ctest, README (libqt5svg5, ekransız test), "Sim yardımcıları (n)"
+- [x] Küçükler: geç algılama cevabı, FARKLI kamera, donan kare, deneme adı, UTF-8 preset, pitch ±90°, "PX4 geldi", eksik eklenti, yarım kayıt, kısa suskunluk
+- [ ] Küçük bakım: `derle.sh` menü kaydında yol tırnaksız; 20'den çok kutuda `secilen` sırası; `terminalArguments`'ın iki parametreli hâli
