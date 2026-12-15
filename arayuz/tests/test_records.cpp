@@ -245,6 +245,14 @@ private slots:
 	{
 		QCOMPARE(Records::writtenFolder("a\nYazıldı: /x/karsilastirmalar/a__b/\n  zaman.png\n"), QString("/x/karsilastirmalar/a__b"));
 		QCOMPARE(Records::writtenFolder("HATA: iki ya da üç deneme verin\n"), QString());
+		// why a program ended: its error line, also when it wrote its summary after it
+		QCOMPARE(Records::endReason("UYARI: a\nHATA: model yok\n\n100 kare\nKayıt klasörü: /k\n"), QString("model yok"));
+		QCOMPARE(Records::endReason("usage: vision_zinciri [-h]\nvision_zinciri: error: unrecognized arguments: --x\n"),
+			 QString("unrecognized arguments: --x"));
+		QCOMPARE(Records::endReason("HATA: eski\nTraceback (most recent call last):\n  File \"a.py\", line 1\nOSError: disk dolu\n"),
+			 QString("OSError: disk dolu"));
+		QCOMPARE(Records::endReason("Zincir açılıyor\nKilled\n"), QString("Killed"));
+		QCOMPARE(Records::endReason(""), QString());
 		QTemporaryDir tmp;
 		Records r(SAMPLES, SAMPLES + "/gz_log");
 		Launcher launcher(tmp.path());

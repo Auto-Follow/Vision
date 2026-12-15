@@ -327,7 +327,10 @@ int ProcessFinder::signalKind(const QString &kind, int signal)
 	int n = 0;
 
 	for (const auto &p : _found) {
-		if (p.kind == kind && ::kill(p.pid, signal) == 0) { n++; }
+		if (p.kind == kind && ::kill(p.pid, signal) == 0) {
+			_signalled.insert(p.pid);
+			n++;
+		}
 	}
 
 	return n;

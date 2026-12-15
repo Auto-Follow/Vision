@@ -382,7 +382,7 @@ ApplicationWindow {
     // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation
     function askReplay(row) {
         if (!row || !row.folder) return
-        if (chainRunning) {
+        if (chainBusy) {
             pendingReplay = row
             confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
                               + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
@@ -394,6 +394,7 @@ ApplicationWindow {
         startReplay(row)
     }
     function startReplay(row) {
+        if (chainBusy) { logEvent(chainBusyText, 2); return }
         var args = [row.folder, "--duraklat", "--hiz", "kare"]
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Oynatma başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + args.join(" ") + ")", 1); return
@@ -401,9 +402,10 @@ ApplicationWindow {
         var pid = launcher.start("vision_zinciri", settings.chainCommand, args, settings.visionDir)
         logEvent(pid > 0 ? "Kayıttan oynatma açılıyor: " + shortCommand(settings.chainCommand) + " " + args.join(" ") + " (PX4'e hiçbir şey gönderilmez)"
                          : "Oynatma başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
+        watchChain(pid, "Oynatma")
     }
     Timer { id: replayRestart; interval: 500; repeat: true
-        onTriggered: if (!root.chainRunning && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
+        onTriggered: if (!root.chainBusy && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
 
     // while the chain plays a trial: the interface decodes its kamera.mkv itself and shows the status's frame; the time
     // line and the Takip modu / Dron boxes read the trial's own files (TrialTimeline, worker thread)
@@ -758,7 +760,7 @@ ApplicationWindow {
                 if (ok) root.openPath(extra.folder + "/ozet.txt", "Özet")
             } else if (kind === "sim_kayit") {
                 root.logEvent("sim_kayit bitti (" + (ok ? "özeti yazdı" : message) + ")", ok ? 1 : 2)
-            }
+            } else if (kind === "vision_zinciri") root.chainEnded(ok, message, extra)
         }
         function onDiskWarningStarted() {
             root.logEvent("Disk: kayıtlar " + Theme.num((records.trialBytes + Math.max(0, records.gazeboBytes)) / 1e9, 1)
@@ -1186,9 +1188,37 @@ ApplicationWindow {
     property var pendingPreset: null
     readonly property string chainNotFound: settings.chainCommand + " bulunamadı ya da çalıştırılamıyor ("
                                             + shortPath(settings.visionDir) + "/.venv/bin ve PATH'e bakıldı; kurulum: Vision'da arayuz/README.md)"
+    // The chain this window started is watched until its process ends (Records): until the finder sees it (once a second)
+    // and while it opens (loading a model takes long) a second start is refused, and when it ends by itself Olaylar says
+    // why. A process that lives is opening, however long it takes; one the interface stopped has not failed.
+    readonly property bool chainBusy: chainRunning || records.jobs.indexOf("vision_zinciri") >= 0
+    readonly property string chainBusyText: chainRunning ? "Zincir zaten çalışıyor: önce Durdur" : "Zincir zaten açılıyor: ikincisi başlatılmadı"
+    property bool chainOpened: false       // the watched chain sent a status packet
+    property bool chainFailed: false       // the last one the window started ended before that
+    onChainRunningChanged: if (chainRunning) chainFailed = false
+    property double chainStartMs: 0
+    function watchChain(pid, what) {
+        if (pid <= 0) return
+        chainOpened = false
+        chainFailed = false
+        chainStartMs = Date.now()
+        records.watchJob("vision_zinciri", pid, launcher.lastLog, { what: what })
+    }
+    Connections {
+        target: vision
+        // not a stopped chain's last packet, which may still wait in the socket: no chain speaks this soon after its start
+        function onFrameChanged() { if (!root.chainOpened && Date.now() - root.chainStartMs > 300) root.chainOpened = true }
+    }
+    function chainEnded(ok, reason, extra) {
+        if (extra.interrupted || processes.wasSignalled(extra.pid)) return
+        if (chainOpened && ok) return          // it had opened and ended without an error: the finder's line says it
+        chainFailed = !chainOpened
+        logEvent(extra.what + (chainOpened ? " durdu: " : " açılamadı: ") + (reason !== "" ? reason : "nedenini yazmadan kapandı")
+                 + " (günlük " + shortPath(extra.log) + ")", 3)
+    }
     // vision_zinciri <preset> in a session of its own; an off-screen run never starts the real chain
     function startChain(preset) {
-        if (chainRunning) { logEvent("Zincir zaten çalışıyor: önce Durdur", 2); return }
+        if (chainBusy) { logEvent(chainBusyText, 2); return }
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Zincir başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + preset.name + ")", 1); return
         }
@@ -1196,9 +1226,11 @@ ApplicationWindow {
         var pid = launcher.start("vision_zinciri", settings.chainCommand, [own ? preset.file : preset.name], settings.visionDir)
         logEvent(pid > 0 ? "Zincir başlatılıyor: vision_zinciri " + preset.name + " (" + (preset.mode === "etkin" ? "active" : "shadow") + " mode)"
                          : "Zincir başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
+        watchChain(pid, "Zincir")
     }
     function stopChain() {
         var n = processes.interrupt("vision_zinciri")
+        if (n === 0 && records.interruptJob("vision_zinciri")) n = 1   // started a moment ago: the finder has not seen it
         logEvent(n > 0 ? "Zincire Ctrl+C (SIGINT) gönderildi" : "Durdurulacak zincir bulunamadı", n > 0 ? 1 : 2)
     }
     // choosing a preset while a chain runs: stop it, start the new one when it is gone
@@ -1212,7 +1244,7 @@ ApplicationWindow {
         else { stopChain(); presetRestart.restart() }
     }
     Timer { id: presetRestart; interval: 500; repeat: true
-        onTriggered: if (!root.chainRunning && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
+        onTriggered: if (!root.chainBusy && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
     // shadow / active (PX4'e gönder): one sender to PX4's 14540 at a time
     function setChainMode(active) {
         if (!active) { shadowAskedMs = Date.now(); askChain({ komut: "kip", kip: "golge" }, "shadow mode"); return }

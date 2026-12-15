@@ -566,11 +566,32 @@ QString Records::writtenFolder(const QByteArray &log)
 	return found;
 }
 
+QString Records::endReason(const QByteArray &log)
+{
+	static const QRegularExpression error(QStringLiteral("^(?:HATA:?|\\S+: error:)\\s*(.+)$"));
+	const QStringList lines = QString::fromUtf8(log).split('\n');
+	QString last;
+
+	for (int i = lines.size() - 1; i >= 0; i--) {
+		const QString line = lines[i].trimmed();
+
+		if (last.isEmpty()) { last = line; }
+
+		const QRegularExpressionMatch match = error.match(line);
+
+		if (match.hasMatch()) { return match.captured(1); }
+
+		if (line.startsWith("Traceback (most recent call last)")) { break; } // its last line names the exception
+	}
+
+	return last;
+}
+
 void Records::watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra)
 {
 	if (pid <= 0) { return; }
 
-	_jobs[kind] = Job{pid, log, extra, QDateTime::currentMSecsSinceEpoch()};
+	_jobs[kind] = Job{pid, log, extra, QDateTime::currentMSecsSinceEpoch(), false};
 	emit jobsChanged();
 	_jobTimer.start();
 }
@@ -582,7 +603,10 @@ double Records::jobSeconds(const QString &kind) const
 
 bool Records::interruptJob(const QString &kind)
 {
-	return _jobs.contains(kind) && ::kill(pid_t(_jobs[kind].pid), SIGINT) == 0;
+	if (!_jobs.contains(kind) || ::kill(pid_t(_jobs[kind].pid), SIGINT) != 0) { return false; }
+
+	_jobs[kind].interrupted = true;
+	return true;
 }
 
 void Records::checkJobs()
@@ -615,11 +639,15 @@ void Records::checkJobs()
 			ok = ok && !out.isEmpty();
 			message = ok ? QStringLiteral("karşılaştırma yazıldı: %1").arg(out)
 				  : QStringLiteral("karşılaştırma bitmedi: %1").arg(errors.isEmpty() ? lastLine : errors.first());
+		} else if (kind == "vision_zinciri") {
+			message = endReason(tail);
 		} else {
 			message = ok ? QStringLiteral("%1 bitti").arg(kind) : QStringLiteral("%1: %2").arg(kind, errors.first());
 		}
 
 		extra["log"] = job.log;
+		extra["pid"] = job.pid;
+		extra["interrupted"] = job.interrupted;
 		emit jobsChanged();
 		emit jobFinished(kind, ok, message, extra);
 		refresh();

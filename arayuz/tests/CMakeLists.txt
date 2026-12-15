@@ -916,6 +916,11 @@ af_stop_scenario(scenario_stop_sim_close stop_sim_close.json 250 ${AF_ALL_SIX} -
 # Simi kapat leaves a chain that plays a recorded trial (it needs no sim)
 af_stop_scenario(scenario_stop_sim_close_replay stop_sim_close_replay.json 251
 	--ac zincir:${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar --ac px4 --ac gz --kalmali zincir --sinyalsiz zincir -- --kip sim)
+# the chain's start is watched: a chain that cannot open says why (its log's error line), a second start is refused while
+# the first one opens, and neither a slow opening nor the user's own Durdur is called a failure
+af_scenario(scenario_chain_start_fails chain_start_fails.json chain_start_fails.ini 460 --kip sim --boyut 1920x1080
+	--zincir-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir_acilamaz)
+af_stop_scenario(scenario_chain_start_once chain_start_once.json 461 -- --kip sim)
 # the sim the interface opened closes by itself (PX4's window closed): the chain fed by it gets Ctrl+C with the helpers.
 # The chain starts after the opening's scan (SAHTE_AC), as one started from the window: else the opening asks about it
 af_stop_scenario(scenario_stop_sim_gone stop_sim_gone.json 252 --sira px4,zincir+kutu+konum+kopru+gz

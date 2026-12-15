@@ -9,6 +9,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 #include <QThread>
 #include <QVariantList>
@@ -92,6 +93,8 @@ public:
 	// how many were signalled
 	Q_INVOKABLE int interrupt(const QString &kind) { return signalKind(kind, 2); }
 	Q_INVOKABLE int terminate(const QString &kind) { return signalKind(kind, 15); }
+	// the interface itself stopped this process (Durdur, Simi kapat, Hepsini durdur ...): its end is no failure
+	Q_INVOKABLE bool wasSignalled(int pid) const { return _signalled.contains(pid); }
 
 signals:
 	void changed();
@@ -104,5 +107,6 @@ private:
 	QString _procRoot, _partition;
 	QThread _thread;
 	QList<FoundProcess> _found;
+	QSet<int> _signalled;
 	bool _first{true};
 };
