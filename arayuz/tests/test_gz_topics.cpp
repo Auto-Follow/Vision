@@ -47,6 +47,7 @@ private slots:
 	void imageOnlyWhileThePanelIsShown();
 	void readersDestroyedWhileMessagesArrive();
 	void aPlaybackNeverShowsAMatchedLiveFrame();
+	void aStoppedStreamLeavesNoMatchedFrame();
 	void aMatchedFrameIsAsSharpAsTheLiveOne();
 	void theShownFramesAreCounted();
 	void theShownRateFollowsTheStream();
@@ -164,6 +165,30 @@ void TestGzTopics::aPlaybackNeverShowsAMatchedLiveFrame()
 
 	camera.setReplay(false);
 	QVERIFY(!camera.matching());                         // nothing kept from before the playback
+}
+
+// the sim closed while the chain goes on (a status packet once a second): the last matched frame must not stay on the
+// screen as if it were live
+void TestGzTopics::aStoppedStreamLeavesNoMatchedFrame()
+{
+	CameraSource camera(QString::fromStdString(IMAGE), QString(), QString(), true);
+	camera.setMatching(true);
+	gz::transport::Node node;
+	auto pub = node.Advertise<gz::msgs::Image>(IMAGE);
+	gz::msgs::Image m;
+	m.mutable_header()->mutable_stamp()->set_sec(261);
+	m.set_width(8);
+	m.set_height(4);
+	m.set_step(24);
+	m.set_pixel_format_type(gz::msgs::PixelFormatType::RGB_INT8);
+	m.set_data(std::string(96, '\x50'));
+	QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && camera.matching(), 5000);
+	QTRY_VERIFY_WITH_TIMEOUT(pub.Publish(m) && camera.live(), 3000);
+	camera.setMatchTime(261.0);
+	QCOMPARE(camera.newest().image.size(), QSize(4, 2));
+	QTRY_VERIFY_WITH_TIMEOUT(!camera.live(), 4000); // no frame for 1.5 s
+	camera.setMatchTime(261.0);                     // the chain's next packet, for the same frame
+	QVERIFY(camera.newest().image.isNull());
 }
 
 // 01.12 (nk, Ahmet: "canlı kadar net olsun"): while the chain runs, the frame its boxes belong to is shown at the live

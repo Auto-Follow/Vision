@@ -312,7 +312,11 @@ void CameraSource::updateStatus()
 	// a playback is "live" from its first frame on, also while paused (the same frame stays)
 	const bool isLive = _replay.load() ? _replayShown.load() : _lastArrival.load() > 0 && now - _lastArrival.load() < 1500;
 
-	if (_live && !isLive) { publishFrame(_fallback, 0); } // the stream stopped: dark (or the test sample)
+	if (_live && !isLive) { // the stream stopped: dark (or the test sample), also with frame matching
+		if (!_replay.load()) { _history.clear(); }
+
+		publishFrame(_fallback, 0);
+	}
 
 	_live = isLive;
 
