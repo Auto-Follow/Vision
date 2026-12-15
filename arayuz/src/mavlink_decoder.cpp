@@ -79,10 +79,28 @@ constexpr quint32 MAV_MODE_PROPERTY_NOT_USER_SELECTABLE = 2;
 constexpr int CLOCK_SLOTS = 4; // r6 K2: clocks kept per message kind (more PX4 than two, restarts)
 constexpr int GPS_FIX_TYPE_3D_FIX = 3;
 
+// Adapted from QGroundControl v5.1.4, src/Utilities/Math/QGCMath.cc (QGC::limitAngleToPMPIf),
+// https://github.com/mavlink/qgroundcontrol. Licence: Apache-2.0 (QGC is offered under Apache-2.0 or GPL-3.0).
+// Changed: explicit casts and this project's code style; the same arithmetic, so the values are QGC's.
+float limitAngleToPMPIf(double angle)
+{
+	if (angle > -20 * M_PI && angle < 20 * M_PI) {
+		while (angle > double(float(M_PI) + FLT_EPSILON)) { angle -= double(2.0f * float(M_PI)); }
+
+		while (angle <= -double(float(M_PI) + FLT_EPSILON)) { angle += double(2.0f * float(M_PI)); }
+	} else {
+		angle = double(fmodf(float(angle), float(M_PI)));
+	}
+
+	return float(angle);
+}
+}
+
 // Adapted from the MAVLink C library, mavlink_conversions.h (mavlink_quaternion_to_euler; authors James Goppert and
 // Thomas Gubler), as generated for PX4 v1.17 and QGC v5.1.4. Licence: MIT (generated MAVLink code).
-// Changed: quaternion to matrix to angles in one function. The matrix stays in float, so the values are QGC's.
-void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
+// Changed: quaternion to matrix to angles in one function. The matrix stays in float, so the values are QGC's;
+// the sine is kept within -1 ... 1 (QGC shows no number there).
+void MavlinkDecoder::quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
 {
 	const double a = q[0], b = q[1], c = q[2], d = q[3];
 	const double aSq = a * a, bSq = b * b, cSq = c * c, dSq = d * d;
@@ -96,7 +114,7 @@ void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
 	dcm[2][0] = float(2 * (b * d - a * c));
 	dcm[2][1] = float(2 * (a * b + c * d));
 	dcm[2][2] = float(aSq - bSq - cSq + dSq);
-	const float theta = asinf(-dcm[2][0]);
+	const float theta = asinf(std::max(-1.0f, std::min(1.0f, -dcm[2][0]))); // the rounding may pass 1
 	float phi, psi;
 
 	if (fabsf(theta - float(M_PI_2)) < 1.0e-3f) {
@@ -113,23 +131,6 @@ void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw)
 	roll = phi;
 	pitch = theta;
 	yaw = psi;
-}
-
-// Adapted from QGroundControl v5.1.4, src/Utilities/Math/QGCMath.cc (QGC::limitAngleToPMPIf),
-// https://github.com/mavlink/qgroundcontrol. Licence: Apache-2.0 (QGC is offered under Apache-2.0 or GPL-3.0).
-// Changed: explicit casts and this project's code style; the same arithmetic, so the values are QGC's.
-float limitAngleToPMPIf(double angle)
-{
-	if (angle > -20 * M_PI && angle < 20 * M_PI) {
-		while (angle > double(float(M_PI) + FLT_EPSILON)) { angle -= double(2.0f * float(M_PI)); }
-
-		while (angle <= -double(float(M_PI) + FLT_EPSILON)) { angle += double(2.0f * float(M_PI)); }
-	} else {
-		angle = double(fmodf(float(angle), float(M_PI)));
-	}
-
-	return float(angle);
-}
 }
 
 void MavlinkDecoder::feed(const QByteArray &datagram, double nowMs)

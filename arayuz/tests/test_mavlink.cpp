@@ -115,6 +115,7 @@ private slots:
 	void qgcBarOfAnotherPx4StartsAnew();
 	// ufk (07.12): QGC's attitude indicator, "Next WP distance" and battery
 	void qgcAttitudeIndicatorReadsRollAndPitchAsQgc();
+	void pitchStaysANumberStraightUpAndDown();
 	void qgcNextWaypointDistanceAsQgc();
 	void qgcBatteryAsQgc();
 	// the 3D attitude view: every ATTITUDE of the shown PX4 counted, its rate, and the source's own fast path
@@ -1023,6 +1024,27 @@ void TestMavlink::qgcAttitudeIndicatorReadsRollAndPitchAsQgc()
 	QCOMPARE(item("pitch").value("text").toString(), QString("-10.0"));
 	d.feed(sample("v2_px4.bin"), 1200);                // ATTITUDE no more
 	QCOMPARE(item("roll").value("text").toString(), QString("20.0"));
+}
+
+// the nose straight up or down: the rounding of float made the sine a little over 1 and pitch no number at all
+void TestMavlink::pitchStaysANumberStraightUpAndDown()
+{
+	for (const double pitch : {M_PI_2, -M_PI_2}) {
+		for (int r = -180; r < 180; r += 5) {
+			for (int y = -180; y < 180; y += 5) {
+				const double a = r * M_PI / 360, b = pitch / 2, c = y * M_PI / 360;
+				const float q[4] = {float(cos(a) * cos(b) * cos(c) + sin(a) * sin(b) * sin(c)),
+						    float(sin(a) * cos(b) * cos(c) - cos(a) * sin(b) * sin(c)),
+						    float(cos(a) * sin(b) * cos(c) + sin(a) * cos(b) * sin(c)),
+						    float(cos(a) * cos(b) * sin(c) - sin(a) * sin(b) * cos(c))};
+				float roll, p, yaw;
+				MavlinkDecoder::quaternionToEuler(q, roll, p, yaw);
+				QVERIFY2(std::isfinite(p) && std::isfinite(roll) && std::isfinite(yaw),
+					 qPrintable(QString("roll %1 yaw %2").arg(r).arg(y)));
+				QVERIFY(std::abs(p - pitch) < 1e-3);
+			}
+		}
+	}
 }
 
 // ufk (07.12): QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, no decimals (VehicleFactGroup.cc:195-206,
