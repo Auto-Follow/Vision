@@ -52,7 +52,8 @@ public:
 	~ProcessFinder() override;
 
 	static QList<FoundProcess> scan(const QString &procRoot, const QString &partition, int ownPid);
-	// What one process is, from its arguments (NUL-split cmdline), its short name and its working folder.
+	// What one process is, from its arguments (NUL-split cmdline), its short name and its working folder. Only what the
+	// process runs counts (interrupt() stops what is found): a script open in an editor is not a sim program
 	static bool classify(const QStringList &givenArgv, const QString &comm, const QString &cwd, FoundProcess &out);
 	// Events for the change between two scans, with their Olaylar kind: "<label> başladı" (information), "<label> durdu"
 	// (a warning; a recording's stop is information: sim_kayit ends by Ctrl+C, the Kayıt button's or a terminal's, and

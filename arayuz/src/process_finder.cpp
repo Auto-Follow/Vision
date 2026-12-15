@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QTimer>
 #include <QtEndian>
 #include <QVariantMap>
@@ -60,6 +61,56 @@ QString firstWord(const QStringList &argv, int start)
 	}
 
 	return QString();
+}
+
+// What a process runs: the program itself (argv[0]) or, for an interpreter, its script or module ("python3 -u kayit.py",
+// "bash sim_kayit", "python -m vision.zincir"). Everything after it is only its arguments: "nano kayit.py" runs nano.
+struct Program {
+	QString name;       // its file name or its module's name; empty: nothing of ours (an interactive shell, python -c ...)
+	int at{0};          // where it stands in argv
+	bool module{false}; // python -m <name>
+};
+
+Program programOf(const QStringList &argv)
+{
+	static const QRegularExpression interpreter("^(python|bash|dash|sh)[0-9.]*$");
+	const QRegularExpressionMatch match = interpreter.match(baseName(argv[0]));
+
+	if (!match.hasMatch()) { return {baseName(argv[0]), 0, false}; }
+
+	const bool python = match.captured(1) == "python";
+	// the one-letter options whose value follows, in the same word or in the next one
+	const QString withValue = python ? "WX" : "oO";
+
+	for (int i = 1; i < argv.size(); i++) {
+		const QString &word = argv[i];
+
+		if (!word.startsWith('-')) { return {baseName(word), i, false}; }
+
+		if (word.startsWith("--")) {
+			if (word == "--check-hash-based-pycs" || word == "--rcfile" || word == "--init-file") { i++; }
+
+			continue;
+		}
+
+		for (int k = 1; k < word.size(); k++) { // "-um" is -u -m
+			const QString rest = word.mid(k + 1);
+
+			if (word[k] == 'c') { return {}; } // the code is on the command line
+
+			if (python && word[k] == 'm') {
+				return rest.isEmpty() ? Program{argv.value(i + 1), i + 1, true} : Program{rest, i, true};
+			}
+
+			if (withValue.contains(word[k])) {
+				if (rest.isEmpty()) { i++; }
+
+				break;
+			}
+		}
+	}
+
+	return {};
 }
 
 // our sim commands: the script each short command runs (tez/sim/komutlar), and the command names themselves for the
@@ -153,38 +204,29 @@ bool ProcessFinder::classify(const QStringList &givenArgv, const QString &comm, 
 		return true;
 	}
 
-	// the Vision chain: python -m vision.zincir <tarif> ... or .venv/bin/vision_zinciri <tarif> ...
-	for (int i = 0; i < argv.size(); i++) {
-		if ((argv[i] == "-m" && i + 1 < argv.size() && argv[i + 1] == "vision.zincir")) {
-			out.kind = "vision_zinciri";
-			out.detail = firstWord(argv, i + 2);
-			return true;
-		}
+	const Program program = programOf(argv);
 
-		if (i <= 1 && baseName(argv[i]) == "vision_zinciri") {
-			out.kind = "vision_zinciri";
-			out.detail = firstWord(argv, i + 1);
-			return true;
-		}
+	// the Vision chain: python -m vision.zincir <tarif> ... or .venv/bin/vision_zinciri <tarif> ...
+	if (program.name == (program.module ? "vision.zincir" : "vision_zinciri")) {
+		out.kind = "vision_zinciri";
+		out.detail = firstWord(argv, program.at + 1);
+		return true;
 	}
 
-	// scripts: python3 <script> ... (argv[1]) or the wrapper itself (argv[0], bash <wrapper> -> argv[1])
-	for (int i = 0; i <= 1 && i < argv.size(); i++) {
-		const QString name = baseName(argv[i]);
+	if (program.module) { return false; }
 
-		if (name == "af_los_gonder.py") {
-			out.kind = "kurt_sender";
+	if (program.name == "af_los_gonder.py") {
+		out.kind = "kurt_sender";
+		return true;
+	}
+
+	for (const auto &s : SIM_SCRIPTS) {
+		if (program.name == s.first) {
+			out.kind = s.second;
+
+			if (out.kind == "sim_kayit") { out.detail = firstWord(argv, program.at + 1); }
+
 			return true;
-		}
-
-		for (const auto &s : SIM_SCRIPTS) {
-			if (name == s.first) {
-				out.kind = s.second;
-
-				if (out.kind == "sim_kayit") { out.detail = firstWord(argv, i + 1); }
-
-				return true;
-			}
 		}
 	}
 
