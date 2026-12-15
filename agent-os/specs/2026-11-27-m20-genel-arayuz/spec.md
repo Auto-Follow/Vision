@@ -1169,3 +1169,11 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   - Kesik kutunun etiketleri ("seçilen · %NN", "◆ ground truth") görüntünün kenarından taşabilir. Bu iş değiştirmedi.
   - Canlı simde başlık henüz görülmedi.
 - **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 0, KÜÇÜK 3; üçü de düzeltildi (K2: duran mor kutu artık yeniden boyanmıyor; ground truth açık, insan duruyor: değişince çizimde 52 → 7 kare/sn, CPU %26 → %12). Rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-kucuk-duzeltmeler-incelemesi/` (repoda değil).
+
+### Uyarlanan kodun kaynak notları (15.12)
+- **Amaç:** Arayüzde başka projelerden uyarlanan iki fonksiyon var; kaynakları yazıyor ama lisansları yazmıyor: QGroundControl'ün açı sarması (`limitAngleToPMPIf`) ve MAVLink C kütüphanesinin quaternion → roll/pitch/yaw dönüşümü (ikisi de `mavlink_decoder.cpp`).
+- **Kabul ölçütleri:**
+  1. Her iki fonksiyonun üstünde kaynak, sürüm, lisans ve "ne değişti" yazar.
+  2. Arayüz README'sinde "Üçüncü taraf kod ve modeller" bölümü vardır; insan modelinin atfı da (CC BY 4.0) oradadır.
+  3. Yalnız yorum ve belge değişir; davranış aynıdır (tam ctest geçer).
+- **Kapsam dışı:** Vision'ın kendi LICENSE dosyası (ekip kararı; repo sorumlusuna sorulacak).
