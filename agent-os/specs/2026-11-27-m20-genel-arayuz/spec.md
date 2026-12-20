@@ -1194,16 +1194,48 @@ Arayüzün ve zincirin bütün olarak incelenmesinde ve temiz klon denemesinde (
 - **Kısıtlar:** Her madde önce eski kodda düşen testle. Arayüz modeli olduğundan iyi göstermez. Kayıt biçimi ve durum mesajı sözleşmesi değişmez (yalnız ekleme).
 - **Bilinen sınır:** Yavaş bilgisayarda (sim hızı 0,5'in altında) heartbeat süreleri yanlış "bağlı değil" verebilir; ölçülmedi.
 
+## Blok girdi/çıktısı: verinin adı ve taşıyıcısı (20.12)
 
-## tasks.md (Vision)
+Ahmet (20.12): "Benim zaten görebildiğim blokları sadece girdi ve çıktı olarak yazmışsın. Bunun ne anlamı var. Örneğin
+kutuya giren bir MAVLink mesajı gibi, kutudan çıkan PWM gibi." Örnek: PX4'ün mimari şeması (`docs/assets/diagrams/PX4_Architecture.svg`):
+oklar verinin adıyla ve taşıyıcısıyla etiketli ("Setpoints", "IMU data", "PWM / UART / CAN", "via UART / UDP").
+12.12'deki kart (blok_io) kapalıyken yalnız "nereden: PX4'e gönder" çiplerini gösteriyordu; verinin adı "Biçimi göster"in
+altındaydı.
 
-- [ ] 1 Test: her uçta signal/link; iki uç eşitliği; etiketlerin kodla eşleşmesi (önce düşer)
-- [ ] 2 Kart dosyaları (6): signal, link, link_real; kodda doğrulama listesi rapora
-- [ ] 3 Kart: kapalıyken ilk satır veri adı · taşıyıcı · hız; çipler "Biçimi göster"e; ok ipucu; senaryo testleri
-- [ ] 4 Önce/sonra resimleri, taşma denetimi; ctest, pytest, ruff
-- [ ] Bağımsız inceleme, "Kendin dene" adımları
+### Kararlar
 
-## tasks.md (Autopilot)
+1. Kapalı kartta her uç tek satırla başlar: **verinin adı** · taşıyıcısı · hızı. Örnek: Takip modu girdisi
+   `AF_LOS · MAVLink DEBUG_FLOAT_ARRAY, UDP 14540 · 30 Hz`, çıktısı `trajectory_setpoint · uORB · 50 Hz`. Altında bugünkü
+   canlı değer satırı ve "biçim uygun" işareti kalır.
+2. Kart dosyasında her uca iki kısa alan: `signal` (verinin adı: MAVLink mesajı, uORB ya da gz topic'i, değerin adı;
+   en çok 40 karakter) ve `link` (taşıyıcı: "MAVLink 2, UDP 14540", "uORB", "gz topic /camera", "aynı programda Python
+   değeri"). Gerçek uçuşta farklıysa `link_real` (Pi → Pixhawk "MAVLink 2, TELEM2 (UART)", kamera "CSI, libcamera",
+   motorlar "PWM / DShot → ESC"). Girdi de kendi `signal` / `link`'ini yazar; okun iki ucu aynı veriyse üreticininkiyle
+   aynıdır, zincir değeri yolda değiştiriyorsa (via) farklı olabilir.
+3. "nereden / nereye" çipleri kapalı karttan kalkar; "Biçimi göster"in içinde "Kimden" / "Kime" satırı olarak kalır
+   (tıklanınca o kart açılır).
+4. Pipeline ve SİM satırındaki okların ipucu aynı `signal · link` etiketini gösterir. Panelin görünümü değişmez.
+5. Her etiket kodda doğrulanır: port, MAVLink mesaj adı, uORB topic'i, gz topic'i kodda nerede geçiyorsa rapora yazılır.
+   Bilinmeyen tahminle doldurulmaz: "—" ve nedeni.
+6. Metinler adlandırma kararlarına uyar (topic, uçuş terimleri QGC'deki İngilizce adıyla, "sen").
 
-- [ ] 1 test_blok_bicimi.py: signal/link denetimi (önce düşer)
-- [ ] 2 Kart dosyaları (7): signal, link, link_real; kodda doğrulama (PX4 msg/, gz_bridge, sim betikleri)
+### Kabul ölçütleri
+
+1. 13 kartın (Vision 6, Autopilot 7) her ucunda `signal` ve `link` var; kapalı kartın ilk satırı onları gösterir; komşu
+   blok adları yalnız "Biçimi göster" açıkken görünür.
+2. Test: her uçta `signal` ve `link` dolu; aynı verinin iki ucunda etiketler eşit; MAVLink mesaj adları ve portlar
+   göndericinin, konum göndericinin ve köprünün koduyla, uORB topic'leri PX4'ün `msg/` klasörüyle, gz topic adları
+   sim kodunun yayınladığı adlarla eşleşir.
+3. Ok ipucu aynı etiketi gösterir.
+4. Önce/sonra resimleri: her kart kapalı ve açık, en dar pencere genişliğinde de; taşma ve kesilme yok.
+5. ctest, pytest, ruff temiz; derleme uyarısı 0.
+
+### Kapsam dışı
+
+- Panelde okların üstüne yazı, yeni blok, yeni canlı mesaj (kart yalnız bugün okunan mesajlardan okur).
+- Kurt'un ve Ortatepe'nin kodu; PX4'ün dosyaları.
+
+### Varsayımlar
+
+- Pi ↔ Pixhawk bağlantısı TELEM2 (UART): ekip kararı 08.12, ortak arayüz belgesi (m04) henüz yazılmadı; kartta
+  "gerçek uçuşta" diye yazılır, kesinleşmiş gibi sunulmaz.
