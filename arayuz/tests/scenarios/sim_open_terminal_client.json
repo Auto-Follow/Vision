@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "Ubuntu'nun gnome-terminal istemcisi kendiliğinden kapanınca ▶ kilidi pencere kapandı sanmaz: derleme sürer, ▶ kapalı kalır"},
+  {"wait": 800},
+  {"click_item": "sim_play"},
+  {"wait": 300},
+  {"click_item": "sim_open_yes"},
+  {"wait_until": "root.findEvent('Sim açılıyor:')", "at_most": 5000, "must": true},
+  {"wait": 4000},
+  {"expect": "!root.findEvent('Sim açılmadı')", "why": "istemci kapandı ama pencere açık: Sim açılmadı denmedi"},
+  {"expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(root.contentItem.parent, 'sim_play').enabled", "why": "4 sn sonra ▶ hâlâ kapalı: PX4 daha derleniyor"},
+  {"wait_until": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(root.contentItem.parent, 'sim_play').enabled", "at_most": 8000, "must": true, "why": "the terminal's window was closed by hand after 6 s"},
+  {"expect": "root.findEvent('Sim açılmadı: terminal penceresi PX4 başlamadan kapandı')", "why": "pencere gerçekten kapanınca Olaylar nedenini yazıyor"},
+  {"quit": 0}
+]}

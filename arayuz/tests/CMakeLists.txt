@@ -852,6 +852,10 @@ set_tests_properties(second_opening PROPERTIES TIMEOUT 120 LABELS scenario
 # ▶ stays shut while the terminal compiles PX4 and comes back when the terminal is closed or its command fails
 af_scenario(scenario_sim_open_compiling sim_open_compiling.json sim_open_compiling.ini 464 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_derleyen)
+# Ubuntu's gnome-terminal client ("gnome-terminal.real ... -- bash -i -c <line>") leaves by itself while the shell compiles:
+# it is not taken for the shell, so ▶ stays shut and the compiling is not stopped
+af_scenario(scenario_sim_open_terminal_client sim_open_terminal_client.json sim_open_terminal_client.ini 470 --kip sim
+	--boyut 1920x1080 --terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_istemcili)
 af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
 
 # ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)
