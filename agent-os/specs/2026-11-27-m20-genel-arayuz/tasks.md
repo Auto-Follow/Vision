@@ -1779,3 +1779,13 @@ kanıt programı koşuldu.
 - [x] "Simi aç" metni, Türkçe yerelde ctest, README (libqt5svg5, ekransız test), "Sim yardımcıları (n)"
 - [x] Küçükler: geç algılama cevabı, FARKLI kamera, donan kare, deneme adı, UTF-8 preset, pitch ±90°, "PX4 geldi", eksik eklenti, yarım kayıt, kısa suskunluk
 - [ ] Küçük bakım: `derle.sh` menü kaydında yol tırnaksız; 20'den çok kutuda `secilen` sırası; `terminalArguments`'ın iki parametreli hâli
+- [ ] Bağımsız inceleme (20.12): 1 ENGEL, 2 ORTA, 6 KÜÇÜK; yeni kodda ctest 303/306 (chain_controls ve kurt_ayar_yaz yükten, tek başına 3/3 geçer; test_records 2/2 düşer, eski kodda geçer). Python'da 10 yeni test eski kodda düşer, yenide 39/39. Düzeltmeler:
+  - [ ] E1: ▶ kilidi terminal istemcisini kabuk sanmasın (`isShellOf` programın adına da baksın: bash / sh / dash). Ubuntu'da `gnome-terminal` bir Python sarmalayıcısıdır, `gnome-terminal.real --title … -- bash -i -c …` çalıştırır; istemci kendiliğinden kapanınca arayüz pencere kapandı sanıp derlemeyi durduruyordu. Kısa ömürlü istemcili sahte terminalle senaryo testi.
+  - [ ] O1: aynı saniyede başlayan iki işin günlüğü ayrı dosyaya yazılsın; kayıt klasörü günlüğün son "Kayıt:" satırından okunsun (`test_records` aRecordingWithoutItsSummaryIsCutShort).
+  - [ ] O2: 45 sn'den geç gelen "blok" ya da "template" cevabı yalnız aynı dosyanın kartına yazılsın (istekte dosya yolu).
+  - [ ] K1: kayıt "özet yazılamadı" ya da "kayıt başlamadan durduruldu" dediyse kart "yarıda kesildi" demesin, gerçek nedeni yazsın.
+  - [ ] K2: H.264 çözücüsü yoksa paket adı söylensin (`gstreamer1.0-libav`, `avdec_h264`).
+  - [ ] K4: dışarıdan durdurulan zincirin sonu, ömrü boyunca bir kez yazılmış "HATA" satırına göre yanlış hata sayılmasın.
+  - [ ] K5: zamana bağlı iki test (`aClosedWindowLeavesNothingBehind`, `aClosingOneIsWaitedFor`) sabit bekleme yerine koşul beklesin.
+  - Bilinen sınır (düzeltilmedi): derleme 15 dakikadan uzun sürerse ya da arayüz derleme sürerken kapatılıp açılırsa ▶ yeniden açılır (K3); zincir 45 sn beklerken yeniden başlarsa "sınanıyor…" yazısı uzun kalır, yanlış blok gösterilmez (K6).
+  - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
