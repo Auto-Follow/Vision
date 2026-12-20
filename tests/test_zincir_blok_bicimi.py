@@ -192,6 +192,8 @@ def test_zincir_sirasi_oklarla_ayni():
         (lambda k: k["output"].update(hz=0), "hz 0'dan büyük"),
         (lambda k: k["output"].update(live="kutular.*.0"), r"live: \* yalnız sonda"),
         (lambda k: k["output"]["fields"].append(dict(k["output"]["fields"][0])), "iki kez"),
+        (lambda k: k["output"].update(signal="x" * 41), "signal en çok 40 karakter"),
+        (lambda k: k["output"].update(link=3), "output.link türü yanlış"),
     ],
 )
 def test_bozuk_uc_turkce_hata(tmp_path, bozma, neden):
@@ -284,6 +286,93 @@ def test_hedef_yokken_bos_deger_bicime_uyar_ve_bos_yazisi_var(tmp_path):
         assert katalog[slot][taraf]["empty"], (slot, taraf)
     bozucu = _kok(paket, "bozucu")["slot"]
     assert bozucu["input"]["target"] is False and bozucu["output"]["target"] is False
+
+
+# --- the data's name and its carrier on every end (20.12) -----------------------------------------
+# The neighbouring blocks are already on the screen; an end names the data instead (signal: a
+# MAVLink message, a gz topic, a value) and how it travels (link; link_real when the real flight
+# differs), as PX4's architecture diagram labels its arrows.
+
+
+def _profil(ad):
+    return yaml.safe_load((depo_koku() / "config" / "profil" / f"{ad}.yaml").read_text("utf-8"))
+
+
+def _ilk_kaynak(girdi):
+    """The first block an input comes from and whether the chain changes the value on the way."""
+    ilk = girdi["from"][0] if girdi["from"] else None
+    if ilk is None:
+        return None, False
+    return (ilk, False) if isinstance(ilk, str) else (ilk["slot"], "via" in ilk)
+
+
+def test_her_ucta_verinin_adi_ve_tasiyicisi_yazili():
+    katalog = katalog_oku()
+    bloklar = {k["name"].casefold() for k in katalog.values()} | AUTOPILOT_SLOTLARI | set(SLOTLAR)
+    for slot, kart in katalog.items():
+        for taraf in ("input", "output"):
+            uc = kart[taraf]
+            assert isinstance(uc.get("signal"), str) and uc["signal"].strip(), (slot, taraf)
+            assert len(uc["signal"]) <= 40, (slot, taraf, uc["signal"])
+            assert isinstance(uc.get("link"), str) and uc["link"].strip(), (slot, taraf)
+            assert uc.get("link_real", "x").strip(), (slot, taraf)
+            assert uc["signal"].casefold() not in bloklar, (slot, taraf)  # the data, not a block
+
+
+def test_okun_iki_ucunda_ayni_veri_ayni_adla():
+    """An arrow the chain does not change on the way has one name at both ends; the input may only
+    say more of how it travels (a model detector gets the frame through shared memory)."""
+    katalog = katalog_oku()
+    for slot, kart in katalog.items():
+        kaynak, donusur = _ilk_kaynak(kart["input"])
+        if kaynak not in katalog or donusur:
+            continue
+        uretilen, alinan = katalog[kaynak]["output"], kart["input"]
+        assert alinan["signal"] == uretilen["signal"], (kaynak, "→", slot)
+        assert alinan["link"].startswith(uretilen["link"]), (kaynak, "→", slot)
+        assert alinan.get("link_real") == uretilen.get("link_real"), (kaynak, "→", slot)
+
+
+def test_degistirilen_okun_iki_ucu_farkli_ad():
+    """Where the chain changes the value on the way (via), the input names what it really takes."""
+    katalog = katalog_oku()
+    for slot in ("pikselden_yon", "bozucu"):
+        kaynak, donusur = _ilk_kaynak(katalog[slot]["input"])
+        assert donusur, slot
+        assert katalog[slot]["input"]["signal"] != katalog[kaynak]["output"]["signal"], slot
+
+
+def test_af_los_etiketi_gondericinin_koduyla_ayni():
+    from vision.zincir import gonderici
+
+    uc = katalog_oku()["gonderici"]["output"]
+    kaynak = (depo_koku() / "src" / "vision" / "zincir" / "gonderici.py").read_text("utf-8")
+    assert gonderici.AD.decode() in uc["signal"]
+    assert "debug_float_array_send" in kaynak and "DEBUG_FLOAT_ARRAY" in uc["link"]
+    assert 'os.environ["MAVLINK20"] = "1"' in kaynak and "MAVLink 2" in uc["link"]
+    kapi = _profil("sim")["mavlink"]["baglanti"].rsplit(":", 1)[-1]
+    assert f"UDP {kapi}" in uc["link"]
+    pi = _profil("pi")["mavlink"]
+    assert pi["baglanti"].startswith("/dev/tty") and "UART" in uc["link_real"]
+    assert "TELEM2" in uc["link_real"] and "MAVLink 2" in uc["link_real"]
+
+
+def test_kamera_topici_simin_yayinladigi_ad():
+    """The camera's gz topic on Kamera's input is the one the chain subscribes to (GzKaynagi)."""
+    uc = katalog_oku()["kare_kaynagi"]["input"]
+    kaynak = _profil("sim")["kare_kaynagi"]
+    konu = kaynak["goruntu_konusu"].format(dunya=kaynak["dunya"], dron=kaynak["dron"])
+    yazilan = uc["link"].split("gz topic ", 1)[1].split()[0].rstrip(",;")
+    assert konu.endswith(yazilan.removeprefix("…")), (yazilan, konu)
+    assert "gz.msgs.Image" in uc["carrier"] and "/camera " not in uc["carrier"] + " "
+    assert "libcamera" in uc["link_real"] and "CSI" in uc["link_real"]
+
+
+def test_ayni_programdaki_uclar_kisa_yazili():
+    """A value handed on inside the chain's program says so in a few words."""
+    katalog = katalog_oku()
+    for slot in ("kare_kaynagi", "algilayici", "hedef_secici", "pikselden_yon", "bozucu"):
+        assert katalog[slot]["output"]["link"] == "aynı programda", slot
 
 
 # --- the format check itself ----------------------------------------------------------------------
