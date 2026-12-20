@@ -1193,3 +1193,17 @@ Arayüzün ve zincirin bütün olarak incelenmesinde ve temiz klon denemesinde (
   9. "Simi aç" penceresi, arayüz kapanınca ne olacağını doğru söyler. Türkçe yerelde ctest geçer. README, ikonlar için gereken `libqt5svg5` paketini söyler.
 - **Kısıtlar:** Her madde önce eski kodda düşen testle. Arayüz modeli olduğundan iyi göstermez. Kayıt biçimi ve durum mesajı sözleşmesi değişmez (yalnız ekleme).
 - **Bilinen sınır:** Yavaş bilgisayarda (sim hızı 0,5'in altında) heartbeat süreleri yanlış "bağlı değil" verebilir; ölçülmedi.
+
+
+## tasks.md (Vision)
+
+- [ ] 1 Test: her uçta signal/link; iki uç eşitliği; etiketlerin kodla eşleşmesi (önce düşer)
+- [ ] 2 Kart dosyaları (6): signal, link, link_real; kodda doğrulama listesi rapora
+- [ ] 3 Kart: kapalıyken ilk satır veri adı · taşıyıcı · hız; çipler "Biçimi göster"e; ok ipucu; senaryo testleri
+- [ ] 4 Önce/sonra resimleri, taşma denetimi; ctest, pytest, ruff
+- [ ] Bağımsız inceleme, "Kendin dene" adımları
+
+## tasks.md (Autopilot)
+
+- [ ] 1 test_blok_bicimi.py: signal/link denetimi (önce düşer)
+- [ ] 2 Kart dosyaları (7): signal, link, link_real; kodda doğrulama (PX4 msg/, gz_bridge, sim betikleri)

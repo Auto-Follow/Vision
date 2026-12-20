@@ -1789,3 +1789,11 @@ kanıt programı koşuldu.
   - [ ] K5: zamana bağlı iki test (`aClosedWindowLeavesNothingBehind`, `aClosingOneIsWaitedFor`) sabit bekleme yerine koşul beklesin.
   - Bilinen sınır (düzeltilmedi): derleme 15 dakikadan uzun sürerse ya da arayüz derleme sürerken kapatılıp açılırsa ▶ yeniden açılır (K3); zincir 45 sn beklerken yeniden başlarsa "sınanıyor…" yazısı uzun kalır, yanlış blok gösterilmez (K6).
   - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
+
+### 20.12.2026 — Blok girdi/çıktısı: verinin adı ve taşıyıcısı
+- [ ] 1 Test: her uçta `signal` / `link`; aynı verinin iki ucunda eşit; MAVLink mesaj adları, portlar ve gz topic'leri kodla eşleşir (önce düşer)
+- [ ] 2 Vision'ın 6 kartı: `signal`, `link`, gerektiğinde `link_real`; her etiketin koddaki yeri
+- [ ] 3 Kart: kapalıyken her ucun ilk satırı verinin adı · taşıyıcı · hız; "nereden / nereye" yalnız "Biçimi göster"de (Kimden / Kime); ok ipucu aynı etiket
+- [ ] 4 Önce/sonra resimleri (kapalı ve açık, en dar pencere de), taşma denetimi; ctest, pytest, ruff
+- [ ] 5 Autopilot'un 7 kartı (Autopilot `2026-11-16-m06-sim-v2` tasks), adlandırma görev 1 birleştikten sonra
+- [ ] Bağımsız inceleme; Ahmet'e önce/sonra resmi ve "Kendin dene"
