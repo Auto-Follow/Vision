@@ -331,6 +331,36 @@ private slots:
 		QVERIFY2(done[1][2].toString().contains("özet yok"), qPrintable(done[1][2].toString()));
 	}
 
+	// sim_kayit said why there is no summary: that is told, not "cut short" (its lines as kayit.py writes them)
+	void aRecordingWithoutItsSummarySaysWhy()
+	{
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		QSignalSpy done(&r, &Records::jobFinished);
+		const QString folder = tmp.path() + "/ozetsiz";
+		QVERIFY(QDir(tmp.path()).mkpath("ozetsiz"));
+		const QStringList lines = {
+			"echo 'Kayıt: " + folder + "'; echo 'UYARI: özet yazılamadı:'; echo 'KeyError: t_sim'; "
+			"echo 'Kayıtlar yerinde; özeti sonra yeniden yazmak için: ozet ozetsiz'",
+			"echo 'Kayıt başlamadan durduruldu; klasör silindi.'",
+		};
+
+		for (const QString &line : lines) {
+			const qint64 pid = launcher.start("sim_kayit", "bash", {"-c", line});
+			r.watchJob("sim_kayit", pid, launcher.lastLog());
+			const int before = done.count();
+			QTRY_COMPARE_WITH_TIMEOUT(done.count(), before + 1, 10000);
+		}
+
+		QVERIFY(!done[0][1].toBool());
+		QVERIFY2(done[0][2].toString().contains("özet yazılamadı") && !done[0][2].toString().contains("yarıda"),
+			 qPrintable(done[0][2].toString()));
+		QVERIFY(!done[1][1].toBool());
+		QVERIFY2(done[1][2].toString().contains("başlamadan durduruldu") && !done[1][2].toString().contains("yarıda"),
+			 qPrintable(done[1][2].toString()));
+	}
+
 	// Qt 5.15 looked a bare program name up after the fork, under qgetenv's lock: with another thread inside qgetenv at
 	// that moment the start never returned (a run of this test hung 21 min on 29.11, the window thread would freeze the
 	// same way). Starts while a thread reads the environment all end; before the fix the first one hung.
