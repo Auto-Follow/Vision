@@ -10,7 +10,7 @@ what: >-
 input:
   kind: frame
   signal: "kamera karesi (RGB, çekildiği an, no)"
-  link: "aynı programda (model dosyasında: paylaşılan bellek)"
+  link: "aynı programda (modelde: paylaşılan bellek)"
   text: "kamera karesi, renkli (RGB)"
   from:
     - kare_kaynagi
