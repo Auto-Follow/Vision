@@ -413,7 +413,7 @@ QVariantList BlockIo::peersOf(const QString &slot, const QString &side, const QV
 	return peers;
 }
 
-QVariantMap BlockIo::labelOf(const QString &slot, const QString &side, const QVariantMap &cards, bool withRate)
+QVariantMap BlockIo::labelOf(const QString &slot, const QString &side, const QVariantMap &cards, double hz)
 {
 	QVariantMap end = cards.value(slot).toMap().value(side).toMap();
 	const bool own = end.contains("live") || end.contains("no_live") || end.contains("fields");
@@ -437,8 +437,7 @@ QVariantMap BlockIo::labelOf(const QString &slot, const QString &side, const QVa
 	}
 
 	const QString link = end.value("link").toString().trimmed(), real = end.value("link_real").toString().trimmed();
-	const double hz = numberOr(end, "hz", -1);
-	const QString rate = withRate && hz > 0 ? QStringLiteral(" · %1 Hz").arg(number(hz)) : QString();
+	const QString rate = hz > 0 ? QStringLiteral(" · %1 Hz").arg(number(hz)) : QString();
 	const auto join = [&signal, &rate](const QString & carrier) {
 		return signal + (carrier.isEmpty() ? QString() : QStringLiteral(" · ") + carrier) + rate;
 	};
@@ -513,7 +512,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		}
 
 		const double expectedHz = numberOr(format, "hz", -1);
-		const QVariantMap label = labelOf(slot, side, cards, true);
+		const QVariantMap label = labelOf(slot, side, cards, expectedHz);
 
 		for (auto it = label.begin(); it != label.end(); ++it) { e[it.key()] = it.value(); }
 

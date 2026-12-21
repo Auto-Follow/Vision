@@ -400,6 +400,7 @@ static QVariantMap labelledCards()
 	set("gonderici", "output", {{"signal", "hedef yönü (AF_LOS)"}, {"link", "MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"},
 		{"link_real", "MAVLink 2, TELEM2 (UART)"}});
 	set("dunya_insan", "output", {{"signal", "kamera resmi"}, {"link", "gz topic …/image"}});
+	set("hedef_secici", "input", {{"signal", "kutular"}, {"link", "aynı programda"}});
 	return c;
 }
 
@@ -419,6 +420,8 @@ void TestBlockIo::theClosedEndNamesTheDataAndHowItTravels()
 	QCOMPARE(taken["labelReal"].toString(), QString());
 	// an input with a format of its own says its own
 	QCOMPARE(endOf(BlockIo::ends("bozucu", c, sources), "input")["label"].toString(), QString("yön ve hedef · aynı programda · 30 Hz"));
+	// an input that names its data but writes no format: the rate of the format it takes (its producer's)
+	QCOMPARE(endOf(BlockIo::ends("hedef_secici", c, sources), "input")["label"].toString(), QString("kutular · aynı programda · 30 Hz"));
 	// no rate written: no rate said
 	QCOMPARE(endOf(BlockIo::ends("dunya_insan", c, sources), "output")["label"].toString(), QString("kamera resmi · gz topic …/image"));
 	// a card of before (no signal): no label, the card shows the blocks it comes from as it did

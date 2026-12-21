@@ -86,8 +86,9 @@ public:
 	// the data's name and its carrier (20.12): {signal, link, linkReal, label "signal · link[ · 30 Hz]", labelReal (the
 	// real flight's carrier, "" when it is the same)}. An input with no format of its own takes them from the output it
 	// comes from, as it takes its format; an end with no signal (a card of before) gives empty texts, and the card shows
-	// it as it did. withRate adds the rate the end expects.
-	static QVariantMap labelOf(const QString &slot, const QString &side, const QVariantMap &cards, bool withRate = false);
+	// it as it did. A rate above 0 is added ("· 30 Hz": the rate of the end's format, its producer's for an input that
+	// writes none).
+	static QVariantMap labelOf(const QString &slot, const QString &side, const QVariantMap &cards, double hz = -1);
 	// arrows whose kinds differ with no "via" written (both cards present), Turkish, one line each
 	static QStringList edgeProblems(const QVariantMap &cards);
 	// the seven arrows of the pipeline: [{fresh, freshText, freshTip, label, labelReal}] (what arrives at the next block:
