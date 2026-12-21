@@ -653,9 +653,14 @@ void Records::checkJobs()
 			message = ok ? QStringLiteral("%1 bitti").arg(kind) : QStringLiteral("%1: %2").arg(kind, errors.first());
 		}
 
-		if (kind == "sim_kayit" && ok && !QFile::exists(recordedFolder(job.log) + "/ozet.json")) { // killed
+		// no summary: what sim_kayit said about it (kayit.py), else it was killed before it wrote one
+		if (kind == "sim_kayit" && ok && !QFile::exists(recordedFolder(job.log) + "/ozet.json")) {
 			ok = false;
-			message = QStringLiteral("yarıda kesildi, özet yok");
+			message = tail.contains("Kayıt başlamadan durduruldu")
+				  ? QStringLiteral("kayıt başlamadan durduruldu, klasörü silindi")
+				  : tail.contains("UYARI: özet yazılamadı")
+				  ? QStringLiteral("kayıt yerinde ama özet yazılamadı (nedeni günlükte); Kayıtlar'da Özeti aç yeniden dener")
+				  : QStringLiteral("yarıda kesildi, özet yok");
 		}
 
 		extra["log"] = job.log;
