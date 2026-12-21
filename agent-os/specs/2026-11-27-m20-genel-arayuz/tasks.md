@@ -1779,13 +1779,17 @@ kanıt programı koşuldu.
 - [x] "Simi aç" metni, Türkçe yerelde ctest, README (libqt5svg5, ekransız test), "Sim yardımcıları (n)"
 - [x] Küçükler: geç algılama cevabı, FARKLI kamera, donan kare, deneme adı, UTF-8 preset, pitch ±90°, "PX4 geldi", eksik eklenti, yarım kayıt, kısa suskunluk
 - [ ] Küçük bakım: `derle.sh` menü kaydında yol tırnaksız; 20'den çok kutuda `secilen` sırası; `terminalArguments`'ın iki parametreli hâli
-- [ ] Bağımsız inceleme (20.12): 1 ENGEL, 2 ORTA, 6 KÜÇÜK; yeni kodda ctest 303/306 (chain_controls ve kurt_ayar_yaz yükten, tek başına 3/3 geçer; test_records 2/2 düşer, eski kodda geçer). Python'da 10 yeni test eski kodda düşer, yenide 39/39. Düzeltmeler:
-  - [ ] E1: ▶ kilidi terminal istemcisini kabuk sanmasın (`isShellOf` programın adına da baksın: bash / sh / dash). Ubuntu'da `gnome-terminal` bir Python sarmalayıcısıdır, `gnome-terminal.real --title … -- bash -i -c …` çalıştırır; istemci kendiliğinden kapanınca arayüz pencere kapandı sanıp derlemeyi durduruyordu. Kısa ömürlü istemcili sahte terminalle senaryo testi.
-  - [ ] O1: aynı saniyede başlayan iki işin günlüğü ayrı dosyaya yazılsın; kayıt klasörü günlüğün son "Kayıt:" satırından okunsun (`test_records` aRecordingWithoutItsSummaryIsCutShort).
-  - [ ] O2: 45 sn'den geç gelen "blok" ya da "template" cevabı yalnız aynı dosyanın kartına yazılsın (istekte dosya yolu).
-  - [ ] K1: kayıt "özet yazılamadı" ya da "kayıt başlamadan durduruldu" dediyse kart "yarıda kesildi" demesin, gerçek nedeni yazsın.
-  - [ ] K2: H.264 çözücüsü yoksa paket adı söylensin (`gstreamer1.0-libav`, `avdec_h264`).
-  - [ ] K4: dışarıdan durdurulan zincirin sonu, ömrü boyunca bir kez yazılmış "HATA" satırına göre yanlış hata sayılmasın.
-  - [ ] K5: zamana bağlı iki test (`aClosedWindowLeavesNothingBehind`, `aClosingOneIsWaitedFor`) sabit bekleme yerine koşul beklesin.
+- [x] Bağımsız inceleme (20.12): 1 ENGEL, 2 ORTA, 6 KÜÇÜK; yeni kodda ctest 303/306 (chain_controls ve kurt_ayar_yaz yükten, tek başına 3/3 geçer; test_records 2/2 düşer, eski kodda geçer). Python'da 10 yeni test eski kodda düşer, yenide 39/39. Düzeltmeler:
+  - [x] E1: ▶ kilidi terminal istemcisini kabuk sanmıyor: isShellOf program adına (bash/sh/dash) bakıyor, "--" içeren argv'yi dışlıyor (e119697, 0e8c8fe). Birim testi + scenario_sim_open_terminal_client (kısa ömürlü istemcili sahte terminal). Gerçek pty deneyi: eski kodda derleme istemci kapanınca 0,4 sn'de öldü, yenide pencere kapanana dek sürdü.
+  - [x] O1: Launcher aynı saniyedeki ikinci işe "_2" ekli ayrı günlük açıyor (63eac3d, a78a5d7); test_records 5/5.
+  - [x] O2: blok/şablon cevabı yalnız kendi isteğinin kartına yazılıyor (istek numarası; 45 sn'den geç gelen cevap Olaylar'a düşüyor) (d456c07, 96b32fd); scenario_chain_late_answer_other_file.
+  - [x] K1: özet yoksa sim_kayit'in nedeni yazılıyor (özet yazılamadı / kayıt başlamadan durduruldu) (27998b0, eaf49f0).
+  - [x] K2: H.264 çözücüsü yoksa "avdec_h264" ve "sudo apt install gstreamer1.0-libav" yazılıyor (57ed631, 3aad7fc); scenario_replay_missing_decoder.
+  - [x] K4: zincirin sonu yalnız açılış hatası ya da çöküş (Python izi) varsa hata; çalışırken yazılan HATA satırı sayılmıyor, uzun günlüğün başı da okunuyor (d9e6789, 0f0ed5d).
+  - [x] K5: aClosedWindowLeavesNothingBehind ve aClosingOneIsWaitedFor koşul bekliyor, karşı taraf gelmezse söylüyor (04acc0d).
+  - [x] ruff: arayuz/tests/ikinci_acilis.py temiz (5964f07); Vision kökünde ruff check ve format --check temiz.
+  - Sınama (21.12): ctest 309/309, uyarı 0; pytest 490 geçti 2 atlandı; eski kodda (142680e) chain_late_answer, second_opening, replay_missing_plugin, replay_no_live, replay_short_silence, chain_record_stops, chain_start_fails doğru nedenle düştü.
+  - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-duzeltmeleri/rapor.md`
   - Bilinen sınır (düzeltilmedi): derleme 15 dakikadan uzun sürerse ya da arayüz derleme sürerken kapatılıp açılırsa ▶ yeniden açılır (K3); zincir 45 sn beklerken yeniden başlarsa "sınanıyor…" yazısı uzun kalır, yanlış blok gösterilmez (K6).
-  - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
+  - İnceleme raporu: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
+- [ ] Düzeltmelerin kısa bağımsız incelemesi (21.12), sonra ortak dala birleştirme
