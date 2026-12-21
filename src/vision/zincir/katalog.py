@@ -26,10 +26,14 @@ value travels (carrier), how often (hz), what the code checks (rule), its fields
 and where the field is in the live value: key) and where the live value is in the message the
 interface gets (live; or no_live: why it cannot be seen). An input names the blocks it comes from
 (from: a slot, or {slot, when, via}); where an output goes is not written, it is found from the
-inputs (one place, so it cannot drift). An input has a format of its own only when the chain
-changes the value on the way (via) or nothing makes it. Every new key is optional for the reader:
-the tests ask them of our own cards. The interface (m20) shows them and checks the live value
-against them (bicim_denetle here is the same check, for the tests).
+inputs (one place, so it cannot drift). Every end also names its data (signal: the MAVLink
+message, the topic or the value, at most 40 characters) and how it travels (link, and link_real
+when the real flight differs; 20.12): the first words of the card's end, as PX4's architecture
+diagram labels its arrows, instead of the neighbouring blocks' names. An input has a format of
+its own only when the chain changes the value on the way (via) or nothing makes it. Every new
+key is optional for the reader: the tests ask them of our own cards. The interface (m20) shows
+them and checks the live value against them (bicim_denetle here is the same check, for the
+tests).
 """
 
 import math
@@ -75,7 +79,11 @@ UC_ALANLARI = {
     "len": ((int,), False),  # the live value is a list of this many
     "norm": ((int, float), False),  # ... of this length (a direction: 1)
     "fields": ((list,), False),
+    "signal": ((str,), False),  # the data's name: a MAVLink message, a topic, a value (20.12)
+    "link": ((str,), False),  # how it travels in the sim ("aynı programda", "UDP 14540")
+    "link_real": ((str,), False),  # how it travels in the real flight, when that differs
 }
+SINYAL_EN_COK = 40  # [characters] the data's name is the first words of the card's end line
 KAYNAK_ALANLARI = {"slot": ((str,), True), "when": ((str,), False), "via": ((str,), False)}
 ALAN_ALANLARI = {
     "name": ((str,), True),
@@ -159,6 +167,10 @@ def _uc_denetle(dosya: str, uc: str, veri: Any) -> None:
         raise KatalogError(f"{dosya}: {uc}: live ile no_live birlikte olmaz")
     if "live" in veri and "*" in veri["live"].split(".")[:-1]:
         raise KatalogError(f"{dosya}: {uc}.live: * yalnız sonda olur (kayıt listesi)")
+    if len(veri.get("signal", "")) > SINYAL_EN_COK:
+        raise KatalogError(
+            f"{dosya}: {uc}.signal en çok {SINYAL_EN_COK} karakter: {veri['signal']!r}"
+        )
     if "hz" in veri and not veri["hz"] > 0:
         raise KatalogError(f"{dosya}: {uc}.hz 0'dan büyük olmalı [1/sn]")
     adlar: set[str] = set()

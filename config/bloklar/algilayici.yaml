@@ -9,6 +9,8 @@ what: >-
   verir. Model dosyaları (COCO yolov8s, Ortatepe'nin v0.1 / v0.2 / v0.3) "Model yükle" ile seçilir.
 input:
   kind: frame
+  signal: "kamera karesi (RGB, çekildiği an, no)"
+  link: "aynı programda (model dosyasında: paylaşılan bellek)"
   text: "kamera karesi, renkli (RGB)"
   from:
     - kare_kaynagi
@@ -17,6 +19,8 @@ input:
       via: "kutuyu resimden değil ground truth'un kutu konusundan alır (aynı karenin zamanıyla)"
 output:
   kind: boxes
+  signal: "kutular (u0, v0, u1, v1, confidence)"
+  link: "aynı programda"
   text: "(u0, v0, u1, v1, confidence) listesi [px], confidence'ı en yüksekten başlayarak"
   carrier: "Python değeri, aynı programda: list[Kutu] (src/vision/zincir/sozlesmeler.py)"
   hz: 30

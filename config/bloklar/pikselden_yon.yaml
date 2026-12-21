@@ -10,6 +10,8 @@ what: >-
   Kameranın 35° eğimi yönün içindedir; dronun eğimi değildir.
 input:
   kind: pixel
+  signal: "kutunun ortası (u, v) [px]"
+  link: "aynı programda"
   text: "seçilen kutunun ortası (u, v) [px]"
   from:
     - slot: hedef_secici
@@ -27,6 +29,8 @@ input:
     - {name: v, unit: px, what: "dikey, yukarıdan aşağı", key: 1, min: 0}
 output:
   kind: direction
+  signal: "birim yön (ileri, sağ, aşağı)"
+  link: "aynı programda"
   text: "gövde ekseninde birim yön (ileri, sağ, aşağı); yoksa bu kare bir şey söylemez"
   carrier: "Python değeri, aynı programda: Yon = (x, y, z) ya da None (src/vision/zincir/sozlesmeler.py)"
   hz: 30

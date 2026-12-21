@@ -14,12 +14,18 @@ what: >-
 # every live path and field against the status message the real chain sends.
 input:
   kind: scene
-  text: "dışarıdan: Gazebo'nun kamera konusu, Pi kamerası, video dosyası ya da bir denemenin kaydı"
+  signal: "kamera resmi (gz.msgs.Image, RGB)"
+  link: "gz topic …/camera_link/sensor/imager/image"
+  link_real: "CSI, libcamera (Picamera2)"
+  text: "dışarıdan: Gazebo'nun kamera topic'i, Pi kamerası, video dosyası ya da bir denemenin kaydı"
   from:
     - slot: dunya_insan
       when: "simde (Gazebo kamerası); gerçek uçuşta Pi kamerası, kayıttan oynatmada kamera.mkv"
       via: "sahnenin yalnız kamera resmini alır"
-  carrier: "simde gz konusu /camera (gz.msgs.Image); Pi'de libcamera; kayıttan oynatmada kamera.mkv ve kareler.csv"
+  carrier: >-
+    simde gz topic /world/duz_alan/model/x500_kamera_35_<N>/link/camera_link/sensor/imager/image (gz.msgs.Image,
+    RGB_INT8; zaman damgası sim saati); Pi'de CSI üzerinden libcamera (Picamera2); kayıttan oynatmada kamera.mkv ve
+    kamera_kareler.csv
   hz: 30
   no_live: "resim durum mesajında taşınmaz (çok büyük); aynı resmi Kamera paneli gösterir"
   fields:
@@ -27,6 +33,8 @@ input:
     - {name: zaman, unit: sn, what: "resmin zaman damgası (simde sim saati)"}
 output:
   kind: frame
+  signal: "kamera karesi (RGB, çekildiği an, no)"
+  link: "aynı programda"
   text: "kare: renkli resim (RGB), çekildiği an (kaynağın saati), kare numarası"
   carrier: "Python değeri, aynı programda: Kare (src/vision/zincir/sozlesmeler.py)"
   hz: 30

@@ -9,6 +9,8 @@ what: >-
   gecikmeye dayanıklılığını denemek için. Kapalıyken (gecikme 0, her 1) yön olduğu gibi geçer.
 input:
   kind: direction
+  signal: "yön, hedef var / yok, çekildiği an"
+  link: "aynı programda"
   text: "yön ve hedef var / yok, karenin çekildiği an t"
   from:
     - slot: pikselden_yon
@@ -22,6 +24,8 @@ input:
     - {name: t_cekim, unit: sn, what: "karenin çekildiği an", key: t}
 output:
   kind: direction
+  signal: "yön, hedef var / yok, çekildiği an"
+  link: "aynı programda"
   text: "aynı yön, t + gecikme anında; her N karenin biri"
   carrier: "Python değeri, aynı programda: aynı karenin sonucu, sırası gelince"
   hz: 30
