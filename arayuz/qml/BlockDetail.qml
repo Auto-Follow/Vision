@@ -166,17 +166,79 @@ Panel {
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
-    // one end of the block (blok_io): its lamp and the blocks it comes from / goes to (a click opens that card), then
-    // one short line of its live values with units and whether it fits the format. "Biçimi göster" opens the format
-    // itself: how it travels, the fields' table (unit, last value, what it is), the expected and measured rate, how
-    // the chain changes it on the way and what the code checks. Lists are Repeaters over a count (the values read by
+    // one end of the block (blok_io, 12.12; 20.12): a card that names its data begins with that name, how it travels
+    // and how often ("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540 · 30 Hz"), as PX4's architecture
+    // diagram labels its arrows, and its lamp; a card of before (no signal) shows its lamp and the blocks it comes from /
+    // goes to, as it did. Then one short line of its live values with units and whether it fits the format. "Biçimi
+    // göster" opens the format itself: the blocks it comes from / goes to (a click opens that card), how it travels in
+    // the sim and in the real flight, the fields' table (unit, last value, what it is), the expected and measured rate,
+    // how the chain changes it on the way and what the code checks. Lists are Repeaters over a count (the values read by
     // index), so the five refreshes a second change texts, never items.
+    component FreshLamp: Item {
+        property var owner: null
+        readonly property bool ok: owner !== null && owner.ok
+        property string baseName: ""
+        visible: ok && owner.end.fresh >= 0 && !p.replayOther
+        width: lampRow.implicitWidth; height: 22
+        Row {
+            id: lampRow
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Rectangle {
+                objectName: parent.parent.baseName === "" ? "" : parent.parent.baseName + "_lamp"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 9; height: 9; radius: 4.5
+                color: parent.parent.ok ? p.freshColor(parent.parent.owner.end.fresh) : Theme.grey
+            }
+            Text {
+                objectName: parent.parent.baseName === "" ? "" : parent.parent.baseName + "_fresh"
+                text: parent.parent.ok ? parent.parent.owner.end.freshText : ""
+                color: parent.parent.ok ? p.freshColor(parent.parent.owner.end.fresh) : Theme.grey
+                font.pixelSize: 13; font.bold: true
+            }
+        }
+        MouseArea { id: lampArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+        ToolTip.visible: lampArea.containsMouse && ok && owner.end.freshTip !== ""
+        ToolTip.text: ok ? owner.end.freshTip : ""
+        ToolTip.delay: 300
+    }
+    // a block an end comes from or goes to; a click opens its card
+    component PeerChip: Rectangle {
+        property var peer: ({})
+        property string baseName: ""
+        readonly property bool canOpen: peer.known === true || p.root.boxOf(peer.slot || "") !== null
+        readonly property string extra: [peer.when || "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
+        objectName: baseName + "_peer_" + (peer.slot || "")
+        width: peerText.implicitWidth + 14; height: 22; radius: 11
+        color: peerArea.containsMouse && canOpen ? Theme.accentDark : Theme.card
+        border.color: canOpen ? Theme.accent : Theme.line
+        Text {
+            id: peerText
+            anchors.centerIn: parent
+            text: (parent.peer.name || "") + (parent.peer.when ? " *" : "")
+            color: parent.canOpen ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
+        }
+        MouseArea {
+            id: peerArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: parent.canOpen ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (parent.canOpen) p.root.openBlock(parent.peer.slot)
+        }
+        ToolTip.visible: peerArea.containsMouse && extra !== ""
+        ToolTip.text: extra
+        ToolTip.delay: 300
+    }
     component IoEnd: Rectangle {
         id: io
         property var end: null
         property string flow: ""
         readonly property bool ok: end !== null && end !== undefined
         readonly property bool open: p.ioOpen
+        // the card names this end's data (signal): the new first line; otherwise the line of before
+        readonly property bool labelled: ok && !!end.signal
+        // the real flight's carrier when the interface is not on the sim and the card writes one
+        readonly property bool realCarrier: labelled && !root.sim && !!end.labelReal
         readonly property int peerCount: ok && end.peers ? end.peers.length : 0
         readonly property int fieldCount: ok && end.fields ? end.fields.length : 0
         readonly property real cw: width - 16
@@ -191,8 +253,40 @@ Panel {
             x: 8; y: 5
             width: io.cw
             spacing: 2
-            // GİRDİ ● geliyor  nereden: [Hedefi seç] [Ground truth *]
+            // GİRDİ  kutular (u0, v0, u1, v1, confidence) · aynı programda · 30 Hz      ● geliyor
+            Item {
+                visible: io.labelled
+                width: parent.width
+                height: visible ? Math.max(22, labelText.implicitHeight) : 0
+                Text {
+                    id: labelTitle
+                    text: io.ok ? io.end.title : ""
+                    color: Theme.accent; font.bold: true; font.pixelSize: 13
+                    height: 22; verticalAlignment: Text.AlignVCenter
+                }
+                Text {
+                    id: labelText
+                    objectName: io.labelled ? io.objectName + "_label" : ""
+                    x: labelTitle.implicitWidth + 8
+                    width: parent.width - x - (labelLamp.visible ? labelLamp.width + 8 : 0)
+                    topPadding: 3
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.StyledText
+                    readonly property string signal: io.labelled ? io.end.signal : ""
+                    readonly property string whole: !io.labelled ? "" : io.realCarrier ? io.end.labelReal : io.end.label
+                    text: io.labelled ? "<b>" + p.escaped(signal) + "</b>" + p.escaped(whole.substring(signal.length)) : ""
+                    color: Theme.textPrimary; font.pixelSize: 13
+                }
+                FreshLamp {
+                    id: labelLamp
+                    owner: io
+                    baseName: io.labelled ? io.objectName : ""
+                    anchors.right: parent.right
+                }
+            }
+            // a card of before: GİRDİ ● geliyor  nereden: [Hedefi seç] [Ground truth *]
             Flow {
+                visible: io.ok && !io.labelled
                 width: parent.width
                 spacing: 5
                 Text {
@@ -200,63 +294,15 @@ Panel {
                     color: Theme.accent; font.bold: true; font.pixelSize: 13
                     height: 22; verticalAlignment: Text.AlignVCenter
                 }
-                Item {
-                    visible: io.ok && io.end.fresh >= 0 && !p.replayOther
-                    width: freshRow.implicitWidth; height: 22
-                    Row {
-                        id: freshRow
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
-                        Rectangle {
-                            objectName: io.objectName + "_lamp"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 9; height: 9; radius: 4.5
-                            color: io.ok ? p.freshColor(io.end.fresh) : Theme.grey
-                        }
-                        Text {
-                            objectName: io.objectName + "_fresh"
-                            text: io.ok ? io.end.freshText : ""
-                            color: io.ok ? p.freshColor(io.end.fresh) : Theme.grey
-                            font.pixelSize: 13; font.bold: true
-                        }
-                    }
-                    MouseArea { id: freshArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                    ToolTip.visible: freshArea.containsMouse && io.ok && io.end.freshTip !== ""
-                    ToolTip.text: io.ok ? io.end.freshTip : ""
-                    ToolTip.delay: 300
-                }
+                FreshLamp { owner: io; baseName: io.labelled ? "" : io.objectName }
                 Text {
                     text: io.ok && io.end.side === "input" ? "nereden:" : "nereye:"
                     color: Theme.textMuted; font.pixelSize: 13
                     height: 22; verticalAlignment: Text.AlignVCenter
                 }
                 Repeater {
-                    model: io.peerCount
-                    Rectangle {
-                        readonly property var peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({})
-                        readonly property bool canOpen: peer.known === true || p.root.boxOf(peer.slot || "") !== null
-                        readonly property string extra: [peer.when || "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
-                        objectName: io.objectName + "_peer_" + (peer.slot || "")
-                        width: peerText.implicitWidth + 14; height: 22; radius: 11
-                        color: peerArea.containsMouse && canOpen ? Theme.accentDark : Theme.card
-                        border.color: canOpen ? Theme.accent : Theme.line
-                        Text {
-                            id: peerText
-                            anchors.centerIn: parent
-                            text: (parent.peer.name || "") + (parent.peer.when ? " *" : "")
-                            color: parent.canOpen ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
-                        }
-                        MouseArea {
-                            id: peerArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: parent.canOpen ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: if (parent.canOpen) p.root.openBlock(parent.peer.slot)
-                        }
-                        ToolTip.visible: peerArea.containsMouse && extra !== ""
-                        ToolTip.text: extra
-                        ToolTip.delay: 300
-                    }
+                    model: io.labelled ? 0 : io.peerCount
+                    PeerChip { peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({}); baseName: io.objectName }
                 }
                 Text {
                     visible: io.ok && io.peerCount === 0
@@ -290,13 +336,44 @@ Panel {
                 color: Theme.bad; font.pixelSize: 13
             }
             // the format itself ("Biçimi göster"): made only while open, so a short card does not keep its bindings
+            // hidden while closed: Qt 5's Loader keeps the implicit height of the item it no longer has, and the closed end
+            // kept the room of the open one (seen in the pictures of 20.12)
             Loader {
                 active: io.open
+                visible: io.open
                 width: parent.width
                 sourceComponent: Component {
                     Column {
                         width: io.cw
                         spacing: 2
+                        // Kimden / Kime: the blocks of this end, a click opens that card (on the closed card of before:
+                        // its first line)
+                        Flow {
+                            visible: io.labelled
+                            width: parent.width
+                            spacing: 5
+                            Text {
+                                text: io.ok && io.end.side === "input" ? "Kimden:" : "Kime:"
+                                color: Theme.textMuted; font.pixelSize: 13
+                                height: 22; verticalAlignment: Text.AlignVCenter
+                            }
+                            Repeater {
+                                model: io.labelled ? io.peerCount : 0
+                                PeerChip { peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({}); baseName: io.objectName }
+                            }
+                            Text {
+                                visible: io.peerCount === 0
+                                text: io.ok && io.end.side === "input" ? "— (dışarıdan: hiçbir blok vermez)" : "— (kataloglardaki hiçbir blok almıyor)"
+                                color: Theme.textMuted; font.pixelSize: 13
+                                height: 22; verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                        Text {
+                            visible: io.labelled && io.end.linkReal !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.labelled ? "Simde: " + io.end.link + "\nGerçek uçuşta: " + io.end.linkReal : ""
+                            color: Theme.textSecondary; font.pixelSize: 13
+                        }
                         Text { width: parent.width; wrapMode: Text.WordWrap; text: io.ok ? io.end.kind + ": " + io.end.text : ""; color: Theme.textSecondary; font.pixelSize: 13 }
                         Text {
                             visible: io.ok && io.end.freshTip !== ""

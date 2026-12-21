@@ -71,7 +71,24 @@
    "why": "oklarda lamba: kare, AF_LOS'un Kurt'un moduna varışı, hız isteğinin drona varışı"
   },
   {
-   "hover_item": "io_input_peer_hedef_secici"
+   "expect": "root.blockEnds[0].label === 'kutunun ortası (u, v) [px] · aynı programda · 30 Hz' && root.blockEnds[1].label === 'birim yön (ileri, sağ, aşağı) · aynı programda · 30 Hz'",
+   "why": "kapalı kartın ilk satırı: verinin adı · taşıyıcı · hız (komşu bloğun adı değil)"
+  },
+  {
+   "absent_item": "io_input_peer_hedef_secici"
+  },
+  {
+   "hover_item": "io_input_label"
+  },
+  {
+   "expect": "root.pipelineArrows[2].label === 'kutunun ortası (u, v) [px] · aynı programda' && root.pipelineArrows[5].label === 'hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540'",
+   "why": "ok ipucu kartın etiketini söylüyor; Takip modu'nun kartı ad yazmıyor: göndericinin çıktısı"
+  },
+  {
+   "hover_item": "arrow_lamp_5"
+  },
+  {
+   "wait": 500
   },
   {
    "expect": "root.blockEnds[1].summary === 'x 0,837 · y -0,008 · z 0,546'",
@@ -85,6 +102,16 @@
   },
   {
    "click_item": "io_toggle"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "hover_item": "io_input_peer_hedef_secici"
+  },
+  {
+   "expect": "root.blockEnds[1].linkReal === ''",
+   "why": "aynı programdaki değerin gerçek uçuşta başka taşıyıcısı yok"
   },
   {
    "wait": 300
