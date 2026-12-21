@@ -1,0 +1,25 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "kurallar": [
+  {
+   "istek": {"komut": "template", "yuva": "pikselden_yon"},
+   "gecikme": 20,
+   "cevap": {"tamam": true, "yol": "/b/pikselden_yon_sablon.py", "mesaj": "şablon kopyalandı: pikselden_yon_sablon.py"}
+  },
+  {
+   "istek": {"komut": "blok", "blok": "algilayici", "yol": "/b/agir.py"},
+   "gecikme": 50,
+   "cevap": {"tamam": true, "mesaj": "algılayıcı takıldı: agir.py"}
+  },
+  {
+   "istek": {"komut": "blok", "blok": "pikselden_yon", "yol": "/b/kendi_yon.py"},
+   "gecikme": 12,
+   "cevap": {"tamam": true, "mesaj": "pikselden_yon takıldı: kendi_yon.py"}
+  },
+  {
+   "istek": {"komut": "blok", "blok": "algilayici", "yol": "/b/hafif.py"},
+   "gecikme": 8,
+   "cevap": {"tamam": false, "mesaj": "hafif.py takılmadı: run() yok"}
+  }
+ ]
+}

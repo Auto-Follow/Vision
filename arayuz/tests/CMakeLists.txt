@@ -837,6 +837,9 @@ unset(AF_RUNNER)
 # an answer of the chain that comes after 15 s (a heavy block) is still taken
 af_chain_scenario(scenario_chain_late_answer gec_cevap.json chain_late_answer.json chain_late_answer.ini 465 --kip sim
 	--boyut 1920x1080)
+# a late answer is written only to its own request's card: a file attached meanwhile waits for its own answer
+af_chain_scenario(scenario_chain_late_answer_other_file gec_cevap_baska_dosya.json chain_late_answer_other_file.json
+	chain_late_answer_other_file.ini 471 --kip sim --boyut 1920x1080)
 # the interface opened a second time on the same status port: it says so and leaves, the first one loses nothing
 af_unit_test(test_single_instance)
 math(EXPR second_mav "34445 + 466")
