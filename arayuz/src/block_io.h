@@ -80,13 +80,19 @@ public:
 	// catalogue's order: [{slot, name, when, via}]
 	static QVariantList peersOf(const QString &slot, const QString &side, const QVariantMap &cards);
 	// a card's two ends with their live values: [{side, title, kind, text, peers, carrier, rule, empty, expectedHz,
-	// fields [{name, unit, what, value, inMessage}], records, liveText, hasValue, measuredHz, ageMs, stalled, fresh, freshText,
+	// signal, link, linkReal, label, labelReal, fields [{name, unit, what, value, inMessage}], records, liveText, hasValue, measuredHz, ageMs, stalled, fresh, freshText,
 	// freshTip, fit (1 fits, 0 not, -1 no value), fitText, formatFrom, formatFromName, source, note}]
 	static QVariantList ends(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources);
+	// the data's name and its carrier (20.12): {signal, link, linkReal, label "signal · link[ · 30 Hz]", labelReal (the
+	// real flight's carrier, "" when it is the same)}. An input with no format of its own takes them from the output it
+	// comes from, as it takes its format; an end with no signal (a card of before) gives empty texts, and the card shows
+	// it as it did. withRate adds the rate the end expects.
+	static QVariantMap labelOf(const QString &slot, const QString &side, const QVariantMap &cards, bool withRate = false);
 	// arrows whose kinds differ with no "via" written (both cards present), Turkish, one line each
 	static QStringList edgeProblems(const QVariantMap &cards);
-	// the seven arrows of the pipeline: [{fresh, freshText, freshTip}] (what arrives at the next block: its input's own
-	// live value when it has one, else the previous block's output)
+	// the seven arrows of the pipeline: [{fresh, freshText, freshTip, label, labelReal}] (what arrives at the next block:
+	// its input's own live value when it has one, else the previous block's output; the label likewise: the next
+	// block's input's name when it writes one, else the previous block's output's)
 	static QVariantList arrowStates(const QVariantMap &cards, const QMap<QString, IoSource> &sources);
 	static QVariantList withFreshness(const QVariantList &arrows, const QVariantList &states);
 
@@ -96,6 +102,7 @@ public:
 	Q_INVOKABLE QVariantList endsOf(const QString &slot) const;
 	Q_INVOKABLE QVariantList arrowsWithFreshness(const QVariantList &arrows) const;
 	Q_INVOKABLE QStringList edgeProblemsOf() const;
+	Q_INVOKABLE QVariantMap endLabelOf(const QString &slot, const QString &side) const;
 
 private:
 	BlockCatalog *_catalog;

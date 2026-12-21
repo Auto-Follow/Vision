@@ -38,6 +38,8 @@ private slots:
 	void aChainThatGetsNoFrameIsNotShownLive();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
+	void theClosedEndNamesTheDataAndHowItTravels();
+	void theArrowsTellTheDataTheyCarry();
 };
 
 namespace
@@ -379,6 +381,71 @@ void TestBlockIo::theArrowsGetALamp()
 	QCOMPARE(late[0].toMap()["fresh"].toInt(), int(BlockIo::Late));
 	// no catalogue: no lamp
 	QCOMPARE(BlockIo::arrowStates({}, sources)[0].toMap()["fresh"].toInt(), int(BlockIo::NoLamp));
+}
+
+// the data's name and its carrier on every end (20.12): a card's closed end begins with them, as PX4's architecture
+// diagram labels its arrows, instead of the neighbouring blocks' names (those stay in "Biçimi göster")
+static QVariantMap labelledCards()
+{
+	QVariantMap c = cards();
+	auto set = [&c](const char *slot, const char *side, const QVariantMap & label) {
+		QVariantMap card = c[slot].toMap();
+		QVariantMap end = card[side].toMap();
+		for (auto it = label.begin(); it != label.end(); ++it) { end[it.key()] = it.value(); }
+		card[side] = end;
+		c[slot] = card;
+	};
+	set("bozucu", "input", {{"signal", "yön ve hedef"}, {"link", "aynı programda"}});
+	set("bozucu", "output", {{"signal", "yön, hedef var / yok"}, {"link", "aynı programda"}});
+	set("gonderici", "output", {{"signal", "hedef yönü (AF_LOS)"}, {"link", "MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"},
+		{"link_real", "MAVLink 2, TELEM2 (UART)"}});
+	set("dunya_insan", "output", {{"signal", "kamera resmi"}, {"link", "gz topic …/image"}});
+	return c;
+}
+
+void TestBlockIo::theClosedEndNamesTheDataAndHowItTravels()
+{
+	const QVariantMap c = labelledCards();
+	const QMap<QString, IoSource> sources = visionSources(packet());
+	const QVariantMap sent = endOf(BlockIo::ends("gonderici", c, sources), "output");
+	QCOMPARE(sent["signal"].toString(), QString("hedef yönü (AF_LOS)"));
+	QCOMPARE(sent["link"].toString(), QString("MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
+	QCOMPARE(sent["linkReal"].toString(), QString("MAVLink 2, TELEM2 (UART)"));
+	QCOMPARE(sent["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540 · 30 Hz"));
+	QCOMPARE(sent["labelReal"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2, TELEM2 (UART) · 30 Hz"));
+	// an input with no format of its own takes the name of the output it comes from, as it takes its format
+	const QVariantMap taken = endOf(BlockIo::ends("gonderici", c, sources), "input");
+	QCOMPARE(taken["label"].toString(), QString("yön, hedef var / yok · aynı programda · 30 Hz"));
+	QCOMPARE(taken["labelReal"].toString(), QString());
+	// an input with a format of its own says its own
+	QCOMPARE(endOf(BlockIo::ends("bozucu", c, sources), "input")["label"].toString(), QString("yön ve hedef · aynı programda · 30 Hz"));
+	// no rate written: no rate said
+	QCOMPARE(endOf(BlockIo::ends("dunya_insan", c, sources), "output")["label"].toString(), QString("kamera resmi · gz topic …/image"));
+	// a card of before (no signal): no label, the card shows the blocks it comes from as it did
+	const QVariantMap old = endOf(BlockIo::ends("takip_modu", c, sources), "input");
+	QCOMPARE(old["signal"].toString(), QString());
+	QCOMPARE(old["label"].toString(), QString());
+	QCOMPARE(slotsOf(old["peers"].toList()), QStringList({"gonderici", "konum_kaynagi"}));
+	// the same label for the SİM row's arrows
+	QCOMPARE(BlockIo::labelOf("gonderici", "output", c)["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
+	QCOMPARE(BlockIo::labelOf("takip_modu", "output", c)["label"].toString(), QString());
+}
+
+void TestBlockIo::theArrowsTellTheDataTheyCarry()
+{
+	const QVariantMap c = labelledCards();
+	const QVariantList states = BlockIo::arrowStates(c, visionSources(packet()));
+	QCOMPARE(states[0].toMap()["label"].toString(), QString());                         // no name written: none
+	QCOMPARE(states[3].toMap()["label"].toString(), QString("yön ve hedef · aynı programda")); // the next block's input
+	QCOMPARE(states[4].toMap()["label"].toString(), QString("yön, hedef var / yok · aynı programda")); // its format's
+	// Kurt's mode's card names nothing yet: the arrow says what the sender sends
+	QCOMPARE(states[5].toMap()["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
+	QCOMPARE(states[5].toMap()["labelReal"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2, TELEM2 (UART)"));
+	QVariantList arrows;
+	for (int i = 0; i < 7; i++) { arrows << QVariantMap{{"text", QString("ok %1").arg(i)}, {"flowing", true}}; }
+	QCOMPARE(BlockIo::withFreshness(arrows, states)[5].toMap()["label"].toString(), states[5].toMap()["label"].toString());
+	// no catalogue: no label
+	QCOMPARE(BlockIo::arrowStates({}, {})[5].toMap()["label"].toString(), QString());
 }
 
 void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
