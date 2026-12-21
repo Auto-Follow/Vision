@@ -283,6 +283,31 @@ private slots:
 		QVERIFY2(text.contains("sahte sim_kayit: deneme_a") && text.contains("kayıt durdu"), qPrintable(text));
 	}
 
+	// jobs of one name started within one second write each to a log of its own: a log shared by two (opened for
+	// appending) gave the second recording the first one's "Kayıt:" line and so its summary
+	void jobsStartedInOneSecondHaveTheirOwnLogs()
+	{
+		QTemporaryDir tmp;
+		Launcher launcher(tmp.path());
+		QStringList logs;
+
+		for (int i = 0; i < 3; i++) {
+			QVERIFY(launcher.start("sim_kayit", "bash", {"-c", QStringLiteral("echo is_%1").arg(i)}) > 0);
+			logs << launcher.lastLog();
+		}
+
+		QCOMPARE(QSet<QString>(logs.begin(), logs.end()).size(), 3);
+
+		for (int i = 0; i < 3; i++) {
+			QVERIFY2(QFileInfo(logs[i]).fileName().startsWith("sim_kayit_") && logs[i].endsWith(".log"), qPrintable(logs[i]));
+			const auto text = [&logs, i] {
+				QFile f(logs[i]);
+				return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed() : QByteArray();
+			};
+			QTRY_COMPARE_WITH_TIMEOUT(text(), "is_" + QByteArray::number(i), 5000);
+		}
+	}
+
 	// a recorder that was killed wrote no summary: its end is not "özeti yazdı"
 	void aRecordingWithoutItsSummaryIsCutShort()
 	{
