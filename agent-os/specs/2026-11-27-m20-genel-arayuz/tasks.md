@@ -1792,4 +1792,5 @@ kanıt programı koşuldu.
   - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-duzeltmeleri/rapor.md`
   - Bilinen sınır (düzeltilmedi): derleme 15 dakikadan uzun sürerse ya da arayüz derleme sürerken kapatılıp açılırsa ▶ yeniden açılır (K3); zincir 45 sn beklerken yeniden başlarsa "sınanıyor…" yazısı uzun kalır, yanlış blok gösterilmez (K6).
   - İnceleme raporu: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
-- [ ] Düzeltmelerin kısa bağımsız incelemesi (21.12), sonra ortak dala birleştirme
+- [x] Düzeltmelerin kısa bağımsız incelemesi (21.12): birleştirilebilir; ENGEL 0, ORTA 0, KÜÇÜK 4 (2 olası); ctest 309/309, ruff temiz. Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-21-surec-duzeltmeleri-incelemesi/rapor.md`
+  - Kalan küçük: K1 yarım (gerçek `ozet.py` hatası "HATA:" satırı ya da Python izi olarak yazıldığı için "özet yazılamadı" dalına girilmiyor; eski davranış sürüyor). K4 "Durdurmak için Ctrl+C." metnine bağlı: Vision adlandırma görev 1'de önce bu metni zincirin koduyla karşılaştıran test yazılır.
