@@ -505,6 +505,10 @@ af_scenario(scenario_replay_short_silence replay_short_silence.json replay_short
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
 set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_eklentisiz gstvideoparsersbad)
 af_scenario(scenario_replay_missing_plugin replay_missing_plugin.json replay_missing_plugin.ini 469 --kip sim --boyut 1920x1080)
+# no H.264 decoder at all (every plugin with one hidden: libav's avdec_h264, OpenH264, VA-API, Vulkan, NVIDIA, V4L2)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_cozucusuz
+	gstlibav,gstopenh264,gstva,gstvaapi,gstvulkan,gstnvcodec,gstv4l2codecs)
+af_scenario(scenario_replay_missing_decoder replay_missing_decoder.json replay_missing_decoder.ini 472 --kip sim --boyut 1920x1080)
 unset(AF_RUNNER)
 # task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
