@@ -15,7 +15,7 @@ what: >-
 input:
   kind: scene
   signal: "kamera resmi (gz.msgs.Image, RGB)"
-  link: "gz topic …/camera_link/sensor/imager/image"
+  link: "gz topic …/imager/image"
   link_real: "CSI, libcamera (Picamera2)"
   text: "dışarıdan: Gazebo'nun kamera topic'i, Pi kamerası, video dosyası ya da bir denemenin kaydı"
   from:
