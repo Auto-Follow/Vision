@@ -429,10 +429,15 @@ void TestSimLaunch::aClosedWindowLeavesNothingBehind()
 	launch.watch();
 	QProcess p;
 	p.start(bash.takeFirst(), bash);
-	QTest::qWait(1200);
-	QFile f(pidFile);
-	QVERIFY(f.open(QIODevice::ReadOnly));
-	const QString compiling = "/proc/" + f.readAll().trimmed() + "/cmdline";
+	QVERIFY2(p.waitForStarted(5000), "the shell did not start");
+	const auto pidOf = [&pidFile] {
+		QFile f(pidFile);
+		return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed() : QByteArray();
+	};
+	QTRY_VERIFY2_WITH_TIMEOUT(!pidOf().isEmpty(), "the command did not start in 10 s", 10000);
+	QTest::qWait(2 * SimLaunch::POLL_MS); // the shell is up: the interface has looked at it before it goes
+	QVERIFY(launch.opening());
+	const QString compiling = "/proc/" + pidOf() + "/cmdline";
 	QVERIFY(QFileInfo::exists(compiling));
 	p.kill();
 	p.waitForFinished(5000);
