@@ -1791,9 +1791,9 @@ kanıt programı koşuldu.
   - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
 
 ### 20.12.2026 — Blok girdi/çıktısı: verinin adı ve taşıyıcısı
-- [ ] 1 Test: her uçta `signal` / `link`; aynı verinin iki ucunda eşit; MAVLink mesaj adları, portlar ve gz topic'leri kodla eşleşir (önce düşer)
-- [ ] 2 Vision'ın 6 kartı: `signal`, `link`, gerektiğinde `link_real`; her etiketin koddaki yeri
-- [ ] 3 Kart: kapalıyken her ucun ilk satırı verinin adı · taşıyıcı · hız; "nereden / nereye" yalnız "Biçimi göster"de (Kimden / Kime); ok ipucu aynı etiket
-- [ ] 4 Önce/sonra resimleri (kapalı ve açık, en dar pencere de), taşma denetimi; ctest, pytest, ruff
-- [ ] 5 Autopilot'un 7 kartı (Autopilot `2026-11-16-m06-sim-v2` tasks), adlandırma görev 1 birleştikten sonra
+- [x] 1 Test: Python'da 8 yeni test (`tests/test_zincir_blok_bicimi.py`): her uçta `signal` / `link`; okun iki ucunda aynı ad; AF_LOS adı, DEBUG_FLOAT_ARRAY, MAVLink 2, UDP 14540 göndericinin koduyla ve sim profiliyle; TELEM2 / UART pi profiliyle; kamera topic'i profildeki `goruntu_konusu` ile; `signal` en çok 40 karakter. Eski kartlarda 8'i düşer (`cf02e3b`). C++: `test_block_io` 2 yeni test (`379072a`, `58d6a58`).
+- [x] 2 Vision'ın 6 kartı: `signal`, `link`, `link_real` (Kamera girdisi: CSI, libcamera; PX4'e gönder çıktısı: MAVLink 2, TELEM2 (UART), m04'te kesinleşecek). Kamera kartının topic'i düzeldi (`/camera` değil, `…/camera_link/sensor/imager/image`). Kod kanıtı: rapor `2026-12-20-girdi-cikti-verisi/rapor.md` (`c6fd5aa`, `1eb2989`, `5ed1f7b`).
+- [x] 3 Kart: kapalı uçta önce verinin adı (kalın) · taşıyıcı · hız, sağda lamba; altında canlı değer ve "biçim uygun". "Kimden / Kime" çipleri yalnız "Biçimi göster"de (tıklayınca o kart açılır). Açıkken "Simde / Gerçek uçuşta" satırı (`link_real` varsa). Ok ipucu aynı etiket (gerçek uçuş ortamında `link_real`); konum hattının oku da (Konum kaynağı kartı ad yazınca). Adı olmayan eski kart eskisi gibi (`31f5fd0`). Ayrıca düzeldi: "Biçimi göster" kapanınca uç kutusu boş kalıyordu (Qt 5 Loader'ı eski yüksekliğini bırakmıyor; kapalıyken gizli).
+- [x] 4 Önce/sonra resimleri: 13 kart × kapalı / açık × 1920×1080 / 1380×724 ve ok ipucu (`resimler/yan_yana_*`); taşma yok. ctest 305/306 (bilinen `test_records`), pytest 498 geçti, `src` / `tests` ruff temiz, uyarı 0.
+- [ ] 5 Autopilot'un 7 kartı: öneri tablosu ve kod kanıtı raporda; Autopilot `ozellik/m06-girdi-cikti-verisi`'nde (sürüyor).
 - [ ] Bağımsız inceleme; Ahmet'e önce/sonra resmi ve "Kendin dene"

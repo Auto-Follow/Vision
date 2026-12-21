@@ -1239,3 +1239,10 @@ altındaydı.
 
 - Pi ↔ Pixhawk bağlantısı TELEM2 (UART): ekip kararı 08.12, ortak arayüz belgesi (m04) henüz yazılmadı; kartta
   "gerçek uçuşta" diye yazılır, kesinleşmiş gibi sunulmaz.
+
+### Uygulama notları (21.12)
+
+- Etiket hesabı arayüzde: `BlockIo::labelOf` (`signal · link[ · hz Hz]`, gerçek uçuşta `link_real`). Kendi biçimi olmayan girdi, biçimini aldığı çıktının adını alır; hız uçun biçiminin hızıdır.
+- Ok etiketi: sonraki bloğun girdisinin adı; yoksa önceki bloğun çıktısının adı.
+- Okun iki ucu aynı veriyse ad aynı; girdi taşıyıcıyı yalnız açabilir (`aynı programda (modelde: paylaşılan bellek)`: model seçenekleri kareyi ayrı süreçte, paylaşılan bellekle alır).
+- Hız "Hz" ile yazılır (spec örneği); canlı ipucunun eski "/sn" yazısı değişmedi.
