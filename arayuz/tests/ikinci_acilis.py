@@ -18,10 +18,10 @@ from pathlib import Path
 work, samples, port = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
 command = sys.argv[5:]
 work.mkdir(parents=True, exist_ok=True)
-failed = []
+failed: list[str] = []
 
 
-def start(name, scenario, status_port):
+def start(name: str, scenario: str, status_port: int) -> subprocess.Popen[bytes]:
     layout = work / f"{name}.ini"
     layout.write_text("")
     log = open(work / f"{name}.log", "w", encoding="utf-8")
@@ -30,13 +30,13 @@ def start(name, scenario, status_port):
     return subprocess.Popen(words, stdout=log, stderr=subprocess.STDOUT)
 
 
-def check(ok, why):
+def check(ok: bool, why: str) -> None:
     print(("geçti: " if ok else "BAŞARISIZ: ") + why, flush=True)
     if not ok:
         failed.append(why)
 
 
-def text(name):
+def text(name: str) -> str:
     return (work / f"{name}.log").read_text(encoding="utf-8", errors="replace")
 
 
@@ -61,5 +61,6 @@ for _ in range(100):
     time.sleep(0.1)
 killed.send_signal(signal.SIGKILL)
 killed.wait(10)
-check(start("sonraki", "second_opening_second.json", port).wait(30) == 0, "öldürülen arayüz yenisini engellemiyor")
+after = start("sonraki", "second_opening_second.json", port)
+check(after.wait(30) == 0, "öldürülen arayüz yenisini engellemiyor")
 sys.exit(1 if failed else 0)
