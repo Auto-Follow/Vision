@@ -1254,3 +1254,12 @@ Ahmet (21.12): "Arayüz fazla karmaşık olmasın. Zaten halihazırda blok sekme
 - Kart açılınca görünen: başlık ve açıklama; GİRDİ / ÇIKTI her uçta tek satır (lamba, verinin adı, taşıyıcı; hız, ham değerler ve "✓ biçim uygun" yok; biçim uymuyorsa tek kırmızı satır); Seçenekler; Ayarlar; Durum; Metrikler (ad ve değer; "nasıl hesaplandı" açıklaması adın ipucunda).
 - "Ayrıntılar ▸" (kapalı başlar, pencere açıkken açık kalır): canlı değerler ve biçim, hız, Kimden / Kime, Simde / Gerçek uçuşta, takas türü, kodun yeri ve sahibi.
 - Hiçbir bilgi silinmez, yalnız yer değiştirir; testler bilgiyi yeni yerinde bulur. Uyarılar (biçim uymuyor, veri gelmiyor, durdu) kapalı hâlde de görünür.
+
+### İnceleme sonrası kurallar (21.12)
+
+- **Etiket çalışan seçeneğe göre.** Kartta seçenek kendi girdisini yazabilir: `options[].input: {signal, link, link_real}` (hepsi isteğe bağlı; `signal` ≤ 40 karakter). `labelOf` çalışan seçeneği alır; seçenek yazmıyorsa ucun kendi etiketi kalır. Kart ve ok aynı sonucu gösterir. Yazacak olanlar: İnsanı bul ve Pikselden yön (Simin gerçek kutusu: gz topic /model/insan/kutu), Kamera (kayıttan oynatma: kamera.mkv), Takip modu (Follow Target: FOLLOW_TARGET, UDP 14030). `from` satırında `when` olan her kaynağın seçeneği kendi girdisini yazar.
+- **"Kendi .py dosyam" kapalı kartta da yol gösterir:** satıra tıklanınca "Ayrıntılar" açılır ve kart Yeni blok kutusuna kayar.
+- **Takip modu AF_LOS'u reddederken** kapalı kartta tek kırmızı satır, nedeniyle. "Hedef yok" uyarı değildir, yazılmaz.
+- Metriklerin açıklaması ipucunda: varlığını yalnız başlık bir kez söyler (satır başına işaret yok).
+- Follow Target uçarken Kurt'un durum makinesi "Ayrıntılar"dadır (o sırada çalışan mod o değil).
+- Ayarlar (parametreler) olduğu gibi kalır (Ahmet, 21.12).

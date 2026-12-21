@@ -1801,5 +1801,14 @@ kanıt programı koşuldu.
 - [x] 3 Kart: kapalı uçta önce verinin adı (kalın) · taşıyıcı · hız, sağda lamba; altında canlı değer ve "biçim uygun". "Kimden / Kime" çipleri yalnız "Biçimi göster"de (tıklayınca o kart açılır). Açıkken "Simde / Gerçek uçuşta" satırı (`link_real` varsa). Ok ipucu aynı etiket (gerçek uçuş ortamında `link_real`); konum hattının oku da (Konum kaynağı kartı ad yazınca). Adı olmayan eski kart eskisi gibi (`31f5fd0`). Ayrıca düzeldi: "Biçimi göster" kapanınca uç kutusu boş kalıyordu (Qt 5 Loader'ı eski yüksekliğini bırakmıyor; kapalıyken gizli).
 - [x] 4 Önce/sonra resimleri: 13 kart × kapalı / açık × 1920×1080 / 1380×724 ve ok ipucu (`resimler/yan_yana_*`); taşma yok. ctest 305/306 (bilinen `test_records`), pytest 498 geçti, `src` / `tests` ruff temiz, uyarı 0.
 - [x] 5 Autopilot'un 7 kartı `signal` / `link` yazıyor (Autopilot `ozellik/m06-girdi-cikti-verisi`: `89c6f957a6`, `fd6c978b91`; pytest 872 + bilinen 1); etiketler PX4 ve sim koduyla karşılaştırıldı.
-- [ ] Bağımsız inceleme; Ahmet'e önce/sonra resmi ve "Kendin dene"
 - [x] 6 Kartın sade hâli (21.12): açılınca yalnız açıklama, tek satırlık girdi / çıktı, seçenekler, ayarlar, durum, metrikler; geri kalanı "Ayrıntılar ▸" (Takip modu'nun adımları, grafiği ve sayaçları; Dron'un canlı sayıları; Yeni blok ve Karşılaştır boştayken). Uyarılar kapalıyken de görünür. En dar pencerede kesik yazı yok (`block_plain_narrow`). ctest 307/308 (bilinen `test_records`), pytest 498 (`2aea84b`, `7ed998e`; resimler `2026-12-20-girdi-cikti-verisi/resimler/sade/`).
+- [x] Ahmet'e önce/sonra resmi (21.12): sade kart kabul; "parametreler kalsın" (ayar satırları değişmez).
+- [x] Bağımsız inceleme (21.12): ENGEL 0, ORTA 5, KÜÇÜK 8. Birleşmiş dalda ctest 311/311, pytest 498. Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-21-girdi-cikti-incelemesi/rapor.md`
+- [ ] 7 İnceleme düzeltmeleri (önce düşen testle):
+  - [ ] "Kendi .py dosyam" satırı tıklanınca Ayrıntılar'ı açar ve Yeni blok kutusuna gider (O1)
+  - [ ] Girdi etiketi çalışan seçeneğe göre: ground truth kutusu ve yönü, Follow Target, kayıttan oynatma; kart ve ok aynı (O2)
+  - [ ] Takip modu AF_LOS'u reddederken kapalı kartta tek kırmızı satır, nedeniyle (O3)
+  - [ ] Kapalı kartın uyarıları, gerçek uçuşun taşıyıcısı ve metrik ipucu için senaryo; incelemedeki 6 bozulma düşer (O4)
+  - [ ] `scenario_pipeline`: önizlemeden önce durum mesajı yeniden yollanır (O5)
+  - [ ] Küçükler: `gz.msgs.Image` `link`'e (K1), metrik başlığı ipucunu söyler (K3), durum makinesi Follow Target'ta Ayrıntılar'a (K4), "hedef yok" ile "mesaj gelmiyor" lambada ayrılır (K5), şablon reddi kapalıyken görünür (K6), Dron lambasının ipucu (K7), kapalıyken gizli hesap yok (K8)
+- [ ] "Kendin dene" (Ahmet)
