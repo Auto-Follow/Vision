@@ -95,13 +95,55 @@
    "why": "kısa satır: alanlar ve son değerleri"
   },
   {
-   "hover_item": "io_output_summary"
+   "print": "kartın sade hâli (21.12): açılınca her uç tek satır; canlı değerler, biçim, hız, Kimden / Kime, takas türü, kodun yeri 'Ayrıntılar ▸'da"
+  },
+  {
+   "absent_item": "io_output_summary"
+  },
+  {
+   "absent_item": "io_output_fit"
+  },
+  {
+   "absent_item": "swap_line"
+  },
+  {
+   "absent_item": "code_place"
+  },
+  {"absent_item": "new_block"},
+  {"absent_item": "compare_box"},
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('kutunun ortası') >= 0 && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('Hz') < 0 && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('aynı programda') > 0",
+   "why": "kapalı uç tek satır: verinin adı ve taşıyıcı, hız yok"
+  },
+  {
+   "expect": "(function g(it, t) { if (!it) return null; if (it.visible && typeof it.text === 'string' && it.text.indexOf(t) >= 0) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = g(c[i], t); if (r) return r } return null })(blockDetail, 'nasıl hesaplandı') === null && (function g(it, t) { if (!it) return null; if (it.visible && typeof it.text === 'string' && it.text.indexOf(t) >= 0) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = g(c[i], t); if (r) return r } return null })(blockDetail, 'biçim uygun') === null",
+   "why": "metriklerde 'nasıl hesaplandı ▸' yok (açıklaması adın ipucunda); 'biçim uygun' kapalı kartta yok"
+  },
+  {
+   "expect": "(function g(it, t) { if (!it) return null; if (it.visible && typeof it.text === 'string' && it.text.indexOf(t) >= 0) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = g(c[i], t); if (r) return r } return null })(blockDetail, 'Ayrıntılar ▸') !== null",
+   "why": "tek kat: Ayrıntılar ▸"
   },
   {
    "smallest_text": 13
   },
   {
    "click_item": "io_toggle"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "hover_item": "io_output_summary"
+  },
+  {
+   "hover_item": "swap_line"
+  },
+  {
+   "hover_item": "code_place"
+  },
+  {
+   "expect": "(function g(it, t) { if (!it) return null; if (it.visible && typeof it.text === 'string' && it.text.indexOf(t) >= 0) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = g(c[i], t); if (r) return r } return null })(blockDetail, 'Ayrıntılar ▾') !== null && root.blockEnds[1].freshTip !== ''",
+   "why": "Ayrıntılar açık: canlı değerler, takas türü, kodun yeri görünür"
   },
   {
    "wait": 300
@@ -120,7 +162,7 @@
    "hover_item": "io_why"
   },
   {
-   "hover_item": "io_output_fit"
+   "hover_item": "io_output_summary"
   },
   {
    "smallest_text": 13

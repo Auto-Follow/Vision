@@ -31,6 +31,7 @@
   {
    "qml": "root.openBlock('algilayici')"
   },
+  {"qml": "blockDetail.ioOpen = true"},
   {
    "send_udp": "../samples/vision/durum_oynatma.json",
    "port_expr": "vision.port",

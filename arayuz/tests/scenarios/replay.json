@@ -25,7 +25,7 @@
   {"qml": "root.openBlock('kare_kaynagi')"},
   {"wait_until": "root.streamLines.length === 5", "at_most": 2000, "must": true},
   {"expect": "root.streamLines[0].indexOf('yayın · o uçuşun kaydı · video yayin') === 0 && root.streamLines[1] === 'gecikme: 60 ms, sabit (her denemede ölçülmez; oynatmanın durumu (deneme.yaml))' && root.streamLines[2] === 'kodlama: kartta yok' && root.streamLines[3] === 'kare 48 · Gazebo\\'nun karesi ölçülmedi · eksik ölçülmedi' && root.streamLines[4].indexOf('kopya kare yok (ölçülmez') === 0 && root.streamLines.join(' ').indexOf('%0') < 0", "why": "14c: Kamera kartında yayın satırı o uçuşun kartından; eski kartta olmayan 'kartta yok', kopya kare 0 değil 'ölçülmez'"},
-  {"hover_item": "stream_line_4"},
+  {"qml": "blockDetail.ioOpen = true"}, {"wait": 200}, {"hover_item": "stream_line_4"},
   {"qml": "root.openBlock('takip_modu')"},
   {"qml": "root.setView('ucus')"},
   {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
