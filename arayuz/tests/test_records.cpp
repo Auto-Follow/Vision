@@ -361,6 +361,43 @@ private slots:
 			 qPrintable(done[1][2].toString()));
 	}
 
+	// the chain's end is an error only when it ended by one (vision.zincir.ana): its fatal errors come while it opens,
+	// before "Durdurmak için Ctrl+C."; a "HATA" line written while it ran (the record, the blocks: it went on) is not
+	// why it ended, even as its last line before the closing summary: a chain stopped from a terminal with one in its
+	// log ended well. A traceback after it ran is a crash. A long log's start is read too: that line is there.
+	void aChainEndsWithAnErrorOnlyWhenOneEndedIt()
+	{
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		QSignalSpy done(&r, &Records::jobFinished);
+		const QString summary = "Zincir durdu: 120 kare işlendi, 0 kare atlandı, 118 AF_LOS gönderildi, 2 hatalı kare, 0 eski.";
+		const QString ran = "Bloklar: algılayıcı v01_onnx\nKayıt: /k\nDurdurmak için Ctrl+C.\n";
+		const QString lived = "HATA: kayıt yazılamıyor: disk dolu; kayıt durdu, zincir sürüyor\n"
+				      "HATA: bloklar 1 s boyunca hata verdi: gönderim durdu (algilayici: x).\n";
+		struct Log { QString start; int lines; QString end; bool ok; };
+		const QList<Log> logs = {
+			{ran + lived, 0, "\n" + summary + "\nKayıt klasörü: /k\n", true},
+			{ran, 20000, lived + "\n" + summary + "\n", true}, // 20000 lines: the start is out of the last 64 KB
+			{"UYARI: a\nHATA: Gazebo kamerasına abone olunamadı: /kamera\n\nZincir durdu: 0 kare işlendi\n", 0, "", false},
+			{"HATA: tarif yok: deneme\n", 0, "", false},
+			{ran + lived, 0, "\n" + summary + "\nTraceback (most recent call last):\n  File \"a.py\", line 1\nRuntimeError: x\n", false},
+		};
+
+		for (const Log &log : logs) {
+			const qint64 pid = launcher.start("vision_zinciri", "bash", {"-c", "printf '%s' \"$1\"; for ((i = 0; i < $2; i++)); do "
+							  "echo \"kare $i işlendi\"; done; printf '%s' \"$3\"", "x", log.start,
+							  QString::number(log.lines), log.end});
+			r.watchJob("vision_zinciri", pid, launcher.lastLog());
+			const int before = done.count();
+			QTRY_COMPARE_WITH_TIMEOUT(done.count(), before + 1, 10000);
+			QVERIFY2(done.last()[1].toBool() == log.ok, qPrintable(log.start + "... -> " + done.last()[2].toString()));
+		}
+
+		QCOMPARE(done[2][2].toString(), QString("Gazebo kamerasına abone olunamadı: /kamera"));
+		QCOMPARE(done[3][2].toString(), QString("tarif yok: deneme"));
+	}
+
 	// Qt 5.15 looked a bare program name up after the fork, under qgetenv's lock: with another thread inside qgetenv at
 	// that moment the start never returned (a run of this test hung 21 min on 29.11, the window thread would freeze the
 	// same way). Starts while a thread reads the environment all end; before the fix the first one hung.
