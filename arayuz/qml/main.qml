@@ -519,7 +519,10 @@ ApplicationWindow {
     readonly property var presetState: vision.live && vision.presetPart ? vision.presetPart : null
     property bool reverting: false
     property var saveAsAnswer: ({})       // the last save_as answer: tamam, mesaj, var, zaman, oneri
-    property var blockWork: ({})          // slot -> {state: "template" | "testing" | "ok" | "refused", yol, kart, mesaj}
+    property var blockWork: ({})          // slot -> {state: "template" | "testing" | "ok" | "refused", yol, kart, mesaj, istek}
+    // the number of a slot's last "template" or "blok" request (blockWork's istek): an answer to an older one (late, after
+    // another file was chosen or attached) is not written to the card
+    property int blockRequests: 0
     function setBlockWork(slot, fields) {
         var w = Object.assign({}, blockWork)
         w[slot] = Object.assign({}, w[slot] || {}, fields)
@@ -537,12 +540,15 @@ ApplicationWindow {
         askChain({ komut: "revert" }, "Geri al (preset)", { kind: "revert" })
     }
     function startFromTemplate(slot) {
-        setBlockWork(slot, { state: "template", mesaj: "şablon kopyalanıyor…", yol: "", kart: null })
-        askChain({ komut: "template", yuva: slot }, "Şablondan başla: " + pipeline.slotNameOf(slot), { kind: "template", slot: slot })
+        var n = ++blockRequests
+        setBlockWork(slot, { state: "template", mesaj: "şablon kopyalanıyor…", yol: "", kart: null, istek: n })
+        askChain({ komut: "template", yuva: slot }, "Şablondan başla: " + pipeline.slotNameOf(slot), { kind: "template", slot: slot, istek: n })
     }
     function attachBlock(slot, path) {
-        setBlockWork(slot, { state: "testing", mesaj: "sınanıyor… (eski blok sürüyor)", yol: path })
-        askChain({ komut: "blok", blok: slot, yol: path }, "Tak: " + pipeline.slotNameOf(slot) + " ← " + shortPath(path), { kind: "blok", slot: slot })
+        var n = ++blockRequests
+        setBlockWork(slot, { state: "testing", mesaj: "sınanıyor… (eski blok sürüyor)", yol: path, istek: n })
+        askChain({ komut: "blok", blok: slot, yol: path }, "Tak: " + pipeline.slotNameOf(slot) + " ← " + shortPath(path),
+                 { kind: "blok", slot: slot, yol: path, istek: n })
     }
     function setBlockSetting(slot, name, value) {
         askChain({ komut: "ayar", yuva: slot, ad: name, deger: value }, pipeline.slotNameOf(slot) + " " + name + " " + Theme.num(value, 2))
@@ -560,14 +566,16 @@ ApplicationWindow {
             // when asked
             confirmDialog.ask("Dosya elle değişmiş", "Preset dosyası zincir açtıktan sonra elle değişmiş" + (a.zaman ? " (" + a.zaman + ")" : "")
                               + ". Kaydet o değişikliğin üstüne yazar. Üstüne yazılsın mı?", "Üstüne yaz", "saveOverwrite")
+        } else if ((kind.kind === "template" || kind.kind === "blok")
+                   && (blockWork[kind.slot] === undefined || blockWork[kind.slot].istek !== kind.istek)) {
+            // a late answer: another file was chosen or attached on the card meanwhile, which waits for its own answer
+            // (the answer still goes to Olaylar)
         } else if (kind.kind === "template") {
             setBlockWork(kind.slot, a.tamam ? { state: "template", yol: a.yol || "", kart: a.kart || null, mesaj: a.mesaj }
                                             : { state: "refused", mesaj: a.mesaj, yol: "" })
             if (a.tamam && a.yol) blockFile.read(a.yol, settings.visionDir)   // its card then follows the file (r5 N)
         } else if (kind.kind === "blok") {
-            // another file chosen meanwhile (a late answer): that one waits for its own Tak
-            if (blockWork[kind.slot] === undefined || blockWork[kind.slot].state !== "chosen")
-                setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
+            setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
         }
     }
     // "Kendi .py dosyam…" and a dropped file: its header is read without running it, then "Tak" sends it
@@ -577,7 +585,7 @@ ApplicationWindow {
         portal.chooseFile(pipeline.slotNameOf(slot) + " için blok dosyası seç", "Python blok dosyası (.py)", ["*.py"])
     }
     function blockFileChosen(slot, path) {
-        setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null })
+        setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null, istek: 0 })   // waits for its own Tak
         blockFile.read(path, settings.visionDir)
     }
     // spec 13 (k6): "Kendi rota dosyam…": m06's route check first (sim_rota --denetle; errors by line number); only a
