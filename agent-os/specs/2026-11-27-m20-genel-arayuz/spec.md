@@ -1246,3 +1246,11 @@ altındaydı.
 - Ok etiketi: sonraki bloğun girdisinin adı; yoksa önceki bloğun çıktısının adı.
 - Okun iki ucu aynı veriyse ad aynı; girdi taşıyıcıyı yalnız açabilir (`aynı programda (modelde: paylaşılan bellek)`: model seçenekleri kareyi ayrı süreçte, paylaşılan bellekle alır).
 - Hız "Hz" ile yazılır (spec örneği); canlı ipucunun eski "/sn" yazısı değişmedi.
+
+### Kartın sade hâli (21.12)
+
+Ahmet (21.12): "Arayüz fazla karmaşık olmasın. Zaten halihazırda blok sekmesi karmaşık gözüküyordu."
+
+- Kart açılınca görünen: başlık ve açıklama; GİRDİ / ÇIKTI her uçta tek satır (lamba, verinin adı, taşıyıcı; hız, ham değerler ve "✓ biçim uygun" yok; biçim uymuyorsa tek kırmızı satır); Seçenekler; Ayarlar; Durum; Metrikler (ad ve değer; "nasıl hesaplandı" açıklaması adın ipucunda).
+- "Ayrıntılar ▸" (kapalı başlar, pencere açıkken açık kalır): canlı değerler ve biçim, hız, Kimden / Kime, Simde / Gerçek uçuşta, takas türü, kodun yeri ve sahibi.
+- Hiçbir bilgi silinmez, yalnız yer değiştirir; testler bilgiyi yeni yerinde bulur. Uyarılar (biçim uymuyor, veri gelmiyor, durdu) kapalı hâlde de görünür.

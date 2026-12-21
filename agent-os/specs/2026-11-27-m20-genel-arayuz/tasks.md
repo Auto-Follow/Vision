@@ -1797,3 +1797,4 @@ kanıt programı koşuldu.
 - [x] 4 Önce/sonra resimleri: 13 kart × kapalı / açık × 1920×1080 / 1380×724 ve ok ipucu (`resimler/yan_yana_*`); taşma yok. ctest 305/306 (bilinen `test_records`), pytest 498 geçti, `src` / `tests` ruff temiz, uyarı 0.
 - [ ] 5 Autopilot'un 7 kartı: öneri tablosu ve kod kanıtı raporda; Autopilot `ozellik/m06-girdi-cikti-verisi`'nde (sürüyor).
 - [ ] Bağımsız inceleme; Ahmet'e önce/sonra resmi ve "Kendin dene"
+- [ ] 6 Kartın sade hâli (21.12): açılınca yalnız açıklama, tek satırlık girdi / çıktı, seçenekler, ayarlar, durum, metrikler; geri kalanı "Ayrıntılar ▸"; önce/sonra resimleri
