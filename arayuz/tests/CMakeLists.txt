@@ -497,6 +497,19 @@ set_tests_properties(scenario_takeoff_watch PROPERTIES FIXTURES_REQUIRED "clean_
 af_clean(clean_compare_no_trial compare_no_trial.ini)
 af_scenario(scenario_compare_no_trial compare_no_trial.json compare_no_trial.ini 66 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_compare_no_trial PROPERTIES FIXTURES_REQUIRED clean_compare_no_trial)
+# a playback beside a running sim: no card, box or panel shows the live sim's value (the PX4 bridge's, the SİM row's)
+af_scenario(scenario_replay_no_live replay_no_live.json replay_no_live.ini 462 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+# a chain that is silent for a moment (a slow frame) keeps the playback open; a missing GStreamer plugin is named
+af_scenario(scenario_replay_short_silence replay_short_silence.json replay_short_silence.ini 468 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_eklentisiz gstvideoparsersbad)
+af_scenario(scenario_replay_missing_plugin replay_missing_plugin.json replay_missing_plugin.ini 469 --kip sim --boyut 1920x1080)
+# no H.264 decoder at all (every plugin with one hidden: libav's avdec_h264, OpenH264, VA-API, Vulkan, NVIDIA, V4L2)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_cozucusuz
+	gstlibav,gstopenh264,gstva,gstvaapi,gstvulkan,gstnvcodec,gstv4l2codecs)
+af_scenario(scenario_replay_missing_decoder replay_missing_decoder.json replay_missing_decoder.ini 472 --kip sim --boyut 1920x1080)
+unset(AF_RUNNER)
 # task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
 add_test(NAME make_missing_trials COMMAND ${CMAKE_COMMAND}
@@ -821,8 +834,35 @@ set_tests_properties(scenario_sim_open_kur PROPERTIES FIXTURES_REQUIRED autopilo
 af_scenario(scenario_sim_open_kur_fails sim_open_kur_fails.json sim_open_kur_fails.ini 351 --kip sim --boyut 1920x1080
 	--autopilot ${AF_WORK}/autopilot_kur_bozuk)
 set_tests_properties(scenario_sim_open_kur_fails PROPERTIES FIXTURES_REQUIRED autopilot_kur_bozuk)
+set(AF_RUNNER env LC_ALL=C) # make's own words are checked: in Turkish it says "Durdu.", not "Stop."
 af_scenario(scenario_sim_open_exits sim_open_exits.json sim_open_exits.ini 352 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal)
+unset(AF_RUNNER)
+# an answer of the chain that comes after 15 s (a heavy block) is still taken
+af_chain_scenario(scenario_chain_late_answer gec_cevap.json chain_late_answer.json chain_late_answer.ini 465 --kip sim
+	--boyut 1920x1080)
+# a late answer is written only to its own request's card: a file attached meanwhile waits for its own answer
+af_chain_scenario(scenario_chain_late_answer_other_file gec_cevap_baska_dosya.json chain_late_answer_other_file.json
+	chain_late_answer_other_file.ini 471 --kip sim --boyut 1920x1080)
+# the interface opened a second time on the same status port: it says so and leaves, the first one loses nothing
+af_unit_test(test_single_instance)
+math(EXPR second_mav "34445 + 466")
+math(EXPR second_vis "35610 + 466")
+add_test(NAME second_opening COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/ikinci_acilis.py ${AF_WORK}/second_opening
+	${CMAKE_CURRENT_SOURCE_DIR}/samples ${second_vis} -- $<TARGET_FILE:af_arayuz> --gz-yok --kip sim --boyut 1280x800
+	--mavlink-port ${second_mav} --kopru-port 37079 --kopru-istek 127.0.0.1:38078 --ayar-adresi 127.0.0.1:39077
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty --autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot
+	--gunluk-klasoru ${AF_WORK}/second_opening/gunluk --kayit-klasoru ${AF_WORK}/second_opening/kayitlar
+	--gazebo-kayitlari ${AF_WORK}/second_opening/gz_log --terminal true --zincir-komutu true)
+set_tests_properties(second_opening PROPERTIES TIMEOUT 120 LABELS scenario
+	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1")
+# ▶ stays shut while the terminal compiles PX4 and comes back when the terminal is closed or its command fails
+af_scenario(scenario_sim_open_compiling sim_open_compiling.json sim_open_compiling.ini 464 --kip sim --boyut 1920x1080
+	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_derleyen)
+# Ubuntu's gnome-terminal client ("gnome-terminal.real ... -- bash -i -c <line>") leaves by itself while the shell compiles:
+# it is not taken for the shell, so ▶ stays shut and the compiling is not stopped
+af_scenario(scenario_sim_open_terminal_client sim_open_terminal_client.json sim_open_terminal_client.ini 470 --kip sim
+	--boyut 1920x1080 --terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_istemcili)
 af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
 
 # ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)
@@ -916,6 +956,13 @@ af_stop_scenario(scenario_stop_sim_close stop_sim_close.json 250 ${AF_ALL_SIX} -
 # Simi kapat leaves a chain that plays a recorded trial (it needs no sim)
 af_stop_scenario(scenario_stop_sim_close_replay stop_sim_close_replay.json 251
 	--ac zincir:${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar --ac px4 --ac gz --kalmali zincir --sinyalsiz zincir -- --kip sim)
+# the chain's start is watched: a chain that cannot open says why (its log's error line), a second start is refused while
+# the first one opens, and neither a slow opening nor the user's own Durdur is called a failure
+af_scenario(scenario_chain_start_fails chain_start_fails.json chain_start_fails.ini 460 --kip sim --boyut 1920x1080
+	--zincir-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir_acilamaz)
+af_stop_scenario(scenario_chain_start_once chain_start_once.json 461 -- --kip sim)
+# the chain's own record that cannot be written any more: one line in Olaylar, from its status
+af_scenario(scenario_chain_record_stops chain_record_stops.json chain_record_stops.ini 463 --kip sim --boyut 1920x1080)
 # the sim the interface opened closes by itself (PX4's window closed): the chain fed by it gets Ctrl+C with the helpers.
 # The chain starts after the opening's scan (SAHTE_AC), as one started from the window: else the opening asks about it
 af_stop_scenario(scenario_stop_sim_gone stop_sim_gone.json 252 --sira px4,zincir+kutu+konum+kopru+gz
@@ -970,6 +1017,8 @@ af_stop_scenario(scenario_stop_stubborn_px4 stop_stubborn_px4.json 266 --ac px4 
 # by itself and nothing is stopped
 af_stop_scenario(scenario_stop_leftovers_px4_came stop_leftovers_px4_came.json 267 --ac zincir:v01_onnx --ac kutu
 	--kalmali px4,zincir,kutu --sinyalsiz zincir,kutu -- --kip sim)
+# the same question while what was left ends by itself, without any PX4
+af_stop_scenario(scenario_stop_leftovers_ended stop_leftovers_ended.json 467 --ac zincir:v01_onnx -- --kip sim)
 
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.

@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "Zincirin 15 sn'den geç gelen cevabı da işlenir: ağır blok takılınca kart ve Olaylar bunu söyler"},
+  {"wait_until": "vision.live", "at_most": 5000, "must": true},
+  {"qml": "root.askChain({ komut: 'blok', blok: 'algilayici', yol: '/b/agir.py' }, 'Tak: Algılayıcı', { kind: 'blok', slot: 'algilayici' }); root.setBlockWork('algilayici', { state: 'testing', yol: '/b/agir.py' })"},
+  {"wait": 200},
+  {"qml": "root.savePreset()"},
+  {"wait": 15500},
+  {"expect": "root.blockWork.algilayici.state === 'testing' && !root.findEvent('Zincir (Tak: Algılayıcı)')", "why": "16. sn: blok hâlâ deneniyor, 'cevap vermiyor' denmiyor"},
+  {"expect": "root.findEvent('Zincir (Kaydet (preset)): zincir cevap vermiyor')", "why": "kısa iş: 15 sn'de cevap gelmediği yazıldı"},
+  {"wait_until": "root.findEvent('Zincir (Tak: Algılayıcı): algılayıcı takıldı: agir.py')", "at_most": 4000, "must": true},
+  {"expect": "root.blockWork.algilayici.state === 'ok'", "why": "kart bloğun takıldığını gösteriyor"},
+  {"expect": "root.findEvent('Zincir (Kaydet (preset)): kaydedildi: deneme')", "why": "süresi geçmiş isteğin geç cevabı da yazılıyor"},
+  {"quit": 0}
+]}

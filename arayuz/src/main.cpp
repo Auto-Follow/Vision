@@ -40,6 +40,7 @@
 #include "signal_watch.h"
 #include "sim_status.h"
 #include "status_summary.h"
+#include "single_instance.h"
 #include "stop_all.h"
 #include "trial_timeline.h"
 #include "ui_scale.h"
@@ -183,6 +184,10 @@ int main(int argc, char **argv)
 	if (scale.source == "komut") { overrides["uiScale"] = scale.selected; }
 
 	AppSettings settings(parser.value("duzen"), overrides);
+	const SingleInstance only(settings.visionStatusPort()); // after uiScale: freed before that opens the interface again
+
+	if (only.alreadyOpen()) { return SingleInstance::tell(!offscreen); }
+
 	LayoutStore layoutStore(parser.value("duzen"));
 
 	const bool gz = !parser.isSet("gz-yok");
@@ -222,6 +227,7 @@ int main(int argc, char **argv)
 	SimLaunch simLaunch(launcher.logDir(), [&processes] { return processes.px4Running(); });
 	Pipeline pipeline;
 	SettingsChannel channel(settings.visionCommandAddress());
+	channel.setChainHeard([&vision] { return vision.heard(); });
 	BlockCatalog catalog;
 	BlockIo blockIo(&catalog, &vision, &simBlocks, &bridge); // what goes in and out of every block (blok_io, 12.12)
 	PresetList presets;

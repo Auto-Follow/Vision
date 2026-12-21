@@ -106,6 +106,10 @@ private slots:
 	void earlyExitIsReported();
 	void px4ThatStopsAtOnceIsAFailedOpening();
 	void endAfterPx4RanIsOnlyInformation();
+	void openingLastsUntilPx4Comes();
+	void openingEndsWhenNoTerminalCame();
+	void aClosedWindowLeavesNothingBehind();
+	void theTerminalsClientIsNotItsShell();
 };
 
 void TestSimLaunch::needFromTheSetupCheck()
@@ -375,6 +379,108 @@ void TestSimLaunch::endAfterPx4RanIsOnlyInformation()
 	QTRY_VERIFY_WITH_TIMEOUT(anyContains(texts(events), "Sim terminali kapandı (çıkış 0"), 5000);
 	QCOMPARE(failed.count(), 0);
 	QVERIFY(launch.problem().isEmpty());
+}
+
+void TestSimLaunch::openingLastsUntilPx4Comes()
+{
+	QTemporaryDir dir;
+	bool px4 = false;
+	SimLaunch launch(dir.path() + "/gunluk", [&px4] { return px4; });
+	QSignalSpy events(&launch, &SimLaunch::event);
+	QVERIFY(!launch.opening());
+	QStringList bash = launch.terminalArguments(dir.path(), "sleep 5");
+	bash = bash.mid(bash.indexOf("--") + 1);
+	bash.removeAll("-i");
+	launch.watch();
+	QProcess p;
+	p.start(bash.takeFirst(), bash);
+	QTest::qWait(1500); // the terminal compiles
+	QVERIFY(launch.opening());
+	px4 = true;
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 1500);
+	QVERIFY2(texts(events).isEmpty(), qPrintable(texts(events).join(" | ")));
+	p.terminate();
+	p.waitForFinished(5000);
+}
+
+void TestSimLaunch::openingEndsWhenNoTerminalCame()
+{
+	QTemporaryDir dir;
+	SimLaunch launch(dir.path() + "/gunluk", [] { return false; });
+	QSignalSpy events(&launch, &SimLaunch::event);
+	launch.setWindowWait(1000);
+	launch.terminalArguments(dir.path(), "true");
+	launch.watch();
+	QVERIFY(launch.opening());
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 4000);
+	QVERIFY(anyContains(texts(events), "Sim açılmadı: terminal penceresi görünmedi"));
+}
+
+void TestSimLaunch::aClosedWindowLeavesNothingBehind()
+{
+	// the window closed while PX4 compiles: the shell ends at once, script and what it runs would go on without it
+	QTemporaryDir dir;
+	SimLaunch launch(dir.path() + "/gunluk", [] { return false; });
+	QSignalSpy events(&launch, &SimLaunch::event), failed(&launch, &SimLaunch::failed);
+	const QString pidFile = dir.path() + "/derleme.pid";
+	QStringList bash = launch.terminalArguments(dir.path(), "echo $$ > " + pidFile + "; sleep 30; true");
+	bash = bash.mid(bash.indexOf("--") + 1);
+	bash.removeAll("-i");
+	launch.watch();
+	QProcess p;
+	p.start(bash.takeFirst(), bash);
+	QVERIFY2(p.waitForStarted(5000), "the shell did not start");
+	const auto pidOf = [&pidFile] {
+		QFile f(pidFile);
+		return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed() : QByteArray();
+	};
+	QTRY_VERIFY2_WITH_TIMEOUT(!pidOf().isEmpty(), "the command did not start in 10 s", 10000);
+	QTest::qWait(2 * SimLaunch::POLL_MS); // the shell is up: the interface has looked at it before it goes
+	QVERIFY(launch.opening());
+	const QString compiling = "/proc/" + pidOf() + "/cmdline";
+	QVERIFY(QFileInfo::exists(compiling));
+	p.kill();
+	p.waitForFinished(5000);
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 3000);
+	QVERIFY(anyContains(texts(events), "terminal penceresi PX4 başlamadan kapandı"));
+	QCOMPARE(failed.count(), 0);
+	QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(compiling), 5000);
+}
+
+void TestSimLaunch::theTerminalsClientIsNotItsShell()
+{
+	// Ubuntu's gnome-terminal is a Python wrapper that runs "gnome-terminal.real --title ... -- bash -i -c <line>" and
+	// waits for it; that client lives a while and leaves by itself, the terminal's server starts the shell meanwhile.
+	// The client is not the shell: its end is not a closed window, the compiling goes on.
+	QTemporaryDir dir;
+	SimLaunch launch(dir.path() + "/gunluk", [] { return false; });
+	QSignalSpy events(&launch, &SimLaunch::event);
+	const QString pidFile = dir.path() + "/derleme.pid";
+	const QStringList terminal = launch.terminalArguments(dir.path(), "echo $$ > " + pidFile + "; sleep 30; true");
+	launch.watch();
+	QProcess client; // the same words as the real client, under the real client's name
+	client.start("bash", QStringList{"-c", "exec -a /usr/bin/gnome-terminal.real bash -c 'sleep 1.5; exit 0' \"$@\"", "x"}
+		     + terminal);
+	QVERIFY(client.waitForStarted(5000));
+	QTest::qWait(800); // the server starts the shell after the first look found only the client
+	QStringList bash = terminal.mid(terminal.indexOf("--") + 1);
+	bash.removeAll("-i");
+	QProcess shell;
+	shell.start(bash.takeFirst(), bash);
+	QVERIFY(shell.waitForStarted(5000));
+	QVERIFY(client.waitForFinished(5000));
+	QTest::qWait(1500); // three looks after the client left
+	QVERIFY2(texts(events).isEmpty(), qPrintable(texts(events).join(" | ")));
+	QVERIFY(launch.opening());
+	QFile f(pidFile);
+	QVERIFY(f.open(QIODevice::ReadOnly));
+	const QString compiling = "/proc/" + f.readAll().trimmed() + "/cmdline";
+	QVERIFY2(QFileInfo::exists(compiling), "the compiling was stopped");
+	shell.kill(); // the window closed by hand now: that is seen, and what it ran is ended
+	shell.waitForFinished(5000);
+	QTRY_VERIFY_WITH_TIMEOUT(!launch.opening(), 3000);
+	QVERIFY(anyContains(texts(events), "terminal penceresi PX4 başlamadan kapandı"));
+	QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(compiling), 5000);
 }
 
 QTEST_GUILESS_MAIN(TestSimLaunch)

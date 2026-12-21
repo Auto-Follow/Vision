@@ -15,6 +15,7 @@ A file of the chain that is there already is never overwritten.
 import contextlib
 import csv
 import datetime
+import errno
 import fcntl
 import math
 import re
@@ -58,6 +59,15 @@ _TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
 
 class KayitError(RuntimeError):
     """The record folder cannot be used; Turkish message."""
+
+
+def yazma_nedeni(hata: OSError) -> str:
+    """Why a record cannot be written, in Turkish."""
+    if hata.errno in (errno.ENOSPC, errno.EDQUOT):
+        return "disk dolu"
+    if hata.errno in (errno.ENOENT, errno.ENOTDIR):
+        return "kayıt klasörü silinmiş ya da taşınmış"
+    return hata.strerror or str(hata)
 
 
 def temiz_ad(ad: str) -> str:
@@ -110,6 +120,12 @@ class Kayit:
 
     def __init__(self, klasor: str | Path, tarif_kaydi: dict[str, Any]) -> None:
         self.klasor = Path(klasor)
+        try:
+            self._ac(tarif_kaydi)
+        except OSError as hata:  # no permission, a full disk
+            raise KayitError(f"kayıt klasörü kullanılamıyor: {hata}") from hata
+
+    def _ac(self, tarif_kaydi: dict[str, Any]) -> None:
         self.klasor.mkdir(parents=True, exist_ok=True)
         varolan = [ad for ad in ZINCIR_DOSYALARI if (self.klasor / ad).exists()]
         if varolan:
@@ -139,9 +155,12 @@ class Kayit:
             self.diske_yaz()
 
     def diske_yaz(self) -> None:
+        """The rows to disk. OSError also when the folder is gone: the open files would go on
+        taking rows that nobody can read."""
+        self._son_yazma = time.monotonic()
         for dosya in self._dosyalar.values():
             dosya.flush()
-        self._son_yazma = time.monotonic()
+        (self.klasor / "algilama.csv").stat()
 
     def olay(self, t_sim: float | None, olay: str, not_: str = "") -> None:
         """An event in olaylar.txt (made with its header when it is not there)."""
@@ -151,8 +170,15 @@ class Kayit:
             dosya.write(olay_satiri(t_sim, olay, not_))
 
     def kapat(self) -> None:
+        """Closes every file; then raises the first one's OSError (its last rows were lost)."""
+        hatalar = []
         for dosya in self._dosyalar.values():
-            dosya.close()
+            try:
+                dosya.close()
+            except OSError as hata:
+                hatalar.append(hata)
+        if hatalar:
+            raise hatalar[0]
 
 
 @contextlib.contextmanager

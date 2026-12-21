@@ -461,3 +461,14 @@ def test_oynatmadan_farkli_kaydet_tabanin_ust_anahtarlari_kalir(ev, tmp_path):
     assert yeniden["gonderici"]["en_eski_s"] == 1.2 and yeniden["golge"]["uyari_deg"] == 3.0
     assert yeniden["bozucu"] == {"gecikme_ms": 130.0, "her": 3}
     assert yeniden["kare_kaynagi"]["tur"] != "kayittan"  # no camera slot of a playback
+
+
+def test_utf8_olmayan_preset_listeyi_dusurmez(ev, capsys):
+    """A preset saved on Windows (cp1254): its line says why, the others are there."""
+    klasor = ev / "auto_follow_kayitlar" / "tarifler"
+    klasor.mkdir(parents=True, exist_ok=True)
+    (klasor / "windows.yaml").write_bytes("ad: windows\naciklama: ığdır çşö\n".encode("cp1254"))
+    satir = next(p for p in preset_listesi() if p["ad"] == "windows")
+    assert "okunamadı" in satir["aciklama"] and "UTF-8" in satir["aciklama"]
+    assert ayar_komutu.main(["presetler"]) == 0
+    assert "windows" in capsys.readouterr().out

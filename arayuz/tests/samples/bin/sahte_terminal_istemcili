@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Stand-in for Ubuntu's gnome-terminal while PX4 compiles: its client ("gnome-terminal.real --title ... -- bash -i -c
+# <line>", which the Python wrapper waits for) stays 1.5 s and leaves by itself; the terminal's server starts the
+# shell 0.8 s after the client, in a session of its own, with a make that compiles for a long time (yavas_make). Its
+# window is "closed by hand" after 6 s (SIGHUP, no exit code).
+here=$(dirname "$(readlink -f "$0")")
+all=("$@")
+dir=.
+while [ $# -gt 0 ] && [ "$1" != -- ]; do
+	[ "$1" = --working-directory ] && { dir="$2"; shift; }
+	shift
+done
+shift
+args=()
+for a in "$@"; do [ "$a" = -i ] || args+=("$a"); done
+cd "$dir" || exit 1
+export PATH="$here/yavas_make:$PATH"
+(
+	sleep 0.8
+	setsid "${args[@]}" < /dev/null > /dev/null 2>&1 &
+	window=$!
+	sleep 6
+	kill -HUP -- "-$window"
+) < /dev/null > /dev/null 2>&1 &
+disown -a
+exec -a /usr/bin/gnome-terminal.real bash -c 'sleep 1.5; exit 0' "${all[@]}"

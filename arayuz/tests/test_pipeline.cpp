@@ -54,6 +54,7 @@ private slots:
 	void boxesInAPlayback();
 	void catalogueThroughPython();
 	void sliderRequestsAreLimited();
+	void slowRequestsAreWaitedForLonger();
 	void unansweredRequest();
 	void readableLabelsAndFlow();
 	void presetsAndWhatChanges();
@@ -387,6 +388,28 @@ void TestPipeline::unansweredRequest()
 	QCOMPARE(answered[0][1].toBool(), false);
 	QCOMPARE(channel.message(), QString("zincir cevap vermiyor"));
 	QVERIFY(!channel.waiting());
+}
+
+void TestPipeline::slowRequestsAreWaitedForLonger()
+{
+	// a block, a model or the preset's own blocks are tried and started by the chain first (30 s at most)
+	QUdpSocket silent;
+	QVERIFY(silent.bind(QHostAddress(QHostAddress::LocalHost), 0));
+	SettingsChannel channel(QStringLiteral("127.0.0.1:%1").arg(silent.localPort()), 100);
+	QSignalSpy answered(&channel, &SettingsChannel::answered);
+	bool heard = true;
+	channel.setChainHeard([&heard] { return heard; });
+
+	for (const char *name : {"blok", "model", "revert"}) { channel.request({{"komut", name}}); }
+
+	QTest::qWait(400);
+	QCOMPARE(answered.count(), 0);
+	QVERIFY(channel.waiting());
+	heard = false; // a chain that sends nothing any more is not waited for
+	channel.request({{"komut", "blok"}});
+	QTRY_COMPARE_WITH_TIMEOUT(answered.count(), 1, 1000);
+	QCOMPARE(answered[0][2].toString(), QString("zincir cevap vermiyor"));
+	QVERIFY(SettingsChannel::SLOW_TIMEOUT_MS > 30000);
 }
 
 void TestPipeline::readableLabelsAndFlow()

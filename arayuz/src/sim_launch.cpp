@@ -10,9 +10,52 @@
 #include <QRegularExpression>
 
 #include <cmath>
+#include <csignal>
 
 namespace
 {
+QList<QByteArray> argvOf(int pid)
+{
+	QFile f(QStringLiteral("/proc/%1/cmdline").arg(pid));
+	QList<QByteArray> argv = f.open(QIODevice::ReadOnly) ? f.readAll().split('\0') : QList<QByteArray>();
+
+	if (!argv.isEmpty() && argv.last().isEmpty()) { argv.removeLast(); }
+
+	return argv;
+}
+
+// the terminal's shell ("bash -i -c '<the line>; echo $? > <exit file>'"), known by its program's name. Not the
+// terminal's own client, which has the same words behind "--": Ubuntu's gnome-terminal is a Python wrapper that runs
+// "/usr/bin/gnome-terminal.real [--app-id <id>] --title ... -- bash -i -c <line>" and waits for it, and that client
+// leaves by itself a moment later while the window stays (xterm's "-e bash -i -c <line>" alike)
+bool isShellOf(const QList<QByteArray> &argv, const QByteArray &exitFile)
+{
+	if (argv.size() < 3 || argv.contains("--")) { return false; }
+
+	const QByteArray program = argv.first().mid(argv.first().lastIndexOf('/') + 1);
+	return (program == "bash" || program == "sh" || program == "dash") && argv.at(1).startsWith('-')
+	       && argv.at(argv.size() - 2) == "-c" && argv.last().contains(exitFile);
+}
+
+// script writing that log
+bool isScriptOf(const QList<QByteArray> &argv, const QByteArray &log)
+{
+	return argv.size() >= 3 && argv.first().endsWith("script") && argv.last() == log;
+}
+
+int findProcess(const std::function<bool(const QList<QByteArray> &)> &is)
+{
+	const QStringList dirs = QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+
+	for (const QString &name : dirs) {
+		const int pid = name.toInt();
+
+		if (pid > 0 && is(argvOf(pid))) { return pid; }
+	}
+
+	return 0;
+}
+
 // Does kur.sh mend this line of the check? An error: unless its own fix says something else to do (a .post file next
 // to PX4's own airframes: "rm ..."); kur.sh puts links back (also broken ones or ones showing another clone), builds
 // and links the plugins. A warning: only the two kur.sh mends (no make target: its last step; a plugin older than its
@@ -241,7 +284,7 @@ SimLaunch::~SimLaunch()
 
 void SimLaunch::prepare(const QString &autopilotDir)
 {
-	if (busy()) { return; }
+	if (busy() || _opening) { return; }
 
 	_autopilot = autopilotDir;
 	_cancelled = false;
@@ -427,7 +470,47 @@ void SimLaunch::watch()
 	_launchStart = QDateTime();
 	_px4Seen = false;
 	_px4GoneMs = -1;
+	_shellPid = _shellGone = 0;
 	_poll.start();
+	setOpening(true);
+}
+
+void SimLaunch::setOpening(bool on)
+{
+	if (on == _opening) { return; }
+
+	_opening = on;
+	emit changed();
+}
+
+void SimLaunch::watchWindow(qint64 sinceMs)
+{
+	const QByteArray exitFile = _exitFile.toUtf8();
+
+	if (_shellPid == 0) {
+		_shellPid = findProcess([&exitFile](const QList<QByteArray> &argv) { return isShellOf(argv, exitFile); });
+
+		if (_shellPid == 0 && sinceMs > _windowWaitMs) {
+			_poll.stop();
+			setOpening(false);
+			emit event(QStringLiteral("Sim açılmadı: terminal penceresi görünmedi. ▶ ile yeniden dene"), 2);
+		}
+
+		return;
+	}
+
+	if (isShellOf(argvOf(_shellPid), exitFile)) { _shellGone = 0; return; }
+
+	if (++_shellGone < 2) { return; } // the command's end: its exit code is read at the next look
+
+	const QByteArray log = _terminalLog.toUtf8();
+	const int script = findProcess([&log](const QList<QByteArray> &argv) { return isScriptOf(argv, log); });
+
+	if (script > 0) { ::kill(script, SIGTERM); } // script ends what it runs
+
+	_poll.stop();
+	setOpening(false);
+	emit event(QStringLiteral("Sim açılmadı: terminal penceresi PX4 başlamadan kapandı"), 1);
 }
 
 void SimLaunch::poll()
@@ -438,6 +521,7 @@ void SimLaunch::poll()
 
 		_px4Seen = true;
 		_px4GoneMs = -1;
+		setOpening(false);
 	} else if (_px4Seen && _px4GoneMs < 0) {
 		_px4GoneMs = nowMs();
 	}
@@ -450,12 +534,17 @@ void SimLaunch::poll()
 
 		if ((!_px4Seen && since > OPEN_WAIT_MS) || (_px4Seen && _px4GoneMs >= 0 && nowMs() - _px4GoneMs > GONE_MS)) {
 			_poll.stop();
+			setOpening(false);
+
+		} else if (_opening) {
+			watchWindow(since);
 		}
 
 		return;
 	}
 
 	_poll.stop();
+	setOpening(false);
 	const int code = exitText.toInt();
 	const QDateTime ended = QFileInfo(_exitFile).lastModified();
 	const QString after = afterText(_watchStart.msecsTo(ended));

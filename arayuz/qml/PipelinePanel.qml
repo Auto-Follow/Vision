@@ -22,7 +22,7 @@ Panel {
 
     heading: "Pipeline"
     subtitle: p.root.replaying ? "kayıttan oynatma: " + (p.root.replay.deneme || "") + " · zincir kayıtlı kareleri yeniden işliyor (üstü mavi çizgili kutular) · PX4'e hiçbir şey gitmez"
-            : (p.root.chainRunning ? "zincir çalışıyor · " + (p.root.chainActive ? "active mode: yön PX4'e gidiyor · " : "shadow mode · ") : "zincir çalışmıyor · ")
+            : (p.root.chainRunning ? "zincir çalışıyor · " + (p.root.chainActive ? "active mode: yön PX4'e gidiyor · " : "shadow mode · ") : p.root.chainFailed ? "zincir açılamadı: nedeni Olaylar'da · " : "zincir çalışmıyor · ")
               + "bir kutuya tıkla: içi açılır, kamerada yalnız onun çıktısı"
     bodyMargin: 8
     buttons: [

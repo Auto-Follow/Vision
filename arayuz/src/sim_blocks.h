@@ -42,6 +42,7 @@ struct SimRowInputs {
 	QString flightMode;          // PX4's flight mode (the position line: Follow Target)
 	QVariantMap cards;           // the block catalogue: slot -> card (names, orders)
 	double nowMs{0};             // [ms] steady clock (nowMs())
+	bool replaying{false};       // a recorded trial plays: nothing of the running sim is shown beside it
 };
 
 class SimBlocks : public QObject
@@ -98,7 +99,7 @@ public:
 	static QStringList streamLines(const QVariantMap &recordMessage, const QVariantMap &trialStream, bool replaying);
 
 	// QML: the same with the window's values; scene = {world, personHeight, sceneLive, route, section, percent,
-	// flightMode}
+	// flightMode, replaying}
 	static SimRowInputs inputsFrom(const QVariantMap &scene, const QVariantMap &cards, double nowMs);
 	Q_INVOKABLE QVariantList chipsOf(const QVariantMap &scene, const QVariantMap &cards) const;
 	Q_INVOKABLE QVariantMap cardInfoOf(const QString &slot, const QVariantMap &scene) const;

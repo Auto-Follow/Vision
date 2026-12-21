@@ -333,16 +333,16 @@ QVariantMap Records::comparisonAt(const QString &path) const
 
 QString Records::cleanName(const QString &name)
 {
-	QString out;
-
-	for (const QChar c : name.trimmed()) {
-		out += (c.isLetterOrNumber() && c.unicode() < 128) || c == '_' || c == '-' ? c : QChar('_');
-	}
-
+	// the rule of Autopilot's clean_name (tez/sim/deneme_klasoru.py): the name shown here is the folder sim_kayit makes
+	static const QString turkish = QString::fromUtf8("çğıöşüÇĞİÖŞÜ"), latin = QStringLiteral("cgiosuCGIOSU");
+	static const QRegularExpression other(QStringLiteral("[^A-Za-z0-9_-]+"));
 	// r5 KA: a leading "-" is an option to sim_kayit's argument reader ("-hizli" = -h: help, no recording)
-	if (out.startsWith('-')) { out[0] = '_'; }
+	static const QRegularExpression ends(QStringLiteral("^[-_]+|_+$"));
+	QString out = name.normalized(QString::NormalizationForm_C).trimmed();
 
-	return out;
+	for (int i = 0; i < turkish.size(); i++) { out.replace(turkish[i], latin[i]); }
+
+	return out.replace(other, "_").remove(ends);
 }
 
 QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
@@ -566,11 +566,59 @@ QString Records::writtenFolder(const QByteArray &log)
 	return found;
 }
 
+QString Records::recordedFolder(const QString &log)
+{
+	QFile f(log); // sim_kayit's first line; a long recording's log is megabytes
+	const QByteArray head = f.open(QIODevice::ReadOnly) ? f.read(8 * 1024) : QByteArray();
+	static const QRegularExpression line(QStringLiteral("^Kayıt: (.+?)\\s*$"), QRegularExpression::MultilineOption);
+	return line.match(QString::fromUtf8(head)).captured(1);
+}
+
+QString Records::endReason(const QByteArray &log)
+{
+	static const QRegularExpression error(QStringLiteral("^(?:HATA:?|\\S+: error:)\\s*(.+)$"));
+	const QStringList lines = QString::fromUtf8(log).split('\n');
+	QString last;
+
+	for (int i = lines.size() - 1; i >= 0; i--) {
+		const QString line = lines[i].trimmed();
+
+		if (last.isEmpty()) { last = line; }
+
+		const QRegularExpressionMatch match = error.match(line);
+
+		if (match.hasMatch()) { return match.captured(1); }
+
+		if (line.startsWith("Traceback (most recent call last)")) { break; } // its last line names the exception
+	}
+
+	return last;
+}
+
+bool Records::chainEndedByError(const QByteArray &log)
+{
+	static const QRegularExpression error(QStringLiteral("^(?:HATA|Traceback \\(most recent call last\\)|usage: )|^\\S+: error: "));
+	const QStringList lines = QString::fromUtf8(log).split('\n');
+	int ran = -1;
+
+	for (int i = lines.size() - 1; i >= 0 && ran < 0; i--) {
+		if (lines[i].trimmed() == QStringLiteral("Durdurmak için Ctrl+C.")) { ran = i; }
+	}
+
+	for (int i = ran + 1; i < lines.size(); i++) {
+		const QString line = lines[i].trimmed();
+
+		if (ran < 0 ? error.match(line).hasMatch() : line.startsWith("Traceback (most recent call last)")) { return true; }
+	}
+
+	return false;
+}
+
 void Records::watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra)
 {
 	if (pid <= 0) { return; }
 
-	_jobs[kind] = Job{pid, log, extra, QDateTime::currentMSecsSinceEpoch()};
+	_jobs[kind] = Job{pid, log, extra, QDateTime::currentMSecsSinceEpoch(), false};
 	emit jobsChanged();
 	_jobTimer.start();
 }
@@ -582,7 +630,10 @@ double Records::jobSeconds(const QString &kind) const
 
 bool Records::interruptJob(const QString &kind)
 {
-	return _jobs.contains(kind) && ::kill(pid_t(_jobs[kind].pid), SIGINT) == 0;
+	if (!_jobs.contains(kind) || ::kill(pid_t(_jobs[kind].pid), SIGINT) != 0) { return false; }
+
+	_jobs[kind].interrupted = true;
+	return true;
 }
 
 void Records::checkJobs()
@@ -595,10 +646,13 @@ void Records::checkJobs()
 
 		_jobs.remove(kind);
 		QFile f(job.log);
-		QByteArray tail;
+		QByteArray head, tail; // head: the start of a long log (the chain's "Durdurmak için Ctrl+C." is there)
 
 		if (f.open(QIODevice::ReadOnly)) {
-			if (f.size() > 64 * 1024) { f.seek(f.size() - 64 * 1024); }
+			if (f.size() > 64 * 1024) {
+				head = f.read(8 * 1024) + "\n";
+				f.seek(f.size() - 64 * 1024);
+			}
 
 			tail = f.readAll();
 		}
@@ -615,11 +669,26 @@ void Records::checkJobs()
 			ok = ok && !out.isEmpty();
 			message = ok ? QStringLiteral("karşılaştırma yazıldı: %1").arg(out)
 				  : QStringLiteral("karşılaştırma bitmedi: %1").arg(errors.isEmpty() ? lastLine : errors.first());
+		} else if (kind == "vision_zinciri") {
+			ok = !chainEndedByError(head + tail);
+			message = endReason(tail);
 		} else {
 			message = ok ? QStringLiteral("%1 bitti").arg(kind) : QStringLiteral("%1: %2").arg(kind, errors.first());
 		}
 
+		// no summary: what sim_kayit said about it (kayit.py), else it was killed before it wrote one
+		if (kind == "sim_kayit" && ok && !QFile::exists(recordedFolder(job.log) + "/ozet.json")) {
+			ok = false;
+			message = tail.contains("Kayıt başlamadan durduruldu")
+				  ? QStringLiteral("kayıt başlamadan durduruldu, klasörü silindi")
+				  : tail.contains("UYARI: özet yazılamadı")
+				  ? QStringLiteral("kayıt yerinde ama özet yazılamadı (nedeni günlükte); Kayıtlar'da Özeti aç yeniden dener")
+				  : QStringLiteral("yarıda kesildi, özet yok");
+		}
+
 		extra["log"] = job.log;
+		extra["pid"] = job.pid;
+		extra["interrupted"] = job.interrupted;
 		emit jobsChanged();
 		emit jobFinished(kind, ok, message, extra);
 		refresh();

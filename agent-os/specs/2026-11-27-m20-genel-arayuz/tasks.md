@@ -1767,3 +1767,30 @@ kanıt programı koşuldu.
 - [x] Arayüz README'si: "Üçüncü taraf kod ve modeller" (a762319)
 - [x] Tam ctest 295/295, derleme uyarısı 0 (15.12)
 - [ ] (Ekip) Vision'a LICENSE dosyası: repo sorumlusunun kararı
+
+### 15.12.2026 — Süreç izleme, oynatma ve zincir dayanıklılığı
+- [x] Süreç bulucu: yalnız python/bash'in çalıştırdığı sim betiği sayılır
+- [x] Zincir açılamazsa nedeni ve günlüğü Olaylar'da; açılırken ikinci başlatma reddedilir
+- [x] Oynatmada hiçbir kart, kutu ve ok canlı simin değerini göstermez
+- [x] Kayıt yazılamayınca zincir ve AF_LOS sürer, bir kez söylenir, durumda kayıt yok
+- [x] Sim açılırken ▶ kapalı ve nedenini söyler; açılış düşerse ya da pencere kapanırsa geri gelir, arkada derleme kalmaz
+- [x] Zincirin geç cevabı işlenir; blok / model / geri al 45 sn beklenir (vision_ayar da)
+- [x] İkinci arayüz "zaten açık" der, birincinin verisi kesilmez
+- [x] "Simi aç" metni, Türkçe yerelde ctest, README (libqt5svg5, ekransız test), "Sim yardımcıları (n)"
+- [x] Küçükler: geç algılama cevabı, FARKLI kamera, donan kare, deneme adı, UTF-8 preset, pitch ±90°, "PX4 geldi", eksik eklenti, yarım kayıt, kısa suskunluk
+- [ ] Küçük bakım: `derle.sh` menü kaydında yol tırnaksız; 20'den çok kutuda `secilen` sırası; `terminalArguments`'ın iki parametreli hâli
+- [x] Bağımsız inceleme (20.12): 1 ENGEL, 2 ORTA, 6 KÜÇÜK; yeni kodda ctest 303/306 (chain_controls ve kurt_ayar_yaz yükten, tek başına 3/3 geçer; test_records 2/2 düşer, eski kodda geçer). Python'da 10 yeni test eski kodda düşer, yenide 39/39. Düzeltmeler:
+  - [x] E1: ▶ kilidi terminal istemcisini kabuk sanmıyor: isShellOf program adına (bash/sh/dash) bakıyor, "--" içeren argv'yi dışlıyor (e119697, 0e8c8fe). Birim testi + scenario_sim_open_terminal_client (kısa ömürlü istemcili sahte terminal). Gerçek pty deneyi: eski kodda derleme istemci kapanınca 0,4 sn'de öldü, yenide pencere kapanana dek sürdü.
+  - [x] O1: Launcher aynı saniyedeki ikinci işe "_2" ekli ayrı günlük açıyor (63eac3d, a78a5d7); test_records 5/5.
+  - [x] O2: blok/şablon cevabı yalnız kendi isteğinin kartına yazılıyor (istek numarası; 45 sn'den geç gelen cevap Olaylar'a düşüyor) (d456c07, 96b32fd); scenario_chain_late_answer_other_file.
+  - [x] K1: özet yoksa sim_kayit'in nedeni yazılıyor (özet yazılamadı / kayıt başlamadan durduruldu) (27998b0, eaf49f0).
+  - [x] K2: H.264 çözücüsü yoksa "avdec_h264" ve "sudo apt install gstreamer1.0-libav" yazılıyor (57ed631, 3aad7fc); scenario_replay_missing_decoder.
+  - [x] K4: zincirin sonu yalnız açılış hatası ya da çöküş (Python izi) varsa hata; çalışırken yazılan HATA satırı sayılmıyor, uzun günlüğün başı da okunuyor (d9e6789, 0f0ed5d).
+  - [x] K5: aClosedWindowLeavesNothingBehind ve aClosingOneIsWaitedFor koşul bekliyor, karşı taraf gelmezse söylüyor (04acc0d).
+  - [x] ruff: arayuz/tests/ikinci_acilis.py temiz (5964f07); Vision kökünde ruff check ve format --check temiz.
+  - Sınama (21.12): ctest 309/309, uyarı 0; pytest 490 geçti 2 atlandı; eski kodda (142680e) chain_late_answer, second_opening, replay_missing_plugin, replay_no_live, replay_short_silence, chain_record_stops, chain_start_fails doğru nedenle düştü.
+  - Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-duzeltmeleri/rapor.md`
+  - Bilinen sınır (düzeltilmedi): derleme 15 dakikadan uzun sürerse ya da arayüz derleme sürerken kapatılıp açılırsa ▶ yeniden açılır (K3); zincir 45 sn beklerken yeniden başlarsa "sınanıyor…" yazısı uzun kalır, yanlış blok gösterilmez (K6).
+  - İnceleme raporu: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
+- [x] Düzeltmelerin kısa bağımsız incelemesi (21.12): birleştirilebilir; ENGEL 0, ORTA 0, KÜÇÜK 4 (2 olası); ctest 309/309, ruff temiz. Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-21-surec-duzeltmeleri-incelemesi/rapor.md`
+  - Kalan küçük: K1 yarım (gerçek `ozet.py` hatası "HATA:" satırı ya da Python izi olarak yazıldığı için "özet yazılamadı" dalına girilmiyor; eski davranış sürüyor). K4 "Durdurmak için Ctrl+C." metnine bağlı: Vision adlandırma görev 1'de önce bu metni zincirin koduyla karşılaştıran test yazılır.

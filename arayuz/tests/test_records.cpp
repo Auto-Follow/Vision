@@ -245,6 +245,14 @@ private slots:
 	{
 		QCOMPARE(Records::writtenFolder("a\nYazıldı: /x/karsilastirmalar/a__b/\n  zaman.png\n"), QString("/x/karsilastirmalar/a__b"));
 		QCOMPARE(Records::writtenFolder("HATA: iki ya da üç deneme verin\n"), QString());
+		// why a program ended: its error line, also when it wrote its summary after it
+		QCOMPARE(Records::endReason("UYARI: a\nHATA: model yok\n\n100 kare\nKayıt klasörü: /k\n"), QString("model yok"));
+		QCOMPARE(Records::endReason("usage: vision_zinciri [-h]\nvision_zinciri: error: unrecognized arguments: --x\n"),
+			 QString("unrecognized arguments: --x"));
+		QCOMPARE(Records::endReason("HATA: eski\nTraceback (most recent call last):\n  File \"a.py\", line 1\nOSError: disk dolu\n"),
+			 QString("OSError: disk dolu"));
+		QCOMPARE(Records::endReason("Zincir açılıyor\nKilled\n"), QString("Killed"));
+		QCOMPARE(Records::endReason(""), QString());
 		QTemporaryDir tmp;
 		Records r(SAMPLES, SAMPLES + "/gz_log");
 		Launcher launcher(tmp.path());
@@ -273,6 +281,121 @@ private slots:
 		QVERIFY(log.open(QIODevice::ReadOnly));
 		const QString text = QString::fromUtf8(log.readAll());
 		QVERIFY2(text.contains("sahte sim_kayit: deneme_a") && text.contains("kayıt durdu"), qPrintable(text));
+	}
+
+	// jobs of one name started within one second write each to a log of its own: a log shared by two (opened for
+	// appending) gave the second recording the first one's "Kayıt:" line and so its summary
+	void jobsStartedInOneSecondHaveTheirOwnLogs()
+	{
+		QTemporaryDir tmp;
+		Launcher launcher(tmp.path());
+		QStringList logs;
+
+		for (int i = 0; i < 3; i++) {
+			QVERIFY(launcher.start("sim_kayit", "bash", {"-c", QStringLiteral("echo is_%1").arg(i)}) > 0);
+			logs << launcher.lastLog();
+		}
+
+		QCOMPARE(QSet<QString>(logs.begin(), logs.end()).size(), 3);
+
+		for (int i = 0; i < 3; i++) {
+			QVERIFY2(QFileInfo(logs[i]).fileName().startsWith("sim_kayit_") && logs[i].endsWith(".log"), qPrintable(logs[i]));
+			const auto text = [&logs, i] {
+				QFile f(logs[i]);
+				return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed() : QByteArray();
+			};
+			QTRY_COMPARE_WITH_TIMEOUT(text(), "is_" + QByteArray::number(i), 5000);
+		}
+	}
+
+	// a recorder that was killed wrote no summary: its end is not "özeti yazdı"
+	void aRecordingWithoutItsSummaryIsCutShort()
+	{
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		QSignalSpy done(&r, &Records::jobFinished);
+		QVERIFY(QDir(tmp.path()).mkpath("tam") && QDir(tmp.path()).mkpath("yarim"));
+
+		for (const QString &name : {QString("tam"), QString("yarim")}) {
+			const QString folder = tmp.path() + "/" + name;
+			const QString end = name == "tam" ? "echo {} > '" + folder + "/ozet.json'" : QString("kill -9 $$");
+			const qint64 pid = launcher.start("sim_kayit", "bash", {"-c", "echo 'Kayıt: " + folder + "'; sleep 0.3; " + end});
+			r.watchJob("sim_kayit", pid, launcher.lastLog());
+			const int before = done.count();
+			QTRY_COMPARE_WITH_TIMEOUT(done.count(), before + 1, 10000);
+		}
+
+		QVERIFY(done[0][1].toBool());
+		QVERIFY(!done[1][1].toBool());
+		QVERIFY2(done[1][2].toString().contains("özet yok"), qPrintable(done[1][2].toString()));
+	}
+
+	// sim_kayit said why there is no summary: that is told, not "cut short" (its lines as kayit.py writes them)
+	void aRecordingWithoutItsSummarySaysWhy()
+	{
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		QSignalSpy done(&r, &Records::jobFinished);
+		const QString folder = tmp.path() + "/ozetsiz";
+		QVERIFY(QDir(tmp.path()).mkpath("ozetsiz"));
+		const QStringList lines = {
+			"echo 'Kayıt: " + folder + "'; echo 'UYARI: özet yazılamadı:'; echo 'KeyError: t_sim'; "
+			"echo 'Kayıtlar yerinde; özeti sonra yeniden yazmak için: ozet ozetsiz'",
+			"echo 'Kayıt başlamadan durduruldu; klasör silindi.'",
+		};
+
+		for (const QString &line : lines) {
+			const qint64 pid = launcher.start("sim_kayit", "bash", {"-c", line});
+			r.watchJob("sim_kayit", pid, launcher.lastLog());
+			const int before = done.count();
+			QTRY_COMPARE_WITH_TIMEOUT(done.count(), before + 1, 10000);
+		}
+
+		QVERIFY(!done[0][1].toBool());
+		QVERIFY2(done[0][2].toString().contains("özet yazılamadı") && !done[0][2].toString().contains("yarıda"),
+			 qPrintable(done[0][2].toString()));
+		QVERIFY(!done[1][1].toBool());
+		QVERIFY2(done[1][2].toString().contains("başlamadan durduruldu") && !done[1][2].toString().contains("yarıda"),
+			 qPrintable(done[1][2].toString()));
+	}
+
+	// the chain's end is an error only when it ended by one (vision.zincir.ana): its fatal errors come while it opens,
+	// before "Durdurmak için Ctrl+C."; a "HATA" line written while it ran (the record, the blocks: it went on) is not
+	// why it ended, even as its last line before the closing summary: a chain stopped from a terminal with one in its
+	// log ended well. A traceback after it ran is a crash. A long log's start is read too: that line is there.
+	void aChainEndsWithAnErrorOnlyWhenOneEndedIt()
+	{
+		QTemporaryDir tmp;
+		Records r(SAMPLES, SAMPLES + "/gz_log");
+		Launcher launcher(tmp.path());
+		QSignalSpy done(&r, &Records::jobFinished);
+		const QString summary = "Zincir durdu: 120 kare işlendi, 0 kare atlandı, 118 AF_LOS gönderildi, 2 hatalı kare, 0 eski.";
+		const QString ran = "Bloklar: algılayıcı v01_onnx\nKayıt: /k\nDurdurmak için Ctrl+C.\n";
+		const QString lived = "HATA: kayıt yazılamıyor: disk dolu; kayıt durdu, zincir sürüyor\n"
+				      "HATA: bloklar 1 s boyunca hata verdi: gönderim durdu (algilayici: x).\n";
+		struct Log { QString start; int lines; QString end; bool ok; };
+		const QList<Log> logs = {
+			{ran + lived, 0, "\n" + summary + "\nKayıt klasörü: /k\n", true},
+			{ran, 20000, lived + "\n" + summary + "\n", true}, // 20000 lines: the start is out of the last 64 KB
+			{"UYARI: a\nHATA: Gazebo kamerasına abone olunamadı: /kamera\n\nZincir durdu: 0 kare işlendi\n", 0, "", false},
+			{"HATA: tarif yok: deneme\n", 0, "", false},
+			{ran + lived, 0, "\n" + summary + "\nTraceback (most recent call last):\n  File \"a.py\", line 1\nRuntimeError: x\n", false},
+		};
+
+		for (const Log &log : logs) {
+			const qint64 pid = launcher.start("vision_zinciri", "bash", {"-c", "printf '%s' \"$1\"; for ((i = 0; i < $2; i++)); do "
+							  "echo \"kare $i işlendi\"; done; printf '%s' \"$3\"", "x", log.start,
+							  QString::number(log.lines), log.end});
+			r.watchJob("vision_zinciri", pid, launcher.lastLog());
+			const int before = done.count();
+			QTRY_COMPARE_WITH_TIMEOUT(done.count(), before + 1, 10000);
+			QVERIFY2(done.last()[1].toBool() == log.ok, qPrintable(log.start + "... -> " + done.last()[2].toString()));
+		}
+
+		QCOMPARE(done[2][2].toString(), QString("Gazebo kamerasına abone olunamadı: /kamera"));
+		QCOMPARE(done[3][2].toString(), QString("tarif yok: deneme"));
 	}
 
 	// Qt 5.15 looked a bare program name up after the fork, under qgetenv's lock: with another thread inside qgetenv at
@@ -385,11 +508,18 @@ private slots:
 
 	void cleanName()
 	{
-		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx__"));
+		// the same rule as sim_kayit's (Autopilot tez/sim/deneme_klasoru.py, clean_name): the name shown is the folder's
+		QCOMPARE(Records::cleanName(" coco onnx/ş "), QString("coco_onnx_s"));
+		QCOMPARE(Records::cleanName(QString::fromUtf8("yürüyüş")), QString("yuruyus"));
+		QCOMPARE(Records::cleanName(QString::fromUtf8("ÇĞİÖŞÜ çğıöşü")), QString("CGIOSU_cgiosu"));
+		QCOMPARE(Records::cleanName(QString::fromUtf8("yu\u0308ru\u0308yu\u0308s\u0327")), QString("yuruyus")); // letters in two parts
+		QCOMPARE(Records::cleanName("a  / .b"), QString("a_b"));
+		QCOMPARE(Records::cleanName("_deneme_"), QString("deneme"));
+		QCOMPARE(Records::cleanName(" ?! "), QString());
 		QCOMPARE(Records::cleanName("ft-hizli_2"), QString("ft-hizli_2"));
 		// r5 KA: a leading "-" would make sim_kayit read the name as its own option (-h: help, no recording)
-		QCOMPARE(Records::cleanName("-hizli"), QString("_hizli"));
-		QCOMPARE(Records::cleanName("--x"), QString("_-x"));
+		QCOMPARE(Records::cleanName("-hizli"), QString("hizli"));
+		QCOMPARE(Records::cleanName("--x"), QString("x"));
 	}
 };
 

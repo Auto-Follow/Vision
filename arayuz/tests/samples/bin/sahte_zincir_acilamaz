@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in for vision_zinciri that cannot open: a warning, the reason as the real one writes it, exit code 2.
+echo "UYARI: günlükteki ilk satır"
+echo "HATA: algılayıcının modeli kullanılamıyor: yolov8s_384x640.onnx dosyası yok" >&2
+exit 2

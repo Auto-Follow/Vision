@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stand-in for gnome-terminal while PX4 compiles: as the real one's client it leaves at once, the command runs in a
+# session of its own with a make that compiles for a long time (yavas_make). Its window is "closed by hand" after 6 s
+# (SIGHUP, no exit code); with the person's height 1.85 m on the line the compiling fails after 2 s instead.
+here=$(dirname "$(readlink -f "$0")")
+dir=.
+while [ $# -gt 0 ] && [ "$1" != -- ]; do
+	[ "$1" = --working-directory ] && { dir="$2"; shift; }
+	shift
+done
+shift
+args=()
+for a in "$@"; do [ "$a" = -i ] || args+=("$a"); done
+cd "$dir" || exit 1
+export PATH="$here/yavas_make:$PATH"
+case "${args[*]}" in *1.85*) export AF_MAKE_HATA=2 ;; esac
+setsid "${args[@]}" < /dev/null &
+window=$!
+[ -n "${AF_MAKE_HATA:-}" ] || (sleep 6; kill -HUP -- "-$window") &
+disown -a

@@ -1,6 +1,8 @@
 """Vision zinciri (m12) GG3: kayit klasoru ve dosyalari."""
 
 import csv
+import errno
+import shutil
 
 import pytest
 import yaml
@@ -8,6 +10,7 @@ import yaml
 from vision.zincir import ana
 from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
 from vision.zincir.dongu import Zincir
+from vision.zincir.durum import durum_paketi
 from vision.zincir.kayit import (
     AF_LOS_SUTUNLARI,
     ALGILAMA_SUTUNLARI,
@@ -127,3 +130,114 @@ def test_kayit_klasoru_dosyalar_ezilmez(tmp_path):
     # the default folder: <date>_<time>_<recipe>, a new one every time
     a = varsayilan_klasor(tmp_path, "kuşursuz deneme")
     assert a.name.endswith("_kusursuz_deneme") and not a.exists()
+
+
+# --- a record that cannot be written any more (disk full, folder deleted) ----------------------
+
+
+class SayanGonderici:
+    """An active sender: what reaches PX4 is only counted."""
+
+    gercek = True
+
+    def __init__(self):
+        self.seq = 0
+
+    def gonder(self, t_kare, yon, hedef_var, yas_ms):
+        self.seq += 1
+        return self.seq
+
+
+def _kayitli_zincir(tmp_path, yaz, kare_sayisi=60):
+    ayar = ayar_kur(tarif_bul("kusursuz"), KomutSatiri(kayit=str(tmp_path / "deneme")))
+    kutu = Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0)
+    kareler = [Kare(5.0 + 0.033 * i, i + 1, 2304, 1296) for i in range(kare_sayisi)]
+    zincir = Zincir(
+        ayar,
+        ListeKaynagi(kareler),
+        SiraliAlgilayici([[kutu]] * kare_sayisi),
+        EnGuvenli(),
+        OrtatepeM10Yon(SITL),
+        yaz=yaz,
+    )
+    zincir.kayit = ana.kayit_ac(ayar, zincir)
+    zincir.kip, zincir.gonderici = "etkin", SayanGonderici()
+    for _ in range(5):
+        zincir.adim()
+    assert zincir.gonderici.seq == 5
+    return zincir
+
+
+def _bir_kez_soylendi(zincir, yazilan, neden):
+    hatalar = [s for s in yazilan if s.startswith("HATA: kayıt yazılamıyor")]
+    assert len(hatalar) == 1 and neden in hatalar[0]
+    assert durum_paketi(zincir)["kayit"] is None
+
+
+def test_kayit_klasoru_silinince_zincir_ve_af_los_surer(tmp_path):
+    yazilan = []
+    zincir = _kayitli_zincir(tmp_path, yazilan.append)
+    shutil.rmtree(tmp_path / "deneme")
+    zincir.olay("bir olay", "klasör yokken")
+    zincir.calistir()
+    assert zincir.gonderici.seq == 60  # every frame's AF_LOS went
+    _bir_kez_soylendi(zincir, yazilan, "silinmiş")
+    zincir.kapat()
+
+
+def test_silinen_klasor_olay_yazilmadan_da_fark_edilir(tmp_path, monkeypatch):
+    monkeypatch.setattr("vision.zincir.kayit.YAZMA_ARALIGI_S", 0.0)
+    yazilan = []
+    zincir = _kayitli_zincir(tmp_path, yazilan.append)
+    shutil.rmtree(tmp_path / "deneme")  # the open files still take the rows: nobody would see them
+    for _ in range(3):
+        zincir.adim()
+    _bir_kez_soylendi(zincir, yazilan, "silinmiş")
+    zincir.kapat()
+
+
+def test_disk_dolunca_zincir_ve_af_los_surer(tmp_path):
+    yazilan = []
+    zincir = _kayitli_zincir(tmp_path, yazilan.append, kare_sayisi=400)
+    dolu = open("/dev/full", "w", encoding="utf-8")  # every write: "No space left on device"
+    zincir.kayit._dosyalar["algilama"].close()
+    zincir.kayit._dosyalar["algilama"] = dolu
+    zincir.kayit._yazicilar["algilama"].writer = csv.writer(dolu)
+    zincir.calistir()
+    assert zincir.gonderici.seq == 400
+    _bir_kez_soylendi(zincir, yazilan, "disk dolu")
+    assert dolu.closed
+    zincir.kapat()
+
+
+def test_yazilamayan_kayittan_yeni_klasore_gecilir(tmp_path):
+    yazilan, cevaplar = [], []
+    zincir = _kayitli_zincir(tmp_path, yazilan.append)
+    zincir.kayit_kur = lambda klasor: Kayit(klasor, {})
+    shutil.rmtree(tmp_path / "deneme")
+    zincir.istek_isle(
+        {"komut": "kayit", "klasor": str(tmp_path / "yeni")}, lambda *c: cevaplar.append(c)
+    )
+    assert cevaplar[0][0] is True
+    assert durum_paketi(zincir)["kayit"] == str(tmp_path / "yeni")
+    zincir.calistir()
+    zincir.kapat()
+    assert len((tmp_path / "yeni" / "af_los.csv").read_text().splitlines()) == 1 + 55
+
+
+def test_gunluk_yazilamayinca_da_zincir_surer(tmp_path):
+    def yaz(metin):  # the log file is on the same full disk
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    zincir = _kayitli_zincir(tmp_path, yaz)
+    shutil.rmtree(tmp_path / "deneme")
+    zincir.olay("bir olay")
+    zincir.calistir()
+    assert zincir.gonderici.seq == 60
+    zincir.kapat()
+
+
+def test_acilamayan_kayit_nedenini_soyler(tmp_path):
+    (tmp_path / "dosya").write_text("")
+    with pytest.raises(KayitError, match="kayıt klasörü kullanılamıyor"):
+        Kayit(tmp_path / "dosya" / "deneme", {})  # as without permission: an OSError

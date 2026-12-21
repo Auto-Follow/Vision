@@ -242,6 +242,17 @@ def test_takas_kilidi_pi(tmp_path, armed):
         assert istek_gonder(adres, {"komut": "durum"}, 2.0)["tamam"] is True
 
 
+def test_vision_ayar_yavas_isi_daha_uzun_bekler(tmp_path, monkeypatch):
+    """A block or a model is tried and started before the answer (30 s at most, tarif.py)."""
+    beklenen = []
+    monkeypatch.setattr(
+        vision_ayar, "istek_gonder", lambda adres, istek, sure: beklenen.append(sure)
+    )
+    for argumanlar in (["gecikme", "80"], ["model", str(tmp_path / "m.onnx")], ["geri_al"]):
+        assert vision_ayar.main(argumanlar, adres="127.0.0.1:1") == 2
+    assert beklenen == [15.0, 45.0, 45.0]
+
+
 def test_vision_ayar_komutu(tmp_path, capsys):
     bos = f"127.0.0.1:{_bos_kapi()}"
     assert vision_ayar.main(["gecikme", "80"], adres=bos, sure_s=0.3) == 2

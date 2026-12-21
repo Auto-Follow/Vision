@@ -234,7 +234,7 @@ QString StopAll::textOf(const QString &id) const
 
 	if (id == "gazebo") { return "Gazebo"; }
 
-	return QStringLiteral("Sim yardımcıları: %1").arg(_helpers->running().size());
+	return QStringLiteral("Sim yardımcıları (%1)").arg(_helpers->running().size());
 }
 
 QVariantList StopAll::listFor(int purpose) const

@@ -1,0 +1,5 @@
+{"steps": [
+  {"print": "ikinci açıldı"},
+  {"wait": 4000},
+  {"quit": 0}
+]}

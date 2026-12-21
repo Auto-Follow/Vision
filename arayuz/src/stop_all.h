@@ -159,5 +159,4 @@ private:
 	bool _replaying{false};
 	QString _recordText, _chainText;
 	QMap<QString, QString> _texts; // the steps' names as they were at the start (a stopped chain has no name later)
-	int _helperCount{0};           // the helpers at the start
 };

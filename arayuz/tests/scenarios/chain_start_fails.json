@@ -1,0 +1,11 @@
+{"steps": [
+  {"print": "Zincir açılamazsa nedeni (günlükteki hata satırı) ve günlüğün yeri Olaylar'da yazar; oynatmada da"},
+  {"wait": 1500},
+  {"qml": "root.startChain({name: 'coco_onnx', file: settings.visionDir + '/config/tarifler/coco_onnx.yaml', mode: 'golge'})"},
+  {"wait_until": "root.findEvent('Zincir açılamadı: algılayıcının modeli kullanılamıyor: yolov8s_384x640.onnx dosyası yok (günlük ')", "at_most": 5000, "must": true},
+  {"expect": "root.findEvent('/gunluk/vision_zinciri_')", "why": "günlüğün yeri yazıyor"},
+  {"expect": "!root.findEvent('UYARI')", "why": "yalnız hata satırı, öncesindeki uyarı değil"},
+  {"qml": "root.startReplay({folder: '/k/deneme'})"},
+  {"wait_until": "root.findEvent('Oynatma açılamadı: algılayıcının modeli kullanılamıyor')", "at_most": 5000, "must": true},
+  {"quit": 0}
+]}

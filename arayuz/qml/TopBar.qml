@@ -114,15 +114,20 @@ Rectangle {
             visible: s.root.sim
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
+            HoverHandler { id: simControlsHover }
             AfButton {
                 // the sim closed: ▶ opens "Simi aç"; running: it resumes a paused sim (spec 5)
-                readonly property bool opening: !simStatus.running && (processes.px4Running || processes.gzServer)
+                // being opened (PX4 may compile for minutes in the terminal): no second terminal
+                readonly property bool opening: !simStatus.running && (simLaunch.opening || processes.px4Running || processes.gzServer)
                 objectName: "sim_play"
                 text: "▶"
                 implicitWidth: 38
                 chosen: simStatus.running && !simStatus.paused
                 enabled: !opening
-                tip: simStatus.running ? "Simi sürdür (P)" : opening ? "Sim açılıyor…" : "Simi aç…"
+                hoveredWhileOff: !enabled && simControlsHover.hovered && simControlsHover.point.position.x < width
+                tip: simStatus.running ? "Simi sürdür (P)" : !opening ? "Simi aç…"
+                     : simLaunch.opening ? "Sim açılıyor: terminalde derleniyor olabilir, \"PX4 SITL\" penceresine bak"
+                     : "Sim açılıyor…"
                 onClicked: simStatus.running ? simStatus.resume() : s.root.openSimDialog()
             }
             AfButton {

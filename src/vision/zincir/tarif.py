@@ -386,6 +386,8 @@ def _yaml_oku(yol: Path) -> Any:
             return yaml.safe_load(f)
     except yaml.YAMLError as hata:
         raise TarifError(f"{yol}: geçerli YAML değil: {hata}") from hata
+    except UnicodeDecodeError as hata:  # saved on Windows as cp1254
+        raise TarifError(f"{yol}: UTF-8 değil; düzenleyicide UTF-8 olarak kaydet") from hata
     except OSError as hata:
         raise TarifError(f"{yol}: okunamadı: {hata}") from hata
 
