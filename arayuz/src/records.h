@@ -102,6 +102,10 @@ public:
 	// word, after an uncaught Python exception the exception's line, else the last line; "" = the log is empty
 	static QString recordedFolder(const QString &log); // the trial folder sim_kayit said it opened, "" = none
 	static QString endReason(const QByteArray &log);
+	// did the chain end by an error (vision.zincir.ana)? Its fatal errors (a source or a record folder it cannot open)
+	// come while it opens, before "Durdurmak için Ctrl+C."; once that is written, a "HATA" line is one it went on after
+	// (the record, the blocks, the settings channel) and only a traceback is a crash. log: its start and its end
+	static bool chainEndedByError(const QByteArray &log);
 
 signals:
 	void changed();

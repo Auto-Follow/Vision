@@ -595,6 +595,25 @@ QString Records::endReason(const QByteArray &log)
 	return last;
 }
 
+bool Records::chainEndedByError(const QByteArray &log)
+{
+	static const QRegularExpression error(QStringLiteral("^(?:HATA|Traceback \\(most recent call last\\)|usage: )|^\\S+: error: "));
+	const QStringList lines = QString::fromUtf8(log).split('\n');
+	int ran = -1;
+
+	for (int i = lines.size() - 1; i >= 0 && ran < 0; i--) {
+		if (lines[i].trimmed() == QStringLiteral("Durdurmak için Ctrl+C.")) { ran = i; }
+	}
+
+	for (int i = ran + 1; i < lines.size(); i++) {
+		const QString line = lines[i].trimmed();
+
+		if (ran < 0 ? error.match(line).hasMatch() : line.startsWith("Traceback (most recent call last)")) { return true; }
+	}
+
+	return false;
+}
+
 void Records::watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra)
 {
 	if (pid <= 0) { return; }
@@ -627,10 +646,13 @@ void Records::checkJobs()
 
 		_jobs.remove(kind);
 		QFile f(job.log);
-		QByteArray tail;
+		QByteArray head, tail; // head: the start of a long log (the chain's "Durdurmak için Ctrl+C." is there)
 
 		if (f.open(QIODevice::ReadOnly)) {
-			if (f.size() > 64 * 1024) { f.seek(f.size() - 64 * 1024); }
+			if (f.size() > 64 * 1024) {
+				head = f.read(8 * 1024) + "\n";
+				f.seek(f.size() - 64 * 1024);
+			}
 
 			tail = f.readAll();
 		}
@@ -648,6 +670,7 @@ void Records::checkJobs()
 			message = ok ? QStringLiteral("karşılaştırma yazıldı: %1").arg(out)
 				  : QStringLiteral("karşılaştırma bitmedi: %1").arg(errors.isEmpty() ? lastLine : errors.first());
 		} else if (kind == "vision_zinciri") {
+			ok = !chainEndedByError(head + tail);
 			message = endReason(tail);
 		} else {
 			message = ok ? QStringLiteral("%1 bitti").arg(kind) : QStringLiteral("%1: %2").arg(kind, errors.first());
