@@ -24,11 +24,17 @@ QList<QByteArray> argvOf(int pid)
 	return argv;
 }
 
-// the terminal's shell ("bash -i -c '<the line>; echo $? > <exit file>'"), not the terminal's own client, which has the
-// same words behind "--"
+// the terminal's shell ("bash -i -c '<the line>; echo $? > <exit file>'"), known by its program's name. Not the
+// terminal's own client, which has the same words behind "--": Ubuntu's gnome-terminal is a Python wrapper that runs
+// "/usr/bin/gnome-terminal.real [--app-id <id>] --title ... -- bash -i -c <line>" and waits for it, and that client
+// leaves by itself a moment later while the window stays (xterm's "-e bash -i -c <line>" alike)
 bool isShellOf(const QList<QByteArray> &argv, const QByteArray &exitFile)
 {
-	return argv.size() >= 3 && argv.at(1).startsWith('-') && argv.at(argv.size() - 2) == "-c" && argv.last().contains(exitFile);
+	if (argv.size() < 3 || argv.contains("--")) { return false; }
+
+	const QByteArray program = argv.first().mid(argv.first().lastIndexOf('/') + 1);
+	return (program == "bash" || program == "sh" || program == "dash") && argv.at(1).startsWith('-')
+	       && argv.at(argv.size() - 2) == "-c" && argv.last().contains(exitFile);
 }
 
 // script writing that log

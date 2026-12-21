@@ -510,6 +510,10 @@ af_scenario(scenario_replay_short_silence replay_short_silence.json replay_short
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
 set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_eklentisiz gstvideoparsersbad)
 af_scenario(scenario_replay_missing_plugin replay_missing_plugin.json replay_missing_plugin.ini 469 --kip sim --boyut 1920x1080)
+# no H.264 decoder at all (every plugin with one hidden: libav's avdec_h264, OpenH264, VA-API, Vulkan, NVIDIA, V4L2)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WORK}/gst_cozucusuz
+	gstlibav,gstopenh264,gstva,gstvaapi,gstvulkan,gstnvcodec,gstv4l2codecs)
+af_scenario(scenario_replay_missing_decoder replay_missing_decoder.json replay_missing_decoder.ini 472 --kip sim --boyut 1920x1080)
 unset(AF_RUNNER)
 # task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
@@ -842,6 +846,9 @@ unset(AF_RUNNER)
 # an answer of the chain that comes after 15 s (a heavy block) is still taken
 af_chain_scenario(scenario_chain_late_answer gec_cevap.json chain_late_answer.json chain_late_answer.ini 465 --kip sim
 	--boyut 1920x1080)
+# a late answer is written only to its own request's card: a file attached meanwhile waits for its own answer
+af_chain_scenario(scenario_chain_late_answer_other_file gec_cevap_baska_dosya.json chain_late_answer_other_file.json
+	chain_late_answer_other_file.ini 471 --kip sim --boyut 1920x1080)
 # the interface opened a second time on the same status port: it says so and leaves, the first one loses nothing
 af_unit_test(test_single_instance)
 math(EXPR second_mav "34445 + 466")
@@ -857,6 +864,10 @@ set_tests_properties(second_opening PROPERTIES TIMEOUT 120 LABELS scenario
 # ▶ stays shut while the terminal compiles PX4 and comes back when the terminal is closed or its command fails
 af_scenario(scenario_sim_open_compiling sim_open_compiling.json sim_open_compiling.ini 464 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_derleyen)
+# Ubuntu's gnome-terminal client ("gnome-terminal.real ... -- bash -i -c <line>") leaves by itself while the shell compiles:
+# it is not taken for the shell, so ▶ stays shut and the compiling is not stopped
+af_scenario(scenario_sim_open_terminal_client sim_open_terminal_client.json sim_open_terminal_client.ini 470 --kip sim
+	--boyut 1920x1080 --terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_istemcili)
 af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
 
 # ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)

@@ -1,0 +1,22 @@
+{"steps": [
+  {"print": "Zincirin geç gelen cevabı yalnız kendi isteğinin kartına yazılır: bu arada başka dosya takıldıysa kart onu bekler"},
+  {"wait_until": "vision.live", "at_most": 5000, "must": true},
+  {"qml": "root.startFromTemplate('pikselden_yon')"},
+  {"wait": 200},
+  {"qml": "root.attachBlock('algilayici', '/b/agir.py')"},
+  {"wait": 15800},
+  {"expect": "root.blockWork.pikselden_yon.state === 'refused' && root.blockWork.pikselden_yon.mesaj === 'zincir cevap vermiyor'", "why": "şablon 15 sn'de cevap almadı"},
+  {"qml": "root.blockFileChosen('pikselden_yon', '/b/kendi_yon.py'); root.attachBlock('pikselden_yon', '/b/kendi_yon.py')"},
+  {"wait": 5000},
+  {"expect": "root.blockWork.pikselden_yon.state === 'testing' && root.blockWork.pikselden_yon.yol === '/b/kendi_yon.py'", "why": "şablonun geç cevabı geldi ama kart takılan kendi_yon.py'yi sınıyor"},
+  {"wait_until": "root.blockWork.pikselden_yon.state === 'ok'", "at_most": 10000, "must": true},
+  {"expect": "root.blockWork.pikselden_yon.mesaj === 'pikselden_yon takıldı: kendi_yon.py' && root.blockWork.pikselden_yon.yol === '/b/kendi_yon.py'", "why": "kendi_yon.py'nin cevabı kartta"},
+  {"wait_until": "root.blockWork.algilayici.state === 'refused'", "at_most": 30000, "must": true, "why": "agir.py 45 sn'de cevap almadı"},
+  {"expect": "root.blockWork.algilayici.mesaj === 'zincir cevap vermiyor'", "why": "kart zincirin cevap vermediğini söylüyor"},
+  {"qml": "root.blockFileChosen('algilayici', '/b/hafif.py'); root.attachBlock('algilayici', '/b/hafif.py')"},
+  {"wait_until": "root.findEvent('): algılayıcı takıldı: agir.py')", "at_most": 8000, "must": true, "why": "agir.py'nin geç cevabı Olaylar'a yazıldı"},
+  {"wait": 300},
+  {"expect": "root.blockWork.algilayici.state === 'testing' && root.blockWork.algilayici.yol === '/b/hafif.py'", "why": "agir.py'nin geç cevabı hafif.py'nin kartına yazılmadı: kart sınanıyor"},
+  {"wait_until": "root.blockWork.algilayici.state === 'refused' && root.blockWork.algilayici.mesaj === 'hafif.py takılmadı: run() yok'", "at_most": 10000, "must": true, "why": "hafif.py'nin kendi cevabı kartta"},
+  {"quit": 0}
+]}

@@ -6,7 +6,10 @@
 #include <QQuickWindow>
 #include <QtTest>
 
+#include <QElapsedTimer>
+
 #include <csignal>
+#include <poll.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -62,17 +65,37 @@ void TestSingleInstance::aKilledOneIsForgotten()
 
 void TestSingleInstance::aClosingOneIsWaitedFor()
 {
+	// the child holds the name and says so; told to close, it lets the name go 0.5 s later, while the next one waits
+	int ready[2], go[2];
+	QVERIFY(pipe(ready) == 0 && pipe(go) == 0);
 	const pid_t child = fork();
 
 	if (child == 0) {
 		SingleInstance held(PORT, 0);
-		usleep(800000);
+		const char c = held.alreadyOpen() ? 'x' : 'a';
+		(void)!write(ready[1], &c, 1);
+		char g = 0;
+		(void)!read(go[0], &g, 1);
+		usleep(500000);
 		_exit(0);
 	}
 
-	QTest::qWait(300);
-	QVERIFY(!SingleInstance(PORT, 3000).alreadyOpen());
+	pollfd wait{ready[0], POLLIN, 0};
+	char c = 0;
+	const bool told = poll(&wait, 1, 10000) == 1 && read(ready[0], &c, 1) == 1;
+	const auto end = [&] { kill(child, SIGKILL); waitpid(child, nullptr, 0); };
+
+	if (!told || c != 'a') { end(); QFAIL(told ? "the child found the name taken" : "the child did not take the name in 10 s"); }
+
+	QVERIFY2(SingleInstance(PORT, 0).alreadyOpen(), "the child holds the name");
+	QElapsedTimer waited;
+	waited.start();
+	(void)!write(go[1], "g", 1);
+	const bool open = SingleInstance(PORT, 3000).alreadyOpen();
+	const qint64 ms = waited.elapsed();
 	waitpid(child, nullptr, 0);
+	QVERIFY2(!open, "the closing one was not waited for");
+	QVERIFY2(ms >= 400, qPrintable(QStringLiteral("it took the name after %1 ms, before the child let it go").arg(ms)));
 }
 
 void TestSingleInstance::theWindowClosesWithItsButton()
