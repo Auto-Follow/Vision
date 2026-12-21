@@ -185,6 +185,23 @@ bool ReplayVideo::build(Job &job, QString *why)
 		gst_object_unref(factory);
 	}
 
+	// decodebin picks any H.264 decoder of rank marginal or more (avdec_h264, OpenH264, VA-API ...); without one the
+	// decoding pipeline only fails later. Ubuntu's most often missing one is libav's
+	GstCaps *h264 = gst_caps_from_string("video/x-h264");
+	GList *decoders = gst_element_factory_list_get_elements(GST_ELEMENT_FACTORY_TYPE_DECODER
+			  | GST_ELEMENT_FACTORY_TYPE_MEDIA_VIDEO, GST_RANK_MARGINAL);
+	GList *h264Decoders = gst_element_factory_list_filter(decoders, h264, GST_PAD_SINK, FALSE);
+	const bool noDecoder = h264Decoders == nullptr;
+	gst_plugin_feature_list_free(h264Decoders);
+	gst_plugin_feature_list_free(decoders);
+	gst_caps_unref(h264);
+
+	if (noDecoder) {
+		*why = QStringLiteral("GStreamer eklentisi eksik: H.264 çözücüsü (avdec_h264). Terminalde kur: sudo apt install "
+				      "gstreamer1.0-libav");
+		return false;
+	}
+
 	GstElement *probe = gst_parse_launch("filesrc name=dosya ! matroskademux ! h264parse name=ayristir ! fakesink", &error);
 
 	if (!probe) {
