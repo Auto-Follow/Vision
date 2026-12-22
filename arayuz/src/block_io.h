@@ -46,6 +46,7 @@ struct IoSource {
 	double hz{-1};             // [1/s] the block's rate as its message tells it; -1 = not told
 	double reportMs{0};        // [ms] how often its message comes (0: with every value)
 	bool rateComparable{true}; // false: hz is a sampling of the value (the PX4 bridge reads ULog's logged rate)
+	bool recorded{false};      // a playback: the block's value is read from the trial's record, nothing live comes
 	QString source;            // Turkish: which message it is
 	QString stalled;           // Turkish, why: the message comes but its block gets nothing to work on (a Vision chain
 	                           // without frames); its values are the last ones, hz is 0
