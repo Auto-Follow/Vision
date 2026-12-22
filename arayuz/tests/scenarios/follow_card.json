@@ -21,7 +21,7 @@
   {"expect": "root.selectedBlock === 'takip_modu' && root.blockInfo.option === 'auto_follow'", "why": "Takip modu kartı köprünün mesajıyla"},
   {"expect": "root.followTransitions['1>2'] === 1 && root.followTransitions['2>1'] === 1", "why": "durum geçişleri sayıldı"},
   {"expect": "root.followSeries.t.length === 15", "why": "grafiğin örnekleri"},
-  {"hover_item": "follow_step_check"}, {"hover_item": "follow_step_guidance"},
+  {"qml": "blockDetail.ioOpen = true"}, {"wait": 200}, {"hover_item": "follow_step_check"}, {"hover_item": "follow_step_guidance"},
   {"hover_item": "follow_state_1"}, {"hover_item": "follow_graph"}, {"hover_item": "follow_mode_1"},
   {"send_udp": "../samples/kopru/takip_modu.json", "port_expr": "bridge.port"}, {"wait": 300},
   {"hover_item": "px4_param_AF_VEL_MAX"},

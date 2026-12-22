@@ -425,7 +425,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 			  filter = af.value("filter").toMap(), guidance = af.value("guidance").toMap(),
 			  settings = follow.value("ayarlar").toMap();
 	auto box = [](const QString & key, const QString & title, const QString & head, const QStringList & lines, int level) {
-		return QVariantMap{{"key", key}, {"title", title}, {"head", head}, {"lines", lines}, {"level", level}};
+		return QVariantMap{{"key", key}, {"title", title}, {"head", head}, {"lines", lines}, {"level", level}, {"reject", QString()}};
 	};
 	QVariantList list;
 
@@ -450,6 +450,13 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 		     QStringLiteral("sıra no %1 · yaş %2 ms · hedef %3").arg(in.value("los_seq", check.value("los_seq")).toString(),
 				     num(in.contains("los_age") ? in : check, "los_age", 0),
 				     (in.contains("los_target") ? in : check).value("los_target").toBool() ? "var" : "yok")}, checkLevel);
+
+	// the closed card's red line: the reason alone (review of 21.12)
+	if (checkLevel == 3) {
+		QVariantMap refused = list.last().toMap();
+		refused["reject"] = checkText(checkName).mid(QStringLiteral("RET: ").size());
+		list.last() = refused;
+	}
 
 	// 2 · geometry: the direction to a point on the ground (compute_geometry); his angles are radians
 	list << box("geometry", "adım 2 · geometri", "Yön → yerdeki nokta",

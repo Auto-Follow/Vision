@@ -1794,3 +1794,22 @@ kanıt programı koşuldu.
   - İnceleme raporu: Follow `3_m06_Simulasyon/Deneme/2026-12-20-surec-ve-oynatma-incelemesi/rapor.md`
 - [x] Düzeltmelerin kısa bağımsız incelemesi (21.12): birleştirilebilir; ENGEL 0, ORTA 0, KÜÇÜK 4 (2 olası); ctest 309/309, ruff temiz. Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-21-surec-duzeltmeleri-incelemesi/rapor.md`
   - Kalan küçük: K1 yarım (gerçek `ozet.py` hatası "HATA:" satırı ya da Python izi olarak yazıldığı için "özet yazılamadı" dalına girilmiyor; eski davranış sürüyor). K4 "Durdurmak için Ctrl+C." metnine bağlı: Vision adlandırma görev 1'de önce bu metni zincirin koduyla karşılaştıran test yazılır.
+
+### 20.12.2026 — Blok girdi/çıktısı: verinin adı ve taşıyıcısı
+- [x] 1 Test: Python'da 8 yeni test (`tests/test_zincir_blok_bicimi.py`): her uçta `signal` / `link`; okun iki ucunda aynı ad; AF_LOS adı, DEBUG_FLOAT_ARRAY, MAVLink 2, UDP 14540 göndericinin koduyla ve sim profiliyle; TELEM2 / UART pi profiliyle; kamera topic'i profildeki `goruntu_konusu` ile; `signal` en çok 40 karakter. Eski kartlarda 8'i düşer (`cf02e3b`). C++: `test_block_io` 2 yeni test (`379072a`, `58d6a58`).
+- [x] 2 Vision'ın 6 kartı: `signal`, `link`, `link_real` (Kamera girdisi: CSI, libcamera; PX4'e gönder çıktısı: MAVLink 2, TELEM2 (UART), m04'te kesinleşecek). Kamera kartının topic'i düzeldi (`/camera` değil, `…/camera_link/sensor/imager/image`). Kod kanıtı: rapor `2026-12-20-girdi-cikti-verisi/rapor.md` (`c6fd5aa`, `1eb2989`, `5ed1f7b`).
+- [x] 3 Kart: kapalı uçta önce verinin adı (kalın) · taşıyıcı · hız, sağda lamba; altında canlı değer ve "biçim uygun". "Kimden / Kime" çipleri yalnız "Biçimi göster"de (tıklayınca o kart açılır). Açıkken "Simde / Gerçek uçuşta" satırı (`link_real` varsa). Ok ipucu aynı etiket (gerçek uçuş ortamında `link_real`); konum hattının oku da (Konum kaynağı kartı ad yazınca). Adı olmayan eski kart eskisi gibi (`31f5fd0`). Ayrıca düzeldi: "Biçimi göster" kapanınca uç kutusu boş kalıyordu (Qt 5 Loader'ı eski yüksekliğini bırakmıyor; kapalıyken gizli).
+- [x] 4 Önce/sonra resimleri: 13 kart × kapalı / açık × 1920×1080 / 1380×724 ve ok ipucu (`resimler/yan_yana_*`); taşma yok. ctest 305/306 (bilinen `test_records`), pytest 498 geçti, `src` / `tests` ruff temiz, uyarı 0.
+- [x] 5 Autopilot'un 7 kartı `signal` / `link` yazıyor (Autopilot `ozellik/m06-girdi-cikti-verisi`: `89c6f957a6`, `fd6c978b91`; pytest 872 + bilinen 1); etiketler PX4 ve sim koduyla karşılaştırıldı.
+- [x] 6 Kartın sade hâli (21.12): açılınca yalnız açıklama, tek satırlık girdi / çıktı, seçenekler, ayarlar, durum, metrikler; geri kalanı "Ayrıntılar ▸" (Takip modu'nun adımları, grafiği ve sayaçları; Dron'un canlı sayıları; Yeni blok ve Karşılaştır boştayken). Uyarılar kapalıyken de görünür. En dar pencerede kesik yazı yok (`block_plain_narrow`). ctest 307/308 (bilinen `test_records`), pytest 498 (`2aea84b`, `7ed998e`; resimler `2026-12-20-girdi-cikti-verisi/resimler/sade/`).
+- [x] Ahmet'e önce/sonra resmi (21.12): sade kart kabul; "parametreler kalsın" (ayar satırları değişmez).
+- [x] Bağımsız inceleme (21.12): ENGEL 0, ORTA 5, KÜÇÜK 8. Birleşmiş dalda ctest 311/311, pytest 498. Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-21-girdi-cikti-incelemesi/rapor.md`
+- [x] 7 İnceleme düzeltmeleri (22.12; önce düşen testle: `fac490f`, `f037bea`; düzeltme `2028c9f`, `37d456a`):
+  - [x] "Kendi .py dosyam · tak ▸" satırı tıklanınca Ayrıntılar'ı açar ve Yeni blok kutusuna kayar (O1)
+  - [x] Girdi etiketi, biçimi ve lambası çalışan seçeneğe göre: ground truth kutusu ve yönü, Follow Target, video ve kayıttan oynatma (O2). Ok kendi verisini yazar, altına çalışan seçeneğin aldığını ekler (gerekçe spec'te)
+  - [x] Takip modu AF_LOS'u reddederken kapalı kartta tek kırmızı satır, nedeniyle; son retten 2 sn sonra gider (O3)
+  - [x] `scenario_pipeline`: önizlemeden önce durum mesajı yeniden yollanır (O5)
+  - [x] Yan bulgu: en dar pencerede Follow Target'ın "PX4 parametreleri" başlığı kesiliyordu, satıra bölünüyor
+  - Testler: `test_block_io` (2 yeni), `test_px4_bridge`, `scenario_block_closed_card` (eski kodda 22 denetim düşer), `test_zincir_blok_bicimi.py` (9 yeni durum)
+  - Ertelendi (22.12 kapsam kararı; Follow `Bekleyen_Isler.md` bölüm E): kapalı kartın uyarılarını koruyan senaryo (O4) ve bütün küçükler (K1–K8). Yeni inceleme turu yok.
+- [ ] "Kendin dene" (Ahmet)

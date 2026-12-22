@@ -170,6 +170,38 @@ QString nameOf(const QString &slot, const QVariantMap &cards)
 	return Pipeline::slotIds().contains(slot) ? Pipeline::slotName(slot) : slot;
 }
 
+// the name of an end's data and how it travels (labelOf's texts), of an end already chosen
+QVariantMap labelOfEnd(QVariantMap end, const QString &side, const QVariantMap &cards, double hz)
+{
+	const bool own = end.contains("live") || end.contains("no_live") || end.contains("fields");
+
+	// an input with no name and no format of its own: the output it comes from (the same rule as its format in ends())
+	if (side == "input" && end.value("signal").toString().isEmpty() && !own) {
+		for (const QVariant &source : end.value("from").toList()) {
+			const QString from = sourceSlot(source);
+
+			if (cards.contains(from)) {
+				end = cards.value(from).toMap().value("output").toMap();
+				break;
+			}
+		}
+	}
+
+	const QString signal = end.value("signal").toString().trimmed();
+
+	if (signal.isEmpty()) {
+		return QVariantMap{{"signal", QString()}, {"link", QString()}, {"linkReal", QString()}, {"label", QString()}, {"labelReal", QString()}};
+	}
+
+	const QString link = end.value("link").toString().trimmed(), real = end.value("link_real").toString().trimmed();
+	const QString rate = hz > 0 ? QStringLiteral(" · %1 Hz").arg(number(hz)) : QString();
+	const auto join = [&signal, &rate](const QString & carrier) {
+		return signal + (carrier.isEmpty() ? QString() : QStringLiteral(" · ") + carrier) + rate;
+	};
+	return QVariantMap{{"signal", signal}, {"link", link}, {"linkReal", real}, {"label", join(link)},
+		{"labelReal", real.isEmpty() ? QString() : join(real)}};
+}
+
 // the cards in the catalogue's order (their "order")
 QStringList ordered(const QVariantMap &cards)
 {
@@ -413,6 +445,49 @@ QVariantList BlockIo::peersOf(const QString &slot, const QString &side, const QV
 	return peers;
 }
 
+QVariantMap BlockIo::runningInput(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources)
+{
+	const QVariantMap card = cards.value(slot).toMap();
+	QVariantMap end = card.value("input").toMap();
+	const QVariantMap root = sources.value(slot).root;
+	// Vision's status carries the slot under "slot"; the bridge's and the sim's message is the slot's own
+	const QString option = (root.contains("yuvalar") ? root.value("slot").toMap() : root).value("option").toString();
+
+	if (option.isEmpty()) { return end; }
+
+	for (const QVariant &item : card.value("options").toList()) {
+		const QVariantMap o = item.toMap();
+
+		if (o.value("option").toString() != option || !o.contains("input")) { continue; }
+
+		const QVariantMap own = o.value("input").toMap();
+		QStringList replaced{"signal", "link", "link_real"};
+
+		if (own.contains("from")) { // other data: the card's own format is not its format
+			replaced << "carrier" << "hz" << "rule" << "live" << "no_live" << "empty" << "len" << "norm" << "fields";
+		}
+
+		for (const QString &key : replaced) { end.remove(key); }
+
+		for (auto it = own.begin(); it != own.end(); ++it) { end[it.key()] = it.value(); }
+
+		const QVariantList from = own.value("from").toList();
+
+		if (!from.isEmpty() && own.contains("link_replay") && sources.value(sourceSlot(from.first())).recorded) {
+			end["link"] = own.value("link_replay");
+		}
+
+		break;
+	}
+
+	return end;
+}
+
+QVariantMap BlockIo::labelOf(const QString &slot, const QString &side, const QVariantMap &cards, double hz)
+{
+	return labelOfEnd(cards.value(slot).toMap().value(side).toMap(), side, cards, hz);
+}
+
 QStringList BlockIo::edgeProblems(const QVariantMap &cards)
 {
 	QStringList problems;
@@ -457,7 +532,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 	const QStringList problems = edgeProblems(cards);
 
 	for (const QString &side : {QStringLiteral("input"), QStringLiteral("output")}) {
-		const QVariantMap end = card.value(side).toMap();
+		const QVariantMap end = side == "input" ? runningInput(slot, cards, sources) : card.value(side).toMap();
 		QVariantMap e{{"side", side}, {"title", side == "input" ? QStringLiteral("GİRDİ") : QStringLiteral("ÇIKTI")},
 			{"kind", end.value("kind")}, {"text", end.value("text")}, {"peers", peersOf(slot, side, cards)}};
 		// an input without a format of its own shows the format of the block it comes from (the arrow's format)
@@ -480,6 +555,10 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		}
 
 		const double expectedHz = numberOr(format, "hz", -1);
+		const QVariantMap label = labelOfEnd(end, side, cards, expectedHz);
+
+		for (auto it = label.begin(); it != label.end(); ++it) { e[it.key()] = it.value(); }
+
 		e["carrier"] = format.value("carrier").toString();
 		e["rule"] = format.value("rule").toString();
 		e["empty"] = format.value("empty").toString();
@@ -533,7 +612,10 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 			fresh = freshness(live.has, source != nullptr ? source->ageMs : -1, source != nullptr ? source->hz : -1, expectedHz,
 					  source != nullptr ? source->reportMs : 0, source == nullptr || source->rateComparable);
 
-			if (!live.messageThere) {
+			if (source != nullptr && source->recorded) {
+				liveText = QStringLiteral("kayıttan okunur: canlı değer yok");
+				fresh = NoLamp;
+			} else if (!live.messageThere) {
 				liveText = QStringLiteral("mesaj gelmiyor: ") + e["source"].toString();
 			} else if (!live.found) {
 				liveText = QStringLiteral("mesajda yok: ") + format.value("live").toString();
@@ -595,9 +677,34 @@ QVariantList BlockIo::arrowStates(const QVariantMap &cards, const QMap<QString, 
 		const bool atNext = taken.contains("live");
 		const QVariantMap end = atNext ? taken : made;
 		const QString slot = atNext ? ids[i + 1] : ids[i];
+		// what it carries: the next block's input's name, else the previous block's output's
+		QVariantMap label = labelOf(ids[i + 1], "input", cards);
+
+		if (label.value("signal").toString().isEmpty()) { label = labelOf(ids[i], "output", cards); }
+
+		QVariantMap names{{"label", label.value("label")}, {"labelReal", label.value("labelReal")}};
+		// the next block's running option takes other data (its input comes from another block): said under the arrow's own
+		const QVariantMap running = runningInput(ids[i + 1], cards, sources);
+
+		if (running.value("from") != taken.value("from")) {
+			const QVariantMap takes = labelOfEnd(running, "input", cards, -1);
+
+			for (const QString &key : {QStringLiteral("label"), QStringLiteral("labelReal")}) {
+				const QString carried = names.value(key).toString();
+				QString other = takes.value(key).toString();
+
+				if (other.isEmpty()) { other = takes.value("label").toString(); }
+
+				if (carried.isEmpty() || other.isEmpty()) { continue; } // no name written: the arrow's text as it is
+
+				names[key] = carried + QStringLiteral("\nkullanılmıyor: %1 şu an bunu alıyor: %2").arg(nameOf(ids[i + 1], cards), other);
+			}
+		}
+
 
 		if (!end.contains("live")) {
-			states << QVariantMap{{"fresh", int(NoLamp)}, {"freshText", QString()}, {"freshTip", QString()}};
+			states << QVariantMap{{"fresh", int(NoLamp)}, {"freshText", QString()}, {"freshTip", QString()}, {"label", names["label"]},
+				{"labelReal", names["labelReal"]}};
 			continue;
 		}
 
@@ -607,7 +714,8 @@ QVariantList BlockIo::arrowStates(const QVariantMap &cards, const QMap<QString, 
 		const double expectedHz = numberOr(end, "hz", numberOr(made, "hz", -1));
 		const int fresh = freshness(live.has, source != nullptr ? source->ageMs : -1, source != nullptr ? source->hz : -1, expectedHz,
 					    source != nullptr ? source->reportMs : 0, source == nullptr || source->rateComparable);
-		states << QVariantMap{{"fresh", fresh}, {"freshText", freshText(fresh)}, {"freshTip", freshTip(expectedHz, source, live, end)}};
+		states << QVariantMap{{"fresh", fresh}, {"freshText", freshText(fresh)}, {"freshTip", freshTip(expectedHz, source, live, end)},
+			{"label", names["label"]}, {"labelReal", names["labelReal"]}};
 	}
 
 	return states;
@@ -683,8 +791,15 @@ QMap<QString, IoSource> BlockIo::liveSources(double nowMs) const
 			sources[slotMap.value("slot").toString()] = s;
 		}
 
-		// the chain plays a recorded trial: the sim's and the bridge's messages are of a sim that runs now, another flight
-		if (packet.value("oynatma").type() == QVariant::Map) { return sources; }
+		// the chain plays a recorded trial: the sim's and the bridge's messages are of a sim that runs now, another flight;
+		// its ground truth options read the trial's own record
+		if (packet.value("oynatma").type() == QVariant::Map) {
+			IoSource record;
+			record.recorded = true;
+			record.source = QStringLiteral("denemenin kaydı");
+			sources["ground_truth"] = record;
+			return sources;
+		}
 	}
 
 	if (_sim != nullptr) {
@@ -750,4 +865,9 @@ QVariantList BlockIo::arrowsWithFreshness(const QVariantList &arrows) const
 QStringList BlockIo::edgeProblemsOf() const
 {
 	return edgeProblems(_catalog != nullptr ? _catalog->cards() : QVariantMap());
+}
+
+QVariantMap BlockIo::endLabelOf(const QString &slot, const QString &side) const
+{
+	return labelOf(slot, side, _catalog != nullptr ? _catalog->cards() : QVariantMap());
 }

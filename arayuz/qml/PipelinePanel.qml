@@ -308,9 +308,14 @@ Panel {
                         width: 8; height: 8; radius: 4
                         color: parent.fresh === 0 ? Theme.good : parent.fresh === 1 ? Theme.warn : Theme.grey
                     }
+                    // what it carries, as the cards name it (20.12: "hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY,
+                    // UDP 14540"; the real flight's carrier off the sim); an arrow no card names keeps its text
+                    readonly property string label: !parent.a || !parent.a.label ? ""
+                                                    : !p.root.sim && parent.a.labelReal ? parent.a.labelReal : parent.a.label
                     MouseArea { id: arrowArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                    ToolTip.visible: arrowArea.containsMouse && fresh >= 0
-                    ToolTip.text: parent.a && fresh >= 0 ? parent.a.text + " · " + parent.a.freshText + (parent.a.freshTip ? "\n" + parent.a.freshTip : "") : ""
+                    ToolTip.visible: arrowArea.containsMouse && (fresh >= 0 || label !== "")
+                    ToolTip.text: !parent.a ? "" : (label !== "" ? label : parent.a.text)
+                                                   + (fresh >= 0 ? (label !== "" ? "\n" : " · ") + parent.a.freshText + (parent.a.freshTip ? "\n" + parent.a.freshTip : "") : "")
                     ToolTip.delay: 300
                 }
             }
@@ -403,7 +408,17 @@ Panel {
                 readonly property bool faint: c !== null && simRow.chipOf("follow_target") !== null && simRow.chipOf("follow_target").level === 1
                 c: simRow.chipOf("konum_kaynagi"); maxWidth: simRow.chipMax; opacity: faint ? 0.6 : 1
             }
-            Text { id: arrowLabel; y: 3; text: "→"; color: Theme.textMuted; font.pixelSize: 14 }
+            Text {
+                id: arrowLabel
+                y: 3; text: "→"; color: Theme.textMuted; font.pixelSize: 14
+                // the position line's arrow: what Konum kaynağı sends, as its card names it (none: no tip)
+                readonly property var names: (catalog.cards, blockIo.endLabelOf("konum_kaynagi", "output"))
+                readonly property string tip: !names.label ? "" : !p.root.sim && names.labelReal ? names.labelReal : names.label
+                MouseArea { id: lineArrowArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                ToolTip.visible: lineArrowArea.containsMouse && tip !== ""
+                ToolTip.text: tip
+                ToolTip.delay: 300
+            }
             SimChip {
                 id: chipTarget
                 c: simRow.chipOf("follow_target"); maxWidth: simRow.chipMax; opacity: c !== null && c.level === 1 ? 0.6 : 1

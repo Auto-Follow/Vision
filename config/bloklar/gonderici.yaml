@@ -10,12 +10,20 @@ what: >-
   sayar ve kaydeder); active mode'da gönderir. Gönderimden önce denetler: sonlu, birim uzunluk, yeni kare, eski değil.
 input:
   kind: direction
+  signal: "yön, hedef var / yok, çekildiği an"
+  link: "aynı programda"
   text: "yön ve hedef var / yok"
   from: [bozucu]
 output:
   kind: message
+  signal: "hedef yönü (AF_LOS)"
+  link: "MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"
+  link_real: "MAVLink 2, TELEM2 (UART); m04'te kesinleşecek"
   text: "AF_LOS: data[0..2] yön, data[3] gecikme [ms], data[4] sıra no, data[5] hedef 1 / 0"
-  carrier: "MAVLink 2 DEBUG_FLOAT_ARRAY, adı AF_LOS (simde UDP 14540; Pi'de seri hat, m04); shadow mode'da gitmez"
+  carrier: >-
+    MAVLink 2 DEBUG_FLOAT_ARRAY, adı AF_LOS, array_id 0 (simde zincir UDP 14540'ı dinler, PX4'ün onboard bağlantısı
+    14580'den konuşur; gerçek uçuşta Pi'nin seri hattı TELEM2'ye, m04'te kesinleşecek); PX4'te uORB debug_array olur;
+    shadow mode'da gitmez
   hz: 30
   rule: "gonderim_denetle: sonlu, yön uzunluğu 1, öncekinden yeni kare, en eski mesaj sınırından genç; Kurt'un modu da aynı sırayla denetler"
   live: slot.output.data

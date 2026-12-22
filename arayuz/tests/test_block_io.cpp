@@ -38,6 +38,10 @@ private slots:
 	void aChainThatGetsNoFrameIsNotShownLive();
 	void kindsThatDifferAreReported();
 	void theSampleCataloguesHaveNoBrokenArrow();
+	void theClosedEndNamesTheDataAndHowItTravels();
+	void theArrowsTellTheDataTheyCarry();
+	void theRunningOptionNamesItsOwnInput();
+	void aPlaybackReadsTheGroundTruthFromTheRecord();
 };
 
 namespace
@@ -379,6 +383,182 @@ void TestBlockIo::theArrowsGetALamp()
 	QCOMPARE(late[0].toMap()["fresh"].toInt(), int(BlockIo::Late));
 	// no catalogue: no lamp
 	QCOMPARE(BlockIo::arrowStates({}, sources)[0].toMap()["fresh"].toInt(), int(BlockIo::NoLamp));
+}
+
+// the data's name and its carrier on every end (20.12): a card's closed end begins with them, as PX4's architecture
+// diagram labels its arrows, instead of the neighbouring blocks' names (those stay in "Biçimi göster")
+static QVariantMap labelledCards()
+{
+	QVariantMap c = cards();
+	auto set = [&c](const char *slot, const char *side, const QVariantMap & label) {
+		QVariantMap card = c[slot].toMap();
+		QVariantMap end = card[side].toMap();
+		for (auto it = label.begin(); it != label.end(); ++it) { end[it.key()] = it.value(); }
+		card[side] = end;
+		c[slot] = card;
+	};
+	set("bozucu", "input", {{"signal", "yön ve hedef"}, {"link", "aynı programda"}});
+	set("bozucu", "output", {{"signal", "yön, hedef var / yok"}, {"link", "aynı programda"}});
+	set("gonderici", "output", {{"signal", "hedef yönü (AF_LOS)"}, {"link", "MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"},
+		{"link_real", "MAVLink 2, TELEM2 (UART)"}});
+	set("dunya_insan", "output", {{"signal", "kamera resmi"}, {"link", "gz topic …/image"}});
+	set("hedef_secici", "input", {{"signal", "kutular"}, {"link", "aynı programda"}});
+	return c;
+}
+
+void TestBlockIo::theClosedEndNamesTheDataAndHowItTravels()
+{
+	const QVariantMap c = labelledCards();
+	const QMap<QString, IoSource> sources = visionSources(packet());
+	const QVariantMap sent = endOf(BlockIo::ends("gonderici", c, sources), "output");
+	QCOMPARE(sent["signal"].toString(), QString("hedef yönü (AF_LOS)"));
+	QCOMPARE(sent["link"].toString(), QString("MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
+	QCOMPARE(sent["linkReal"].toString(), QString("MAVLink 2, TELEM2 (UART)"));
+	QCOMPARE(sent["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540 · 30 Hz"));
+	QCOMPARE(sent["labelReal"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2, TELEM2 (UART) · 30 Hz"));
+	// an input with no format of its own takes the name of the output it comes from, as it takes its format
+	const QVariantMap taken = endOf(BlockIo::ends("gonderici", c, sources), "input");
+	QCOMPARE(taken["label"].toString(), QString("yön, hedef var / yok · aynı programda · 30 Hz"));
+	QCOMPARE(taken["labelReal"].toString(), QString());
+	// an input with a format of its own says its own
+	QCOMPARE(endOf(BlockIo::ends("bozucu", c, sources), "input")["label"].toString(), QString("yön ve hedef · aynı programda · 30 Hz"));
+	// an input that names its data but writes no format: the rate of the format it takes (its producer's)
+	QCOMPARE(endOf(BlockIo::ends("hedef_secici", c, sources), "input")["label"].toString(), QString("kutular · aynı programda · 30 Hz"));
+	// no rate written: no rate said
+	QCOMPARE(endOf(BlockIo::ends("dunya_insan", c, sources), "output")["label"].toString(), QString("kamera resmi · gz topic …/image"));
+	// a card of before (no signal): no label, the card shows the blocks it comes from as it did
+	const QVariantMap old = endOf(BlockIo::ends("takip_modu", c, sources), "input");
+	QCOMPARE(old["signal"].toString(), QString());
+	QCOMPARE(old["label"].toString(), QString());
+	QCOMPARE(slotsOf(old["peers"].toList()), QStringList({"gonderici", "konum_kaynagi"}));
+	// the same label for the SİM row's arrows
+	QCOMPARE(BlockIo::labelOf("gonderici", "output", c)["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
+	QCOMPARE(BlockIo::labelOf("takip_modu", "output", c)["label"].toString(), QString());
+}
+
+void TestBlockIo::theArrowsTellTheDataTheyCarry()
+{
+	const QVariantMap c = labelledCards();
+	const QVariantList states = BlockIo::arrowStates(c, visionSources(packet()));
+	QCOMPARE(states[0].toMap()["label"].toString(), QString());                         // no name written: none
+	QCOMPARE(states[3].toMap()["label"].toString(), QString("yön ve hedef · aynı programda")); // the next block's input
+	QCOMPARE(states[4].toMap()["label"].toString(), QString("yön, hedef var / yok · aynı programda")); // its format's
+	// Kurt's mode's card names nothing yet: the arrow says what the sender sends
+	QCOMPARE(states[5].toMap()["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
+	QCOMPARE(states[5].toMap()["labelReal"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2, TELEM2 (UART)"));
+	QVariantList arrows;
+	for (int i = 0; i < 7; i++) { arrows << QVariantMap{{"text", QString("ok %1").arg(i)}, {"flowing", true}}; }
+	QCOMPARE(BlockIo::withFreshness(arrows, states)[5].toMap()["label"].toString(), states[5].toMap()["label"].toString());
+	// no catalogue: no label
+	QCOMPARE(BlockIo::arrowStates({}, {})[5].toMap()["label"].toString(), QString());
+}
+
+// options[].input (review of 21.12, O2): an option that takes other data than its card's input names it, and the end
+// follows the running option: the ground truth's box instead of the picture, FOLLOW_TARGET instead of AF_LOS
+static QVariantMap cardsWithOptions()
+{
+	QVariantMap c = labelledCards();
+	QVariantMap person = c["algilayici"].toMap(), follow = c["takip_modu"].toMap();
+	QVariantMap frame = person["input"].toMap(), los = follow["input"].toMap();
+	frame["signal"] = "kamera karesi";
+	frame["link"] = "aynı programda";
+	person["input"] = frame;
+	person["options"] = QVariantList{
+		QVariantMap{{"option", "kusursuz_kutu"}, {"input", QVariantMap{{"from", QVariantList{"ground_truth"}}, {"signal", "gerçek kutu (Float_V)"},
+			{"link", "gz topic /kutu"}, {"link_replay", "gercek_degerler.csv"}, {"text", "gerçek kutu; resim kullanılmaz"}}}},
+		QVariantMap{{"option", "opencv_onnx"}}};
+	c["algilayici"] = person;
+	los["signal"] = "hedef yönü (AF_LOS)";
+	los["link"] = "UDP 14540";
+	los["link_real"] = "TELEM2";
+	follow["input"] = los;
+	follow["options"] = QVariantList{QVariantMap{{"option", "auto_follow"}},
+		QVariantMap{{"option", "follow_target"}, {"input", QVariantMap{{"from", QVariantList{"konum_kaynagi"}}, {"signal", "FOLLOW_TARGET"}, {"link", "UDP 14030"}}}}};
+	c["takip_modu"] = follow;
+	auto made = [](int order, const char *slot, const char *name, const char *signal, double hz, const char *key) {
+		return QVariantMap{{"slot", slot}, {"order", order}, {"name", name}, {"input", QVariantMap{{"kind", "scene"}, {"text", "—"}}},
+			{"output", QVariantMap{{"kind", slot}, {"text", "—"}, {"signal", signal}, {"hz", hz}, {"live", "output"},
+				{"fields", QVariantList{QVariantMap{{"name", key}, {"unit", "-"}, {"key", key}}}}}}};
+	};
+	c["ground_truth"] = made(11, "ground_truth", "Ground truth", "gerçek kutu (Float_V)", 30, "visible");
+	c["konum_kaynagi"] = made(13, "konum_kaynagi", "Konum kaynağı", "FOLLOW_TARGET", 4, "speed");
+	return c;
+}
+
+static QMap<QString, IoSource> sourcesWithOptions(const char *detector, const char *mode)
+{
+	QMap<QString, IoSource> sources = visionSources(packet());
+	QVariantMap person = sources["algilayici"].root["slot"].toMap();
+	person["option"] = detector;
+	sources["algilayici"].root["slot"] = person;
+	auto live = [&sources](const char *slot, const QVariantMap & root, double hz) {
+		IoSource s;
+		s.root = root;
+		s.ageMs = 20;
+		s.hz = hz;
+		s.source = slot;
+		sources[slot] = s;
+	};
+	live("ground_truth", {{"option", "acik"}, {"output", QVariantMap{{"visible", 0.9}}}}, 30);
+	live("konum_kaynagi", {{"option", "sim_konum_paylas"}, {"output", QVariantMap{{"speed", 1.4}}}}, 4);
+	live("takip_modu", {{"option", mode}, {"input", QVariantMap{{"los_seq", 3}}}}, 50);
+	return sources;
+}
+
+void TestBlockIo::theRunningOptionNamesItsOwnInput()
+{
+	const QVariantMap c = cardsWithOptions();
+	QMap<QString, IoSource> sources = sourcesWithOptions("kusursuz_kutu", "follow_target");
+	QVariantMap in = endOf(BlockIo::ends("algilayici", c, sources), "input");
+	QCOMPARE(in["label"].toString(), QString("gerçek kutu (Float_V) · gz topic /kutu · 30 Hz"));
+	QCOMPARE(in["text"].toString(), QString("gerçek kutu; resim kullanılmaz"));
+	// its format, its live value and its lamp are the ground truth's, not the frame's
+	QCOMPARE(in["formatFrom"].toString(), QString("ground_truth"));
+	QCOMPARE(field(in, "visible"), QString("0,9"));
+	QCOMPARE(in["fresh"].toInt(), int(BlockIo::Coming));
+	QMap<QString, IoSource> noTruth = sources;
+	noTruth.remove("ground_truth");
+	QCOMPARE(endOf(BlockIo::ends("algilayici", c, noTruth), "input")["fresh"].toInt(), int(BlockIo::Missing));
+	// both sources stay in "Kimden": the card says when each holds
+	QCOMPARE(slotsOf(in["peers"].toList()), QStringList({"kare_kaynagi", "ground_truth"}));
+	in = endOf(BlockIo::ends("takip_modu", c, sources), "input");
+	QCOMPARE(in["label"].toString(), QString("FOLLOW_TARGET · UDP 14030 · 4 Hz"));
+	QCOMPARE(in["labelReal"].toString(), QString()); // AF_LOS's TELEM2 is not its carrier
+	QCOMPARE(field(in, "speed"), QString("1,4"));
+	QCOMPARE(field(in, "los_seq"), QString("?"));
+	// the arrows still carry the previous block's data; their label adds that the running option takes other data
+	QVariantList arrows = BlockIo::arrowStates(c, sources);
+	QCOMPARE(arrows[0].toMap()["label"].toString(), QString("kamera karesi · aynı programda\nkullanılmıyor: İnsanı bul şu an bunu alıyor: gerçek kutu (Float_V) · gz topic /kutu"));
+	QCOMPARE(arrows[5].toMap()["label"].toString(), QString("hedef yönü (AF_LOS) · UDP 14540\nkullanılmıyor: Takip modu şu an bunu alıyor: FOLLOW_TARGET · UDP 14030"));
+	QVERIFY(arrows[5].toMap()["labelReal"].toString().startsWith("hedef yönü (AF_LOS) · TELEM2\nkullanılmıyor: "));
+	QCOMPARE(arrows[0].toMap()["fresh"].toInt(), int(BlockIo::Coming));
+
+	// an option that writes no input, and no option told: the card's own, as before
+	for (const char *detector : {"opencv_onnx", ""}) {
+		sources = sourcesWithOptions(detector, "auto_follow");
+		in = endOf(BlockIo::ends("algilayici", c, sources), "input");
+		QCOMPARE(in["label"].toString(), QString("kamera karesi · aynı programda · 30 Hz"));
+		QCOMPARE(in["formatFrom"].toString(), QString("kare_kaynagi"));
+		QCOMPARE(endOf(BlockIo::ends("takip_modu", c, sources), "input")["label"].toString(), QString("hedef yönü (AF_LOS) · UDP 14540 · 30 Hz"));
+		arrows = BlockIo::arrowStates(c, sources);
+		QCOMPARE(arrows[0].toMap()["label"].toString(), QString("kamera karesi · aynı programda"));
+		QCOMPARE(arrows[5].toMap()["label"].toString(), QString("hedef yönü (AF_LOS) · UDP 14540"));
+	}
+}
+
+void TestBlockIo::aPlaybackReadsTheGroundTruthFromTheRecord()
+{
+	// a played trial: the boxes come from its gercek_degerler.csv, no topic; no live value to wait for, so no lamp
+	const QVariantMap c = cardsWithOptions();
+	QMap<QString, IoSource> sources = sourcesWithOptions("kusursuz_kutu", "auto_follow");
+	IoSource record;
+	record.recorded = true;
+	sources["ground_truth"] = record;
+	const QVariantMap in = endOf(BlockIo::ends("algilayici", c, sources), "input");
+	QCOMPARE(in["label"].toString(), QString("gerçek kutu (Float_V) · gercek_degerler.csv · 30 Hz"));
+	QCOMPARE(in["fresh"].toInt(), int(BlockIo::NoLamp));
+	QCOMPARE(in["liveText"].toString(), QString("kayıttan okunur: canlı değer yok"));
+	QVERIFY(BlockIo::arrowStates(c, sources)[0].toMap()["label"].toString().endsWith("gerçek kutu (Float_V) · gercek_degerler.csv"));
 }
 
 void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()

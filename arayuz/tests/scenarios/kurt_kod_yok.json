@@ -6,6 +6,7 @@
   {"wait_until": "catalog.ready", "at_most": 10000, "must": true},
   {"click_item": "box_takip_modu"},
   {"wait": 400},
+  {"qml": "blockDetail.ioOpen = true"}, {"wait": 200},
   {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'code_open').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"},
   {"wait": 150},
   {"click_item": "code_open"},

@@ -365,6 +365,17 @@ af_clean(clean_block_io block_io.ini)
 af_scenario(scenario_block_io block_io.json block_io.ini 380 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_io PROPERTIES FIXTURES_REQUIRED clean_block_io)
+# the plain card (21.12): every card, closed and with Ayrıntılar open, has no cut or shortened text in the narrowest window
+af_clean(clean_block_plain_narrow block_plain_narrow.ini)
+af_scenario(scenario_block_plain_narrow block_plain_narrow.json block_plain_narrow.ini 480 --kip sim --boyut 1380x724
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_block_plain_narrow PROPERTIES FIXTURES_REQUIRED clean_block_plain_narrow)
+# the closed card (review of 21.12): the input follows the running option, a refused AF_LOS says why, "Kendi .py dosyam"
+# opens the new block box
+af_clean(clean_block_closed_card block_closed_card.ini)
+af_scenario(scenario_block_closed_card block_closed_card.json block_closed_card.ini 481 --kip sim --boyut 1380x724
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_block_closed_card PROPERTIES FIXTURES_REQUIRED clean_block_closed_card)
 
 # block card fixes (14.12): the port the card writes is the one listened on, arrow 5 of a chain that stopped, a paused
 # sim's Takip modu and Dron cards ("durdu · son değerler")
