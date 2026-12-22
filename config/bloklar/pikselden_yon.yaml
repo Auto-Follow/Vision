@@ -58,6 +58,12 @@ options:
     item: m12
     code: "Vision src/vision/zincir/bloklar.py · SimGercekYon (yönü m06'nın sim_kutu_paylas'ı yayınlar: los_x, los_y, los_z; sözleşme m12 spec Varsayımlar)"
     only: sim
+    input:  # the pixel is not used: the direction comes ready, of the same frame
+      from: [ground_truth]
+      signal: "gerçek kutu ve yön (Float_V)"
+      link: "gz topic /model/insan/kutu"
+      link_replay: "denemenin gercek_degerler.csv'si"
+      text: "karenin ground truth yönü (los_x, los_y, los_z); kutunun ortası kullanılmaz"
   - option: dosya
     name: Kendi .py dosyam
     owner: dosyayı yazan (dosyanın YAZAN satırı)

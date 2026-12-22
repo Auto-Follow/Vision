@@ -95,6 +95,17 @@ ALAN_ALANLARI = {
     "min": ((int, float), False),
     "max": ((int, float), False),
 }
+# options[].input: what this option takes when it is not the card's input (the ground truth's box, a
+# recorded picture). signal, link and link_real replace the card's; with "from" (another block's
+# output, "via" not needed) the card's own format gives way to that output's format
+SECENEK_GIRDI_ALANLARI = {
+    "signal": ((str,), True),
+    "link": ((str,), True),
+    "link_real": ((str,), False),
+    "link_replay": ((str,), False),  # where a playback reads it from
+    "text": ((str,), False),
+    "from": ((list,), False),
+}
 SECENEK_ALANLARI = {
     "option": ((str,), True),
     "name": ((str,), True),
@@ -106,6 +117,7 @@ SECENEK_ALANLARI = {
     "function": ((str,), False),
     "params": ((dict,), False),
     "param_prefix": ((str,), False),
+    "input": ((dict,), False),
 }
 AYAR_ALANLARI = {
     "name": ((str,), True),
@@ -152,6 +164,26 @@ def _denetle(dosya: str, yer: str, veri: Any, alanlar: dict[str, tuple]) -> None
             raise KatalogError(f"{dosya}: {yer}{anahtar} türü yanlış: {deger!r}")
 
 
+def _kaynaklari_denetle(dosya: str, uc: str, kaynaklar: list[Any]) -> None:
+    for i, kaynak in enumerate(kaynaklar):
+        if not isinstance(kaynak, str):
+            _denetle(dosya, f"{uc}.from[{i}].", kaynak, KAYNAK_ALANLARI)
+
+
+def _sinyali_denetle(dosya: str, uc: str, veri: dict[str, Any]) -> None:
+    if len(veri.get("signal", "")) > SINYAL_EN_COK:
+        raise KatalogError(
+            f"{dosya}: {uc}.signal en çok {SINYAL_EN_COK} karakter: {veri['signal']!r}"
+        )
+
+
+def _secenek_girdisi_denetle(dosya: str, uc: str, veri: Any) -> None:
+    """The input of an option that takes other data than its card's input (options[].input)."""
+    _denetle(dosya, f"{uc}.", veri, SECENEK_GIRDI_ALANLARI)
+    _kaynaklari_denetle(dosya, uc, veri.get("from", []))
+    _sinyali_denetle(dosya, uc, veri)
+
+
 def _uc_denetle(dosya: str, uc: str, veri: Any) -> None:
     """An input or output of a card (blok_io): its keys, its sources, its fields."""
     _denetle(dosya, f"{uc}.", veri, UC_ALANLARI)
@@ -160,17 +192,12 @@ def _uc_denetle(dosya: str, uc: str, veri: Any) -> None:
             raise KatalogError(
                 f"{dosya}: output.from olmaz: nereye gittiği girdilerin from'undan çıkar"
             )
-        for i, kaynak in enumerate(veri["from"]):
-            if not isinstance(kaynak, str):
-                _denetle(dosya, f"input.from[{i}].", kaynak, KAYNAK_ALANLARI)
+        _kaynaklari_denetle(dosya, uc, veri["from"])
     if "live" in veri and "no_live" in veri:
         raise KatalogError(f"{dosya}: {uc}: live ile no_live birlikte olmaz")
     if "live" in veri and "*" in veri["live"].split(".")[:-1]:
         raise KatalogError(f"{dosya}: {uc}.live: * yalnız sonda olur (kayıt listesi)")
-    if len(veri.get("signal", "")) > SINYAL_EN_COK:
-        raise KatalogError(
-            f"{dosya}: {uc}.signal en çok {SINYAL_EN_COK} karakter: {veri['signal']!r}"
-        )
+    _sinyali_denetle(dosya, uc, veri)
     if "hz" in veri and not veri["hz"] > 0:
         raise KatalogError(f"{dosya}: {uc}.hz 0'dan büyük olmalı [1/sn]")
     adlar: set[str] = set()
@@ -285,6 +312,8 @@ def kart_oku(yol: Path) -> dict[str, Any]:
         raise KatalogError(f"{dosya}: swap şunlardan biri olmalı: {', '.join(TAKASLAR)}")
     for i, secenek in enumerate(veri["options"]):
         _denetle(dosya, f"options[{i}].", secenek, SECENEK_ALANLARI)
+        if "input" in secenek:
+            _secenek_girdisi_denetle(dosya, f"options[{i}].input", secenek["input"])
         for ad, satir in secenek.get("params", {}).items():
             if not isinstance(ad, str) or not isinstance(satir, str):
                 raise KatalogError(

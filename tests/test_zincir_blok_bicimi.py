@@ -386,7 +386,7 @@ def test_ayni_programdaki_uclar_kisa_yazili():
         assert katalog[slot]["output"]["link"] == "aynı programda", slot
 
 
-# --- the running option's own input (review of 21.12, O2) ------------------------------------------
+# --- the running option's own input (review of 21.12, O2) -----------------------------------------
 
 
 def _secenek(slot, ad):

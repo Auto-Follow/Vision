@@ -41,6 +41,12 @@ options:
     item: m12
     code: Vision src/vision/zincir/bloklar.py · KusursuzKutu (kutuyu m06'nın sim_kutu_paylas'ı yayınlar)
     only: sim
+    input:  # the picture is not used: the box comes ready, of the same frame
+      from: [ground_truth]
+      signal: "gerçek kutu ve yön (Float_V)"
+      link: "gz topic /model/insan/kutu"
+      link_replay: "denemenin gercek_degerler.csv'si"
+      text: "karenin ground truth kutusu [px]; resim kullanılmaz"
     ayarlar: [gorunen_esigi]
   - option: opencv_onnx
     name: Model dosyası (.onnx, OpenCV DNN)

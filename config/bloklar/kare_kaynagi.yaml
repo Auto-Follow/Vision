@@ -60,6 +60,9 @@ options:
     owner: Ahmet + Claude
     item: m12
     code: Vision src/vision/zincir/kaynaklar.py · VideoKaynagi (yanında kamera_kareler.csv varsa kare zamanları ondan)
+    input:
+      signal: "videodaki görüntü"
+      link: "video dosyası"
   - option: kayittan
     name: Kayıttan oynat (deneme klasörü)
     owner: Ahmet + Claude
@@ -68,6 +71,9 @@ options:
       Vision src/vision/zincir/kayittan.py · KayittanKaynagi (kamera.mkv + kamera_kareler.csv; karenin zamanı
       t_sim − yayın gecikmesi; gerçek zaman hızında ya da kare kare; ground truth gercek_degerler.csv'den)
     only: sim
+    input:
+      signal: "kayıttaki görüntü ve kare zamanları"
+      link: "kamera.mkv, kamera_kareler.csv"
   - option: picamera2
     name: Pi kamerası (Camera Module 3)
     owner: Ahmet + Claude
