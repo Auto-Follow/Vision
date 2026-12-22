@@ -1804,11 +1804,12 @@ kanıt programı koşuldu.
 - [x] 6 Kartın sade hâli (21.12): açılınca yalnız açıklama, tek satırlık girdi / çıktı, seçenekler, ayarlar, durum, metrikler; geri kalanı "Ayrıntılar ▸" (Takip modu'nun adımları, grafiği ve sayaçları; Dron'un canlı sayıları; Yeni blok ve Karşılaştır boştayken). Uyarılar kapalıyken de görünür. En dar pencerede kesik yazı yok (`block_plain_narrow`). ctest 307/308 (bilinen `test_records`), pytest 498 (`2aea84b`, `7ed998e`; resimler `2026-12-20-girdi-cikti-verisi/resimler/sade/`).
 - [x] Ahmet'e önce/sonra resmi (21.12): sade kart kabul; "parametreler kalsın" (ayar satırları değişmez).
 - [x] Bağımsız inceleme (21.12): ENGEL 0, ORTA 5, KÜÇÜK 8. Birleşmiş dalda ctest 311/311, pytest 498. Rapor: Follow `3_m06_Simulasyon/Deneme/2026-12-21-girdi-cikti-incelemesi/rapor.md`
-- [ ] 7 İnceleme düzeltmeleri (önce düşen testle):
-  - [ ] "Kendi .py dosyam" satırı tıklanınca Ayrıntılar'ı açar ve Yeni blok kutusuna gider (O1)
-  - [ ] Girdi etiketi çalışan seçeneğe göre: ground truth kutusu ve yönü, Follow Target, kayıttan oynatma; kart ve ok aynı (O2)
-  - [ ] Takip modu AF_LOS'u reddederken kapalı kartta tek kırmızı satır, nedeniyle (O3)
-  - [ ] Kapalı kartın uyarıları, gerçek uçuşun taşıyıcısı ve metrik ipucu için senaryo; incelemedeki 6 bozulma düşer (O4)
-  - [ ] `scenario_pipeline`: önizlemeden önce durum mesajı yeniden yollanır (O5)
-  - [ ] Küçükler: `gz.msgs.Image` `link`'e (K1), metrik başlığı ipucunu söyler (K3), durum makinesi Follow Target'ta Ayrıntılar'a (K4), "hedef yok" ile "mesaj gelmiyor" lambada ayrılır (K5), şablon reddi kapalıyken görünür (K6), Dron lambasının ipucu (K7), kapalıyken gizli hesap yok (K8)
+- [x] 7 İnceleme düzeltmeleri (22.12; önce düşen testle: `fac490f`, `f037bea`; düzeltme `2028c9f`, `37d456a`):
+  - [x] "Kendi .py dosyam · tak ▸" satırı tıklanınca Ayrıntılar'ı açar ve Yeni blok kutusuna kayar (O1)
+  - [x] Girdi etiketi, biçimi ve lambası çalışan seçeneğe göre: ground truth kutusu ve yönü, Follow Target, video ve kayıttan oynatma (O2). Ok kendi verisini yazar, altına çalışan seçeneğin aldığını ekler (gerekçe spec'te)
+  - [x] Takip modu AF_LOS'u reddederken kapalı kartta tek kırmızı satır, nedeniyle; son retten 2 sn sonra gider (O3)
+  - [x] `scenario_pipeline`: önizlemeden önce durum mesajı yeniden yollanır (O5)
+  - [x] Yan bulgu: en dar pencerede Follow Target'ın "PX4 parametreleri" başlığı kesiliyordu, satıra bölünüyor
+  - Testler: `test_block_io` (2 yeni), `test_px4_bridge`, `scenario_block_closed_card` (eski kodda 22 denetim düşer), `test_zincir_blok_bicimi.py` (9 yeni durum)
+  - Ertelendi (22.12 kapsam kararı; Follow `Bekleyen_Isler.md` bölüm E): kapalı kartın uyarılarını koruyan senaryo (O4) ve bütün küçükler (K1–K8). Yeni inceleme turu yok.
 - [ ] "Kendin dene" (Ahmet)

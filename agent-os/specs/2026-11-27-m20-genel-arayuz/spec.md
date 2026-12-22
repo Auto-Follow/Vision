@@ -1257,9 +1257,10 @@ Ahmet (21.12): "Arayüz fazla karmaşık olmasın. Zaten halihazırda blok sekme
 
 ### İnceleme sonrası kurallar (21.12)
 
-- **Etiket çalışan seçeneğe göre.** Kartta seçenek kendi girdisini yazabilir: `options[].input: {signal, link, link_real}` (hepsi isteğe bağlı; `signal` ≤ 40 karakter). `labelOf` çalışan seçeneği alır; seçenek yazmıyorsa ucun kendi etiketi kalır. Kart ve ok aynı sonucu gösterir. Yazacak olanlar: İnsanı bul ve Pikselden yön (Simin gerçek kutusu: gz topic /model/insan/kutu), Kamera (kayıttan oynatma: kamera.mkv), Takip modu (Follow Target: FOLLOW_TARGET, UDP 14030). `from` satırında `when` olan her kaynağın seçeneği kendi girdisini yazar.
+- **Etiket çalışan seçeneğe göre.** Seçenek kendi girdisini yazabilir: `options[].input: {signal, link, link_real, link_replay, text, from}` (`signal` ve `link` zorunlu, `signal` ≤ 40 karakter). `from` yazarsa biçim, canlı değer, hız ve lamba da o bloğun çıktısınınkidir. Seçenek yazmıyorsa ya da mesaj seçeneği söylemiyorsa kartın kendi girdisi kalır. Yazanlar: İnsanı bul ve Pikselden yön (Simin gerçek kutusu / yönü: gz topic /model/insan/kutu; kayıttan oynatmada `link_replay`: denemenin gercek_degerler.csv'si), Kamera (video dosyası; kayıttan: kamera.mkv, kamera_kareler.csv), Takip modu (Follow Target: FOLLOW_TARGET, UDP 14030). `from` satırında `when` olan her kaynağın seçeneği kendi girdisini yazar.
+  - **Ok kendi verisini yazmaya devam eder**, altına "kullanılmıyor: <blok> şu an bunu alıyor: <veri>" eklenir. Gerekçe: Follow Target uçarken de PX4'e gönder'in oku AF_LOS taşır; FOLLOW_TARGET konum hattından gelir. Oka öbür verinin adını yazmak yanlış olurdu (inceleme "kart ve ok aynı" demişti).
 - **"Kendi .py dosyam" kapalı kartta da yol gösterir:** satıra tıklanınca "Ayrıntılar" açılır ve kart Yeni blok kutusuna kayar.
-- **Takip modu AF_LOS'u reddederken** kapalı kartta tek kırmızı satır, nedeniyle. "Hedef yok" uyarı değildir, yazılmaz.
-- Metriklerin açıklaması ipucunda: varlığını yalnız başlık bir kez söyler (satır başına işaret yok).
-- Follow Target uçarken Kurt'un durum makinesi "Ayrıntılar"dadır (o sırada çalışan mod o değil).
+- **Takip modu AF_LOS'u reddederken** kapalı kartta tek kırmızı satır, nedeniyle. "Hedef yok" uyarı değildir, yazılmaz. Satır son retten 2 sn sonra gider: arada bir reddedilen örnek kartı zıplatmaz.
+- *(ertelendi 22.12)* Metriklerin açıklaması ipucunda: varlığını yalnız başlık bir kez söyler (satır başına işaret yok).
+- *(ertelendi 22.12)* Follow Target uçarken Kurt'un durum makinesi "Ayrıntılar"dadır (o sırada çalışan mod o değil).
 - Ayarlar (parametreler) olduğu gibi kalır (Ahmet, 21.12).
