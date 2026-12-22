@@ -180,6 +180,13 @@ def test_zincir_sirasi_oklarla_ayni():
         assert (ilk if isinstance(ilk, str) else ilk["slot"]) == once, sonra
 
 
+def _girdili(kart):
+    """The card's first option with an input of its own (options[].input): that input."""
+    girdi = {"from": ["ground_truth"], "signal": "gerçek kutu", "link": "gz topic /a"}
+    kart["options"][0]["input"] = girdi
+    return girdi
+
+
 @pytest.mark.parametrize(
     "bozma, neden",
     [
@@ -194,6 +201,10 @@ def test_zincir_sirasi_oklarla_ayni():
         (lambda k: k["output"]["fields"].append(dict(k["output"]["fields"][0])), "iki kez"),
         (lambda k: k["output"].update(signal="x" * 41), "signal en çok 40 karakter"),
         (lambda k: k["output"].update(link=3), "output.link türü yanlış"),
+        (lambda k: _girdili(k).update(renk=1), r"options\[0\].input.renk bilinmeyen anahtar"),
+        (lambda k: _girdili(k).pop("link"), r"options\[0\].input.link eksik"),
+        (lambda k: _girdili(k).update(signal="x" * 41), r"options\[0\].input.signal en çok 40"),
+        (lambda k: _girdili(k)["from"].append({"when": "x"}), r"options\[0\].input.from\[1\].slot"),
     ],
 )
 def test_bozuk_uc_turkce_hata(tmp_path, bozma, neden):
@@ -373,6 +384,66 @@ def test_ayni_programdaki_uclar_kisa_yazili():
     katalog = katalog_oku()
     for slot in ("kare_kaynagi", "algilayici", "hedef_secici", "pikselden_yon", "bozucu"):
         assert katalog[slot]["output"]["link"] == "aynı programda", slot
+
+
+# --- the running option's own input (review of 21.12, O2) ------------------------------------------
+
+
+def _secenek(slot, ad):
+    return next(s for s in katalog_oku()[slot]["options"] if s["option"] == ad)
+
+
+@pytest.mark.parametrize(
+    "slot, secenek",
+    [("algilayici", "kusursuz_kutu"), ("pikselden_yon", "sim_gercek_yon")],
+)
+def test_ground_truth_secenegi_kendi_girdisini_yazar(slot, secenek):
+    """The ground truth options take the box topic's message, not the picture or the pixel: the card
+    and the arrow say so while they run, and in a playback that it is read from the record."""
+    from vision.zincir import kayittan
+
+    girdi = _secenek(slot, secenek)["input"]
+    assert girdi["from"] == ["ground_truth"]
+    assert girdi["signal"] != katalog_oku()[slot]["input"]["signal"]
+    assert "Float_V" in girdi["signal"]
+    assert girdi["link"] == f"gz topic {_profil('sim')['kusursuz_kutu']['konu']}"
+    assert kayittan.GERCEK in girdi["link_replay"]
+
+
+def test_baska_kaynaktan_alan_her_secenek_kendi_girdisini_yazar():
+    """A source of an input that only holds for an option ("yalnız ... seçeneğinde") is written on
+    that option too: no card names the other source's data while it runs."""
+    for slot, kart in katalog_oku().items():
+        for kaynak in kart["input"]["from"][1:]:
+            assert "when" in kaynak, slot
+            yazan = [
+                s["name"]
+                for s in kart["options"]
+                if kaynak["slot"] in s.get("input", {}).get("from", [])
+            ]
+            assert len(yazan) == 1 and yazan[0] in kaynak["when"], (slot, kaynak["slot"], yazan)
+
+
+def test_kayittan_okuyan_kaynaklar_topic_yazmaz():
+    from vision.zincir import kayittan
+
+    for ad in ("video", "kayittan"):
+        girdi = _secenek("kare_kaynagi", ad)["input"]
+        assert "from" not in girdi and "gz" not in girdi["signal"] + girdi["link"], ad
+    oynatma = _secenek("kare_kaynagi", "kayittan")["input"]["link"]
+    assert kayittan.VIDEO in oynatma and kayittan.KARELER in oynatma
+    assert "input" not in _secenek("kare_kaynagi", "gz")  # the card's own input is this option's
+
+
+def test_secenek_girdisi_ortak_kurallara_uyar():
+    katalog = katalog_oku()
+    bloklar = {k["name"].casefold() for k in katalog.values()} | AUTOPILOT_SLOTLARI | set(SLOTLAR)
+    for slot, kart in katalog.items():
+        for secenek in kart["options"]:
+            if "input" in secenek:
+                girdi = secenek["input"]
+                assert girdi["signal"].strip() and girdi["link"].strip(), (slot, secenek["option"])
+                assert girdi["signal"].casefold() not in bloklar, (slot, secenek["option"])
 
 
 # --- the format check itself ----------------------------------------------------------------------
