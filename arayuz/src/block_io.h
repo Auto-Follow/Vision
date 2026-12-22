@@ -90,11 +90,17 @@ public:
 	// it as it did. A rate above 0 is added ("· 30 Hz": the rate of the end's format, its producer's for an input that
 	// writes none).
 	static QVariantMap labelOf(const QString &slot, const QString &side, const QVariantMap &cards, double hz = -1);
+	// a slot's input as its running option takes it (the option its newest message tells): the card's input, or with
+	// options[].input that option's (review of 21.12): its signal, link and text; with "from" also the format, the live
+	// value and the lamp are that block's output's (the ground truth's box instead of the picture, FOLLOW_TARGET instead
+	// of AF_LOS). A playback reads it from the record (link_replay)
+	static QVariantMap runningInput(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources);
 	// arrows whose kinds differ with no "via" written (both cards present), Turkish, one line each
 	static QStringList edgeProblems(const QVariantMap &cards);
 	// the seven arrows of the pipeline: [{fresh, freshText, freshTip, label, labelReal}] (what arrives at the next block:
 	// its input's own live value when it has one, else the previous block's output; the label likewise: the next
-	// block's input's name when it writes one, else the previous block's output's)
+	// block's input's name when it writes one, else the previous block's output's). An arrow carries what the previous
+	// block makes even while the next block's running option takes other data: the label then adds that and what it takes
 	static QVariantList arrowStates(const QVariantMap &cards, const QMap<QString, IoSource> &sources);
 	static QVariantList withFreshness(const QVariantList &arrows, const QVariantList &states);
 

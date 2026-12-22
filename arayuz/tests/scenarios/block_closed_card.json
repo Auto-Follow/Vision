@@ -91,6 +91,9 @@
    "why": "öbür oklar eskisi gibi"
   },
   {
+   "sim_status": "../samples/sim/kosu.jsonl"
+  },
+  {
    "qml": "root.openBlock('takip_modu')"
   },
   {

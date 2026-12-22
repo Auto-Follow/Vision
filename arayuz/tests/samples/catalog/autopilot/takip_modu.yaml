@@ -16,6 +16,9 @@ what: >-
   yeniden derlemek demektir.
 input:
   kind: message
+  signal: "hedef yönü (AF_LOS)"
+  link: "MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"
+  link_real: "MAVLink 2, TELEM2 (UART); m04'te kesinleşecek"
   text: "AF_LOS (yön, gecikme, sıra no, hedef var / yok); Follow Target'ta FOLLOW_TARGET konumu"
   from:
     - gonderici

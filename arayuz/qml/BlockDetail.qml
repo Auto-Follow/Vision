@@ -110,6 +110,13 @@ Panel {
     readonly property var followSteps: kurtSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
 
+    // why Kurt's mode refuses AF_LOS ("" when it takes it or there is no target); the shown line stays 2 s after the last
+    // refused sample, so one refused now and then does not make the card jump
+    readonly property string rejectNow: followSteps.length > 0 ? followSteps[0].reject || "" : ""
+    property string rejectShown: ""
+    onFollowStepsChanged: if (rejectNow !== "") { rejectShown = rejectNow; rejectHold.restart() }
+    Timer { id: rejectHold; interval: 2000; onTriggered: if (p.rejectNow !== "") restart(); else p.rejectShown = "" }
+
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
               : !box && hasCard ? (card.code_name || "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
@@ -166,6 +173,10 @@ Panel {
     // the scenarios' pictures of a long card (Takip modu): its lower part
     function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
     function scrollToCompare() { scrollTo(compareBox.y - 8) }
+    readonly property bool newBlockSlot: slot === "algilayici" || slot === "hedef_secici" || slot === "pikselden_yon"
+    // Ayrıntılar opened at the new block box; the column places its rows in the next frame, so the scroll waits for it
+    function openNewBlock() { ioOpen = true; newBlockScroll.restart() }
+    Timer { id: newBlockScroll; interval: 50; onTriggered: p.scrollTo(newBlockBox.y - 8) }
     property alias kurtSettings: kurtSettings   // Kurt's AF_ settings (kurtk): the scenarios read its texts
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
@@ -479,6 +490,14 @@ Panel {
                 }
             }
             IoEnd { objectName: "io_input"; end: p.inputEnd; flow: p.flowPart("Giren: ") }
+            // Kurt's mode refuses the direction (review of 21.12, O3): said closed too, the input's lamp stays green
+            Line {
+                objectName: "follow_reject"
+                visible: p.kurtSteps && p.rejectShown !== ""
+                text: "✗ AF_LOS reddediliyor: " + p.rejectShown
+                color: Theme.bad
+                font.bold: true
+            }
             Item { width: 1; height: 2 }
             // design r2: the frame that went in and what the model saw (its input size, scale and grey band from the model
             // card, m08), twice a second; the frame is the one the boxes belong to while frame matching is on
@@ -969,10 +988,22 @@ Panel {
                 model: !column.optionsShown ? [] : p.hasCard ? p.card.options || [] : []
                 Line {
                     readonly property bool current: modelData.option === p.currentOption
-                    text: (current ? "● " : "○ ") + modelData.name + (modelData.only === "sim" ? " (yalnız sim)" : "")
+                    // one's own .py file is plugged in the new block box, in Ayrıntılar: a click goes there (review of
+                    // 21.12, O1)
+                    readonly property bool plug: modelData.option === "dosya" && p.newBlockSlot
+                    objectName: "option_" + modelData.option
+                    text: (current ? "● " : "○ ") + modelData.name + (plug ? " · tak ▸" : "") + (modelData.only === "sim" ? " (yalnız sim)" : "")
                           + (modelData.owner ? " · " + modelData.owner : "") + (modelData.item ? " · " + modelData.item : "")
-                    color: current ? Theme.textPrimary : Theme.textSecondary
+                    color: plug ? (plugArea.containsMouse ? Theme.textPrimary : Theme.accent) : current ? Theme.textPrimary : Theme.textSecondary
                     font.bold: current
+                    MouseArea {
+                        id: plugArea
+                        anchors.fill: parent
+                        visible: parent.plug
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: p.openNewBlock()
+                    }
                 }
             }
             Line {
@@ -985,7 +1016,7 @@ Panel {
             NewBlockBox {
                 id: newBlockBox
                 objectName: "new_block"
-                visible: (p.slot === "algilayici" || p.slot === "hedef_secici" || p.slot === "pikselden_yon")
+                visible: p.newBlockSlot
                          && (p.ioOpen || newBlockBox.path !== "" || newBlockBox.runningFile !== null)
                 width: column.width
                 root: p.root
@@ -1186,6 +1217,7 @@ Panel {
                 property bool all: false
                 Text {
                     readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
+                    width: parent.width; wrapMode: Text.WordWrap
                     text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ")"
                           + (p.bridgeStopped && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (durdu: son değerler)"
                              : p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
