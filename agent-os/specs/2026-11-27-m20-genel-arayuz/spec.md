@@ -33,7 +33,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 ## Specific Requirements
 
 **1. Tek uygulama, iki kip, yalnız önyüz**
-- Komut `af_arayuz` (yerel pencere; tarayıcı değil). Üst şeritte **Simülasyon | Gerçek uçuş**; kip hatırlanır. Gerçek
+- Komut `auto-follow-arayuz` (yerel pencere; tarayıcı değil). Üst şeritte **Simülasyon | Gerçek uçuş**; kip hatırlanır. Gerçek
   kipte sime özgü her şey **gizlenir** (soluklaşmaz).
 - Arayüz hiçbir sürecin sahibi değildir: başlattığı her programı yeni oturumda (`setsid`) başlatır, çıktısını
   `~/auto-follow-kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz çökünce hiçbiri durmaz.
@@ -68,7 +68,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   Kurt'un göndericisi, QGC. Yalnız arayüzün kendi `GZ_PARTITION`'ındaki süreçler sayılır.
 - Uzun komut hiçbir yerde görünmez. Yardım (F1): lambaların anlamı, kısayollar ve her işin kısa terminal eşdeğeri
   (`make px4_sitl gz_x500_kamera_35_duz_alan`, pxh>'te `commander takeoff`, `vision_zinciri <tarif>`, `vision_ayar …`,
-  `sim_rota <ad>`, `sim_kayit`, `ozet`, `karsilastir`).
+  `sim_rota <ad>`, `sim_kayit`, `sim_ozet`, `sim_karsilastir`).
 - Ayarlar (Paneller menüsünün altında): Autopilot klasörü, QGC ve PlotJuggler dosyaları (önce `~/Applications`,
   `~/Desktop`'ta aranır, yoksa dosya penceresiyle bir kez seçilir), portlar ve adresler, gerçek kipin görüntü kaynağı;
   `~/.config/Auto-Follow/arayuz.ini`.
@@ -279,7 +279,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     - `sim_yon_paylas` hiçbir zaman kendiliğinden başlamaz (14540'ta Vision zinciriyle çakışır).
     - Ground truth, Konum kaynağı, Takip modu ve Dron kartlarının DURUM bölümünde yardımcının durumu gösterilir: yeşil ya da
       gri nokta, "<komut> çalışıyor / çalışmıyor". Yanında Başlat / Durdur düğmesi vardır (Durdur = Ctrl+C, SIGINT).
-    - **Konum hatası (03.12, ar1; Ahmet):** Konum kaynağı kartının DURUM bölümünde "Gerçekçi (~3 m)" (`sim_konum_paylas --tohum 1`)
+    - **Konum hatası (03.12, ar1; Ahmet):** Konum kaynağı kartının DURUM bölümünde "Gerçekçi (~3 m)" (`sim_konum_paylas --seed 1`)
       ve "Hatasız" (`--hata 0`).
       **04.12 (kon):** betik çalışırken düğmeler onun yayınladığı ayarı (`ayarlar.hata`, `tohum`) gösterir: 0 m Hatasız, 3 m Gerçekçi
       (tohum 1 değilse altında yazar), başka değerde iki düğme de seçili değil ("~10 m" yazar). Arayüzün başlatmadığı betik görüldükten
@@ -292,7 +292,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
       kaydedilmez: her açılış Gerçekçi. Yalnız sim kipinde. Aynı tohum aynı hata dizisini verir, ama dizi rotayla değil betikle
       başlar: rota daha geç başlarsa aynı hata rotanın daha erken bir yerine denk gelir.
     - Arayüzün açtığı ya da arayüzden kapatılan simin PX4'ü kaybolunca üçüne Ctrl+C gider. Arayüz kapanınca ya da
-      çökünce arayüz onlara bir şey göndermez; ama her birini `SIM_PX4_GIDINCE_DUR=10` ortam değişkeniyle başlatır
+      çökünce arayüz onlara bir şey göndermez; ama her birini `AUTO_FOLLOW_PX4_YOKSA_DUR=10` ortam değişkeniyle başlatır
       (Autopilot'un `--px4-gidince-dur` seçeneği): yardımcı kendi `GZ_PARTITION`'ındaki PX4'ü bir kez gördükten sonra o
       PX4 10 sn çalışmazsa Ctrl+C almış gibi kendisi durur (arayüz açıksa onun 5 sn'deki Ctrl+C'si önce gelir). Seçenek
       değil değişken: eski bir Autopilot'un betiği bilmediği değişkeni yok sayar, bilmediği seçenekte ise hiç açılmazdı.
@@ -312,7 +312,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     - Süreç bulucu (01.12, dp; ua O3): aynı türden bulunmuş bir sürecin çocuğu ayrı süreç değildir (`kayit.py`'nin
       `gercek_degerler.py`'si); bir kaydın durması bilgi, uyarı değil (sonucu "sim_kayit bitti (…)").
     - Kısa komutların bulunması (01.12, sr): arayüzün başlattığı m06 kısa komutları (`sim_px4_kopru`, `sim_kutu_paylas`,
-      `sim_konum_paylas`, `sim_kayit`, `ozet`, `karsilastir`) PATH'te, yoksa `~/.local/bin`'de aranır; hiçbirinde yoksa Olaylar
+      `sim_konum_paylas`, `sim_kayit`, `sim_ozet`, `sim_karsilastir`) PATH'te, yoksa `~/.local/bin`'de aranır; hiçbirinde yoksa Olaylar
       kur.sh'ı söyler. `vision_zinciri`: `<Vision>/.venv/bin`, sonra PATH.
     - Köprü süreci çalışıyor ama mesaj gelmemişse Takip modu / Dron kartları, 7. kutu ve Mod ▾ "PX4 köprüsünden mesaj yok
       (köprü çalışıyor, PX4'ü bekliyor olabilir)" der; "PX4 köprüsü çalışmıyor" yalnız süreç yokken (sr).
@@ -483,7 +483,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 
 **8b. Kayıttan oynat ve Karşılaştır ekranı (29.11, ar3; tasarım §4.5, §4.6, §5.4, §5.5; Vision m12 §20–§26, ko)**
 - **Başlatmak:** Kayıtlar'da bir deneme → "Kayıttan oynat…" (pipeline başlığında da). Çalışan zincir varsa önce
-  durdurulsun mu diye sorulur (onaylı SIGINT). Zincir `vision_zinciri <deneme klasörü> --duraklat --hiz kare`
+  durdurulsun mu diye sorulur (onaylı SIGINT). Zincir `vision_zinciri <deneme klasörü> --duraklat --oynatma kare`
   (`setsid`, günlük) ile açılır: denemenin preset'iyle, ilk karede duraklatılmış; PX4'e hiçbir şey gitmez (zincir kipi hep
   shadow, PX4'e gönder `off`). Arayüz bu sırada "oynatma kipi"ndedir: oynatmayı durumdaki `oynatma` alanından tanır
   (kendi belleğinden değil; arayüz yeniden açılınca da oynatma görünür).
@@ -576,7 +576,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   zincir yeni, tarih adlı bir klasörde sürer). İstek gitmez: zincirin kaydı başka klasördeyse (kullanıcı değiştirdiyse), zincir
   çalışmıyorsa, bağ 1,5 sn içinde geri geldiyse ya da yeni bir kayıt başladıysa, arayüz o kaydı hiç görmediyse. Cevap gelmezse Olaylar'a sarı
   satır yazılır, yeniden sorulmaz; zincir eski klasörde kalır. Zincir kayıttan sonra yaklaşık 2 sn daha eski klasöre yazar
-  (ölçülen son satır: sim saatiyle +1,6–1,9 sn); o satırları `ozet` saymaz (m06 Adım 61a). Sim kapanınca zincir açık kalır: istek o zaman da gider
+  (ölçülen son satır: sim saatiyle +1,6–1,9 sn); o satırları `sim_ozet` saymaz (m06 Adım 61a). Sim kapanınca zincir açık kalır: istek o zaman da gider
   ve zincir boş bir klasör açar (zgd K1).
   **01.12 (r5 V, kz):** kayıttan oynatmanın videosu ve denemenin dosyaları kapatılırken ya da yenisi açılırken pencere işçiyi
   beklemez; eski işçi kesilir, sonuçları kuşak numarasıyla atılır; işçi nesneden uzun yaşayabilir ama kesildikten sonra nesneye ve
@@ -926,11 +926,11 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   (`genel {sure_s, en_az_yarisi_goruntude_yuzde, uzaklik_ortanca_m}`, `modlar.takipten_dusus`), `olaylar.txt` (sekmeyle
   ayrılmış `t_sim kaynak olay not`; `mod: <ad>`, `rota: <rota>, bölüm <ad>`), `gercek_degerler.csv` (`t`, `visible`,
   `section`, `drone_speed`, `drone_roll`, `drone_pitch`, `range`), `kamera_kareler.csv` (`kare_no`, `t_sim`).
-  `karsilastir`'ın çıktısı `~/auto-follow-kayitlar/karsilastirmalar/<klasör1>__<klasör2>/` (53g; eskisi `<ad1>__<ad2>`):
+  `sim_karsilastir`'ın çıktısı `~/auto-follow-kayitlar/karsilastirmalar/<klasör1>__<klasör2>/` (53g; eskisi `<ad1>__<ad2>`):
   `rapor.pdf` / `rapor.html`, `yan_yana.mp4`, `plotjuggler_karsilastir.xml`; günlüğün `Yazıldı: <klasör>/` satırı.
 - **Kayıttan oynatma ve Karşılaştır (Vision m12 §20–§26, ko; Vision `deney/m12-kayittan` `285c3bb`; H23 ile aynı yere
-  taşınır).** Zincir bir deneme klasörüyle açılır (`vision_zinciri <klasör> --duraklat --hiz kare [--taban <preset>]
-  [--yuva <slot>=<seçenek>]`); istekler `play`, `pause`, `seek {kare_no | t}`, `speed {hiz}`, `compare {yuva, a, b,
+  taşınır).** Zincir bir deneme klasörüyle açılır (`vision_zinciri <klasör> --duraklat --oynatma kare [--taban <preset>]
+  [--slot <slot>=<seçenek>]`); istekler `play`, `pause`, `seek {kare_no | t}`, `speed {hiz}`, `compare {yuva, a, b,
   taban, deneme, tur, dur}`; durumda `oynatma` ve `karsilastirma` (gereksinim 8b). Karşılaştırmanın klasörü
   `~/auto-follow-kayitlar/karsilastirmalar/<tarih>_<saat>_<slot>_<a>_<b>/`: `metrikler.json` (`a`, `b` → `rota`, `hepsi`;
   `kirilim.bolum`), `kareler.csv`, `b_kacirdi_a_buldu.csv` (`kare_no, t, section, a_iou, b_iou`), `ozet.txt`.
@@ -943,7 +943,7 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 |---|---|---|
 | Yerin kararı | Hüseyin, H5 | bekliyor; spec iki cevaba hazır (`planning/karar.md` §3) |
 | Vision zinciri (`vision_zinciri`, `vision_ayar`, 5610/5611) | Vision m12 → m08 → m11 (s1'in taslakları) | taslak; pipeline (5. görev grubu) zincirsiz sahte durum paketleriyle yazılır, zincirle denenir |
-| `sim_kayit`, `ozet`, `karsilastir` | Autopilot `deney/m06-kayit` (k2) → asıl dal `ozellik/m06-sim-v2` | 29.11: asıl dalda (`842159e805`), kısa komutlar kurulu; rd'nin 53g'si (çıktı klasörü) yolda |
+| `sim_kayit`, `sim_ozet`, `sim_karsilastir` | Autopilot `deney/m06-kayit` (k2) → asıl dal `ozellik/m06-sim-v2` | 29.11: asıl dalda (`842159e805`), kısa komutlar kurulu; rd'nin 53g'si (çıktı klasörü) yolda |
 | Kayıttan oynatma, Karşılaştır (Vision zinciri) | Vision `deney/m12-kayittan` (ko, `285c3bb`) | yerel dal; arayüz istekleri ve durum alanlarını okur (gereksinim 8b) |
 | `sim_kutu_paylas`, `INSAN_BOYU`, `/model/insan/boy` | Autopilot `deney/m06-sim-kutu`, `deney/m06-insan-boyu` | yerel dallar; 3. ve 4. görev gruplarının denemesi için |
 | Rota kataloğu (Ö3) | m06, A2 | önerildi; yokken Autopilot klasöründeki `rotalar/` |

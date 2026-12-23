@@ -46,11 +46,11 @@ QString recordingHelper(const QString &dir, const QString &name, bool deaf = fal
 	return path;
 }
 
-// a stand-in that writes the SIM_PX4_GIDINCE_DUR it was started with ("yok": none) into <file>.env, then waits
+// a stand-in that writes the AUTO_FOLLOW_PX4_YOKSA_DUR (and its old name) it was started with ("yok": none) into <file>.env, then waits
 QString environmentHelper(const QString &dir, const QString &name)
 {
 	const QString path = dir + "/" + name;
-	writeFile(path, QStringLiteral("#!/usr/bin/env bash\ntrap 'exit 0' INT\necho \"${SIM_PX4_GIDINCE_DUR-yok}\" > \"%1.env\"\n"
+	writeFile(path, QStringLiteral("#!/usr/bin/env bash\ntrap 'exit 0' INT\necho \"${AUTO_FOLLOW_PX4_YOKSA_DUR-yok} ${SIM_PX4_GIDINCE_DUR-yok}\" > \"%1.env\"\n"
 				       "for _ in $(seq 150); do sleep 0.2; done\n").arg(path).toUtf8(), true);
 	return path;
 }
@@ -259,6 +259,15 @@ void TestSimHelpers::aMissingCommandSaysWhatToDo()
 	QCOMPARE(SimHelpers::resolve("af_yok_boyle_bir_komut_yb"), home.path() + "/.local/bin/af_yok_boyle_bir_komut_yb");
 	QCOMPARE(SimHelpers::resolve("sh"), QStandardPaths::findExecutable("sh")); // PATH first
 	QCOMPARE(SimHelpers::resolve(""), QString());
+	// kur.sh not run since sim_ozet was named (23.12.2026): the old link does its work; once it is there, the new one
+	const QByteArray oldPath = qgetenv("PATH");
+	auto restorePath = qScopeGuard([oldPath] { qputenv("PATH", oldPath); });
+	qputenv("PATH", "/usr/bin:/bin"); // not this computer's own short commands
+	QCOMPARE(SimHelpers::resolve("sim_ozet"), QString());
+	writeFile(home.path() + "/.local/bin/ozet", "#!/bin/sh\n", true);
+	QCOMPARE(SimHelpers::resolve("sim_ozet"), home.path() + "/.local/bin/ozet");
+	writeFile(home.path() + "/.local/bin/sim_ozet", "#!/bin/sh\n", true);
+	QCOMPARE(SimHelpers::resolve("sim_ozet"), home.path() + "/.local/bin/sim_ozet");
 }
 
 void TestSimHelpers::aHelperThatLeavesAtOnceSaysWhy()
@@ -343,7 +352,7 @@ void TestSimHelpers::aMissedScanStopsNothing()
 void TestSimHelpers::thePositionErrorsOptions()
 {
 	// ar1, 02.12: Gerçekçi = sim_konum_paylas's own error with a fixed seed, Hatasız = no error; the others get nothing
-	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "gercekci"), QStringList({"--tohum", "1"}));
+	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "gercekci"), QStringList({"--seed", "1"}));
 	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "hatasiz"), QStringList({"--hata", "0"}));
 	QCOMPARE(SimHelpers::argumentsOf("sim_kutu_paylas", "hatasiz"), QStringList());
 	QCOMPARE(SimHelpers::argumentsOf("sim_px4_kopru", "gercekci"), QStringList());
@@ -372,14 +381,14 @@ void TestSimHelpers::aNewChoiceRestartsTheRunningOne()
 	QVERIFY(helpers.start("sim_konum_paylas")); // as "Simi aç" starts it: Gerçekçi
 	const qint64 first = helpers.ownPid("sim_konum_paylas");
 	QVERIFY(first > 0);
-	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1"}), 3000);
-	QVERIFY(anyContains(texts(events), "sim_konum_paylas başlatılıyor: --tohum 1 (günlük "));
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1"}), 3000);
+	QVERIFY(anyContains(texts(events), "sim_konum_paylas başlatılıyor: --seed 1 (günlük "));
 
 	helpers.setPositionError("hatasiz");
 	QCOMPARE(helpers.positionError(), QString("hatasiz"));
 	QVERIFY(anyContains(texts(events), "Konum hatası: Hatasız (sim_konum_paylas --hata 0): çalışan sim_konum_paylas durdurulup"));
 	QVERIFY(anyContains(texts(events), "Durdur: sim_konum_paylas (Ctrl+C"));
-	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1", "--hata 0"}), 5000);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1", "--hata 0"}), 5000);
 	const qint64 second = helpers.ownPid("sim_konum_paylas");
 	auto cleanup = qScopeGuard([&helpers] {
 		const qint64 pid = helpers.ownPid("sim_konum_paylas");
@@ -445,7 +454,7 @@ void TestSimHelpers::oneThatDoesNotStopIsNotStartedTwice()
 	QVERIFY(helpers.start("sim_konum_paylas"));
 	const qint64 pid = helpers.ownPid("sim_konum_paylas");
 	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
-	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1"}), 3000);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1"}), 3000);
 
 	helpers.setPositionError("hatasiz");
 	QTRY_VERIFY_WITH_TIMEOUT(texts(events).last().startsWith("sim_konum_paylas 5 sn'de durmadı: yeni ayarla başlatılmadı"),
@@ -532,7 +541,7 @@ void TestSimHelpers::theShownErrorOfAnotherOneRestartsIt()
 
 	tell(told(0.0, QVariant())); // an earlier one's last message, still new
 	QVERIFY(helpers.start("sim_konum_paylas"));
-	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1"}), 3000);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1"}), 3000);
 	tell(told(0.0, QVariant()));
 	QCOMPARE(helpers.property("positionErrorShown").toString(), QString("gercekci")); // what it was started with
 	QTest::qWait(2300); // its own messages come now
@@ -542,7 +551,7 @@ void TestSimHelpers::theShownErrorOfAnotherOneRestartsIt()
 	helpers.setPositionError("gercekci");
 	QCOMPARE(helpers.property("positionErrorShown").toString(), QString("gercekci")); // on its way
 	helpers.setPositionError("gercekci"); // pressed again meanwhile: nothing more
-	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--tohum 1", "--tohum 1"}), 5000);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1", "--seed 1"}), 5000);
 	QTest::qWait(700);
 	QCOMPARE(lines(position + ".args").size(), 2);
 }
@@ -555,7 +564,7 @@ void TestSimHelpers::theHelpersAreToldToStopWhenTheirPx4IsGone()
 	// not know but stops at its start on an option it does not know (argparse). Longer than the interface's own wait,
 	// so while the interface is open its Ctrl+C comes first, as before.
 	for (const QString &kind : SimHelpers::KINDS) {
-		QCOMPARE(SimHelpers::environmentOf(kind), QStringList{"SIM_PX4_GIDINCE_DUR=10"});
+		QCOMPARE(SimHelpers::environmentOf(kind), (QStringList{"AUTO_FOLLOW_PX4_YOKSA_DUR=10", "SIM_PX4_GIDINCE_DUR=10"}));
 	}
 	QVERIFY(SimHelpers::environmentOf("sim_kayit").isEmpty());
 	QVERIFY(SimHelpers::SELF_STOP_MS >= 2 * OrphanWatch::OWN_WAIT_MS);
@@ -572,10 +581,10 @@ void TestSimHelpers::theHelpersAreToldToStopWhenTheirPx4IsGone()
 	const qint64 pid = helpers.ownPid("sim_px4_kopru");
 	auto cleanup = qScopeGuard([pid] { if (pid > 0) { ::kill(pid_t(pid), SIGKILL); } });
 	QVERIFY(pid > 0);
-	QTRY_COMPARE_WITH_TIMEOUT(lines(bridge + ".env"), QStringList{"10"}, 3000);
+	QTRY_COMPARE_WITH_TIMEOUT(lines(bridge + ".env"), QStringList{"10 10"}, 3000);
 	QVERIFY(texts(events).last().startsWith("sim_px4_kopru başlatılıyor (günlük "));
-	QVERIFY(texts(events).last().contains("PX4 gidince 10 sn sonra kendisi durur (SIM_PX4_GIDINCE_DUR=10)"));
-	QVERIFY(!qEnvironmentVariableIsSet("SIM_PX4_GIDINCE_DUR")); // only the helper's: not the sim's terminal, nor QGC
+	QVERIFY(texts(events).last().contains("PX4 gidince 10 sn sonra kendisi durur (AUTO_FOLLOW_PX4_YOKSA_DUR=10)"));
+	QVERIFY(!qEnvironmentVariableIsSet("AUTO_FOLLOW_PX4_YOKSA_DUR")); // only the helper's: not the sim's terminal, nor QGC
 }
 
 QTEST_GUILESS_MAIN(TestSimHelpers)

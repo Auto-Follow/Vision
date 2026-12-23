@@ -1429,7 +1429,7 @@ Panel {
             Line {
                 visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0
                 text: p.replayOther ? "kayıttan oynatma: canlı metrik gösterilmez"
-                      : p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
+                      : p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (sim_ozet)")
                       : p.simSide ? (p.slot === "dunya_insan" || p.slot === "rota" ? "bu kutunun metriği yok" : "metrik yok: " + simBlocks.programOfSlot(p.slot) + " çalışmıyor")
                       : "zincir metrik bildirmiyor"
                 color: Theme.textMuted

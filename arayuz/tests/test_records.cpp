@@ -293,19 +293,19 @@ private slots:
 		Records r(SAMPLES, SAMPLES + "/gz_log");
 		Launcher launcher(tmp.path());
 		const QString root = SAMPLES + "/denemeler/";
-		const qint64 pid = launcher.start("karsilastir", QStringLiteral(AF_TEST_DATA) + "/bin/sahte_karsilastir",
+		const qint64 pid = launcher.start("sim_karsilastir", QStringLiteral(AF_TEST_DATA) + "/bin/sahte_karsilastir",
 						  {root + "2026-11-28_02-11-31_tam_deneme", root + "2026-11-27_17-59-04_ft_hizli"});
 		QVERIFY(pid > 0);
 		QSignalSpy done(&r, &Records::jobFinished);
-		r.watchJob("karsilastir", pid, launcher.lastLog(), {{"pair", "a"}});
-		QVERIFY(r.jobRunning("karsilastir"));
+		r.watchJob("sim_karsilastir", pid, launcher.lastLog(), {{"pair", "a"}});
+		QVERIFY(r.jobRunning("sim_karsilastir"));
 		QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 10000);
-		QCOMPARE(done[0][0].toString(), QString("karsilastir"));
+		QCOMPARE(done[0][0].toString(), QString("sim_karsilastir"));
 		QVERIFY(done[0][1].toBool());
 		QCOMPARE(done[0][3].toMap().value("folder").toString(),
 			 SAMPLES + "/karsilastirmalar/2026-11-28_02-11-31_tam_deneme__2026-11-27_17-59-04_ft_hizli");
 		QCOMPARE(done[0][3].toMap().value("pair").toString(), QString("a"));
-		QVERIFY(!r.jobRunning("karsilastir"));
+		QVERIFY(!r.jobRunning("sim_karsilastir"));
 		// the recorder stand-in waits for Ctrl+C like sim_kayit
 		const qint64 rec = launcher.start("sim_kayit", QStringLiteral(AF_TEST_DATA) + "/bin/sahte_sim_kayit", {"deneme_a"});
 		r.watchJob("sim_kayit", rec, launcher.lastLog());
@@ -378,7 +378,7 @@ private slots:
 		QVERIFY(QDir(tmp.path()).mkpath("ozetsiz"));
 		const QStringList lines = {
 			"echo 'Kayıt: " + folder + "'; echo 'UYARI: özet yazılamadı:'; echo 'KeyError: t_sim'; "
-			"echo 'Kayıtlar yerinde; özeti sonra yeniden yazmak için: ozet ozetsiz'",
+			"echo 'Kayıtlar yerinde; özeti sonra yeniden yazmak için: sim_ozet ozetsiz'",
 			"echo 'Kayıt başlamadan durduruldu; klasör silindi.'",
 		};
 

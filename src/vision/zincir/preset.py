@@ -9,7 +9,7 @@ Where a preset comes from (kaynak) and its Turkish label (etiket):
                                ~/auto_follow_kayitlar/tarifler/ is still read, never written
     dosya   dosya              another YAML file given by its path
     deneme  kayıttan oynatma   a playback's preset that is no file as it is (the card's slots, or a
-                               preset with --yuva changes)
+                               preset with --slot changes)
 
 The chain keeps the sections of its slots at the start (bolumler: the same shape as a preset
 file's sections, so that Farklı kaydet writes them as they are) and compares them with the

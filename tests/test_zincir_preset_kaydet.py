@@ -437,7 +437,7 @@ def test_kaydet_elle_degisen_dosyayi_ezmez(ev):
 
 
 def test_oynatmadan_farkli_kaydet_tabanin_ust_anahtarlari_kalir(ev, tmp_path):
-    """r3 D2 (GG25): Farklı kaydet from a playback with a slot changed (--yuva) keeps the other
+    """r3 D2 (GG25): Farklı kaydet from a playback with a slot changed (--slot) keeps the other
     top keys of the playback's base preset (gonderici, golge ...)."""
     from sahte_deneme import sahte_deneme
 

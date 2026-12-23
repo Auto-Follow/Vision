@@ -355,7 +355,7 @@ void CameraSource::updateStatus()
 
 // The stream is decoded and shrunk to half size (1152 x 648) by GStreamer. decodebin picks the decoder from the
 // stream's profile: VA-API (the graphics card) for 4:2:0 streams, the software decoder otherwise (the sim's
-// GstCameraSystem encodes RGB as High 4:4:4, which VA-API cannot decode; measured). AF_H264_BORU replaces the part
+// GstCameraSystem encodes RGB as High 4:4:4, which VA-API cannot decode; measured). AUTO_FOLLOW_H264_HATTI replaces the part
 // between the parser and the appsink.
 bool CameraSource::startH264(int port)
 {
@@ -365,7 +365,7 @@ bool CameraSource::startH264(int port)
 	const QString sink = QStringLiteral(" ! appsink name=cikis drop=true max-buffers=1 sync=false");
 	QStringList options;
 
-	if (qEnvironmentVariableIsSet("AF_H264_BORU")) { options << QString::fromLocal8Bit(qgetenv("AF_H264_BORU")); }
+	if (qEnvironmentVariableIsSet("AUTO_FOLLOW_H264_HATTI")) { options << QString::fromLocal8Bit(qgetenv("AUTO_FOLLOW_H264_HATTI")); }
 
 	options << "decodebin ! videoconvert ! videoscale ! video/x-raw,format=RGBA,width=1152,height=648";
 

@@ -1,6 +1,6 @@
 """The disturber of the Vision chain (trials only; the pi profile does not allow it): sim-yon's
---gecikme and --her. gecikme_ms holds every message back that long on the source's clock (its age
-then includes the delay); her N passes one of every N decisions that would send something.
+--gecikme and --kare-araligi. gecikme_ms holds every message back that long on the source's clock
+(its age then includes the delay); her N passes one of every N decisions that would send something.
 """
 
 import collections

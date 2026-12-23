@@ -224,7 +224,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
         secenek_coz("gonderici", "af_los")
     assert ana.main([str(klasor), "--etkin"]) == 2
     assert "PX4'e hiçbir şey gönderilmez" in capsys.readouterr().err
-    assert ana.main(["ground_truth", "--hiz", "kare"]) == 2  # playback flags with a preset
+    assert ana.main(["ground_truth", "--oynatma", "kare"]) == 2  # playback flags with a preset
 
 
 def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
@@ -279,7 +279,7 @@ def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):
         },
     }}  # fmt: skip
     deneme = deneme_oku(sahte_deneme(tmp_path / "d", kart=kart))
-    with pytest.raises(DenemeError, match="--yuva algilayici="):
+    with pytest.raises(DenemeError, match="--slot algilayici="):
         denemenin_preseti(deneme)
     # the flight's file kept in the model folder under its name: that one is played
     klasor = ev / "auto-follow-modeller"

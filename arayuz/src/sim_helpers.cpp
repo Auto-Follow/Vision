@@ -39,14 +39,16 @@ QStringList SimHelpers::argumentsOf(const QString &kind, const QString &position
 {
 	if (kind != "sim_konum_paylas") { return {}; }
 
-	return positionError == "hatasiz" ? QStringList{"--hata", "0"} : QStringList{"--tohum", "1"};
+	return positionError == "hatasiz" ? QStringList{"--hata", "0"} : QStringList{"--seed", "1"};
 }
 
 QStringList SimHelpers::environmentOf(const QString &kind)
 {
 	if (!KINDS.contains(kind)) { return {}; }
 
-	return {QStringLiteral("SIM_PX4_GIDINCE_DUR=%1").arg(SELF_STOP_MS / 1000)};
+	// the second name: a helper of an Autopilot from before 23.12.2026
+	const QString seconds = QString::number(SELF_STOP_MS / 1000);
+	return {"AUTO_FOLLOW_PX4_YOKSA_DUR=" + seconds, "SIM_PX4_GIDINCE_DUR=" + seconds};
 }
 
 QString SimHelpers::positionErrorName(const QString &choice)
@@ -175,7 +177,12 @@ QString SimHelpers::resolve(const QString &command)
 	if (!onPath.isEmpty()) { return onPath; }
 
 	const QFileInfo local(QDir::homePath() + "/.local/bin/" + command);
-	return runnable(local) ? local.absoluteFilePath() : QString();
+
+	if (runnable(local)) { return local.absoluteFilePath(); }
+
+	// kur.sh not run since the commands were renamed (23.12.2026): their old links are still there
+	static const QHash<QString, QString> before{{"sim_ozet", "ozet"}, {"sim_karsilastir", "karsilastir"}};
+	return before.contains(command) ? resolve(before.value(command)) : QString();
 }
 
 QString SimHelpers::notFound(const QString &kind, const QString &command)
@@ -287,7 +294,7 @@ bool SimHelpers::start(const QString &kind)
 	_own[kind] = own;
 	emit event(kind + " başlatılıyor" + (arguments.isEmpty() ? QString() : ": " + arguments.join(' ')) + " (günlük "
 		   + AppSettings::shortPath(own.log) + "; PX4 gidince " + QString::number(SELF_STOP_MS / 1000) + " sn sonra kendisi durur ("
-		   + environment.join(' ') + "))", 1);
+		   + environment.value(0) + "))", 1);
 	_timer.start();
 	refresh();
 	return true;

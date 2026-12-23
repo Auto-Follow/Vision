@@ -57,8 +57,6 @@ ALLOWED: list[tuple[str, str, str]] = [
     ("KeyboardContent.qml", "koşuyor", "the person runs"),
     ("*", "/tarifler", "the presets' folder"),
     ("*", "config/tarifler", "the presets' folder"),
-    ("*", "kamera-konusu", "a command line option"),
-    ("*", "--tohum", "an option of sim_konum_paylas"),
     ("ayar.py", "kip etkin|golge", "a word of the command vision_ayar"),
     ("dongu.py", "(durum, ayar, kip, blok", "the names of the requests"),
     ("dongu.py", "kip ", "the event's name in olaylar.txt; vision_status.cpp reads it"),

@@ -107,8 +107,8 @@ bool PortalFileChooser::portalAvailable()
 void PortalFileChooser::chooseFile(const QString &heading, const QString &filterName, const QStringList &patterns)
 {
 	// tests and off-screen runs: never open a window on the user's screen
-	if (qEnvironmentVariableIsSet("AF_PORTAL_KAPALI") || QGuiApplication::platformName() == "offscreen") {
-		emit error("Dosya penceresi bu çalıştırmada kapalı (AF_PORTAL_KAPALI)");
+	if (qEnvironmentVariableIsSet("AUTO_FOLLOW_PORTAL_KAPALI") || QGuiApplication::platformName() == "offscreen") {
+		emit error("Dosya penceresi bu çalıştırmada kapalı (AUTO_FOLLOW_PORTAL_KAPALI)");
 		return;
 	}
 

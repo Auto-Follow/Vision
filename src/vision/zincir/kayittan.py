@@ -596,7 +596,7 @@ def _ucustaki_model(kart: dict[str, Any], ad: str) -> tuple[str, str, str | None
     simdi = f", dosyada {sha_simdi[:12]}…" if sha_simdi else ""
     raise DenemeError(
         f"kayıttaki model dosyası bulunamadı ya da uçuştan beri değişmiş ({ad or kartin}; uçuşta "
-        f"sha256 {uc}…{simdi}): --yuva algilayici=<seçenek> ile seç"
+        f"sha256 {uc}…{simdi}): --slot algilayici=<seçenek> ile seç"
     )
 
 
@@ -616,7 +616,7 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
         if secenek not in TURLER[slot]:
             raise DenemeError(
                 f"kartta {slot} seçeneği {secenek!r}: oynatmada bilinmiyor; "
-                f"--yuva {slot}=<seçenek> ile seç"
+                f"--slot {slot}=<seçenek> ile seç"
             )
         veri: dict[str, Any] = {"tur": secenek}
         ayarlar = bolum.get("ayarlar") or {}
@@ -632,7 +632,7 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
         if secenek == "dosya":
             raise DenemeError(
                 f"kayıttaki {slot} bir .py dosyasıydı ({bolum.get('name')}): yolu kartta yok; "
-                f"--yuva {slot}=<dosya.py> ile seç"
+                f"--slot {slot}=<dosya.py> ile seç"
             )
         tarif[slot] = veri
     bozucu = (yuvalar.get("bozucu") or {}).get("ayarlar") or {}
@@ -648,13 +648,14 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
 # their defaults there: the ground truth preset does the same with these values (spec §22 item 3)
 SIM_YON_PAYLAS_ARGUMANLARI = {
     "--gecikme": ("gecikme_ms", float, 0.0),  # [ms] every message held back that long
-    "--her": ("her", int, 1),  # one message of every N frames
+    "--kare-araligi": ("her", int, 1),  # one message of every N frames
+    "--her": ("her", int, 1),  # its name before 23.12.2026, in the cards of then
     "--gorunen": ("gorunen_esigi", float, 0.5),  # "target" when this share of the person is seen
 }
 
 
 def _sim_yon_paylas_argumanlari(argumanlar: Any) -> dict[str, Any]:
-    """--gecikme, --her and --gorunen of sim_yon_paylas' arguments in the card (`--x v` or
+    """--gecikme, --kare-araligi and --gorunen of sim_yon_paylas' arguments in the card (`--x v` or
     `--x=v`, the last one counts, as argparse); sim_yon_paylas' defaults for the others."""
     degerler = {
         anahtar: varsayilan for anahtar, _, varsayilan in SIM_YON_PAYLAS_ARGUMANLARI.values()
@@ -819,7 +820,7 @@ def oynatma_ayari(
     if deneme.gercek_yolu is None and gercek_isteyen:
         raise DenemeError(
             f"denemede {GERCEK} yok: {', '.join(gercek_isteyen)} ground truth ister; "
-            "--yuva ile başka bir seçenek seç"
+            "--slot ile başka bir seçenek seç"
         )
     kamera_notu = _kaydin_kamerasi(ayar, deneme)
     if kamera_notu is not None:

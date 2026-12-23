@@ -108,7 +108,7 @@ function(af_scenario name file ini offset)
 	math(EXPR cmd "38611 + ${offset}")
 	add_test(NAME ${name}
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fresh_layout.sh ${AF_WORK}/${ini} ${from}
-			${AF_RUNNER} $<TARGET_FILE:af_arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
+			${AF_RUNNER} $<TARGET_FILE:auto-follow-arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
 			--duzen ${AF_WORK}/${ini} --cikti ${AF_WORK}/${name} --mavlink-port ${mav} --durum-port ${vis}
 			--kopru-port ${brg} --kopru-istek 127.0.0.1:${req} --ayar-adresi 127.0.0.1:${cmd}
 			--gunluk-klasoru ${AF_WORK}/${name}/gunluk --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty
@@ -120,7 +120,7 @@ function(af_scenario name file ini offset)
 			--ozet-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_ozet
 			--karsilastir-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_karsilastir ${ARGN})
 	set_tests_properties(${name} PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AUTO_FOLLOW_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1"
 		TIMEOUT 90 LABELS scenario)
 	set_property(GLOBAL APPEND PROPERTY AF_SCENARIO_TESTS ${name})
 endfunction()
@@ -537,7 +537,7 @@ af_clean(clean_first_show first_show.ini)
 af_scenario(scenario_first_show first_show.json first_show.ini 28 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 set_tests_properties(scenario_first_show PROPERTIES FIXTURES_REQUIRED clean_first_show
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1;QT_LOGGING_RULES=qt.scenegraph.time.compilation=true"
+	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AUTO_FOLLOW_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1;QT_LOGGING_RULES=qt.scenegraph.time.compilation=true"
 	FAIL_REGULAR_EXPRESSION "ILK_GOSTERIM_BASLADI.*material shaders prepared")
 af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
@@ -651,19 +651,19 @@ endforeach()
 af_unit_test(test_ui_scale)
 add_test(NAME font_check COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/font_check.sh ${CMAKE_CURRENT_SOURCE_DIR}/../qml)
 # olc: a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
-# to fit: AF_ARAYUZ_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
+# to fit: AUTO_FOLLOW_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/samples_made/olcek_175.ini "[settings]\nuiScale=175\n")
 add_test(NAME make_scale_layout_175 COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/samples_made/olcek_175.ini
 	${AF_WORK}/olcek_175_kaynak.ini)
 set_tests_properties(make_scale_layout_175 PROPERTIES FIXTURES_SETUP scale_layout_175)
 af_scenario_after(scenario_ui_scale_fits_1920 olcek_175_kaynak.ini ui_scale_fits_1920.json ui_scale_fits_1920.ini 173 --kip sim
 	--boyut 1920x1008)
-set_property(TEST scenario_ui_scale_fits_1920 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
+set_property(TEST scenario_ui_scale_fits_1920 APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1920x1048)
 af_scenario_after(scenario_ui_scale_fits_1366 olcek_175_kaynak.ini ui_scale_fits_1366.json ui_scale_fits_1366.ini 174 --kip sim
 	--boyut 1366x696)
-set_property(TEST scenario_ui_scale_fits_1366 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1366x736)
+set_property(TEST scenario_ui_scale_fits_1366 APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1366x736)
 set_tests_properties(scenario_ui_scale_fits_1920 scenario_ui_scale_fits_1366 PROPERTIES FIXTURES_REQUIRED scale_layout_175)
-set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
+set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1920x1048)
 # ust (04.12): the top view's texts (drawn on a Canvas, so no_cut does not see them): the words on the camera's ground area
 # lie over no other text, in the smallest window and a maximised one
 af_scenario(scenario_top_view_labels_small top_view_labels.json top_view_labels_small.ini 180 --kip sim --boyut 1380x724)
@@ -676,7 +676,7 @@ af_scenario(scenario_top_view_overlap_large top_view_overlap.json top_view_overl
 af_scenario(scenario_active_mode_text active_mode_text.json active_mode_text.ini 182 --kip sim --boyut 1920x1080)
 af_scenario(scenario_mode_button mode_button.json mode_button.ini 270 --kip sim --boyut 1920x1080)
 # task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
-# Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --tohum 1, Hatasız = --hata 0; a change restarts
+# Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --seed 1, Hatasız = --hata 0; a change restarts
 # the running helper with Ctrl+C, a helper that does not run only starts with it next time
 af_scenario(scenario_position_error position_error.json position_error.ini 160 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
@@ -754,10 +754,10 @@ endforeach()
 # the same with a saved scale larger than the screen allows: 135 % on 1920 × 1080, 95 % on 1366 × 768 (as ui_scale_fits_*)
 af_scenario_after(scenario_tour_scaled_135 olcek_175_kaynak.ini tour_scaled_135.json tour_scaled_135.ini 238 --kip sim
 	--boyut 1920x1008)
-set_property(TEST scenario_tour_scaled_135 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1920x1048)
+set_property(TEST scenario_tour_scaled_135 APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1920x1048)
 af_scenario_after(scenario_tour_scaled_95 olcek_175_kaynak.ini tour_scaled_95.json tour_scaled_95.ini 239 --kip sim
 	--boyut 1366x696)
-set_property(TEST scenario_tour_scaled_95 APPEND PROPERTY ENVIRONMENT AF_ARAYUZ_EKRAN=1366x736)
+set_property(TEST scenario_tour_scaled_95 APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1366x736)
 set_tests_properties(scenario_tour_scaled_135 scenario_tour_scaled_95 PROPERTIES FIXTURES_REQUIRED scale_layout_175)
 # a picture of every step at 1600 × 900 (work/scenario_tour_pictures/tur_NN.png), the sample frame in the camera
 af_scenario(scenario_tour_pictures tour_pictures.json tour_pictures.ini 240 --kip sim --boyut 1600x900
@@ -860,13 +860,13 @@ af_unit_test(test_single_instance)
 math(EXPR second_mav "34445 + 466")
 math(EXPR second_vis "35610 + 466")
 add_test(NAME second_opening COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/ikinci_acilis.py ${AF_WORK}/second_opening
-	${CMAKE_CURRENT_SOURCE_DIR}/samples ${second_vis} -- $<TARGET_FILE:af_arayuz> --gz-yok --kip sim --boyut 1280x800
+	${CMAKE_CURRENT_SOURCE_DIR}/samples ${second_vis} -- $<TARGET_FILE:auto-follow-arayuz> --gz-yok --kip sim --boyut 1280x800
 	--mavlink-port ${second_mav} --kopru-port 37079 --kopru-istek 127.0.0.1:38078 --ayar-adresi 127.0.0.1:39077
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty --autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot
 	--gunluk-klasoru ${AF_WORK}/second_opening/gunluk --kayit-klasoru ${AF_WORK}/second_opening/kayitlar
 	--gazebo-kayitlari ${AF_WORK}/second_opening/gz_log --terminal true --zincir-komutu true)
 set_tests_properties(second_opening PROPERTIES TIMEOUT 120 LABELS scenario
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1")
+	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;AUTO_FOLLOW_PORTAL_KAPALI=1;GZ_PARTITION=af_sinama;GZ_IP=127.0.0.1")
 # ▶ stays shut while the terminal compiles PX4 and comes back when the terminal is closed or its command fails
 af_scenario(scenario_sim_open_compiling sim_open_compiling.json sim_open_compiling.ini 464 --kip sim --boyut 1920x1080
 	--terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_derleyen)
@@ -957,7 +957,7 @@ function(af_stop_scenario name file offset)
 		--kayit-komutu ${AF_STOP_BIN}/sim_kayit --kopru-komutu ${AF_STOP_BIN}/sim_px4_kopru
 		--kutu-komutu ${AF_STOP_BIN}/sim_kutu_paylas --konum-komutu ${AF_STOP_BIN}/sim_konum_paylas ${app_options})
 	set_tests_properties(${name} PROPERTIES TIMEOUT 120 ENVIRONMENT
-		"QT_QPA_PLATFORM=offscreen;AF_PORTAL_KAPALI=1;GZ_IP=127.0.0.1;PYTHONDONTWRITEBYTECODE=1")
+		"QT_QPA_PLATFORM=offscreen;AUTO_FOLLOW_PORTAL_KAPALI=1;GZ_IP=127.0.0.1;PYTHONDONTWRITEBYTECODE=1")
 endfunction()
 set(AF_ALL_SIX --ac kayit:deneme --ac zincir:v01_onnx --ac px4 --ac gz --ac kutu --ac konum --ac kopru --gecikme kayit=1.5)
 set(AF_STOPPED_LINE "arayüz kapanıyor: arkada çalışanlar durduruldu")

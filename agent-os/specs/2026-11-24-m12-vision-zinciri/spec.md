@@ -279,7 +279,7 @@ kip), **preset** ("hazır ayar"), **confidence** ("güven"). Kod, dosya, komut a
 - Her slotun metriklerinde `window_s` (30) ve `frames` (pencerede o metriğe giren kare). Ground truth yokken (Pi, ya da
   `sim_kutu_paylas` kapalı) slotun `gercek`'u `false`, ground truth isteyen sayılar `null`; ölçüler (süre, hız,
   confidence, gecikme) kalır.
-- Canlı metrik bir izleme aracıdır; resmî sayılar uçuştan sonra `ozet`'ten (k2) ve m8'in çevrimdışı karşılaştırmasından
+- Canlı metrik bir izleme aracıdır; resmî sayılar uçuştan sonra `sim_ozet`'ten (k2) ve m8'in çevrimdışı karşılaştırmasından
   çıkar (tasarım §2.1). Aynı formül iki yerde: sim denemesinde ikisi yan yana konur.
 
 **16. "Simin gerçek yönü" seçeneği** (`pikselden_yon: sim_gercek_yon`, yalnız sim; sözleşme "Varsayımlar"da)
@@ -421,7 +421,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
      `bloklar.vision_zinciri.model.dosya`'sından, yoksa adındaki `dosya@sha12` ile `~/auto-follow-modeller/`'de aranır;
      kartın dosyası o uçuşun sha256'sını (`model.sha256`, yoksa adındaki `@sha12`) taşımıyorsa (uçuştan sonra aynı
      adla yeniden yazılmış) doğru sha'lı dosya model klasöründe adla aranır (r3 D4); bulunamazsa Türkçe hata
-     ("`--yuva algilayici=<seçenek>` ile seç"); bölüme dosyanın `sha256`'sı yazılır;
+     ("`--slot algilayici=<seçenek>` ile seç"); bölüme dosyanın `sha256`'sı yazılır;
   3. kartta Vision zinciri yoksa ve yön kaynağı `sim_yon_paylas` ise (bugünkü denemelerin çoğu) **ground truth
      preset'i** `ground_truth`; `sim_yon_paylas`'ın kararı değiştiren üç argümanı oynatmaya geçer (tasarım §1.1:
      `sim_yon_paylas`'ın yaptığı = `ground_truth`): `--gecikme` / `--her` Gecikme / gürültü'ye, `--gorunen` ("insanın en
@@ -430,7 +430,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
      farkı söyler ("... sim_yon_paylas'ın argümanlarıyla: görünen eşiği 0,3");
   4. hiçbiri yoksa `ground_truth`.
   Hangisinin seçildiği ve nedeni durumda (`oynatma.preset_kaynagi`) ve terminalde Türkçe.
-- **Tek slot değişebilir:** komut satırında `--yuva <slot>=<seçenek>` (birden çok kez verilebilir), çalışırken bugünkü
+- **Tek slot değişebilir:** komut satırında `--slot <slot>=<seçenek>` (birden çok kez verilebilir), çalışırken bugünkü
   `blok` ve `model` istekleri. Bir **seçenek** şunlardan biridir (`secenek_coz`): git'teki bir preset'in adı (o preset'in o
   slotunun bölümü alınır: `coco_onnx`, `v02_onnx`, `ground_truth_gecikmeli` ...), slotun yerleşik türü (`kusursuz_kutu`,
   `en_guvenli`, `govde_dogrultusu`, `sim_gercek_yon`), bir dosya (`.py` → `dosya`, `.onnx` → `opencv_onnx`, `.pt` →
@@ -514,7 +514,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   sonra saat kararların zamanına dek akar; canlıda da böyle gönderilirlerdi): son kareler "karar yok" sayılmaz
   (r3 D3).
 - İlerleme (durumda `karsilastirma`): `evre` (`a`, `b`, `metrikler`), `yuzde`, `kalan_s` (işlenen kare hızından),
-  `kare`, `toplam` (iki koşunun kare toplamı); bitince `ozet` (iki seçeneğin `recall`, `false_alarm`, `iou_median`,
+  `kare`, `toplam` (iki koşunun kare toplamı); bitince `sim_ozet` (iki seçeneğin `recall`, `false_alarm`, `iou_median`,
   `err_median_deg`; `rota` kapsamı) ve `klasor`.
 - Aynı anda tek karşılaştırma; yenisi "bir karşılaştırma zaten sürüyor" diye reddedilir.
 - **Doğrulama:** m8'in 27.11 411 karelik karşılaştırmasının (kosu_1919/cevrimdisi_2) kayıtlarıyla `kayit_metrikleri`
@@ -615,7 +615,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
 - Zincir hangi preset'le açıldığını ve o andaki slotlarını (blok + ayarlar) başlangıçta saklar. Her durum paketinin ve
   her cevabın `ayarlar`'ında `preset` (şema "Varsayımlar"da): adı, kaynağı (`git` "herkeste aynı" | `kendi`
   "senin" | `dosya` (başka bir YAML yolu) | `deneme` "kayıttan oynatma": oynatmanın, bir dosyanın kendisi olmayan
-  preset'i (kartın slotlarından kurulan ya da `--yuva` ile değiştirilen); oynatmada değişiklik yoksa preset'in
+  preset'i (kartın slotlarından kurulan ya da `--slot` ile değiştirilen); oynatmada değişiklik yoksa preset'in
   dosyasının kaynağı), dosyası, `degisti` ve değişen slotların satırları (`tarif_farki`: slot, Türkçe adı, `once` =
   preset'teki, `simdi` = çalışan, `tur` = Geri al'da nasıl döner: `canli` | `yeniden_baslar`, değişen alanlar;
   dosyanın bir `AYARLAR` değeri `ayarlar.<ad>`, `canli`), Kaydet'in yapılıp yapılamayacağı ve nedeni (`kaydet` yalnız
@@ -659,7 +659,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
   hangi preset'ten, Vision commit'i), `ad`, `aciklama` (verilmezse: "<taban>'dan: <değişen slotlar>"), `profil`, `kip`
   (taban preset'inki; kip "değişti" sayılmaz), taban preset dosyasının öbür üst anahtarları (ör. `kusursuz_kutu`,
   `durum`, `komut`) olduğu gibi (zincir açılırken okunduğu hâliyle), beş slot bölümü şimdiki hâliyle. Kayıttan
-  oynatmada taban, oynatmanın kurulduğu preset dosyasıdır (`--yuva` ile değişmiş olsa da; kartın slotlarından ya da
+  oynatmada taban, oynatmanın kurulduğu preset dosyasıdır (`--slot` ile değişmiş olsa da; kartın slotlarından ya da
   `sim_yon_paylas`'ın argümanlarından kurulan preset'te `ground_truth.yaml`; r3 D2). Kayıttan oynatmadan kaydedilen
   preset'te Kamera slotu yazılmaz (profilinki: `gz`; tasarım §4.6 "preset'i kaydet, simde yeniden uç"). Yollar `~`
   ile.
@@ -747,7 +747,7 @@ kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
 - OpenCV DNN, Ultralytics ve Hailo algılayıcıları, "Model yükle", güven eşiği (m08, m07, m23).
 - Kilitli hedef seçici, 0,3 s tolerans, kilidi bırakma, çoklu kişi (m11).
 - Arayüz ve yön kaynağının süreç düzeyinde takası (`sim-yon`'u durdurup zinciri başlatmak arayüzün işi, m20).
-- Deneme klasörü, kamera videosu, Gazebo kaydı, `ozet`, `karsilastir` (4. adım, m17).
+- Deneme klasörü, kamera videosu, Gazebo kaydı, `sim_ozet`, `sim_karsilastir` (4. adım, m17).
 - Simin ground_truth kutu yayıncısı (m06, Autopilot; bu spec'in bağımlılığı, kodu Vision'a girmez).
 - PX4 tarafı, Kurt'un parametreleri (m15, m16); ICD, eksen ve haberleşme tanımları (m03–m05).
 - Tutum telafisi ve gecikme telafisi (m10'un (a) kararı; Kurt'a soru tasarım 10.5).
@@ -760,7 +760,7 @@ kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
   (istek adları `play`, `pause`, `seek`, `speed`, `compare`; tasarım §5.1'in `oynat`, `dur`, `git`, `golge2` önerisinin
   yerine, bt'nin adları).
 - Kayıttan oynatmada ve Karşılaştır'da bu spec'in dışında: arayüzün Kayıttan oynat paneli, zaman çizgisi ve Karşılaştır
-  ekranı (m20, ar); uçuş karşılaştırması (kapalı döngü: k2'nin `karsilastir`'ı, m06); İnsanı bul'un canlı B'si (ikinci
+  ekranı (m20, ar); uçuş karşılaştırması (kapalı döngü: k2'nin `sim_karsilastir`'ı, m06); İnsanı bul'un canlı B'si (ikinci
   algılayıcı süreci, tasarım §5.4 üçüncü madde: sonra); gerçek uçuş kayıtlarının oynatması (ground truth yok; m25'ten
   sonra); Takip modu ve Dron kutularının "o uçuşta" değerleri (arayüz `px4.ulg`'den okur).
 - Yeni blok ve preset'i kaydetmekte bu spec'in dışında: arayüzün "Şablondan başla…", "Kendi .py dosyam…", "değişti"
@@ -912,7 +912,7 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
       "mesaj": null, "ozet": null}
     ```
     `taban`: `{"preset": "ground_truth", "kaynak": "<neden>"}` (gereksinim 22). `durum`: `calisiyor` | `bitti` | `hata` |
-    `durduruldu`; bitince `ozet`: `{"a": {"recall": 0.99, "false_alarm": 0.0,
+    `durduruldu`; bitince `sim_ozet`: `{"a": {"recall": 0.99, "false_alarm": 0.0,
     "iou_median": 0.8, "err_median_deg": 0.2, "visible_frames": 2950}, "b": {...}, "b_kacirdi_a_buldu": 1012}` (rota
     kapsamı). Canlıda:
     ```json

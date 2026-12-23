@@ -45,9 +45,9 @@ QVariant AppSettings::defaultValue(const QString &name) const
 	// the records' short commands (m06 Adım 45) and their folder (outside every repository)
 	if (name == "recordCommand") { return QStringLiteral("sim_kayit"); }
 
-	if (name == "summaryCommand") { return QStringLiteral("ozet"); }
+	if (name == "summaryCommand") { return QStringLiteral("sim_ozet"); }
 
-	if (name == "compareCommand") { return QStringLiteral("karsilastir"); }
+	if (name == "compareCommand") { return QStringLiteral("sim_karsilastir"); }
 
 	if (name == "recordsDir") { return QDir::homePath() + "/auto-follow-kayitlar"; }
 
