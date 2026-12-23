@@ -2,7 +2,7 @@
 
 Yol haritası **m08** ("Simülasyonda Hailo olmadan algılama"). Dal `deney/m08-laptop-algilama` (Vision'ın yerel
 kopyası `~/Desktop/Projects/Vision-m12-deneme`, m12'nin `9b1e56c` ucunun üstünde). Ölçüm betikleri ve ham çıktılar
-depo dışında: `~/Desktop/Follow/3_m06_Simulasyon/Deneme/laptop_algilama/olcum/` (Claude'un aracı, ekibin kodu değil).
+depo dışında: `Deneme/laptop_algilama/olcum/` (Claude'un aracı, ekibin kodu değil).
 
 ## 1. Karar
 

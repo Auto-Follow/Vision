@@ -1,7 +1,7 @@
 # Preset'ler: ground truth preset'i = `sim_yon_paylas` mı? (GG13–GG14, 28.11.2026, ps)
 
 Spec §19'un ölçümü. Claude ölçtü (ps ajanı); betikler, ham veri ve rapor repo dışında:
-`~/Desktop/Follow/3_m06_Simulasyon/Deneme/presetler/` (`betikler/`, `kosular/`, `analiz/`, `rapor.md`).
+`Deneme/presetler/` (`betikler/`, `kosular/`, `analiz/`, `rapor.md`).
 
 ## Düzen (iki ölçüm için de)
 

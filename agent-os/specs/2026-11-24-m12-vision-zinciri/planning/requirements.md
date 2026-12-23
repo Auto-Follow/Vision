@@ -186,7 +186,7 @@ spec "Varsayımlar"). Zincir aynı kuralı korur; kutu en az 1 px en ve boyda ol
   şeyin ne olduğunu, nerede olduğunu göremem; içini göremediğim, geliştiremediğim kapalı bir kutu." "Bu dediğim
   projedeki diğer şeyler için de geçerli."
 - Hüseyin, 23.11: "mimarideki, döngüdeki her kısmı bir blok olarak düşün, istersen arayüzde bile."
-- 28.11 ~02:05 (`kararlar.md` K12): `~/Desktop/Follow/m06_Acik_Bloklar_Tasarimi.pdf` ONAYLANDI; A1–A6 "önerilenlerle
+- 28.11 ~02:05 (`kararlar.md` K12): tasarım belgesi "m06 Açık Bloklar" (depo dışında) onaylandı; A1–A6 "önerilenlerle
   onay". Yapım önce deney dallarında, asıl dallara yalnız onaydan sonra (bugünkü düzen).
 - 28.11 ~02:05 (`kararlar.md` K13, terimler tablosu `terimler_2811.md`): alanda yerleşmiş İngilizce terim Türkçesinden
   açıksa İngilizce: ground truth (doğru cevap), shadow / active mode (gölge / etkin kip), confidence (güven), pipeline

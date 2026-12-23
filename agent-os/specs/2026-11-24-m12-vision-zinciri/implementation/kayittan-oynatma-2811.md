@@ -1,7 +1,7 @@
 # Kayıttan oynatma ve Karşılaştır: gerçek kayıtta doğrulama (GG20, 29.11.2026, ko)
 
 Spec §26'nın ölçümü. Claude ölçtü (ko ajanı); betikler, ham çıktılar ve rapor repo dışında:
-`~/Desktop/Follow/3_m06_Simulasyon/Deneme/kayittan_oynatma/` (`betikler/`, `kosular/`, `rapor.md`). Sim
+`Deneme/kayittan_oynatma/` (`betikler/`, `kosular/`, `rapor.md`). Sim
 açılmadı (gerekmedi); ağır koşular ortak kilitle ve `nice -n 19` ile, başka ajanların simleri sürerken (yük 7–12).
 
 ## Düzen

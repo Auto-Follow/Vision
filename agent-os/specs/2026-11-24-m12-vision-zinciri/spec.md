@@ -872,7 +872,7 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   AF_LOS'a koyduğu ve `gercek_degerler.csv`'nin `los_x/y/z` sütunlarındaki değerin aynısı. `float32` (yön hatası
   < 1e-5°). İlk 5 değer bugünküyle aynı: onları okuyanlar "en az 5 değer" kuralıyla bozulmaz (Vision zinciri bu spec'le
   öyle okur; tam 5 değer isteyen başka okuyucular m06'da güncellenir). Ayrıntı ve gerekçe:
-  `~/Desktop/Follow/3_m06_Simulasyon/Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`.
+  `Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md` (depo dışında).
 - **Kayıt sütunları**: p1 ve k1'den; 4. adım (m17) deneme klasörünü kurarken kesinleşir. `af_los.csv`'nin son
   sütunu `kare_no` (r3 D6, 30.11: kararın karesi, `algilama.csv`'nin `kare_no`'suyla aynı; aynı `t_kare`'li kareler
   de doğru eşlenir); sütunu olmayan eski kayıtlar `t_kare` ile eşlenir. Sona eklendi: sütunları adıyla okuyanlar

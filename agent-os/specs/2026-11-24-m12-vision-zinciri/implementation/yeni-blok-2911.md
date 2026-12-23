@@ -1,7 +1,7 @@
 # Yeni blok şablonu ve preset'i kaydetmek: kısa deneme (GG24, 29.11.2026, y7)
 
 Spec §32'nin denemesi. Claude yaptı (y7 ajanı); betik, ham çıktılar ve rapor repo dışında:
-`~/Desktop/Follow/3_m06_Simulasyon/Deneme/yeni_blok/` (`betikler/deneme.py`, `kosular/`, `rapor.md`). Sim açılmadı:
+`Deneme/yeni_blok/` (`betikler/deneme.py`, `kosular/`, `rapor.md`). Sim açılmadı:
 kayıttan, ortak kilitle ve `nice -n 19` ile.
 
 ## Düzen
