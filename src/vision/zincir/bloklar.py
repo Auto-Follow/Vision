@@ -1,9 +1,9 @@
 """The built-in blocks of m12 and the wrappers of the team's own block files:
 
-    detector        KusursuzKutu: the perfect box of the simulation (sim-kutu of m06), no pixels
+    detector        GroundTruthKutu: the perfect box of the simulation (sim-kutu of m06), no pixels
     target selector EnGuvenli: the most confident box, no lock (sim-yon's behaviour; m11 brings the
                     locked one) | DosyaSecici: a user's sec(kutular, onceki)
-    pixel->direction OrtatepeM10Yon: Yusuf Ortatepe's m10 functions, called as they are |
+    pixel->direction GovdeDogrultusuYon: m10 functions, called as they are |
                     DosyaYon: a user's piksel_to_yon(u, v, kamera)
 
 The perfect box topic (assumption, set by m06; to be updated when m03/m05 are written):
@@ -123,7 +123,7 @@ def kutu_kirp(veri: list[float], genislik: int, yukseklik: int) -> Kutu | None:
     return Kutu(u0, v0, u1, v1, 1.0)
 
 
-class KusursuzKutu:
+class GroundTruthKutu:
     """The perfect box detector (simulation only): the true box of the person in this frame, cut to
     the picture, if at least gorunen_esigi of the person is in the picture (sim-yon's rule)."""
 
@@ -244,8 +244,8 @@ def kamera_profili_sec(profiller: list[str], bilgi: KameraBilgisi) -> str | None
     return None
 
 
-class OrtatepeM10Yon:
-    """Yusuf Ortatepe's m10 (Vision, src/vision/gorus_dogrultusu.py): bbox_merkezi and
+class GovdeDogrultusuYon:
+    """m10 (Vision, src/vision/gorus_dogrultusu.py): bbox_merkezi and
     pikselden_govde_dogrultusu with the camera profile, called as they are (not copied, not
     changed). The attitude of the drone is not used (m10's choice (a))."""
 

@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG4: durum yayini (UDP 5610), ayar kanali (UDP 5611), vision_ayar, kayit
+"""Vision zinciri (m12): durum yayini (UDP 5610), ayar kanali (UDP 5611), vision_ayar, kayit
 istegi (O1), golge karsilastirmasi (O2)."""
 
 import json
@@ -10,7 +10,13 @@ import pytest
 
 from vision.zincir import ana
 from vision.zincir import ayar as vision_ayar
-from vision.zincir.bloklar import DosyaYon, EnGuvenli, KusursuzKutu, KutuDinleyici, OrtatepeM10Yon
+from vision.zincir.bloklar import (
+    DosyaYon,
+    EnGuvenli,
+    GovdeDogrultusuYon,
+    GroundTruthKutu,
+    KutuDinleyici,
+)
 from vision.zincir.dongu import Zincir
 from vision.zincir.golge import GolgeKarsilastirma
 from vision.zincir.komut import istek_gonder
@@ -94,7 +100,7 @@ def _zincir(tmp_path, ayar, algilayici=None, **anahtarlar):
         anahtarlar.pop("kaynak", SaatliKaynak()),
         algilayici or KutuAlgilayici(),
         EnGuvenli(),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
         kayit_kur=kayit_kur,
         **anahtarlar,
@@ -258,7 +264,7 @@ def test_vision_ayar_komutu(tmp_path, capsys):
     assert vision_ayar.main(["gecikme", "80"], adres=bos, sure_s=0.3) == 2
     assert "cevap vermiyor" in capsys.readouterr().err
     ayar = _ayar(tmp_path)
-    zincir = _zincir(tmp_path, ayar, KusursuzKutu(KutuDinleyici(), 0.5, 0.01))
+    zincir = _zincir(tmp_path, ayar, GroundTruthKutu(KutuDinleyici(), 0.5, 0.01))
     adres = ayar["komut"]["adres"]
     with Calistirici(zincir):
         assert vision_ayar.main([], adres=adres, sure_s=2) == 0
@@ -323,7 +329,7 @@ def test_golge_karsilastirmasi_ve_uyari(tmp_path):
         "    return x / n, y / n, z / n\n"
     )
     dinleyici = KutuDinleyici()
-    m10 = OrtatepeM10Yon(SITL)
+    m10 = GovdeDogrultusuYon(SITL)
     golge = GolgeKarsilastirma(
         dinleyici, m10, uyari_deg=1.0, pencere_s=10.0, en_az=10, bekleme_s=0.01
     )
@@ -356,7 +362,7 @@ def test_golge_karsilastirmasi_ve_uyari(tmp_path):
         dinleyici.ekle(5.0 + 0.033 * n, [1102.0, 548.0, 1202.0, 748.0, 1.0])
     ayar = _ayar(tmp_path)
     alici = _dinleyici(ayar["durum"]["adresler"][0])
-    zincir = _zincir(tmp_path, ayar, KusursuzKutu(dinleyici, 0.5, 0.05), kaynak=SabitKaynak())
+    zincir = _zincir(tmp_path, ayar, GroundTruthKutu(dinleyici, 0.5, 0.05), kaynak=SabitKaynak())
     zincir.golge = GolgeKarsilastirma(dinleyici, m10, 1.0, 10.0, 10, 0.05)
     try:
         zincir.adim()
@@ -379,7 +385,7 @@ def test_golge_karsilastirmasi_ve_uyari(tmp_path):
 
 
 def test_sim_profili_durumu_sim_kayita_da_yollar(tmp_path):
-    """GG15 (spec §25): in the sim the status goes to the interface (5610, first) and to sim_kayit
+    """In the sim (spec §25) the status goes to the interface (5610, first) and to sim_kayit
     (5614: the Vision slots of the trial card); the pi profile is unchanged."""
     yol = tmp_path / "t.yaml"
     yol.write_text("ad: t\nprofil: sim\nalgilayici: kusursuz_kutu\n")

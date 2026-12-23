@@ -31,9 +31,9 @@ from vision.zincir.bloklar import (
     DosyaSecici,
     DosyaYon,
     EnGuvenli,
-    KusursuzKutu,
+    GovdeDogrultusuYon,
+    GroundTruthKutu,
     KutuDinleyici,
-    OrtatepeM10Yon,
     SimGercekYon,
     kamera_sozlugu,
 )
@@ -67,10 +67,10 @@ _log = logging.getLogger(__name__)
 # --- building the chain: name -> class tables (no simulation branch in the code) -------------
 
 
-def _kusursuz_kutu(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> KusursuzKutu:
+def _kusursuz_kutu(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> GroundTruthKutu:
     if dinleyici is None:
         raise TarifError("ground truth kutusu yalnız simde var (profilde topic yok)")
-    return KusursuzKutu(
+    return GroundTruthKutu(
         dinleyici, ayar["algilayici"]["gorunen_esigi"], ayar["kusursuz_kutu"]["bekleme_ms"] / 1000
     )
 
@@ -137,7 +137,7 @@ def _sim_gercek_yon(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Si
 
 
 YONLER = {
-    "govde_dogrultusu": lambda ayar, dinleyici: OrtatepeM10Yon(ayar["kamera_profili"]),
+    "govde_dogrultusu": lambda ayar, dinleyici: GovdeDogrultusuYon(ayar["kamera_profili"]),
     "sim_gercek_yon": _sim_gercek_yon,
     "dosya": lambda ayar, dinleyici: DosyaYon(
         ayar["pikselden_yon"]["yol"],
@@ -174,11 +174,11 @@ def zincir_kur(ayar: dict[str, Any]) -> Zincir:
         raise TarifError(f"blok kurulamadı: {hata}") from hata
     zincir = Zincir(ayar, kaynak, algilayici, secici, yon_blogu)
     zincir.kutu_dinleyici = dinleyici
-    if dinleyici is not None:  # a perfect box topic in the profile: the shadow comparison (Ö2)
+    if dinleyici is not None:  # a perfect box topic in the profile: the shadow comparison
         golge = ayar["golge"]
         zincir.golge = GolgeKarsilastirma(
             dinleyici,
-            OrtatepeM10Yon(ayar["kamera_profili"]),
+            GovdeDogrultusuYon(ayar["kamera_profili"]),
             golge["uyari_deg"],
             golge["pencere_s"],
             golge["en_az"],

@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG21: yeni blok sablonlari (ornek_bloklar/sablonlar/) ve sablonu kendi
+"""Vision zinciri (m12): yeni blok sablonlari (ornek_bloklar/sablonlar/) ve sablonu kendi
 klasorune kopyalamak (template istegi, vision_ayar sablon). Sahte HOME: gercek
 ~/auto-follow-bloklar/'a hicbir sey yazilmaz."""
 
@@ -10,7 +10,7 @@ import pytest
 from vision.zincir import ayar as ayar_komutu
 from vision.zincir.algilayici_sureci import SurecAlgilayici
 from vision.zincir.blok_dosyasi import baslik_oku, dene
-from vision.zincir.bloklar import DosyaSecici, DosyaYon, OrtatepeM10Yon, kamera_sozlugu
+from vision.zincir.bloklar import DosyaSecici, DosyaYon, GovdeDogrultusuYon, kamera_sozlugu
 from vision.zincir.dongu import Zincir
 from vision.zincir.sablon import SablonError, sablon_kopyala, sablon_yolu
 from vision.zincir.sozlesmeler import Kare, Kutu, aci_deg
@@ -61,7 +61,7 @@ def test_sablonlar_denenir_ve_basliklari_var():
 
 def test_yon_sablonu_m10_ile_ayni_ve_ayari_canli():
     yon = DosyaYon(str(sablon_yolu("pikselden_yon")), KAMERA)
-    m10 = OrtatepeM10Yon(SITL)
+    m10 = GovdeDogrultusuYon(SITL)
     kutular = [Kutu(*KOYU, 1.0), Kutu(0, 0, 50, 100, 1.0), Kutu(2200, 1100, 2304, 1296, 1.0)]
     for kutu in kutular:
         assert aci_deg(yon.yon(kutu), m10.yon(kutu)) < 0.01
@@ -138,7 +138,7 @@ def test_uc_sablon_zincirde_hedef_ve_yon_uretir():
     finally:
         zincir.kapat()
     assert all(s.karar == "gonder" and s.hedef_var for s in sonuclar)
-    assert aci_deg(sonuclar[-1].yon, OrtatepeM10Yon(SITL).yon(sonuclar[-1].secilen)) < 0.01
+    assert aci_deg(sonuclar[-1].yon, GovdeDogrultusuYon(SITL).yon(sonuclar[-1].secilen)) < 0.01
 
 
 def test_kopya_ad_secer_ve_ustune_yazmaz(ev):
@@ -174,7 +174,7 @@ def test_template_istegi(ev):
         KoyuKaynak(),
         DosyaYok(),
         DosyaSecici(str(sablon_yolu("hedef_secici"))),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
     )
     cevaplar = []

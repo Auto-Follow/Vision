@@ -70,7 +70,7 @@ sim:
     fy: 1773.9251518249512
     cx: 1152.0
     cy: 648.0
-  gazebo_bolumu: claude_bi
+  gazebo_bolumu: deneme_bi
   sim_hizi_ortalama: 0.983
 saat:
   kayit_basi_sim_s: 66.0

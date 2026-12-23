@@ -132,7 +132,7 @@ QString FoundProcess::label() const
 
 	if (kind == "qgc") { return "QGroundControl"; }
 
-	if (kind == "kurt_sender") { return "AF_LOS test göndericisi (af_los_gonder.py)"; }
+	if (kind == "af_los_sender") { return "AF_LOS test göndericisi (af_los_gonder.py)"; }
 
 	if (kind == "vision_zinciri") { return detail.isEmpty() ? QStringLiteral("vision_zinciri") : "vision_zinciri " + detail; }
 
@@ -216,7 +216,7 @@ bool ProcessFinder::classify(const QStringList &givenArgv, const QString &comm, 
 	if (program.module) { return false; }
 
 	if (program.name == "af_los_gonder.py") {
-		out.kind = "kurt_sender";
+		out.kind = "af_los_sender";
 		return true;
 	}
 
@@ -343,7 +343,7 @@ void ProcessFinder::scanNow()
 
 void ProcessFinder::apply(const QList<FoundProcess> &scanned)
 {
-	// r7 B2: PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan may
+	// PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan may
 	// read it empty or cut short. That is "not known", not "another number": the same process (pid, instance) keeps its
 	// last certain system id; a new process starts with none
 	QList<FoundProcess> found = scanned;
@@ -452,12 +452,13 @@ QString ProcessFinder::px4Folder() const
 
 int ProcessFinder::directionSenders() const
 {
-	// sim_yon_paylas and Kurt's sender always write to PX4's 14540; the Vision chain only in its active mode, which
-	// its own status says (counted by the window). Assumption (update when m05 is written): one sender at a time.
+	// sim_yon_paylas and the follow mode's sender always write to PX4's 14540; the Vision chain only in its active
+	// mode, which its own status says (counted by the window). Assumption (update when m05 is written): one sender
+	// at a time.
 	int n = 0;
 
 	for (const auto &p : _found) {
-		if (p.kind == "sim_yon_paylas" || p.kind == "kurt_sender") { n++; }
+		if (p.kind == "sim_yon_paylas" || p.kind == "af_los_sender") { n++; }
 	}
 
 	return n;
@@ -468,7 +469,7 @@ QString ProcessFinder::directionSender() const
 	QStringList names;
 
 	for (const auto &p : _found) {
-		if (p.kind == "sim_yon_paylas" || p.kind == "vision_zinciri" || p.kind == "kurt_sender") { names << p.label(); }
+		if (p.kind == "sim_yon_paylas" || p.kind == "vision_zinciri" || p.kind == "af_los_sender") { names << p.label(); }
 	}
 
 	return names.join(" + ");

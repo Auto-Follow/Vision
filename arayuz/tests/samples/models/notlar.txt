@@ -1,1 +1,1 @@
-not
+Bu klasördeki model dosyaları boş örneklerdir (gerçek model değil); testler yalnız dosya türünü denetler.

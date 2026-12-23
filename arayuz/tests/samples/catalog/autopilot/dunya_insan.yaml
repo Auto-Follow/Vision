@@ -27,7 +27,7 @@ swap: sim_restart
 options:
   - option: duz_alan
     name: Düz alan (duz_alan)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: >-
       Autopilot tez/sim/worlds/duz_alan.sdf, tez/sim/models/insan/, tez/sim/models/x500_kamera_35/,

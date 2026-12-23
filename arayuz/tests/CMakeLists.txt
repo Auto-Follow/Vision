@@ -42,7 +42,7 @@ af_unit_test(test_view)
 af_unit_test(test_sim_control)
 # task group 5: pipeline, catalogue, settings channel
 af_unit_test(test_pipeline)
-# blok_io (12.12): what goes in and out of every block, its live value checked against the card's format
+# what goes in and out of every block, its live value checked against the card's format
 af_unit_test(test_block_io)
 # task group 5C: the SİM row live (/auto_follow/sim_durum)
 af_unit_test(test_sim_blocks)
@@ -54,20 +54,21 @@ set_tests_properties(test_records PROPERTIES FIXTURES_REQUIRED sample_records)
 # task group 6B: playback of a trial (the recorded video's frames, the time line) and the comparison's result
 af_unit_test(test_replay)
 set_tests_properties(test_replay PROPERTIES FIXTURES_REQUIRED sample_records)
-# task group 9: the health indicators against sa's reference implementation (samples/saglik) and pymavlink's frames
+# task group 9: the health indicators against the Python reference implementation (samples/saglik) and pymavlink's
+# frames
 af_unit_test(test_health)
 # task group 10: what made the window thread late, and a scenario's sample step without QML
 af_unit_test(test_measure)
-# task group 11: the review's findings (r4 O1, O2: px4-commander's requests are never dropped silently)
+# task group 11: the review's findings (px4-commander's requests are never dropped silently)
 af_unit_test(test_px4_command)
-# task group 12 (yb): the sim's helpers the interface starts itself
+# task group 12: the sim's helpers the interface starts itself
 af_unit_test(test_sim_helpers)
 # the easy shutdown's order and times, and the signals (the whole window: scenario_stop_*, below)
 af_unit_test(test_stop_all)
-# kurtk (05.12): Kurt's AF_ settings (px4-param show / set / reset, the limits, the read-back) and "Kodu aç"'s files
+# The follow mode's AF_ settings (px4-param show / set / reset, the limits, the read-back) and "Kodu aç"'s files
 af_unit_test(test_px4_params)
-# task group 12 (yk): nothing runs on a destroyed object when the window closes (the readers' processes, the camera),
-# and (kd) the close does not wait for the records' reading.
+# task group 12: nothing runs on a destroyed object when the window closes (the readers' processes, the camera),
+# and the close does not wait for the records' reading.
 # One process per case: AddressSanitizer (derle_sina.sh asan_*) ends a process at its first fault, which would hide the
 # cases after it.
 add_executable(test_closing test_closing.cpp)
@@ -193,7 +194,7 @@ af_clean(clean_status_connected status_connected.ini)
 af_scenario(scenario_status_connected status_connected.json status_connected.ini 7 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 set_tests_properties(scenario_status_connected PROPERTIES FIXTURES_REQUIRED clean_status_connected)
-# task group 12 (r4 D3): the found PX4 (-i 28: system 29) is not MAVLink's vehicle; its system id set by hand: no warning
+# the found PX4 (-i 28: system 29) is not MAVLink's vehicle; its system id set by hand: no warning
 af_clean(clean_px4_other px4_other.ini)
 af_scenario(scenario_px4_other px4_other.json px4_other.ini 33 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28)
@@ -202,7 +203,7 @@ af_clean(clean_px4_hand_set px4_hand_set.ini)
 af_scenario(scenario_px4_hand_set px4_hand_set.json px4_hand_set.ini 34 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_px4_28_hand_set)
 set_tests_properties(scenario_px4_hand_set PROPERTIES FIXTURES_REQUIRED clean_px4_hand_set)
-# task group 12 (r7 B2): PX4 rewrites its parameter file in place (O_TRUNC): a scan that reads it empty does not put
+# PX4 rewrites its parameter file in place (O_TRUNC): a scan that reads it empty does not put
 # "Başka araç" out (a stand-in PX4 empties the file of a copy of proc_px4_28 for 2 s, then writes it back)
 set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/parametre_yaziliyor.py ${AF_WORK}/proc_px4_half_file --)
 af_scenario(scenario_px4_half_file px4_half_file.json px4_half_file.ini 76 --kip sim --boyut 1920x1080
@@ -212,12 +213,12 @@ unset(AF_RUNNER)
 af_clean(clean_status_no_qgc status_no_qgc.ini)
 af_scenario(scenario_status_no_qgc status_no_qgc.json status_no_qgc.ini 8 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_status_no_qgc PROPERTIES FIXTURES_REQUIRED clean_status_no_qgc)
-# task group 12 (dp, O1 of ua's end-to-end trial): Durum's details as a desktop menu: the pointer reaches the buttons
+# Durum's details as a desktop menu: the pointer reaches the buttons
 # below the lamp; a click pins, Esc, a click outside and a second click close
 af_clean(clean_status_popup_hover status_popup_hover.ini)
 af_scenario(scenario_status_popup_hover status_popup_hover.json status_popup_hover.ini 115 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_status_popup_hover PROPERTIES FIXTURES_REQUIRED clean_status_popup_hover)
-# (dp, O2): an action button closes them, as a menu's item; a click on a row does not
+# (O2): an action button closes them, as a menu's item; a click on a row does not
 af_clean(clean_status_popup_action status_popup_action.ini)
 af_scenario(scenario_status_popup_action status_popup_action.json status_popup_action.ini 116 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_status_popup_action PROPERTIES FIXTURES_REQUIRED clean_status_popup_action)
@@ -238,11 +239,11 @@ af_clean(clean_sim_orphan sim_orphan.ini)
 af_scenario(scenario_sim_orphan sim_orphan.json sim_orphan.ini 12 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_gz_alone)
 set_tests_properties(scenario_sim_orphan PROPERTIES FIXTURES_REQUIRED clean_sim_orphan)
-# task group 12 (ua, the end-to-end trial): opened after QGC, no mode list: the menu and Durum say why, not "not built"
+# task group 12 (the end-to-end trial): opened after QGC, no mode list: the menu and Durum say why, not "not built"
 af_clean(clean_modes_not_asked modes_not_asked.ini)
 af_scenario(scenario_modes_not_asked modes_not_asked.json modes_not_asked.ini 105 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_modes_not_asked PROPERTIES FIXTURES_REQUIRED clean_modes_not_asked)
-# task group 12 (mk, 01.12): in the sim the PX4 bridge asks for PX4's mode list on its own link (m06 Adım 62); used when
+# task group 12: in the sim the PX4 bridge asks for PX4's mode list on its own link (m06 Adım 62); used when
 # QGC's did not come (opened after QGC), only for the PX4 shown, never in real flight
 af_clean(clean_bridge_modes bridge_modes.ini)
 af_scenario(scenario_bridge_modes bridge_modes.json bridge_modes.ini 120 --kip sim --boyut 1920x1080)
@@ -253,7 +254,7 @@ set_tests_properties(scenario_bridge_modes_not_used PROPERTIES FIXTURES_REQUIRED
 af_clean(clean_bridge_modes_real bridge_modes_real.ini)
 af_scenario(scenario_bridge_modes_real bridge_modes_real.json bridge_modes_real.ini 122 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_bridge_modes_real PROPERTIES FIXTURES_REQUIRED clean_bridge_modes_real)
-# task group 12 (hk, 01.12): in the sim Hedef bilgisi counts Follow Target's position (sim_konum_paylas) as well as the
+# task group 12: in the sim Hedef bilgisi counts Follow Target's position (sim_konum_paylas) as well as the
 # direction senders; while following, the active mode's missing input is orange. Real flight is not changed.
 af_clean(clean_target_position target_position.ini)
 af_scenario(scenario_target_position target_position.json target_position.ini 130 --kip sim --boyut 1920x1080
@@ -276,7 +277,7 @@ af_clean(clean_pipeline pipeline.ini)
 af_scenario(scenario_pipeline pipeline.json pipeline.ini 13 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_pipeline PROPERTIES FIXTURES_REQUIRED clean_pipeline)
-# task group 12 (r5 B5): Pikselden yön's cross with every status packet, one picture
+# Pikselden yön's cross with every status packet, one picture
 af_clean(clean_cross_single cross_single.ini)
 af_scenario(scenario_cross_single cross_single.json cross_single.ini 30 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_cross_single PROPERTIES FIXTURES_REQUIRED clean_cross_single)
@@ -291,13 +292,13 @@ af_clean(clean_chain_controls chain_controls.ini)
 af_scenario(scenario_chain_controls chain_controls.json chain_controls.ini 15 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_controls PROPERTIES FIXTURES_REQUIRED clean_chain_controls)
-# task group 12 (r5 K): the chain's answers to "model", "kip" and "kayit" in Olaylar, the refusals in yellow
+# the chain's answers to "model", "kip" and "kayit" in Olaylar, the refusals in yellow
 af_clean(clean_chain_answers chain_answers.ini)
 af_chain_scenario(scenario_chain_answers retler.json chain_answers.json chain_answers.ini 35 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain --kayit-klasoru @CALISMA@/kayitlar
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision)
 set_tests_properties(scenario_chain_answers PROPERTIES FIXTURES_REQUIRED clean_chain_answers)
-# task group 12 (zb): bindings that follow the process finder. A sim_kayit started in a terminal counts as a recording
+# task group 12: bindings that follow the process finder. A sim_kayit started in a terminal counts as a recording
 # before denemeler/aktif and stops counting when it ends; the processes come and go in the stand-in chain's work folder
 af_clean(clean_record_terminal record_terminal.ini)
 af_chain_scenario(scenario_record_terminal kayit_terminal.json record_terminal.json record_terminal.ini 60 --kip sim
@@ -308,43 +309,44 @@ af_clean(clean_record_second record_second.ini)
 af_chain_scenario(scenario_record_second kayit_iki.json record_second.json record_second.ini 61 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_second PROPERTIES FIXTURES_REQUIRED clean_record_second)
-# task group 12 (zk, r8 C3): a chain the finder sees after the trial folder is asked too, once its channel is open and
+# task group 12: a chain the finder sees after the trial folder is asked too, once its channel is open and
 # once per chain process and folder; a chain that already records there is not asked
 af_clean(clean_record_late_chain record_late_chain.ini)
 af_chain_scenario(scenario_record_late_chain kayit_gec_zincir.json record_late_chain.json record_late_chain.ini 95
 	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_late_chain PROPERTIES FIXTURES_REQUIRED clean_record_late_chain)
-# (zk) not asked: a link left by a crashed sim_kayit, a playback; a stopped chain's last packet is not the new chain's
+# not asked: a link left by a crashed sim_kayit, a playback; a stopped chain's last packet is not the new chain's
 af_clean(clean_record_ask_guards record_ask_guards.ini)
 af_chain_scenario(scenario_record_ask_guards kayit_korumalari.json record_ask_guards.json record_ask_guards.ini 97
 	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_ask_guards PROPERTIES FIXTURES_REQUIRED clean_record_ask_guards)
-# (zkl) the recording ended: a chain that still writes into that trial is asked to leave it, once
+# the recording ended: a chain that still writes into that trial is asked to leave it, once
 af_clean(clean_record_end record_end.ini)
 af_chain_scenario(scenario_record_end kayit_sonu.json record_end.json record_end.ini 205 --kip sim --boyut 1920x1080
 	--proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_end PROPERTIES FIXTURES_REQUIRED clean_record_end)
-# (zkl) the chain does not answer it: one yellow event, the record stays where it is, the next recording is asked again
+# the chain does not answer it: one yellow event, the record stays where it is, the next recording is asked again
 af_clean(clean_record_end_silent record_end_silent.ini)
 af_chain_scenario(scenario_record_end_silent kayit_sonu_cevapsiz.json record_end_silent.json record_end_silent.ini 207
 	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_end_silent PROPERTIES FIXTURES_REQUIRED clean_record_end_silent)
-# (zkl) not asked: a chain that ended with the recording (the simulation closed), the window closed during a recording
+# not asked: a chain that ended with the recording (the simulation closed), the window closed during a recording
 af_clean(clean_record_end_closed record_end_closed.ini)
 af_chain_scenario(scenario_record_end_closed kayit_sonu_kapali.json record_end_closed.json record_end_closed.ini 206
 	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_end_closed PROPERTIES FIXTURES_REQUIRED clean_record_end_closed)
-# (tst, r17) the mode changes while a recording ends: asked once, for the ended trial only
+# the mode changes while a recording ends: asked once, for the ended trial only
 af_clean(clean_record_end_mode record_end_mode.ini)
 af_chain_scenario(scenario_record_end_mode kayit_sonu_kip.json record_end_mode.json record_end_mode.ini 222 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_end_mode PROPERTIES FIXTURES_REQUIRED clean_record_end_mode)
-# task group 12 (zk, zb's runningPreset gap): a chain restarted with another preset shows the new preset before its first packet
+# task group 12 (zb's runningPreset gap): a chain restarted with another preset shows the new preset before its first
+# packet
 af_clean(clean_preset_restart preset_restart.ini)
 af_chain_scenario(scenario_preset_restart zincir_yeniden.json preset_restart.json preset_restart.ini 96 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc)
 set_tests_properties(scenario_preset_restart PROPERTIES FIXTURES_REQUIRED clean_preset_restart)
-# m12 (sim started again, 14.12): the chain leaves active mode by itself (a sim started again): a warning line in Olaylar
+# m12 (sim started again): the chain leaves active mode by itself (a sim started again): a warning line in Olaylar
 # with the reason and what to do; the interface's own Shadow mode, Durdur and a new chain write none, a request from
 # elsewhere an information line, the same return is written once
 af_clean(clean_chain_mode_return chain_mode_return.ini)
@@ -359,25 +361,25 @@ af_scenario(scenario_sim_blocks sim_blocks.json sim_blocks.ini 16 --kip sim --bo
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_sim_blocks PROPERTIES FIXTURES_REQUIRED clean_sim_blocks)
 
-# blok_io (12.12): every card's input and output with its live value, the arrows' lamp; Vision's real cards (this
+# every card's input and output with its live value, the arrows' lamp; Vision's real cards (this
 # repository's config/bloklar) with the samples of Autopilot's
 af_clean(clean_block_io block_io.ini)
 af_scenario(scenario_block_io block_io.json block_io.ini 380 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_io PROPERTIES FIXTURES_REQUIRED clean_block_io)
-# the plain card (21.12): every card, closed and with Ayrıntılar open, has no cut or shortened text in the narrowest window
+# the plain card: every card, closed and with Ayrıntılar open, has no cut or shortened text in the narrowest window
 af_clean(clean_block_plain_narrow block_plain_narrow.ini)
 af_scenario(scenario_block_plain_narrow block_plain_narrow.json block_plain_narrow.ini 480 --kip sim --boyut 1380x724
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_plain_narrow PROPERTIES FIXTURES_REQUIRED clean_block_plain_narrow)
-# the closed card (review of 21.12): the input follows the running option, a refused AF_LOS says why, "Kendi .py dosyam"
+# the closed card: the input follows the running option, a refused AF_LOS says why, "Kendi .py dosyam"
 # opens the new block box
 af_clean(clean_block_closed_card block_closed_card.ini)
 af_scenario(scenario_block_closed_card block_closed_card.json block_closed_card.ini 481 --kip sim --boyut 1380x724
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_closed_card PROPERTIES FIXTURES_REQUIRED clean_block_closed_card)
 
-# block card fixes (14.12): the port the card writes is the one listened on, arrow 5 of a chain that stopped, a paused
+# block card fixes: the port the card writes is the one listened on, arrow 5 of a chain that stopped, a paused
 # sim's Takip modu and Dron cards ("durdu · son değerler")
 af_clean(clean_block_card_fixes block_card_fixes.ini)
 af_scenario(scenario_block_card_fixes block_card_fixes.json block_card_fixes.ini 415 --kip sim --boyut 1920x1080
@@ -391,7 +393,7 @@ af_scenario(scenario_block_card_review block_card_review.json block_card_review.
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_card_review PROPERTIES FIXTURES_REQUIRED clean_block_card_review)
 
-# a paused sim's Vision cards (14.12): the chain sends its status every second with a null frame rate: not "canlı"
+# a paused sim's Vision cards: the chain sends its status every second with a null frame rate: not "canlı"
 af_clean(clean_block_card_no_frame block_card_no_frame.ini)
 af_scenario(scenario_block_card_no_frame block_card_no_frame.json block_card_no_frame.ini 417 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
@@ -419,7 +421,7 @@ af_clean(clean_new_block new_block.ini)
 af_scenario(scenario_new_block new_block.json new_block.ini 23 --kip sim --boyut 1920x1080
 	--preset-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/presets_own)
 set_tests_properties(scenario_new_block PROPERTIES FIXTURES_REQUIRED clean_new_block)
-# task group 12 (r5 N): a template's copy edited outside the interface: its card follows at "Tak" (stand-in reader)
+# a template's copy edited outside the interface: its card follows at "Tak" (stand-in reader)
 af_clean(clean_block_template block_template.ini)
 af_chain_scenario(scenario_block_template sablon.json block_template.json block_template.ini 36 --kip sim --boyut 1920x1080
 	--vision-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/okuyucu
@@ -438,31 +440,32 @@ af_clean(clean_replay replay.ini)
 af_scenario(scenario_replay replay.json replay.ini 19 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_replay PROPERTIES FIXTURES_REQUIRED clean_replay)
 # task group 10: a live comparison's "A | B" in the camera panel (made-up statuses with karsilastirma.son, a sample frame)
-# task group 11 (r4 O3): real flight's Batarya with PX4's warning level, Batarya and Telsiz grey when the link is gone
+# real flight's Batarya with PX4's warning level, Batarya and Telsiz grey when the link is gone
 af_clean(clean_real_battery real_battery.ini)
 af_scenario(scenario_real_battery real_battery.json real_battery.ini 26 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_real_battery PROPERTIES FIXTURES_REQUIRED clean_real_battery)
-# task group 12 (r4 O3): real flight's Telsiz from the worse of the two fade margins (the drone's side weak, in the noise, unknown)
+# real flight's Telsiz from the worse of the two fade margins (the drone's side weak, in the noise, unknown)
 af_clean(clean_real_radio real_radio.ini)
 af_scenario(scenario_real_radio real_radio.json real_radio.ini 29 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_real_radio PROPERTIES FIXTURES_REQUIRED clean_real_radio)
-# task group 12 (r6 N7): a battery value older than 5 s while the link is there says so, but not "bağlantı yok"
+# a battery value older than 5 s while the link is there says so, but not "bağlantı yok"
 af_clean(clean_real_battery_stale real_battery_stale.ini)
 af_scenario(scenario_real_battery_stale real_battery_stale.json real_battery_stale.ini 51 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_real_battery_stale PROPERTIES FIXTURES_REQUIRED clean_real_battery_stale)
-# task group 11 (r5 A, B1, E, L): a playback's ground truth box, losses and ULog from the recording; a comparison only on its trial
+# task group 11 (E, L): a playback's ground truth box, losses and ULog from the recording; a comparison only on its
+# trial
 af_clean(clean_review_replay review_replay.ini)
 af_scenario(scenario_review_replay review_replay.json review_replay.ini 27 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_review_replay PROPERTIES FIXTURES_REQUIRED clean_review_replay)
-# task group 12 (r6 N5): a playback's moment with no row of the recording (the CSV ends before the video): never the live sim
+# a playback's moment with no row of the recording (the CSV ends before the video): never the live sim
 af_clean(clean_replay_no_row replay_no_row.ini)
 af_scenario(scenario_replay_no_row replay_no_row.json replay_no_row.ini 50 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_replay_no_row PROPERTIES FIXTURES_REQUIRED clean_replay_no_row)
-# task group 12 (r6 N6): the end of a playback is no loss of the target; a live loss still counts (real flight mode: the chain's)
+# the end of a playback is no loss of the target; a live loss still counts (real flight mode: the chain's)
 af_clean(clean_replay_end_loss replay_end_loss.ini)
 af_scenario(scenario_replay_end_loss replay_end_loss.json replay_end_loss.ini 52 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_replay_end_loss PROPERTIES FIXTURES_REQUIRED clean_replay_end_loss)
-# task group 12 (r5 "Testin sınamadığı"): the purple box's place in a full-size picture. truth_box_tool makes the trial
+# The purple box's place in a full-size picture. truth_box_tool makes the trial
 # with a 2304 × 1296 kamera.mkv in the build folder (never in the repository: rule 9), the stand-in chain plays it, the
 # scenario takes the window's picture, truth_box_tool checks the box's pixels there (and that a moved box would fail);
 # the video is deleted at the end.
@@ -485,17 +488,17 @@ set_tests_properties(make_truth_box_video PROPERTIES FIXTURES_REQUIRED truth_box
 set_tests_properties(scenario_truth_box_full_size PROPERTIES FIXTURES_REQUIRED truth_box_video FIXTURES_SETUP truth_box_shot)
 set_tests_properties(check_truth_box PROPERTIES FIXTURES_REQUIRED "truth_box_video;truth_box_shot" TIMEOUT 60 LABELS scenario)
 set_tests_properties(remove_truth_box_video PROPERTIES FIXTURES_CLEANUP truth_box_video)
-# task group 12 (r5 B5): a playback's cross and A | B belong to the frame the video shows
+# a playback's cross and A | B belong to the frame the video shows
 af_clean(clean_cross_replay cross_replay.ini)
 af_scenario(scenario_cross_replay cross_replay.json cross_replay.ini 32 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cross_replay)
-# task group 12 (r7 B1): a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
+# a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
 # frame the video shows
 af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
-# task group 12 (mor): in a playback the purple box is of the picture's moment: the frame's time less the delay the status
+# task group 12: in a playback the purple box is of the picture's moment: the frame's time less the delay the status
 # tells (60, 100, 0 ms and none: no fixed number)
 af_scenario(scenario_truth_box_delay truth_box_delay.json truth_box_delay.ini 175 --kip sim --boyut 1920x1080)
-# task group 12 (r6 N8): the take-off check warns only when the motors never ran and nothing else was sent after it
+# the take-off check warns only when the motors never ran and nothing else was sent after it
 # (a stand-in px4-commander that takes 0.8 s for a take-off, in a stand-in Autopilot folder made at test time)
 add_test(NAME make_takeoff_watch_autopilot COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_commander
 	-DDST=${AF_WORK}/autopilot_takeoff_watch -P ${CMAKE_CURRENT_SOURCE_DIR}/make_commander_autopilot.cmake)
@@ -504,7 +507,7 @@ af_clean(clean_takeoff_watch takeoff_watch.ini)
 af_scenario(scenario_takeoff_watch takeoff_watch.json takeoff_watch.ini 65 --kip sim --boyut 1920x1080
 	--autopilot ${AF_WORK}/autopilot_takeoff_watch)
 set_tests_properties(scenario_takeoff_watch PROPERTIES FIXTURES_REQUIRED "clean_takeoff_watch;takeoff_watch_autopilot")
-# task group 12 (r6 N9): with no trial playing or chosen, the card does not call the last comparison another trial's
+# with no trial playing or chosen, the card does not call the last comparison another trial's
 af_clean(clean_compare_no_trial compare_no_trial.ini)
 af_scenario(scenario_compare_no_trial compare_no_trial.json compare_no_trial.ini 66 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_compare_no_trial PROPERTIES FIXTURES_REQUIRED clean_compare_no_trial)
@@ -521,7 +524,7 @@ set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/gst_eklentisiz.sh ${AF_WOR
 	gstlibav,gstopenh264,gstva,gstvaapi,gstvulkan,gstnvcodec,gstv4l2codecs)
 af_scenario(scenario_replay_missing_decoder replay_missing_decoder.json replay_missing_decoder.ini 472 --kip sim --boyut 1920x1080)
 unset(AF_RUNNER)
-# task group 12 (r6 N10): a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
+# a trial whose sections come from olaylar.txt but kamera_kareler.csv or gercek_degerler.csv is
 # missing says so on the time line and in the card (the two trials are copies of the sample one, made at test time)
 add_test(NAME make_missing_trials COMMAND ${CMAKE_COMMAND}
 	-DSRC=${AF_MADE_DATA}/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme
@@ -543,21 +546,21 @@ af_clean(clean_compare_ab compare_ab.ini)
 af_scenario(scenario_compare_ab compare_ab.json compare_ab.ini 25 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 set_tests_properties(scenario_compare_ab PROPERTIES FIXTURES_REQUIRED clean_compare_ab)
-# task group 12 (r5 B5): a live A | B's two directions with every status packet
+# a live A | B's two directions with every status packet
 af_clean(clean_cross_compare cross_compare.ini)
 af_scenario(scenario_cross_compare cross_compare.json cross_compare.ini 31 --kip sim --boyut 1920x1080
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 set_tests_properties(scenario_cross_compare PROPERTIES FIXTURES_REQUIRED clean_cross_compare)
-# task group 12 (r6 N7, bb): real flight's Batarya on a slow radio (SYS_STATUS every 6.5 s) stays as it is; grey only
+# task group 12: real flight's Batarya on a slow radio (SYS_STATUS every 6.5 s) stays as it is; grey only
 # when it stops for 3 times its interval (at least 5 s), "bağlantı yok" only when the heartbeat stops too
 af_clean(clean_battery_interval battery_interval.ini)
 af_scenario(scenario_battery_interval battery_interval.json battery_interval.ini 80 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_battery_interval PROPERTIES FIXTURES_REQUIRED clean_battery_interval)
-# task group 12 (bb): one PX4 over USB and a radio at once (QGC forwards both links): Bağlantı counts each link apart
+# task group 12: one PX4 over USB and a radio at once (QGC forwards both links): Bağlantı counts each link apart
 af_clean(clean_two_links two_links.ini)
 af_scenario(scenario_two_links two_links.json two_links.ini 81 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_two_links PROPERTIES FIXTURES_REQUIRED clean_two_links)
-# task group 12 (the texts of ia's K2, K3 and bb's two links): two vehicles, the shown one silent, two with one number
+# The texts of two vehicles, the shown one silent, two with one number
 af_clean(clean_two_vehicles two_vehicles.ini)
 af_scenario(scenario_two_vehicles two_vehicles.json two_vehicles.ini 53 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_two_vehicles PROPERTIES FIXTURES_REQUIRED clean_two_vehicles)
@@ -565,7 +568,7 @@ set_tests_properties(scenario_two_vehicles PROPERTIES FIXTURES_REQUIRED clean_tw
 af_clean(clean_link_silent link_silent.ini)
 af_scenario(scenario_link_silent link_silent.json link_silent.ini 54 --kip gercek --boyut 1920x1080)
 set_tests_properties(scenario_link_silent PROPERTIES FIXTURES_REQUIRED clean_link_silent)
-# task group 12 (ak, r8): which PX4 is shown follows the mode. Real flight: QGC's rule only, the first vehicle stays
+# task group 12: which PX4 is shown follows the mode. Real flight: QGC's rule only, the first vehicle stays
 # shown while silent (a SITL first heard meanwhile is not shown); the sim: a PX4 first heard after the shown one fell
 # silent takes its place. The mode reaches the decoder from the window (--kip, the top bar's switch)
 af_clean(clean_vehicle_rule_real vehicle_rule_real.ini)
@@ -574,7 +577,7 @@ set_tests_properties(scenario_vehicle_rule_real PROPERTIES FIXTURES_REQUIRED cle
 af_clean(clean_vehicle_rule_sim vehicle_rule_sim.ini)
 af_scenario(scenario_vehicle_rule_sim vehicle_rule_sim.json vehicle_rule_sim.ini 91 --kip sim --boyut 1920x1080)
 set_tests_properties(scenario_vehicle_rule_sim PROPERTIES FIXTURES_REQUIRED clean_vehicle_rule_sim)
-# task group 12 (yb): the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas) start with "Simi aç" (one
+# task group 12: the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas) start with "Simi aç" (one
 # started from a terminal is not started again) and stop when that sim closes; the cards start and stop them; nothing in
 # real flight. Stand-in helpers (samples/bin/sahte_sim_*); a fake /proc tree that changes on the scenario's word
 # (samples/bin/sahte_surecler.py: PX4 comes and goes)
@@ -593,7 +596,7 @@ af_scenario(scenario_helpers_cards helpers_cards.json helpers_cards.ini 111 --ki
 af_scenario(scenario_helpers_real helpers_real.json helpers_real.ini 112 --kip gercek --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	${AF_HELPERS})
-# task group 12 (sr): m06's short commands the interface starts (sim_kayit, ozet, karsilastir) are found as the sim's
+# task group 12: m06's short commands the interface starts (sim_kayit, ozet, karsilastir) are found as the sim's
 # helpers are: on PATH, else in ~/.local/bin (kur.sh's folder; an interface opened from the menu may have a PATH without
 # it); none there: Olaylar says to run kur.sh. A home folder of its own with stand-ins under names found nowhere else.
 set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/local_bin_home.sh ${AF_WORK}/home_local_bin ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin)
@@ -604,19 +607,19 @@ unset(AF_RUNNER)
 af_scenario(scenario_local_bin_missing local_bin_missing.json local_bin_missing.ini 126 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim --kayit-komutu af_yok_sim_kayit_sr --ozet-komutu af_yok_ozet_sr
 	--karsilastir-komutu af_yok_karsilastir_sr)
-# task group 12 (sr): sim_px4_kopru runs but has sent nothing yet (it waits for PX4): the Takip modu and Dron cards, the
+# task group 12: sim_px4_kopru runs but has sent nothing yet (it waits for PX4): the Takip modu and Dron cards, the
 # box and Mod ▾ say "no message from the bridge", not "the bridge does not run" (the card's DURUM says it runs)
 af_scenario(scenario_bridge_silent bridge_silent.json bridge_silent.ini 127 --kip sim --boyut 1920x1011
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--kopru-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_px4_kopru)
-# task group 12 (gp): "Simi aç"'s "Gazebo penceresi" box: off at every opening (HEADLESS=1, PX4's own switch), the line
+# task group 12: "Simi aç"'s "Gazebo penceresi" box: off at every opening (HEADLESS=1, PX4's own switch), the line
 # shown is the line run, and the terminal runs it in an interactive bash (~/.bashrc's NVIDIA PRIME exports reach the sim)
 af_scenario(scenario_sim_open_gazebo_window sim_open_gazebo_window.json sim_open_gazebo_window.ini 140 --kip sim
 	--boyut 1920x1080)
-# k1080 (05.12): "Simi aç"'s camera size: 1920×1080 by default (the real camera, no prefix), 2304×1296 as
+# "Simi aç"'s camera size: 1920×1080 by default (the real camera, no prefix), 2304×1296 as
 # KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; back to 1920×1080 at every opening, as the height
 af_scenario(scenario_sim_open_camera sim_open_camera.json sim_open_camera.ini 271 --kip sim --boyut 1920x1080)
-# task group 12 (ol): Arayüz ölçeği (Ayarlar; QGC's UI Scaling): the saved scale (samples/olcek: 125 %) draws the whole
+# task group 12: Arayüz ölçeği (Ayarlar; QGC's UI Scaling): the saved scale (samples/olcek: 125 %) draws the whole
 # window larger when the interface opens; --olcek and QT_SCALE_FACTOR win over it; "Uygula" saves the choice and opens
 # the interface again with its own arguments (a stand-in restarter, checked by restart_check.sh: no second interface).
 # The four views must fit at 100, 125 and 150 % in the size a 1920×1080 screen gives (without Ubuntu's top bar); the
@@ -638,7 +641,7 @@ af_scenario_after(scenario_ui_scale_environment olcek_125_kaynak.ini ui_scale_en
 set_property(TEST scenario_ui_scale_environment APPEND PROPERTY ENVIRONMENT QT_SCALE_FACTOR=0.9)
 set_tests_properties(scenario_ui_scale_saved scenario_ui_scale_command scenario_ui_scale_environment PROPERTIES
 	FIXTURES_REQUIRED scale_layout)
-# olc (03.12): the interface fits the window: no text or button is cut or lies over another one, no text is smaller than 13
+# the interface fits the window: no text or button is cut or lies over another one, no text is smaller than 13
 # pixels and no more texts end in "…" than before the texts grew, in the four views, Durum, the menus, Yardım, "Simi aç"
 # and the record window; a little under the smallest size the scale leaves (UiScale::kMinWidth × kMinHeight; the smallest
 # window is a few points narrower), and in a maximised window on 1366 × 768 (drawn at 95 %) and 1920 × 1080
@@ -647,10 +650,10 @@ foreach(size 1370x724 1437x732 1854x1011)
 	af_scenario(scenario_ui_fit_${size} ui_fit.json ui_fit_${size}.ini ${AF_FIT} --kip sim --boyut ${size})
 	math(EXPR AF_FIT "${AF_FIT} + 1")
 endforeach()
-# kon (04.12): the scale and the smallest window with one and with several screens
+# the scale and the smallest window with one and with several screens
 af_unit_test(test_ui_scale)
 add_test(NAME font_check COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/font_check.sh ${CMAKE_CURRENT_SOURCE_DIR}/../qml)
-# olc: a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
+# a saved scale that does not fit the screen is made smaller when the interface opens. Off screen there is no screen
 # to fit: AUTO_FOLLOW_EKRAN gives its room, as the interface itself does when it starts again with a smaller scale.
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/samples_made/olcek_175.ini "[settings]\nuiScale=175\n")
 add_test(NAME make_scale_layout_175 COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/samples_made/olcek_175.ini
@@ -664,24 +667,24 @@ af_scenario_after(scenario_ui_scale_fits_1366 olcek_175_kaynak.ini ui_scale_fits
 set_property(TEST scenario_ui_scale_fits_1366 APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1366x736)
 set_tests_properties(scenario_ui_scale_fits_1920 scenario_ui_scale_fits_1366 PROPERTIES FIXTURES_REQUIRED scale_layout_175)
 set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_EKRAN=1920x1048)
-# ust (04.12): the top view's texts (drawn on a Canvas, so no_cut does not see them): the words on the camera's ground area
+# the top view's texts (drawn on a Canvas, so no_cut does not see them): the words on the camera's ground area
 # lie over no other text, in the smallest window and a maximised one
 af_scenario(scenario_top_view_labels_small top_view_labels.json top_view_labels_small.ini 180 --kip sim --boyut 1380x724)
 af_scenario(scenario_top_view_labels_large top_view_labels.json top_view_labels_large.ini 181 --kip sim --boyut 1854x1011)
-# ust: no text of the top view lies over another: the person, the mode's estimate, the shared position, the speed request
+# no text of the top view lies over another: the person, the mode's estimate, the shared position, the speed request
 af_scenario(scenario_top_view_overlap_small top_view_overlap.json top_view_overlap_small.ini 183 --kip sim --boyut 1380x724)
 af_scenario(scenario_top_view_overlap_large top_view_overlap.json top_view_overlap_large.ini 184 --kip sim --boyut 1854x1011)
-# ust: the Active mode confirmation says the follow is interrupted only in AUTO FOLLOW (Follow Target does not use the
+# the Active mode confirmation says the follow is interrupted only in AUTO FOLLOW (Follow Target does not use the
 # chain's direction)
 af_scenario(scenario_active_mode_text active_mode_text.json active_mode_text.ini 182 --kip sim --boyut 1920x1080)
 af_scenario(scenario_mode_button mode_button.json mode_button.ini 270 --kip sim --boyut 1920x1080)
-# task group 12 (ar1, 02.12): what the terminal could do and the interface could not (eks's list, 1-3).
+# task group 12: what the terminal could do and the interface could not (eks's list, 1-3).
 # Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) = sim_konum_paylas --seed 1, Hatasız = --hata 0; a change restarts
 # the running helper with Ctrl+C, a helper that does not run only starts with it next time
 af_scenario(scenario_position_error position_error.json position_error.ini 160 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
 	--konum-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_sim_konum_paylas)
-# kon (04.12): the interface opened again while a sim_konum_paylas of another start runs: the buttons show what that one
+# the interface opened again while a sim_konum_paylas of another start runs: the buttons show what that one
 # tells (ayarlar.hata), "bilinmiyor" when it tells nothing; while following a change asks first
 af_scenario(scenario_position_error_running position_error_running.json position_error_running.ini 185 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot
@@ -690,36 +693,36 @@ af_scenario(scenario_position_error_running position_error_running.json position
 # the record window's optional "Amaç": sim_kayit <name> --amac "<text>", nothing when it is empty
 af_scenario(scenario_record_purpose record_purpose.json record_purpose.ini 161 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
-# (kuc, r11 K2) the terminal line the record window and the event show, copied, gives the purpose as it was typed
+# the terminal line the record window and the event show, copied, gives the purpose as it was typed
 set(AF_RUNNER sh ${CMAKE_CURRENT_SOURCE_DIR}/terminal_line_check.sh "5 \"hizli\" $HOME `date` it's a\\b !x <b>k</b>"
 	${AF_WORK}/scenario_record_purpose_terminal/gunluk --)
 af_scenario(scenario_record_purpose_terminal record_purpose_terminal.json record_purpose_terminal.ini 190 --kip sim
 	--boyut 1920x1080 --proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
 unset(AF_RUNNER)
-# kuc2 (04.12): a menu button's tip is not over the menu it opened
+# a menu button's tip is not over the menu it opened
 af_scenario(scenario_menu_tips menu_tips.json menu_tips.ini 195 --kip sim --boyut 1920x1080)
-# kuc2: the replay and preset questions say that Kurt's mode asks for Hold only in AUTO FOLLOW
+# the replay and preset questions say that the follow mode asks for Hold only in AUTO FOLLOW
 af_scenario(scenario_replay_preset_text replay_preset_text.json replay_preset_text.ini 196 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_chain)
-# kuc2: a text that does not fit is read whole in its tip: the follower's name in Kayıtlar, the person's height in Rota
+# a text that does not fit is read whole in its tip: the follower's name in Kayıtlar, the person's height in Rota
 af_scenario(scenario_record_tips record_tips.json record_tips.ini 197 --kip sim --boyut 1920x1080)
 af_scenario(scenario_route_height_tip_small route_height_tip.json route_height_tip_small.ini 198 --kip sim --boyut 1437x732)
 af_scenario(scenario_route_height_tip_large route_height_tip.json route_height_tip_large.ini 199 --kip sim --boyut 1920x1080)
-# hiz (05.12): Rota's Hız (Rotadaki gibi / Yürüyüş / Koşu / Özel), what the plugin tells is shown; in a large and a small window
+# Rota's Hız (Rotadaki gibi / Yürüyüş / Koşu / Özel), what the plugin tells is shown; in a large and a small window
 af_scenario(scenario_route_speed route_speed.json route_speed.ini 300 --kip sim --boyut 1920x1080)
 af_scenario(scenario_route_speed_small route_speed.json route_speed_small.ini 301 --kip sim --boyut 1437x732)
-# Kayıtlar: "Kurt'un analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
-af_scenario(scenario_records_kurt records_kurt.json records_kurt.ini 162 --kip sim --boyut 1920x1080)
+# Kayıtlar: "Takip analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
+af_scenario(scenario_records_takip_analizi records_takip_analizi.json records_takip_analizi.ini 162 --kip sim --boyut 1920x1080)
 
-# hiz (04.12): the speed request on the arrow Takip modu -> Dron, through the window (a unit test alone missed that QML did
+# the speed request on the arrow Takip modu -> Dron, through the window (a unit test alone missed that QML did
 # not give Dron's message): the flying mode's, no number when Takip modu does not fly, in a playback and in real flight
 af_scenario(scenario_speed_request_arrow speed_request_arrow.json speed_request_arrow.ini 200 --kip sim --boyut 1920x1080)
 af_scenario(scenario_speed_request_arrow_real speed_request_arrow_real.json speed_request_arrow_real.ini 201 --kip gercek
 	--boyut 1920x1080)
-# (r14 K1) the bridge tells "stopped" (the sim paused, PX4 closed) and keeps sending the last values: not shown as live
+# the bridge tells "stopped" (the sim paused, PX4 closed) and keeps sending the last values: not shown as live
 af_scenario(scenario_speed_request_arrow_stopped speed_request_arrow_stopped.json speed_request_arrow_stopped.ini 202 --kip sim
 	--boyut 1920x1080)
-# tst (04.12, r17): on the screen, the bridge's messages through its port. No estimate in AUTO FOLLOW (null): no cross and
+# on the screen, the bridge's messages through its port. No estimate in AUTO FOLLOW (null): no cross and
 # no distance in the top view, "—" in the cards; the estimate back: shown again
 af_scenario(scenario_estimate_missing estimate_missing.json estimate_missing.ini 220 --kip sim --boyut 1920x1080)
 # the bridge tells "stopped": the arrow, the Takip modu and Dron boxes and the top view together
@@ -727,11 +730,10 @@ af_scenario(scenario_bridge_stopped_screen bridge_stopped_screen.json bridge_sto
 # a playback ends (its chain closed, or a live chain came): the number is on the arrow again
 af_scenario(scenario_replay_exit_arrow replay_exit_arrow.json replay_exit_arrow.ini 223 --kip sim --boyut 1920x1080)
 
-# tur (04.12, Ahmet: "ilk yükleyip açan birisi için ekrandaki şeylerin ne olduğunu açıklayan, İleri diyerek geçilen
-# pop-up"): the introduction tour. Off screen it starts by itself only with --tanitim-turu, so no other scenario sees it.
-# The first opening in the sim shows it and writes that it was seen; the next opening (that layout file) does not, Yardım
-# and Kurulum → Ayarlar open it again; real flight never by itself, from Yardım without the sim's steps; nothing under it
-# can be clicked, hovered or reached by a shortcut
+# The introduction tour for someone who opens the interface for the first time. Off screen it starts by itself only with
+# --tanitim-turu, so no other scenario sees it. The first opening in the sim shows it and writes that it was seen; the
+# next opening (that layout file) does not, Yardım and Kurulum → Ayarlar open it again; real flight never by itself,
+# from Yardım without the sim's steps; nothing under it can be clicked, hovered or reached by a shortcut
 af_scenario(scenario_tour_first tour_first.json tour_first.ini 230 --kip sim --boyut 1920x1080 --tanitim-turu)
 set_tests_properties(scenario_tour_first PROPERTIES FIXTURES_SETUP tour_seen)
 af_scenario_after(scenario_tour_again tour_first.ini tour_again.json tour_again.ini 231 --kip sim --boyut 1920x1080
@@ -763,18 +765,18 @@ set_tests_properties(scenario_tour_scaled_135 scenario_tour_scaled_95 PROPERTIES
 af_scenario(scenario_tour_pictures tour_pictures.json tour_pictures.ini 240 --kip sim --boyut 1600x900
 	--ornek-kare ${CMAKE_CURRENT_SOURCE_DIR}/samples/kamera/ornek_kare.jpg)
 
-# kurtk (05.12): Kurt's AF_ settings on the Takip modu card, written with PX4's own client (px4-param set, then read
+# The follow mode's AF_ settings on the Takip modu card, written with PX4's own client (px4-param set, then read
 # back), refused out of PX4's limits (parameters.json), back to the default (param reset), asked first while AUTO FOLLOW
-# flies; shut with no PX4 and in real flight; and "Kodu aç": his module's files, read only. A stand-in PX4 (a fake /proc
+# flies; shut with no PX4 and in real flight; and "Kodu aç": the module's files, read only. A stand-in PX4 (a fake /proc
 # tree, a stand-in px4-param and parameters.json, short stand-in code files) made anew at every run by
 # samples/bin/sahte_px4_param_kur.py
-foreach(case kurt_ayar_yaz:285:sim kurt_ayar_kapali:286:sim kurt_ayar_gercek:287:gercek kurt_kod:288:sim)
+foreach(case takip_ayar_yaz:285:sim takip_ayar_kapali:286:sim takip_ayar_gercek:287:gercek takip_kod:288:sim)
 	string(REPLACE ":" ";" parts ${case})
 	list(GET parts 0 name)
 	list(GET parts 1 offset)
 	list(GET parts 2 mode)
 	set(extra)
-	if(name STREQUAL "kurt_ayar_kapali")
+	if(name STREQUAL "takip_ayar_kapali")
 		set(extra --px4-yok)
 	endif()
 	set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/${name} ${extra} --)
@@ -783,13 +785,14 @@ foreach(case kurt_ayar_yaz:285:sim kurt_ayar_kapali:286:sim kurt_ayar_gercek:287
 		--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 endforeach()
 unset(AF_RUNNER)
-af_scenario(scenario_kurt_kod_yok kurt_kod_yok.json kurt_kod_yok.ini 289 --kip sim --boyut 1920x1080
-	--autopilot ${AF_WORK}/kurt_kod_yok_autopilot
+af_scenario(scenario_takip_kod_yok takip_kod_yok.json takip_kod_yok.ini 289 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/takip_kod_yok_autopilot
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
-# kartaf (06.12): every AF_ parameter of PX4 on the card by the catalogue's param_prefix (takip_modu.yaml), with or
-# without PX4: the catalogue's names first in its order with its Turkish lines, then AF_ENABLE and a parameter Kurt adds
-# (AF_YENI, only in the build) by name with his shortDesc; a name of the catalogue in neither PX4 nor the build is marked
-foreach(case kurt_ayar_onek:315: kurt_ayar_onek_px4_yok:316:--px4-yok)
+# every AF_ parameter of PX4 on the card by the catalogue's param_prefix (takip_modu.yaml), with or
+# without PX4: the catalogue's names first in its order with its Turkish lines, then AF_ENABLE and a parameter the
+# module gets (AF_YENI, only in the build) by name with its shortDesc; a name of the catalogue in neither PX4 nor the
+# build is marked
+foreach(case takip_ayar_onek:315: takip_ayar_onek_px4_yok:316:--px4-yok)
 	string(REPLACE ":" ";" parts ${case})
 	list(GET parts 0 name)
 	list(GET parts 1 offset)
@@ -806,29 +809,29 @@ foreach(case kurt_ayar_onek:315: kurt_ayar_onek_px4_yok:316:--px4-yok)
 endforeach()
 unset(AF_RUNNER)
 
-# durum_diger (06.12, kart_af_0612 ORTA 1 and KÜÇÜK 2): the fields of Kurt's auto_follow_status that the bridge puts
-# in output.auto_follow.other (one he adds) under the Takip modu card's DURUM, name = value, live, none when empty or
-# without the bridge; a build whose parameters.json has no AF_ at all (without his module) is said so on the card
+# The fields of the follow mode's auto_follow_status that the bridge puts
+# in output.auto_follow.other (a new one) under the Takip modu card's DURUM, name = value, live, none when empty or
+# without the bridge; a build whose parameters.json has no AF_ at all (without the module) is said so on the card
 af_scenario(scenario_durum_diger durum_diger.json durum_diger.ini 330 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
-set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/kurt_ayar_af_yok --af-yok --)
-af_scenario(scenario_kurt_ayar_af_yok kurt_ayar_af_yok.json kurt_ayar_af_yok.ini 331 --kip sim --boyut 1920x1080
-	--autopilot ${AF_WORK}/kurt_ayar_af_yok/autopilot --proc-kok ${AF_WORK}/kurt_ayar_af_yok/proc
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_px4_param_kur.py ${AF_WORK}/takip_ayar_af_yok --af-yok --)
+af_scenario(scenario_takip_ayar_af_yok takip_ayar_af_yok.json takip_ayar_af_yok.ini 331 --kip sim --boyut 1920x1080
+	--autopilot ${AF_WORK}/takip_ayar_af_yok/autopilot --proc-kok ${AF_WORK}/takip_ayar_af_yok/proc
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 unset(AF_RUNNER)
 
-# tlm (07.12): the eight values of QGC's telemetry bar on the Sayılar card (QGC v5.1.4's computation, test_mavlink's
+# the eight values of QGC's telemetry bar on the Sayılar card (QGC v5.1.4's computation, test_mavlink's
 # qgc* cases): added at one click under their own heading, their sources named; "—" and why; 4 columns on a wide card,
 # a scroll bar on a small window; "kayıtta yok" in a playback
 af_scenario(scenario_qgc_degerleri qgc_degerleri.json qgc_degerleri.ini 360 --kip gercek --boyut 1920x1080)
 af_scenario(scenario_qgc_degerleri_yok qgc_degerleri_yok.json qgc_degerleri_yok.ini 361 --kip sim --boyut 1366x768)
 af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_kayit.ini 362 --kip sim --boyut 1920x1080)
 
-# kayit_ayar (06.12): the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
+# the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
 af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
 af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)
 
-# sim_acilis (06.12): "Simi aç"'s opening made robust for the team. test_sim_launch: the setup check read for what the
+# "Simi aç"'s opening made robust for the team. test_sim_launch: the setup check read for what the
 # sim needs, kur.sh run by the interface, the reason of a sim terminal that closes at once. Scenarios 350-353: a fresh
 # copy of samples/autopilot_kur whose name says what its stand-in kur.sh does (_yeniden: PX4 built again, kur.sh mends;
 # _bozuk: kur.sh fails); a stand-in terminal that runs the command (samples/autopilot has no px4_sitl target: make
@@ -876,7 +879,7 @@ af_scenario(scenario_sim_open_terminal_client sim_open_terminal_client.json sim_
 	--boyut 1920x1080 --terminal ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_terminal_istemcili)
 af_scenario(scenario_frame_fallback frame_fallback.json frame_fallback.ini 353 --kip sim --boyut 1920x1080)
 
-# ufk (07.12): QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)
+# QGC's attitude indicator (QGC's colours, Mission Planner's numbers: a pitch ladder and a roll scale)
 # and its battery on the Sayılar card, added with "QGC'deki değerleri ekle"; its "Next WP distance" only in the list
 # (PX4 v1.17 never sends it for a multicopter) (test_mavlink's qgcAttitude*, qgcNextWaypoint*, qgcBattery* cases);
 # grey with "—" and why without data, "kayıtta yok" in a playback; the bar's names as on QGC's screen
@@ -884,9 +887,9 @@ af_scenario(scenario_yapay_ufuk yapay_ufuk.json yapay_ufuk.ini 370 --kip gercek 
 af_scenario(scenario_yapay_ufuk_yok yapay_ufuk_yok.json yapay_ufuk_yok.ini 371 --kip sim --boyut 1366x768)
 af_scenario(scenario_yapay_ufuk_kayit yapay_ufuk_kayit.json yapay_ufuk_kayit.ini 372 --kip sim --boyut 1920x1080)
 
-# The arm status indicator: the drone's arm state in the top strip, always in sight and in both modes (Ahmet: "arm veya disarm
-# olup olmadığını görmek istiyorum"): Mission Planner's look and timing (DISARMED red, ARMED larger for 8 s), a grey
-# "—" without PX4's heartbeat, after 3 s of silence or with two PX4 of one number; not tied to the attitude indicator
+# The arm status indicator: the drone's arm state in the top strip, always in sight and in both modes: Mission Planner's
+# look and timing (DISARMED red, ARMED larger for 8 s), a grey "—" without PX4's heartbeat, after 3 s of silence or with
+# two PX4 of one number; not tied to the attitude indicator
 af_scenario(scenario_arm_state arm_state.json arm_state.ini 395 --kip sim --boyut 1366x768)
 af_scenario(scenario_arm_state_real arm_state_real.json arm_state_real.ini 396 --kip gercek --boyut 1920x1080)
 
@@ -897,7 +900,7 @@ af_unit_test(test_attitude_view)
 af_scenario(scenario_attitude_3d attitude_3d.json attitude_3d.ini 398 --kip sim --boyut 1920x1080)
 af_scenario(scenario_attitude_3d_real attitude_3d_real.json attitude_3d_real.ini 399 --kip gercek --boyut 1366x768)
 
-# The attitude indicator and the 3D attitude view open on every start (Ahmet, 13.12), in both modes: the one missing from
+# The attitude indicator and the 3D attitude view open on every start, in both modes: the one missing from
 # the saved choice comes at the top of the Sayılar card (the attitude indicator first); one already in it keeps its place
 # and is not added twice; closed with ✎ Düzenle it stays closed in that run (views and modes changed) and comes back at
 # the next start. 1 → 2 → 3 go on from each other's layout file; "old" starts from a layout an earlier version saved
@@ -910,7 +913,7 @@ set_tests_properties(scenario_numbers_start_3 PROPERTIES FIXTURES_REQUIRED numbe
 af_scenario_from_sample(scenario_numbers_start_old onceki_surum.ini numbers_start_old.json numbers_start_old.ini 403
 	--kip gercek --boyut 1366x768)
 
-# Camera panel and title fixes (14.12). The name once: in the window's title, not again in the top strip under it (QGC's
+# Camera panel and title fixes. The name once: in the window's title, not again in the top strip under it (QGC's
 # top bar has no application name either). The camera title in frame matching: while the shown frames (the chain's)
 # come visibly slower than the camera's, both rates are said; while the chain keeps up the title is as before (the
 # camera is never live off screen: the title is checked with values). A box the picture's edge cuts has that edge open,
@@ -929,8 +932,7 @@ af_scenario(scenario_camera_truth_box_repaint camera_truth_box_repaint.json came
 	--boyut 1920x1080 --kayit-klasoru ${AF_TRUTH_BOX}/kayitlar)
 set_tests_properties(scenario_camera_truth_box_repaint PROPERTIES FIXTURES_REQUIRED truth_box_video)
 
-# The easy shutdown (05.12, "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir şeyler
-# kalıyor"): the easy shutdown, in the sim mode only. Stopping is what is tested, so these runs use real stand-in
+# The easy shutdown, in the sim mode only. Stopping is what is tested, so these runs use real stand-in
 # processes (samples/bin/kapatma: named as PX4, Gazebo, the chain, sim_kayit and the helpers are, so that the process
 # finder finds them by their command lines) and the real /proc, each run in a Gazebo partition of its own: the interface
 # can signal only that run's stand-ins. kosucu.py starts the interface and the stand-ins, obeys the scenario's printed

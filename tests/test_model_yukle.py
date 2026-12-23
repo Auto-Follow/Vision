@@ -1,4 +1,4 @@
-"""m08 GG3: "Model yükle" (the check of a model file, the swap at a frame boundary, the old model
+"""m08: "Model yükle" (the check of a model file, the swap at a frame boundary, the old model
 going on after a refusal), the live confidence threshold and Ö5 (sinif). The models are tiny fake
 ONNX files written by the tests (sahte_onnx): no weights in the repository (rule 9)."""
 
@@ -15,7 +15,7 @@ from vision.algilama.ultralytics_pt import PAKET_YOK
 from vision.zincir import ana
 from vision.zincir.algilayici_sureci import SurecAlgilayici
 from vision.zincir.ayar import istek_kur
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.dongu import Zincir
 from vision.zincir.kayit import Kayit
 from vision.zincir.sozlesmeler import Kare
@@ -71,7 +71,7 @@ def _zincir(tmp_path, model, profil="sim"):
     ayar = ayar_kur(tarif)
     algilayici = SurecAlgilayici(ayar["algilayici"], (Y, G))
     z = Zincir(
-        ayar, KareKaynagi(), algilayici, EnGuvenli(), OrtatepeM10Yon(SITL), yaz=lambda s: None
+        ayar, KareKaynagi(), algilayici, EnGuvenli(), GovdeDogrultusuYon(SITL), yaz=lambda s: None
     )
     z.kayit = Kayit(tmp_path / "kayit", {"tarif": "t"})
     return z

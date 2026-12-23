@@ -77,7 +77,7 @@ QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &
 		return QStringLiteral("%1° %2 · %3° aşağı").arg(trNumber(std::abs(right), 1), right < 0 ? "sol" : "sağ", trNumber(down, 1));
 	}
 
-	if (id == "bozucu") { // r5 S: a setting the chain did not tell is "—", never 0
+	if (id == "bozucu") { // a setting the chain did not tell is "—", never 0
 		return QStringLiteral("gecikme %1 ms · her %2 karede bir")
 		       .arg(settings.contains("gecikme_ms") ? QString::number(settings.value("gecikme_ms").toInt()) : QStringLiteral("—"))
 		       .arg(settings.contains("her") ? QString::number(settings.value("her").toInt()) : QStringLiteral("—"));
@@ -162,7 +162,7 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 
 	if (id == "takip_modu") {
 		const QVariantMap af = out.value("auto_follow").toMap(), guidance = af.value("guidance").toMap();
-		box["owner"] = option == "auto_follow" ? "kurt" : "px4";
+		box["owner"] = option == "auto_follow" ? "follow" : "px4";
 		box["optionText"] = mode.isEmpty() ? QStringLiteral("—") : mode;
 		const QVariant asked = speedOf(guidance.value("vel_cmd").toList());
 		const QString speed = asked.isNull() ? QStringLiteral("—") : trNumber(asked.toDouble(), 1);
@@ -206,21 +206,21 @@ QString ownerOf(const QString &id, const QString &option, const QString &name, c
 		if (o.value("option").toString() == option) {
 			const QString owner = o.value("owner").toString().toLower();
 
-			if (owner.contains("ortatepe")) { return "ortatepe"; }
+			if (owner.contains("ortatepe")) { return "vision"; }
 
-			if (owner.contains("kurt")) { return "kurt"; }
+			if (owner.contains("kurt")) { return "follow"; }
 
 			if (owner.contains("px4")) { return "px4"; }
 
-			if (!owner.isEmpty()) { return "us"; }
+			if (!owner.isEmpty()) { return "sim"; }
 		}
 	}
 
-	if (id == "pikselden_yon" && option.startsWith("ortatepe")) { return "ortatepe"; }
+	if (id == "pikselden_yon" && (option == "govde_dogrultusu" || option == "ortatepe_m10")) { return "vision"; }
 
-	if (id == "algilayici" && (name.startsWith("v0") || name.contains("ortatepe"))) { return "ortatepe"; } // his models
+	if (id == "algilayici" && (name.startsWith("v0") || name.contains("ortatepe"))) { return "vision"; } // his models
 
-	return "us";
+	return "sim";
 }
 }
 
@@ -289,7 +289,7 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 		}
 
 		if (id == "takip_modu" || id == "dron") {
-			box["owner"] = id == "takip_modu" && in.flightMode == "AUTO FOLLOW" ? "kurt" : "px4";
+			box["owner"] = id == "takip_modu" && in.flightMode == "AUTO FOLLOW" ? "follow" : "px4";
 			box["option"] = id == "takip_modu" ? in.flightMode : QString();
 			box["optionText"] = id == "takip_modu" ? (in.px4Connected ? in.flightMode : QStringLiteral("—"))
 					    : QStringLiteral("PX4'ün kendisi");
@@ -308,19 +308,19 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 		}
 
 		if (!in.chainRunning && !in.statusLive) {
-			box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "us"}, {"level", 1},
+			box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "sim"}, {"level", 1},
 				{"live", "zincir çalışmıyor"}, {"metrics", ""}, {"groundTruth", false}});
 		} else if (!in.statusLive) {
-			box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "us"}, {"level", 2},
+			box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "sim"}, {"level", 2},
 				{"live", "zincirden durum gelmiyor"}, {"metrics", ""}, {"groundTruth", false}});
 		} else if (!version2) {
-			box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "us"}, {"level", 1},
+			box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "sim"}, {"level", 1},
 				{"live", "zincir slot bildirmiyor (durum sürüm 1)"}, {"metrics", ""}, {"groundTruth", false}});
 		} else {
 			const QVariantMap slot = slotOf(in.packet, id);
 
 			if (slot.isEmpty()) {
-				box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "us"}, {"level", 1},
+				box.insert({{"option", QString()}, {"optionText", "—"}, {"owner", "sim"}, {"level", 1},
 					{"live", "zincir bu slotu bildirmiyor"}, {"metrics", ""}, {"groundTruth", false}});
 			} else {
 				const QString option = slot.value("option").toString(), name = slot.value("name").toString();
@@ -366,13 +366,14 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 	// last rate (the live sim of 13.12). Then whether it stopped (no chain process) or only its status does not come.
 	// The rate is the sender's own (its slot's hz: the last 2 s of wall time, null when it sent none in them), not the
 	// 30 s msg_hz: a paused sim gives no frame, the chain sends no AF_LOS but its status every second, and msg_hz's
-	// window ends at the last frame, so it stayed 30 (the review of 14.12)
+	// window ends at the last frame, so it stayed 30
 	const bool sending = has(sender, "hz") && sender.value("hz").toDouble() > 0;
 	const QString afLos = !active ? (flowing ? QStringLiteral("shadow: gitmez") : QStringLiteral("AF_LOS"))
 			      : !flowing ? (in.chainRunning ? QStringLiteral("AF_LOS: bilgi yok") : QStringLiteral("AF_LOS: durdu"))
 			      : has(sender, "hz") ? "AF_LOS " + told(sender, "hz", 0) + "/sn" : QStringLiteral("AF_LOS: gitmiyor");
 	list << arrow(afLos, flowing && active && sending);
-	// what the flying mode asks: Kurt's vel_cmd in AUTO FOLLOW; in PX4's Follow Target and Hold the number of Dron's "istenen"
+	// what the flying mode asks: the follow mode's vel_cmd in AUTO FOLLOW; in PX4's Follow Target and Hold the
+	// number of Dron's "istenen"
 	const QString mode = in.follow.value("option").toString();
 	const QVariantMap followOut = in.follow.value("output").toMap();
 	const QVariant asked = mode == "auto_follow" ? speedOf(followOut.value("auto_follow").toMap().value("guidance").toMap().value("vel_cmd").toList())
@@ -416,7 +417,7 @@ QVariantList Pipeline::replayBoxes(const QVariantList &boxes, const QVariantMap 
 			box["live"] = QStringLiteral("gönderilmez (kayıttan oynatma)");
 			box["metrics"] = QStringLiteral("PX4'e hiçbir şey gitmez");
 		} else if (id == "takip_modu") {
-			box["owner"] = mode == "AUTO FOLLOW" ? "kurt" : "px4";
+			box["owner"] = mode == "AUTO FOLLOW" ? "follow" : "px4";
 			box["option"] = mode;
 			box["optionText"] = mode.isEmpty() ? QStringLiteral("—") : mode;
 			box["level"] = 1;
@@ -514,7 +515,7 @@ QString Pipeline::metricLabel(const QString &key)
 		{"age_p95_ms", "Ölçülen gecikme (%95 sınırı)"}, {"skipped_share", "Atlanan pay"}, {"msg_hz", "Mesaj / sn"},
 		{"sent", "Gönderilen"}, {"shadow", "Shadow mode'da sayılan"}, {"refused", "Reddedilen"}, {"old", "Eski (atılan)"},
 		{"window_s", "Pencere (sn)"}, {"frames", "Pencerede kare"},
-		{"b_skipped", "B'nin atladığı kare"}   // the live comparison's: B was busy (rg, Vision r3 O2)
+		{"b_skipped", "B'nin atladığı kare"}   // the live comparison's: B was busy
 	};
 
 	if (labels.contains(key)) { return labels.value(key).toString(); }
@@ -602,7 +603,7 @@ QString Pipeline::flowText(const QString &slot, const QVariantMap &packet)
 	return QStringLiteral("Giren: %1\nÇıkan: %2").arg(input, output);
 }
 
-// r5 S: "%100" only for all of it and "%0" only for none: 0.996 is not perfect, 0.004 is not nothing
+// "%100" only for all of it and "%0" only for none: 0.996 is not perfect, 0.004 is not nothing
 QString Pipeline::percentText(double share)
 {
 	if (share >= 1.0) { return QStringLiteral("%100"); }

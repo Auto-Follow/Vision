@@ -1,6 +1,6 @@
 // Task group 2: the process finder on a fake /proc tree (PX4's instance and folder, Gazebo, our sim commands, the
-// Vision chain and its recipe, Kurt's sender, QGC; only the interface's own GZ_PARTITION counts) and the launcher
-// (a new session, output into its log file).
+// Vision chain and its recipe, the follow mode's sender, QGC; only the interface's own GZ_PARTITION counts) and the
+// launcher (a new session, output into its log file).
 #include "launcher.h"
 #include "process_finder.h"
 
@@ -67,22 +67,22 @@ void TestProcesses::findsOnlyOurPartition()
 {
 	QTemporaryDir root;
 	const QString r = root.path();
-	addProcess(r, 100, {"/home/u/Autopilot/build/px4_sitl_default/bin/px4", "-i", "3"}, "claude_ar", "px4",
+	addProcess(r, 100, {"/home/u/Autopilot/build/px4_sitl_default/bin/px4", "-i", "3"}, "deneme_ar", "px4",
 		   "/home/u/Autopilot/build/px4_sitl_default/rootfs");
 	addProcess(r, 101, {"bin/px4"}, "baska", "px4", "/home/u/Autopilot-m15-deneme/build/px4_sitl_default/rootfs");
-	addProcess(r, 102, {"ruby", "/usr/bin/gz", "sim", "--verbose=1", "-r", "-s", "/x/duz_alan.sdf"}, "claude_ar");
-	addProcess(r, 103, {"ruby", "/usr/bin/gz", "sim", "-g"}, "claude_ar");
-	addProcess(r, 104, {"python3", "/home/u/Autopilot/tez/sim/yon_paylas.py"}, "claude_ar");
-	addProcess(r, 105, {"/usr/bin/python3", "-m", "vision.zincir", "coco_onnx", "--kayit", "/k/d"}, "claude_ar");
+	addProcess(r, 102, {"ruby", "/usr/bin/gz", "sim", "--verbose=1", "-r", "-s", "/x/duz_alan.sdf"}, "deneme_ar");
+	addProcess(r, 103, {"ruby", "/usr/bin/gz", "sim", "-g"}, "deneme_ar");
+	addProcess(r, 104, {"python3", "/home/u/Autopilot/tez/sim/yon_paylas.py"}, "deneme_ar");
+	addProcess(r, 105, {"/usr/bin/python3", "-m", "vision.zincir", "coco_onnx", "--kayit", "/k/d"}, "deneme_ar");
 	addProcess(r, 106, {"/tmp/.mount_QGrounAb12/QGroundControl"}, "", "QGroundControl");
 	addProcess(r, 107, {"python3", "/home/u/Autopilot-m15-deneme/af_los_gonder.py"}, "");  // the default partition
-	addProcess(r, 108, {}, "claude_ar");                                                   // a kernel thread
+	addProcess(r, 108, {}, "deneme_ar");                                                   // a kernel thread
 	addProcess(r, 109, {"/home/u/Autopilot/build/px4_sitl_default/bin/px4-commander", "--instance", "3", "takeoff"},
-		   "claude_ar");
-	addProcess(r, 110, {"/bin/bash", "/home/u/.local/bin/sim_kayit", "deneme_a"}, "claude_ar");
+		   "deneme_ar");
+	addProcess(r, 110, {"/bin/bash", "/home/u/.local/bin/sim_kayit", "deneme_a"}, "deneme_ar");
 	QDir().mkpath(r + "/self");
 
-	const QList<FoundProcess> found = ProcessFinder::scan(r, "claude_ar", 1);
+	const QList<FoundProcess> found = ProcessFinder::scan(r, "deneme_ar", 1);
 	QStringList kinds;
 
 	for (const auto &p : found) { kinds << p.kind; }
@@ -94,15 +94,16 @@ void TestProcesses::findsOnlyOurPartition()
 	QCOMPARE(found[4].label(), QString("vision_zinciri coco_onnx"));
 	QCOMPARE(found[6].detail, QString("deneme_a"));
 
-	// the default partition sees the other PX4 (its folder from the working folder) and Kurt's sender, and QGC
+	// the default partition sees the other PX4 (its folder from the working folder) and the follow mode's sender,
+	// and QGC
 	ProcessFinder other(r, "", 0);
 	other.scanNow();
 	QVERIFY(!other.px4Running()); // 101 is in "baska"
-	QVERIFY(other.isRunning("kurt_sender"));
+	QVERIFY(other.isRunning("af_los_sender"));
 	QVERIFY(other.qgcRunning());
 	QCOMPARE(other.directionSenders(), 1);
 
-	ProcessFinder ours(r, "claude_ar", 0);
+	ProcessFinder ours(r, "deneme_ar", 0);
 	ours.scanNow();
 	QVERIFY(ours.px4Running());
 	QCOMPARE(ours.px4Instance(), 3);
@@ -123,19 +124,19 @@ void TestProcesses::findsOnlyOurPartition()
 	QCOMPARE(relative.detail, QString("/home/u/Autopilot-m15-deneme"));
 }
 
-// yb: the interface starts the PX4 bridge itself (and does not start a second one): the finder knows it, by its script
+// the interface starts the PX4 bridge itself (and does not start a second one): the finder knows it, by its script
 // (python3 .../px4_kopru.py) and by its short command (the bash wrapper before it execs python)
 void TestProcesses::findsThePx4Bridge()
 {
 	QTemporaryDir root;
 	const QString r = root.path();
-	addProcess(r, 100, {"python3", "/home/u/Autopilot/tez/sim/px4_kopru.py", "--px4", "0"}, "claude_yb");
-	addProcess(r, 101, {"/bin/bash", "/home/u/.local/bin/sim_px4_kopru"}, "claude_yb");
+	addProcess(r, 100, {"python3", "/home/u/Autopilot/tez/sim/px4_kopru.py", "--px4", "0"}, "deneme_yb");
+	addProcess(r, 101, {"/bin/bash", "/home/u/.local/bin/sim_px4_kopru"}, "deneme_yb");
 	addProcess(r, 102, {"python3", "/home/u/Autopilot/tez/sim/px4_kopru.py"}, "baska");
-	addProcess(r, 103, {"python3", "/home/u/Autopilot/tez/sim/kutu_paylas.py"}, "claude_yb");
-	addProcess(r, 104, {"python3", "/home/u/Autopilot/tez/sim/konum_paylas.py", "--hata", "0"}, "claude_yb");
+	addProcess(r, 103, {"python3", "/home/u/Autopilot/tez/sim/kutu_paylas.py"}, "deneme_yb");
+	addProcess(r, 104, {"python3", "/home/u/Autopilot/tez/sim/konum_paylas.py", "--hata", "0"}, "deneme_yb");
 
-	const QList<FoundProcess> found = ProcessFinder::scan(r, "claude_yb", 1);
+	const QList<FoundProcess> found = ProcessFinder::scan(r, "deneme_yb", 1);
 	QStringList kinds;
 
 	for (const auto &p : found) { kinds << p.kind + ":" + p.label(); }
@@ -174,7 +175,7 @@ void TestProcesses::everyWayToStartAScriptIsFound()
 		{{"/bin/bash", "-x", "sim_kayit"}, "sim_kayit:"},
 		{{"/home/u/.local/bin/sim_kayit", "deneme"}, "sim_kayit:deneme"},
 		{{"/usr/bin/python3", "-B", "/a/tez/sim/px4_kopru.py", "--px4", "0"}, "sim_px4_kopru:"},
-		{{"python3", "af_los_gonder.py"}, "kurt_sender:"},
+		{{"python3", "af_los_gonder.py"}, "af_los_sender:"},
 		{{"/b/.venv/bin/python3", "/b/.venv/bin/vision_zinciri", "coco_onnx"}, "vision_zinciri:coco_onnx"},
 		{{"/b/.venv/bin/python", "-m", "vision.zincir", "--kayit", "/k"}, "vision_zinciri:/k"},
 		{{"python3", "-um", "vision.zincir", "kusursuz"}, "vision_zinciri:kusursuz"},
@@ -237,7 +238,7 @@ void TestProcesses::startedAndStoppedEvents()
 	QCOMPARE(events.count(), 1);                       // what already ran when the window opened
 	QCOMPARE(events[0][0].toString(), QString("sim_yon_paylas çalışıyor"));
 	QSignalSpy changed(&finder, &ProcessFinder::changed);
-	QCOMPARE(finder.kinds(), QStringList{"sim_yon_paylas"});   // what QML bindings read (zb: H1)
+	QCOMPARE(finder.kinds(), QStringList{"sim_yon_paylas"});   // what QML bindings read
 
 	QDir(r + "/200").removeRecursively();
 	addProcess(r, 201, {"python3", "/a/tez/sim/konum_paylas.py"}, "");
@@ -254,7 +255,7 @@ void TestProcesses::startedAndStoppedEvents()
 	QCOMPARE(changed.count(), 1);
 }
 
-// O3 (ua, 01.12): sim_kayit (kayit.py) starts gercek_degerler.py as its child, which the finder also knows as sim_kayit
+// O3: sim_kayit (kayit.py) starts gercek_degerler.py as its child, which the finder also knows as sim_kayit
 // (for the time it ran alone): one recording gave two "sim_kayit başladı" and two yellow "sim_kayit durdu" lines. A
 // child of a found process of the same kind is that process; its wrapper's exec (the same number, another program) is
 // no new process either; a recording's stop is its normal end (Ctrl+C; its own verdict is "sim_kayit bitti (…)"), not
@@ -263,27 +264,27 @@ void TestProcesses::aRecorderAndItsChildAreOneProcess()
 {
 	QTemporaryDir root;
 	const QString r = root.path();
-	addProcess(r, 300, {"/bin/bash", "/home/u/.local/bin/sim_kayit", "ft_deneme"}, "claude_dp");   // kur.sh's wrapper
-	addProcess(r, 310, {"/home/u/Autopilot/build/px4_sitl_default/bin/px4", "-i", "34"}, "claude_dp", "px4",
+	addProcess(r, 300, {"/bin/bash", "/home/u/.local/bin/sim_kayit", "ft_deneme"}, "deneme_dp");   // kur.sh's wrapper
+	addProcess(r, 310, {"/home/u/Autopilot/build/px4_sitl_default/bin/px4", "-i", "34"}, "deneme_dp", "px4",
 		   "/home/u/Autopilot/build/px4_sitl_default/rootfs");
-	addProcess(r, 311, {"ruby", "/usr/bin/gz", "sim", "-s", "-r", "/x/duz_alan.sdf"}, "claude_dp");
-	addProcess(r, 312, {"/usr/bin/python3", "-m", "vision.zincir", "kusursuz"}, "claude_dp");
-	addProcess(r, 313, {"python3", "/a/tez/sim/kutu_paylas.py"}, "claude_dp");
-	ProcessFinder finder(r, "claude_dp", 0);
+	addProcess(r, 311, {"ruby", "/usr/bin/gz", "sim", "-s", "-r", "/x/duz_alan.sdf"}, "deneme_dp");
+	addProcess(r, 312, {"/usr/bin/python3", "-m", "vision.zincir", "kusursuz"}, "deneme_dp");
+	addProcess(r, 313, {"python3", "/a/tez/sim/kutu_paylas.py"}, "deneme_dp");
+	ProcessFinder finder(r, "deneme_dp", 0);
 	QSignalSpy events(&finder, &ProcessFinder::event);
 	finder.scanNow();
 	QCOMPARE(events.count(), 5);                       // what already ran when the window opened
 
 	// the wrapper execs python (the same number): no event
 	QDir(r + "/300").removeRecursively();
-	addProcess(r, 300, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/kayit.py", "ft_deneme"}, "claude_dp");
+	addProcess(r, 300, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/kayit.py", "ft_deneme"}, "deneme_dp");
 	finder.scanNow();
 	QCOMPARE(events.count(), 5);
 
 	// its recorders: gercek_degerler.py (known as sim_kayit when alone) and kamera_kaydi.py (not ours)
 	addProcess(r, 301, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/gercek_degerler.py", "--cikti", "/k/g.csv"},
-		   "claude_dp", QString(), QString(), 300);
-	addProcess(r, 302, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/kamera_kaydi.py"}, "claude_dp", QString(),
+		   "deneme_dp", QString(), QString(), 300);
+	addProcess(r, 302, {"/home/u/.venv-tez/bin/python3", "/home/u/Autopilot/tez/sim/kamera_kaydi.py"}, "deneme_dp", QString(),
 		   QString(), 300);
 	finder.scanNow();
 	QCOMPARE(events.count(), 5);                       // the child is the same recording
@@ -293,7 +294,7 @@ void TestProcesses::aRecorderAndItsChildAreOneProcess()
 	QCOMPARE(finder.processes().size(), 5);
 
 	// the window opened now sees it once as well
-	ProcessFinder later(r, "claude_dp", 0);
+	ProcessFinder later(r, "deneme_dp", 0);
 	QSignalSpy laterEvents(&later, &ProcessFinder::event);
 	later.scanNow();
 	QCOMPARE(laterEvents.count(), 5);
@@ -317,7 +318,7 @@ void TestProcesses::aRecorderAndItsChildAreOneProcess()
 	QCOMPARE(events[5][1].toInt(), 1);
 
 	// a gercek_degerler.py run alone is still a sim_kayit; the others' events are as before (stop: a warning)
-	addProcess(r, 320, {"python3", "/home/u/Autopilot/tez/sim/gercek_degerler.py", "--cikti", "/k/g.csv"}, "claude_dp");
+	addProcess(r, 320, {"python3", "/home/u/Autopilot/tez/sim/gercek_degerler.py", "--cikti", "/k/g.csv"}, "deneme_dp");
 	finder.scanNow();
 	QCOMPARE(events.count(), 7);
 	QCOMPARE(events[6][0].toString(), QString("sim_kayit başladı"));
@@ -338,8 +339,8 @@ void TestProcesses::aRecorderAndItsChildAreOneProcess()
 				       "sim_kutu_paylas durdu"}));
 }
 
-// r4 D3: the MAVLink system id of the found PX4, only when its parameter file makes it certain. The sample is the file
-// PX4 v1.17.0 wrote for -i 28 (rh's isolated SITL, 30.11)
+// the MAVLink system id of the found PX4, only when its parameter file makes it certain. The sample is the file
+// PX4 v1.17.0 wrote for -i 28 (rh's isolated SITL)
 void TestProcesses::systemIdFromTheParameterFile()
 {
 	QFile f(QStringLiteral(AF_TEST_DATA) + "/proc_px4_28/px4_rootfs/parameters.bson");
@@ -364,7 +365,7 @@ void TestProcesses::systemIdFromTheParameterFile()
 	QCOMPARE(finder.processes().value(0).toMap().value("systemId").toInt(), 29);
 }
 
-// r7 B2: PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan in
+// PX4 v1.17.0 writes parameters.bson in place (parameters.cpp:814: O_TRUNC, then the document), so a scan in
 // between reads it empty or cut short. That is "not known", not "another number": the same PX4's last certain system id
 // stays (otherwise "Başka araç" goes out and comes back only 5 s later). A whole file with another number and another
 // PX4 (another process) are not helped by it

@@ -32,10 +32,10 @@ inline double msOf(const std::function<void()> &call)
 // GStreamer's filesrc) waits inside open(), in the kernel, where no time limit of the program's own reaches. Until lateMs
 // it is a FIFO without a writer; then, as with a disk that woke up, the path is an ordinary file (filesrc opens its file
 // twice: to try random access and to read) and the readers that were waiting get the same content from the FIFO.
-class LateFile
+class DelayedFile
 {
 public:
-	LateFile(const QString &path, const QByteArray &content = QByteArray(), int lateMs = LATE_MS)
+	DelayedFile(const QString &path, const QByteArray &content = QByteArray(), int lateMs = LATE_MS)
 		: _path(QFile::encodeName(path)), _fifo(_path + ".fifo"), _ready(_path + ".ready")
 	{
 		std::signal(SIGPIPE, SIG_IGN); // the reader may close first
@@ -46,7 +46,7 @@ public:
 		_writer = std::thread([this, content, lateMs] { answer(content, lateMs); });
 	}
 
-	~LateFile() { _writer.join(); } // after lateMs: no reader is left waiting
+	~DelayedFile() { _writer.join(); } // after lateMs: no reader is left waiting
 
 	bool made() const { return _made; }
 	bool answered() const { return _answered; }

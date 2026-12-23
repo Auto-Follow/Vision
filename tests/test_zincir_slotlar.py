@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG7: durum mesaji surum 2 (acik bloklar, K12): yuvalar, gercek,
+"""Vision zinciri (m12): durum mesaji surum 2 (acik bloklar, K12): yuvalar, gercek,
 8 KB."""
 
 import json
@@ -6,7 +6,7 @@ import socket
 import time
 
 from vision.zincir import ana
-from vision.zincir.bloklar import EnGuvenli, KusursuzKutu, KutuDinleyici, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon, GroundTruthKutu, KutuDinleyici
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import EN_BUYUK_PAKET, DurumYayini, durum_paketi
 from vision.zincir.slotlar import SLOT_ANAHTARLARI, SLOTLAR
@@ -94,7 +94,7 @@ def _zincir(tmp_path, ayar, algilayici=None):
         Kaynak(),
         algilayici or Algilayici(),
         EnGuvenli(),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
     )
     z.kayit = ana.Kayit(tmp_path / f"kayit_{_bos_kapi()}", {"tarif": "t"})
@@ -145,7 +145,7 @@ def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
     h = _slot(paket, "hedef_secici")
     assert h["option"] == "en_guvenli" and h["output"] == {
         "selected": paket["secilen"], "box": paket["kutular"][paket["secilen"]],
-    }  # fmt: skip  # the box itself goes on (blok_io, 12.12)
+    }  # fmt: skip  # the box itself goes on
     y = _slot(paket, "pikselden_yon")
     assert y["option"] == "govde_dogrultusu" and y["name"].startswith("govde_dogrultusu+sitl.yaml@")
     assert y["input"] == {"uv": [1152.0, 648.0]}
@@ -153,7 +153,7 @@ def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
     b = _slot(paket, "bozucu")
     assert b["option"] == "gecikme_her" and b["status"] == "off"
     assert b["ayarlar"] == {"gecikme_ms": 0.0, "her": 1}
-    # the disturber's in and out and the AF_LOS (blok_io, 12.12): off, the same goes through
+    # the disturber's in and out and the AF_LOS: off, the same goes through
     t = round(sonuc.kare.t_cekim, 4)
     assert b["input"] == {"t": t, "dir": y["output"]["dir"], "target": True}
     assert b["output"] == {"queued": 0, "dir": y["output"]["dir"], "target": True, "t": t}
@@ -216,7 +216,7 @@ def test_en_kotu_durumda_paket_8_kb(tmp_path):
 
 def test_kusursuz_kutu_sekiz_degerli_mesaji_okur(tmp_path):
     dinleyici = KutuDinleyici()
-    kutu = KusursuzKutu(dinleyici, 0.5, 0.01)
+    kutu = GroundTruthKutu(dinleyici, 0.5, 0.01)
     kare = Kare(10.0, 1, 2304, 1296)
     dinleyici.ekle(10.0, [1102.0, 548.0, 1202.0, 748.0, 1.0, 0.82, 0.0, 0.57])
     assert kutu.algila(kare) == [ORTA]  # the first five numbers, also of an 8-number message

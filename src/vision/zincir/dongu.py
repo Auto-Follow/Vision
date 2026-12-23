@@ -17,8 +17,8 @@ shadow and of sim-yon can be put side by side.
 
 Shadow -> active (spec requirement 7): the port must be free (one sender on 14540), PX4's heartbeat
 must come within mavlink.kalp_atisi_bekle_s, then the chain is silent for mavlink.susma_s more
-(Kurt's mode forgets the old counter after 0.5 s of silence) and starts its counter at 1. Active ->
-shadow: sending stops, the link closes.
+(the follow mode forgets the old counter after 0.5 s of silence) and starts its counter at 1. Active
+-> shadow: sending stops, the link closes.
 """
 
 import contextlib
@@ -45,7 +45,7 @@ from vision.zincir.bloklar import (
     KAMERA_FARKI_PX,
     DosyaSecici,
     DosyaYon,
-    OrtatepeM10Yon,
+    GovdeDogrultusuYon,
     kamera_farki,
     kamera_profili_sec,
     kamera_sozlugu,
@@ -165,7 +165,7 @@ class Zincir:
         self._yaz = yaz
         self.kayit = kayit
         self.kayit_kur = kayit_kur  # a new record in a folder (None: a new default one), Ö1
-        self.golge: Any = None  # the shadow comparison (Ö2): with a perfect box topic only (sim)
+        self.golge: Any = None  # the shadow comparison: with a perfect box topic only (sim)
         self.durum_yayini: DurumYayini | None = None
         self.komut_kanali: KomutKanali | None = None
         self.son_olay: str | None = None
@@ -1213,7 +1213,7 @@ class Zincir:
     def kayit_sonu(self) -> None:
         """The end of a record (a playback): the decisions still waiting in Gecikme / gürültü go
         out at their own time, as they would have live (the clock goes on without frames; open
-        loop): the last frames have their decisions (r3 D3). Once until the next jump."""
+        loop): the last frames have their decisions. Once until the next jump."""
         if not self.oynatma or self._kuyruk_yazildi:
             return
         self._kuyruk_yazildi = True
@@ -1415,7 +1415,7 @@ class Zincir:
             return
         self._bitti_yazildi = True
         self.kayit_sonu()
-        kisa = self.kaynak.kisa_video_notu()  # the video ended before its list (r3 D5)
+        kisa = self.kaynak.kisa_video_notu()  # the video ended before its list
         if kisa is not None:
             self.yaz(f"UYARI: {kisa}")
         if self.kaynak.bitince == "bekle":
@@ -1480,8 +1480,8 @@ class Zincir:
         yeniler: dict[int, Any] = {}
 
         def yeni(blok: Any) -> Any:
-            if isinstance(blok, OrtatepeM10Yon):
-                return yeniler.setdefault(id(blok), OrtatepeM10Yon(yol))
+            if isinstance(blok, GovdeDogrultusuYon):
+                return yeniler.setdefault(id(blok), GovdeDogrultusuYon(yol))
             if isinstance(getattr(blok, "kamera", None), dict):
                 blok.kamera = dict(self.kamera)  # DosyaYon: the camera values of every call
             return blok

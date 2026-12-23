@@ -1,4 +1,4 @@
-"""m08 GG5 (acik bloklar, K12): model karti durum mesajinin Insani bul slotunda (siniflar, insan
+"""m08 (acik bloklar, K12): model karti durum mesajinin Insani bul slotunda (siniflar, insan
 sinifi, ag girisi; olcek ve gri kenar karenin boyundan). Sahte ONNX: depoda agirlik yok."""
 
 import numpy as np
@@ -6,7 +6,7 @@ import pytest
 from sahte_onnx import sahte_model
 
 from vision.zincir.algilayici_sureci import SurecAlgilayici
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.sozlesmeler import Kare
@@ -58,7 +58,7 @@ def _zincir(tmp_path, model):
     )
     ayar = ayar_kur(tarif)
     algilayici = SurecAlgilayici(ayar["algilayici"], (Y, G))
-    return Zincir(ayar, TekKare(), algilayici, EnGuvenli(), OrtatepeM10Yon(SITL), yaz=print)
+    return Zincir(ayar, TekKare(), algilayici, EnGuvenli(), GovdeDogrultusuYon(SITL), yaz=print)
 
 
 def test_onnx_model_karti_olcek_ve_kenar(tmp_path):
@@ -95,7 +95,7 @@ def test_uzun_sinif_listesi_kirpilir_model_olmayan_null(tmp_path):
         TekKare(),
         EnGuvenli(),  # anything without a card
         EnGuvenli(),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=print,
     )
     assert zincir.model_karti() is None

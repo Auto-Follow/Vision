@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG5: kendi blok dosyalari (ayri surecte sinama, alt surecte algilayici) ve
+"""Vision zinciri (m12): kendi blok dosyalari (ayri surecte sinama, alt surecte algilayici) ve
 guvenlik kurallari."""
 
 import os
@@ -9,7 +9,7 @@ import pytest
 
 from vision.zincir.algilayici_sureci import SurecAlgilayici
 from vision.zincir.blok_dosyasi import dene
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon, kamera_sozlugu
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon, kamera_sozlugu
 from vision.zincir.dongu import HATA_SURESI_S, Zincir
 from vision.zincir.sozlesmeler import Kare, Kutu
 from vision.zincir.tarif import ayar_kur, depo_koku, tarif_bul
@@ -153,7 +153,7 @@ def test_blok_istegi_kare_sinirinda_ve_hata_kurali(tmp_path):
         ZamanliKaynak(),
         BozukAlgilayici(),
         EnGuvenli(),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
     )
     zincir.blok_deneme_s = 5.0
@@ -199,7 +199,7 @@ def test_alt_surec_olunce_ayni_kural(tmp_path):
     ayar = ayar_kur(tarif_bul("ground_truth"))
     algilayici = SurecAlgilayici({"tur": "dosya", "yol": str(yol), "baslama_s": 20.0}, (48, 64))
     zincir = Zincir(
-        ayar, ZamanliKaynak(), algilayici, EnGuvenli(), OrtatepeM10Yon(SITL), yaz=lambda s: None
+        ayar, ZamanliKaynak(), algilayici, EnGuvenli(), GovdeDogrultusuYon(SITL), yaz=lambda s: None
     )
     try:
         kararlar = [zincir.adim().karar for _ in range(20)]

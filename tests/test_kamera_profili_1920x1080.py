@@ -1,15 +1,15 @@
 """The simulation's camera is 1920 x 1080 by default (05.12: the real camera, Pi 5 + Camera Module 3
 at 1920 x 1080, 30 FPS, the whole field of view; Autopilot model.sdf), 2304 x 1296 when the sim is
 opened with KAMERA_BOYUTU=2304x1296 (and in the records before 05.12). The chain's pixel to
-direction (Ortatepe's m10, with the camera profile) must use the camera values of the frames it
-gets: a profile of another size gives wrong directions, and Kurt's mode flies after them."""
+direction (m10, with the camera profile) must use the camera values of the frames it
+gets: a profile of another size gives wrong directions, and the follow mode flies after them."""
 
 import math
 
 import pytest
 from sahte_deneme import sahte_deneme
 
-from vision.zincir.bloklar import OrtatepeM10Yon, kamera_profili_sec, kamera_sozlugu
+from vision.zincir.bloklar import GovdeDogrultusuYon, kamera_profili_sec, kamera_sozlugu
 from vision.zincir.dongu import Zincir
 from vision.zincir.kayittan import oynatma_ayari
 from vision.zincir.sozlesmeler import Kare, Kutu
@@ -56,7 +56,7 @@ def test_simin_profilinin_kamerasi_varsayilan_1920x1080():
     assert k["fx"] == k["fy"] == pytest.approx(960 / math.tan(HFOV / 2), abs=1e-3)
     assert (k["cx"], k["cy"]) == (960.0, 540.0)
     assert k["egim_deg"] == pytest.approx(35.0, abs=1e-4)
-    # the two cameras of the sim, the default first; 2304 x 1296 is Ortatepe's m10 profile as it is
+    # the two cameras of the sim, the default first; 2304 x 1296 is m10 profile as it is
     assert ayar["kamera_profilleri"] == [
         str(KAMERA_DIZINI / "sitl_1920x1080.yaml"),
         str(KAMERA_DIZINI / "sitl.yaml"),
@@ -79,9 +79,9 @@ def test_simin_profilinin_kamerasi_varsayilan_1920x1080():
     ],
 )
 def test_m10_yonu_1920x1080_karesinde_dogru(u, v, aci_derece):
-    """Kurt's mode flies after this direction: m10 with the sim profile on a box of the 1920 x 1080
-    frame gives the direction to that pixel (the middle of the picture: the optical axis)."""
-    blok = OrtatepeM10Yon(ayar_kur(tarif_bul("ground_truth"))["kamera_profili"])
+    """The follow mode flies after this direction: m10 with the sim profile on a box of the 1920 x
+    1080 frame gives the direction to that pixel (the middle of the picture: the optical axis)."""
+    blok = GovdeDogrultusuYon(ayar_kur(tarif_bul("ground_truth"))["kamera_profili"])
     yon = blok.yon(kutu(u, v))
     assert yon == pytest.approx(beklenen_yon(u, v, 1920, 1080), abs=1e-6)
     eksen = (math.cos(EGIM), 0.0, math.sin(EGIM))
@@ -93,7 +93,7 @@ def test_m10_yonu_1920x1080_karesinde_dogru(u, v, aci_derece):
 def test_2304_profili_1920_karesinde_yanlis_yon_verirdi():
     """Why the profile has to be the frames' own: the middle of a 1920 x 1080 frame through the
     2304 x 1296 profile (cx 1152, cy 648) is a point 6 deg off the optical axis."""
-    eski = OrtatepeM10Yon(str(KAMERA_DIZINI / "sitl.yaml"))
+    eski = GovdeDogrultusuYon(str(KAMERA_DIZINI / "sitl.yaml"))
     hata = aci(eski.yon(kutu(960.0, 540.0)), beklenen_yon(960.0, 540.0, 1920, 1080))
     assert hata > 6.0
 
@@ -151,7 +151,7 @@ def zincir(bilgi, g, y):
         SahteKaynak(bilgi, g, y),
         OrtaKutu(),
         EnGuvenli(),
-        OrtatepeM10Yon(ayar["kamera_profili"]),
+        GovdeDogrultusuYon(ayar["kamera_profili"]),
         yaz=cikti.append,
     )
     return z, cikti

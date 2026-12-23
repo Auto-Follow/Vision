@@ -1,6 +1,6 @@
-// kurtk (05.12), kartaf (06.12): Kurt's AF_ settings (Px4Params: px4-param show / set / reset, PX4's limits from parameters.json, the
-// read-back) and "Kodu aç" (ModuleCode: his module's files, read only), with the stand-in px4-param of the scenarios
-// (samples/bin/sahte_px4_param) in a folder made per test.
+// kurtk, kartaf: the follow mode's AF_ settings (Px4Params: px4-param show / set / reset, PX4's limits from
+// parameters.json, the read-back) and "Kodu aç" (ModuleCode: the module's files, read only), with the stand-in
+// px4-param of the scenarios (samples/bin/sahte_px4_param) in a folder made per test.
 #include "module_code.h"
 #include "px4_params.h"
 
@@ -121,7 +121,7 @@ private slots:
 		const QString autopilot = makeAutopilot(dir);
 		Px4Params params(5000);
 		QSignalSpy reports(&params, &Px4Params::report);
-		params.setPrefix("AF_"); // the catalogue's param_prefix of Kurt's option
+		params.setPrefix("AF_"); // the catalogue's param_prefix of the follow mode's option
 		params.setTarget(autopilot, 3);
 		QVERIFY(params.available());
 		QVERIFY(params.metaReady());
@@ -175,7 +175,7 @@ private slots:
 		params.setTarget(autopilot, 0);
 		QCOMPARE(params.write("AF_K_DIST", "5"), 0);
 		QCOMPARE(params.states().value("AF_K_DIST").toMap().value("state").toString(), QString("refused"));
-		QCOMPARE(params.write("MPC_XY_VEL_MAX", "3"), 0); // in parameters.json, but not Kurt's
+		QCOMPARE(params.write("MPC_XY_VEL_MAX", "3"), 0); // in parameters.json, but not the follow mode's
 		QCOMPARE(params.states().value("MPC_XY_VEL_MAX").toMap().value("text").toString(),
 			 QString("yalnız takip modunun AF_ ayarları yazılır (gönderilmedi)"));
 		QCOMPARE(params.write("AF_K_DIST; reboot", "1"), 0);
@@ -236,8 +236,8 @@ private slots:
 		QVERIFY(params.states().isEmpty()); // another target: what was said of the old one is forgotten
 	}
 
-	// durum_diger (06.12, kart_af_0612 KÜÇÜK 2): a build whose parameters.json has none of the prefix's names (without
-	// Kurt's module) is told apart from one without parameters.json
+	// A build whose parameters.json has none of the prefix's names (without
+	// The follow module) is told apart from one without parameters.json
 	void buildWithoutThePrefix()
 	{
 		QTemporaryDir dir;
@@ -262,12 +262,12 @@ private slots:
 		QVERIFY(params.metaReady());
 	}
 
-	// kartaf (06.12): the rows of the card come from the catalogue's param_prefix, not from a list in the code
+	// the rows of the card come from the catalogue's param_prefix, not from a list in the code
 	void rowsOfThePrefix()
 	{
 		Px4Params::Meta enable, added;
 		enable.shortDesc = "Start AUTO FOLLOW on boot";
-		added.shortDesc = "New gain Kurt added";
+		added.shortDesc = "New gain the module added";
 		const QHash<QString, Px4Params::Meta> meta{{"AF_ENABLE", enable}, {"AF_YENI", added}};
 		const QStringList named{"AF_TRK_ANG", "AF_K_DIST", "AF_GND_OFS"};
 		const QVariantMap lines{{"AF_TRK_ANG", "kameranın eğimi"}, {"AF_K_DIST", "uzaklık kazancı"}, {"AF_GND_OFS", "yer"}};
@@ -288,7 +288,7 @@ private slots:
 		QVERIFY(!rows[1].toMap().value("missing").toBool());
 		QCOMPARE(rows[3].toMap().value("what").toString(), QString("Start AUTO FOLLOW on boot")); // his own text
 		QVERIFY(rows[3].toMap().value("extra").toBool());
-		QCOMPARE(rows[4].toMap().value("what").toString(), QString("New gain Kurt added"));
+		QCOMPARE(rows[4].toMap().value("what").toString(), QString("New gain the module added"));
 		// nothing known yet (no PX4, no build): the catalogue's names, none marked
 		const QVariantList none = Px4Params::rowsOf(named, lines, "AF_", {}, meta);
 		QCOMPARE(names(none), QString("AF_TRK_ANG,AF_K_DIST,AF_GND_OFS"));
@@ -305,7 +305,7 @@ private slots:
 		const QString autopilot = makeAutopilot(dir);
 		Px4Params params(5000);
 		params.setTarget(autopilot, 0);
-		QVERIFY(!params.metaReady());   // no prefix yet: nothing of parameters.json is Kurt's
+		QVERIFY(!params.metaReady());   // no prefix yet: nothing of parameters.json is the follow mode's
 		params.refresh();
 		QCOMPARE(params.sent(), 0);     // nor read from PX4
 		QCOMPARE(params.write("AF_K_DIST", "1"), 0);

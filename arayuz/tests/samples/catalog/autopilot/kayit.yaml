@@ -35,7 +35,7 @@ swap: restart
 options:
   - option: yayin
     name: Video yayından (varsayılan)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: >-
       Autopilot tez/sim/kayit.py (sim_kayit --video yayin), tez/sim/kamera_kaydi.py; QGC'nin aldığı yayın, yeniden
@@ -44,25 +44,25 @@ options:
     only: sim
   - option: 720p
     name: Video 720p (simi yavaşlatır)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: Autopilot tez/sim/kayit.py (sim_kayit --video 720p), tez/sim/kamera_kaydi.py; her kare yeniden kodlanır
     only: sim
   - option: 1080p
     name: Video 1080p (simi yavaşlatır)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: Autopilot tez/sim/kayit.py (sim_kayit --video 1080p), tez/sim/kamera_kaydi.py; her kare yeniden kodlanır
     only: sim
   - option: tam
     name: Video tam boy (simi en çok yavaşlatır)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: Autopilot tez/sim/kayit.py (sim_kayit --video tam), tez/sim/kamera_kaydi.py; her kare 2304×1296 yeniden kodlanır
     only: sim
   - option: yok
     name: Videosuz
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: Autopilot tez/sim/kayit.py (sim_kayit --video yok)
     only: sim

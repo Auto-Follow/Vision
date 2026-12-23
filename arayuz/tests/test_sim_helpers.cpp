@@ -1,4 +1,4 @@
-// Task group 12 (yb): the sim's helpers the interface starts itself (sim_helpers.h). Stand-in helpers written into a
+// Task group 12: the sim's helpers the interface starts itself (sim_helpers.h). Stand-in helpers written into a
 // temporary folder (bash: they wait for Ctrl+C as the real ones), a fake /proc tree for what the finder sees.
 #include "launcher.h"
 #include "process_finder.h"
@@ -121,7 +121,7 @@ void TestSimHelpers::theInterfacesSimClosing()
 	QVERIFY(!ours.update(true, false, 0));
 	QVERIFY(!ours.update(true, true, 1000));
 	QVERIFY(!ours.update(true, true, 2000));
-	QVERIFY(!ours.update(true, false, 3000)); // its PX4 missed: not yet (r10 D4)
+	QVERIFY(!ours.update(true, false, 3000)); // its PX4 missed: not yet
 	QVERIFY(!ours.update(true, false, 3000 + wait - 1));
 	QVERIFY(ours.update(true, false, 3000 + wait)); // gone OrphanWatch's wait: once
 	QVERIFY(!ours.update(true, false, 4000 + wait));
@@ -149,7 +149,7 @@ void TestSimHelpers::nothingInRealFlight()
 {
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", waitingHelper(dir.path(), "kopru")}}, false);
 	QSignalSpy events(&helpers, &SimHelpers::event);
 
@@ -165,7 +165,7 @@ void TestSimHelpers::offScreenNeverStartsTheRealCommands()
 {
 	QTemporaryDir logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	SimHelpers helpers(&launcher, &finder, {}, true); // the default commands: sim_px4_kopru ...
 	QSignalSpy events(&helpers, &SimHelpers::event);
 	helpers.setSimMode(true);
@@ -181,7 +181,7 @@ void TestSimHelpers::startsOnceAndStopsWithCtrlC()
 {
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	const QString truth = waitingHelper(dir.path(), "kutu");
 	SimHelpers helpers(&launcher, &finder, {{"sim_kutu_paylas", truth}}, true); // a stand-in by path: off screen too
 	QSignalSpy events(&helpers, &SimHelpers::event);
@@ -218,9 +218,9 @@ void TestSimHelpers::oneStartedFromATerminalIsNotStartedAgain()
 	QDir().mkpath(p);
 	writeFile(p + "/cmdline", QByteArray("python3\0/home/u/Autopilot/tez/sim/konum_paylas.py\0", 51));
 	writeFile(p + "/comm", "python3\n");
-	writeFile(p + "/environ", QByteArray("GZ_PARTITION=claude_yb_t\0", 25));
+	writeFile(p + "/environ", QByteArray("GZ_PARTITION=deneme_yb_t\0", 25));
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	finder.scanNow();
 	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", waitingHelper(dir.path(), "konum")}}, false);
 	QSignalSpy events(&helpers, &SimHelpers::event);
@@ -240,7 +240,7 @@ void TestSimHelpers::aMissingCommandSaysWhatToDo()
 {
 	QTemporaryDir logs, proc, home;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", "af_yok_boyle_bir_komut_yb"}}, false);
 	QSignalSpy events(&helpers, &SimHelpers::event);
 	helpers.setSimMode(true);
@@ -259,7 +259,7 @@ void TestSimHelpers::aMissingCommandSaysWhatToDo()
 	QCOMPARE(SimHelpers::resolve("af_yok_boyle_bir_komut_yb"), home.path() + "/.local/bin/af_yok_boyle_bir_komut_yb");
 	QCOMPARE(SimHelpers::resolve("sh"), QStandardPaths::findExecutable("sh")); // PATH first
 	QCOMPARE(SimHelpers::resolve(""), QString());
-	// kur.sh not run since sim_ozet was named (23.12.2026): the old link does its work; once it is there, the new one
+	// kur.sh not run since sim_ozet was named: the old link does its work; once it is there, the new one
 	const QByteArray oldPath = qgetenv("PATH");
 	auto restorePath = qScopeGuard([oldPath] { qputenv("PATH", oldPath); });
 	qputenv("PATH", "/usr/bin:/bin"); // not this computer's own short commands
@@ -275,7 +275,7 @@ void TestSimHelpers::aHelperThatLeavesAtOnceSaysWhy()
 	QTemporaryDir dir, logs, proc;
 	writeFile(dir.path() + "/hata", "#!/usr/bin/env bash\necho basliyor\necho 'HATA: UDP 14030 kullanımda'\necho\nexit 1\n", true);
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", dir.path() + "/hata"}}, false);
 	QSignalSpy events(&helpers, &SimHelpers::event);
 	helpers.setSimMode(true);
@@ -292,7 +292,7 @@ void TestSimHelpers::theSimClosingStopsTheStartedOnes()
 {
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_yb_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
 	const QString bridge = waitingHelper(dir.path(), "kopru"), position = waitingHelper(dir.path(), "konum");
 	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}, {"sim_kutu_paylas", "af_yok_boyle_bir_komut_yb"},
 		{"sim_konum_paylas", position}}, false);
@@ -306,7 +306,7 @@ void TestSimHelpers::theSimClosingStopsTheStartedOnes()
 	QTest::qWait(500); // their traps are set
 
 	QVERIFY(!helpers.watchSim(true, true));
-	QVERIFY(!helpers.watchSim(true, false)); // PX4 missed: OrphanWatch's wait first (r10 D4)
+	QVERIFY(!helpers.watchSim(true, false)); // PX4 missed: OrphanWatch's wait first
 	QTest::qWait(int(OrphanWatch::OWN_WAIT_MS) + 100);
 	QVERIFY(helpers.watchSim(true, false));
 	QVERIFY(texts(events).last().startsWith("Sim kapandı: sim yardımcılarına Ctrl+C (SIGINT): sim_px4_kopru, sim_konum_paylas"));
@@ -316,11 +316,11 @@ void TestSimHelpers::theSimClosingStopsTheStartedOnes()
 
 void TestSimHelpers::aMissedScanStopsNothing()
 {
-	// r10 D4 (sr, 01.12): one scan of the process finder without PX4 (a flicker) while the sim runs stops no helper; as
+	// one scan of the process finder without PX4 (a flicker) while the sim runs stops no helper; as
 	// OrphanWatch does with Gazebo, PX4 must have been missing OrphanWatch::OWN_WAIT_MS (5 s) before the sim is "closed"
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_sr_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_sr_t", 0);
 	const QString bridge = waitingHelper(dir.path(), "kopru");
 	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}}, false);
 	helpers.setSimMode(true);
@@ -351,7 +351,7 @@ void TestSimHelpers::aMissedScanStopsNothing()
 
 void TestSimHelpers::thePositionErrorsOptions()
 {
-	// ar1, 02.12: Gerçekçi = sim_konum_paylas's own error with a fixed seed, Hatasız = no error; the others get nothing
+	// Gerçekçi = sim_konum_paylas's own error with a fixed seed, Hatasız = no error; the others get nothing
 	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "gercekci"), QStringList({"--seed", "1"}));
 	QCOMPARE(SimHelpers::argumentsOf("sim_konum_paylas", "hatasiz"), QStringList({"--hata", "0"}));
 	QCOMPARE(SimHelpers::argumentsOf("sim_kutu_paylas", "hatasiz"), QStringList());
@@ -361,7 +361,7 @@ void TestSimHelpers::thePositionErrorsOptions()
 
 	QTemporaryDir logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_ar1_t", 0);
 	SimHelpers helpers(&launcher, &finder, {}, true);
 	QCOMPARE(helpers.positionError(), QString("gercekci")); // every opening: not saved
 	helpers.setPositionError("baska");
@@ -372,7 +372,7 @@ void TestSimHelpers::aNewChoiceRestartsTheRunningOne()
 {
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_ar1_t", 0);
 	const QString position = recordingHelper(dir.path(), "konum");
 	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
 	QSignalSpy events(&helpers, &SimHelpers::event);
@@ -409,7 +409,7 @@ void TestSimHelpers::aChoiceWhileItDoesNotRunWaitsForTheNextStart()
 {
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_ar1_t", 0);
 	const QString position = recordingHelper(dir.path(), "konum");
 	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
 	QSignalSpy events(&helpers, &SimHelpers::event);
@@ -445,7 +445,7 @@ void TestSimHelpers::oneThatDoesNotStopIsNotStartedTwice()
 	// a helper that does not leave on Ctrl+C within RESTART_MS: no second one (it holds UDP 14030), the reason in Olaylar
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_ar1_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_ar1_t", 0);
 	const QString position = recordingHelper(dir.path(), "konum", true);
 	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
 	QSignalSpy events(&helpers, &SimHelpers::event);
@@ -475,7 +475,7 @@ QVariantMap told(const QVariant &error, const QVariant &seed, const QString &sta
 
 void TestSimHelpers::theRunningOnesErrorIsShown()
 {
-	// kon, 04.12 (r11's O1): one that runs from elsewhere; the properties by name, so that the test also builds on the
+	// kon, 04.12: one that runs from elsewhere; the properties by name, so that the test also builds on the
 	// code before them
 	QTemporaryDir logs, proc;
 	Launcher launcher(logs.path());
@@ -528,7 +528,7 @@ void TestSimHelpers::theShownErrorOfAnotherOneRestartsIt()
 	// kon, 04.12: the choice is Gerçekçi and the running one tells --hata 0: Gerçekçi's button starts it again
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_kon_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_kon_t", 0);
 	const QString position = recordingHelper(dir.path(), "konum");
 	SimHelpers helpers(&launcher, &finder, {{"sim_konum_paylas", position}}, true); // off screen: stand-ins only
 	helpers.setSimMode(true);
@@ -558,7 +558,7 @@ void TestSimHelpers::theShownErrorOfAnotherOneRestartsIt()
 
 void TestSimHelpers::theHelpersAreToldToStopWhenTheirPx4IsGone()
 {
-	// yardimci_dur_0812: closed before its sim, or within OWN_WAIT_MS after it, the interface left its helpers running
+	// closed before its sim, or within OWN_WAIT_MS after it, the interface left its helpers running
 	// (and a bridge left behind joined later PX4s). Each helper it starts now stops by itself once its PX4 is gone
 	// SELF_STOP_MS: told by the variable, not the option, as a helper of an older Autopilot ignores a variable it does
 	// not know but stops at its start on an option it does not know (argparse). Longer than the interface's own wait,
@@ -571,7 +571,7 @@ void TestSimHelpers::theHelpersAreToldToStopWhenTheirPx4IsGone()
 
 	QTemporaryDir dir, logs, proc;
 	Launcher launcher(logs.path());
-	ProcessFinder finder(proc.path(), "claude_dur_t", 0);
+	ProcessFinder finder(proc.path(), "deneme_dur_t", 0);
 	const QString bridge = environmentHelper(dir.path(), "kopru");
 	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}}, true); // off screen: stand-ins only
 	QSignalSpy events(&helpers, &SimHelpers::event);

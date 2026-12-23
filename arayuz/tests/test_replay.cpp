@@ -1,9 +1,9 @@
 // Task group 6B: playback and compare. The trial is the stand-in samples/kayitlar/denemeler/..._tam_deneme, copied with
 // its video made at test time into the build folder (make_sample_records, AF_MADE_DATA; rule 9): a 48-frame
 // H.264 MKV (64 × 36, 4:4:4 like the sim's stream) whose frame n is grey 20 + 4n (so a decoded frame tells its number), the
-// CSVs and olaylar.txt in m06's form; the comparison's metrikler.json is ko's real one (Vision m12 GG18, run 1).
+// CSVs and olaylar.txt in m06's form; the comparison's metrikler.json is a real one (Vision m12).
 #include "camera_source.h"
-#include "late_file.h"
+#include "delayed_file.h"
 #include "recorded_scene.h"
 #include "replay_video.h"
 #include "trial_timeline.h"
@@ -230,7 +230,7 @@ private slots:
 		QCOMPARE(scene.rowTime(), -1.0);
 	}
 
-	// r7 B1: the box of a frame's own moment (kamera_kareler.csv), at once; the sample's box is at u 2250 from 67.2 to
+	// the box of a frame's own moment (kamera_kareler.csv), at once; the sample's box is at u 2250 from 67.2 to
 	// 67.48 s (frames 11-19) and at 1500 before and after
 	void recordedSceneBoxOfAFrame()
 	{
@@ -276,7 +276,7 @@ private slots:
 		QCOMPARE(names, (QStringList{"yerinde", "duz", "dur_kalk", "donus", "slalom", "daire"}));
 		QCOMPARE(s[5].toMap().value("a").toDouble(), 1.0);
 		TrialTimeline t;
-		t.load(TRIAL);                             // the marks are the trial's (r5 A): shown while it is loaded
+		t.load(TRIAL);                             // the marks are the trial's: shown while it is loaded
 		QTRY_VERIFY_WITH_TIMEOUT(t.ready(), 10000);
 		QSignalSpy loaded(&t, &TrialTimeline::compareLoaded);
 		t.loadCompare(COMPARE);
@@ -289,7 +289,7 @@ private slots:
 		QCOMPARE(t.markNear(30, -1), 22);
 	}
 
-	// r5 A: a recorded comparison belongs to the trial it ran on (metrikler.json's "deneme"); another trial played
+	// a recorded comparison belongs to the trial it ran on (metrikler.json's "deneme"); another trial played
 	// afterwards shows no marks of it and the card does not show its result as this trial's
 	void comparisonBelongsToItsTrial()
 	{
@@ -309,13 +309,13 @@ private slots:
 		QVERIFY(QMetaObject::invokeMethod(&t, "compareIsFor", Q_RETURN_ARG(bool, forOther), Q_ARG(QString, other)));
 		QVERIFY(QMetaObject::invokeMethod(&t, "compareIsFor", Q_RETURN_ARG(bool, forTrial), Q_ARG(QString, "/a/link/to/" + QFileInfo(TRIAL).fileName())));
 		QVERIFY(!forOther);
-		QVERIFY(forTrial);                         // the same trial through another path (the chain resolves links: r5 Y)
+		QVERIFY(forTrial);                         // the same trial through another path (the chain resolves links)
 		t.load(TRIAL);
 		QTRY_VERIFY_WITH_TIMEOUT(t.ready() && t.folder() == TRIAL, 10000);
 		QCOMPARE(t.marks().size(), 4);             // back on its trial: shown again
 	}
 
-	// r5 R: gercek_degerler.csv ends at 68.0 s while the video goes on to 68.4: past its end there is no row of that
+	// gercek_degerler.csv ends at 68.0 s while the video goes on to 68.4: past its end there is no row of that
 	// moment (old code: the last row, frozen)
 	void noRowFarFromTheMoment()
 	{
@@ -329,25 +329,25 @@ private slots:
 		QVERIFY(!t.sceneAt(68.3, &row));
 	}
 
-	// r5 E: sim_kayit restarts PX4's logger at the start and when the topics change; every "PX4 kaydedicisi yeniden
-	// başlatıldı" line starts the next ULog (bi's trial: 66.212 -> px4.ulg, 76.256 -> px4_2.ulg)
+	// sim_kayit restarts PX4's logger at the start and when the topics change; every "PX4 kaydedicisi yeniden
+	// başlatıldı" line starts the next ULog (a recorded trial: 66.212 -> px4.ulg, 76.256 -> px4_2.ulg)
 	void ulogOfTheMoment()
 	{
-		const QVector<double> bi{66.212, 76.256};
-		QCOMPARE(TrialTimeline::ulogIndexAt(bi, 70.0, 2), 0);
-		QCOMPARE(TrialTimeline::ulogIndexAt(bi, 120.0, 2), 1);   // old code: always the first file
-		QCOMPARE(TrialTimeline::ulogIndexAt(bi, 60.0, 2), 0);
+		const QVector<double> starts{66.212, 76.256};
+		QCOMPARE(TrialTimeline::ulogIndexAt(starts, 70.0, 2), 0);
+		QCOMPARE(TrialTimeline::ulogIndexAt(starts, 120.0, 2), 1);   // old code: always the first file
+		QCOMPARE(TrialTimeline::ulogIndexAt(starts, 60.0, 2), 0);
 		QCOMPARE(TrialTimeline::ulogIndexAt({76.256}, 120.0, 2), 1); // the first file needed no line
 		QCOMPARE(TrialTimeline::ulogIndexAt({}, 120.0, 2), -1);      // the lines do not tell
 		QCOMPARE(TrialTimeline::ulogIndexAt({}, 120.0, 1), 0);
 	}
 
-	// r5 V: "Oynatmayı bitir" and a chain that stopped call close() on the window thread; it must not wait for the video's
+	// "Oynatmayı bitir" and a chain that stopped call close on the window thread; it must not wait for the video's
 	// file. What the closed video's worker finds out later (its size, the asked frame 40) is not shown.
 	void closingDoesNotWaitForALateVideo()
 	{
 		QTemporaryDir dir;
-		LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"));
+		DelayedFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"));
 		QVERIFY(late.made());
 		CameraSource camera("/sinama/yok", QString(), QString(), false);
 		ReplayVideo video(&camera);
@@ -377,7 +377,7 @@ private slots:
 	void anotherVideoDoesNotWaitForALateOne()
 	{
 		QTemporaryDir dir;
-		LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"));
+		DelayedFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"));
 		QVERIFY(late.made());
 		CameraSource camera("/sinama/yok", QString(), QString(), false);
 		ReplayVideo video(&camera);
@@ -425,7 +425,7 @@ private slots:
 	void anotherTrialDoesNotWaitForALateOne()
 	{
 		QTemporaryDir dir;
-		LateFile late(dir.filePath("gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"));
+		DelayedFile late(dir.filePath("gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"));
 		QVERIFY(late.made());
 		TrialTimeline t;
 		QSignalSpy loaded(&t, &TrialTimeline::loaded);
@@ -450,7 +450,7 @@ private slots:
 	void anotherComparisonDoesNotWaitForALateOne()
 	{
 		QTemporaryDir dir;
-		LateFile late(dir.filePath("metrikler.json"), R"({"yuva": "gec"})");
+		DelayedFile late(dir.filePath("metrikler.json"), R"({"yuva": "gec"})");
 		QVERIFY(late.made());
 		TrialTimeline t;
 		QSignalSpy loaded(&t, &TrialTimeline::compareLoaded);
@@ -474,10 +474,10 @@ private slots:
 		QTemporaryDir dir;
 		QDir(dir.path()).mkdir("deneme");
 		{
-			LateFile video1(dir.filePath("1.mkv"), contentOf(TRIAL + "/kamera.mkv"), 600);
-			LateFile video2(dir.filePath("2.mkv"), contentOf(TRIAL + "/kamera.mkv"), 700);
-			LateFile truth(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), 800);
-			LateFile compare(dir.filePath("metrikler.json"), "{}", 900);
+			DelayedFile video1(dir.filePath("1.mkv"), contentOf(TRIAL + "/kamera.mkv"), 600);
+			DelayedFile video2(dir.filePath("2.mkv"), contentOf(TRIAL + "/kamera.mkv"), 700);
+			DelayedFile truth(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), 800);
+			DelayedFile compare(dir.filePath("metrikler.json"), "{}", 900);
 			CameraSource camera("/sinama/yok", QString(), QString(), false);
 			camera.setReplay(true, "kamera.mkv");
 			ReplayVideo video(&camera);
@@ -501,7 +501,7 @@ private slots:
 		QDir(dir.path()).mkdir("deneme");
 		double videoEnded = 0, trialEnded = 0;
 		{
-			LateFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"), DRAIN_MS + 1000);
+			DelayedFile late(dir.filePath("kamera.mkv"), contentOf(TRIAL + "/kamera.mkv"), DRAIN_MS + 1000);
 			QVERIFY(late.made());
 			auto *camera = new CameraSource("/sinama/yok", QString(), QString(), false);
 			camera->setReplay(true, "kamera.mkv");
@@ -515,7 +515,7 @@ private slots:
 			QTRY_VERIFY_WITH_TIMEOUT(late.answered(), 10000);
 		}
 		{
-			LateFile late(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), DRAIN_MS + 1000);
+			DelayedFile late(dir.filePath("deneme/gercek_degerler.csv"), contentOf(TRIAL + "/gercek_degerler.csv"), DRAIN_MS + 1000);
 			QVERIFY(late.made());
 			auto *timeline = new TrialTimeline;
 			timeline->load(dir.filePath("deneme"));
@@ -635,7 +635,7 @@ private slots:
 		QVERIFY2(worst < HELD_MS, qPrintable(QString("the window thread was held for %1 ms").arg(worst)));
 	}
 
-	// rg (Vision r3 D3): the chain's metrikler.json carries the decisions sent and their age: two rows of the table
+	// the chain's metrikler.json carries the decisions sent and their age: two rows of the table
 	void decisionRows()
 	{
 		const QByteArray json = R"({"deneme": "/x/denemeler/2026-11-28_02-11-31_bi_deneme", "yuva": "bozucu",

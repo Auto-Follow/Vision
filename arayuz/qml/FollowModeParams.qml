@@ -1,11 +1,11 @@
-// Kurt's settings on the Takip modu card (kurtk, 05.12): every parameter of his mode with PX4's value now, a box (a list
+// The follow mode's settings on the Takip modu card: every parameter of the mode with PX4's value now, a box (a list
 // for an enum) and "PX4'e yaz" (param set, then read back), "Varsayılana dön" (param reset) where the value differs
 // from the default, and above them how many differ. Only in the sim with PX4 running: otherwise the boxes are shut and
 // the line above them says why (real flight: QGC). Px4Params does the work.
-// Which rows (kartaf, 06.12): every parameter beginning with his option's param_prefix in the catalogue (AF_) that PX4
+// Which rows: every parameter beginning with the option's param_prefix in the catalogue (AF_) that PX4
 // (param show, or the bridge's ULog) or the build's parameters.json has; the catalogue's names first, in its order with
 // its Turkish line, then the others by name with his own shortDesc. A name of the catalogue in neither is marked.
-// A build whose parameters.json has none of them is a build without his module, and the line says so (durum_diger, 06.12).
+// A build whose parameters.json has none of them is a build without the module, and the line says so.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQml 2.15
@@ -13,7 +13,7 @@ import "."
 
 Column {
     id: k
-    objectName: "kurt_settings"
+    objectName: "follow_params"
     property var root
     property var card: ({})
     property var info: ({})
@@ -54,7 +54,7 @@ Column {
         font.pixelSize: 13
     }
     Text {
-        objectName: "kurt_settings_state"
+        objectName: "follow_params_state"
         visible: text !== ""
         width: k.width
         wrapMode: Text.WordWrap
@@ -63,7 +63,7 @@ Column {
         font.pixelSize: 13
     }
     Text {
-        objectName: "kurt_settings_summary"
+        objectName: "follow_params_summary"
         visible: text !== ""
         width: k.width
         wrapMode: Text.WordWrap
@@ -226,7 +226,7 @@ Column {
         }
     }
     Text {
-        objectName: "kurt_settings_more"
+        objectName: "follow_params_more"
         visible: k.rows.length > 8
         text: k.all ? "daha az ▴" : "+" + (k.rows.length - 8) + " ayar daha ▸"
         color: Theme.accent

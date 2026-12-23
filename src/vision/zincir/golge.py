@@ -9,7 +9,8 @@ of the same frame.
                        an error of the blocks)
     golge_ortanca_deg  the median of the values of the last pencere_s [s, the source's clock];
                        None with fewer than en_az values
-    golge_uyari        the median above uyari_deg (K1: 1 deg; p1 caught a block that forgot the
+    golge_uyari        the median above uyari_deg (K1: 1 deg; the prototype caught a block that
+    forgot the
                        tilt of the camera by 35 deg in the shadow)
 
 With the perfect box detector and m10 the angle is 0 by construction; it measures the error of
@@ -19,7 +20,7 @@ another detector or of another direction block.
 import collections
 import statistics
 
-from vision.zincir.bloklar import KutuDinleyici, OrtatepeM10Yon
+from vision.zincir.bloklar import GovdeDogrultusuYon, KutuDinleyici
 from vision.zincir.dongu import sayi
 from vision.zincir.sozlesmeler import Kare, Kutu, Yon, aci_deg
 
@@ -30,7 +31,7 @@ class GolgeKarsilastirma:
     def __init__(
         self,
         dinleyici: KutuDinleyici,
-        m10: OrtatepeM10Yon,
+        m10: GovdeDogrultusuYon,
         uyari_deg: float,
         pencere_s: float,
         en_az: int,

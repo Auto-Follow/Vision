@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG22: the state of the preset (ayarlar.preset: degisti, the changed rows,
+"""Vision zinciri (m12): the state of the preset (ayarlar.preset: degisti, the changed rows,
 whether Kaydet may write), the AYARLAR values and the sha256 of block files in a preset file, and
 the full sha256 in the events and the status (spec §29-§30). A HOME of the test's own: nothing is
 written to the real ~/auto-follow-bloklar/ or ~/auto-follow-kayitlar/."""
@@ -11,7 +11,13 @@ import pytest
 import yaml
 
 from vision.zincir import ana
-from vision.zincir.bloklar import DosyaSecici, DosyaYon, EnGuvenli, OrtatepeM10Yon, kamera_sozlugu
+from vision.zincir.bloklar import (
+    DosyaSecici,
+    DosyaYon,
+    EnGuvenli,
+    GovdeDogrultusuYon,
+    kamera_sozlugu,
+)
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import EN_BUYUK_PAKET, durum_paketi
 from vision.zincir.preset import sha256_uyarilari
@@ -93,7 +99,7 @@ def _zincir(ayar=None, secici=None, yon=None):
         Kaynak(),
         Algilayici(),
         secici or EnGuvenli(),
-        yon or OrtatepeM10Yon(SITL),
+        yon or GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
     )
     zincir.kayit = Kayit()

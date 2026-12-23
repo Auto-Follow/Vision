@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG10: canli metrikler (son 30 s; acik bloklar, K12). Tanimlar p1'in
+"""Vision zinciri (m12): canli metrikler (son 30 s; acik bloklar, K12). Tanimlar prototipin
 degerlendir.py'si ve m8'in olcutu ile ayni."""
 
 import math
@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from vision.zincir.bloklar import EnGuvenli, KutuDinleyici, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon, KutuDinleyici
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.golge import GolgeKarsilastirma
@@ -62,7 +62,7 @@ def test_algilama_metrikleri_elle_hesapla_ayni():
 
 
 def test_yon_hatasi_takim_icinde_ve_tek_basina():
-    m10 = OrtatepeM10Yon(SITL)
+    m10 = GovdeDogrultusuYon(SITL)
     egimsiz = (1.0, 0.0, 0.0)  # the direction of a block that forgot the tilt at the middle
     dogru = m10.yon(Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0))
     m = Metrikler()
@@ -174,7 +174,7 @@ class Algilayici:
 
 def test_zincirde_metrikler_durum_paketinde(tmp_path):
     ayar = ayar_kur(depo_koku() / "config" / "tarifler" / "ground_truth.yaml")
-    kaynak, dinleyici, m10 = Kaynak(), KutuDinleyici(), OrtatepeM10Yon(SITL)
+    kaynak, dinleyici, m10 = Kaynak(), KutuDinleyici(), GovdeDogrultusuYon(SITL)
     zincir = Zincir(ayar, kaynak, Algilayici(), EnGuvenli(), m10, yaz=lambda s: None)
     zincir.kutu_dinleyici = dinleyici
     zincir.golge = GolgeKarsilastirma(dinleyici, m10, 1.0, 10.0, 10, 0.01)

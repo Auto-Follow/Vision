@@ -89,14 +89,20 @@ void TestPipeline::boxesFromVersion2()
 	QCOMPARE(box(boxes, "kare_kaynagi").value("live").toString(), QString("13,5 FPS · 2304 × 1296"));
 	QCOMPARE(box(boxes, "hedef_secici").value("live").toString(), QString("seçilen: 1. kutu · confidence 0,91"));
 	const QVariantMap direction = box(boxes, "pikselden_yon");
-	QCOMPARE(direction.value("owner").toString(), QString("ortatepe"));
+	QCOMPARE(direction.value("owner").toString(), QString("vision"));
+
+	for (const char *option : {"govde_dogrultusu", "ortatepe_m10"}) { // by its name of today and of before 23.12.2026, no card
+		PipelineInputs other = in;
+		other.packet["yuvalar"] = QVariantList{QVariantMap{{"slot", "pikselden_yon"}, {"option", option}, {"status", "running"}}};
+		QCOMPARE(box(Pipeline::boxes(other), "pikselden_yon").value("owner").toString(), QString("vision"));
+	}
 	QCOMPARE(direction.value("live").toString(), QString("0,5° sol · 33,0° aşağı"));
 	QCOMPARE(direction.value("metrics").toString(), QString("◆ hata 0,21° · tek başına 0,002°"));
 	const QVariantMap noise = box(boxes, "bozucu");
 	QCOMPARE(noise.value("level").toInt(), 1);                 // off: grey
 	QCOMPARE(noise.value("live").toString(), QString("kapalı: yön olduğu gibi geçer"));
 	QVERIFY(box(boxes, "gonderici").value("live").toString().startsWith("shadow mode: PX4'e gitmez"));
-	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("kurt"));
+	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("follow"));
 	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("eğim 12° · 9,2 m"));
 
 	in.sim = false;                                            // real flight: no ground truth
@@ -298,7 +304,7 @@ void TestPipeline::boxesInAPlayback()
 	QVERIFY(!box(boxes, "gonderici").contains("rerun"));
 	QCOMPARE(box(boxes, "gonderici").value("live").toString(), QString("gönderilmez (kayıttan oynatma)"));
 	QCOMPARE(box(boxes, "gonderici").value("level").toInt(), 1);
-	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("kurt"));
+	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("follow"));
 	QCOMPARE(box(boxes, "takip_modu").value("live").toString(), QString("o uçuşun kaydı · uzaklık 12,6 m · görünen %100"));
 	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("o uçuşun kaydı · hız 1,4 m/s · eğim 6°"));
 	// the trial not read yet: no made-up numbers
@@ -332,7 +338,7 @@ void TestPipeline::catalogueThroughPython()
 	in.chainRunning = in.statusLive = true;
 	in.packet = samplePacket("durum_v2.json");
 	in.cards = catalog.cards();
-	QCOMPARE(box(Pipeline::boxes(in), "algilayici").value("owner").toString(), QString("us")); // the card's owner: Claude
+	QCOMPARE(box(Pipeline::boxes(in), "algilayici").value("owner").toString(), QString("sim")); // the card's owner
 
 	BlockCatalog none;
 	QSignalSpy noneLoaded(&none, &BlockCatalog::loaded);
@@ -420,7 +426,7 @@ void TestPipeline::readableLabelsAndFlow()
 	QCOMPARE(Pipeline::metricLabel("visible_frames"), QString("Görünen kare"));
 	QCOMPARE(Pipeline::metricLabel("yeni_olcu_deg"), QString("Yeni olcu deg"));
 	QCOMPARE(Pipeline::metricUnit("recall"), QString("%"));
-	QCOMPARE(Pipeline::metricLabel("b_skipped"), QString("B'nin atladığı kare"));   // rg: the live comparison's new metric
+	QCOMPARE(Pipeline::metricLabel("b_skipped"), QString("B'nin atladığı kare"));   // the live comparison's new metric
 	QCOMPARE(Pipeline::metricUnit("err_p95_deg"), QString("°"));
 	QCOMPARE(Pipeline::metricUnit("ms_p95"), QString("ms"));
 	QCOMPARE(Pipeline::settingLabel("guven"), QString("Confidence eşiği"));
@@ -452,7 +458,7 @@ void TestPipeline::presetsAndWhatChanges()
 	QVERIFY(PresetList::changes(coco, packet).isEmpty());
 	const QVariantList changes = PresetList::changes(truth, packet);
 	QCOMPARE(changes.size(), 2);                               // İnsanı bul and Pikselden yön change
-	// r5 PR: the same kind of detector with another model file (coco_onnx -> v02_onnx) is a change (old code: none)
+	// the same kind of detector with another model file (coco_onnx -> v02_onnx) is a change (old code: none)
 	QCOMPARE(coco.value("models").toMap().value("algilayici").toString(), QString("yolov8s_384x640.onnx"));
 	QVariantMap v02 = coco;
 	v02["models"] = QVariantMap{{"algilayici", "v0.2_384x640.onnx"}};
@@ -478,7 +484,7 @@ void TestPipeline::modelFileCheck()
 	QVERIFY(ModelCheck::check(dir + "yok.onnx", true).contains("okunamıyor"));
 }
 
-// spec 12 (y7): git's presets first ("herkeste aynı"), then one's own ("senin"); an own one with a git name is hidden;
+// spec 12: git's presets first ("herkeste aynı"), then one's own ("senin"); an own one with a git name is hidden;
 // a block file's card from the chain's reader (its JSON line), or its Turkish reason
 void TestPipeline::presetSourcesAndBlockCard()
 {
@@ -493,10 +499,10 @@ void TestPipeline::presetSourcesAndBlockCard()
 	QVERIFY(list[2].toMap().value("hidden").toBool()); // the name opens git's (case does not matter)
 
 	QString error;
-	const QVariantMap card = BlockFileReader::parse("warning: x\n{\"yazan\": \"Ahmet\", \"ne_yapar\": \"yön\", \"ayarlar\": "
+	const QVariantMap card = BlockFileReader::parse("warning: x\n{\"yazan\": \"Örnek\", \"ne_yapar\": \"yön\", \"ayarlar\": "
 							"{\"egim_duzeltme_deg\": {\"varsayilan\": 0.0, \"en_az\": -10.0, \"en_cok\": 10.0, \"adim\": 0.5}}}\n", &error);
 	QVERIFY(error.isEmpty());
-	QCOMPARE(card.value("yazan").toString(), QString("Ahmet"));
+	QCOMPARE(card.value("yazan").toString(), QString("Örnek"));
 	QCOMPARE(card.value("ayarlar").toMap().value("egim_duzeltme_deg").toMap().value("en_cok").toDouble(), 10.0);
 	QVERIFY(BlockFileReader::parse("{\"__error__\": \"yon.py: AYARLAR bir sözlük olmalı\"}", &error).isEmpty());
 	QCOMPARE(error, QString("yon.py: AYARLAR bir sözlük olmalı"));
@@ -520,7 +526,7 @@ void TestPipeline::blockCardsPerFile()
 	QCOMPARE(reader.file(), other);
 	QVERIFY(reader.running() && reader.readingOf(other) && !reader.readingOf(running));
 	// while the other file is read, the running one's card stays
-	QCOMPARE(reader.cardOf(running).value("yazan").toString(), QString("Ahmet"));
+	QCOMPARE(reader.cardOf(running).value("yazan").toString(), QString("Örnek"));
 	QVERIFY(reader.cardOf(running).value("ayarlar").toMap().contains("kaydir"));
 	QVERIFY(reader.cardOf(other).isEmpty());
 	QTRY_VERIFY_WITH_TIMEOUT(!reader.readingOf(other), 10000);
@@ -548,7 +554,7 @@ void TestPipeline::aSavedFileIsReadAgain()
 		f.write(text);
 	};
 	write(file, "# adını_yaz Şablon egim -10 10\n");
-	write(other, "# Ahmet yon_kaydir kaydir -4 4\n");
+	write(other, "# Örnek yon_kaydir kaydir -4 4\n");
 	BlockFileReader reader;
 	reader.read(file, vision);
 	reader.read(other, vision);
@@ -570,7 +576,7 @@ void TestPipeline::aSavedFileIsReadAgain()
 	write(file, "# Ayşe Üçüncü kaydir 0 1\n");
 	QTRY_COMPARE_WITH_TIMEOUT(reader.cardOf(file).value("yazan").toString(), QString("Ayşe"), 5000);
 	// the other file was not touched: not read again
-	QCOMPARE(reader.cardOf(other).value("yazan").toString(), QString("Ahmet"));
+	QCOMPARE(reader.cardOf(other).value("yazan").toString(), QString("Örnek"));
 	QVERIFY(!reader.readingOf(other));
 	// a file removed (an editor's in-between moment): the last card stays, no error
 	QVERIFY(QFile::remove(file));
@@ -580,7 +586,7 @@ void TestPipeline::aSavedFileIsReadAgain()
 	QVERIFY(!emptied);
 }
 
-// r5 P: Farklı kaydet writes a new preset into one's own folder: the list shows it without reopening the interface
+// Farklı kaydet writes a new preset into one's own folder: the list shows it without reopening the interface
 void TestPipeline::aNewPresetFileShowsInTheList()
 {
 	QTemporaryDir git, own;
@@ -609,7 +615,7 @@ void TestPipeline::aNewPresetFileShowsInTheList()
 	QCOMPARE(files, wanted);
 }
 
-// r5 S: a recall of 0.996 is not "%100", a false alarm of 0.004 is not "%0"
+// a recall of 0.996 is not "%100", a false alarm of 0.004 is not "%0"
 void TestPipeline::percentNeverRoundsToAllOrNothing()
 {
 	QCOMPARE(Pipeline::percentText(1.0), QString("%100"));

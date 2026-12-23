@@ -458,7 +458,7 @@ QStringList SimLaunch::terminalArguments(const QString &folder, const QString &l
 {
 	QDir().mkpath(_logFolder); // script cannot make its log's folder
 	_terminalLog = newLog("sim_terminal", ".log");
-	_exitFile = _terminalLog.left(_terminalLog.size() - 4) + ".cikis";
+	_exitFile = _terminalLog.left(_terminalLog.size() - 4) + ".exit";
 	_launchStart = QDateTime::currentDateTime(); // the terminal starts right after: its time counts from here
 	emit changed();
 	return SimOpen::terminalArguments(folder, line, _terminalLog, _exitFile);

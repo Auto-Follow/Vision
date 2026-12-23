@@ -1,4 +1,4 @@
-"""m08 GG4: the gaps of groups 1-3 — the whole command on a recorded video with a model recipe,
+"""m08: the gaps of groups 1-3 — the whole command on a recorded video with a model recipe,
 the swap lock of the pi profile for the model and threshold requests, the status fields."""
 
 import socket
@@ -10,7 +10,7 @@ from sahte_onnx import sahte_model
 
 from vision.zincir import ana
 from vision.zincir.algilayici_sureci import SurecAlgilayici
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.dongu import KILIT_MESAJI, Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.tarif import ayar_kur, depo_koku
@@ -57,7 +57,9 @@ def test_pi_takas_kilidi_model_ve_guven(tmp_path):
     tarif.write_text(f"ad: p\nprofil: pi\nalgilayici: {{tur: opencv_onnx, model: {model}}}\n")
     ayar = ayar_kur(tarif)
     algilayici = SurecAlgilayici(ayar["algilayici"], (360, 640))
-    zincir = Zincir(ayar, None, algilayici, EnGuvenli(), OrtatepeM10Yon(SITL), yaz=lambda s: None)
+    zincir = Zincir(
+        ayar, None, algilayici, EnGuvenli(), GovdeDogrultusuYon(SITL), yaz=lambda s: None
+    )
     try:
         cevaplar = []
         for istek in (
@@ -83,7 +85,7 @@ def test_durumda_guven_ve_model(tmp_path):
             return {}
 
     zincir = Zincir(
-        ayar, Kaynak(), algilayici, EnGuvenli(), OrtatepeM10Yon(SITL), yaz=lambda s: None
+        ayar, Kaynak(), algilayici, EnGuvenli(), GovdeDogrultusuYon(SITL), yaz=lambda s: None
     )
     try:
         paket = durum_paketi(zincir)

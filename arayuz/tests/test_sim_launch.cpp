@@ -1,4 +1,4 @@
-// sim_acilis (06.12): "Simi aç"'s opening made robust for the team (sim_launch.h). The setup check's answer read for
+// "Simi aç"'s opening made robust for the team (sim_launch.h). The setup check's answer read for
 // what the sim needs, kur.sh run by the interface when PX4 was built again, and the reason of a sim terminal whose
 // command ends before PX4 ever ran. Stand-in kur.sh scripts and a stand-in terminal command in temporary folders.
 #include "sim_control.h"
@@ -171,7 +171,7 @@ void TestSimLaunch::needFromTheSetupCheck()
 	QCOMPARE(SetupNeed::of(checkOf(list), &why), SetupNeed::NotBuilt);
 	QVERIFY(why.startsWith("PX4 derlenmemiş"));
 
-	// the check recorded from a real run (k6, 29.11): only short commands and Python missing
+	// the check recorded from a real run: only short commands and Python missing
 	QFile f(AF_TEST_DATA "/autopilot/tez/sim/denetim/kurulum_denetimi.json");
 	QVERIFY(f.open(QIODevice::ReadOnly));
 	QCOMPARE(SetupNeed::of(QJsonDocument::fromJson(f.readAll()).toVariant().toMap()), SetupNeed::Ready);
@@ -203,7 +203,7 @@ void TestSimLaunch::lastLinesOfTheTerminal()
 void TestSimLaunch::terminalRecordsItsOutputAndExit()
 {
 	QTemporaryDir dir;
-	const QString log = dir.path() + "/sim terminal.log", exitFile = dir.path() + "/sim terminal.cikis";
+	const QString log = dir.path() + "/sim terminal.log", exitFile = dir.path() + "/sim terminal.exit";
 	const QString queues = GzQueues::shellPrefix();
 	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan",
 				 log, exitFile);

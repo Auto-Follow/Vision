@@ -1,10 +1,9 @@
-"""Vision zinciri (m12) ve arayuz (m20): blok kartlarinin girdi / cikti bicimi (blok_io, 12.12).
+"""Vision zinciri (m12) ve arayuz (m20): blok kartlarinin girdi / cikti bicimi.
 
-Ahmet: "her blogun girdisini ve ciktisini gorebilirsem ... kodu degisse bile zincirin neden
-bozulmadigini kafamda daha iyi canlandirabilirim." Bir okun bicimi (alanlar, birimler, siklik,
-nasil tasindigi) onu ureten blogun output'unda bir kez yazilir; alan blogun input'u yalniz
-nereden geldigini soyler (from). Bu testler kartin koddan geri kalmadigini denetler: her canli
-yol ve her alan, GERCEK zincirin (sahte kaynak, gercek dongu, Ortatepe'nin m10'u oldugu gibi)
+Bir blogun kodu degisse bile zincirin neden bozulmadigini gosterir. Bir okun bicimi (alanlar,
+birimler, siklik, nasil tasindigi) onu ureten blogun output'unda bir kez yazilir; alan blogun
+input'u yalniz nereden geldigini soyler (from). Bu testler kartin koddan geri kalmadigini denetler:
+her canli yol ve her alan, GERCEK zincirin (sahte kaynak, gercek dongu, m10' oldugu gibi)
 yolladigi durum paketinde var; AF_LOS'un alti sayisi gondericinin af_los_verisi'yle ayni; kutunun
 alanlari Kutu'nunkiyle ayni sirada.
 """
@@ -18,7 +17,7 @@ import pytest
 import yaml
 
 from vision.zincir import ana
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.gonderici import af_los_verisi
@@ -106,7 +105,7 @@ def _paket(tmp_path, n=3, kare_sayisi=2):
         f"komut: {{adres: '127.0.0.1:{_bos_kapi()}'}}\n"
         f"mavlink: {{baglanti: 'udpin:127.0.0.1:{_bos_kapi()}'}}\n"
     )
-    bloklar = (Kaynak(), Algilayici(n), EnGuvenli(), OrtatepeM10Yon(SITL))
+    bloklar = (Kaynak(), Algilayici(n), EnGuvenli(), GovdeDogrultusuYon(SITL))
     z = Zincir(ayar_kur(yol), *bloklar, yaz=lambda s: None)
     z.kayit = ana.Kayit(tmp_path / f"kayit_{_bos_kapi()}", {"tarif": "t"})
     try:
@@ -299,7 +298,7 @@ def test_hedef_yokken_bos_deger_bicime_uyar_ve_bos_yazisi_var(tmp_path):
     assert bozucu["input"]["target"] is False and bozucu["output"]["target"] is False
 
 
-# --- the data's name and its carrier on every end (20.12) -----------------------------------------
+# --- the data's name and its carrier on every end -----------------------------------------
 # The neighbouring blocks are already on the screen; an end names the data instead (signal: a
 # MAVLink message, a gz topic, a value) and how it travels (link; link_real when the real flight
 # differs), as PX4's architecture diagram labels its arrows.
@@ -386,7 +385,7 @@ def test_ayni_programdaki_uclar_kisa_yazili():
         assert katalog[slot]["output"]["link"] == "aynı programda", slot
 
 
-# --- the running option's own input (review of 21.12, O2) -----------------------------------------
+# --- the running option's own input -----------------------------------------
 
 
 def _secenek(slot, ad):
@@ -432,7 +431,7 @@ def test_kayittan_okuyan_kaynaklar_topic_yazmaz():
         assert "from" not in girdi and "gz" not in girdi["signal"] + girdi["link"], ad
     oynatma = _secenek("kare_kaynagi", "kayittan")["input"]["link"]
     assert kayittan.VIDEO in oynatma and kayittan.KARELER in oynatma
-    assert "input" not in _secenek("kare_kaynagi", "gz")  # the card's own input is this option's
+    assert "input" not in _secenek("kare_kaynagi", "gz")  # the card's own input is tthe option's
 
 
 def test_secenek_girdisi_ortak_kurallara_uyar():

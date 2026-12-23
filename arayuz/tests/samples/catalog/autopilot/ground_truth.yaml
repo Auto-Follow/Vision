@@ -37,7 +37,7 @@ swap: restart
 options:
   - option: acik
     name: Açık (sim_kutu_paylas)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: >-
       Autopilot tez/sim/kutu_paylas.py · Boxes, box_of (sim_kutu_paylas); hesap tez/sim/sim_ortak.py · seen_by_camera,
@@ -47,7 +47,7 @@ options:
     ayarlar: [gorunen_esigi]
   - option: kapali
     name: Kapalı
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: sim_kutu_paylas çalışmıyor; Vision'ın ground truth seçenekleri "veri yok" der, metrikler ground truth'suz kalır
 ayarlar:

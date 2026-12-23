@@ -13,7 +13,7 @@
   "bloklar": {
    "algilayici": {
     "ad": "yolov8s_384x640.onnx@40d460009912",
-    "dosya": "/tmp/claude-1000/-home-ahmet-Desktop-Projects-Auto-Follow-Autopilot/b88f4e8b-a1c2-49b0-9815-2be2edea7142/scratchpad/ko/home/auto-follow-modeller/yolov8s_384x640.onnx",
+    "dosya": "/tmp/deneme/home/auto-follow-modeller/yolov8s_384x640.onnx",
     "sha256": "40d460009912d4fbc996e9c3cffd638492dcf2d6c960f6e7aeaa85ed925f1e05"
    },
    "hedef_secici": {
@@ -328,7 +328,7 @@
   "bloklar": {
    "algilayici": {
     "ad": "v0.2_384x640.onnx@0a9a7c9878c2",
-    "dosya": "/tmp/claude-1000/-home-ahmet-Desktop-Projects-Auto-Follow-Autopilot/b88f4e8b-a1c2-49b0-9815-2be2edea7142/scratchpad/ko/home/auto-follow-modeller/v0.2_384x640.onnx",
+    "dosya": "/tmp/deneme/home/auto-follow-modeller/v0.2_384x640.onnx",
     "sha256": "0a9a7c9878c234b64a84b672f35423fd086f646c28748719c1a839cb5ceef2b9"
    },
    "hedef_secici": {

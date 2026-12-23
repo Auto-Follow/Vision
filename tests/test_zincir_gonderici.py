@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG3: AF_LOS gonderici, bozucu, golge/etkin kip."""
+"""Vision zinciri (m12): AF_LOS gonderici, bozucu, golge/etkin kip."""
 
 import math
 import socket
@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.dongu import Zincir
 from vision.zincir.gonderici import (
@@ -159,7 +159,7 @@ def _zincir(tmp_path, kapi, bekle_s=0.3):
     )
     ayar = ayar_kur(yol)
     return Zincir(
-        ayar, CanliKaynak(), HepKutu(), EnGuvenli(), OrtatepeM10Yon(SITL), yaz=lambda s: None
+        ayar, CanliKaynak(), HepKutu(), EnGuvenli(), GovdeDogrultusuYon(SITL), yaz=lambda s: None
     )
 
 
