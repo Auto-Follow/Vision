@@ -128,7 +128,7 @@ Popup {
                       + "başarısızsa ya da PX4 hiç derlenmemişse sim açılmaz, Simi aç penceresi nedenini ve ne yapılacağını yazar. "
                       + "\"PX4 SITL\" terminali PX4 açılmadan (ya da açılır açılmaz) kapanırsa Simi aç penceresi yeniden açılır: "
                       + "kaç sn sonra kapandığı, çıkış kodu ve terminalin son satırları orada ve Olaylar'dadır. Terminalin tamamı "
-                      + "~/auto_follow_kayitlar/arayuz/gunluk/sim_terminal_<tarih>.log dosyasındadır."
+                      + "~/auto-follow-kayitlar/arayuz/gunluk/sim_terminal_<tarih>.log dosyasındadır."
             }
 
             Heading { text: "Terminalde aynısı (kısa karşılıklar)" }

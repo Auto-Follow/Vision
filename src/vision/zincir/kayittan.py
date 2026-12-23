@@ -39,6 +39,7 @@ from vision.zincir.tarif import (
     dosya_oku,
     tarif_bul,
     tarif_listesi,
+    yeni_tur,
 )
 
 VIDEO = "kamera.mkv"
@@ -551,6 +552,11 @@ def _git_tarifi(ad: str) -> dict[str, Any] | None:
         return None
 
 
+def _bugunku_ad(ad: str) -> str:
+    """The name of the preset that ad (a name, an old name or a path) opens."""
+    return tarif_bul(ad).stem
+
+
 def _ucustaki_model(kart: dict[str, Any], ad: str) -> tuple[str, str, str | None]:
     """(file, its sha256, a Turkish note or None) of the model of the flight (r3 D4): the card's
     model file if it is the flight's (the card's model.sha256, else the slot name's @sha12), else
@@ -606,7 +612,7 @@ def _yuvalardan(kart: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
     notlar = []
     for slot in ("algilayici", "hedef_secici", "pikselden_yon"):
         bolum = yuvalar.get(slot) or {}
-        secenek = bolum.get("option")
+        secenek = yeni_tur(slot, bolum.get("option"))
         if secenek not in TURLER[slot]:
             raise DenemeError(
                 f"kartta {slot} seçeneği {secenek!r}: oynatmada bilinmiyor; "
@@ -684,25 +690,25 @@ def _denemenin_preseti(
                 f"taban preset {taban!r} yok: git'teki bir preset adı "
                 f"({', '.join(tarif_listesi())}) ya da bir YAML yolu"
             )
-        return tarif, Path(taban).stem, f"verilen taban: {taban}", str(tarif_bul(taban))
+        return tarif, _bugunku_ad(taban), f"verilen taban: {taban}", str(tarif_bul(taban))
     kart = deneme.kart
     ad = _al(kart, "bloklar", "vision_zinciri", "tarif")
     if isinstance(ad, str) and ad:
         tarif = _git_tarifi(ad)
         if tarif is not None:
-            return tarif, Path(ad).stem, f"kartın preset'i: {ad}", str(tarif_bul(ad))
+            return tarif, _bugunku_ad(ad), f"kartın preset'i: {ad}", str(tarif_bul(ad))
     yuvalardan = _yuvalardan(kart)
     if yuvalardan is not None:
-        temel = dict(_git_tarifi("kusursuz") or {})
+        temel = dict(_git_tarifi("ground_truth") or {})
         temel.update(yuvalardan[0])
         return temel, "kayittaki", yuvalardan[1], None
-    tarif = dict(_git_tarifi("kusursuz") or {})
+    tarif = dict(_git_tarifi("ground_truth") or {})
     yon_kaynagi = _al(kart, "bloklar", "yon_kaynagi") or {}
     if isinstance(yon_kaynagi, dict) and yon_kaynagi.get("ad") == "sim_yon_paylas":
         arg = _sim_yon_paylas_argumanlari(yon_kaynagi.get("argumanlar"))
         bozucu = {"gecikme_ms": arg["gecikme_ms"], "her": arg["her"]}
         algilayici = {**(tarif.get("algilayici") or {}), "gorunen_esigi": arg["gorunen_esigi"]}
-        farklar = []  # what differs from git's kusursuz.yaml (then the preset is no file as it is)
+        farklar = []  # from git's ground_truth.yaml (then the preset is no file as it is)
         if bozucu != tarif.get("bozucu"):
             farklar.append(f"gecikme {arg['gecikme_ms']:g} ms, her {arg['her']}")
         if algilayici != tarif.get("algilayici"):
@@ -711,10 +717,10 @@ def _denemenin_preseti(
         neden = "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i"
         if farklar:
             neden += f", sim_yon_paylas'ın argümanlarıyla: {'; '.join(farklar)}"
-        return tarif, "kusursuz", neden, None if farklar else str(tarif_bul("kusursuz"))
-    yol = str(tarif_bul("kusursuz"))
+        return tarif, "ground_truth", neden, None if farklar else str(tarif_bul("ground_truth"))
+    yol = str(tarif_bul("ground_truth"))
     neden = "kartta Vision zinciri de yön kaynağı da yok → ground truth preset'i"
-    return tarif, "kusursuz", neden, yol
+    return tarif, "ground_truth", neden, yol
 
 
 def secenek_coz(slot: str, deger: Any) -> dict[str, Any]:
@@ -729,7 +735,8 @@ def secenek_coz(slot: str, deger: Any) -> dict[str, Any]:
         except ValueError as hata:
             raise TarifError(f"{slot} için seçenek geçerli JSON değil: {hata}") from hata
     if isinstance(deger, dict):
-        return dict(deger)
+        return {**deger, "tur": yeni_tur(slot, deger["tur"])} if "tur" in deger else dict(deger)
+    deger = yeni_tur(slot, deger)
     if not isinstance(deger, str) or not deger:
         raise TarifError(f"{slot} için seçenek bir ad ya da dosya olmalı, verilen: {deger!r}")
     if slot == "bozucu":
@@ -831,8 +838,8 @@ def oynatma_ayari(
         "preset_kaynagi": neden,
         "preset_yolu": preset_yolu,  # its file (None: made from the card); spec §29
         # the file the preset was made on (its other top keys go into Farklı kaydet, r3 D2): the
-        # preset's file, else git's kusursuz.yaml (the card's slots, sim_yon_paylas' arguments)
-        "taban_yolu": preset_yolu or str(tarif_bul("kusursuz")),
+        # preset's file, else git's ground_truth.yaml (the card's slots, sim_yon_paylas' arguments)
+        "taban_yolu": preset_yolu or str(tarif_bul("ground_truth")),
         "degisen": degisen,
         "notlar": notlar,
         "hazirlandi": datetime.datetime.now().isoformat(timespec="seconds"),

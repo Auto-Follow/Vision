@@ -1,5 +1,5 @@
 // "Farklı kaydet…" (spec 12; Vision m12 §31, y7): the preset under a name of one's own, into
-// ~/auto_follow_kayitlar/tarifler/. The chain checks the name (git's names are not free; letters, digits, _ and -) and
+// ~/auto-follow-kayitlar/tarifler/. The chain checks the name (git's names are not free; letters, digits, _ and -) and
 // answers with a suggestion; a name already used asks "Üstüne yazılsın mı?" (main.qml, ConfirmDialog).
 import QtQuick 2.15
 import QtQuick.Controls 2.15
@@ -38,7 +38,7 @@ Popup {
         Text {
             width: d.availableWidth
             wrapMode: Text.WordWrap
-            text: "Şimdi çalışan blokların seçenekleri ve ayarları kendi adınla ~/auto_follow_kayitlar/tarifler/'e yazılır "
+            text: "Şimdi çalışan blokların seçenekleri ve ayarları kendi adınla ~/auto-follow-kayitlar/tarifler/'e yazılır "
                   + "(\"kişisel\"); repodaki ortak preset'ler değişmez. Açmak: vision_zinciri <ad>."
             color: Theme.textSecondary
             font.pixelSize: 14

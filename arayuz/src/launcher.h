@@ -1,5 +1,5 @@
 // Starts a program the interface does not own (spec 1): in a new session (setsid), detached, its output written to
-// ~/auto_follow_kayitlar/arayuz/gunluk/<name>_<date>.log. Closing or killing the interface stops none of them.
+// ~/auto-follow-kayitlar/arayuz/gunluk/<name>_<date>.log. Closing or killing the interface stops none of them.
 // Used by "QGC'yi aç" now; the sim's terminal, the recorder and the chain later.
 #pragma once
 
@@ -13,7 +13,7 @@ class Launcher : public QObject
 	Q_PROPERTY(QString logDir READ logDir CONSTANT)
 
 public:
-	// logDir empty: ~/auto_follow_kayitlar/arayuz/gunluk
+	// logDir empty: ~/auto-follow-kayitlar/arayuz/gunluk
 	explicit Launcher(const QString &logDir = QString(), QObject *parent = nullptr);
 
 	QString lastLog() const { return _lastLog; }

@@ -31,7 +31,7 @@ class AppSettings : public QObject
 	Q_PROPERTY(QString recordCommand READ recordCommand NOTIFY changed)  // sim_kayit
 	Q_PROPERTY(QString summaryCommand READ summaryCommand NOTIFY changed) // ozet
 	Q_PROPERTY(QString compareCommand READ compareCommand NOTIFY changed) // karsilastir
-	Q_PROPERTY(QString recordsDir READ recordsDir NOTIFY changed)        // ~/auto_follow_kayitlar
+	Q_PROPERTY(QString recordsDir READ recordsDir NOTIFY changed)        // ~/auto-follow-kayitlar
 
 public:
 	// file: the ini file (empty = the default one); overrides: values from the command line, never saved
@@ -55,6 +55,7 @@ public:
 	QString summaryCommand() const { return value("summaryCommand").toString(); }
 	QString compareCommand() const { return value("compareCommand").toString(); }
 	QString recordsDir() const { return value("recordsDir").toString(); }
+	QString oldRecordsDir() const; // the default's name before 23.12.2026, only read; "" = another folder was chosen
 
 	Q_INVOKABLE QVariant value(const QString &name) const;
 	Q_INVOKABLE QVariant defaultValue(const QString &name) const;

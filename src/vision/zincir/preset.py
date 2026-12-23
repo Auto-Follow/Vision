@@ -5,7 +5,8 @@ spec §29-§31): which preset, where it comes from, whether the slots now differ
 Where a preset comes from (kaynak) and its Turkish label (etiket):
 
     git     ortak              config/tarifler/ of the repository: the same on every machine
-    kendi   kişisel            ~/auto_follow_kayitlar/tarifler/: the user's own (Farklı kaydet)
+    kendi   kişisel            ~/auto-follow-kayitlar/tarifler/: the user's own (Farklı kaydet);
+                               ~/auto_follow_kayitlar/tarifler/ is still read, never written
     dosya   dosya              another YAML file given by its path
     deneme  kayıttan oynatma   a playback's preset that is no file as it is (the card's slots, or a
                                preset with --yuva changes)
@@ -35,8 +36,10 @@ from vision.zincir.tarif import (
     ayar_kur,
     depo_koku,
     dosya_oku,
+    kendi_tarif_klasorleri,
     kendi_tarif_klasoru,
     kendi_tarif_listesi,
+    kendi_tarif_yollari,
     tarif_klasoru,
     tarif_listesi,
 )
@@ -56,7 +59,7 @@ CANLI_ALANLAR = ("gorunen_esigi", "guven", "ayarlar")
 
 
 def kendi_klasoru() -> Path:
-    """~/auto_follow_kayitlar/tarifler/ ("~" expanded now: the tests give a HOME of their own)."""
+    """~/auto-follow-kayitlar/tarifler/ ("~" expanded now: the tests give a HOME of their own)."""
     return kendi_tarif_klasoru()
 
 
@@ -67,7 +70,7 @@ def kaynak_bul(yol: str | Path | None) -> str:
     klasor = Path(yol).expanduser().resolve().parent
     if klasor == tarif_klasoru().resolve():
         return "git"
-    if klasor == kendi_klasoru().resolve():
+    if klasor in [k.resolve() for k in kendi_tarif_klasorleri()]:
         return "kendi"
     return "dosya"
 
@@ -383,13 +386,14 @@ def preset_verisi(zincir: Any, ad: str, aciklama: str | None, kaydet: bool) -> d
     durum = zincir.preset
     taban = _taban(durum, zincir.ayar)
     simdiki = bolumler(zincir)
+    kopya = f"{durum.ad} preset'inin kopyası"
     if aciklama is None:
         if kaydet and isinstance(taban.get("aciklama"), str):
             aciklama = taban["aciklama"]
         else:
             degisen = "; ".join(f"{s['ad']} → {s['simdi']}" for s in durum.satirlar(simdiki))
-            aciklama = f"{durum.ad}'dan: {degisen}" if degisen else f"{durum.ad}'ın kopyası"
-    aciklama = " ".join(str(aciklama).split())[:200] or f"{durum.ad}'ın kopyası"
+            aciklama = f"{durum.ad} preset'inden: {degisen}" if degisen else kopya
+    aciklama = " ".join(str(aciklama).split())[:200] or kopya
     veri: dict[str, Any] = {"ad": ad, "aciklama": aciklama}
     veri["profil"] = taban.get("profil") or zincir.ayar["profil"]
     veri["kip"] = taban.get("kip") or "golge"
@@ -424,7 +428,7 @@ def preset_yaz(
     aciklama: str | None = None,
     kaydet: bool = False,
 ) -> dict[str, Any]:
-    """Writes the chain's preset now to ~/auto_follow_kayitlar/tarifler/<ad>.yaml: first under a
+    """Writes the chain's preset now to ~/auto-follow-kayitlar/tarifler/<ad>.yaml: first under a
     temporary name, read back as vision_zinciri reads it (ayar_kur), then put in place (a new file
     only if it is still missing; over an existing one atomically, only with ustune_yaz). A file
     that fails the check is not left. {"yol", "sha256", "ad"}; PresetError (Turkish)."""
@@ -475,13 +479,9 @@ def preset_listesi() -> list[dict[str, Any]]:
     """The presets: git's ("ortak") then the user's own ("kişisel"), each by name. A user's
     preset with the name of a git one is "gizli": the name opens git's (spec §31)."""
     liste = []
-    git = tarif_listesi()
-    for kaynak, adlar, klasor in (
-        ("git", git, tarif_klasoru()),
-        ("kendi", kendi_tarif_listesi(), kendi_klasoru()),
-    ):
-        for ad in adlar:
-            yol = klasor / f"{ad}.yaml"
+    git = {ad: tarif_klasoru() / f"{ad}.yaml" for ad in tarif_listesi()}
+    for kaynak, yollar in (("git", git), ("kendi", kendi_tarif_yollari())):
+        for ad, yol in yollar.items():
             try:
                 aciklama = dosya_oku(yol).get("aciklama", "")
             except TarifError as hata:

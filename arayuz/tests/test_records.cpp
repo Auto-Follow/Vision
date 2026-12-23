@@ -230,6 +230,42 @@ private slots:
 		QVERIFY(!c.value("pdf").toBool() && !c.value("html").toBool()); // an empty folder: no button for a missing file
 	}
 
+	// m20 "Adlandırma düzeni": the records of the folder of before are in the same lists; new ones appear in either
+	void trialsOfTheFolderOfBefore()
+	{
+		QTemporaryDir tmp;
+		const QString now = tmp.path() + "/auto-follow-kayitlar", before = tmp.path() + "/auto_follow_kayitlar";
+		QVERIFY(QDir().mkpath(now + "/denemeler/2026-12-24_10-00-00_yeni"));
+		QVERIFY(QDir().mkpath(before + "/denemeler/2026-12-23_10-00-00_eski"));
+		QVERIFY(QDir().mkpath(before + "/denemeler/2026-12-25_10-00-00_eski_arac")); // an Autopilot not updated yet
+		QVERIFY(QDir().mkpath(before + "/karsilastirmalar/a__b"));
+		QVERIFY(QFile::link(before + "/denemeler/2026-12-25_10-00-00_eski_arac", before + "/denemeler/aktif"));
+		const auto dirs = [](const Records & r) {
+			QStringList names;
+
+			for (const QVariant &t : r.trials()) { names << t.toMap().value("dir").toString().mid(20); }
+
+			return names;
+		};
+		Records r(now, tmp.path() + "/gz_log", Records::DEFAULT_LIMIT, nullptr, before);
+		QVERIFY(waitLoaded(r));
+		QCOMPARE(dirs(r), QStringList({"eski_arac", "yeni", "eski"}));
+		QVERIFY(r.trials()[0].toMap().value("active").toBool());
+		QCOMPARE(r.trials()[2].toMap().value("folder").toString(), before + "/denemeler/2026-12-23_10-00-00_eski");
+		QCOMPARE(r.comparisons().size(), 1);
+		QVERIFY(QDir().mkpath(before + "/denemeler/2026-12-26_10-00-00_eklenen"));
+		QTRY_COMPARE_WITH_TIMEOUT(dirs(r).value(0), QString("eklenen"), 10000);
+
+		Records only(now, tmp.path() + "/gz_log");
+		QVERIFY(waitLoaded(only));
+		QCOMPARE(dirs(only), QStringList({"yeni"}));
+		// moved, with a link left at the old name: the same folder is not listed twice
+		QVERIFY(QDir(before).removeRecursively() && QFile::link(now, before));
+		Records linked(now, tmp.path() + "/gz_log", Records::DEFAULT_LIMIT, nullptr, before);
+		QVERIFY(waitLoaded(linked));
+		QCOMPARE(dirs(linked), QStringList({"yeni"}));
+	}
+
 	// r5 Y: the chain gives a trial's folder resolved (~/auto_follow_kayitlar a link to another disk): still that trial
 	void trialByAnotherPath()
 	{
@@ -465,6 +501,9 @@ private slots:
 		QVERIFY(shown(QByteArray(), with));
 		QVERIFY(shown("{bozuk", with));
 		QVERIFY2(!shown("{\"deneme\": \"kuc\", \"kurt_analizi\": null}", with), "a failed analysis is offered");
+		// the field's name since 23.12.2026
+		QVERIFY(shown("{\"deneme\": \"kuc\", \"takip_analizi\": \"af_log_analiz.txt\"}", with));
+		QVERIFY(!shown("{\"deneme\": \"kuc\", \"takip_analizi\": null}", with));
 	}
 
 	// kayit_ayar (06.12): the person's chosen speed in the list: the summary's for the route (m06 ozet.py person_speed),

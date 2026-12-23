@@ -18,7 +18,7 @@
     vision_ayar karsilastir <slot> <B> canli  live shadow comparison of a cheap slot (§24b)
     vision_ayar karsilastir dur       stops the comparison running
     vision_ayar sablon yon|secici|algilayici [ad]   copies the template of a slot into
-                                      ~/auto_follow_bloklar/ (spec §28; needs no chain)
+                                      ~/auto-follow-bloklar/ (spec §28; needs no chain)
     vision_ayar farkli_kaydet <ad> [ustune_yaz]   the slots now as your own preset (spec §30)
     vision_ayar kaydet [ustune_yaz]   over your own preset in use (never over git's; ustune_yaz:
                                       also when the file has changed since it was opened)
@@ -69,12 +69,12 @@ def _kullanim() -> str:
 
 def presetler() -> int:
     """vision_ayar presetler: the list of git's presets and the user's own, without a chain."""
-    from vision.zincir.preset import preset_listesi
+    from vision.zincir.preset import KENDI_KLASORU, preset_listesi
 
     liste = preset_listesi()
     for kaynak, baslik in (
         ("git", "Ortak (repoda, config/tarifler/):"),
-        ("kendi", "Kişisel (~/auto_follow_kayitlar/tarifler/):"),
+        ("kendi", f"Kişisel ({KENDI_KLASORU}/):"),
     ):
         grup = [p for p in liste if p["kaynak"] == kaynak]
         print(baslik if grup else f"{baslik} (yok)", flush=True)

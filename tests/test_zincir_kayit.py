@@ -67,7 +67,7 @@ class SiraliAlgilayici:
 
 
 def test_kayit_klasoru_dosyalar_ezilmez(tmp_path):
-    ayar = ayar_kur(tarif_bul("kusursuz"), KomutSatiri(kayit=str(tmp_path / "deneme")))
+    ayar = ayar_kur(tarif_bul("ground_truth"), KomutSatiri(kayit=str(tmp_path / "deneme")))
     kutu = Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0)
     kareler = [Kare(5.0 + 0.033 * i, i + 1, 2304, 1296) for i in range(3)]
     zincir = Zincir(
@@ -104,8 +104,8 @@ def test_kayit_klasoru_dosyalar_ezilmez(tmp_path):
     assert float(satirlar[0]["yas_ms"]) == pytest.approx(20.0, abs=0.1)
     tarif = yaml.safe_load((klasor / "tarif.yaml").read_text())
     assert tarif["bloklar"]["pikselden_yon"]["sha256"] == sha256_dosya(SITL)
-    assert tarif["bloklar"]["pikselden_yon"]["ad"].startswith("ortatepe_m10+sitl.yaml@")
-    assert tarif["vision_commit"] and tarif["tarif"]["ad"] == "kusursuz"
+    assert tarif["bloklar"]["pikselden_yon"]["ad"].startswith("govde_dogrultusu+sitl.yaml@")
+    assert tarif["vision_commit"] and tarif["tarif"]["ad"] == "ground_truth"
     olaylar = (klasor / "olaylar.txt").read_text().splitlines()
     assert olaylar[0].startswith("# olaylar.txt")
     assert "t_sim\tkaynak\tolay\tnot" in olaylar
@@ -149,7 +149,7 @@ class SayanGonderici:
 
 
 def _kayitli_zincir(tmp_path, yaz, kare_sayisi=60):
-    ayar = ayar_kur(tarif_bul("kusursuz"), KomutSatiri(kayit=str(tmp_path / "deneme")))
+    ayar = ayar_kur(tarif_bul("ground_truth"), KomutSatiri(kayit=str(tmp_path / "deneme")))
     kutu = Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0)
     kareler = [Kare(5.0 + 0.033 * i, i + 1, 2304, 1296) for i in range(kare_sayisi)]
     zincir = Zincir(

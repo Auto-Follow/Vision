@@ -49,7 +49,7 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "compareCommand") { return QStringLiteral("karsilastir"); }
 
-	if (name == "recordsDir") { return QDir::homePath() + "/auto_follow_kayitlar"; }
+	if (name == "recordsDir") { return QDir::homePath() + "/auto-follow-kayitlar"; }
 
 	// the sim's helpers the interface starts itself (yb, sim_helpers.h); not on the Ayarlar window: the command line
 	// gives the tests' stand-ins
@@ -62,6 +62,11 @@ QVariant AppSettings::defaultValue(const QString &name) const
 	if (name == "uiScale") { return 100; } // Arayüz ölçeği, percent (ui_scale.h; read again before the window is made)
 
 	return QVariant();
+}
+
+QString AppSettings::oldRecordsDir() const
+{
+	return recordsDir() == defaultValue("recordsDir").toString() ? QDir::homePath() + "/auto_follow_kayitlar" : QString();
 }
 
 QVariant AppSettings::value(const QString &name) const

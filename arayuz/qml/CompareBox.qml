@@ -22,7 +22,7 @@ Column {
         var out = []
         var opts = card && card.options ? card.options : []
         for (var i = 0; i < opts.length; i++) if (opts[i].option !== currentOption) out.push({ key: opts[i].option, text: opts[i].name })
-        var builtIn = ({ algilayici: ["kusursuz_kutu"], hedef_secici: ["en_guvenli"], pikselden_yon: ["ortatepe_m10", "sim_gercek_yon"],
+        var builtIn = ({ algilayici: ["kusursuz_kutu"], hedef_secici: ["en_guvenli"], pikselden_yon: ["govde_dogrultusu", "sim_gercek_yon"],
                          bozucu: ["kapali"] })[slot] || []
         for (var j = 0; j < builtIn.length; j++) {
             if (builtIn[j] === currentOption || out.some(function (o) { return o.key === builtIn[j] })) continue

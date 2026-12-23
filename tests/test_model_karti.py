@@ -91,7 +91,7 @@ def test_uzun_sinif_listesi_kirpilir_model_olmayan_null(tmp_path):
     assert max(len(a) for a in model["classes"]) == 32 and model["classes"][0] == "person"
     # a detector that is not a model: no card
     zincir = Zincir(
-        ayar_kur(depo_koku() / "config" / "tarifler" / "kusursuz.yaml"),
+        ayar_kur(depo_koku() / "config" / "tarifler" / "ground_truth.yaml"),
         TekKare(),
         EnGuvenli(),  # anything without a card
         EnGuvenli(),

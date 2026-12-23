@@ -5,10 +5,13 @@ Kaynaklar: `planning/requirements.md` (bu spec onunla çelişirse o geçerlidir)
 m11 ile ilişki). Modül, dosya ve komut adları **öneridir**; işi yapan kişi değiştirebilir, değiştirirse `tasks.md`'ye
 yazar (ekip kuralı: adları işi yapan belirler).
 
+> Kayıt, rota ve blok klasörlerinin, preset'lerin ve `govde_dogrultusu` seçeneğinin adları 23.12.2026'da değişti; bu
+> belgede yeni adlar yazılıdır. Eski adlar okunmaya devam eder: `2026-12-15-m20-adlandirma-duzeni`.
+
 ## Goal
 
 Laptop'ta (sim) ve Raspberry Pi 5'te (gerçek uçuş) aynı kodla çalışan, bloklardan oluşan tek bir program kurmak:
-kare → algılama → hedef seçimi → pikselden yön → `AF_LOS`. İlk olarak simin kusursuz kutusu ve Yusuf Ortatepe'nin m10
+kare → algılama → hedef seçimi → pikselden yön → `AF_LOS`. İlk olarak simin ground truth kutusu ve Yusuf Ortatepe'nin m10
 yönüyle `sim-yon`'un sonucunu tekrar etmek, sonra `sim-yon`'un yerine Yusuf Kurt'un AUTO FOLLOW modunu beslemek ve
 PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrulaması).
 
@@ -44,9 +47,9 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 - Tasarımın deneme tarifiyle uyum: dosyanın kökünde `vision_zinciri:` varsa zincir yalnız o bölümü okur ve kökteki
   `golge_kipi`'ni kipe çevirir (tasarım 3.2; deneme tarifinin geri kalanı 4. adımın ve m20'nin).
 - Git'teki tarifler hep `kip: golge` ile gelir; etkin kip bilinçli bir adımdır (`--etkin` ya da `vision_ayar kip etkin`).
-  Bu spec'te tek tarif: `kusursuz` (sim, kusursuz kutu, basit seçici, m10 yönü).
+  Bu spec'te tek tarif: `ground_truth` (sim, ground_truth kutu, basit seçici, m10 yönü).
 - Profiller `config/profil/sim.yaml` ve `config/profil/pi.yaml`: kare kaynağı türü ve değerleri (simde dünya `duz_alan`,
-  dron `x500_kamera_35_0`, görüntü / `camera_info` / saat / kusursuz kutu konularının adları), kamera profili (m10'un
+  dron `x500_kamera_35_0`, görüntü / `camera_info` / saat / ground truth kutusu topic'lerinin adları), kamera profili (m10'un
   `config/kamera/sitl.yaml` / `pi.yaml`), MAVLink bağlantısı, saat türü (`sim` | `monotonic`), izinli algılayıcı
   türleri, bozucuya izin, takas kilidi (`yok` | `arm`), gölgede dinleme, durum ve komut adresleri, kayıt klasörü.
 - Göreli yollar Vision deposunun köküne göredir (kod kendi deposunun `config/` klasörünü bulur, deponun dışına çıkmaz:
@@ -57,7 +60,7 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
   `atlanan` (bundan önce atılan kare sayısı).
 - `Kutu`: `u0, v0, u1, v1` [px, tam çözünürlük, sol üst köşe orijin, u sağa v aşağı], `guven` [0..1]; 0 ≤ u0, u1 − u0 ≥ 1,
   u1 ≤ G (v için de aynı); sonlu sayılar. Denetimi geçmeyen kutu o karede hata sayılır.
-- Algılayıcı: `algila(kare) → list[Kutu]` (güvene göre azalan); `kare_gerekli` bayrağı (kusursuz kutu `False`: piksel
+- Algılayıcı: `algila(kare) → list[Kutu]` (güvene göre azalan); `kare_gerekli` bayrağı (ground_truth kutu `False`: piksel
   kopyalanmaz); adı `dosya@sha256'nın ilk 12'si`.
 - Hedef seçici: `sec(kutular, onceki) → Kutu | None` (None: bu karede hedef yok).
 - Pikselden yön: `yon(kutu) → (x, y, z) | None`; girdi kutunun ortası; çıktı gövde FRD birim vektör (sonlu,
@@ -95,7 +98,7 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
   davranışıdır ve m11 gelene kadar varsayılandır. Kullanıcının `sec` dosyası da takılabilir.
 
 **6. Pikselden yön (m10)**
-- Yerleşik blok `ortatepe_m10`: `kamera_modeli_yukle(<kamera profili>)`, `bbox_merkezi`, `pikselden_govde_dogrultusu`
+- Yerleşik blok `govde_dogrultusu`: `kamera_modeli_yukle(<kamera profili>)`, `bbox_merkezi`, `pikselden_govde_dogrultusu`
   (Vision `src/vision/`, m10). Kod kopyalanmaz, yeniden yazılmaz; m10 main'e girmeden bu blok çalışmaz (bağımlılık).
 - `pikselden_govde_dogrultusu` `None` dönerse kare bir şey söylemez (sayılır); `ValueError` kare hatasıdır.
 - Kullanıcının `piksel_to_yon` dosyası takılabilir; `kamera` sözlüğü profilin değerleridir (`fx, fy, cx, cy,
@@ -127,9 +130,9 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
   `sureler` (`algila_ms`, `sec_ms`, `yon_ms`), `sayaclar`, `ayarlar`, `px4` (`bagli`, `armed`), `kamera` (`ayni`),
   `hata`, `son_olay`; `kayit` (zincirin o an yazdığı klasör); gölge karşılaştırması (aşağıda, Ö2) varken
   `golge_fark_deg`, `golge_ortanca_deg`, `golge_uyari`. Bir paket < 8 KB.
-- **Gölge karşılaştırması (Ö2, ana oturumun 27.11 kararı; s2'nin önerisi).** Profilde kusursuz kutu konusu varsa (yalnız
+- **Gölge karşılaştırması (Ö2, ana oturumun 27.11 kararı; s2'nin önerisi).** Profilde ground_truth kutu konusu varsa (yalnız
   `sim`) zincir, algılayıcısı ne olursa olsun, o konuyu ayrıca dinler ve her işlenen karede `golge_fark_deg`'i yazar:
-  zincirin bu karedeki yönü ile **m10'un** (`ortatepe_m10`, profilin kamerası) aynı karenin gerçek kutusunun ortasından
+  zincirin bu karedeki yönü ile **m10'un** (`govde_dogrultusu`, profilin kamerası) aynı karenin gerçek kutusunun ortasından
   bulduğu yön arasındaki açı [°]. Değer yalnız zincirin bu karede yönü varken, o karenin gerçek kutusu gelmişken ve
   gerçek kutu görüntünün tamamen içindeyken (insanın tamamı görünür; kenarda kırpılan kutunun ortası kayar) vardır; yoksa
   `null`. Konu yoksa (`pi`) üç alan durumda hiç yoktur ("gölge karşılaştırması yok"). K1'in uyarısı zincirin kendi
@@ -172,7 +175,7 @@ PX4'e ulaşan mesajların frekansını ve gecikmesini ölçmek (m12'nin doğrula
 - 14540'ta tek gönderici: zincir ikinci bir gönderici başlatmaz, port doluysa etkin kipe geçmez.
 
 **10. Kayıt, ölçüm ve doğrulama**
-- Kayıt klasörü: profildeki kök (varsayılan `~/auto_follow_kayitlar/vision/`) + `<YYYY-MM-DD_HH-MM-SS>_<tarif>/`;
+- Kayıt klasörü: profildeki kök (varsayılan `~/auto-follow-kayitlar/vision/`) + `<YYYY-MM-DD_HH-MM-SS>_<tarif>/`;
   `--kayit` ile 4. adımın deneme klasörü verilebilir; çalışırken ayar kanalının `kayit` isteğiyle değişir (Ö1).
   Dosyalar hiçbir zaman ezilmez (varsa hata ve 1).
 - `tarif.yaml`: geçerli tarif (profil değerleri dahil), blokların adı ve tam sha256'sı, Vision commit'i (`git describe
@@ -201,7 +204,7 @@ kip), **preset** ("hazır ayar"), **confidence** ("güven"). Kod, dosya, komut a
 | 1 | `kare_kaynagi` | Kamera | `gz`, `video`, `picamera2` | — |
 | 2 | `algilayici` | İnsanı bul | `kusursuz_kutu` (simin gerçek kutusu), `opencv_onnx`, `ultralytics_pt`, `dosya` | `gorunen_esigi`, `guven` |
 | 3 | `hedef_secici` | Hedefi seç | `en_guvenli`, `dosya` | dosyanın `AYARLAR`'ı |
-| 4 | `pikselden_yon` | Pikselden yön | `ortatepe_m10`, `sim_gercek_yon` (yeni, gereksinim 16), `dosya` | dosyanın `AYARLAR`'ı |
+| 4 | `pikselden_yon` | Pikselden yön | `govde_dogrultusu`, `sim_gercek_yon` (yeni, gereksinim 16), `dosya` | dosyanın `AYARLAR`'ı |
 | 5 | `bozucu` | Gecikme / gürültü | `gecikme_her` (tek seçenek; `gecikme_ms` 0 ve `her` 1 iken kapalı: girdi olduğu gibi geçer) | `gecikme_ms`, `her` |
 | 6 | `gonderici` | PX4'e gönder | `af_los` (UDP 14540 simde, seri hat Pi'de) | kip (shadow / active) |
 
@@ -231,7 +234,7 @@ kip), **preset** ("hazır ayar"), **confidence** ("güven"). Kod, dosya, komut a
 - Kartın sabit metinleri koddan ayrı: Türkçe ad, ne yapar (iki cümle, sade Türkçe), giren ve çıkan türü, seçenekler
   (görünen adı, sahibi, yol haritası maddesi, kod yeri, yalnız simde mi), ayarlar ve sınırları (varsayılan, en az, en çok,
   adım, değişince ne olur), metriklerin adı ve hesabı, değişince takasın türü (canlı / yeniden başlar).
-- Ortatepe'nin bloğu (`ortatepe_m10`) kartı `pikselden_yon.yaml`'da; onun dosyalarına satır eklenmez. Kart metni ona
+- Ortatepe'nin bloğu (`govde_dogrultusu`) kartı `pikselden_yon.yaml`'da; onun dosyalarına satır eklenmez. Kart metni ona
   okutulur (H26). Kurt'un modu PX4 tarafında (m06'nın kataloğu).
 - Kataloğu okuyan modül (öneri `vision/zincir/katalog.py`) bilinmeyen anahtarı reddeder (tarif üslubu). Bir test: zincirin
   her slotunun kartı var; karttaki seçenek, ayar ve metrik adları kodla aynı; ayarların sınırları kodun sınırlarıyla aynı
@@ -282,7 +285,7 @@ kip), **preset** ("hazır ayar"), **confidence** ("güven"). Kod, dosya, komut a
 **16. "Simin gerçek yönü" seçeneği** (`pikselden_yon: sim_gercek_yon`, yalnız sim; sözleşme "Varsayımlar"da)
 - Kutuyu kullanmaz: seçilen kutunun karesinin gerçek yönünü (m06'nın yayınladığı `los_x, los_y, los_z`) verir. Ground
   truth preset'inin (tasarım §1.1 c) ve "tek başına" sınavının yön kaynağı; `sim_yon_paylas`'ın yönüyle aynı hesap.
-- Kare, karenin damgasıyla eşlenir (kusursuz kutuyla aynı dinleyici, aynı 50 ms bekleme). Mesajda gerçek yön yoksa (m06
+- Kare, karenin damgasıyla eşlenir (ground truth kutusuyla aynı dinleyici, aynı 50 ms bekleme). Mesajda gerçek yön yoksa (m06
   bugünkü gibi 5 değer yayınlıyorsa) ya da o karenin mesajı gelmediyse kare bir şey söylemez (`karar: bekle`), slotun
   `status`'u `no_data`, `reason` "simin gerçek yönü gelmiyor (sim_kutu_paylas 8 değer yayınlamalı)".
 - Profilin izinli yön seçeneklerinde yalnız `sim`'de (konu yoksa Türkçe hata, gereksinim 5'in kuralı).
@@ -299,27 +302,27 @@ Kodda preset'in adı **tarif**tir (`config/tarifler/`, `vision_zinciri <tarif>`)
 
 | preset | İnsanı bul | Hedefi seç | Pikselden yön | Gecikme / gürültü | ne için |
 |---|---|---|---|---|---|
-| `kusursuz` | `kusursuz_kutu` (görünen eşiği 0,5) | `en_guvenli` | `sim_gercek_yon` | kapalı (0 ms, her 1) | **ground truth preset'i**: `sim_yon_paylas`'ın yaptığı (tasarım §1.1 a–e) |
-| `kusursuz_gecikmeli` | `kusursuz_kutu` (0,5) | `en_guvenli` | `sim_gercek_yon` | 130 ms, her 3 karede | g1'in kapalı döngü ölçütü (`sim_yon_paylas --gecikme 130 --her 3`) |
-| `kusursuz_kutu_m10` | `kusursuz_kutu` (0,5) | `en_guvenli` | `ortatepe_m10` | kapalı | Ortatepe'nin m10'u tek başına: kutu kusursuz, yönü m10 bulur (28.11'e dek `kusursuz`'un içeriği) |
-| `coco_onnx` | `opencv_onnx` COCO YOLOv8s | `en_guvenli` | `ortatepe_m10` | kapalı | hazır model, kıyas (m08) |
-| `v01_onnx`, `v02_onnx` | `opencv_onnx` Ortatepe'nin v0.1 / v0.2'si | `en_guvenli` | `ortatepe_m10` | kapalı | ekibin modelleri (m08) |
+| `ground_truth` | `kusursuz_kutu` (görünen eşiği 0,5) | `en_guvenli` | `sim_gercek_yon` | kapalı (0 ms, her 1) | **ground truth preset'i**: `sim_yon_paylas`'ın yaptığı (tasarım §1.1 a–e) |
+| `ground_truth_gecikmeli` | `kusursuz_kutu` (0,5) | `en_guvenli` | `sim_gercek_yon` | 130 ms, her 3 karede | g1'in kapalı döngü ölçütü (`sim_yon_paylas --gecikme 130 --her 3`) |
+| `ground_truth_govde_dogrultusu` | `kusursuz_kutu` (0,5) | `en_guvenli` | `govde_dogrultusu` | kapalı | Ortatepe'nin m10'u tek başına: kutu gerçeğin kendisi, yönü m10 bulur (28.11'e dek `ground_truth`'un içeriği) |
+| `coco_onnx` | `opencv_onnx` COCO YOLOv8s | `en_guvenli` | `govde_dogrultusu` | kapalı | hazır model, kıyas (m08) |
+| `v01_onnx`, `v02_onnx` | `opencv_onnx` Ortatepe'nin v0.1 / v0.2'si | `en_guvenli` | `govde_dogrultusu` | kapalı | ekibin modelleri (m08) |
 
 - Hepsinde Kamera `gz` (sim profili), PX4'e gönder `af_los` (`en_eski_s` 0,5). m8'in öbür preset'leri (`v02_pt`,
   `v03_onnx`, `pi_v02_onnx`) aynı kalır, yalnız `aciklama` alır.
 - Model dosyaları depoda değil (kural 9): `~/auto-follow-modeller/` (H9 önerisi); preset yolu yazar.
 - `follow_target` (tasarım §4.7'nin listesinde) zincirin preset'i değildir: yön değil konum paylaşılır
   (`sim_konum_paylas` + PX4'ün Follow Target'ı); arayüzün (m20) ve m06'nın işi.
-- **Ad kararı (Claude):** `kusursuz` dosyası kalır, içi tasarımın ground truth preset'i olur (yön `ortatepe_m10` →
-  `sim_gercek_yon`); eski içerik `kusursuz_kutu_m10` adıyla durur. Gerekçe: (1) tasarım (§1.1, §4.7, r5) ve görev
-  "`kusursuz` = `sim_yon_paylas`" diyor, Ahmet onayladı (K12); (2) eski komut `vision_zinciri kusursuz` aynen çalışır,
+- **Ad kararı (Claude):** `ground_truth` dosyası kalır, içi tasarımın ground truth preset'i olur (yön `govde_dogrultusu` →
+  `sim_gercek_yon`); eski içerik `ground_truth_govde_dogrultusu` adıyla durur. Gerekçe: (1) tasarım (§1.1, §4.7, r5) ve görev
+  "`ground_truth` = `sim_yon_paylas`" diyor, Ahmet onayladı (K12); (2) eski komut `vision_zinciri ground_truth` aynen çalışır,
   yalnız yön kaynağı ground truth olur: m10'un ground truth kutusundaki küçük farkı (kutunun ortası ≠ insanın ortası;
   vb'nin ölçümünde "tek başına" ortanca 0,04–0,11°) 0,01°'lik eşitlik ölçütünü tek başına bozardı; (3) preset adları
-  neyin seçildiğini söyler (`coco_onnx` = algılayıcı): `kusursuz_kutu_m10` = algılayıcı `kusursuz_kutu` + yön
-  `ortatepe_m10`, listede `kusursuz`'un yanında durur. Düşünülüp seçilmeyen: `m10_tek_basina` (hangi kutuyla
-  denendiğini söylemez), eski içeriği `kusursuz`'da bırakıp yeni preset'e `ground_truth` demek (onaylı adla çelişir;
-  "kusursuz" adlı iki şey kafa karıştırır).
-- **Bağımlılık:** `kusursuz` ve `kusursuz_gecikmeli` m06'nın 8 değerli `sim_kutu_paylas`'ını ister (sy,
+  neyin seçildiğini söyler (`coco_onnx` = algılayıcı): `ground_truth_govde_dogrultusu` = algılayıcı `kusursuz_kutu` + yön
+  `govde_dogrultusu`, listede `ground_truth`'un yanında durur. Düşünülüp seçilmeyen: `m10_tek_basina` (hangi kutuyla
+  denendiğini söylemez), eski içeriği `ground_truth`'da bırakıp yeni preset'e `ground_truth` demek (onaylı adla çelişir;
+  "ground_truth" adlı iki şey kafa karıştırır).
+- **Bağımlılık:** `ground_truth` ve `ground_truth_gecikmeli` m06'nın 8 değerli `sim_kutu_paylas`'ını ister (sy,
   `deney/m06-acik-bloklar` `43c06db656`). 5 değerli yayında Pikselden yön `no_data` ve "simin gerçek yönü gelmiyor"
   der, AF_LOS gitmez; seçenek sessizce m10'a **dönmez** (ground truth olmayan bir yön ground truth diye gösterilmez).
 
@@ -335,21 +338,21 @@ Kodda preset'in adı **tarif**tir (`config/tarifler/`, `vision_zinciri <tarif>`)
   - `yeniden_baslar`: seçenek ya da canlı olmayan bir ayar değişir, kataloğun slot `swap`'ı `restart` (blok yeniden
     kurulur; arayüz "~1–2 s yön gelmez" uyarısını verir);
   - `tarif`: ayarın `swap`'ı `recipe` (zincir yeniden başlatılarak; ör. `en_eski_s`).
-  Arayüz (m20) bu satırları gösterir; AUTO FOLLOW'dayken uyarı ve "önce Hold" düğmesi m20'nin. Örnek: `kusursuz` →
-  `kusursuz_gecikmeli` yalnız Gecikme / gürültü satırı, "kapalı → 130 ms, her 3", `canli`; `kusursuz` → `coco_onnx`
+  Arayüz (m20) bu satırları gösterir; AUTO FOLLOW'dayken uyarı ve "önce Hold" düğmesi m20'nin. Örnek: `ground_truth` →
+  `ground_truth_gecikmeli` yalnız Gecikme / gürültü satırı, "kapalı → 130 ms, her 3", `canli`; `ground_truth` → `coco_onnx`
   İnsanı bul ve Pikselden yön `yeniden_baslar`, dördü `ayni`.
 
 **19. Ground truth preset'i = `sim_yon_paylas`** (kabul ölçütü, tasarım §5.7; Claude ölçer, sim yalıtılmış ve
 penceresiz, ortak kilitle)
 - **Açık döngü:** dron 9 m'de Hold, insan `model_testi` ve `takip_testi`'ni yürür. Aynı anda iki yol: `sim_yon_paylas`
-  (PX4'e değil, PX4 gibi davranan bir kaydediciye) ve zincir `kusursuz` (shadow mode, kendi kaydı `af_los.csv` ve durum
+  (PX4'e değil, PX4 gibi davranan bir kaydediciye) ve zincir `ground_truth` (shadow mode, kendi kaydı `af_los.csv` ve durum
   mesajı). Kareler **damgayla** eşlenir (yönle değil): `sim_kutu_paylas`'ın her karenin damgasıyla yayınladığı mesaj
   kare listesidir; `sim_yon_paylas`'ın `time_usec`'i o karenin eşlendiği pozun zamanıdır (karenin damgasından
   0–20 ms önce). Ölçüt: her iki yolun "hedef var" dediği karelerde yön farkı < 0,01°; "hedef var / yok" bütün eşlenen
-  karelerde aynı; gecikme farkı ölçülür. Aynısı `kusursuz_gecikmeli` ↔ `--gecikme 130 --her 3` için (hangi karelerin
+  karelerde aynı; gecikme farkı ölçülür. Aynısı `ground_truth_gecikmeli` ↔ `--gecikme 130 --her 3` için (hangi karelerin
   gittiği de).
 - **Kapalı döngü:** Kurt'un AUTO FOLLOW'u (özgün, `Autopilot-m15-deneme`), `AF_VEL_MAX` 5, `AF_K_FF` 1, `takip_testi`;
-  (a) `sim_yon_paylas` gecikmesiz ↔ `kusursuz` active mode, (b) `--gecikme 130 --her 3` ↔ `kusursuz_gecikmeli` active
+  (a) `sim_yon_paylas` gecikmesiz ↔ `ground_truth` active mode, (b) `--gecikme 130 --her 3` ↔ `ground_truth_gecikmeli` active
   mode; her biri en az 2 koşu, her koşu taze sim. İki yolda da aynı süreçler çalışır (yalnız PX4'e hangisinin gittiği
   değişir; makinenin yükü aynı). Ölçüler: Hold anı (rota s), görüntüde %, kayıp geçişi, en büyük eğim, RTF (iç içe,
   `uptime`); g1'in `ozet.py`'si. Beklenen (b): iki yolda da g1'deki gibi ~35. s'de Hold.
@@ -370,7 +373,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
 (bulma oranı), IoU (iki kutunun örtüşmesi, 0–1).
 
 **20. Deneme klasörü ve "kayıttan" kaynağı** (`kare_kaynagi: kayittan`, yalnız sim denemeleri)
-- Girdi bir **deneme klasörü** (k2'nin düzeni, m06 `sim_kayit`; `~/auto_follow_kayitlar/denemeler/<tarih>_<saat>_<ad>/`):
+- Girdi bir **deneme klasörü** (k2'nin düzeni, m06 `sim_kayit`; `~/auto-follow-kayitlar/denemeler/<tarih>_<saat>_<ad>/`):
   `kamera.mkv` (video), `kamera_kareler.csv` (`kare_no, t_sim, t_duvar, kopya`: videodaki sıra 0'dan, karenin geldiği
   andaki sim saati), `gercek_degerler.csv` (ground truth, ~50 satır/s), `deneme.yaml` (deneme kartı), `olaylar.txt`,
   `px4.ulg`. Zincir klasöre **hiçbir şey yazmaz** (asıllar salt okunur); kendi kaydı profilin kayıt kökünde
@@ -401,7 +404,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   karşılaştırmasının penceresi.
 
 **21. Ground truth kayıttan** (`gercek_degerler.csv`)
-- Kayıttan oynatmada simin kutu konusunun yerine kayıttaki ground truth okunur (aynı arayüz: kusursuz kutu,
+- Kayıttan oynatmada simin kutu konusunun yerine kayıttaki ground truth okunur (aynı arayüz: ground_truth kutu,
   `sim_gercek_yon`, canlı metrikler ve shadow karşılaştırması (Ö2) değişmeden çalışır). Karenin `t_kare`'sine **en
   yakın satır** (en çok 11 ms uzakta: 50 Hz'lik satırların yarı aralığı + pay; p1'in `degerlendir.py`'si ile aynı):
   `[box_u_min, box_v_min, box_u_max, box_v_max, visible, los_x, los_y, los_z]` (konudaki 8 değerin aynı sırası) ya da
@@ -414,23 +417,23 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
 - Kayıttan oynatma, kayıttaki preset'le açılır (tasarım §4.6 adım 2). Kaynak sırası (ilk bulunan):
   1. kartın `bloklar.vision_zinciri.tarif`'i git'teki bir preset adıysa (ya da var olan bir YAML yolu) o preset;
   2. kartın `bloklar.yuvalar`'ı (sk, 51e; Vision'ın durum mesajından): seçenekler ve ayarları (`kusursuz_kutu` +
-     `gorunen_esigi`, `en_guvenli`, `ortatepe_m10` / `sim_gercek_yon`, `gecikme_ms` / `her`); model dosyası kartın
+     `gorunen_esigi`, `en_guvenli`, `govde_dogrultusu` / `sim_gercek_yon`, `gecikme_ms` / `her`); model dosyası kartın
      `bloklar.vision_zinciri.model.dosya`'sından, yoksa adındaki `dosya@sha12` ile `~/auto-follow-modeller/`'de aranır;
      kartın dosyası o uçuşun sha256'sını (`model.sha256`, yoksa adındaki `@sha12`) taşımıyorsa (uçuştan sonra aynı
      adla yeniden yazılmış) doğru sha'lı dosya model klasöründe adla aranır (r3 D4); bulunamazsa Türkçe hata
      ("`--yuva algilayici=<seçenek>` ile seç"); bölüme dosyanın `sha256`'sı yazılır;
   3. kartta Vision zinciri yoksa ve yön kaynağı `sim_yon_paylas` ise (bugünkü denemelerin çoğu) **ground truth
-     preset'i** `kusursuz`; `sim_yon_paylas`'ın kararı değiştiren üç argümanı oynatmaya geçer (tasarım §1.1:
-     `sim_yon_paylas`'ın yaptığı = `kusursuz`): `--gecikme` / `--her` Gecikme / gürültü'ye, `--gorunen` ("insanın en
+     preset'i** `ground_truth`; `sim_yon_paylas`'ın kararı değiştiren üç argümanı oynatmaya geçer (tasarım §1.1:
+     `sim_yon_paylas`'ın yaptığı = `ground_truth`): `--gecikme` / `--her` Gecikme / gürültü'ye, `--gorunen` ("insanın en
      az bu kadarı görüntüdeyse hedef var") İnsanı bul'un `gorunen_esigi`'ne (r3 O3; `--x v` ve `--x=v` biçimi). Biri
-     `kusursuz.yaml`'dakinden farklıysa preset bir dosyanın kendisi değildir (kaynak `deneme`) ve `preset_kaynagi`
+     `ground_truth.yaml`'dakinden farklıysa preset bir dosyanın kendisi değildir (kaynak `deneme`) ve `preset_kaynagi`
      farkı söyler ("... sim_yon_paylas'ın argümanlarıyla: görünen eşiği 0,3");
-  4. hiçbiri yoksa `kusursuz`.
+  4. hiçbiri yoksa `ground_truth`.
   Hangisinin seçildiği ve nedeni durumda (`oynatma.preset_kaynagi`) ve terminalde Türkçe.
 - **Tek slot değişebilir:** komut satırında `--yuva <slot>=<seçenek>` (birden çok kez verilebilir), çalışırken bugünkü
   `blok` ve `model` istekleri. Bir **seçenek** şunlardan biridir (`secenek_coz`): git'teki bir preset'in adı (o preset'in o
-  slotunun bölümü alınır: `coco_onnx`, `v02_onnx`, `kusursuz_gecikmeli` ...), slotun yerleşik türü (`kusursuz_kutu`,
-  `en_guvenli`, `ortatepe_m10`, `sim_gercek_yon`), bir dosya (`.py` → `dosya`, `.onnx` → `opencv_onnx`, `.pt` →
+  slotunun bölümü alınır: `coco_onnx`, `v02_onnx`, `ground_truth_gecikmeli` ...), slotun yerleşik türü (`kusursuz_kutu`,
+  `en_guvenli`, `govde_dogrultusu`, `sim_gercek_yon`), bir dosya (`.py` → `dosya`, `.onnx` → `opencv_onnx`, `.pt` →
   `ultralytics_pt`), Gecikme / gürültü için `kapali`. Kamera ve PX4'e gönder slotları değiştirilemez (Türkçe ret).
 - **Bir slot değişince başka bir slot habersiz değişmez** (tasarım §1.1 r7 "tek kutuyu değiştir, gerisi aynı kalır";
   K12; Ahmet'in "kapalı kutu yok" kuralı; ana oturumun 28.11 düzeltmesi: ilk sürümdeki "İnsanı bul değişince yön
@@ -438,7 +441,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
 - **Taban preset** (isteğe bağlı): oynatma ya da karşılaştırma denemenin preset'i yerine açıkça verilen bir preset'le
   başlatılabilir (`--taban <preset>`, `compare`'in `taban` alanı; git'teki ad ya da YAML yolu). Örnek: ground truth
   preset'iyle uçulmuş bir denemede algılayıcının yöne etkisini görmek için `taban: coco_onnx` ya da
-  `kusursuz_kutu_m10` (yön m10). Hangi tabanla koşulduğu durumda (`oynatma.preset`, `preset_kaynagi`,
+  `ground_truth_govde_dogrultusu` (yön m10). Hangi tabanla koşulduğu durumda (`oynatma.preset`, `preset_kaynagi`,
   `karsilastirma.taban`), terminalde ve karşılaştırmanın dosyalarında yazar.
 - **PX4'e gönder oynatmada HİÇBİR ŞEY GÖNDERMEZ** (tasarım §4.6 "Uçmadan bilinemeyen"): kip hep shadow mode
   (preset'in `kip: etkin`'i yok sayılır, terminalde yazar; `--etkin` kayıttan oynatmada Türkçe hatayla 2), `kip etkin`
@@ -458,7 +461,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
 | `seek` | `kare_no` (videodaki sıra, 0'dan) **ya da** `t` (karenin sim zamanı [s], ground truth ve `px4.ulg` ile aynı eksen; en yakın kare) | o kareye gider; o kare duraklatılmışken de bir kez işlenir | `"kare 1234'e gidildi (t = 107,972 s)"`; aralık dışı ret |
 | `speed` | `hiz`: `gercek` \| `kare` | hız seçimi, sonraki kareden | `"kare kare (her kare işlenir)"` |
 | `compare` | `yuva`, `a`, `b`; isteğe bağlı `deneme` (klasör; oynatmada o anki deneme), `taban` (preset), `cikti` | kayıttan Karşılaştır'ı başlatır (gereksinim 24) | `"karşılaştırma başladı: <klasör>"` |
-| `compare` | `tur: "canli"`, `yuva`, `b` (`null`: durdurur) | canlı shadow karşılaştırması (gereksinim 24b) | `"canlı karşılaştırma: pikselden_yon ortatepe_m10 ↔ sim_gercek_yon"` |
+| `compare` | `tur: "canli"`, `yuva`, `b` (`null`: durdurur) | canlı shadow karşılaştırması (gereksinim 24b) | `"canlı karşılaştırma: pikselden_yon govde_dogrultusu ↔ sim_gercek_yon"` |
 | `compare` | `dur: true` | süren karşılaştırmayı durdurur | `"karşılaştırma durduruldu"` |
 
 - Oynatma istekleri canlı zincirde (`gz`, `picamera2`) Türkçe ret: "kayıttan oynatma yok (kamera: gz)".
@@ -479,7 +482,7 @@ ekranı) bu bölümün istek ve mesaj biçimini kullanır. Terimler K13: ground 
   ilerlemeyi gösterir. Sim kapalıyken de çalışır. m8'in `cevrimdisi.sh`'ının yaptığı (aynı videonun zincirle her
   algılayıcıyla işlenmesi + p1'in `degerlendir.py`'si) bunun ilk hâliydi; formüller aynıdır (`kayit_metrikleri.py`).
 - Karşılaştırılabilen slotlar: `algilayici`, `hedef_secici`, `pikselden_yon`, `bozucu` (Kamera ve PX4'e gönder değil).
-- Çıktı klasörü (varsayılan `~/auto_follow_kayitlar/karsilastirmalar/<tarih>_<saat>_<deneme>_<slot>_<A>_<B>/`;
+- Çıktı klasörü (varsayılan `~/auto-follow-kayitlar/karsilastirmalar/<tarih>_<saat>_<deneme>_<slot>_<A>_<B>/`;
   `cikti` verilirse o klasör, ama içinde bir karşılaştırmanın dosyası (`a/`, `b/`, `kareler.csv`, `metrikler.json`,
   `ilerleme.json`, `karsilastir.log`) varsa istek süreç başlamadan Türkçe reddedilir: eski sonuç yeninin yerine
   gösterilmez, eski log silinmez (r3 O4; başka klasöre sessizce geçilmez: klasörü isteyen açıkça vermiştir). Göreli
@@ -538,7 +541,7 @@ genelleşmiş hâli)
   (af_los satırı yazıldıktan) sonra çağrılır. Kullanıcının `.py` dosyası olan B kendi sürecinde çalışır (süresi
   bilinmez): döngü girdiyi bekletmeden yollar ve cevabı bekletmeden alır; B bir önceki kareyle meşgulken gelen kare
   B için atlanır (`b_skipped`); 1 s içinde cevap vermeyen B'nin süreci kapatılır (`durum: hata`, `mesaj` Türkçe).
-  Yerleşik B'ler (`en_guvenli`, `ortatepe_m10`, `sim_gercek_yon`, Gecikme / gürültü) aynı süreçte, A'nın kararından
+  Yerleşik B'ler (`en_guvenli`, `govde_dogrultusu`, `sim_gercek_yon`, Gecikme / gürültü) aynı süreçte, A'nın kararından
   sonra çalışır (kare başına < 1 ms). Ölçüt: A'nın karar yaşı ve işlenen kare sayısı B'li ve B'siz aynı.
 - `hedef_secici`'nin B'si yönünü A'nın yön bloğunun **kendi kopyasıyla** bulur (aynı bölümden kurulur; durum tutan
   bir yön dosyasında B'nin kutusu A'nın durumuna karışmaz, r3 D8); B, A'yla aynı kutuyu seçtiyse A'nın yönü alınır.
@@ -557,7 +560,7 @@ genelleşmiş hâli)
 
 **26. Doğrulama** (Claude ölçer; ağır iş ortak kilitle ve `nice -n 19`; sim gerekmez)
 - Gerçek bir deneme kaydında (bi'nin 28.11 02:11 `takip_testi` denemesi, 3 662 kare; ya da başsız simle kısa bir
-  kayıt): kare kare ve gerçek zaman hızında oynatma (süre, işlenen / atlanan kare, `kusursuz` preset'iyle recall 1,0 ve
+  kayıt): kare kare ve gerçek zaman hızında oynatma (süre, işlenen / atlanan kare, `ground_truth` preset'iyle recall 1,0 ve
   yön hatası ≈ 0: ground truth kayıttan doğru eşleniyor mu), `seek` / `pause` / `play` / `speed`.
 - `compare algilayici coco_onnx v02_onnx`: süre, iki seçeneğin sayıları, bölüm bölüm; m8'in sayılarıyla tutarlılık
   (rota ve uzaklıklar farklı: aynı sayı beklenmez, aynı sıra beklenir) ve aynı koşuların p1 `degerlendir.py`'siyle
@@ -570,7 +573,7 @@ genelleşmiş hâli)
 
 Kullanıcı bir slota kendi bloğunu kolayca yazıp takabilmeli (şablondan başla) ve değiştirdiği pipeline'ı preset olarak
 saklayabilmeli (Kaydet, Farklı kaydet, Geri al). Blok dosyasının sözleşmesi (§3, §14), `dene`, `blok` isteği,
-`tarif_farki` (§18) ve kendi blokların klasörü `~/auto_follow_bloklar/` (K12 A4) zaten var; bu bölüm eksik kalanı
+`tarif_farki` (§18) ve kendi blokların klasörü `~/auto-follow-bloklar/` (K12 A4) zaten var; bu bölüm eksik kalanı
 kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Varsayımlar"). Terimler K13.
 
 **27. Şablonlar** (`ornek_bloklar/sablonlar/<slot>.py`; değiştirilebilir üç slot: katalogda `dosya` seçeneği olanlar)
@@ -599,7 +602,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
   `vision_ayar sablon yon | secici | algilayici [ad]` (**zincir gerekmez**: dosya kopyalamak için zincire sormak
   gereksiz; `vision_ayar`'ın blok sözcükleri `yon`, `secici`, `algilayici` ile aynı, kopyadan sonra aynı sözcükle
   takılır: `vision_ayar yon <kopya>`; ayrı bir komut kurmak gerekmez). İkisi aynı işlevi çağırır (`sablon.py`).
-- Hedef `~/auto_follow_bloklar/` (A4, repo dışı; yoksa açılır). Ad verilmezse `<sözcük>_benim.py` (`yon_benim.py`
+- Hedef `~/auto-follow-bloklar/` (A4, repo dışı; yoksa açılır). Ad verilmezse `<sözcük>_benim.py` (`yon_benim.py`
   r8'deki ad, `secici_benim.py`, `algilayici_benim.py`); doluysa ilk boş `_2`, `_3` ... ve cevap yeni adı söyler.
 - **Var olan dosyanın üstüne asla yazılmaz:** ad verilmiş ve doluysa Türkçe ret + önerilen ad (`oneri`). Kopya
   "yalnız yoksa aç" kipinde yazılır (aynı anda iki istek de birbirini ezmez).
@@ -629,7 +632,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
 
 **30. Farklı kaydet, Kaydet, Geri al** (tasarım §4.4, §4.7, §4.10 "geri dönüş hep var")
 - **Farklı kaydet** (`save_as`, `ad`, isteğe bağlı `ustune_yaz`, `aciklama`): şimdiki slotlar + ayarlar + kullanılan
-  blok ve model dosyalarının yolu ve sha256'sı → `~/auto_follow_kayitlar/tarifler/<ad>.yaml` (yoksa açılır).
+  blok ve model dosyalarının yolu ve sha256'sı → `~/auto-follow-kayitlar/tarifler/<ad>.yaml` (yoksa açılır).
   - Ad: harf, rakam, `_`, `-`; 1–40 harf; harf ya da rakamla başlar. Türkçe harf → ret + önerilen düz ad.
   - **Git'teki bir preset'in adı reddedilir** (büyük / küçük harf ayırmadan; aşağıda ad çakışması).
   - Kendi preset'in varsa üstüne yazmak **istekte açıkça** `ustune_yaz: true` ister; yoksa Türkçe ret (`var: true`,
@@ -640,8 +643,8 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
     preset'in kendi blokları olur: `blok ... yerlesik` de onlara döner; artık kullanılmayan eski algılayıcı süreci
     kapanır). Durum paketinin üstteki `tarif` alanı koşunun açıldığı preset'tir ve değişmez; şimdiki preset
     `ayarlar.preset.ad`.
-- **Kaydet** (`save`): yalnız kendi preset'in (`~/auto_follow_kayitlar/tarifler/`) üstüne. Git'teki preset'e yazmaz:
-  "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet" (aynısı
+- **Kaydet** (`save`): yalnız kendi preset'in (`~/auto-follow-kayitlar/tarifler/`) üstüne. Git'teki preset'e yazmaz:
+  "'ground_truth' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet" (aynısı
   `dosya` ve `deneme` kaynaklarında). Değişiklik yoksa dosyaya dokunulmaz (cevap `tamam: true`, "değişiklik yok":
   bir metin editöründe değişmemiş dosyayı kaydetmek gibi). Açıklama dosyanınki kalır.
   - **Dosya açıldıktan sonra değiştiyse** (elle düzenlendi; bir metin editörünün "dosya diskte değişti"si, r3 O5):
@@ -657,7 +660,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
   (taban preset'inki; kip "değişti" sayılmaz), taban preset dosyasının öbür üst anahtarları (ör. `kusursuz_kutu`,
   `durum`, `komut`) olduğu gibi (zincir açılırken okunduğu hâliyle), beş slot bölümü şimdiki hâliyle. Kayıttan
   oynatmada taban, oynatmanın kurulduğu preset dosyasıdır (`--yuva` ile değişmiş olsa da; kartın slotlarından ya da
-  `sim_yon_paylas`'ın argümanlarından kurulan preset'te `kusursuz.yaml`; r3 D2). Kayıttan oynatmadan kaydedilen
+  `sim_yon_paylas`'ın argümanlarından kurulan preset'te `ground_truth.yaml`; r3 D2). Kayıttan oynatmadan kaydedilen
   preset'te Kamera slotu yazılmaz (profilinki: `gz`; tasarım §4.6 "preset'i kaydet, simde yeniden uç"). Yollar `~`
   ile.
 - Preset dosyasına iki yeni alan (§13'ün şemasına ek, "Varsayımlar"): dosya bloklarında (`tur: dosya`) `ayarlar`
@@ -680,14 +683,14 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
 
 **31. Preset listesi ve ad çakışması**
 - Liste: git'teki preset'ler (`config/tarifler/`, "herkeste aynı") + kendi kaydettiklerin
-  (`~/auto_follow_kayitlar/tarifler/`, "senin"). `vision_zinciri` argümansız ikisini ayrı gruplarda yazar; ayar
+  (`~/auto-follow-kayitlar/tarifler/`, "senin"). `vision_zinciri` argümansız ikisini ayrı gruplarda yazar; ayar
   kanalında `presets` isteği aynı listeyi verir (ad, kaynak, Türkçe etiket, açıklama, yol, kendi dosyanın tarihi,
   gizli mi); `vision_ayar presetler` de (zincirsiz: listeyi okumak için zincire sormak gereksiz, `sablon` gibi).
 - Bir ad önce git'te, sonra kendi klasöründe aranır (`tarif_bul`); kendi preset'in her yerde bir preset adı gibi
   kullanılır (`vision_zinciri <ad>`, `--taban`, `compare`'in seçenekleri, kartın tarifi).
 - **Ad çakışması: git önce gelir** (Claude kararı). Gerekçe: git'teki preset herkeste aynıdır; bir ad her makinede aynı
   şeyi demeli (kayıtlar, karşılaştırmalar, Kurt'a giden ölçümler preset adını yazar; Ahmet'in makinesinde
-  `kusursuz` başka bir şey olmamalı). Farklı kaydet git adını zaten reddeder; çakışma ancak git'e sonradan aynı adlı
+  `ground_truth` başka bir şey olmamalı). Farklı kaydet git adını zaten reddeder; çakışma ancak git'e sonradan aynı adlı
   bir preset gelirse olur: o zaman listede kendi dosyan "gizli" işaretlidir, `vision_zinciri <ad>` uyarır ve kendi
   dosyanın yoluyla açmayı söyler. Seçilmeyen: kendi önce (sessizce ekibin preset'inin yerine geçer), ikisini birden
   reddetmek (git güncellemesi kullanıcının dosyasını kullanılmaz yapar).
@@ -703,7 +706,7 @@ kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
 
 **`planning/visuals/01-uc-katman-bloklar.png`**
 - Zincirin altı bloğu: kare kaynağı, algılayıcı, hedef seçici, pikselden yön, bozucu, gönderici; bu spec hepsinin
-  sözleşmesini ve kusursuz kutu, basit seçici, m10 yönü, bozucu ve gönderici seçeneklerini kurar.
+  sözleşmesini ve ground_truth kutu, basit seçici, m10 yönü, bozucu ve gönderici seçeneklerini kurar.
 - "Gerçekte değişir" etiketli iki blok (kare kaynağı, algılayıcı) profille değişir; geri kalanı aynı kod.
 - Üst katman (yön kaynağı yuvası, 14540'ta yalnız biri) zincirin dışındadır: süreç takasını m20 yapar.
 
@@ -745,7 +748,7 @@ kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
 - Kilitli hedef seçici, 0,3 s tolerans, kilidi bırakma, çoklu kişi (m11).
 - Arayüz ve yön kaynağının süreç düzeyinde takası (`sim-yon`'u durdurup zinciri başlatmak arayüzün işi, m20).
 - Deneme klasörü, kamera videosu, Gazebo kaydı, `ozet`, `karsilastir` (4. adım, m17).
-- Simin kusursuz kutu yayıncısı (m06, Autopilot; bu spec'in bağımlılığı, kodu Vision'a girmez).
+- Simin ground_truth kutu yayıncısı (m06, Autopilot; bu spec'in bağımlılığı, kodu Vision'a girmez).
 - PX4 tarafı, Kurt'un parametreleri (m15, m16); ICD, eksen ve haberleşme tanımları (m03–m05).
 - Tutum telafisi ve gecikme telafisi (m10'un (a) kararı; Kurt'a soru tasarım 10.5).
 - `.pt` → `.onnx` çevirme (Ultralytics'in kendi `export` komutu, m08 notu).
@@ -778,7 +781,7 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   `time_usec` [µs]; kamera eğimi profilde [rad] (m10), terminal ve durumda [°].
 - **Gövde ekseni.** PX4 FRD (ileri, sağ, aşağı), gövdeye bağlı; kameranın eğimi yönün içinde, dronun eğimi değil.
   Hedef noktası kutunun ortası (simde ≈ insanın ortası, yerden 0,86 m; airframe'de `AF_TGT_HGT 0.86`).
-- **AF_LOS** (H12): gereksinim 7'deki biçim; "hedef var" kusursuz kutuda görünen pay ≥ 0,5; hedef yokken son geçerli
+- **AF_LOS** (H12): gereksinim 7'deki biçim; "hedef var" ground truth kutusunda görünen pay ≥ 0,5; hedef yokken son geçerli
   yön; en çok kare hızında (≤ 30 Hz); sistem 1, bileşen 191; zincir kendi HEARTBEAT'ini göndermez (`sim-yon` gibi).
 - **Portlar.** Simde AF_LOS `udpin:127.0.0.1:14540` (PX4 SITL'in onboard bağlantısı; `sim-yon` ve Kurt'un
   `af_los_gonder.py`'si de burayı kullanır); durum UDP 5610; ayar kanalı UDP 5611 (H15). Pi'de `/dev/ttyAMA0`, 921600
@@ -835,7 +838,7 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
        "metrikler": {"window_s": 30, "frames": 405, "visible_frames": 380, "recall": 0.986, "false_alarm": 0.004,
                    "iou_median": 0.8, "ms_median": 69.0, "ms_p95": 80.2, "confidence_median": 0.91}},
       {"slot": "hedef_secici", "option": "en_guvenli", "name": "en_guvenli", "status": "running", "...": "..."},
-      {"slot": "pikselden_yon", "option": "ortatepe_m10", "name": "ortatepe_m10+sitl.yaml@1c0d9a0e2b11",
+      {"slot": "pikselden_yon", "option": "govde_dogrultusu", "name": "govde_dogrultusu+sitl.yaml@1c0d9a0e2b11",
        "status": "running", "reason": null, "hz": 13.5, "ms": 0.1, "input": {"uv": [1136.0, 587.0]},
        "output": {"dir": [0.837, -0.008, 0.546], "right_deg": -0.5, "down_deg": 33.0}, "ayarlar": {},
        "gercek": true,
@@ -863,7 +866,7 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   anahtar Türkçe hata. Tek şema iki katalog için: `row`, `params`, `build` ve `sim_restart` m06'nın PX4 ve sim
   kartlarından (sy, 28.11, Autopilot `deney/m06-acik-bloklar` `bb5e1304af` `tez/sim/bloklar/`, 7 dosya; Vision'ın
   okuyucusu yedisini de hatasız okur).
-- **Simin gerçek yönü (m06 ↔ m12 sözleşmesi, gereksinim 16; m06 uygular).** Konu ve mesaj bugünkü kusursuz kutu konusu:
+- **Simin gerçek yönü (m06 ↔ m12 sözleşmesi, gereksinim 16; m06 uygular).** Konu ve mesaj bugünkü ground_truth kutu konusu:
   `/model/insan/kutu`, `gz.msgs.Float_V`, `header.stamp` = karenin damgası (değişmez). `data`:
   `[u_min, v_min, u_max, v_max, gorunen, los_x, los_y, los_z]` (insan kameranın önündeyken) ya da `[]` (insanın bir
   kısmı kameranın arkasında: kutu da yön de yok, bugünkü gibi). `los` = `sim_ortak.seen_by_camera(...)["los"]`:
@@ -891,7 +894,7 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
     "oynatma": {"deneme": "2026-11-28_02-11-31_bi_deneme", "klasor": "/home/.../denemeler/2026-11-28_02-11-31_bi_deneme",
       "durum": "oynuyor", "hiz": "gercek", "kare_no": 1234, "toplam": 3662, "t": 107.972, "t_bas": 66.788,
       "t_son": 188.811, "yayin_gecikmesi_ms": 60.0, "gecikme_kaynagi": "kart",
-      "preset": "kusursuz", "preset_kaynagi": "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i",
+      "preset": "ground_truth", "preset_kaynagi": "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i",
       "degisen": {"algilayici": "v02_onnx"}, "px4": "kayittan", "px4_kaydi": ["px4.ulg", "px4_2.ulg"],
       "gercek": true, "atlanan": 0, "not": null}
     ```
@@ -908,12 +911,12 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
       "klasor": "/home/.../karsilastirmalar/2026-11-28_05-10-02_bi_deneme_algilayici_coco_onnx_v02_onnx",
       "mesaj": null, "ozet": null}
     ```
-    `taban`: `{"preset": "kusursuz", "kaynak": "<neden>"}` (gereksinim 22). `durum`: `calisiyor` | `bitti` | `hata` |
+    `taban`: `{"preset": "ground_truth", "kaynak": "<neden>"}` (gereksinim 22). `durum`: `calisiyor` | `bitti` | `hata` |
     `durduruldu`; bitince `ozet`: `{"a": {"recall": 0.99, "false_alarm": 0.0,
     "iou_median": 0.8, "err_median_deg": 0.2, "visible_frames": 2950}, "b": {...}, "b_kacirdi_a_buldu": 1012}` (rota
     kapsamı). Canlıda:
     ```json
-    "karsilastirma": {"tur": "canli", "yuva": "pikselden_yon", "a": "ortatepe_m10", "b": "sim_gercek_yon",
+    "karsilastirma": {"tur": "canli", "yuva": "pikselden_yon", "a": "govde_dogrultusu", "b": "sim_gercek_yon",
       "durum": "calisiyor", "son": {"a": [0.837, -0.008, 0.546], "b": [0.838, -0.008, 0.545], "fark_deg": 0.07},
       "metrikler": {"window_s": 30, "frames": 412, "fark_median_deg": 0.06, "fark_p95_deg": 0.15, "fark_max_deg": 0.4,
                     "a_err_median_deg": 0.06, "b_err_median_deg": 0.0, "b_ms_median": 0.02}}
@@ -943,14 +946,14 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   - Durumda ve cevaplarda `ayarlar.preset` (her pakette; sürüm 2 kalır: `ayarlar`'a ek anahtar, ko'nun `oynatma`'sı
     gibi):
     ```json
-    "preset": {"ad": "kusursuz", "kaynak": "git", "etiket": "herkeste aynı",
-      "yol": "/home/.../config/tarifler/kusursuz.yaml", "degisti": true,
+    "preset": {"ad": "ground_truth", "kaynak": "git", "etiket": "herkeste aynı",
+      "yol": "/home/.../config/tarifler/ground_truth.yaml", "degisti": true,
       "degisen": [{"slot": "pikselden_yon", "ad": "Pikselden yön", "once": "Simin gerçek yönü",
                    "simdi": "Kendi .py dosyam: yon_benim.py@5f0c1a2b3c4d, egim_duzeltme_deg 3",
                    "tur": "yeniden_baslar",
                    "degisen": ["secenek"]}],
       "kaydet": false,
-      "kaydet_neden": "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet"}
+      "kaydet_neden": "'ground_truth' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile kendi adınla kaydet"}
     ```
     `kaynak`: `git` | `kendi` | `dosya` | `deneme`; `etiket`: "herkeste aynı" | "senin" | "dosya" | "kayıttan
     oynatma". `degisen` yalnız `degisti` iken dolu (en çok 4 satır: İnsanı bul, Hedefi seç, Pikselden yön, Gecikme /
@@ -961,20 +964,20 @@ kesinleşmiş değildir; ortak spec yazılınca bu spec, profiller ve kod ona g�
   - `presets`'in her öğesi: `{"ad", "kaynak": "git" | "kendi", "etiket", "aciklama", "yol", "zaman" (kendi dosyanın
     tarihi, ISO; git'te `null`), "gizli" (git'te aynı adlı preset var: bool)}`; önce git'tekiler, sonra kendilerin
     (adla sıralı).
-  - Kaydedilen preset (örnek, `~/auto_follow_kayitlar/tarifler/yon_denemesi.yaml`):
+  - Kaydedilen preset (örnek, `~/auto-follow-kayitlar/tarifler/yon_denemesi.yaml`):
     ```yaml
-    # Preset: yon_denemesi — senin preset'in (~/auto_follow_kayitlar/tarifler/); vision_zinciri yon_denemesi
-    # Kaydeden: vision_zinciri (Farklı kaydet), 2026-11-29 02:41:07; taban: kusursuz (herkeste aynı);
+    # Preset: yon_denemesi — senin preset'in (~/auto-follow-kayitlar/tarifler/); vision_zinciri yon_denemesi
+    # Kaydeden: vision_zinciri (Farklı kaydet), 2026-11-29 02:41:07; taban: ground_truth (herkeste aynı);
     # Vision commit 1a2b3c4. Elle değiştirilebilir; okuyucu git'teki preset'lerinkiyle aynı.
     ad: yon_denemesi
-    aciklama: "kusursuz'dan: Pikselden yön → yon_benim.py"
+    aciklama: "ground_truth'dan: Pikselden yön → yon_benim.py"
     profil: sim
     kip: golge
     algilayici: {tur: kusursuz_kutu, gorunen_esigi: 0.5}
     hedef_secici: {tur: en_guvenli}
     pikselden_yon:
       tur: dosya
-      yol: ~/auto_follow_bloklar/yon_benim.py
+      yol: ~/auto-follow-bloklar/yon_benim.py
       sha256: 5f0c...e1   # 64 hane
       ayarlar: {egim_duzeltme_deg: 3.0}
     bozucu: {gecikme_ms: 0, her: 1}
@@ -1000,7 +1003,7 @@ Standartlarla çözülmemiş gerilimler (m05 karar verir):
 | m10 işlevleri main'de | Vision, Ortatepe'nin PR'ı | PR yok; **H14** |
 | Kusursuz kutu yayıncısı (`sim-kutu`) | Autopilot `tez/sim/`, m06 (Ahmet) | **A1** EVET (K9); kt'nin yerel dalında var (`deney/m06-sim-kutu`, `a2c5a481f9`), asıl dala alınmadı |
 | Kurt'un AUTO FOLLOW'u simde | yerel `deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme` | var (Adım 42); m06'nın `sim-kutu` commit'i bu dala da alınmalı (yerel, push yok) |
-| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | m06 8 değeri yayınlıyor: yerel dal `deney/m06-acik-bloklar` (`43c06db656` yayın, `bb5e1304af` deneme; simde AF_LOS'la fark 0, 1394 / 1394 kare); asıl dala alınmadı. Sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; yayın yokken seçenek "veri yok" der. `kusursuz` ve `kusursuz_gecikmeli` preset'leri bunu ister (§17) |
+| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | m06 8 değeri yayınlıyor: yerel dal `deney/m06-acik-bloklar` (`43c06db656` yayın, `bb5e1304af` deneme; simde AF_LOS'la fark 0, 1394 / 1394 kare); asıl dala alınmadı. Sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; yayın yokken seçenek "veri yok" der. `ground_truth` ve `ground_truth_gecikmeli` preset'leri bunu ister (§17) |
 | PX4'ün kabul / ret sayaçları (PX4'e gönder metrikleri) | PX4 köprüsü, m06 (tasarım §5.6) | yok; metrikte "ground truth yok" |
 | Deneme klasörü (kayıttan oynatma, gereksinim 20–22) | m06 `sim_kayit` (k2 `deney/m06-kayit`; sk `deney/m06-sim-kutulari` `d45cebcf39`: kartta `saat.yayin_gecikmesi_ms`, `bloklar.yuvalar`) | var (yerel dallar, asıl dala alınmadı); 51e'den önceki kartlarda gecikme yok: `yayin` videosunda 60 ms varsayılır |
 | `sim_kayit`'ın Vision durumunu dinlemesi (gereksinim 25) | m06 `sim_kayit --vision-durum 5614` (sk) | var (yerel dal); Vision tarafı bu spec'le 5614'e de yollar |
@@ -1014,7 +1017,7 @@ Eşikler m01'in işidir (**Karar bekliyor**); burada yalnız ölçülür. "Bekle
 |---|---|---|---|
 | Yön farkı | zincirin yönü ile gerçek `los_*` arası açı; insanın tamamı görünürken; ortanca, p95, en çok; zincirin kendi `golge_fark_deg`'i (Ö2) de | gölge, `model_testi` | kutu ortası ile gerçek orta farkından; ortanca < 0,1° |
 | "Hedef var" uyuşması | zincirin `hedef` kararı ile `sim-yon`'unki aynı kare zamanlarında | gölge, `model_testi sinirlar` | ~%100 (aynı 0,5 kuralı) |
-| Mesaj hızı | gönderilen ve PX4'te alınan AF_LOS [Hz] | etkin, `listener debug_array`, ULog `auto_follow_status` | ~30 Hz (kusursuz kutu modelsiz) |
+| Mesaj hızı | gönderilen ve PX4'te alınan AF_LOS [Hz] | etkin, `listener debug_array`, ULog `auto_follow_status` | ~30 Hz (ground_truth kutu modelsiz) |
 | Yaş | `data[3]` ortanca, p95; PX4'ün gördüğü gecikme | etkin | `sim-yon`'dan büyük (görüntü taşıma); p1 ön ölçümünde Gazebo → Python ~37 ms |
 | Sim hızı | RTF zincirli / zincirsiz; işlemci payı | gölge | ≥ 0,98 (modelsiz) |
 | Kurt'un modu | kabul edilen / reddedilen (CHECK_*) örnek, KAYIP_BEKLE sayısı, Hold | etkin, `takip_testi`, `AF_VEL_MAX 5`, `AF_K_FF 1` | ret ~0; `sim-yon`'un `hizli` koşusuna yakın: en az yarısı görüntüde %98,7, ortanca 12,2 m, \|yön\| 3,5° |

@@ -65,7 +65,7 @@ def test_profillerin_izinleri_karttaki_only_ile_ayni():
 
 def test_ortatepenin_karti_bizim_dosyamizda():
     m10 = next(
-        s for s in katalog_oku()["pikselden_yon"]["options"] if s["option"] == "ortatepe_m10"
+        s for s in katalog_oku()["pikselden_yon"]["options"] if s["option"] == "govde_dogrultusu"
     )
     assert m10["owner"] == "Yusuf Ortatepe" and m10["item"] == "m10"
     assert "src/vision/gorus_dogrultusu.py" in m10["code"] and "dokunulmaz" in m10["code"]

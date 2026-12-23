@@ -147,7 +147,7 @@ def test_secenek_ad_ayar_ve_giren_cikan(tmp_path):
         "selected": paket["secilen"], "box": paket["kutular"][paket["secilen"]],
     }  # fmt: skip  # the box itself goes on (blok_io, 12.12)
     y = _slot(paket, "pikselden_yon")
-    assert y["option"] == "ortatepe_m10" and y["name"].startswith("ortatepe_m10+sitl.yaml@")
+    assert y["option"] == "govde_dogrultusu" and y["name"].startswith("govde_dogrultusu+sitl.yaml@")
     assert y["input"] == {"uv": [1152.0, 648.0]}
     assert abs(y["output"]["down_deg"] - 35.0) < 0.01 and abs(y["output"]["right_deg"]) < 0.01
     b = _slot(paket, "bozucu")

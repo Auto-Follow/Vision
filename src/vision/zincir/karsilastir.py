@@ -577,7 +577,7 @@ def main(argv: list[str] | None = None) -> int:
     ayristirici = argparse.ArgumentParser(
         prog=KOMUT, description="Karşılaştır: bir slotun iki seçeneği aynı kayıtta, kare kare."
     )
-    ayristirici.add_argument("deneme", help="deneme klasörü (~/auto_follow_kayitlar/denemeler/...)")
+    ayristirici.add_argument("deneme", help="deneme klasörü (~/auto-follow-kayitlar/denemeler/...)")
     ayristirici.add_argument("yuva", help=f"slot: {', '.join(DEGISEBILEN)}")
     ayristirici.add_argument("a", help="A seçeneği (preset adı, yerleşik tür ya da dosya)")
     ayristirici.add_argument("b", help="B seçeneği")

@@ -63,6 +63,11 @@ void TestMeasure::lateTickNamesTheEvent()
 	static_cast<TimedApplication *>(qApp)->metrics = nullptr;
 	QTemporaryDir dir;
 	QVERIFY(metrics.save(dir.filePath("olcum.json")));
+	QFile file(dir.filePath("olcum.json"));
+	QVERIFY(file.open(QIODevice::ReadOnly));
+	const QJsonObject whole = QJsonDocument::fromJson(file.readAll()).object();
+	QVERIFY(whole.value("islemci").toString().size() > 3); // which processor, never the computer's name
+	QVERIFY(!whole.contains("makine"));
 	const QJsonObject o = part(dir.filePath("olcum.json"), "deneme");
 	QVERIFY(o.value("gec_kalan_adim_sayisi").toInt() >= 1);
 	const QJsonObject worst = o.value("gec_kalan_adimlar").toArray().first().toObject();

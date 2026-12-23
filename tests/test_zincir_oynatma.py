@@ -85,7 +85,7 @@ def test_oynatma_istekleri_ve_durumdaki_konum(tmp_path):
         d = _durum_bekle(alici, lambda d: d.get("oynatma", {}).get("kare_no") == 0)
         o = d["oynatma"]
         assert (o["durum"], o["hiz"], o["toplam"], o["t"]) == ("duraklatildi", "gercek", N, T0)
-        assert o["preset"] == "kusursuz" and o["px4"] == "kayittan" and o["gercek"] is True
+        assert o["preset"] == "ground_truth" and o["px4"] == "kayittan" and o["gercek"] is True
         assert o["yayin_gecikmesi_ms"] == 60.0 and o["px4_kaydi"] == ["px4.ulg"]
         gonderici = d["yuvalar"][-1]
         assert gonderici["status"] == "off" and gonderici["reason"] == PX4_YOK

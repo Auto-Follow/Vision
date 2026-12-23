@@ -19,7 +19,7 @@ process of its own, spec requirement 9), and on every frame it works only after 
 gone to Gecikme / gürültü and the sender. A user's .py file as B runs in a process of its own
 (_BSureci): the loop hands it the input and takes its answer without waiting; a frame that comes
 while B still works on the one before is not given to B (counted: b_skipped); a B that does not
-answer within B_YANIT_S is closed. The built-in kinds (en_guvenli, ortatepe_m10, sim_gercek_yon,
+answer within B_YANIT_S is closed. The built-in kinds (en_guvenli, govde_dogrultusu, sim_gercek_yon,
 the disturber) take well under 1 ms and run in the loop, after A's decision. A failing B is None
 in that frame and counted; it never touches A. Insanı bul's live B (a second detector process) is
 for later.

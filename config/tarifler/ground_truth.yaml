@@ -1,10 +1,11 @@
-# Preset: kusursuz — ground truth preset'i (açık bloklar tasarımı §1.1, m12 spec §17): sim_yon_paylas'ın beş işi
+# Preset: ground_truth — ground truth preset'i (açık bloklar tasarımı §1.1, m12 spec §17): sim_yon_paylas'ın beş işi
 # beş slotta. a İnsanı bul: simin gerçek kutusu · b Hedefi seç: confidence'ı en yüksek kutu, insanın en az yarısı
 # görüntüdeyse "hedef var" · c Pikselden yön: simin gerçek yönü · d Gecikme / gürültü: kapalı · e PX4'e gönder: AF_LOS.
 # sim_kutu_paylas 8 değer yayınlamalı (m06 deney/m06-acik-bloklar 43c06db656); 5 değerde Pikselden yön "no_data" der,
-# AF_LOS gitmez. Shadow mode'da başlar: PX4'e bir şey göndermez. Active mode bilinçli adımdır: vision_zinciri kusursuz
-# --etkin ya da vision_ayar kip etkin. 28.11'e dek bu dosyanın yönü m10'du: o preset artık kusursuz_kutu_m10.
-ad: kusursuz
+# AF_LOS gitmez. Shadow mode'da başlar: PX4'e bir şey göndermez. Active mode bilinçli adımdır: vision_zinciri
+# ground_truth --etkin ya da vision_ayar kip etkin. Yönü hesaplayan eşi: ground_truth_govde_dogrultusu.
+# 23.12.2026'ya dek adı kusursuz'du; o ad da bu dosyayı açar.
+ad: ground_truth
 aciklama: "ground truth preset'i: ground truth kutusu + yönü (sim_yon_paylas'ın yaptığı)"
 profil: sim
 kip: golge

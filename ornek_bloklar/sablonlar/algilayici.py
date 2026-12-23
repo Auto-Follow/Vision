@@ -16,7 +16,7 @@ Bu hâliyle bir model DEĞİL: zeminden belirgin biçimde koyu olan piksellerin 
 alır (resmin 1/4'ünde çalışır, kutuyu tam çözünürlüğe büyütür). Gölgeleri de insan sanar.
 Değiştir: algila'nın içini kendi yönteminle (bir model kullanacaksan onu dosyanın başında bir kez
 yükle, her karede değil); YAZAN ve NE_YAPAR satırlarını da.
-Tak: vision_ayar algilayici ~/auto_follow_bloklar/algilayici_benim.py (önce ayrı süreçte sınanır).
+Tak: vision_ayar algilayici ~/auto-follow-bloklar/algilayici_benim.py (önce ayrı süreçte sınanır).
 """
 
 import numpy as np

@@ -53,10 +53,18 @@ void PresetList::load(const QStringList &folders)
 	_gitFolder = folders.isEmpty() ? QString() : QDir(folders.first()).absolutePath();
 	QStringList files;
 
+	QSet<QString> ownNames; // one's own preset of the same name in two folders: the first folder's (as the chain)
+
 	for (const QString &folder : folders) {
 		if (QFileInfo(folder).isDir() && !_watcher.directories().contains(folder)) { _watcher.addPath(folder); }
 
 		for (const QString &name : QDir(folder).entryList({"*.yaml"}, QDir::Files, QDir::Name)) {
+			if (folder != folders.first()) {
+				if (ownNames.contains(name)) { continue; }
+
+				ownNames << name;
+			}
+
 			files << QDir(folder).filePath(name);
 
 			if (!_watcher.files().contains(files.last())) { _watcher.addPath(files.last()); } // a preset written over

@@ -25,7 +25,7 @@ def test_secenek_coz_adlar_turler_dosyalar(tmp_path):
     assert secenek_coz("algilayici", "coco_onnx")["tur"] == "opencv_onnx"  # a git preset's section
     assert secenek_coz("algilayici", "kusursuz_kutu") == {"tur": "kusursuz_kutu"}
     assert secenek_coz("pikselden_yon", "sim_gercek_yon") == {"tur": "sim_gercek_yon"}
-    assert secenek_coz("bozucu", "kusursuz_gecikmeli") == {"gecikme_ms": 130, "her": 3}
+    assert secenek_coz("bozucu", "ground_truth_gecikmeli") == {"gecikme_ms": 130, "her": 3}
     assert secenek_coz("bozucu", "kapali") == {"gecikme_ms": 0, "her": 1}
     yol = esik_algilayici(tmp_path)
     assert secenek_coz("algilayici", str(yol)) == {"tur": "dosya", "yol": str(yol)}
@@ -70,7 +70,8 @@ def test_kayittan_karsilastir_kareler_metrikler_kacirilanlar(tmp_path):
     assert sonuc["a"]["yuvalar"]["pikselden_yon"] == "sim_gercek_yon"  # only the slot changed
     assert a["err_median_deg"] is None and a["yon_hatasi_derece"]["ortanca"] is None
     assert (
-        sonuc["b"]["yon_neden"].startswith("uygulanmaz") and sonuc["taban"]["preset"] == "kusursuz"
+        sonuc["b"]["yon_neden"].startswith("uygulanmaz")
+        and sonuc["taban"]["preset"] == "ground_truth"
     )
     assert {k["b_yon_hata_deg"] for k in kareler} == {""}
     # a base preset with m10: the direction numbers are there
@@ -80,13 +81,13 @@ def test_kayittan_karsilastir_kareler_metrikler_kacirilanlar(tmp_path):
         "kusursuz_kutu",
         str(b),
         tmp_path / "k3",
-        taban="kusursuz_kutu_m10",
+        taban="ground_truth_govde_dogrultusu",
     )
-    assert tabanli["a"]["yuvalar"]["pikselden_yon"] == "ortatepe_m10"
+    assert tabanli["a"]["yuvalar"]["pikselden_yon"] == "govde_dogrultusu"
     assert tabanli["a"]["rota"]["err_median_deg"] is not None and tabanli["a"]["yon_neden"] is None
     assert tabanli["taban"] == {
-        "preset": "kusursuz_kutu_m10",
-        "kaynak": "verilen taban: kusursuz_kutu_m10",
+        "preset": "ground_truth_govde_dogrultusu",
+        "kaynak": "verilen taban: ground_truth_govde_dogrultusu",
     }
     # frame by frame: the very same numbers the second time
     kos(str(klasor), "algilayici", "kusursuz_kutu", str(b), tmp_path / "k2")
@@ -159,9 +160,9 @@ def test_compare_istegi_ayri_surecte_ilerleme_durumda(tmp_path):
     cikti = tmp_path / "karsilastirma"
     with Calisan(ayar) as c:
         cevap = c.iste(komut="compare", yuva="algilayici", a="kusursuz_kutu", b=str(b),
-                       cikti=str(cikti), taban="kusursuz_kutu_m10")  # fmt: skip
+                       cikti=str(cikti), taban="ground_truth_govde_dogrultusu")  # fmt: skip
         assert cevap["tamam"] and cevap["karsilastirma"]["tur"] == "kayittan"
-        assert cevap["karsilastirma"]["taban"]["preset"] == "kusursuz_kutu_m10"
+        assert cevap["karsilastirma"]["taban"]["preset"] == "ground_truth_govde_dogrultusu"
         assert not c.iste(komut="compare", yuva="algilayici", a="x", b="y")[
             "tamam"
         ]  # one at a time
@@ -195,14 +196,14 @@ def test_var_olan_cikti_klasoru_reddedilir_eski_sonuc_yeni_gibi_gorunmez(tmp_pat
     (cikti / "ilerleme.json").write_text(json.dumps(eski))
     with pytest.raises(TarifError, match="karşılaştırma var"):
         k = KarsilastirmaSureci.baslat(
-            str(deneme), "bozucu", "kapali", "kusursuz_gecikmeli", str(cikti), str(tmp_path)
+            str(deneme), "bozucu", "kapali", "ground_truth_gecikmeli", str(cikti), str(tmp_path)
         )
         k.kapat()  # the old code started it
     assert (cikti / "karsilastir.log").read_text() == "eski log\n"
     # a progress file that is not its process's own is not its result
     surec = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(3)"])
     try:
-        bilgi = {"tur": "kayittan", "yuva": "bozucu", "a": "kapali", "b": "kusursuz_gecikmeli"}
+        bilgi = {"tur": "kayittan", "yuva": "bozucu", "a": "kapali", "b": "ground_truth_gecikmeli"}
         d = KarsilastirmaSureci(surec, cikti, bilgi).durum()
         assert d["durum"] == "calisiyor" and d["yuva"] == "bozucu", d
     finally:

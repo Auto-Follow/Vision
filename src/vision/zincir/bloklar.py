@@ -256,8 +256,8 @@ class OrtatepeM10Yon:
         self._merkez, self._yon = bbox_merkezi, pikselden_govde_dogrultusu
         self.model = kamera_modeli_yukle(kamera_profili)
         self.kamera = kamera_sozlugu(kamera_profili)
-        self.ad = f"ortatepe_m10+{blok_adi(kamera_profili)}"
-        self.tur = "ortatepe_m10"
+        self.ad = f"govde_dogrultusu+{blok_adi(kamera_profili)}"
+        self.tur = "govde_dogrultusu"
         self.dosya = kamera_profili  # m10's code itself is in the Vision commit
 
     def yon(self, kutu: Kutu) -> Yon | None:

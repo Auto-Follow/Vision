@@ -1,5 +1,5 @@
 """Vision zinciri (m12) GG12: preset'ler (config/tarifler/; kodda "tarif"). Her preset yuklenir ve
-shadow mode'da baslar, slotlarinin secenekleri katalogda var; ground truth preset'i (kusursuz)
+shadow mode'da baslar, slotlarinin secenekleri katalogda var; ground truth preset'i (ground_truth)
 sim_yon_paylas'in bes isi; "ne degisir" ozeti (tarif_farki, tasarim r5)."""
 
 import pytest
@@ -12,9 +12,9 @@ from vision.zincir.tarif_farki import TURLER, tarif_farki
 
 # the presets of the design's list (tasarim 4.7) that are the chain's, and the m10 one (spec §17)
 TASARIM_PRESETLERI = (
-    "kusursuz",
-    "kusursuz_gecikmeli",
-    "kusursuz_kutu_m10",
+    "ground_truth",
+    "ground_truth_gecikmeli",
+    "ground_truth_govde_dogrultusu",
     "coco_onnx",
     "v01_onnx",
     "v02_onnx",
@@ -49,7 +49,7 @@ def test_her_preset_yuklenir_ve_secenekleri_katalogda():
 def test_kusursuz_sim_yon_paylasin_bes_isi():
     """The ground truth preset (tasarim 1.1): a the true box, b the most confident box with at
     least half of the person visible, c the true direction, d no delay / noise, e AF_LOS."""
-    ayar = _ayar("kusursuz")
+    ayar = _ayar("ground_truth")
     assert {slot: _secenek(ayar, slot) for slot in SLOTLAR} == {
         "kare_kaynagi": "gz",
         "algilayici": "kusursuz_kutu",
@@ -67,14 +67,17 @@ def test_kusursuz_sim_yon_paylasin_bes_isi():
 @pytest.mark.parametrize(
     ("ad", "fark"),
     [
-        ("kusursuz_gecikmeli", {"bozucu": {"gecikme_ms": 130, "her": 3}}),  # g1's measure
-        ("kusursuz_kutu_m10", {"pikselden_yon": {"tur": "ortatepe_m10"}}),  # the old kusursuz
+        ("ground_truth_gecikmeli", {"bozucu": {"gecikme_ms": 130, "her": 3}}),  # g1's measure
+        (
+            "ground_truth_govde_dogrultusu",
+            {"pikselden_yon": {"tur": "govde_dogrultusu"}},
+        ),  # the old ground_truth
         # the Pi's measured timing
-        ("kusursuz_pi_zamanlamasi", {"bozucu": {"gecikme_ms": 45, "her": 1}}),
+        ("ground_truth_pi_zamanlamasi", {"bozucu": {"gecikme_ms": 45, "her": 1}}),
     ],
 )
 def test_kusursuzun_kardesleri_yalniz_bir_slotta_ayri(ad, fark):
-    temel, ayar = _ayar("kusursuz"), _ayar(ad)
+    temel, ayar = _ayar("ground_truth"), _ayar(ad)
     ayri = {k for k in set(temel) | set(ayar) if temel.get(k) != ayar.get(k)}
     assert ayri == {"ad", "aciklama", "dosyalar", *fark}
     for slot, deger in fark.items():
@@ -99,16 +102,16 @@ def test_aciklama_tek_satir_ve_listede(capsys):
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
     assert (
-        "Preset'ler: coco_onnx, coco_onnx_pi_esigi, kusursuz, kusursuz_gecikmeli, "
-        "kusursuz_kutu_m10, kusursuz_pi_zamanlamasi, " in cikti
+        "Preset'ler: coco_onnx, coco_onnx_pi_esigi, ground_truth, ground_truth_gecikmeli, "
+        "ground_truth_govde_dogrultusu, ground_truth_pi_zamanlamasi, " in cikti
     )
-    satir = next(s for s in cikti.splitlines() if s.strip().startswith("kusursuz "))
+    satir = next(s for s in cikti.splitlines() if s.strip().startswith("ground_truth "))
     assert "ground truth" in satir
 
 
 def test_tarif_farki_ne_degisir():
-    kusursuz = _ayar("kusursuz")
-    satirlar = tarif_farki(kusursuz, _ayar("kusursuz_gecikmeli"))
+    ground_truth = _ayar("ground_truth")
+    satirlar = tarif_farki(ground_truth, _ayar("ground_truth_gecikmeli"))
     assert [s["slot"] for s in satirlar] == list(SLOTLAR)
     assert all(s["tur"] in TURLER for s in satirlar)
     degisen = [s for s in satirlar if s["tur"] != "ayni"]
@@ -117,7 +120,7 @@ def test_tarif_farki_ne_degisir():
     assert degisen[0]["simdi"] == "kapalı" and degisen[0]["sonra"] == "130 ms, her 3 karede"
     assert degisen[0]["degisen"] == ["gecikme_ms", "her"]
 
-    satirlar = tarif_farki(kusursuz, _ayar("coco_onnx"))
+    satirlar = tarif_farki(ground_truth, _ayar("coco_onnx"))
     turler = {s["slot"]: s["tur"] for s in satirlar}
     assert turler == {
         "kare_kaynagi": "ayni",
@@ -131,8 +134,8 @@ def test_tarif_farki_ne_degisir():
     assert yon["simdi"] == "Simin gerçek yönü" and yon["sonra"] == "Gövde doğrultusu (Vision)"
 
     # only a live setting of the same option: live; the sender's oldest age is set in the recipe
-    canli = dict(kusursuz, algilayici={**kusursuz["algilayici"], "gorunen_esigi": 0.7})
-    assert tarif_farki(kusursuz, canli)[1]["tur"] == "canli"
-    eski = dict(kusursuz, gonderici={"en_eski_s": 0.3})
-    assert tarif_farki(kusursuz, eski)[5]["tur"] == "tarif"
-    assert all(s["tur"] == "ayni" for s in tarif_farki(kusursuz, kusursuz))
+    canli = dict(ground_truth, algilayici={**ground_truth["algilayici"], "gorunen_esigi": 0.7})
+    assert tarif_farki(ground_truth, canli)[1]["tur"] == "canli"
+    eski = dict(ground_truth, gonderici={"en_eski_s": 0.3})
+    assert tarif_farki(ground_truth, eski)[5]["tur"] == "tarif"
+    assert all(s["tur"] == "ayni" for s in tarif_farki(ground_truth, ground_truth))
