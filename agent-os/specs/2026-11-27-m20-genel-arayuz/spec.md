@@ -1177,3 +1177,90 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   2. Arayüz README'sinde "Üçüncü taraf kod ve modeller" bölümü vardır; insan modelinin atfı da (CC BY 4.0) oradadır.
   3. Yalnız yorum ve belge değişir; davranış aynıdır (tam ctest geçer).
 - **Kapsam dışı:** Vision'ın kendi LICENSE dosyası (ekip kararı; repo sorumlusuna sorulacak).
+
+### Süreç izleme, oynatma ve zincir dayanıklılığı (15.12)
+Arayüzün ve zincirin bütün olarak incelenmesinde ve temiz klon denemesinde (15.12) bulunan kusurlar. Ortak neden: parçalar tek tek doğru, birlikteyken yanlış bilgi veriyor ya da susuyor.
+
+- **Amaç ve kabul ölçütleri:**
+  1. **Yalnız gerçekten çalışan sim betikleri süreç sayılır.** Betiğin dosyasını bir düzenleyicide açan programa sinyal gitmez, "kalanlar" sorusu çıkmaz.
+  2. **Zincir açılamazsa nedeni Olaylar'da yazar** (günlükteki hata satırı ve günlüğün yeri); oynatmada da. Zincir açılırken ikinci başlatma reddedilir.
+  3. **Oynatmada hiçbir kart o an açık simin değerini göstermez.**
+  4. **Kayıt yazılamayınca** (disk dolu, klasör silindi) zincir sürer, AF_LOS kesilmez, bir kez açıkça söylenir; durumda kayıt yok görünür.
+  5. **Sim açılırken ▶ kapalıdır** ve nedenini söyler; ikinci terminal açılmaz. Açılış düşerse ▶ geri gelir.
+  6. Zincirin geç gelen cevabı da işlenir; yavaş model takılınca arayüz yanlış blok göstermez.
+  7. Arayüz ikinci kez açılınca birincinin verisi kesilmez; kullanıcıya "zaten açık" denir.
+  8. Küçükler: geç algılama cevabı başka kareye sayılmaz; kamera FARKLI çıkınca active mode bırakılır; duran simde son kare canlı gibi kalmaz; Türkçe deneme adı terminaldekiyle aynı kurala uyar; UTF-8 olmayan preset listeyi düşürmez; pitch ±90°'de ufuk boşalmaz; eksik GStreamer eklentisi adıyla söylenir; yarıda kesilen kayda "özeti yazdı" denmez; oynatma kısa suskunlukta kapanmaz.
+  9. "Simi aç" penceresi, arayüz kapanınca ne olacağını doğru söyler. Türkçe yerelde ctest geçer. README, ikonlar için gereken `libqt5svg5` paketini söyler.
+- **Kısıtlar:** Her madde önce eski kodda düşen testle. Arayüz modeli olduğundan iyi göstermez. Kayıt biçimi ve durum mesajı sözleşmesi değişmez (yalnız ekleme).
+- **Bilinen sınır:** Yavaş bilgisayarda (sim hızı 0,5'in altında) heartbeat süreleri yanlış "bağlı değil" verebilir; ölçülmedi.
+
+## Blok girdi/çıktısı: verinin adı ve taşıyıcısı (20.12)
+
+Ahmet (20.12): "Benim zaten görebildiğim blokları sadece girdi ve çıktı olarak yazmışsın. Bunun ne anlamı var. Örneğin
+kutuya giren bir MAVLink mesajı gibi, kutudan çıkan PWM gibi." Örnek: PX4'ün mimari şeması (`docs/assets/diagrams/PX4_Architecture.svg`):
+oklar verinin adıyla ve taşıyıcısıyla etiketli ("Setpoints", "IMU data", "PWM / UART / CAN", "via UART / UDP").
+12.12'deki kart (blok_io) kapalıyken yalnız "nereden: PX4'e gönder" çiplerini gösteriyordu; verinin adı "Biçimi göster"in
+altındaydı.
+
+### Kararlar
+
+1. Kapalı kartta her uç tek satırla başlar: **verinin adı** · taşıyıcısı · hızı. Örnek: Takip modu girdisi
+   `AF_LOS · MAVLink DEBUG_FLOAT_ARRAY, UDP 14540 · 30 Hz`, çıktısı `trajectory_setpoint · uORB · 50 Hz`. Altında bugünkü
+   canlı değer satırı ve "biçim uygun" işareti kalır.
+2. Kart dosyasında her uca iki kısa alan: `signal` (verinin adı: MAVLink mesajı, uORB ya da gz topic'i, değerin adı;
+   en çok 40 karakter) ve `link` (taşıyıcı: "MAVLink 2, UDP 14540", "uORB", "gz topic /camera", "aynı programda Python
+   değeri"). Gerçek uçuşta farklıysa `link_real` (Pi → Pixhawk "MAVLink 2, TELEM2 (UART)", kamera "CSI, libcamera",
+   motorlar "PWM / DShot → ESC"). Girdi de kendi `signal` / `link`'ini yazar; okun iki ucu aynı veriyse üreticininkiyle
+   aynıdır, zincir değeri yolda değiştiriyorsa (via) farklı olabilir.
+3. "nereden / nereye" çipleri kapalı karttan kalkar; "Biçimi göster"in içinde "Kimden" / "Kime" satırı olarak kalır
+   (tıklanınca o kart açılır).
+4. Pipeline ve SİM satırındaki okların ipucu aynı `signal · link` etiketini gösterir. Panelin görünümü değişmez.
+5. Her etiket kodda doğrulanır: port, MAVLink mesaj adı, uORB topic'i, gz topic'i kodda nerede geçiyorsa rapora yazılır.
+   Bilinmeyen tahminle doldurulmaz: "—" ve nedeni.
+6. Metinler adlandırma kararlarına uyar (topic, uçuş terimleri QGC'deki İngilizce adıyla, "sen").
+
+### Kabul ölçütleri
+
+1. 13 kartın (Vision 6, Autopilot 7) her ucunda `signal` ve `link` var; kapalı kartın ilk satırı onları gösterir; komşu
+   blok adları yalnız "Biçimi göster" açıkken görünür.
+2. Test: her uçta `signal` ve `link` dolu; aynı verinin iki ucunda etiketler eşit; MAVLink mesaj adları ve portlar
+   göndericinin, konum göndericinin ve köprünün koduyla, uORB topic'leri PX4'ün `msg/` klasörüyle, gz topic adları
+   sim kodunun yayınladığı adlarla eşleşir.
+3. Ok ipucu aynı etiketi gösterir.
+4. Önce/sonra resimleri: her kart kapalı ve açık, en dar pencere genişliğinde de; taşma ve kesilme yok.
+5. ctest, pytest, ruff temiz; derleme uyarısı 0.
+
+### Kapsam dışı
+
+- Panelde okların üstüne yazı, yeni blok, yeni canlı mesaj (kart yalnız bugün okunan mesajlardan okur).
+- Kurt'un ve Ortatepe'nin kodu; PX4'ün dosyaları.
+
+### Varsayımlar
+
+- Pi ↔ Pixhawk bağlantısı TELEM2 (UART): ekip kararı 08.12, ortak arayüz belgesi (m04) henüz yazılmadı; kartta
+  "gerçek uçuşta" diye yazılır, kesinleşmiş gibi sunulmaz.
+
+### Uygulama notları (21.12)
+
+- Etiket hesabı arayüzde: `BlockIo::labelOf` (`signal · link[ · hz Hz]`, gerçek uçuşta `link_real`). Kendi biçimi olmayan girdi, biçimini aldığı çıktının adını alır; hız uçun biçiminin hızıdır.
+- Ok etiketi: sonraki bloğun girdisinin adı; yoksa önceki bloğun çıktısının adı.
+- Okun iki ucu aynı veriyse ad aynı; girdi taşıyıcıyı yalnız açabilir (`aynı programda (modelde: paylaşılan bellek)`: model seçenekleri kareyi ayrı süreçte, paylaşılan bellekle alır).
+- Hız "Hz" ile yazılır (spec örneği); canlı ipucunun eski "/sn" yazısı değişmedi.
+
+### Kartın sade hâli (21.12)
+
+Ahmet (21.12): "Arayüz fazla karmaşık olmasın. Zaten halihazırda blok sekmesi karmaşık gözüküyordu."
+
+- Kart açılınca görünen: başlık ve açıklama; GİRDİ / ÇIKTI her uçta tek satır (lamba, verinin adı, taşıyıcı; hız, ham değerler ve "✓ biçim uygun" yok; biçim uymuyorsa tek kırmızı satır); Seçenekler; Ayarlar; Durum; Metrikler (ad ve değer; "nasıl hesaplandı" açıklaması adın ipucunda).
+- "Ayrıntılar ▸" (kapalı başlar, pencere açıkken açık kalır): canlı değerler ve biçim, hız, Kimden / Kime, Simde / Gerçek uçuşta, takas türü, kodun yeri ve sahibi.
+- Hiçbir bilgi silinmez, yalnız yer değiştirir; testler bilgiyi yeni yerinde bulur. Uyarılar (biçim uymuyor, veri gelmiyor, durdu) kapalı hâlde de görünür.
+
+### İnceleme sonrası kurallar (21.12)
+
+- **Etiket çalışan seçeneğe göre.** Seçenek kendi girdisini yazabilir: `options[].input: {signal, link, link_real, link_replay, text, from}` (`signal` ve `link` zorunlu, `signal` ≤ 40 karakter). `from` yazarsa biçim, canlı değer, hız ve lamba da o bloğun çıktısınınkidir. Seçenek yazmıyorsa ya da mesaj seçeneği söylemiyorsa kartın kendi girdisi kalır. Yazanlar: İnsanı bul ve Pikselden yön (Simin gerçek kutusu / yönü: gz topic /model/insan/kutu; kayıttan oynatmada `link_replay`: denemenin gercek_degerler.csv'si), Kamera (video dosyası; kayıttan: kamera.mkv, kamera_kareler.csv), Takip modu (Follow Target: FOLLOW_TARGET, UDP 14030). `from` satırında `when` olan her kaynağın seçeneği kendi girdisini yazar.
+  - **Ok kendi verisini yazmaya devam eder**, altına "kullanılmıyor: <blok> şu an bunu alıyor: <veri>" eklenir. Gerekçe: Follow Target uçarken de PX4'e gönder'in oku AF_LOS taşır; FOLLOW_TARGET konum hattından gelir. Oka öbür verinin adını yazmak yanlış olurdu (inceleme "kart ve ok aynı" demişti).
+- **"Kendi .py dosyam" kapalı kartta da yol gösterir:** satıra tıklanınca "Ayrıntılar" açılır ve kart Yeni blok kutusuna kayar.
+- **Takip modu AF_LOS'u reddederken** kapalı kartta tek kırmızı satır, nedeniyle. "Hedef yok" uyarı değildir, yazılmaz. Satır son retten 2 sn sonra gider: arada bir reddedilen örnek kartı zıplatmaz.
+- *(ertelendi 22.12)* Metriklerin açıklaması ipucunda: varlığını yalnız başlık bir kez söyler (satır başına işaret yok).
+- *(ertelendi 22.12)* Follow Target uçarken Kurt'un durum makinesi "Ayrıntılar"dadır (o sırada çalışan mod o değil).
+- Ayarlar (parametreler) olduğu gibi kalır (Ahmet, 21.12).

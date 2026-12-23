@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stand-in for a "make" that compiles PX4 for a long time (no px4 process meanwhile); with AF_MAKE_HATA=<s> it stops
+# with an error after that many seconds.
+echo "[1/900] Building CXX object"
+sleep "${AF_MAKE_HATA:-60}"
+echo "ninja: build stopped: subcommand failed."
+exit 2

@@ -38,6 +38,7 @@
   {
    "qml": "root.openBlock('algilayici')"
   },
+  {"qml": "blockDetail.ioOpen = true"},
   {
    "wait": 400
   },

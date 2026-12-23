@@ -75,7 +75,9 @@ public:
 	Q_INVOKABLE QVariantMap comparisonOf(const QStringList &folders) const;
 	Q_INVOKABLE QVariantMap comparisonAt(const QString &path) const;  // the listed comparison in that folder, {} = none
 	static QString comparisonDirName(const QStringList &dirs);        // karsilastir.py's output_name
-	// A program started by the panel (Launcher's pid and log): jobFinished comes when the process is gone.
+	// A program started by the panel (Launcher's pid and log): jobFinished comes when the process is gone (extra: what was
+	// given here, its "log", its "pid", "interrupted" when interruptJob() stopped it). "vision_zinciri" is the chain: its
+	// message is why it ended (endReason), the window knows whether it had opened.
 	Q_INVOKABLE void watchJob(const QString &kind, qint64 pid, const QString &log, const QVariantMap &extra = {});
 	Q_INVOKABLE bool jobRunning(const QString &kind) const { return _jobs.contains(kind); }
 	Q_INVOKABLE double jobSeconds(const QString &kind) const;   // how long it runs [s], -1 = not running
@@ -96,6 +98,14 @@ public:
 	static double folderBytes(const QString &dir, QSet<QString> *seen);
 	// karsilastir's "Yazıldı: <folder>/" line in a log; "" = not written
 	static QString writtenFolder(const QByteArray &log);
+	// why a program ended, from its log: its last error line ("HATA: ...", argparse's "...: error: ...") without that
+	// word, after an uncaught Python exception the exception's line, else the last line; "" = the log is empty
+	static QString recordedFolder(const QString &log); // the trial folder sim_kayit said it opened, "" = none
+	static QString endReason(const QByteArray &log);
+	// did the chain end by an error (vision.zincir.ana)? Its fatal errors (a source or a record folder it cannot open)
+	// come while it opens, before "Durdurmak için Ctrl+C."; once that is written, a "HATA" line is one it went on after
+	// (the record, the blocks, the settings channel) and only a traceback is a crash. log: its start and its end
+	static bool chainEndedByError(const QByteArray &log);
 
 signals:
 	void changed();
@@ -117,6 +127,7 @@ private:
 		QString log;
 		QVariantMap extra;
 		qint64 startMs{0};
+		bool interrupted{false};
 	};
 	struct Reading;                    // one reading, shared with its worker (records.cpp)
 	void startWorker(bool disk);

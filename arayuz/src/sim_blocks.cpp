@@ -272,7 +272,9 @@ QVariantList SimBlocks::chips(const SimRowInputs &in) const
 		QString live;
 		int level = 1;
 
-		if (slot == "dunya_insan") {
+		if (in.replaying) {
+			live = QStringLiteral("oynatmada gösterilmez");
+		} else if (slot == "dunya_insan") {
 			const QString height = in.personHeight > 0 ? QStringLiteral(" · insan %1 m").arg(trNumber(in.personHeight, 2))
 					       : QStringLiteral(" · insan boyu bilinmiyor");
 			level = in.sceneLive ? 0 : 1;
@@ -334,6 +336,8 @@ QVariantList SimBlocks::chips(const SimRowInputs &in) const
 
 QVariantMap SimBlocks::cardInfo(const QString &slot, const SimRowInputs &in) const
 {
+	if (in.replaying) { return QVariantMap(); }
+
 	if (slot == "dunya_insan") {
 		QVariantMap settings;
 
@@ -356,6 +360,8 @@ QVariantMap SimBlocks::cardInfo(const QString &slot, const SimRowInputs &in) con
 QString SimBlocks::flowText(const QString &slot, const SimRowInputs &in) const
 {
 	QString input = "—", output = "—";
+
+	if (in.replaying) { return QStringLiteral("Giren: —\nÇıkan: — (kayıttan oynatma: simin canlı değeri gösterilmez)"); }
 
 	if (slot == "dunya_insan") {
 		input = QStringLiteral("— (sahnenin kendisi)");
@@ -439,6 +445,7 @@ SimRowInputs SimBlocks::inputsFrom(const QVariantMap &scene, const QVariantMap &
 	in.section = scene.value("section").toString();
 	in.percent = scene.value("percent", -1).toInt();
 	in.flightMode = scene.value("flightMode").toString();
+	in.replaying = scene.value("replaying").toBool();
 	in.cards = cards;
 	in.nowMs = nowMs;
 	return in;

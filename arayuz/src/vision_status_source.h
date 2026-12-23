@@ -40,6 +40,7 @@ class VisionStatusSource : public QObject
 {
 	Q_OBJECT
 	Q_PROPERTY(bool live READ live NOTIFY statusChanged)                 // a datagram in the last 1.5 s
+	Q_PROPERTY(bool heard READ heard NOTIFY statusChanged)               // a datagram in the last 10 s (a slow frame)
 	Q_PROPERTY(bool portOpen READ portOpen CONSTANT)
 	Q_PROPERTY(int port READ port CONSTANT)
 	Q_PROPERTY(double frameRate READ frameRate NOTIFY statusChanged)     // [datagrams/s] received
@@ -64,10 +65,12 @@ class VisionStatusSource : public QObject
 
 public:
 	static constexpr double LIVE_MS = 1500; // [ms] a datagram younger than this: the chain is live
+	static constexpr double HEARD_MS = 10000; // [ms] ... or only silent for a moment (one slow frame of a playback)
 
 	explicit VisionStatusSource(int port, QObject *parent = nullptr);
 
 	bool live() const { return _live; }
+	bool heard() const { return _heard; }
 	bool portOpen() const { return _portOpen; }
 	int port() const { return _port; }
 	double lastMs() const { return _lastMs; } // [ms] steady clock (nowMs()) of the newest datagram, 0 = none
@@ -121,7 +124,7 @@ private:
 	int _counter{0}, _dropped{0};
 	double _prevMs{0};
 
-	bool _live{false};
+	bool _live{false}, _heard{false};
 	double _frameRate{0}, _bestConfidence{0};
 	VisionStatus _status;
 	PlayedResults _played;

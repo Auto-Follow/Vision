@@ -37,8 +37,14 @@ qint64 Launcher::start(const QString &name, const QString &program, const QStrin
 
 	if (command.isEmpty() || setsid.isEmpty() || !QDir().mkpath(_logDir)) { return -1; }
 
-	const QString log = QStringLiteral("%1/%2_%3.log").arg(_logDir, name,
-			    QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss"));
+	// a log of its own: a second job of the name started within the same second gets "_2" (the log is opened for
+	// appending; shared, the second job would be read by the first one's lines)
+	const QString stem = QStringLiteral("%1/%2_%3").arg(_logDir, name,
+			     QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss"));
+	QString log = stem + ".log";
+
+	for (int i = 2; QFileInfo::exists(log); i++) { log = QStringLiteral("%1_%2.log").arg(stem).arg(i); }
+
 	QProcess process;
 	process.setProgram(setsid); // a new session: no signal of the interface's terminal or group reaches it
 	process.setArguments(QStringList{command} + arguments);

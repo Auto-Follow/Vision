@@ -1,0 +1,8 @@
+{"steps": [
+  {"print": "Kolay kapatma · açılış sorusu açıkken kalan program kendiliğinden biter: soru kapanır, PX4 geldi denmez"},
+  {"wait_until": "typeof stopDialog !== 'undefined' && stopDialog.opened && stopDialog.mode === 'startup'", "at_most": 5000, "must": true},
+  {"print": "SAHTE_KAPAT zincir"},
+  {"wait_until": "!stopDialog.opened", "at_most": 6000, "must": true},
+  {"expect": "!root.findEvent('PX4 geldi') && root.findEvent('Önceki oturumdan kalanlar kendiliğinden bitti')", "why": "Olaylar sorunun neden kapandığını doğru söylüyor (PX4 hiç gelmedi)"},
+  {"quit": 0}
+]}

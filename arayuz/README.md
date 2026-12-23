@@ -10,14 +10,16 @@ Komutları tek tek çalıştırın; biri hata verirse sonrakine geçmeyin.
 
 ### 1. Sim (Autopilot)
 
-Autopilot'un `TEZ_README.md` dosyasındaki kurulumu yapın. Arayüz için **ek paket gerekmez**: gereken paketleri oradaki
-`Tools/setup/ubuntu.sh` kurar.
+Autopilot'un `TEZ_README.md` dosyasındaki kurulumu yapın. Arayüzün paketlerini oradaki
+`Tools/setup/ubuntu.sh` kurar; **ayrıca yalnız `libqt5svg5` gerekir** (`tez/env/VERSIONS.md`, "Geliştirme araçları"). O olmadan
+arayüz yine çalışır ama sol çubuğun ikonları boş kalır.
 
 | Ne için | Paket | Nereden gelir |
 |---|---|---|
 | Derleme | `cmake`, `ninja-build`, `g++`, `pkg-config` | `ubuntu.sh` |
 | Pencere (Qt 5.15) | `qtbase5-dev`, `qtdeclarative5-dev`, `qtquickcontrols2-5-dev`, `qml-module-qtquick*` | `gz-harmonic` ile (zorunlu bağımlılık) |
 | Simin kamerası ve konumları | `libgz-transport13-dev`, `libgz-msgs10-dev` | `gz-harmonic` ile (zorunlu bağımlılık) |
+| İkonlar (SVG) | `libqt5svg5` | elle: `sudo apt install libqt5svg5` |
 | Video | `libgstreamer1.0-dev`, `libgstreamer-plugins-base1.0-dev`, `gstreamer1.0-plugins-base`, `-good`, `-bad`, `gstreamer1.0-libav` | `ubuntu.sh` (`libgstreamer1.0-dev` bağımlılıkla) |
 
 ### 2. Vision'ın Python ortamı
@@ -137,6 +139,9 @@ dosyaları repoya konmaz (kural 9).
 ```bash
 ctest --test-dir arayuz/build
 ```
+
+Testler ekrana pencere açmaz ama çizim için açık bir masaüstü oturumu ister. Ekransız bir makinede (SSH) `Failed to create OpenGL
+context` yazıp düşerler: arayüzün hatası değildir, testleri masaüstündeki bir terminalde çalıştırın.
 
 Testler örnek kamera videosunu (`kamera.mkv`) ve telemetri kayıtlarını (`.tlog`) her koşuda `arayuz/build/tests/samples_made/` içinde
 üretir; bunlar repoya konmaz (kural 9). Bunun için `ffmpeg` (Autopilot `tez/env/VERSIONS.md`, "Geliştirme araçları") ve `python3`

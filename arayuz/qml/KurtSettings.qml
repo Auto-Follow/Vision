@@ -40,7 +40,7 @@ Column {
                                         : ""
     readonly property bool editable: stateText === "" && !locked
     readonly property var changedOnCard: rows.filter(function (r) { return params.changedNames.indexOf(r.name) >= 0 }).map(function (r) { return r.name })
-    readonly property string summaryText: !root.sim || !params.read || !params.metaReady ? ""
+    readonly property string summaryText: !root.sim || root.replaying || !params.read || !params.metaReady ? ""
                                           : changedOnCard.length === 0 ? "Hepsi varsayılan değerinde"
                                           : changedOnCard.length + " ayar varsayılandan farklı: " + changedOnCard.join(", ") + " · sim yeniden açılınca da kalır"
 
@@ -48,7 +48,7 @@ Column {
         width: k.width
         wrapMode: Text.WordWrap
         text: "Kurt'un ayarları (AUTO FOLLOW, PX4 parametreleri" + (params.prefix !== "" ? ": PX4'teki her " + params.prefix + "*" : "") + ")"
-              + (params.read && root.sim ? " · değerler PX4'ten (param show) · PX4'e yaz: param set, canlı uygulanır"
+              + (params.read && root.sim && !root.replaying ? " · değerler PX4'ten (param show) · PX4'e yaz: param set, canlı uygulanır"
                  : k.bridgeNow ? " · değerler PX4'ün ULog'undan (köprü)" : "")
         color: Theme.textMuted
         font.pixelSize: 13
@@ -89,9 +89,10 @@ Column {
             readonly property bool atBoot: m.rebootRequired === true
             readonly property var choices: m.values || []
             readonly property bool isEnum: choices.length > 0
-            readonly property var pxValue: params.values[name]
+            // a playback: the PX4 that runs now is not the recorded flight's
+            readonly property var pxValue: k.root.replaying ? undefined : params.values[name]
             readonly property var current: pxValue !== undefined ? pxValue : (k.bridgeNow && k.info.ayarlar ? k.info.ayarlar[name] : undefined)
-            readonly property bool differs: params.changedNames.indexOf(name) >= 0
+            readonly property bool differs: !k.root.replaying && params.changedNames.indexOf(name) >= 0
             readonly property var st: params.states[name]
             readonly property bool writing: st !== undefined && st.state === "writing"
             readonly property int valueIndex: {

@@ -1,0 +1,12 @@
+{"steps": [
+  {"print": "Zincirin kaydı yazılamayınca (disk dolu, klasör silindi) Olaylar'da bir kez yazar; zincir sürüyor"},
+  {"wait": 800},
+  {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port"},
+  {"wait_until": "vision.live", "at_most": 3000, "must": true},
+  {"expect": "!root.findEvent('kaydı durdu')", "why": "kayıt yazılırken bu satır yok"},
+  {"send_udp": "../samples/vision/durum_v2.json", "port_expr": "vision.port", "every_ms": 100, "replace": {"\"surum\":2": "'\"surum\":2, \"son_olay\": \"kayıt yazılamıyor: disk dolu (/k/deneme)\"'"}},
+  {"wait_until": "root.findEvent('Zincirin kaydı durdu: disk dolu (/k/deneme); zincir sürüyor')", "at_most": 3000, "must": true},
+  {"wait": 1200},
+  {"expect": "(function () { var n = 0; for (var i = 0; i < root.events.count; i++) if (root.events.get(i).message.indexOf('kaydı durdu') >= 0) n++; return n })() === 1", "why": "her pakette yinelenmiyor"},
+  {"quit": 0}
+]}

@@ -1,9 +1,10 @@
 // A block's details (open blocks, kararlar K12; spec requirement 7, design §2 and §4.3): what it does, what goes in and
 // what comes out (live), its options, its settings (İnsanı bul's confidence threshold is a live slider), its status,
-// where its code is and whose it is, and its metrics (◆ = against the ground truth, "nasıl hesaplandı ▸"). The fixed
-// texts come from the block catalogue; without a catalogue file the card shows the live values only and says so. The
-// camera panel draws only this block's output while this card is open. Real flight with the motors running (or their
-// state unknown): locked, nothing can be changed.
+// where its code is and whose it is, and its metrics (◆ = against the ground truth; how each is worked out is its
+// name's tip). The plain card (21.12): what it does, one line per end, options, settings, status and metrics; the rest
+// under "Ayrıntılar ▸". The fixed texts come from the block catalogue; without a catalogue file the card shows the live
+// values only and says so. The camera panel draws only this block's output while this card is open. Real flight with
+// the motors running (or their state unknown): locked, nothing can be changed.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -19,6 +20,8 @@ Panel {
     readonly property bool px4Side: slot === "takip_modu" || slot === "dron"
     // a playback: Takip modu and Dron show the flight's record at that moment (spec 8b), not a live stream
     readonly property bool replayPx4: px4Side && root.replaying
+    // … and the SİM row's cards nothing of the sim that runs now: it is another flight
+    readonly property bool replayOther: root.replaying && (px4Side || simSide)
     readonly property bool compareSlot: slot === "algilayici" || slot === "hedef_secici" || slot === "pikselden_yon" || slot === "bozucu"
     // SİM row and the position line (m06's blocks; their live part is /auto_follow/sim_durum, m06 Adım 51)
     readonly property bool simSide: card.row === "sim" || card.row === "konum" || simBlocks.isSimSlotOf(slot)
@@ -42,7 +45,7 @@ Panel {
     readonly property string currentOption: slot === "dron" ? "px4"
                                             : slot === "takip_modu" ? (bridgeNow && info.option ? info.option
                                                                        : ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
-                                                                            "Hold": "hold" })[mavlink.flightMode] || "")
+                                                                            "Hold": "hold" })[replayPx4 ? root.replayValues.mode : mavlink.flightMode] || "")
                                             : (info.option || "")
     // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): the names and lines of the
     // catalogue, then those beginning with its param_prefix that PX4 has (kartaf, 06.12; Px4Params.cardRows); their
@@ -62,11 +65,14 @@ Panel {
     readonly property bool endsListened: ends.some(function (e) { return e.fresh !== -1 })
     // a Vision chain that gets no frame (a paused sim): its status comes, its values are the last frame's
     readonly property bool endsStalled: ends.some(function (e) { return !!e.stalled })
-    readonly property string ioHeadingText: "GİRDİ → ÇIKTI" + (replayPx4 ? ""
+    readonly property string ioHeadingText: "GİRDİ → ÇIKTI" + (replayOther ? " (kayıttan oynatma: canlı değer gösterilmez)"
                                                              : endsMessage ? (bridgeStopped ? " (durdu · son değerler)"
                                                                               : endsStalled ? " (kare gelmiyor · son değerler)" : " (canlı)")
                                                              : endsListened ? " (mesaj gelmiyor)" : "")
-    property bool ioOpen: false   // "Biçimi göster": the format of both ends (kept while the window is open)
+    // "Ayrıntılar ▸" (the plain card, 21.12): the live values and formats of the ends, the rates, where they come from and
+    // go to, the live numbers and graphs of Takip modu and Dron, a new block, the comparison, the swap, the code's place and
+    // owner; closed at first, kept while the window is open. Warnings and what runs now stay outside it.
+    property bool ioOpen: false
     // the old one-line flow (Pipeline / SimBlocks / the bridge: "Giren: …\nÇıkan: …"), its half for each end
     readonly property bool flowLive: simSide || (px4Side && bridgeNow) || (!px4Side && vision.live)
     function flowPart(prefix) {
@@ -103,6 +109,13 @@ Panel {
     readonly property var otherFields: follow ? bridge.otherFieldsOf(info) : []
     readonly property var followSteps: kurtSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
+
+    // why Kurt's mode refuses AF_LOS ("" when it takes it or there is no target); the shown line stays 2 s after the last
+    // refused sample, so one refused now and then does not make the card jump
+    readonly property string rejectNow: followSteps.length > 0 ? followSteps[0].reject || "" : ""
+    property string rejectShown: ""
+    onFollowStepsChanged: if (rejectNow !== "") { rejectShown = rejectNow; rejectHold.restart() }
+    Timer { id: rejectHold; interval: 2000; onTriggered: if (p.rejectNow !== "") restart(); else p.rejectShown = "" }
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
@@ -160,21 +173,86 @@ Panel {
     // the scenarios' pictures of a long card (Takip modu): its lower part
     function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
     function scrollToCompare() { scrollTo(compareBox.y - 8) }
+    readonly property bool newBlockSlot: slot === "algilayici" || slot === "hedef_secici" || slot === "pikselden_yon"
+    // Ayrıntılar opened at the new block box; the column places its rows in the next frame, so the scroll waits for it
+    function openNewBlock() { ioOpen = true; newBlockScroll.restart() }
+    Timer { id: newBlockScroll; interval: 50; onTriggered: p.scrollTo(newBlockBox.y - 8) }
     property alias kurtSettings: kurtSettings   // Kurt's AF_ settings (kurtk): the scenarios read its texts
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
-    // one end of the block (blok_io): its lamp and the blocks it comes from / goes to (a click opens that card), then
-    // one short line of its live values with units and whether it fits the format. "Biçimi göster" opens the format
-    // itself: how it travels, the fields' table (unit, last value, what it is), the expected and measured rate, how
-    // the chain changes it on the way and what the code checks. Lists are Repeaters over a count (the values read by
-    // index), so the five refreshes a second change texts, never items.
+    // one end of the block (blok_io, 12.12; 20.12; the plain card, 21.12): one line, its lamp, the data's name and how
+    // it travels ("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"), as PX4's architecture diagram labels
+    // its arrows (a card of before: its text); a format that does not fit, in red. "Ayrıntılar ▸" opens the rest: the
+    // live values and whether they fit, the expected and measured rate, the blocks it comes from / goes to (a click
+    // opens that card), how it travels in the sim and in the real flight, the fields' table, how the chain changes it
+    // on the way and what the code checks. Lists are Repeaters over a count (the values read by index), so the five
+    // refreshes a second change texts, never items.
+    component FreshLamp: Item {
+        property var owner: null
+        readonly property bool ok: owner !== null && owner.ok
+        property string baseName: ""
+        visible: ok && owner.end.fresh >= 0 && !p.replayOther
+        width: lampRow.implicitWidth; height: 22
+        Row {
+            id: lampRow
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Rectangle {
+                objectName: parent.parent.baseName === "" ? "" : parent.parent.baseName + "_lamp"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 9; height: 9; radius: 4.5
+                color: parent.parent.ok ? p.freshColor(parent.parent.owner.end.fresh) : Theme.grey
+            }
+            Text {
+                objectName: parent.parent.baseName === "" ? "" : parent.parent.baseName + "_fresh"
+                text: parent.parent.ok ? parent.parent.owner.end.freshText : ""
+                color: parent.parent.ok ? p.freshColor(parent.parent.owner.end.fresh) : Theme.grey
+                font.pixelSize: 13; font.bold: true
+            }
+        }
+        MouseArea { id: lampArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+        ToolTip.visible: lampArea.containsMouse && ok && owner.end.freshTip !== ""
+        ToolTip.text: ok ? owner.end.freshTip : ""
+        ToolTip.delay: 300
+    }
+    // a block an end comes from or goes to; a click opens its card
+    component PeerChip: Rectangle {
+        property var peer: ({})
+        property string baseName: ""
+        readonly property bool canOpen: peer.known === true || p.root.boxOf(peer.slot || "") !== null
+        readonly property string extra: [peer.when || "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
+        objectName: baseName + "_peer_" + (peer.slot || "")
+        width: peerText.implicitWidth + 14; height: 22; radius: 11
+        color: peerArea.containsMouse && canOpen ? Theme.accentDark : Theme.card
+        border.color: canOpen ? Theme.accent : Theme.line
+        Text {
+            id: peerText
+            anchors.centerIn: parent
+            text: (parent.peer.name || "") + (parent.peer.when ? " *" : "")
+            color: parent.canOpen ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
+        }
+        MouseArea {
+            id: peerArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: parent.canOpen ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (parent.canOpen) p.root.openBlock(parent.peer.slot)
+        }
+        ToolTip.visible: peerArea.containsMouse && extra !== ""
+        ToolTip.text: extra
+        ToolTip.delay: 300
+    }
     component IoEnd: Rectangle {
         id: io
         property var end: null
         property string flow: ""
         readonly property bool ok: end !== null && end !== undefined
         readonly property bool open: p.ioOpen
+        // the card names this end's data (signal): the new first line; otherwise the line of before
+        readonly property bool labelled: ok && !!end.signal
+        // the real flight's carrier when the interface is not on the sim and the card writes one
+        readonly property bool realCarrier: labelled && !root.sim && !!end.linkReal
         readonly property int peerCount: ok && end.peers ? end.peers.length : 0
         readonly property int fieldCount: ok && end.fields ? end.fields.length : 0
         readonly property real cw: width - 16
@@ -189,97 +267,54 @@ Panel {
             x: 8; y: 5
             width: io.cw
             spacing: 2
-            // GİRDİ ● geliyor  nereden: [Hedefi seç] [Ground truth *]
-            Flow {
+            // GİRDİ  kutular (u0, v0, u1, v1, confidence) · aynı programda      ● geliyor
+            Item {
                 width: parent.width
-                spacing: 5
+                height: Math.max(22, labelText.implicitHeight)
                 Text {
+                    id: labelTitle
                     text: io.ok ? io.end.title : ""
                     color: Theme.accent; font.bold: true; font.pixelSize: 13
                     height: 22; verticalAlignment: Text.AlignVCenter
                 }
-                Item {
-                    visible: io.ok && io.end.fresh >= 0
-                    width: freshRow.implicitWidth; height: 22
-                    Row {
-                        id: freshRow
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
-                        Rectangle {
-                            objectName: io.objectName + "_lamp"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 9; height: 9; radius: 4.5
-                            color: io.ok ? p.freshColor(io.end.fresh) : Theme.grey
-                        }
-                        Text {
-                            objectName: io.objectName + "_fresh"
-                            text: io.ok ? io.end.freshText : ""
-                            color: io.ok ? p.freshColor(io.end.fresh) : Theme.grey
-                            font.pixelSize: 13; font.bold: true
-                        }
-                    }
-                    MouseArea { id: freshArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                    ToolTip.visible: freshArea.containsMouse && io.ok && io.end.freshTip !== ""
-                    ToolTip.text: io.ok ? io.end.freshTip : ""
-                    ToolTip.delay: 300
-                }
                 Text {
-                    text: io.ok && io.end.side === "input" ? "nereden:" : "nereye:"
-                    color: Theme.textMuted; font.pixelSize: 13
-                    height: 22; verticalAlignment: Text.AlignVCenter
+                    id: labelText
+                    objectName: io.objectName + "_label"
+                    x: labelTitle.implicitWidth + 8
+                    width: parent.width - x - (labelLamp.visible ? labelLamp.width + 8 : 0)
+                    topPadding: 3
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.StyledText
+                    readonly property string carrier: !io.labelled ? "" : io.realCarrier ? io.end.linkReal : io.end.link
+                    text: !io.ok ? "" : io.labelled ? "<b>" + p.escaped(io.end.signal) + "</b>" + (carrier ? " · " + p.escaped(carrier) : "")
+                                                    : p.escaped(io.end.text || "")
+                    color: Theme.textPrimary; font.pixelSize: 13
                 }
-                Repeater {
-                    model: io.peerCount
-                    Rectangle {
-                        readonly property var peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({})
-                        readonly property bool canOpen: peer.known === true || p.root.boxOf(peer.slot || "") !== null
-                        readonly property string extra: [peer.when || "", peer.via || ""].filter(function (x) { return x !== "" }).join(" · ")
-                        objectName: io.objectName + "_peer_" + (peer.slot || "")
-                        width: peerText.implicitWidth + 14; height: 22; radius: 11
-                        color: peerArea.containsMouse && canOpen ? Theme.accentDark : Theme.card
-                        border.color: canOpen ? Theme.accent : Theme.line
-                        Text {
-                            id: peerText
-                            anchors.centerIn: parent
-                            text: (parent.peer.name || "") + (parent.peer.when ? " *" : "")
-                            color: parent.canOpen ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
-                        }
-                        MouseArea {
-                            id: peerArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: parent.canOpen ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: if (parent.canOpen) p.root.openBlock(parent.peer.slot)
-                        }
-                        ToolTip.visible: peerArea.containsMouse && extra !== ""
-                        ToolTip.text: extra
-                        ToolTip.delay: 300
-                    }
-                }
-                Text {
-                    visible: io.ok && io.peerCount === 0
-                    text: io.ok && io.end.side === "input" ? "— (dışarıdan: hiçbir blok vermez)" : "— (kataloglardaki hiçbir blok almıyor)"
-                    color: Theme.textMuted; font.pixelSize: 13
-                    height: 22; verticalAlignment: Text.AlignVCenter
+                FreshLamp {
+                    id: labelLamp
+                    owner: io
+                    baseName: io.objectName
+                    anchors.right: parent.right
                 }
             }
             // the live values in one short line, and whether they fit
             Text {
                 objectName: io.objectName + "_summary"
-                visible: !io.open && io.ok && io.end.summary !== ""
+                visible: io.open && io.ok && (io.end.summary !== "" || io.end.fit === 1)
                 width: parent.width; wrapMode: Text.WordWrap
                 textFormat: Text.StyledText
-                text: io.ok ? p.escaped(io.end.summary) + (io.end.fit === 1 ? "&nbsp;&nbsp;<font color=\"" + Theme.good + "\">✓&nbsp;biçim&nbsp;uygun</font>" : "") : ""
+                text: io.ok ? p.escaped(io.end.summary) + (io.end.fit === 1 ? (io.end.summary ? "&nbsp;&nbsp;" : "") + "<font color=\"" + Theme.good
+                                                                                   + "\">✓&nbsp;" + p.escaped(io.end.fitText).replace(/ /g, "&nbsp;") + "</font>" : "") : ""
                 color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
             }
-            // a format that does not fit is always said in full; one that fits is the ✓ above until the format is open
+            // a format that does not fit is always said in full, closed too; one that fits is the ✓ of the live values
             Text {
                 objectName: io.objectName + "_fit"
-                visible: io.ok && io.end.fit >= 0 && (io.open || io.end.fit === 0)
+                visible: io.ok && io.end.fit === 0
                 width: parent.width; wrapMode: Text.WordWrap
-                text: io.ok ? (io.end.fit === 1 ? "✓ " : "✗ ") + io.end.fitText : ""
-                color: io.ok && io.end.fit === 1 ? Theme.good : Theme.bad
-                font.pixelSize: 13; font.bold: io.ok && io.end.fit !== 1
+                text: io.ok ? "✗ " + io.end.fitText : ""
+                color: Theme.bad
+                font.pixelSize: 13; font.bold: true
             }
             Text {
                 visible: io.ok && io.end.note !== ""
@@ -287,14 +322,44 @@ Panel {
                 text: io.ok ? io.end.note : ""
                 color: Theme.bad; font.pixelSize: 13
             }
-            // the format itself ("Biçimi göster"): made only while open, so a short card does not keep its bindings
+            // the format itself ("Ayrıntılar ▸"): made only while open, so a short card does not keep its bindings
+            // hidden while closed: Qt 5's Loader keeps the implicit height of the item it no longer has, and the closed end
+            // kept the room of the open one (seen in the pictures of 20.12)
             Loader {
                 active: io.open
+                visible: io.open
                 width: parent.width
                 sourceComponent: Component {
                     Column {
                         width: io.cw
                         spacing: 2
+                        // Kimden / Kime: the blocks of this end, a click opens that card (on the closed card of before:
+                        // its first line)
+                        Flow {
+                            width: parent.width
+                            spacing: 5
+                            Text {
+                                text: io.ok && io.end.side === "input" ? "Kimden:" : "Kime:"
+                                color: Theme.textMuted; font.pixelSize: 13
+                                height: 22; verticalAlignment: Text.AlignVCenter
+                            }
+                            Repeater {
+                                model: io.peerCount
+                                PeerChip { peer: io.ok && io.end.peers[index] ? io.end.peers[index] : ({}); baseName: io.objectName }
+                            }
+                            Text {
+                                visible: io.peerCount === 0
+                                text: io.ok && io.end.side === "input" ? "— (dışarıdan: hiçbir blok vermez)" : "— (kataloglardaki hiçbir blok almıyor)"
+                                color: Theme.textMuted; font.pixelSize: 13
+                                height: 22; verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                        Text {
+                            visible: io.labelled && io.end.linkReal !== ""
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: io.labelled ? "Simde: " + io.end.link + "\nGerçek uçuşta: " + io.end.linkReal : ""
+                            color: Theme.textSecondary; font.pixelSize: 13
+                        }
                         Text { width: parent.width; wrapMode: Text.WordWrap; text: io.ok ? io.end.kind + ": " + io.end.text : ""; color: Theme.textSecondary; font.pixelSize: 13 }
                         Text {
                             visible: io.ok && io.end.freshTip !== ""
@@ -352,7 +417,7 @@ Panel {
                         }
                         Text {
                             objectName: io.objectName + "_live"
-                            visible: io.ok && io.end.liveText !== ""
+                            visible: io.ok && io.end.liveText !== "" && !p.replayOther
                             width: parent.width; wrapMode: Text.WordWrap
                             text: io.ok ? io.end.liveText : ""
                             color: io.ok && io.end.hasValue ? Theme.textPrimary : Theme.textMuted; font.pixelSize: 13
@@ -410,29 +475,36 @@ Panel {
                 font.pixelSize: 13
             }
 
-            // blok_io (12.12): what goes in and what comes out, at the top of the card; "Biçimi göster" opens the format
+            // blok_io (12.12): what goes in and what comes out, at the top of the card; "Ayrıntılar ▸" opens the rest
             Item {
                 width: column.width
                 height: ioHeading.implicitHeight
                 Heading { id: ioHeading; objectName: "io_heading"; text: p.ioHeadingText }
                 Text {
                     objectName: "io_toggle"
-                    visible: p.ends.length > 0
                     anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 2 }
-                    text: p.ioOpen ? "Biçimi gizle ▴" : "Biçimi göster ▾"
+                    text: p.ioOpen ? "Ayrıntılar ▾" : "Ayrıntılar ▸"
                     color: ioToggleArea.containsMouse ? Theme.textPrimary : Theme.accent
                     font.pixelSize: 13
                     MouseArea { id: ioToggleArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: p.ioOpen = !p.ioOpen }
                 }
             }
             IoEnd { objectName: "io_input"; end: p.inputEnd; flow: p.flowPart("Giren: ") }
+            // Kurt's mode refuses the direction (review of 21.12, O3): said closed too, the input's lamp stays green
+            Line {
+                objectName: "follow_reject"
+                visible: p.kurtSteps && p.rejectShown !== ""
+                text: "✗ AF_LOS reddediliyor: " + p.rejectShown
+                color: Theme.bad
+                font.bold: true
+            }
             Item { width: 1; height: 2 }
             // design r2: the frame that went in and what the model saw (its input size, scale and grey band from the model
             // card, m08), twice a second; the frame is the one the boxes belong to while frame matching is on
             property int previewTick: 0
-            Timer { interval: 500; repeat: true; running: p.visible && p.slot === "algilayici" && vision.live; onTriggered: column.previewTick++ }
+            Timer { interval: 500; repeat: true; running: p.visible && p.ioOpen && p.slot === "algilayici" && vision.live; onTriggered: column.previewTick++ }
             Row {
-                visible: p.slot === "algilayici" && vision.live
+                visible: p.ioOpen && p.slot === "algilayici" && vision.live
                 spacing: 8
                 readonly property real w: (column.width - 8) / 2
                 readonly property var model: p.info.model || null
@@ -452,8 +524,9 @@ Panel {
                     spacing: 2
                     readonly property var input: parent.model && parent.model.input ? parent.model.input : null   // [height, width]
                     Text {
-                        text: parent.input ? "Modelin gördüğü: " + parent.input[1] + " × " + parent.input[0] + " (ölçek " + Theme.num(parent.parent.model.scale, 3) + ")"
-                                           : "Modelin gördüğü: giriş bilgisi yok"
+                        // the scale is under the picture: with it the line does not fit the narrowest window
+                        width: parent.parent.w; elide: Text.ElideRight
+                        text: parent.input ? "Modelin gördüğü: " + parent.input[1] + " × " + parent.input[0] : "Modelin gördüğü: giriş yok"
                         color: Theme.textMuted; font.pixelSize: 13
                     }
                     Rectangle {
@@ -485,6 +558,11 @@ Panel {
                             }
                         }
                     }
+                    Text {
+                        visible: parent.input !== null
+                        text: visible ? "ölçek " + Theme.num(parent.parent.model.scale, 3) : ""
+                        color: Theme.textMuted; font.pixelSize: 13
+                    }
                 }
             }
             Item { width: 1; height: 2 }
@@ -512,18 +590,18 @@ Panel {
                 visible: p.slot === "rota"
                 width: column.width
                 spacing: 1
-                readonly property var msg: p.slot === "rota" ? simBlocks.messageOf("rota") : ({})
+                readonly property var msg: p.slot === "rota" && !p.replayOther ? simBlocks.messageOf("rota") : ({})
                 readonly property var out: msg.output || ({})
                 // the route to check: an own file by its full path (the message's name), else the route's name
                 readonly property string wanted: msg.option === "dosya" && msg.name ? msg.name.replace("~", appInfo.home)
-                                                 : out.route ? out.route : scene.route
+                                                 : p.replayOther ? "" : out.route ? out.route : scene.route
                 readonly property var res: setupCheck.route === wanted ? setupCheck.routeResult : ({})
                 onWantedChanged: if (visible && wanted !== "" && setupCheck.route !== wanted) setupCheck.checkRoute(settings.autopilotDir, wanted)
                 onVisibleChanged: if (visible && wanted !== "" && setupCheck.route !== wanted) setupCheck.checkRoute(settings.autopilotDir, wanted)
                 Heading { text: "ROTANIN SATIRLARI" + (routeLines.res.route ? " · " + routeLines.res.route + (routeLines.res.own ? " (kendi dosyan)" : "") : "") }
                 Line {
                     visible: routeLines.wanted === ""
-                    text: "rota yok: insan bir rota yürümüyor (Uçuş → Rota'dan başlat)"
+                    text: p.replayOther ? "kayıttan oynatma: simin rotası gösterilmez" : "rota yok: insan bir rota yürümüyor (Uçuş → Rota'dan başlat)"
                     color: Theme.textMuted
                 }
                 Line { visible: setupCheck.routeRunning && setupCheck.route === routeLines.wanted; text: "denetleniyor (sim_rota --denetle)…"; color: Theme.textMuted }
@@ -606,7 +684,8 @@ Panel {
             // Kamera: the stream GstCameraSystem sends to QGC and the record keeps (design §6, m06 Adım 53q; spec 14c)
             Column {
                 objectName: "camera_stream"
-                visible: p.slot === "kare_kaynagi" && p.root.streamLines.length > 0
+                // information only: in Ayrıntılar (the plain card, 21.12)
+                visible: p.ioOpen && p.slot === "kare_kaynagi" && p.root.streamLines.length > 0
                 width: column.width
                 spacing: 1
                 Heading { text: "YAYIN (QGC'ye giden ve kayda giren görüntü; yalnız bilgi)" }
@@ -622,7 +701,8 @@ Panel {
             // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
             Text {
                 objectName: "px4_source"
-                visible: p.px4Side
+                // "canlı …" is information only: in Ayrıntılar; stopped, not live or a playback is always said
+                visible: p.px4Side && (p.ioOpen || !p.bridgeNow || p.bridgeStopped || p.listenerOnly || p.replayPx4)
                 width: column.width
                 wrapMode: Text.WordWrap
                 font.pixelSize: 13
@@ -660,7 +740,7 @@ Panel {
                                                   : "denemede " + p.root.ulogNow.count + " ULog var; olaylar.txt hangisinin bu an olduğunu söylemiyor: ilki açılır" }
             }
             Line {
-                visible: p.px4Side && !p.bridgeNow && !p.replayPx4
+                visible: p.px4Side && !p.bridgeNow && !p.replayPx4 && (p.slot === "takip_modu" || p.ioOpen)
                 text: p.slot === "takip_modu"
                       ? "uçuş modu: " + (mavlink.connected ? mavlink.flightMode : "—")
                       : "eğim " + Theme.num(root.tiltDeg, 1) + "° · yükseklik " + Theme.num(mavlink.altitude, 1) + " m · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/sn"
@@ -668,7 +748,7 @@ Panel {
             // Dron: wanted ↔ measured speed, tilt, rate (the bridge's "dron")
             Repeater {
                 model: p.droneLines.length
-                Line { objectName: "drone_line_" + index; text: p.droneLines[index] || "" }
+                Line { objectName: "drone_line_" + index; visible: p.ioOpen; text: p.droneLines[index] || "" }
             }
 
             // Takip modu: the mode (AUTO FOLLOW and Hold with px4-commander, Follow Target through the PX4 bridge)
@@ -680,8 +760,8 @@ Panel {
                 topPadding: 4
                 Text { text: "Mod:"; color: Theme.textMuted; font.pixelSize: 13; height: 24; verticalAlignment: Text.AlignVCenter }
                 Repeater {
-                    model: [{ name: "AUTO FOLLOW", label: "AUTO FOLLOW (Kurt)" }, { name: "Follow Target", label: "Follow Target (PX4)" },
-                            { name: "Hold", label: "Hold" }]
+                    model: [{ name: "AUTO FOLLOW", label: "AUTO FOLLOW (Kurt)", option: "auto_follow" },
+                            { name: "Follow Target", label: "Follow Target (PX4)", option: "follow_target" }, { name: "Hold", label: "Hold", option: "hold" }]
                     AfButton {
                         objectName: "follow_mode_" + index
                         text: modelData.label
@@ -691,8 +771,10 @@ Panel {
                         enabled: p.root.sim && mavlink.connected && !p.lockedNow && mavlink.flightMode !== modelData.name
                                  && (modelData.name !== "Follow Target" || bridge.live)
                                  && (modelData.name !== "AUTO FOLLOW" || (mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") && mavlink.isFirstExternalMode("AUTO FOLLOW")))
-                        tip: modelData.name === "Follow Target" ? "PX4 köprüsünün istek kanalından (MAV_CMD_DO_SET_MODE 1, 4, 8)"
-                                                                 : "px4-commander ile (pxh>'teki commander mode)"
+                        readonly property var option: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === modelData.option })[0] : undefined
+                        tip: (option ? option.name + (option.owner ? " · " + option.owner : "") + (option.item ? " · " + option.item : "") + "\n" : "")
+                             + (modelData.name === "Follow Target" ? "PX4 köprüsünün istek kanalından (MAV_CMD_DO_SET_MODE 1, 4, 8)"
+                                                                   : "px4-commander ile (pxh>'teki commander mode)")
                         onClicked: p.root.askMode(modelData.name)
                     }
                 }
@@ -707,17 +789,17 @@ Panel {
             }
 
             // Takip modu: the four steps of Kurt's code, with the values of his auto_follow_status (design §4.9)
-            Heading { visible: p.kurtSteps; text: "İÇİNDE NE OLUYOR (Kurt'un kodunun adımları; kodu değişmez)" }
+            Heading { visible: p.ioOpen && p.kurtSteps; text: "İÇİNDE NE OLUYOR (Kurt'un kodunun adımları; kodu değişmez)" }
             // Follow Target flies: PX4's own mode, its estimator and status (kilitli PX4; Kurt's mode waits)
             Heading {
-                visible: p.flying === "follow_target"
+                visible: p.ioOpen && p.flying === "follow_target"
                 width: column.width
                 wrapMode: Text.WordWrap
                 text: "İÇİNDE NE OLUYOR (PX4'ün Follow Target'ı; kodu kilitli, değerler PX4'ün konularından)"
             }
             Rectangle {
                 objectName: "follow_target_box"
-                visible: p.flying === "follow_target"
+                visible: p.ioOpen && p.flying === "follow_target"
                 width: column.width
                 height: ftColumn.implicitHeight + 10
                 radius: 3
@@ -750,7 +832,7 @@ Panel {
             }
             Grid {
                 objectName: "follow_steps"
-                visible: p.kurtSteps
+                visible: p.ioOpen && p.kurtSteps
                 columns: 2
                 spacing: 6
                 Repeater {
@@ -818,6 +900,7 @@ Panel {
                 }
                 Text {
                     objectName: "follow_transitions"
+                    visible: p.ioOpen
                     width: column.width
                     wrapMode: Text.WordWrap
                     font.pixelSize: 13
@@ -827,6 +910,7 @@ Panel {
                           + " · mod bırakıldı " + (p.count("1>0") + p.count("2>0") + p.count("3>0"))
                 }
                 Text {
+                    visible: p.ioOpen
                     width: column.width
                     wrapMode: Text.WordWrap
                     font.pixelSize: 13
@@ -839,7 +923,7 @@ Panel {
 
             // Takip modu and Dron: the last 10 s of the speed request and the tilt (each sample of auto_follow_status)
             Column {
-                visible: p.px4Side && p.root.sim && !p.replayPx4
+                visible: p.ioOpen && p.px4Side && p.root.sim && !p.replayPx4
                 width: column.width
                 spacing: 2
                 Heading {
@@ -897,15 +981,29 @@ Panel {
                 }
             }
 
-            Heading { text: "SEÇENEKLER" }
+            // Takip modu: its options are the mode buttons above; the list (owner, item) is in Ayrıntılar
+            readonly property bool optionsShown: p.ioOpen || p.slot !== "takip_modu"
+            Heading { visible: column.optionsShown; text: "SEÇENEKLER" }
             Repeater {
-                model: p.hasCard ? p.card.options || [] : []
+                model: !column.optionsShown ? [] : p.hasCard ? p.card.options || [] : []
                 Line {
                     readonly property bool current: modelData.option === p.currentOption
-                    text: (current ? "● " : "○ ") + modelData.name + (modelData.only === "sim" ? " (yalnız sim)" : "")
+                    // one's own .py file is plugged in the new block box, in Ayrıntılar: a click goes there (review of
+                    // 21.12, O1)
+                    readonly property bool plug: modelData.option === "dosya" && p.newBlockSlot
+                    objectName: "option_" + modelData.option
+                    text: (current ? "● " : "○ ") + modelData.name + (plug ? " · tak ▸" : "") + (modelData.only === "sim" ? " (yalnız sim)" : "")
                           + (modelData.owner ? " · " + modelData.owner : "") + (modelData.item ? " · " + modelData.item : "")
-                    color: current ? Theme.textPrimary : Theme.textSecondary
+                    color: plug ? (plugArea.containsMouse ? Theme.textPrimary : Theme.accent) : current ? Theme.textPrimary : Theme.textSecondary
                     font.bold: current
+                    MouseArea {
+                        id: plugArea
+                        anchors.fill: parent
+                        visible: parent.plug
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: p.openNewBlock()
+                    }
                 }
             }
             Line {
@@ -914,20 +1012,24 @@ Panel {
             }
             // Yeni blok (spec 12; y7): start from the template or one's own .py file; its card is read without running it,
             // "Tak" sends it to the chain (tested there: the old block runs on until the answer; refused: red, the reason)
+            // In Ayrıntılar (the plain card, 21.12), but a chosen file, its answer and a running file's settings always show
             NewBlockBox {
+                id: newBlockBox
                 objectName: "new_block"
-                visible: p.slot === "algilayici" || p.slot === "hedef_secici" || p.slot === "pikselden_yon"
+                visible: p.newBlockSlot
+                         && (p.ioOpen || newBlockBox.path !== "" || newBlockBox.runningFile !== null)
                 width: column.width
                 root: p.root
                 slot: p.slot
                 info: p.info
                 locked: p.lockedNow
             }
-            // Karşılaştır (spec 8b): A = the running option, B = another; recorded or live
+            // Karşılaştır (spec 8b): A = the running option, B = another; recorded or live. In Ayrıntılar, but one that runs
+            // and its result always show
             CompareBox {
                 id: compareBox
                 objectName: "compare_box"
-                visible: p.compareSlot
+                visible: p.compareSlot && (p.ioOpen || compareBox.mine || compareBox.hasResult)
                 width: column.width
                 root: p.root
                 slot: p.slot
@@ -935,6 +1037,8 @@ Panel {
                 card: p.card
             }
             Text {
+                objectName: "swap_line"
+                visible: p.ioOpen
                 width: column.width
                 wrapMode: Text.WordWrap
                 text: "Takas türü: " + p.swapText(p.hasCard ? p.card.swap : "")
@@ -1113,6 +1217,7 @@ Panel {
                 property bool all: false
                 Text {
                     readonly property var opt: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption })[0] : undefined
+                    width: parent.width; wrapMode: Text.WordWrap
                     text: "PX4 parametreleri (" + (opt ? opt.name : p.currentOption) + ")"
                           + (p.bridgeStopped && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (durdu: son değerler)"
                              : p.bridgeNow && !p.listenerOnly ? " · değerler PX4'ün ULog'undan (canlı)" : " · değerler: PX4 köprüsü çalışınca")
@@ -1250,10 +1355,10 @@ Panel {
                 color: Theme.warn
             }
 
-            Heading { text: "KODUN YERİ VE SAHİBİ" }
+            Heading { objectName: "code_place"; visible: p.ioOpen; text: "KODUN YERİ VE SAHİBİ" }
             // Takip modu: Kurt's module in a read-only window (kurtk, CodeViewer.qml)
             Row {
-                visible: p.slot === "takip_modu"
+                visible: p.ioOpen && p.slot === "takip_modu"
                 spacing: 8
                 AfButton {
                     objectName: "code_open"
@@ -1265,81 +1370,65 @@ Panel {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: column.width - x
+                    wrapMode: Text.WrapAnywhere
                     text: "salt okunur · " + p.root.shortPath(p.root.px4TargetFolder)
                     color: Theme.textMuted
                     font.pixelSize: 13
                 }
             }
             Repeater {
-                model: p.hasCard ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption }) : []
+                model: p.hasCard && p.ioOpen ? (p.card.options || []).filter(function (o) { return o.option === p.currentOption }) : []
                 Column {
                     width: column.width
-                    property bool all: false
                     Text {
                         width: column.width
                         wrapMode: Text.WordWrap
-                        maximumLineCount: parent.all ? 100 : 2
-                        elide: Text.ElideRight
                         text: modelData.code || "—"
                         color: Theme.textPrimary; font.pixelSize: 13
-                        MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
                     }
                     Text {
                         text: (modelData.owner || "") + (modelData.item ? " · " + modelData.item : "")
-                              + ((modelData.code || "").length > 140 ? (parent.all ? "  · daha az ▴" : "  · tamamı ▸") : "")
                         color: Theme.textSecondary; font.pixelSize: 13
-                        MouseArea { anchors.fill: parent; onClicked: parent.parent.all = !parent.parent.all }
                     }
                 }
             }
             Line {
-                visible: !p.hasCard
+                visible: p.ioOpen && !p.hasCard
                 text: p.px4Side ? (p.slot === "takip_modu" ? "Kurt'un dalı: src/modules/auto_follow/ (dokunulmaz)" : "PX4 v1.17 (kilitli)")
                                 : p.simSide ? "Autopilot tez/sim/ (katalog kartı gelince ayrıntı)" : "Vision src/vision/zincir/ (katalog kartı gelince ayrıntı)"
                 font.pixelSize: 13
             }
 
             Heading { text: !p.root.sim ? "METRİKLER (ground truth yok)" : p.anyTruthMetric ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (son 30 sn)" }
+            // a metric: its name and value; how it is worked out is the name's tip (the plain card, 21.12)
             Repeater {
                 model: p.metricKeys
-                Column {
-                    width: column.width
+                Row {
                     readonly property var def: p.hasCard && p.card.metrikler ? p.card.metrikler[modelData] : undefined
-                    property bool open: false
-                    Row {
-                        spacing: 6
-                        Text {
-                            width: column.width * 0.55
-                            elide: Text.ElideRight
-                            text: (parent.parent.def && parent.parent.def.gercek ? "◆ " : "") + (parent.parent.def ? parent.parent.def.name : pipeline.metricLabelOf(modelData))
-                            color: parent.parent.def && parent.parent.def.gercek ? "#c58cff" : Theme.textSecondary
-                            font.pixelSize: 13
-                        }
-                        Text {
-                            text: p.metricValue(modelData, p.info.metrikler[modelData], parent.parent.def ? parent.parent.def.unit : undefined)
-                            color: Theme.textPrimary; font.pixelSize: 13; font.family: Theme.monoFont
-                        }
-                        Text {
-                            visible: parent.parent.def !== undefined && parent.parent.def.how !== undefined
-                            text: parent.parent.open ? "▾" : "nasıl hesaplandı ▸"
-                            color: Theme.accent
-                            font.pixelSize: 13
-                            MouseArea { anchors.fill: parent; onClicked: parent.parent.parent.open = !parent.parent.parent.open }
-                        }
+                    spacing: 6
+                    Text {
+                        objectName: "metric_name_" + modelData
+                        width: column.width * 0.55
+                        elide: Text.ElideRight
+                        text: (parent.def && parent.def.gercek ? "◆ " : "") + (parent.def ? parent.def.name : pipeline.metricLabelOf(modelData))
+                        color: parent.def && parent.def.gercek ? "#c58cff" : Theme.textSecondary
+                        font.pixelSize: 13
+                        MouseArea { id: metricArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                        ToolTip.visible: metricArea.containsMouse && parent.def !== undefined && parent.def.how !== undefined
+                        ToolTip.text: parent.def && parent.def.how ? parent.def.how : ""
+                        ToolTip.delay: 300
                     }
                     Text {
-                        visible: parent.open
-                        width: column.width
-                        wrapMode: Text.WordWrap
-                        text: parent.def && parent.def.how ? parent.def.how : ""
-                        color: Theme.textMuted
-                        font.pixelSize: 13
+                        text: p.metricValue(modelData, p.info.metrikler[modelData], parent.def ? parent.def.unit : undefined)
+                        color: Theme.textPrimary; font.pixelSize: 13; font.family: Theme.monoFont
                     }
                 }
             }
             Line {
                 visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0
-                text: p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
+                text: p.replayOther ? "kayıttan oynatma: canlı metrik gösterilmez"
+                      : p.px4Side ? (p.root.sim ? "metrik yok: " + p.root.bridgeSilence : "gerçek uçuşta: uçuştan sonra ULog'dan (ozet)")
                       : p.simSide ? (p.slot === "dunya_insan" || p.slot === "rota" ? "bu kutunun metriği yok" : "metrik yok: " + simBlocks.programOfSlot(p.slot) + " çalışmıyor")
                       : "zincir metrik bildirmiyor"
                 color: Theme.textMuted

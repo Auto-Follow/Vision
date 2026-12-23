@@ -1,0 +1,17 @@
+{"steps": [
+  {"print": "Oynatan zincir kısa süre susunca (yavaş bir kare) oynatma ekranı kapanıp baştan açılmaz; zincir kapanınca kapanır"},
+  {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
+  {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "every_ms": 200, "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
+  {"wait_until": "root.replaying && timeline.ready && replayVideo.shownFrame >= 0", "at_most": 10000, "must": true},
+  {"qml": "root.setView('bloklar')"},
+  {"stop_udp": "../samples/vision/durum_oynatma.json"},
+  {"wait": 2600},
+  {"expect": "!vision.live && root.replaying && timeline.ready && replayVideo.shownFrame >= 0", "why": "zincir 2,6 sn sustu: oynatma açık kalıyor"},
+  {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "every_ms": 200, "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
+  {"wait": 800},
+  {"expect": "root.replaying && root.view === 'bloklar'", "why": "paketler dönünce görünüm değişmedi"},
+  {"expect": "(function () { var n = 0; for (var i = 0; i < root.events.count; i++) if (root.events.get(i).message.indexOf('Kayıttan oynatma: ') === 0) n++; return n })() === 1", "why": "oynatma baştan başlamadı"},
+  {"stop_udp": "../samples/vision/durum_oynatma.json"},
+  {"wait_until": "!root.replaying", "at_most": 12000, "must": true},
+  {"quit": 0}
+]}

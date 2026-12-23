@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QProcess>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -52,6 +53,9 @@ private slots:
 	void startedAndStoppedEvents();
 	void findsThePx4Bridge();
 	void aRecorderAndItsChildAreOneProcess();
+	void aFileOpenInAnotherProgramIsNotItsScript();
+	void everyWayToStartAScriptIsFound();
+	void onlyTheScriptThatRunsGetsTheSignal();
 	void systemIdFromTheParameterFile();
 	void aParameterFileBeingWrittenKeepsTheSystemId();
 	void launcherStartsInANewSession();
@@ -138,6 +142,88 @@ void TestProcesses::findsThePx4Bridge()
 
 	QCOMPARE(kinds, QStringList({"sim_px4_kopru:sim_px4_kopru", "sim_px4_kopru:sim_px4_kopru", "sim_kutu_paylas:sim_kutu_paylas",
 				     "sim_konum_paylas:sim_konum_paylas"}));
+}
+
+// The program of a process counts, never the files it works on: a script open in an editor is not a running sim
+void TestProcesses::aFileOpenInAnotherProgramIsNotItsScript()
+{
+	const QList<QStringList> others = {
+		{"nano", "kayit.py"}, {"vim", "/a/tez/sim/px4_kopru.py"}, {"less", "af_los_gonder.py"}, {"nano", "/b/.venv/bin/vision_zinciri"},
+		{"/usr/bin/gedit", "/home/u/.local/bin/sim_kayit"}, {"tail", "-f", "konum_paylas.py"}, {"grep", "-m", "vision.zincir", "x.txt"},
+		{"python3", "-m", "py_compile", "kayit.py"}, {"python3", "analiz.py", "kayit.py"},
+		{"python3", "-c", "import time", "kayit.py"}, {"bash", "-c", "nano kayit.py"}, {"bash", "-c", "x", "sim_kayit"},
+		{"python3"}, {"bash", "-i"}, {"python3", "-m"}, {"python3", "-W"},
+		{"timeout", "60", "python3", "-m", "vision.zincir"} // the wrapper; the python it runs is a process of its own
+	};
+
+	for (const QStringList &argv : others) {
+		FoundProcess p;
+		QVERIFY2(!ProcessFinder::classify(argv, argv[0].section('/', -1).left(15), "/a", p), qPrintable(argv.join(' ') + " -> " + p.kind));
+	}
+}
+
+// the same programs as they are really started: Autopilot's short commands (a bash wrapper that execs python3 or the
+// analysis environment's python), an environment's own command, python's and bash's options, a path as it was typed
+void TestProcesses::everyWayToStartAScriptIsFound()
+{
+	const QList<QPair<QStringList, QString>> ours = {
+		{{"python3", "/a/tez/sim/kayit.py", "deneme"}, "sim_kayit:deneme"},
+		{{"/home/u/.venv-tez/bin/python", "-u", "/a/tez/sim/kayit.py", "deneme"}, "sim_kayit:deneme"},
+		{{"python3.12", "-W", "ignore", "-Xdev", "-Bu", "kayit.py", "--sure", "20"}, "sim_kayit:20"},
+		{{"bash", "/home/u/.local/bin/sim_kayit", "deneme"}, "sim_kayit:deneme"},
+		{{"/bin/bash", "-x", "sim_kayit"}, "sim_kayit:"},
+		{{"/home/u/.local/bin/sim_kayit", "deneme"}, "sim_kayit:deneme"},
+		{{"/usr/bin/python3", "-B", "/a/tez/sim/px4_kopru.py", "--px4", "0"}, "sim_px4_kopru:"},
+		{{"python3", "af_los_gonder.py"}, "kurt_sender:"},
+		{{"/b/.venv/bin/python3", "/b/.venv/bin/vision_zinciri", "coco_onnx"}, "vision_zinciri:coco_onnx"},
+		{{"/b/.venv/bin/python", "-m", "vision.zincir", "--kayit", "/k"}, "vision_zinciri:/k"},
+		{{"python3", "-um", "vision.zincir", "kusursuz"}, "vision_zinciri:kusursuz"},
+		{{"python3", "-mvision.zincir", "kusursuz"}, "vision_zinciri:kusursuz"},
+		{{"vision_zinciri", "kusursuz"}, "vision_zinciri:kusursuz"}
+	};
+
+	for (const auto &o : ours) {
+		FoundProcess p;
+		QVERIFY2(ProcessFinder::classify(o.first, o.first[0].section('/', -1).left(15), "/a", p), qPrintable(o.first.join(' ')));
+		QCOMPARE(p.kind + ":" + p.detail, o.second);
+	}
+}
+
+// the real /proc: the recording gets Ctrl+C, the editor that has its file open does not
+void TestProcesses::onlyTheScriptThatRunsGetsTheSignal()
+{
+	QTemporaryDir folder;
+	const QString script = folder.filePath("kayit.py"), wrapper = folder.filePath("sim_kayit");
+	writeFile(script, "import time\ntime.sleep(30)\n");
+	writeFile(wrapper, "#!/usr/bin/env bash\nexec python3 \"" + script.toUtf8() + "\" \"$@\"\n");
+	QVERIFY(QFile::setPermissions(wrapper, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+	const QString partition = QStringLiteral("af_surec_%1").arg(QCoreApplication::applicationPid());
+	QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+	environment.insert("GZ_PARTITION", partition);
+	QProcess editor, recording, timed;
+
+	for (QProcess *p : {&editor, &recording, &timed}) { p->setProcessEnvironment(environment); }
+
+	const auto stopAll = qScopeGuard([&] {
+		for (QProcess *p : {&editor, &recording, &timed}) { p->kill(); p->waitForFinished(5000); }
+	});
+	editor.start("bash", {"-c", "exec -a nano python3 '" + script + "'"});   // "nano\0.../kayit.py" in /proc
+	QVERIFY(editor.waitForStarted());
+	ProcessFinder finder("/proc", partition, 0);
+	QTest::qWait(700);                                     // bash has become "nano"
+	finder.scanNow();
+	QCOMPARE(finder.kinds(), QStringList());
+
+	recording.start(wrapper, {"deneme"});
+	timed.start("timeout", {"30", "python3", "-u", script, "sureli"});
+	QVERIFY(recording.waitForStarted() && timed.waitForStarted());
+	QTRY_VERIFY_WITH_TIMEOUT((finder.scanNow(), finder.processes().size() == 2), 5000);
+	QTest::qWait(300);                                     // both run python by now
+	finder.scanNow();
+	QCOMPARE(finder.kinds(), QStringList{"sim_kayit"});
+	QCOMPARE(finder.interrupt("sim_kayit"), 2);
+	QVERIFY(recording.waitForFinished(5000) && timed.waitForFinished(5000));
+	QCOMPARE(editor.state(), QProcess::Running);
 }
 
 void TestProcesses::startedAndStoppedEvents()

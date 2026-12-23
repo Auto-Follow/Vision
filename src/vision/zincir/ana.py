@@ -14,6 +14,7 @@ cannot be used. Without an installed entry point: ``python -m vision.zincir <tar
 """
 
 import argparse
+import contextlib
 import datetime
 import logging
 import os
@@ -260,9 +261,10 @@ def calistir(ayar: dict[str, Any]) -> int:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         zincir.kapat()
-        print(f"\n{zincir.ozet()}", flush=True)
-        if zincir.kayit is not None:
-            print(f"Kayıt klasörü: {zincir.kayit.klasor}", flush=True)
+        with contextlib.suppress(OSError):  # the log is on a full disk
+            print(f"\n{zincir.ozet()}", flush=True)
+            if zincir.kayit is not None:
+                print(f"Kayıt klasörü: {zincir.kayit.klasor}", flush=True)
     return 0
 
 

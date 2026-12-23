@@ -1,0 +1,27 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "kurallar": [
+  {
+   "istek": {
+    "komut": "blok",
+    "blok": "algilayici",
+    "yol": "/b/agir.py"
+   },
+   "gecikme": 17,
+   "cevap": {
+    "tamam": true,
+    "mesaj": "algılayıcı takıldı: agir.py"
+   }
+  },
+  {
+   "istek": {
+    "komut": "save"
+   },
+   "gecikme": 16.5,
+   "cevap": {
+    "tamam": true,
+    "mesaj": "kaydedildi: deneme"
+   }
+  }
+ ]
+}

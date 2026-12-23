@@ -1,0 +1,363 @@
+{
+ "steps": [
+  {
+   "print": "Kapalı kart (21.12 incelemesi, O1–O3; 1380 × 724): girdi etiketi çalışan seçeneğe göre, AF_LOS reddi nedeniyle, \"Kendi .py dosyam\" Yeni blok kutusuna götürür"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "qml": "root.setView('bloklar')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "wait_until": "catalog.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33,
+   "replace": {
+    "\"option\": \"opencv_onnx\"": "'\"option\": \"kusursuz_kutu\"'",
+    "\"option\": \"ortatepe_m10\"": "'\"option\": \"sim_gercek_yon\"'"
+   }
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu_ft.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "sim_status": "../samples/sim/kosu.jsonl"
+  },
+  {
+   "wait_until": "vision.live && bridge.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('<b>gerçek kutu ve yön (Float_V)</b> · gz topic /model/insan/kutu') === 0",
+   "why": "İnsanı bul, Simin gerçek kutusu çalışırken: girdi ground truth'un mesajı"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_output_label').text.indexOf('<b>kutular') === 0",
+   "why": "çıktı etiketi değişmez"
+  },
+  {
+   "hover_item": "io_input_lamp"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "expect": "(function g(it) { if (!it || !it.visible) return []; var a = it.truncated === true && it.text.length > 1 ? [it.text] : [], c = it.children || []; for (var i = 0; i < c.length; i++) a = a.concat(g(c[i])); return a })(blockDetail).length === 0",
+   "why": "kartta \"…\" ile kısalan yazı yok"
+  },
+  {
+   "qml": "root.openBlock('pikselden_yon')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('<b>gerçek kutu ve yön (Float_V)</b> · gz topic /model/insan/kutu') === 0",
+   "why": "Pikselden yön, Simin gerçek yönü çalışırken: girdi ground truth'un mesajı"
+  },
+  {
+   "expect": "root.pipelineArrows[0].label.indexOf('kamera karesi') === 0 && root.pipelineArrows[0].label.indexOf('kullanılmıyor: İnsanı bul şu an bunu alıyor: gerçek kutu ve yön (Float_V)') > 0 && root.pipelineArrows[2].label.indexOf('kullanılmıyor: Pikselden yön') > 0",
+   "why": "oklar: kendi verisi, altında çalışan seçeneğin aldığı"
+  },
+  {
+   "expect": "root.pipelineArrows[1].label.indexOf('kullanılmıyor') < 0 && root.pipelineArrows[3].label.indexOf('kullanılmıyor') < 0",
+   "why": "öbür oklar eskisi gibi"
+  },
+  {
+   "sim_status": "../samples/sim/kosu.jsonl"
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('<b>FOLLOW_TARGET (enlem, boylam, hız)</b> · MAVLink, UDP 14030') === 0",
+   "why": "Follow Target uçarken Takip modu'nun girdisi FOLLOW_TARGET"
+  },
+  {
+   "expect": "root.blockEnds[0].expectedHz === 4 && root.blockEnds[0].fresh === 0",
+   "why": "lambası ve hızı konum mesajınınki (4 Hz)"
+  },
+  {
+   "expect": "root.pipelineArrows[5].label.indexOf('kullanılmıyor: Takip modu şu an bunu alıyor: FOLLOW_TARGET') > 0",
+   "why": "gönderici oku: AF_LOS, altında FOLLOW_TARGET"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "expect": "(function g(it) { if (!it || !it.visible) return []; var a = it.truncated === true && it.text.length > 1 ? [it.text] : [], c = it.children || []; for (var i = 0; i < c.length; i++) a = a.concat(g(c[i])); return a })(blockDetail).length === 0",
+   "why": "kartta \"…\" ile kısalan yazı yok"
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu_ft.json"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait": 500
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('<b>kamera karesi') === 0 && root.pipelineArrows[0].label.indexOf('kullanılmıyor') < 0",
+   "why": "model çalışırken girdi kamera karesi"
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('FOLLOW_TARGET') < 0 && root.blockEnds[0].expectedHz === 30",
+   "why": "AUTO FOLLOW uçarken girdi AF_LOS"
+  },
+  {
+   "expect": "!((function g(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i], t)) return true; return false })(blockDetail, 'reddediliyor'))",
+   "why": "kabul edilirken ret satırı yok"
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu.json"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100,
+   "replace": {
+    "\"check_name\": \"CHECK_OK\"": "'\"check_name\": \"CHECK_AGE\"'"
+   }
+  },
+  {
+   "wait": 500
+  },
+  {
+   "hover_item": "follow_reject"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_reject').text === '✗ AF_LOS reddediliyor: yön eski (AF_DATA_TOUT)'",
+   "why": "kapalı kartta ret, nedeniyle"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "expect": "(function g(it) { if (!it || !it.visible) return []; var a = it.truncated === true && it.text.length > 1 ? [it.text] : [], c = it.children || []; for (var i = 0; i < c.length; i++) a = a.concat(g(c[i])); return a })(blockDetail).length === 0",
+   "why": "kartta \"…\" ile kısalan yazı yok"
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu.json"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_reject').visible",
+   "why": "kabulden hemen sonra satır yerinde (kart zıplamaz)"
+  },
+  {
+   "wait": 2600
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_reject').visible",
+   "why": "2 sn ret gelmeyince satır gider"
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu.json"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu_kayip_bekle.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_reject').visible",
+   "why": "\"hedef yok\" ret değildir"
+  },
+  {
+   "expect": "!((function g(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i], t)) return true; return false })(blockDetail, 'tak ▸'))",
+   "why": "Takip modu'nda takılacak .py dosyası yok"
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block').visible",
+   "why": "İnsanı bul: kapalı kartta Yeni blok kutusu yok"
+  },
+  {
+   "expect": "(function g(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i], t)) return true; return false })(blockDetail, 'Kendi .py dosyam · tak ▸')",
+   "why": "İnsanı bul: satır nereye götürdüğünü söylüyor"
+  },
+  {
+   "click_item": "option_dosya"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "blockDetail.ioOpen && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block').visible",
+   "why": "İnsanı bul: tıklayınca Ayrıntılar ve Yeni blok kutusu açık"
+  },
+  {
+   "expect": "(function(b) { var y = b.mapToItem(blockDetail, 0, 0).y; return y >= 0 && y < blockDetail.height / 2 })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block'))",
+   "why": "İnsanı bul: kart kutuya kaydı"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "qml": "root.openBlock('hedef_secici')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block').visible",
+   "why": "Hedefi seç: kapalı kartta Yeni blok kutusu yok"
+  },
+  {
+   "expect": "(function g(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i], t)) return true; return false })(blockDetail, 'Kendi .py dosyam · tak ▸')",
+   "why": "Hedefi seç: satır nereye götürdüğünü söylüyor"
+  },
+  {
+   "click_item": "option_dosya"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "blockDetail.ioOpen && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block').visible",
+   "why": "Hedefi seç: tıklayınca Ayrıntılar ve Yeni blok kutusu açık"
+  },
+  {
+   "expect": "(function(b) { var y = b.mapToItem(blockDetail, 0, 0).y; return y >= 0 && y < blockDetail.height / 2 })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block'))",
+   "why": "Hedefi seç: kart kutuya kaydı"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "qml": "root.openBlock('pikselden_yon')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block').visible",
+   "why": "Pikselden yön: kapalı kartta Yeni blok kutusu yok"
+  },
+  {
+   "expect": "(function g(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i], t)) return true; return false })(blockDetail, 'Kendi .py dosyam · tak ▸')",
+   "why": "Pikselden yön: satır nereye götürdüğünü söylüyor"
+  },
+  {
+   "click_item": "option_dosya"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "blockDetail.ioOpen && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block').visible",
+   "why": "Pikselden yön: tıklayınca Ayrıntılar ve Yeni blok kutusu açık"
+  },
+  {
+   "expect": "(function(b) { var y = b.mapToItem(blockDetail, 0, 0).y; return y >= 0 && y < blockDetail.height / 2 })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block'))",
+   "why": "Pikselden yön: kart kutuya kaydı"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

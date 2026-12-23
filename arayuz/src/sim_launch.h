@@ -62,12 +62,16 @@ class SimLaunch : public QObject
 	Q_PROPERTY(QString kurLine READ kurLine NOTIFY changed)     // kur.sh's last line while it runs
 	Q_PROPERTY(QString problem READ problem NOTIFY changed)     // why the last opening failed: "Sim açılmadı: ..." lines
 	Q_PROPERTY(QString terminalLog READ terminalLog NOTIFY changed)
+	// The terminal opened and PX4 has not come yet (it may compile for minutes): no second one meanwhile. It ends when
+	// PX4 is seen, the command ends, the terminal's window is closed, or no terminal came.
+	Q_PROPERTY(bool opening READ opening NOTIFY changed)
 
 public:
 	static constexpr int CHECK_TIMEOUT_MS = 60000, KUR_TIMEOUT_MS = 900000, POLL_MS = 400, LINES = 6;
 	// a terminal whose command never ended and whose PX4 never came is not watched after this (as OrphanWatch); one whose
 	// PX4 came and went without an exit code (the window closed by hand: bash gets SIGHUP, writes none) after GONE_MS
 	static constexpr double OPEN_WAIT_MS = 900000, GONE_MS = 30000;
+	static constexpr qint64 WINDOW_WAIT_MS = 30000; // the terminal's shell is seen within this, or no terminal came
 	// PX4 came but the command ended with an error within this of its first sight (the process finder looks once a
 	// second, so a PX4 that stops at "Unknown model" is sometimes seen): an opening that failed too
 	static constexpr qint64 SHORT_RUN_MS = 20000;
@@ -81,6 +85,8 @@ public:
 	QString kurLine() const { return _kurLine; }
 	QString problem() const { return _problem; }
 	QString terminalLog() const { return _terminalLog; }
+	bool opening() const { return _opening; }
+	void setWindowWait(qint64 ms) { _windowWaitMs = ms; } // for the tests
 
 	// Before the terminal: the setup check, kur.sh when it mends what is missing; then ready(), or failed() with problem
 	// (nothing opened). A check that cannot be read does not stop the opening (it says so).
@@ -92,7 +98,8 @@ public:
 	// SimOpen::terminalArguments with a new log and exit code file in the log folder (sim_terminal_<time>.log, .cikis)
 	Q_INVOKABLE QStringList terminalArguments(const QString &folder, const QString &line);
 	// after the terminal started: watch the exit code file and PX4. The command ended before PX4 was seen, or with an
-	// error within SHORT_RUN_MS of it: event and failed() with problem; else only an event.
+	// error within SHORT_RUN_MS of it: event and failed() with problem; else only an event. A window closed by hand
+	// before PX4 came: script and the make in it would go on compiling without a window, so they are stopped.
 	Q_INVOKABLE void watch();
 
 signals:
@@ -108,6 +115,8 @@ private:
 	void runKur(const QString &why, bool rebuilt);
 	void finish(bool ok, const QString &problem = QString());
 	void poll();
+	void setOpening(bool on);
+	void watchWindow(qint64 sinceMs); // the terminal's shell while PX4 has not come
 	QString newLog(const QString &name, const QString &suffix) const;
 
 	QString _logFolder, _autopilot, _stage, _kurLine, _problem, _terminalLog, _exitFile, _kurLog;
@@ -118,5 +127,8 @@ private:
 	QTimer _checkTimeout, _kurTimeout, _poll;
 	QDateTime _kurStart, _launchStart, _watchStart, _px4FirstSeen;
 	double _px4GoneMs{-1};
-	bool _cancelled{false}, _rechecked{false}, _checkTimedOut{false}, _kurTimedOut{false}, _px4Seen{false};
+	bool _cancelled{false}, _rechecked{false}, _checkTimedOut{false}, _kurTimedOut{false}, _px4Seen{false},
+	     _opening{false};
+	int _shellPid{0}, _shellGone{0}; // the terminal's shell (0: not seen yet) and how many looks in a row it was gone
+	qint64 _windowWaitMs{WINDOW_WAIT_MS};
 };

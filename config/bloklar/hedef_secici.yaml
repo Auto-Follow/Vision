@@ -9,10 +9,14 @@ what: >-
   yüksek kutu; kilitlenme ve çok kişi m11'in işi.
 input:
   kind: boxes
+  signal: "kutular (u0, v0, u1, v1, confidence)"
+  link: "aynı programda"
   text: "İnsanı bul'un kutuları"
   from: [algilayici]
 output:
   kind: box
+  signal: "hedef kutusu (u0, v0, u1, v1) ya da yok"
+  link: "aynı programda"
   text: "seçilen kutu ya da yok (bu karede hedef yok)"
   carrier: "Python değeri, aynı programda: Kutu ya da None (src/vision/zincir/sozlesmeler.py)"
   hz: 30

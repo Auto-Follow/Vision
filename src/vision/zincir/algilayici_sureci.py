@@ -186,29 +186,40 @@ class SurecAlgilayici:
             raise AlgilayiciError("algılayıcı resim istiyor, kare resimsiz geldi")
         if not self.surec.is_alive():
             raise AlgilayiciError(f"algılayıcı süreci kapandı (çıkış kodu {self.surec.exitcode})")
-        if self._bekleyen is None:
-            y, g = kare.resim.shape[:2]
-            if y * g * 3 > EN_BUYUK_KARE:
-                raise AlgilayiciError(f"kare paylaşılan bellekten büyük: {g}×{y}")
-            np.ndarray((y, g, 3), np.uint8, buffer=self._bellek.buf)[:] = kare.resim
-            ayarlar = dict(self.ayarlar) if self.ayarlar else None
-            self._uc.send(("kare", kare.kare_no, y, g, ayarlar))
-            self._bekleyen = kare.kare_no
+        y, g = kare.resim.shape[:2]
+        if y * g * 3 > EN_BUYUK_KARE:
+            raise AlgilayiciError(f"kare paylaşılan bellekten büyük: {g}×{y}")
+        bitis = time.monotonic() + KARE_SURESI_S
+        if self._bekleyen is not None:
+            self._cevap_bekle(bitis)  # an earlier frame's answer, too late: not this frame's boxes
+        np.ndarray((y, g, 3), np.uint8, buffer=self._bellek.buf)[:] = kare.resim
+        ayarlar = dict(self.ayarlar) if self.ayarlar else None
         try:
-            if not self._uc.poll(KARE_SURESI_S):
-                raise AlgilayiciError(f"algılayıcı {KARE_SURESI_S:g} s içinde cevap vermedi")
-            cevap = self._uc.recv()
-        except (EOFError, OSError) as hata:
-            raise AlgilayiciError(
-                f"algılayıcı süreci kapandı (çıkış kodu {self.surec.exitcode})"
-            ) from hata
-        self._bekleyen = None
+            self._uc.send(("kare", kare.kare_no, y, g, ayarlar))
+        except OSError as hata:
+            raise AlgilayiciError(self._kapandi_metni()) from hata
+        self._bekleyen = kare.kare_no
+        cevap = self._cevap_bekle(bitis)
         self.son_ms = cevap[3]
         if cevap[0] == "hata":
             raise RuntimeError(cevap[2])
         if self.guven is None:
             return cevap[2]
         return [k for k in cevap[2] if k[4] >= self.guven]
+
+    def _cevap_bekle(self, bitis: float) -> tuple:
+        """The child's answer to the frame it has, until bitis (time.monotonic())."""
+        try:
+            if not self._uc.poll(max(0.0, bitis - time.monotonic())):
+                raise AlgilayiciError(f"algılayıcı {KARE_SURESI_S:g} s içinde cevap vermedi")
+            cevap = self._uc.recv()
+        except (EOFError, OSError) as hata:
+            raise AlgilayiciError(self._kapandi_metni()) from hata
+        self._bekleyen = None
+        return cevap
+
+    def _kapandi_metni(self) -> str:
+        return f"algılayıcı süreci kapandı (çıkış kodu {self.surec.exitcode})"
 
     def kapat(self) -> None:
         """Stops the child (5 s, then killed) and lets the shared memory go (once)."""

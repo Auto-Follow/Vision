@@ -31,6 +31,7 @@ public:
 		bool selectable{true}; // PX4 says "not user selectable" for an external mode that did not register
 	};
 
+	static void quaternionToEuler(const float q[4], float &roll, float &pitch, float &yaw); // [rad], as QGC
 	static constexpr double HEARTBEAT_TIMEOUT_MS = 3000; // spec 2: no heartbeat for 3 s = PX4 not there
 
 	void feed(const QByteArray &datagram, double nowMs);

@@ -24,6 +24,7 @@ in order, once each:
     "bagla":    {link: folder}: the folder is made, the link points at it (an old link is replaced)
     "sil":      [link or file, ...]: removed (a program ends, sim_kayit removes denemeler/aktif)
     "durum":    fields merged into the status packet (from then on)
+    "gecikme":  seconds until the answer goes (a slow block or model); the status goes on meanwhile
     "son_paket": true: one more status packet first, before the rule's changes (a stopping chain's)
     "sus":      seconds without a status packet and with the settings channel closed (a chain that
                 started opens both together): a request of the chain's own is lost meanwhile
@@ -78,6 +79,7 @@ class FakeChain:
         self.status = status
         self.send = send  # sends one datagram to the interface's status port
         self.problems: list[str] = []
+        self.later: list[tuple[float, dict[str, Any], Any]] = []  # "gecikme": (when, answer, to)
         self.quiet_until = 0.0  # time.monotonic() before which the chain is not up yet ("sus")
 
     def quiet(self) -> bool:
@@ -88,9 +90,10 @@ class FakeChain:
         """Sends the status packet as it is now."""
         self.send(json.dumps(self.status, ensure_ascii=False).encode())
 
-    def answer(self, request: dict[str, Any]) -> dict[str, Any] | None:
-        """The next rule's answer; a request it does not expect is refused and noted, one sent
-        before the chain opened its channel is lost (None) and noted."""
+    def answer(self, request: dict[str, Any], sender: Any) -> dict[str, Any] | None:
+        """The next rule's answer (None: none, or a late one kept for due()); a request it does not
+        expect is refused and noted, one sent before the chain opened its channel is lost (None) and
+        noted."""
         fields = {k: v for k, v in request.items() if k != "no"}
         print(f"sahte zincir: istek {json.dumps(fields, ensure_ascii=False)}", flush=True)
         if self.quiet() and not str(fields.get("komut", "")).startswith("sinama_"):
@@ -119,7 +122,18 @@ class FakeChain:
             self.quiet_until = time.monotonic() + float(rule["sus"])
         if rule["cevap"] is None:
             return None
-        return {**rule["cevap"], "no": request.get("no")}
+        answer = {**rule["cevap"], "no": request.get("no")}
+        if "gecikme" in rule:
+            self.later.append((time.monotonic() + float(rule["gecikme"]), answer, sender))
+            return None
+        return answer
+
+    def due(self) -> list[tuple[dict[str, Any], Any]]:
+        """The late answers whose time has come."""
+        now = time.monotonic()
+        ready = [(answer, sender) for at, answer, sender in self.later if at <= now]
+        self.later = [entry for entry in self.later if entry[0] > now]
+        return ready
 
 
 def port_of(arguments: list[str], name: str) -> int:
@@ -164,11 +178,13 @@ def run(rules_file: Path, work: str, made: str, command: list[str]) -> int:
                 if now >= next_status and not chain.quiet():
                     chain.send_status()
                     next_status = now + STATUS_EVERY_S
+                for late, to in chain.due():
+                    channel.sendto(json.dumps(late, ensure_ascii=False).encode(), to)
                 try:
                     data, sender = channel.recvfrom(65507)
                 except TimeoutError:
                     continue
-                answer = chain.answer(json.loads(data))
+                answer = chain.answer(json.loads(data), sender)
                 if answer is not None:
                     channel.sendto(json.dumps(answer, ensure_ascii=False).encode(), sender)
         finally:

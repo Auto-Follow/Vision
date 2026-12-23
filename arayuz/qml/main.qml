@@ -365,7 +365,9 @@ ApplicationWindow {
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
 
     // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
-    readonly property var replay: vision.live && vision.replayPart ? vision.replayPart : null
+    // a chain that is silent for a moment while it plays (a slow frame) keeps the playback open; one that ended does not
+    readonly property bool chainHeard: vision.live || (vision.heard && chainRunning)
+    readonly property var replay: chainHeard && vision.replayPart ? vision.replayPart : null
     readonly property bool replaying: replay !== null
     // spec 14b: while a trial plays, Üstten görünüm and Sayılar draw the recording's moment (gercek_degerler.csv), not
     // the live Gazebo; when the playback ends, the live scene again
@@ -382,7 +384,7 @@ ApplicationWindow {
     // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation
     function askReplay(row) {
         if (!row || !row.folder) return
-        if (chainRunning) {
+        if (chainBusy) {
             pendingReplay = row
             confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
                               + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
@@ -394,6 +396,7 @@ ApplicationWindow {
         startReplay(row)
     }
     function startReplay(row) {
+        if (chainBusy) { logEvent(chainBusyText, 2); return }
         var args = [row.folder, "--duraklat", "--hiz", "kare"]
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Oynatma başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + args.join(" ") + ")", 1); return
@@ -401,9 +404,10 @@ ApplicationWindow {
         var pid = launcher.start("vision_zinciri", settings.chainCommand, args, settings.visionDir)
         logEvent(pid > 0 ? "Kayıttan oynatma açılıyor: " + shortCommand(settings.chainCommand) + " " + args.join(" ") + " (PX4'e hiçbir şey gönderilmez)"
                          : "Oynatma başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
+        watchChain(pid, "Oynatma")
     }
     Timer { id: replayRestart; interval: 500; repeat: true
-        onTriggered: if (!root.chainRunning && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
+        onTriggered: if (!root.chainBusy && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
 
     // while the chain plays a trial: the interface decodes its kamera.mkv itself and shows the status's frame; the time
     // line and the Takip modu / Dron boxes read the trial's own files (TrialTimeline, worker thread)
@@ -449,13 +453,12 @@ ApplicationWindow {
             root.chainAnswer(kind, fields)
         }
         function onAnswered(number, ok, message) {
-            // no answer at all (the channel's timeout): what waited for the answer stops waiting
-            if (!ok && message === "zincir cevap vermiyor" && root.chainKinds[number] !== undefined) {
-                var kind = root.chainKinds[number]
-                var k = root.chainKinds
-                delete k[number]
-                root.chainKinds = k
-                root.chainAnswer(kind, { tamam: false, mesaj: message })
+            // no answer yet (the channel's timeout): what waited for the answer stops waiting, but the request is kept:
+            // a busy chain's late answer is still taken
+            if (!ok && message === "zincir cevap vermiyor") {
+                if (root.chainKinds[number] !== undefined) root.chainAnswer(root.chainKinds[number], { tamam: false, mesaj: message })
+                if (root.chainRequests[number] !== undefined) root.logEvent("Zincir (" + root.chainRequests[number] + "): " + message, 2)
+                return
             }
             if (root.chainRequests[number] === undefined) return
             root.logEvent("Zincir (" + root.chainRequests[number] + "): " + message, ok ? 1 : 2)
@@ -492,7 +495,7 @@ ApplicationWindow {
     // --- comparing two options on the same frames (spec 8b; Vision m12 §24–§26, ko) ---------------------------------
     // the chain's "karsilastirma" status: evre a / b / metrikler, yuzde, kalan_s; durum "bitti" with its folder; live:
     // son (the newest frame's two outputs) and metrikler (the last 30 s)
-    readonly property var comparison: vision.live && vision.comparisonPart ? vision.comparisonPart : null
+    readonly property var comparison: (replaying ? chainHeard : vision.live) && vision.comparisonPart ? vision.comparisonPart : null
     readonly property bool comparing: comparison !== null && comparison.durum !== "bitti" && comparison.durum !== "durduruldu"
                                       && comparison.durum !== "hata"
     readonly property string comparisonFolder: comparison !== null && comparison.durum === "bitti" && comparison.klasor ? comparison.klasor : ""
@@ -516,7 +519,10 @@ ApplicationWindow {
     readonly property var presetState: vision.live && vision.presetPart ? vision.presetPart : null
     property bool reverting: false
     property var saveAsAnswer: ({})       // the last save_as answer: tamam, mesaj, var, zaman, oneri
-    property var blockWork: ({})          // slot -> {state: "template" | "testing" | "ok" | "refused", yol, kart, mesaj}
+    property var blockWork: ({})          // slot -> {state: "template" | "testing" | "ok" | "refused", yol, kart, mesaj, istek}
+    // the number of a slot's last "template" or "blok" request (blockWork's istek): an answer to an older one (late, after
+    // another file was chosen or attached) is not written to the card
+    property int blockRequests: 0
     function setBlockWork(slot, fields) {
         var w = Object.assign({}, blockWork)
         w[slot] = Object.assign({}, w[slot] || {}, fields)
@@ -534,12 +540,15 @@ ApplicationWindow {
         askChain({ komut: "revert" }, "Geri al (preset)", { kind: "revert" })
     }
     function startFromTemplate(slot) {
-        setBlockWork(slot, { state: "template", mesaj: "şablon kopyalanıyor…", yol: "", kart: null })
-        askChain({ komut: "template", yuva: slot }, "Şablondan başla: " + pipeline.slotNameOf(slot), { kind: "template", slot: slot })
+        var n = ++blockRequests
+        setBlockWork(slot, { state: "template", mesaj: "şablon kopyalanıyor…", yol: "", kart: null, istek: n })
+        askChain({ komut: "template", yuva: slot }, "Şablondan başla: " + pipeline.slotNameOf(slot), { kind: "template", slot: slot, istek: n })
     }
     function attachBlock(slot, path) {
-        setBlockWork(slot, { state: "testing", mesaj: "sınanıyor… (eski blok sürüyor)", yol: path })
-        askChain({ komut: "blok", blok: slot, yol: path }, "Tak: " + pipeline.slotNameOf(slot) + " ← " + shortPath(path), { kind: "blok", slot: slot })
+        var n = ++blockRequests
+        setBlockWork(slot, { state: "testing", mesaj: "sınanıyor… (eski blok sürüyor)", yol: path, istek: n })
+        askChain({ komut: "blok", blok: slot, yol: path }, "Tak: " + pipeline.slotNameOf(slot) + " ← " + shortPath(path),
+                 { kind: "blok", slot: slot, yol: path, istek: n })
     }
     function setBlockSetting(slot, name, value) {
         askChain({ komut: "ayar", yuva: slot, ad: name, deger: value }, pipeline.slotNameOf(slot) + " " + name + " " + Theme.num(value, 2))
@@ -557,6 +566,10 @@ ApplicationWindow {
             // when asked
             confirmDialog.ask("Dosya elle değişmiş", "Preset dosyası zincir açtıktan sonra elle değişmiş" + (a.zaman ? " (" + a.zaman + ")" : "")
                               + ". Kaydet o değişikliğin üstüne yazar. Üstüne yazılsın mı?", "Üstüne yaz", "saveOverwrite")
+        } else if ((kind.kind === "template" || kind.kind === "blok")
+                   && (blockWork[kind.slot] === undefined || blockWork[kind.slot].istek !== kind.istek)) {
+            // a late answer: another file was chosen or attached on the card meanwhile, which waits for its own answer
+            // (the answer still goes to Olaylar)
         } else if (kind.kind === "template") {
             setBlockWork(kind.slot, a.tamam ? { state: "template", yol: a.yol || "", kart: a.kart || null, mesaj: a.mesaj }
                                             : { state: "refused", mesaj: a.mesaj, yol: "" })
@@ -572,7 +585,7 @@ ApplicationWindow {
         portal.chooseFile(pipeline.slotNameOf(slot) + " için blok dosyası seç", "Python blok dosyası (.py)", ["*.py"])
     }
     function blockFileChosen(slot, path) {
-        setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null })
+        setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null, istek: 0 })   // waits for its own Tak
         blockFile.read(path, settings.visionDir)
     }
     // spec 13 (k6): "Kendi rota dosyam…": m06's route check first (sim_rota --denetle; errors by line number); only a
@@ -758,7 +771,7 @@ ApplicationWindow {
                 if (ok) root.openPath(extra.folder + "/ozet.txt", "Özet")
             } else if (kind === "sim_kayit") {
                 root.logEvent("sim_kayit bitti (" + (ok ? "özeti yazdı" : message) + ")", ok ? 1 : 2)
-            }
+            } else if (kind === "vision_zinciri") root.chainEnded(ok, message, extra)
         }
         function onDiskWarningStarted() {
             root.logEvent("Disk: kayıtlar " + Theme.num((records.trialBytes + Math.max(0, records.gazeboBytes)) / 1e9, 1)
@@ -827,6 +840,8 @@ ApplicationWindow {
             var gazeboAlone = (processes.gzServer || processes.isRunning("gz_gui")) && !processes.px4Running
             k.push(gazeboAlone ? { name: "Sim", shortName: "Gazebo arkada kaldı", level: 2, action: { id: "closeGazebo", text: "Gazebo'yu kapat" },
                                    message: "Gazebo çalışıyor ama PX4 yok (arkada kalmış olabilir)" }
+                  : !simStatus.running && simLaunch.opening ? { name: "Sim", shortName: "Sim açılıyor", level: 2,
+                                           message: "terminalde açılıyor; PX4 derleniyorsa birkaç dakika sürebilir (\"PX4 SITL\" penceresine bak)" }
                   : !simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
                                            action: processes.px4Running ? undefined : { id: "openSim", text: "Simi aç" },
                                            message: processes.px4Running ? "PX4 çalışıyor, Gazebo'nun dünyası henüz yayın yapmıyor (açılıyor olabilir)"
@@ -1091,7 +1106,7 @@ ApplicationWindow {
     // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
     function sceneFacts() {
         return { world: settings.world, personHeight: scene.personHeight, sceneLive: scene.live, route: scene.route,
-                 section: scene.section, percent: scene.percent, flightMode: mavlink.connected ? mavlink.flightMode : "" }
+                 section: scene.section, percent: scene.percent, flightMode: mavlink.connected ? mavlink.flightMode : "", replaying: replaying }
     }
     // a block's live values: the chain's slot, or a SİM box's message (m06 Adım 51)
     function infoOf(slot) {
@@ -1115,8 +1130,8 @@ ApplicationWindow {
         droneInfo = sim && !replaying ? bridge.messageOf("dron") : ({})
         replayValues = replaying && timeline.ready ? timeline.valuesAt(replay.t) : ({})
         var px4Card = isShown("blocks") && (selectedBlock === "takip_modu" || selectedBlock === "dron")
-        followSeries = sim && px4Card ? bridge.series() : ({})
-        followTransitions = sim ? bridge.transitions() : ({})
+        followSeries = sim && !replaying && px4Card ? bridge.series() : ({})
+        followTransitions = sim && !replaying ? bridge.transitions() : ({})
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
@@ -1186,9 +1201,49 @@ ApplicationWindow {
     property var pendingPreset: null
     readonly property string chainNotFound: settings.chainCommand + " bulunamadı ya da çalıştırılamıyor ("
                                             + shortPath(settings.visionDir) + "/.venv/bin ve PATH'e bakıldı; kurulum: Vision'da arayuz/README.md)"
+    // The chain this window started is watched until its process ends (Records): until the finder sees it (once a second)
+    // and while it opens (loading a model takes long) a second start is refused, and when it ends by itself Olaylar says
+    // why. A process that lives is opening, however long it takes; one the interface stopped has not failed.
+    readonly property bool chainBusy: chainRunning || records.jobs.indexOf("vision_zinciri") >= 0
+    readonly property string chainBusyText: chainRunning ? "Zincir zaten çalışıyor: önce Durdur" : "Zincir zaten açılıyor: ikincisi başlatılmadı"
+    property bool chainOpened: false       // the watched chain sent a status packet
+    property bool chainFailed: false       // the last one the window started ended before that
+    onChainRunningChanged: if (chainRunning) chainFailed = false
+    property double chainStartMs: 0
+    function watchChain(pid, what) {
+        if (pid <= 0) return
+        chainOpened = false
+        chainFailed = false
+        chainStartMs = Date.now()
+        records.watchJob("vision_zinciri", pid, launcher.lastLog, { what: what })
+    }
+    Connections {
+        target: vision
+        // not a stopped chain's last packet, which may still wait in the socket: no chain speaks this soon after its start
+        function onFrameChanged() { if (!root.chainOpened && Date.now() - root.chainStartMs > 300) root.chainOpened = true }
+    }
+    // the chain's own record could not be written any more (disk full, folder deleted): it goes on without it; said once
+    property string recordProblem: ""
+    Connections {
+        target: vision
+        function onFrameChanged() {
+            var last = vision.fieldText("son_olay"), head = "kayıt yazılamıyor: "
+            var problem = last.indexOf(head) === 0 ? last.substring(head.length) : ""
+            if (problem === root.recordProblem) return
+            root.recordProblem = problem
+            if (problem !== "") root.logEvent("Zincirin kaydı durdu: " + problem + "; zincir sürüyor", 3)
+        }
+    }
+    function chainEnded(ok, reason, extra) {
+        if (extra.interrupted || processes.wasSignalled(extra.pid)) return
+        if (chainOpened && ok) return          // it had opened and ended without an error: the finder's line says it
+        chainFailed = !chainOpened
+        logEvent(extra.what + (chainOpened ? " durdu: " : " açılamadı: ") + (reason !== "" ? reason : "nedenini yazmadan kapandı")
+                 + " (günlük " + shortPath(extra.log) + ")", 3)
+    }
     // vision_zinciri <preset> in a session of its own; an off-screen run never starts the real chain
     function startChain(preset) {
-        if (chainRunning) { logEvent("Zincir zaten çalışıyor: önce Durdur", 2); return }
+        if (chainBusy) { logEvent(chainBusyText, 2); return }
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Zincir başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + preset.name + ")", 1); return
         }
@@ -1196,9 +1251,11 @@ ApplicationWindow {
         var pid = launcher.start("vision_zinciri", settings.chainCommand, [own ? preset.file : preset.name], settings.visionDir)
         logEvent(pid > 0 ? "Zincir başlatılıyor: vision_zinciri " + preset.name + " (" + (preset.mode === "etkin" ? "active" : "shadow") + " mode)"
                          : "Zincir başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
+        watchChain(pid, "Zincir")
     }
     function stopChain() {
         var n = processes.interrupt("vision_zinciri")
+        if (n === 0 && records.interruptJob("vision_zinciri")) n = 1   // started a moment ago: the finder has not seen it
         logEvent(n > 0 ? "Zincire Ctrl+C (SIGINT) gönderildi" : "Durdurulacak zincir bulunamadı", n > 0 ? 1 : 2)
     }
     // choosing a preset while a chain runs: stop it, start the new one when it is gone
@@ -1212,7 +1269,7 @@ ApplicationWindow {
         else { stopChain(); presetRestart.restart() }
     }
     Timer { id: presetRestart; interval: 500; repeat: true
-        onTriggered: if (!root.chainRunning && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
+        onTriggered: if (!root.chainBusy && root.pendingPreset) { stop(); root.startChain(root.pendingPreset); root.pendingPreset = null } }
     // shadow / active (PX4'e gönder): one sender to PX4's 14540 at a time
     function setChainMode(active) {
         if (!active) { shadowAskedMs = Date.now(); askChain({ komut: "kip", kip: "golge" }, "shadow mode"); return }
@@ -1304,7 +1361,10 @@ ApplicationWindow {
 
     // --- sim control (spec 5; sim only) -----------------------------------------------------------------------------
     SimOpenDialog { id: simOpenDialog; root: root }
-    function openSimDialog() { simOpenDialog.open() }
+    function openSimDialog() {
+        if (simLaunch.opening) { logEvent("Sim zaten açılıyor: ikinci terminal açılmadı", 1); return }
+        simOpenDialog.open()
+    }
     property string simHeightText: ""   // the height the interface opened the sim with ("" = not opened here)
     property string simCameraSize: ""   // and its camera's size ("1920x1080", "2304x1296"; k1080)
     // sim_acilis (06.12): "Aç" first lets simLaunch check the set-up (kur.sh --denetle; kur.sh run when it mends what is
@@ -1689,7 +1749,8 @@ ApplicationWindow {
     }
     function leftoversGone() {
         stopDialog.close()
-        logEvent("PX4 geldi: önceki oturumdan kalanlar sorusu kapandı, hiçbir şey durdurulmadı", 1)
+        logEvent(processes.px4Running ? "PX4 geldi: önceki oturumdan kalanlar sorusu kapandı, hiçbir şey durdurulmadı"
+                                      : "Önceki oturumdan kalanlar kendiliğinden bitti", 1)
     }
     function leaveLeftovers() {
         stopDialog.close()
