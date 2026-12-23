@@ -634,7 +634,7 @@ class Zincir:
             )
 
     def _sablon_iste(self, istek: dict[str, Any], cevapla: Cevap) -> None:
-        """template (spec §28): the template of a slot copied into ~/auto_follow_bloklar/ (never
+        """template (spec §28): the template of a slot copied into ~/auto-follow-bloklar/ (never
         over a file); the answer has the copy's path and its card. The chain itself does not
         change: the copy is put in with a blok request."""
         from vision.zincir.sablon import SablonError, kopya_mesaji, sablon_kopyala
@@ -661,6 +661,7 @@ class Zincir:
             ad_denetle,
             degismis_hatasi,
             kaydet_nedeni,
+            kendi_klasoru,
             preset_yaz,
         )
         from vision.zincir.sablon import kisa_yol
@@ -681,7 +682,10 @@ class Zincir:
                 degismis = p.degismis()  # changed by hand since: not written over silently
                 if degismis is not None and not ustune:
                     raise degismis_hatasi(p, degismis)
-                sonuc = preset_yaz(self, Path(str(p.yol)).stem, ustune_yaz=True, kaydet=True)
+                yol = Path(str(p.yol))
+                # one opened from the folder of before is saved into today's: over nothing there
+                yerinde = yol.resolve().parent == kendi_klasoru().resolve()
+                sonuc = preset_yaz(self, yol.stem, ustune_yaz=ustune or yerinde, kaydet=True)
             else:
                 ustune, aciklama = istek.get("ustune_yaz", False), istek.get("aciklama")
                 if not isinstance(ustune, bool):

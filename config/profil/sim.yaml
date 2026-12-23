@@ -3,7 +3,7 @@
 #
 # Simin adları ve kamera değerleri burada YALNIZ DEĞER olarak durur; Vision kodu Autopilot'un dosyalarını okumaz
 # (kural 7). Kaynak: Autopilot ozellik/m06-sim-v2 (ee12a312f3) tez/sim/sim_ortak.py (dünya, dron, konular),
-# kusursuz kutu deney/m06-sim-kutu (a2c5a481f9) tez/sim/kutu_paylas.py. m06'da değişirse burası elle güncellenir.
+# ground truth kutusu deney/m06-sim-kutu (a2c5a481f9) tez/sim/kutu_paylas.py. m06'da değişirse burası elle güncellenir.
 #
 # Varsayım (m03/m05 yazılınca güncellenecek): AF_LOS simde udpin:127.0.0.1:14540 (PX4 SITL'in onboard bağlantısı;
 # sim-yon de burayı kullanır); durum UDP 5610, ayar kanalı UDP 5611 (H15); saat Gazebo'nun sim saati.
@@ -46,7 +46,7 @@ komut:
   adres: 127.0.0.1:5611            # canlı ayar kanalı (vision_ayar)
 
 kayit:
-  kok: ~/auto_follow_kayitlar/vision   # her koşu <tarih>_<saat>_<tarif>/ (repo dışı, kural 9)
+  kok: ~/auto-follow-kayitlar/vision   # her koşu <tarih>_<saat>_<tarif>/ (repo dışı, kural 9)
 
 golge:                             # shadow mode karşılaştırması (Ö2) ve K1 uyarısı
   uyari_deg: 1.0                   # son pencere_s'nin ortancası bunu aşarsa UYARI

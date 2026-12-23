@@ -43,14 +43,17 @@ from vision.zincir.kayit import Kayit, KayitError, varsayilan_klasor, vision_com
 from vision.zincir.kayittan import deneme_mi, gercek_kur, oynatma_ayari
 from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
 from vision.zincir.preset import sha256_uyarilari
+from vision.zincir.sablon import kisa_yol
 from vision.zincir.sozlesmeler import sha256_dosya
 from vision.zincir.tarif import (
+    ESKI_TARIF_ADLARI,
     KENDI_TARIF_KLASORU,
     KomutSatiri,
     TarifError,
     ayar_kur,
     depo_koku,
-    kendi_tarif_klasoru,
+    kendi_tarif_listesi,
+    kendi_tarif_yollari,
     tarif_aciklamalari,
     tarif_bul,
     tarif_listesi,
@@ -133,7 +136,7 @@ def _sim_gercek_yon(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> Si
 
 
 YONLER = {
-    "ortatepe_m10": lambda ayar, dinleyici: OrtatepeM10Yon(ayar["kamera_profili"]),
+    "govde_dogrultusu": lambda ayar, dinleyici: OrtatepeM10Yon(ayar["kamera_profili"]),
     "sim_gercek_yon": _sim_gercek_yon,
     "dosya": lambda ayar, dinleyici: DosyaYon(
         ayar["pikselden_yon"]["yol"],
@@ -364,14 +367,22 @@ def ad_cakismasi(ad: str) -> str | None:
     git comes first); None otherwise."""
     if "/" in ad or ad.endswith((".yaml", ".yml")) or ad not in tarif_listesi():
         return None
-    kendi = kendi_tarif_klasoru() / f"{ad}.yaml"
-    if not kendi.is_file():
+    kendi = kendi_tarif_yollari().get(ad)
+    if kendi is None:
         return None
-    yol = f"{KENDI_TARIF_KLASORU}/{ad}.yaml"
+    yol = kisa_yol(kendi)
     return (
         f"'{ad}' adında kişisel bir preset de var ({yol}): ortak olan açılıyor; "
         f"kişisel olanı açmak için: {KOMUT} {yol}"
     )
+
+
+def eski_ad_notu(ad: str) -> str | None:
+    """What to say when a name opens git's preset by its old name; None otherwise."""
+    yeni = ESKI_TARIF_ADLARI.get(ad)
+    if yeni is None or ad in kendi_tarif_listesi():
+        return None
+    return f"'{ad}' preset'inin yeni adı: {yeni}"
 
 
 def _ozet(ayar: dict[str, Any]) -> str:
@@ -407,6 +418,9 @@ def main(argv: list[str] | None = None) -> int:
             uyari = ad_cakismasi(argumanlar.tarif)
             if uyari is not None:
                 print(f"UYARI: {uyari}", flush=True)
+            not_ = eski_ad_notu(argumanlar.tarif)
+            if not_ is not None:
+                print(f"Not: {not_}", flush=True)
             ayar = ayar_kur(
                 tarif_bul(argumanlar.tarif),
                 KomutSatiri(

@@ -15,7 +15,7 @@ Girdi
 
 Bu hâliyle bozulmasız iğne deliği (pinhole) kamerası: simde Ortatepe'nin m10'uyla aynı yönü verir.
 Değiştir: adımları kendi yönteminle; YAZAN ve NE_YAPAR satırlarını da.
-Tak: vision_ayar yon ~/auto_follow_bloklar/yon_benim.py (önce ayrı süreçte sınanır).
+Tak: vision_ayar yon ~/auto-follow-bloklar/yon_benim.py (önce ayrı süreçte sınanır).
 """
 
 import math

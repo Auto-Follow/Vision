@@ -45,7 +45,7 @@ output:
     - {name: z, unit: "-", what: "aşağı", key: 2, min: -1, max: 1}
 swap: restart
 options:
-  - option: ortatepe_m10
+  - option: govde_dogrultusu
     name: Gövde doğrultusu (Vision)
     owner: Yusuf Ortatepe
     item: m10

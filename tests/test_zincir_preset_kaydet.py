@@ -183,8 +183,8 @@ def test_farkli_kaydet_ad_denetimi_ve_ustune_yazma(ev):
     zincir = _zincir()
     try:
         for ad, parca, oneri in (
-            ("ground_truth", "ortak bir preset'in adı", "kusursuz_benim"),
-            ("Kusursuz", "ortak bir preset'in adı", "Kusursuz_benim"),
+            ("ground_truth", "ortak bir preset'in adı", "ground_truth_benim"),
+            ("Ground_Truth", "ortak bir preset'in adı", "Ground_Truth_benim"),
             ("yön denemesi", "yalnız harf, rakam, _ ve -", "yon_denemesi"),
             ("_gizli", "harf ya da rakamla başlar", "gizli"),
             ("a" * 41, "1–40 harf", "a" * 40),
@@ -474,3 +474,29 @@ def test_utf8_olmayan_preset_listeyi_dusurmez(ev, capsys):
     assert "okunamadı" in satir["aciklama"] and "UTF-8" in satir["aciklama"]
     assert ayar_komutu.main(["presetler"]) == 0
     assert "windows" in capsys.readouterr().out
+
+
+def test_eski_klasorden_acilan_preset_yeni_klasore_kaydedilir(ev):
+    """Kaydet never writes into the folder of before, nor over another preset of that name."""
+    eski = ev / "auto_follow_kayitlar" / "tarifler" / "benim.yaml"
+    eski.parent.mkdir(parents=True)
+    metin = tarif_bul("ground_truth").read_text(encoding="utf-8")
+    eski.write_text(metin.replace("ad: ground_truth", "ad: benim"), encoding="utf-8")
+    onceki = eski.read_bytes()
+    yeni = ev / "auto-follow-kayitlar" / "tarifler" / "benim.yaml"
+    zincir = _zincir(ayar_kur(tarif_bul("benim")))
+    try:
+        assert zincir.ayarlar()["preset"]["kaynak"] == "kendi"
+        assert _iste(zincir, {"komut": "ayar", "ad": "gecikme_ms", "deger": 80})[0]
+        yeni.parent.mkdir(parents=True)
+        yeni.write_text("ad: benim\n", encoding="utf-8")  # another one, made meanwhile
+        tamam, mesaj, ek = _iste(zincir, {"komut": "save"})
+        assert not tamam and "zaten var" in mesaj and yeni.read_text() == "ad: benim\n"
+        yeni.unlink()
+        tamam, mesaj, ek = _iste(zincir, {"komut": "save"})
+        assert tamam and ek["yol"] == str(yeni), mesaj
+        assert zincir.ayarlar()["preset"]["yol"] == str(yeni)
+    finally:
+        zincir.kapat()
+    assert eski.read_bytes() == onceki and tarif_bul("benim") == yeni
+    assert ayar_kur(yeni)["bozucu"]["gecikme_ms"] == 80

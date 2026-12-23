@@ -14,7 +14,7 @@ Girdi
 Bu hâliyle: confidence'ı en_az_guven'den düşük kutulara bakmaz; önceki karede bir kutu seçildiyse
 ortası ona en yakın kutuyu, seçilmediyse confidence'ı en yüksek kutuyu seçer.
 Değiştir: seçme kuralını kendi yönteminle; YAZAN ve NE_YAPAR satırlarını da.
-Tak: vision_ayar secici ~/auto_follow_bloklar/secici_benim.py (önce ayrı süreçte sınanır).
+Tak: vision_ayar secici ~/auto-follow-bloklar/secici_benim.py (önce ayrı süreçte sınanır).
 """
 
 YAZAN = "adını yaz"

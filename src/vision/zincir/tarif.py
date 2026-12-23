@@ -37,6 +37,22 @@ class TarifError(ValueError):
     """A recipe or profile that cannot be used; the message is Turkish and names the field."""
 
 
+# Names of before 23.12.2026 (m20 spec "Adlandırma düzeni"): a user's own preset, a record's card
+# and a request may still have them. Read only: nothing is written with an old name.
+ESKI_TUR_ADLARI = {"pikselden_yon": {"ortatepe_m10": "govde_dogrultusu"}}
+ESKI_TARIF_ADLARI = {
+    "kusursuz": "ground_truth",
+    "kusursuz_gecikmeli": "ground_truth_gecikmeli",
+    "kusursuz_pi_zamanlamasi": "ground_truth_pi_zamanlamasi",
+    "kusursuz_kutu_m10": "ground_truth_govde_dogrultusu",
+}
+
+
+def yeni_tur(bolum: str, tur: Any) -> Any:
+    """The kind of a section by its name of today."""
+    return ESKI_TUR_ADLARI.get(bolum, {}).get(tur, tur) if isinstance(tur, str) else tur
+
+
 # --- The schema -----------------------------------------------------------------------------------
 # A field is (types, check or None). A section is a dict of fields. None in types: may be null.
 Denetim = Callable[[Any], str | None]  # returns the reason in Turkish when the value is wrong
@@ -71,7 +87,7 @@ def _adresler(deger: Any) -> str | None:
         return "en az bir adres olmalı"
     for adres in deger:
         if not isinstance(adres, str) or _adres(adres) is not None:
-            return f"her adres 'makine:kapı' olmalı, verilen: {adres!r}"
+            return f"her adres 'makine:port' olmalı, verilen: {adres!r}"
     return None
 
 
@@ -169,7 +185,7 @@ ALGILAYICI_ALANLARI: dict[str, dict[str, tuple]] = {
 }
 SECICI_ALANLARI: dict[str, dict[str, tuple]] = {"en_guvenli": {}, "dosya": dict(_DOSYA_ALANLARI)}
 YON_ALANLARI: dict[str, dict[str, tuple]] = {
-    "ortatepe_m10": {},
+    "govde_dogrultusu": {},
     "sim_gercek_yon": {},  # the true direction of the sim (open blocks, spec §16)
     "dosya": dict(_DOSYA_ALANLARI),
 }
@@ -230,7 +246,7 @@ SEMA: dict[str, Any] = {
 VARSAYILAN: dict[str, Any] = {
     "kip": "golge",
     "hedef_secici": {"tur": "en_guvenli"},
-    "pikselden_yon": {"tur": "ortatepe_m10"},
+    "pikselden_yon": {"tur": "govde_dogrultusu"},
     "kusursuz_kutu": None,
     "bozucu": {"gecikme_ms": 0, "her": 1},
     "bozucu_izni": False,
@@ -245,9 +261,9 @@ VARSAYILAN: dict[str, Any] = {
     "durum": {"adresler": ["127.0.0.1:5610"]},
     "komut": {"adres": "127.0.0.1:5611"},
     "kayit": {
-        "kok": "~/auto_follow_kayitlar/vision",
+        "kok": "~/auto-follow-kayitlar/vision",
         "klasor": None,
-        "karsilastirma": "~/auto_follow_kayitlar/karsilastirmalar",
+        "karsilastirma": "~/auto-follow-kayitlar/karsilastirmalar",
     },
     "golge": {"uyari_deg": 1.0, "pencere_s": 10.0, "en_az": 10},
 }
@@ -316,17 +332,33 @@ def tarif_listesi() -> list[str]:
 
 
 # the user's own presets (Farklı kaydet, spec §30-§31): outside the repository, "~" at call time
-KENDI_TARIF_KLASORU = "~/auto_follow_kayitlar/tarifler"
+KENDI_TARIF_KLASORU = "~/auto-follow-kayitlar/tarifler"
+ESKI_KENDI_TARIF_KLASORU = "~/auto_follow_kayitlar/tarifler"  # of before 23.12.2026: only read
 
 
 def kendi_tarif_klasoru() -> Path:
-    """~/auto_follow_kayitlar/tarifler/ ("~" expanded now: the tests give a HOME of their own)."""
+    """~/auto-follow-kayitlar/tarifler/, where the user's own presets are written ("~" expanded
+    now: the tests give a HOME of their own)."""
     return Path(os.path.expanduser(KENDI_TARIF_KLASORU))
 
 
+def kendi_tarif_klasorleri() -> tuple[Path, Path]:
+    """The folders the user's own presets are read from: today's, then the one of before."""
+    return kendi_tarif_klasoru(), Path(os.path.expanduser(ESKI_KENDI_TARIF_KLASORU))
+
+
+def kendi_tarif_yollari() -> dict[str, Path]:
+    """name -> file of the user's own presets, by name (today's folder first)."""
+    yollar: dict[str, Path] = {}
+    for klasor in kendi_tarif_klasorleri():
+        for yol in klasor.glob("*.yaml"):
+            yollar.setdefault(yol.stem, yol)
+    return dict(sorted(yollar.items()))
+
+
 def kendi_tarif_listesi() -> list[str]:
-    """The names of the user's own presets, sorted (none when the folder is missing)."""
-    return sorted(p.stem for p in kendi_tarif_klasoru().glob("*.yaml"))
+    """The names of the user's own presets, sorted (none when the folders are missing)."""
+    return list(kendi_tarif_yollari())
 
 
 def tarif_aciklamalari() -> dict[str, str]:
@@ -342,19 +374,22 @@ def tarif_aciklamalari() -> dict[str, str]:
 
 def tarif_bul(ad_ya_da_yol: str) -> Path:
     """A recipe by its name, first in config/tarifler/ (git, the same on every machine), then in
-    ~/auto_follow_kayitlar/tarifler/ (the user's own; spec §31: a name means the same thing
-    everywhere, so git comes first), or by a path (it has a "/" or ends in .yaml / .yml; relative
-    to the current folder)."""
+    the user's own (kendi_tarif_yollari; spec §31: a name means the same thing everywhere, so git
+    comes first), then as an old name of git's (ESKI_TARIF_ADLARI), or by a path (it has a "/" or
+    ends in .yaml / .yml; relative to the current folder)."""
     if "/" in ad_ya_da_yol or ad_ya_da_yol.endswith((".yaml", ".yml")):
         yol = Path(ad_ya_da_yol).expanduser()
         if not yol.is_file():
             raise TarifError(f"'{ad_ya_da_yol}' dosyası yok")
         return yol.resolve()
-    for klasor in (tarif_klasoru(), kendi_tarif_klasoru()):
-        yol = klasor / f"{ad_ya_da_yol}.yaml"
-        if yol.is_file():
-            return yol
-    kendi = kendi_tarif_listesi()
+    yol = tarif_klasoru() / f"{ad_ya_da_yol}.yaml"
+    if yol.is_file():
+        return yol
+    kendi = kendi_tarif_yollari()
+    if ad_ya_da_yol in kendi:
+        return kendi[ad_ya_da_yol]
+    if ad_ya_da_yol in ESKI_TARIF_ADLARI:
+        return tarif_klasoru() / f"{ESKI_TARIF_ADLARI[ad_ya_da_yol]}.yaml"
     ek = f"; kişisel preset'ler: {', '.join(kendi)}" if kendi else ""
     raise TarifError(
         f"'{ad_ya_da_yol}' adında preset yok. "
@@ -371,10 +406,10 @@ def depo_yolu(deger: str) -> str:
 def adres_coz(adres: Any) -> tuple[str, int]:
     """'host:port' -> (host, port); TarifError when it is not one."""
     if not isinstance(adres, str) or adres.count(":") != 1:
-        raise TarifError(f"adres 'makine:kapı' olmalı, verilen: {adres!r}")
+        raise TarifError(f"adres 'makine:port' olmalı, verilen: {adres!r}")
     makine, kapi = adres.split(":")
     if not makine or not kapi.isdigit() or not 0 < int(kapi) < 65536:
-        raise TarifError(f"adres 'makine:kapı' olmalı (kapı 1–65535), verilen: {adres!r}")
+        raise TarifError(f"adres 'makine:port' olmalı (port 1–65535), verilen: {adres!r}")
     return makine, int(kapi)
 
 
@@ -466,11 +501,14 @@ def _turlu_denetle(
 
 
 def _kisa_bicim(veri: dict[str, Any]) -> dict[str, Any]:
-    """`hedef_secici: en_guvenli` is short for `hedef_secici: {tur: en_guvenli}` (any kind)."""
+    """`hedef_secici: en_guvenli` is short for `hedef_secici: {tur: en_guvenli}` (any kind); an
+    old name of a kind is read as today's."""
     veri = dict(veri)
     for bolum in TURLU_BOLUMLER:
         if isinstance(veri.get(bolum), str):
             veri[bolum] = {"tur": veri[bolum]}
+        if isinstance(veri.get(bolum), dict) and "tur" in veri[bolum]:
+            veri[bolum] = {**veri[bolum], "tur": yeni_tur(bolum, veri[bolum]["tur"])}
     return veri
 
 

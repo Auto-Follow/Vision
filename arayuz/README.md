@@ -80,12 +80,12 @@ ekrana sığan ölçek kullanılır: pencere öbür ekrana da taşınabilir. Bir
 değiştirmez). PX4 yeniden derlenmişse (`make px4_sitl`) ya da `git pull`'la yeni bir dünya, model ya da eklenti geldiyse
 `kur.sh`'ı arayüz kendisi çalıştırır, sonra simi açar. Olaylar'da ve Simi aç penceresinde "PX4 yeniden derlenmiş (…): kur.sh
 çalıştırılıyor…", sonra "kur.sh bitti" görünür. kur.sh başarısız olursa sim açılmaz: pencere son satırlarını gösterir (tamamı
-`~/auto_follow_kayitlar/arayuz/gunluk/kur_<tarih>.log`). PX4 hiç derlenmemişse sim açılmaz: önce Autopilot klasöründe
+`~/auto-follow-kayitlar/arayuz/gunluk/kur_<tarih>.log`). PX4 hiç derlenmemişse sim açılmaz: önce Autopilot klasöründe
 `make px4_sitl` çalıştır.
 
 "PX4 SITL" terminali PX4 açılmadan (ya da açılır açılmaz) kapanırsa Simi aç penceresi denenen seçimlerle yeniden açılır ve
 nedenini yazar: kaç saniye sonra kapandığı, çıkış kodu ve terminalin son satırları (Olaylar'da da). Terminalin tamamı
-`~/auto_follow_kayitlar/arayuz/gunluk/sim_terminal_<tarih>.log` dosyasındadır. Komut terminalde `script` ile çalışır; pxh> ve
+`~/auto-follow-kayitlar/arayuz/gunluk/sim_terminal_<tarih>.log` dosyasındadır. Komut terminalde `script` ile çalışır; pxh> ve
 Ctrl+C eskisi gibidir.
 
 Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip modu ve Dron kartları, Mod ▾'da Follow Target),
@@ -93,7 +93,7 @@ Simde "Simi aç" sim yardımcılarını da başlatır: `sim_px4_kopru` (Takip mo
 başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başlatıp durdurabilirsin. Arayüzün açtığı (ya da arayüzden
 "Simi kapat" ile kapatılan) sim kapanınca üçü de Ctrl+C ile durur; terminalden açılmış olanlar da (özel seçenekle açtıysan
 sonraki simde yeniden kendin aç). Terminalden açılıp terminalden kapatılan simde durmazlar. Günlükleri
-`~/auto_follow_kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
+`~/auto-follow-kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
 
 Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --tohum 1` ile başlatır (telefon GPS'i gibi
 hata; betik her başladığında aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
@@ -131,7 +131,7 @@ bu durumda da (ya da **Açık bırak ve kapat**tan sonra) PX4'leri kapandıktan 
 
 ## Modeller
 
-`kusursuz` ile başlayan preset'ler model dosyası istemez. Öbür preset'ler modelleri `~/auto-follow-modeller/` klasöründe arar. Model
+`ground_truth` ile başlayan preset'ler model dosyası istemez. Öbür preset'ler modelleri `~/auto-follow-modeller/` klasöründe arar. Model
 dosyaları repoya konmaz (kural 9).
 
 ## Testler
