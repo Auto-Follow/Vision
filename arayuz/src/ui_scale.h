@@ -8,7 +8,7 @@
 // The window must fit the screen (olc, 03.12): a scale that leaves less than kMinWidth × kMinHeight is made smaller when
 // the interface opens, to the largest multiple of 5 % that fits. The choice itself stays saved: a larger screen uses it.
 // The screen is known only after QGuiApplication, the scale is read by it: when the scale must be smaller, main() starts
-// the program again in the same process (execv) before any window is made, with the screen's room in AF_ARAYUZ_EKRAN.
+// the program again in the same process (execv) before any window is made, with the screen's room in AUTO_FOLLOW_EKRAN.
 // With several screens (kon, 04.12) the scale fits the one with the least room, as the window may be moved to it, and the
 // smallest window is the same on all of them.
 //

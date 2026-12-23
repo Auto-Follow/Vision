@@ -53,7 +53,7 @@ Komutun kurulduğunu görmek için:
 arayuz/derle.sh
 ```
 
-Betik programı derler, `af_arayuz` kısa komutunu kurar ve uygulama menüsüne "Auto-Follow"u ekler. `git pull`'dan ya da dal
+Betik programı derler, `auto-follow-arayuz` kısa komutunu kurar ve uygulama menüsüne "Auto-Follow"u ekler. `git pull`'dan ya da dal
 değiştirdikten sonra yeniden çalıştır. Sonunda "PATH'te değil" notu çıkarsa oturumu kapatıp aç.
 
 ### 4. QGroundControl'de bir kez yapılacak ayar
@@ -65,7 +65,7 @@ drona bir şey gönderemez.
 ## Açmak
 
 ```bash
-af_arayuz
+auto-follow-arayuz
 ```
 
 ya da uygulama menüsünden "Auto-Follow".
@@ -74,7 +74,7 @@ Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → **Arayüz ölç
 paneller birlikte büyür). Uygula arayüzü kapatıp yeniden açar; sim, zincir ve kayıt sürer. Seçilen yüzde
 ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satırı söyler; seçim durur). İki ekranda küçük
 ekrana sığan ölçek kullanılır: pencere öbür ekrana da taşınabilir. Bir kez denemek için:
-`af_arayuz --olcek 125` (kaydedilmez).
+`auto-follow-arayuz --olcek 125` (kaydedilmez).
 
 **Simi aç** simi açmadan önce kurulumu denetler (Kurulum denetimi'nin PX4, bağlar ve eklentiler kısmı; hiçbir şey
 değiştirmez). PX4 yeniden derlenmişse (`make px4_sitl`) ya da `git pull`'la yeni bir dünya, model ya da eklenti geldiyse
@@ -95,14 +95,14 @@ başlatılmaz. Her birini kendi kartındaki Başlat / Durdur düğmesiyle başla
 sonraki simde yeniden kendin aç). Terminalden açılıp terminalden kapatılan simde durmazlar. Günlükleri
 `~/auto-follow-kayitlar/arayuz/gunluk/` klasöründedir. `sim_yon_paylas` kendiliğinden başlamaz.
 
-Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --tohum 1` ile başlatır (telefon GPS'i gibi
+Konum kaynağı kartında **Konum hatası** seçilir: **Gerçekçi (~3 m)** `sim_konum_paylas --seed 1` ile başlatır (telefon GPS'i gibi
 hata; betik her başladığında aynı hata dizisi), **Hatasız** `sim_konum_paylas --hata 0` ile. Seçim değişince çalışan betik Ctrl+C ile durur
 ve yeni ayarla yeniden başlar (Follow Target sürerken önce onay sorar). Betik çalışırken düğmeler betiğin yayınladığı ayarı gösterir;
 betik ayarını henüz yayınlamadıysa "bekleniyor", hiç yayınlamıyorsa "bilinmiyor" yazar. Çalışmıyorsa seçim görünür. Seçim kaydedilmez: arayüz her açılışta Gerçekçi ile
 başlar.
 
 Kayıt penceresindeki **Amaç** satırı isteğe bağlıdır; doluysa `sim_kayit <ad> --amac="<metin>"` olur ve Kayıtlar'da denemenin
-adının üstüne gelince görünür. Kayıtlar'da seçili denemede `af_log_analiz.txt` varsa (ozet yazar) **Takip analizini aç**
+adının üstüne gelince görünür. Kayıtlar'da seçili denemede `af_log_analiz.txt` varsa (sim_ozet yazar) **Takip analizini aç**
 düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir.
 
 ## Kapatmak
@@ -115,7 +115,7 @@ Yalnız simde (gerçek uçuşta kapatma eskisi gibidir: hiçbir şey durmaz, sor
 - **Arayüzü kapatmak** (pencerenin ×'i ya da yalnız simde Ctrl+Q): arkada bir şey çalışıyorsa "Arkada çalışanlar" sorulur:
   **Hepsini durdur ve kapat** (Enter; yukarıdaki sırayla durdurur, hepsi durunca arayüz kapanır), **Açık bırak ve kapat**
   (eskisi gibi: hiçbiri durmaz), **Vazgeç** (Esc). Hiçbir şey çalışmıyorsa sormadan kapanır. QGC'ye ve terminalden açılmış
-  yön göndericisine (`sim_yon_paylas`) dokunulmaz; Kayıtlar'dan başlatılmış `ozet` ve `karsilastir` listede görünür ama durdurulmaz (kendileri biter).
+  yön göndericisine (`sim_yon_paylas`) dokunulmaz; Kayıtlar'dan başlatılmış `sim_ozet` ve `sim_karsilastir` listede görünür ama durdurulmaz (kendileri biter).
 - **Terminal**: arayüzü açtığın terminal kapanırsa ya da orada Ctrl+C'ye basarsan (SIGHUP, SIGINT; `kill` ile SIGTERM)
   arayüz sormadan hepsini aynı sırayla durdurup kapanır. Yarım saniyeden sonra gelen ikinci bir Ctrl+C beklemeden çıkarır (o an
   duranlar yarım kalabilir); terminal kapanırken gelen ikinci SIGHUP sayılmaz.
@@ -158,8 +158,8 @@ ile pymavlink 2.4.50 (Autopilot kurulumundaki `tez/env/requirements-lock.txt` ad
 | Durum'da "Sim kapalı" | Simi aç: Autopilot klasöründe `make px4_sitl gz_x500_kamera_35_duz_alan` (kamera 2304×1296 için önüne `KAMERA_BOYUTU=2304x1296`, insan boyu için `INSAN_BOYU=1.85`) |
 | Olaylar'da "Sim açılamadı: terminaldeki komut … bitti" | Nedeni Simi aç penceresinde: terminalin son satırları. "Unknown model" ise PX4 o açılışta yeniden derlenmiştir: Simi aç'a yeniden bas (arayüz önce kur.sh'ı çalıştırır) |
 | Olaylar'da "kur.sh başarısız" | Son satırları Simi aç penceresinde, tamamı `gunluk/kur_<tarih>.log`'da. Autopilot klasöründe `bash tez/sim/kur.sh` ile kendin çalıştırıp çıktısına bak |
-| Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da `sim_kutu_paylas`, `sim_konum_paylas`, `sim_kayit`, `ozet`, `karsilastir`) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştır. Arayüz bu komutları PATH'te, yoksa `~/.local/bin`'de arar |
-| `af_arayuz: command not found` | Oturumu kapatıp aç ya da `~/.local/bin/af_arayuz` yaz |
+| Olaylar'da "sim_px4_kopru başlatılamadı: komut bulunamadı" (ya da `sim_kutu_paylas`, `sim_konum_paylas`, `sim_kayit`, `sim_ozet`, `sim_karsilastir`) | Autopilot klasöründe bir kez `tez/sim/kur.sh` çalıştır. Arayüz bu komutları PATH'te, yoksa `~/.local/bin`'de arar |
+| `auto-follow-arayuz: command not found` | Oturumu kapatıp aç ya da `~/.local/bin/auto-follow-arayuz` yaz |
 
 ## Üçüncü taraf kod ve modeller
 

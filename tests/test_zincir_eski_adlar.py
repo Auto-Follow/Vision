@@ -95,3 +95,26 @@ def test_eski_klasordeki_kisisel_presetler_gorunur_ve_acilir(ev):
     kendi = {p["ad"]: p["yol"] for p in preset_listesi() if p["kaynak"] == "kendi"}
     assert kendi == {"onceki": str(onceki), "ortak": str(asil)}
     assert _bos_ad("onceki") == "onceki_2"  # its name is taken
+
+
+def test_eski_secenek_adlari_calisir_ve_yenisini_soyler(capsys):
+    ayir = ana._ayristirici().parse_args
+    yeni = ayir(["d", "--oynatma", "kare", "--slot", "bozucu=kapali", "--slot", "algilayici=x"])
+    assert capsys.readouterr().err == ""
+    eski = ayir(["d", "--hiz", "kare", "--yuva", "bozucu=kapali", "--slot", "algilayici=x"])
+    assert eski == yeni and yeni.oynatma == "kare" and len(yeni.slot) == 2
+    hata = capsys.readouterr().err
+    assert "Not: --hiz seçeneğinin yeni adı --oynatma; eskisi bir süre daha çalışır." in hata
+    assert "Not: --yuva seçeneğinin yeni adı --slot;" in hata
+    with pytest.raises(SystemExit):
+        ayir(["d", "--hiz", "hizli"])
+    yardim = ana._ayristirici().format_help()
+    assert "--hiz" not in yardim and "--yuva" not in yardim and "--oynatma" in yardim
+
+
+def test_kartin_eski_ve_yeni_sim_yon_paylas_argumanlari_ayni_okunur():
+    from vision.zincir.kayittan import _sim_yon_paylas_argumanlari as oku
+
+    beklenen = {"gecikme_ms": 130.0, "her": 3, "gorunen_esigi": 0.5}
+    assert oku(["--gecikme", "130", "--her", "3"]) == beklenen
+    assert oku(["--gecikme", "130", "--kare-araligi=3"]) == beklenen

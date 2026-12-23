@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(af_arayuz CXX)
+project(auto-follow-arayuz CXX)
 
 # Auto-Follow general ground interface (roadmap m20): one window for the simulation and for real flight.
 # Qt Quick 5.15 + C++17. Uses only the system packages pinned in Autopilot tez/env/VERSIONS.md: Qt 5.15.13 (Quick,
@@ -75,9 +75,12 @@ target_link_libraries(af_core PUBLIC
 	gz-transport13::gz-transport13 gz-msgs10::gz-msgs10 PkgConfig::GST)
 target_compile_options(af_core PRIVATE ${AF_WARNINGS})
 
-add_executable(af_arayuz src/main.cpp resources.qrc)
-target_link_libraries(af_arayuz PRIVATE af_core)
-target_compile_options(af_arayuz PRIVATE ${AF_WARNINGS})
+add_executable(auto-follow-arayuz src/main.cpp resources.qrc)
+target_link_libraries(auto-follow-arayuz PRIVATE af_core)
+target_compile_options(auto-follow-arayuz PRIVATE ${AF_WARNINGS})
+# its name until 23.12.2026: menu entries and links made before go on working; goes after the next tag (tez-sitl-*)
+add_custom_command(TARGET auto-follow-arayuz POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E create_symlink auto-follow-arayuz $<TARGET_FILE_DIR:auto-follow-arayuz>/af_arayuz)
 
 # Test camera for measurements without a simulation: publishes frames like the sim's camera (gz-transport).
 add_executable(af_fake_camera tools/fake_camera.cpp)

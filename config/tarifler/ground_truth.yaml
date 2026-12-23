@@ -18,6 +18,6 @@ pikselden_yon: sim_gercek_yon      # simin gerçek yönü: sim_kutu_paylas'ın l
 
 bozucu:
   gecikme_ms: 0                    # sim_yon_paylas --gecikme gibi [ms]
-  her: 1                           # sim_yon_paylas --her gibi: 1 = her kare
+  her: 1                           # sim_yon_paylas --kare-araligi gibi: 1 = her kare
 gonderici:
   en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]

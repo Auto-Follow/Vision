@@ -90,10 +90,10 @@ void TestUiScale::itReopensAtMostOnce()
 	char name[] = "x", option[] = "--olcek", percent[] = "200";
 	char *argv[] = {name, option, percent};
 	qunsetenv("QT_SCALE_FACTOR");
-	const auto given = qScopeGuard([] { qunsetenv("QT_SCALE_FACTOR"); qunsetenv("AF_ARAYUZ_EKRAN"); });
+	const auto given = qScopeGuard([] { qunsetenv("QT_SCALE_FACTOR"); qunsetenv("AUTO_FOLLOW_EKRAN"); });
 
 	for (const QSize &room : {QSize(1300, 736), QSize(60, 40), QSize(1, 1)}) {
-		qputenv("AF_ARAYUZ_EKRAN", QByteArray::number(room.width()) + 'x' + QByteArray::number(room.height()));
+		qputenv("AUTO_FOLLOW_EKRAN", QByteArray::number(room.width()) + 'x' + QByteArray::number(room.height()));
 		const UiScale::Choice second = UiScale::prepare(3, argv);
 		qunsetenv("QT_SCALE_FACTOR");
 		QVERIFY(second.largest > 0 && second.percent == UiScale::largestFor(room));
@@ -106,7 +106,7 @@ void TestUiScale::itReopensAtMostOnce()
 
 	for (const QSize &room : {QSize(-8, 736), QSize(1300, -12), QSize(0, 0), QSize()}) {
 		UiScale::reopenToFit(first, room, arguments);
-		QVERIFY(!qEnvironmentVariableIsSet("AF_ARAYUZ_EKRAN"));
+		QVERIFY(!qEnvironmentVariableIsSet("AUTO_FOLLOW_EKRAN"));
 	}
 }
 

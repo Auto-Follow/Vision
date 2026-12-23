@@ -12,7 +12,7 @@
 //  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
 //    records' sim_kayit does from its button.
 //  - Konum kaynağı's "Konum hatası" (ar1, 02.12; Ahmet: "hata seçeneklerinden seçim"): Gerçekçi (~3 m) starts
-//    sim_konum_paylas with --tohum 1 (its default error, the same error sequence at every start of the script and on
+//    sim_konum_paylas with --seed 1 (its default error, the same error sequence at every start of the script and on
 //    every computer; it starts with the script, not with the route: two A trials meet the same errors only if the route
 //    starts as long after the script in both), Hatasız with --hata 0 (Follow Target's own behaviour, without
 //    the phone's error).
@@ -75,7 +75,7 @@ class SimHelpers : public QObject
 	Q_PROPERTY(QStringList running READ running NOTIFY changed)
 	// the window's mode is the sim (bound from QML): only then is anything started
 	Q_PROPERTY(bool simMode READ simMode WRITE setSimMode NOTIFY changed)
-	// Konum kaynağı's position error: "gercekci" (--tohum 1) or "hatasiz" (--hata 0); a change restarts a running one
+	// Konum kaynağı's position error: "gercekci" (--seed 1) or "hatasiz" (--hata 0); a change restarts a running one
 	Q_PROPERTY(QString positionError READ positionError WRITE setPositionError NOTIFY changed)
 	// sim_konum_paylas's newest message (empty: none in the last 2 s; bound from QML)
 	Q_PROPERTY(QVariantMap positionPublished READ positionPublished WRITE setPositionPublished NOTIFY changed)
@@ -93,7 +93,7 @@ public:
 	static constexpr double TELL_MS = 5000;    // [ms] one just seen running has this long to tell its error
 	static constexpr double REAL_ERROR_M = 3;  // [m] sim_konum_paylas's own default error (POSITION_ERROR): Gerçekçi
 	// [ms] a helper the interface started stops by itself once its PX4 has not run this long (Autopilot's
-	// --px4-gidince-dur, told by SIM_PX4_GIDINCE_DUR): for when the interface closed before it could stop it
+	// --px4-yoksa-dur, told by AUTO_FOLLOW_PX4_YOKSA_DUR): for when the interface closed before it could stop it
 	// (yardimci_dur_0812). Twice the interface's own wait: while the interface is open, its Ctrl+C comes first.
 	static constexpr double SELF_STOP_MS = 2 * OrphanWatch::OWN_WAIT_MS;
 
@@ -117,7 +117,7 @@ public:
 	// what a helper is started with: sim_konum_paylas by the position error, the others nothing
 	Q_INVOKABLE static QStringList argumentsOf(const QString &kind, const QString &positionError);
 	Q_INVOKABLE static QString positionErrorName(const QString &choice); // "Gerçekçi (~3 m)", "Hatasız"
-	// the variables a helper is started with: SIM_PX4_GIDINCE_DUR (SELF_STOP_MS) for each of KINDS. A variable, not
+	// the variables a helper is started with: AUTO_FOLLOW_PX4_YOKSA_DUR and its old name (SELF_STOP_MS) for each of KINDS. A variable, not
 	// the option: a helper of an older Autopilot ignores it, where argparse would stop it at an option it does not know
 	static QStringList environmentOf(const QString &kind);
 

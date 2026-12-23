@@ -25,7 +25,7 @@ Item {
         }
         return count >= 2 && listed.length >= 0 ? records.comparisonOf(selected) : ({})
     }
-    readonly property bool comparing: records.jobs.indexOf("karsilastir") >= 0
+    readonly property bool comparing: records.jobs.indexOf("sim_karsilastir") >= 0
     property int tick: 0
     Timer { interval: 1000; repeat: true; running: rc.comparing; onTriggered: rc.tick++ }
 
@@ -69,7 +69,7 @@ Item {
             spacing: 6
             AfButton {
                 objectName: "rec_summary"; text: "Özeti aç"; enabled: rc.count === 1
-                tip: rc.first.hasSummaryText ? "ozet.txt" : "özet henüz yok: önce yazılır (ozet), sonra açılır"
+                tip: rc.first.hasSummaryText ? "ozet.txt" : "özet henüz yok: önce yazılır (sim_ozet), sonra açılır"
                 onClicked: rc.root.openSummary(rc.first)
             }
             // Kurt's analysis of the trial's AUTO FOLLOW (ar1): only when the one selected trial has it (ozet writes it)
@@ -85,10 +85,10 @@ Item {
                 onClicked: rc.root.askReplay(rc.first)
             }
             AfButton {
-                objectName: "rec_compare"; text: rc.comparing ? "Karşılaştırılıyor… " + Math.floor(Math.max(0, records.jobSeconds("karsilastir") + rc.tick * 0)) + " sn"
+                objectName: "rec_compare"; text: rc.comparing ? "Karşılaştırılıyor… " + Math.floor(Math.max(0, records.jobSeconds("sim_karsilastir") + rc.tick * 0)) + " sn"
                                                                : "Karşılaştır" + (rc.count >= 2 ? " (" + rc.count + ")" : "")
                 enabled: rc.count >= 2 && rc.count <= 3 && !rc.comparing
-                tip: "iki ya da üç denemeyi seç (Ctrl+tık): rapor, grafikler ve yan yana video yazılır (karsilastir)"
+                tip: "iki ya da üç denemeyi seç (Ctrl+tık): rapor, grafikler ve yan yana video yazılır (sim_karsilastir)"
                 onClicked: rc.root.compareTrials(rc.selected)
             }
             Rectangle { width: 1; height: 28; color: Theme.line }

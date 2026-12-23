@@ -260,12 +260,12 @@ QVariantList StopAll::listFor(int purpose) const
 
 	// started from Kayıtlar; they end by themselves and are not stopped (a stopped one leaves half its files)
 	if (purpose == StopPlan::AppClose && !list.isEmpty()) {
-		if (_records->jobRunning("ozet")) {
-			list << QVariantMap{{"id", "ozet"}, {"text", "Özet yazılıyor (ozet)"}, {"stops", false}, {"note", "durdurulmaz, kendisi biter"}};
+		if (_records->jobRunning("sim_ozet")) {
+			list << QVariantMap{{"id", "sim_ozet"}, {"text", "Özet yazılıyor (sim_ozet)"}, {"stops", false}, {"note", "durdurulmaz, kendisi biter"}};
 		}
 
-		if (_records->jobRunning("karsilastir")) {
-			list << QVariantMap{{"id", "karsilastir"}, {"text", "Karşılaştırma sürüyor (karsilastir)"}, {"stops", false},
+		if (_records->jobRunning("sim_karsilastir")) {
+			list << QVariantMap{{"id", "sim_karsilastir"}, {"text", "Karşılaştırma sürüyor (sim_karsilastir)"}, {"stops", false},
 				{"note", "durdurulmaz, kendisi biter"}};
 		}
 	}

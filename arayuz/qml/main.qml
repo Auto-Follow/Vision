@@ -397,7 +397,7 @@ ApplicationWindow {
     }
     function startReplay(row) {
         if (chainBusy) { logEvent(chainBusyText, 2); return }
-        var args = [row.folder, "--duraklat", "--hiz", "kare"]
+        var args = [row.folder, "--duraklat", "--oynatma", "kare"]
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Oynatma başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + args.join(" ") + ")", 1); return
         }
@@ -741,31 +741,31 @@ ApplicationWindow {
     // Özeti aç: ozet.txt; without it ozet writes it first
     function openSummary(row) {
         if (row.hasSummaryText) { openPath(row.folder + "/ozet.txt", "Özet"); return }
-        if (records.jobRunning("ozet")) { logEvent("ozet zaten çalışıyor", 2); return }
-        var program = m06Program("ozet", settings.summaryCommand)
+        if (records.jobRunning("sim_ozet")) { logEvent("sim_ozet zaten çalışıyor", 2); return }
+        var program = m06Program("sim_ozet", settings.summaryCommand)
         if (program === "") return
-        var pid = launcher.start("ozet", program, [row.folder])
-        if (pid > 0) records.watchJob("ozet", pid, launcher.lastLog, { folder: row.folder })
-        logEvent(pid > 0 ? "Özet yazılıyor: " + shortCommand(settings.summaryCommand) + " " + row.folder : "ozet başlatılamadı", pid > 0 ? 1 : 3)
+        var pid = launcher.start("sim_ozet", program, [row.folder])
+        if (pid > 0) records.watchJob("sim_ozet", pid, launcher.lastLog, { folder: row.folder })
+        logEvent(pid > 0 ? "Özet yazılıyor: " + shortCommand(settings.summaryCommand) + " " + row.folder : "sim_ozet başlatılamadı", pid > 0 ? 1 : 3)
     }
     property var compareResult: ({})    // the newest karsilastir's {folders, folder}
     function compareTrials(folders) {
         if (folders.length < 2 || folders.length > 3) { logEvent("Karşılaştır: iki ya da üç deneme seç", 2); return }
-        if (records.jobRunning("karsilastir")) { logEvent("Bir karşılaştırma zaten sürüyor", 2); return }
-        var program = m06Program("karsilastir", settings.compareCommand)
+        if (records.jobRunning("sim_karsilastir")) { logEvent("Bir karşılaştırma zaten sürüyor", 2); return }
+        var program = m06Program("sim_karsilastir", settings.compareCommand)
         if (program === "") return
-        var pid = launcher.start("karsilastir", program, folders)
-        if (pid > 0) records.watchJob("karsilastir", pid, launcher.lastLog, { folders: folders })
+        var pid = launcher.start("sim_karsilastir", program, folders)
+        if (pid > 0) records.watchJob("sim_karsilastir", pid, launcher.lastLog, { folders: folders })
         logEvent(pid > 0 ? "Karşılaştırma başladı: " + shortCommand(settings.compareCommand) + " " + folders.join(" ") + " (günlük " + shortPath(launcher.lastLog) + ")"
-                         : "karsilastir başlatılamadı: " + settings.compareCommand, pid > 0 ? 1 : 3)
+                         : "sim_karsilastir başlatılamadı: " + settings.compareCommand, pid > 0 ? 1 : 3)
     }
     Connections {
         target: records
         function onJobFinished(kind, ok, message, extra) {
-            if (kind === "karsilastir") {
+            if (kind === "sim_karsilastir") {
                 root.compareResult = ok ? { folders: extra.folders, folder: extra.folder } : ({})
                 root.logEvent(ok ? "Karşılaştırma bitti: " + root.shortPath(extra.folder) : message + " (günlük " + root.shortPath(extra.log) + ")", ok ? 0 : 3)
-            } else if (kind === "ozet") {
+            } else if (kind === "sim_ozet") {
                 var row = records.trial(extra.folder)
                 root.logEvent(ok ? "Özet yazıldı: " + root.shortPath(extra.folder) : message, ok ? 1 : 3)
                 if (ok) root.openPath(extra.folder + "/ozet.txt", "Özet")

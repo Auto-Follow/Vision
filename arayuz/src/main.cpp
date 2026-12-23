@@ -3,8 +3,8 @@
 // messages and, in the sim only, starts a route or asks PX4 for a take-off with PX4's own client. Killing it changes
 // nothing in the flight.
 //
-// af_arayuz                 opens the window
-// af_arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
+// auto-follow-arayuz                 opens the window
+// auto-follow-arayuz --senaryo <f>   runs a test scenario off screen (QT_QPA_PLATFORM=offscreen): tests never open a window
 #include "app_settings.h"
 #include "attitude_view_3d.h"
 #include "block_catalog.h"
@@ -110,6 +110,10 @@ int main(int argc, char **argv)
 		if (scale.largest == 0 && !pixels.isEmpty() && scale.source != "ortam") { scale.largest = UiScale::largestFor(pixels); }
 	}
 
+	if (QFileInfo(QString::fromLocal8Bit(argv[0])).fileName() == "af_arayuz") { // its name until 23.12.2026
+		qInfo("Not: af_arayuz komutunun yeni adı auto-follow-arayuz; eskisi bir süre daha çalışır.");
+	}
+
 	app.setApplicationName("Auto-Follow arayüzü");
 	app.setOrganizationName("Auto-Follow");
 	app.setDesktopFileName("auto-follow-arayuz"); // the menu entry written by derle.sh (its icon on Wayland)
@@ -126,7 +130,7 @@ int main(int argc, char **argv)
 		{"kip", "Açılıştaki ortam: sim ya da gercek (verilmezse son kullanılan).", "kip"},
 		{"dunya", "Gazebo dünyasının adı (ayarı ezer).", "ad"},
 		{"dron", "Dronun Gazebo'daki adı (ayarı ezer).", "ad"},
-		{"kamera-konusu", "Kamera topic'i (verilmezse dünya ve dron adından).", "topic"},
+		{"kamera-topic", "Kamera topic'i (verilmezse dünya ve dron adından).", "topic"},
 		{"gz-yok", "Gazebo'yu dinleme (sim kapalıyken sınamak için)."},
 		{"h264-port", "Kamerayı Gazebo topic'i yerine bu UDP portundaki H.264 yayınından al.", "port"},
 		{"mavlink-port", "QGC'nin MAVLink yönlendirmesinin geldiği UDP portu (ayarı ezer).", "port"},
@@ -192,7 +196,7 @@ int main(int argc, char **argv)
 
 	const bool gz = !parser.isSet("gz-yok");
 	const QString world = settings.world(), drone = settings.droneModel();
-	const QString cameraTopic = parser.isSet("kamera-konusu") ? parser.value("kamera-konusu")
+	const QString cameraTopic = parser.isSet("kamera-topic") ? parser.value("kamera-topic")
 				    : QStringLiteral("/world/%1/model/%2/link/camera_link/sensor/imager/image").arg(world, drone);
 	const QString autopilot = settings.autopilotDir();
 	const QString routeFolder = parser.isSet("rota-klasoru") ? parser.value("rota-klasoru")

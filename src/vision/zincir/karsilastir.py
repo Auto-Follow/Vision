@@ -5,7 +5,7 @@ preset. m8's offline comparison (cevrimdisi.sh: the recorded video through the c
 detector, then p1's degerlendir.py) was its first form; the numbers are the same
 (kayit_metrikleri.py).
 
-    vision_karsilastir <deneme klasörü> <slot> <A> <B> [--cikti <klasör>]
+    vision_karsilastir <deneme klasörü> <slot> <A> <B> [--cikti-klasoru <klasör>]
 
 The output folder (default: the profile's kayit.karsilastirma/<date>_<time>_<trial>_<slot>_<A>_<B>):
     a/, b/                   the two runs' records of the chain
@@ -38,6 +38,7 @@ from typing import Any
 from vision.zincir import kayit_metrikleri as km
 from vision.zincir.kayit import temiz_ad
 from vision.zincir.kayittan import DEGISEBILEN, deneme_oku, oynatma_ayari, secenek_coz
+from vision.zincir.secenek_adi import eski_ad
 from vision.zincir.tarif import TarifError, depo_yolu
 
 KOMUT = "vision_karsilastir"
@@ -499,7 +500,7 @@ class KarsilastirmaSureci:
         # (r3 D1); -P keeps that folder out of sys.path (only src/ is imported from)
         komut = [
             sys.executable, "-P", "-m", "vision.zincir.karsilastir", str(deneme), yuva,
-            _ad(a), _ad(b), "--cikti", str(yol), *(["--taban", taban] if taban else []),
+            _ad(a), _ad(b), "--cikti-klasoru", str(yol), *(["--taban", taban] if taban else []),
         ]  # fmt: skip
         try:
             gunluk = (yol / GUNLUK).open("x", encoding="utf-8")  # only if missing (two requests)
@@ -581,7 +582,10 @@ def main(argv: list[str] | None = None) -> int:
     ayristirici.add_argument("yuva", help=f"slot: {', '.join(DEGISEBILEN)}")
     ayristirici.add_argument("a", help="A seçeneği (preset adı, yerleşik tür ya da dosya)")
     ayristirici.add_argument("b", help="B seçeneği")
-    ayristirici.add_argument("--cikti", help="çıktı klasörü (varsayılan: kayit.karsilastirma)")
+    cikti = ayristirici.add_argument(
+        "--cikti-klasoru", help="çıktı klasörü (varsayılan: kayit.karsilastirma)"
+    )
+    eski_ad(ayristirici, "--cikti", cikti)
     ayristirici.add_argument(
         "--taban", help="öbür slotlar bu preset'ten (varsayılan: denemenin preset'i)"
     )
@@ -594,8 +598,8 @@ def main(argv: list[str] | None = None) -> int:
         from vision.zincir.tarif import VARSAYILAN
 
         cikti = (
-            Path(argumanlar.cikti).expanduser().resolve()
-            if argumanlar.cikti
+            Path(argumanlar.cikti_klasoru).expanduser().resolve()
+            if argumanlar.cikti_klasoru
             else varsayilan_cikti(
                 VARSAYILAN["kayit"]["karsilastirma"],
                 argumanlar.deneme,

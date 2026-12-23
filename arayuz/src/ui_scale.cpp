@@ -20,7 +20,7 @@
 namespace
 {
 constexpr char kVariable[] = "QT_SCALE_FACTOR";
-constexpr char kRoom[] = "AF_ARAYUZ_EKRAN"; // "<width>x<height>": the screen's room, from the start before this one
+constexpr char kRoom[] = "AUTO_FOLLOW_EKRAN"; // "<width>x<height>": the screen's room, from the start before this one
 
 // The value of "--name value" or "--name=value" (QCommandLineParser's forms); empty when not given
 QString argumentValue(int argc, char **argv, const char *name)

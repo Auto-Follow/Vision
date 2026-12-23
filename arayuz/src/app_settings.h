@@ -29,8 +29,8 @@ class AppSettings : public QObject
 	Q_PROPERTY(QString visionDir READ visionDir NOTIFY changed)          // the Vision folder: its block catalogue, presets
 	Q_PROPERTY(QString chainCommand READ chainCommand NOTIFY changed)    // starts the chain with a preset (vision_zinciri)
 	Q_PROPERTY(QString recordCommand READ recordCommand NOTIFY changed)  // sim_kayit
-	Q_PROPERTY(QString summaryCommand READ summaryCommand NOTIFY changed) // ozet
-	Q_PROPERTY(QString compareCommand READ compareCommand NOTIFY changed) // karsilastir
+	Q_PROPERTY(QString summaryCommand READ summaryCommand NOTIFY changed) // sim_ozet
+	Q_PROPERTY(QString compareCommand READ compareCommand NOTIFY changed) // sim_karsilastir
 	Q_PROPERTY(QString recordsDir READ recordsDir NOTIFY changed)        // ~/auto-follow-kayitlar
 
 public:

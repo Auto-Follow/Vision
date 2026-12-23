@@ -14,6 +14,6 @@ pikselden_yon: govde_dogrultusu    # m10: pikselden_govde_dogrultusu + profilin 
 
 bozucu:
   gecikme_ms: 0                    # sim_yon_paylas --gecikme gibi [ms]
-  her: 1                           # sim_yon_paylas --her gibi: 1 = her kare
+  her: 1                           # sim_yon_paylas --kare-araligi gibi: 1 = her kare
 gonderici:
   en_eski_s: 0.5                   # gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) bundan büyük yön gönderilmez [s]

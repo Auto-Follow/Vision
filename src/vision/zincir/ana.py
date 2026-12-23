@@ -4,11 +4,11 @@
     vision_zinciri <tarif>               a recipe of config/tarifler/ by its name, or a YAML path
     vision_zinciri <tarif> --etkin       starts in the active kip (AF_LOS is sent to PX4)
     vision_zinciri <deneme klasörü>      plays a flown trial again (spec §20-§23): the trial's
-                                         preset, nothing to PX4; --hiz kare, --yuva slot=secenek,
-                                         --duraklat
+                                         preset, nothing to PX4; --oynatma kare,
+                                         --slot slot=secenek, --duraklat
 
 Only three things can be given on the command line for a recipe (everything else is in the
-recipe): --etkin, --profil sim|pi and --kayit <klasör>; a playback takes --hiz, --yuva and
+recipe): --etkin, --profil sim|pi and --kayit <klasör>; a playback takes --oynatma, --slot and
 --duraklat besides (never --etkin). Exit codes: 0 done, 1 the run failed, 2 the recipe or the trial
 cannot be used. Without an installed entry point: ``python -m vision.zincir <tarif>`` from src/.
 """
@@ -44,6 +44,7 @@ from vision.zincir.kayittan import deneme_mi, gercek_kur, oynatma_ayari
 from vision.zincir.kaynaklar import KaynakError, gz_kullanildi, kaynak_kur
 from vision.zincir.preset import sha256_uyarilari
 from vision.zincir.sablon import kisa_yol
+from vision.zincir.secenek_adi import eski_ad
 from vision.zincir.sozlesmeler import sha256_dosya
 from vision.zincir.tarif import (
     ESKI_TARIF_ADLARI,
@@ -283,19 +284,21 @@ def _ayristirici() -> argparse.ArgumentParser:
         "--etkin", action="store_true", help="active mode'da başla: AF_LOS gönderilir"
     )
     ayristirici.add_argument("--profil", help="tarifteki profilin yerine (sim | pi)")
-    ayristirici.add_argument("--kayit", help="kayıt klasörü (4. adımın deneme klasörü)")
+    ayristirici.add_argument("--kayit", help="kaydın yazılacağı klasör")
     oynatma = ayristirici.add_argument_group("kayıttan oynatma (bir deneme klasörüyle)")
-    oynatma.add_argument(
-        "--hiz",
+    bicim = oynatma.add_argument(
+        "--oynatma",
         choices=("gercek", "kare"),
         help="gercek: gerçek zaman hızında (varsayılan); kare: kare kare",
     )
-    oynatma.add_argument(
-        "--yuva",
+    slot = oynatma.add_argument(
+        "--slot",
         action="append",
         metavar="SLOT=SECENEK",
         help="bir slotu değiştir (ör. algilayici=v02_onnx); birden çok kez verilebilir",
     )
+    eski_ad(oynatma, "--hiz", bicim)
+    eski_ad(oynatma, "--yuva", slot)
     oynatma.add_argument("--duraklat", action="store_true", help="ilk karede duraklatılmış başla")
     oynatma.add_argument(
         "--taban", help="denemenin preset'i yerine bu preset'le aç (ör. coco_onnx: yön m10)"
@@ -304,12 +307,12 @@ def _ayristirici() -> argparse.ArgumentParser:
 
 
 def _yuva_degisiklikleri(degerler: list[str] | None) -> dict[str, str]:
-    """--yuva slot=option, ... -> {slot: option}; TarifError (Turkish) for a malformed one."""
+    """--slot slot=option, ... -> {slot: option}; TarifError (Turkish) for a malformed one."""
     sonuc = {}
     for deger in degerler or []:
         slot, esit, secenek = deger.partition("=")
         if not esit or not slot or not secenek:
-            raise TarifError(f"--yuva <slot>=<seçenek> biçiminde olmalı, verilen: {deger!r}")
+            raise TarifError(f"--slot <slot>=<seçenek> biçiminde olmalı, verilen: {deger!r}")
         sonuc[slot.strip()] = secenek.strip()
     return sonuc
 
@@ -320,8 +323,8 @@ def _oynatma_ayari(argumanlar: argparse.Namespace) -> dict[str, Any]:
         raise TarifError("kayıttan oynatmada --etkin yok: PX4'e hiçbir şey gönderilmez")
     ayar = oynatma_ayari(
         argumanlar.tarif,
-        hiz=argumanlar.hiz or "gercek",
-        degisiklikler=_yuva_degisiklikleri(argumanlar.yuva),
+        hiz=argumanlar.oynatma or "gercek",
+        degisiklikler=_yuva_degisiklikleri(argumanlar.slot),
         duraklat=argumanlar.duraklat,
         kayit=argumanlar.kayit,
         profil=argumanlar.profil,
@@ -410,9 +413,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if deneme_mi(argumanlar.tarif):
             ayar = _oynatma_ayari(argumanlar)
-        elif argumanlar.hiz or argumanlar.yuva or argumanlar.duraklat or argumanlar.taban:
+        elif argumanlar.oynatma or argumanlar.slot or argumanlar.duraklat or argumanlar.taban:
             raise TarifError(
-                "--hiz, --yuva, --duraklat ve --taban yalnız kayıttan oynatmada (deneme klasörüyle)"
+                "--oynatma, --slot, --duraklat ve --taban yalnız kayıttan oynatmada "
+                "(deneme klasörüyle)"
             )
         else:
             uyari = ad_cakismasi(argumanlar.tarif)

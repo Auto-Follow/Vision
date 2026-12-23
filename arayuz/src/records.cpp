@@ -691,7 +691,7 @@ void Records::checkJobs()
 		bool ok = errors.isEmpty();
 		QString message;
 
-		if (kind == "karsilastir") {
+		if (kind == "sim_karsilastir") {
 			const QString out = writtenFolder(tail);
 			extra["folder"] = out;
 			ok = ok && !out.isEmpty();
