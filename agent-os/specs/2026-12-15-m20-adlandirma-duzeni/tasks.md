@@ -20,4 +20,13 @@ Her grup ayrı commit; önce düşen test, sonra değişiklik. Grup bitince test
   - Her dosyada yorum dışındaki kodun aynı kaldığı betikle karşılaştırıldı; m10 ve Pi programının dosyalarına dokunulmadı
   - Yorumlardaki "K6", "K12" göndermelerinin karşılığı artık depoda: `../2026-11-27-m20-genel-arayuz/kararlar.md`
   - Kartların "Sorumlu" satırı ve örnek blokların yazarı `Ahmet Kazal`; yapay zekâ kullanımı README'nin "Geliştirme yöntemi" bölümünde yazıyor
-- [ ] Bağımsız inceleme, "Kendin dene" adımları
+- [x] İnceleme: birleşen kod ana kopyada kuruldu (`sim_kur --denetle` 15 ✓, 0 uyarı); düzen dosyasında (`arayuz.ini`) adı değişen anahtar yok, kayıtlı düzen korunur
+- [ ] "Kendin dene" (aşağıda; ~5 dk, sim gerekmez)
+
+**Kendin dene**
+
+1. Terminalde `auto-follow-arayuz` yaz. Görürsün: arayüz açılır, düzenin eskisi gibidir; üst şeritte "Takeoff" ve "Land" yazar.
+2. **Bloklar** → **2 · İnsanı bul**. Görürsün: seçeneklerin yanında "Ahmet Kazal · m08" yazar.
+3. **Preset ▾**. Görürsün: "kusursuz" yerine "ground_truth" ile başlayan adlar.
+4. **Kayıtlar**. Görürsün: eski denemelerin hepsi listede (o gün kaydedilen "kusursuz" adı onlarda aynen durur). Birini seç, **Özeti aç**: özeti açılır.
+5. Terminalde `ozet --help` yaz. Görürsün: ilk satır yeni adın `sim_ozet` olduğunu söyler, komut yine çalışır.
