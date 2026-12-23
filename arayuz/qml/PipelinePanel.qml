@@ -73,7 +73,7 @@ Panel {
             visible: p.root.presetState !== null
             text: "Farklı kaydet…"
             fontSize: 14; implicitHeight: 24
-            tip: "Kendi adınla ~/auto_follow_kayitlar/tarifler/'e (Ctrl+Shift+S)"
+            tip: "Kendi adınla ~/auto-follow-kayitlar/tarifler/'e (Ctrl+Shift+S)"
             onClicked: p.root.askSaveAs()
         },
         AfButton {
@@ -117,7 +117,7 @@ Panel {
                             Text {
                                 visible: parent.firstOfGroup
                                 topPadding: index === 0 ? 2 : 8
-                                text: modelData.source === "git" ? "Ortak (repoda)" : "Kişisel (~/auto_follow_kayitlar/tarifler/)"
+                                text: modelData.source === "git" ? "Ortak (repoda)" : "Kişisel (~/auto-follow-kayitlar/tarifler/)"
                                 color: Theme.textSecondary; font.pixelSize: 13; font.bold: true
                             }
                         Rectangle {

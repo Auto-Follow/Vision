@@ -592,6 +592,21 @@ void TestPipeline::aNewPresetFileShowsInTheList()
 	QCOMPARE(presets.presets().size(), 1);
 	QVERIFY(QFile::copy(QStringLiteral(AF_TEST_DATA) + "/presets/kusursuz.yaml", own.filePath("benim.yaml")));
 	QTRY_COMPARE_WITH_TIMEOUT(presets.presets().size(), 2, 8000);   // old code: read only at opening
+
+	// one's own folder of before 23.12.2026 is the third: its presets are listed, one with the same name is the new one
+	QTemporaryDir before;
+	QVERIFY(QFile::copy(QStringLiteral(AF_TEST_DATA) + "/presets/kusursuz.yaml", before.filePath("benim.yaml")));
+	QVERIFY(QFile::copy(QStringLiteral(AF_TEST_DATA) + "/presets_own/yon_denemesi.yaml", before.filePath("yon_denemesi.yaml")));
+	presets.load({git.path(), own.path(), before.path()});
+	QVERIFY(loaded.wait(10000));
+	QStringList files;
+
+	for (const QVariant &p : presets.presets()) { files << p.toMap().value("file").toString(); }
+
+	files.sort();
+	QStringList wanted{git.filePath("coco_onnx.yaml"), own.filePath("benim.yaml"), before.filePath("yon_denemesi.yaml")};
+	wanted.sort();
+	QCOMPARE(files, wanted);
 }
 
 // r5 S: a recall of 0.996 is not "%100", a false alarm of 0.004 is not "%0"

@@ -72,7 +72,7 @@ const QRegularExpression DIR_NAME(QStringLiteral("^(\\d{4}-\\d{2}-\\d{2})_(\\d{2
 // One reading. Its worker reaches the object only under mutex and only while not cut; the destructor cuts it under the
 // same mutex, so after that nothing of it arrives.
 struct Records::Reading {
-	Reading(const QString &r, const QString &c, const QString &g, bool d) : root(r), comparisonsRoot(c), gazeboLogs(g), disk(d) {}
+	Reading(const QStringList &b, const QString &g, bool d) : bases(b), gazeboLogs(g), disk(d) {}
 
 	bool cancelled()
 	{
@@ -80,7 +80,8 @@ struct Records::Reading {
 		return cut;
 	}
 
-	const QString root, comparisonsRoot, gazeboLogs;
+	const QStringList bases;           // today's records' folder first
+	const QString gazeboLogs;
 	const bool disk;
 	std::mutex mutex;
 	std::condition_variable ended;     // done
@@ -88,9 +89,9 @@ struct Records::Reading {
 	bool done{false};                  // under mutex: nothing left to do, its thread is returning
 };
 
-Records::Records(const QString &base, const QString &gazeboLogs, double limitBytes, QObject *parent)
+Records::Records(const QString &base, const QString &gazeboLogs, double limitBytes, QObject *parent, const QString &oldBase)
 	: QObject(parent), _base(base), _root(base + "/denemeler"), _comparisonsRoot(base + "/karsilastirmalar"),
-	  _gazeboLogs(gazeboLogs), _limit(limitBytes)
+	  _gazeboLogs(gazeboLogs), _oldBase(oldBase), _limit(limitBytes)
 {
 	// the folder may not exist yet: watch the records' folder too, and add the trials' folder when it appears
 	_settle.setSingleShot(true);
@@ -132,6 +133,12 @@ void Records::measureDisk()
 	startWorker(true);
 }
 
+QStringList Records::bases() const
+{
+	const QString old = _oldBase.isEmpty() ? QString() : QFileInfo(_oldBase).canonicalFilePath(); // "" = not there
+	return old.isEmpty() || old == QFileInfo(_base).canonicalFilePath() ? QStringList{_base} : QStringList{_base, _oldBase};
+}
+
 void Records::startWorker(bool disk)
 {
 	if (_loading) { // one reading at a time; the next one starts when it ends
@@ -144,7 +151,7 @@ void Records::startWorker(bool disk)
 
 	_loading = true;
 	emit loadingChanged();
-	_reading = std::make_shared<Reading>(_root, _comparisonsRoot, _gazeboLogs, disk);
+	_reading = std::make_shared<Reading>(bases(), _gazeboLogs, disk);
 	_worker = std::thread([this, reading = _reading] {
 		const Result r = work(*reading);
 		{
@@ -163,9 +170,18 @@ Records::Result Records::work(Reading &reading)
 {
 	const auto stop = [&reading] { return reading.cancelled(); };
 	Result r;
-	const QFileInfo active(reading.root + "/aktif");
-	r.active = active.isSymLink() && active.exists() ? QFileInfo(active.symLinkTarget()).absoluteFilePath() : QString();
-	const QFileInfoList dirs = QDir(reading.root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name | QDir::Reversed);
+	QFileInfoList dirs;
+
+	for (const QString &base : reading.bases) {
+		const QFileInfo active(base + "/denemeler/aktif");
+
+		if (r.active.isEmpty() && active.isSymLink() && active.exists()) { r.active = QFileInfo(active.symLinkTarget()).absoluteFilePath(); }
+
+		dirs << QDir(base + "/denemeler").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name | QDir::Reversed);
+	}
+
+	// the newest first, wherever it is (the names start with the date)
+	std::stable_sort(dirs.begin(), dirs.end(), [](const QFileInfo & a, const QFileInfo & b) { return a.fileName() > b.fileName(); });
 	QStringList cardPaths;
 
 	for (const QFileInfo &d : dirs) {
@@ -213,7 +229,11 @@ Records::Result Records::work(Reading &reading)
 		r.trials << row;
 	}
 
-	const QFileInfoList outs = QDir(reading.comparisonsRoot).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+	QFileInfoList outs;
+
+	for (const QString &base : reading.bases) {
+		outs << QDir(base + "/karsilastirmalar").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+	}
 
 	for (const QFileInfo &d : outs) {
 		const QString p = d.absoluteFilePath();
@@ -225,7 +245,10 @@ Records::Result Records::work(Reading &reading)
 	if (reading.disk) {
 		QSet<QString> seen;
 		r.disk = true;
-		r.trialBytes = folderBytes(reading.root, &seen);
+		r.trialBytes = 0;
+
+		for (const QString &base : reading.bases) { r.trialBytes += folderBytes(base + "/denemeler", &seen); }
+
 		r.gazeboBytes = folderBytes(reading.gazeboLogs, &seen);
 	}
 
@@ -241,8 +264,10 @@ void Records::apply(const Result &r)
 	_loadedOnce = true;
 
 	// watch what exists now (the folders appear with the first recording)
-	for (const QString &d : {_base, _root, _comparisonsRoot}) {
-		if (QFileInfo(d).isDir() && !_watcher.directories().contains(d)) { _watcher.addPath(d); }
+	for (const QString &base : bases()) {
+		for (const QString &d : {base, base + "/denemeler", base + "/karsilastirmalar"}) {
+			if (QFileInfo(d).isDir() && !_watcher.directories().contains(d)) { _watcher.addPath(d); }
+		}
 	}
 
 	if (r.disk) {
@@ -425,7 +450,10 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 
 			// ozet.py writes the file even when the analysis failed, with the error text in it; the field, the file's
 			// name or null, tells them apart (older summaries do not have it)
-			if (s.contains("kurt_analizi")) { kurt = kurt && !text(s.value("kurt_analizi")).isEmpty(); }
+			// (kurt_analizi: its name before 23.12.2026)
+			for (const char *field : {"takip_analizi", "kurt_analizi"}) {
+				if (s.contains(field)) { kurt = kurt && !text(s.value(field)).isEmpty(); }
+			}
 
 			half = number(at(s, "genel.en_az_yarisi_goruntude_yuzde"));
 			distance = number(at(s, "genel.uzaklik_ortanca_m"));

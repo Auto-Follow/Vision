@@ -117,6 +117,7 @@ private:
 };
 
 double cpuSeconds(); // [s] processor time used by this program so far
+QString cpuName();   // the processor's name, as Linux gives it
 
 // The interface's application: every event of the window thread is timed at the top level and handed to the speed
 // measurement, which names what made a measuring tick late (spec 14a). Two clock readings and a weak reference per

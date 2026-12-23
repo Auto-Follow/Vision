@@ -24,7 +24,7 @@ QString commandPath(const QString &program, const QString &workDir)
 }
 
 Launcher::Launcher(const QString &logDir, QObject *parent)
-	: QObject(parent), _logDir(logDir.isEmpty() ? QDir::homePath() + "/auto_follow_kayitlar/arayuz/gunluk" : logDir)
+	: QObject(parent), _logDir(logDir.isEmpty() ? QDir::homePath() + "/auto-follow-kayitlar/arayuz/gunluk" : logDir)
 {
 }
 

@@ -9,6 +9,9 @@ Terimler K13'teki gibi: pipeline, slot, preset, confidence, shadow / active mode
 değiştirirse `tasks.md`'ye yazar. Yollar H5'in önerilen cevabına göredir (Vision `arayuz/`); öbür cevapta değişenler
 `planning/karar.md` §3'te.
 
+> Kayıt, rota ve blok klasörlerinin, preset'lerin ve `govde_dogrultusu` seçeneğinin adları 23.12.2026'da değişti; bu
+> belgede yeni adlar yazılıdır. Eski adlar okunmaya devam eder: `2026-12-15-m20-adlandirma-duzeni`.
+
 ## Goal
 
 Simde ve gerçek uçuşta aynı, sade, yerel bir yer istasyonu penceresi kurmak: dronun kamerası, takip bilgisi ve PX4'ün
@@ -33,7 +36,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Komut `af_arayuz` (yerel pencere; tarayıcı değil). Üst şeritte **Simülasyon | Gerçek uçuş**; kip hatırlanır. Gerçek
   kipte sime özgü her şey **gizlenir** (soluklaşmaz).
 - Arayüz hiçbir sürecin sahibi değildir: başlattığı her programı yeni oturumda (`setsid`) başlatır, çıktısını
-  `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz çökünce hiçbiri durmaz.
+  `~/auto-follow-kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz çökünce hiçbiri durmaz.
   **05.12 (kolay kapatma; gereksinim: tek adımda kapatmak, arkada çalışan program bırakmamak):**
   sahiplik kuralı yalnız çökmede geçerlidir; olağan kapatmada arayüz arkada bir şey bırakmaz. Yalnız sim kipinde (gerçek kip eskisi gibi):
   - **Simi kapat**, onay penceresinde ne durdurulacağını listeler (kayıt, zincir, sim yardımcıları, PX4 ve Gazebo) ve sırayla durdurur:
@@ -234,7 +237,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `pikselden_yon`, `bozucu`, `gonderici`); son ikisi PX4 tarafıdır (Kurt'un modu, PX4'ün uçuş denetimi).
 - Pencerenin üstünde varsayılan açık panel; kapatılabilir, kapalıyken adı kenar çubuğunda (A1). Eski "Bloklar" panelinin ve
   süreç yuvalarının yerine geçer (`sim_yon_paylas` ayrı kutu değildir: onun beş işi beş kutudur, kendisi ground truth
-  preset'i "kusursuz"dur; kısa komutu kıyas aracı olarak kalır, A2).
+  preset'i "ground_truth"dur; kısa komutu kıyas aracı olarak kalır, A2).
 - Her kutuda aynı satırlar (tasarım §2): sıra · Türkçe ad (+ kod adı, ilk geçişte); seçili seçenek (preset'ten
   değişmişse sarı); canlı özet (ör. "1 kutu · 55 ms · 17,8 FPS"); durum noktası (yeşil `running`, sarı `warning`,
   kırmızı `stopped`, gri `off` / `no_data` / bilgi yok); sahip rengi (mavi biz, sarı Ortatepe, turuncu Kurt, gri PX4);
@@ -271,7 +274,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     - "Simi aç" `sim_px4_kopru`, `sim_kutu_paylas` ve `sim_konum_paylas`'ı da başlatır. Üçü de sim ve PX4 gelene kadar
       kendisi bekler.
     - Arayüzün her programı gibi kendi oturumunda (setsid) başlarlar. Günlük:
-      `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`.
+      `~/auto-follow-kayitlar/arayuz/gunluk/<ad>_<tarih>.log`.
     - Çalışan ikinci kez başlatılmaz. "Çalışan": süreç bulucu onu görüyor ya da arayüzün başlattığı hâlâ yaşıyor.
     - `sim_yon_paylas` hiçbir zaman kendiliğinden başlamaz (14540'ta Vision zinciriyle çakışır).
     - Ground truth, Konum kaynağı, Takip modu ve Dron kartlarının DURUM bölümünde yardımcının durumu gösterilir: yeşil ya da
@@ -361,10 +364,10 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - **Shadow / active mode** (PX4'e gönder kartında): active'e geçiş onaylı (AUTO FOLLOW'dayken "takas takibi ~1,5 sn
   keser, Hold'a geçebilir"); 14540'a aynı anda tek gönderici: arayüz ikincisini başlatmaz (`sim_yon_paylas` çalışıyorsa
   önce onu durdurmayı önerir). Shadow'da `golge_fark_deg`'in son 10 sn ortancası 1°'yi aşarsa sarı uyarı (K1).
-- **Preset'ler (§4.7):** pipeline başlığında liste (Vision `config/tarifler/` + `~/auto_follow_kayitlar/tarifler/`).
+- **Preset'ler (§4.7):** pipeline başlığında liste (Vision `config/tarifler/` + `~/auto-follow-kayitlar/tarifler/`).
   Seçilince önce neyin değişeceği: kutu, şimdi, sonra, takas türü. Başlat / Durdur = `vision_zinciri <preset>` (`setsid`,
   günlük; kayıt sürüyorsa `--kayit`), durdurmak SIGINT. Değişen preset "değişti": Kaydet / Farklı kaydet / Geri al
-  (dosyalar ve sha256 ile). Git'tekiler (öneri, m12): `kusursuz` (ground truth preset'i), `kusursuz_gecikmeli`,
+  (dosyalar ve sha256 ile). Git'tekiler (öneri, m12): `ground_truth` (ground truth preset'i), `ground_truth_gecikmeli`,
   `coco_m10`, `ortatepe_v01_m10`, `ortatepe_v02_m10`, `follow_target`.
 - **Karşılaştır (§4.5, A3):** varsayılan kayıttan, açık döngü: aynı kareler, iki seçenek, metrikler, bölüm bölüm oranlar
   ve zaman çizgisi (B'nin kaçırıp A'nın bulduğu kareler; tıklayınca o kare). Canlı karşılaştırma yalnız ucuz kutularda
@@ -374,7 +377,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   PX4'e gönder, Takip modu ve Dron yeniden çalışmaz: o uçuşun kaydını gri gösterir.
   Kayıttan oynat ve preset onaylarında "Kurt'un modu Hold ister" yalnız AUTO FOLLOW'da yazar; Follow Target'ta preset onayı "Follow Target bu yönü
   kullanmaz" der. Soru iki modda da sorulur (04.12, kuc2).
-- **Yeni blok (§4.8):** şablondan (`~/auto_follow_bloklar/`, repo dışı, A4) ya da dosya seç → dosyanın kartı (`YAZAN`,
+- **Yeni blok (§4.8):** şablondan (`~/auto-follow-bloklar/`, repo dışı, A4) ya da dosya seç → dosyanın kartı (`YAZAN`,
   `NE_YAPAR`, `AYARLAR` çalıştırılmadan okunur, m12 gereksinim 14) → ayrı süreçte sınama → shadow mode'da deneme.
 - **Takip modu kartı (§4.9):** mod seçimi (AUTO FOLLOW, Hold: `px4-commander`; Follow Target: PX4 köprüsü), Kurt'un modunun
   dört adımı (denetle, geometri, süzgeç, yönlendirme; `auto_follow_status`'un alanları olduğu gibi), durum makinesi, son
@@ -432,7 +435,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
 - Kayıt (sim): ad penceresi (varsayılan tarifin adı) → `sim_kayit <ad>` ayrı oturumda; şeritte süre (sim saatiyle);
   ikinci basış SIGINT (Ctrl+C ile aynı; özeti `sim_kayit` yazar). Zincir çalışıyorsa `kayit` isteği (Ö1); yoksa "zincirin
   kaydı bu denemeye girmez: zinciri yeniden başlat" uyarısı.
-- Kayıtlar paneli (iki kipte): `~/auto_follow_kayitlar/denemeler/` (yeni üstte): ad, tarih, süre, yön kaynağı ve model
+- Kayıtlar paneli (iki kipte): `~/auto-follow-kayitlar/denemeler/` (yeni üstte): ad, tarih, süre, yön kaynağı ve model
   (`deneme.yaml`), üç ölçüt (`ozet.json`: insanın en az yarısı görüntüde %, ortanca uzaklık, takipten düşüş); olmayan
   alan "—".
 - Düğmeler: Özeti aç (`ozet.txt`; yoksa önce `ozet <deneme>`), Klasörü aç, Karşılaştır (2–3 seçiliyken; `karsilastir
@@ -651,11 +654,11 @@ projeye uygun karşılığı, "kesinlikle düzgün çalışması gerek"; sa'nın
 **12. Yeni blok ve preset'i kaydetmek (29.11, ar3; tasarım §4.4, §4.7, §4.8; Vision m12, y7)**
 - **01.12 (se'nin N2'si, zb):** okunan blok dosyası izlenir; editörde kaydedilince kartı kendiliğinden yeniden okunur (Tak beklenmez,
   ~250 ms sonra; yerinde yazma da, editörün yeni dosyayı eskisinin üstüne taşıması da), okunurken eski kart görünür kalır.
-- Kartta "Şablondan başla…" (şablon `~/auto_follow_bloklar/`'a kopyalanır; kartta kopyanın yolu ve "Klasörü aç") ve
+- Kartta "Şablondan başla…" (şablon `~/auto-follow-bloklar/`'a kopyalanır; kartta kopyanın yolu ve "Klasörü aç") ve
   "Kendi .py dosyam…" (Ubuntu'nun dosya penceresi + sürükle-bırak; dosyanın kartı `YAZAN` / `NE_YAPAR` / `AYARLAR`
   çalıştırılmadan okunur, `AYARLAR`'ın her sayısı kaydırıcı; zincirin sınaması geçmezse kutu kırmızı + Türkçe neden,
   eski blok sürer). Pipeline başlığında preset "değişti" rozeti + Kaydet / Farklı kaydet / Geri al; preset listesinde
-  "herkeste aynı" (git) / "senin" (`~/auto_follow_kayitlar/tarifler/`) ayrımı; seçmeden önce "ne değişecek" (§4.7).
+  "herkeste aynı" (git) / "senin" (`~/auto-follow-kayitlar/tarifler/`) ayrımı; seçmeden önce "ne değişecek" (§4.7).
   Model yükle'de sürükle-bırak ve Son kullanılanlar (5). İsteklerin biçimi y7'nin raporundan
   (`Deneme/yeni_blok/rapor.md`; Vision m12 §27–32, `deney/m12-yeni-blok` be3f09b):
   - istekler (ayar kanalı): `template` {yuva} → {yol, kart}; `blok` {blok, yol | "yerlesik"} (cevap sınama bitince,
@@ -915,7 +918,7 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
 - **Eksen ve birim.** Yön gövde FRD birim vektörü (kameranın eğimi içinde, dronun tutumu değil); ekranda açı [°],
   uzaklık [m], süre [ms]. "Tahmin" geometrisi: zincirin yönü PX4'ün tutumuyla dünyaya çevrilir, düz zemin, hedef
   noktasının yerden yüksekliği 0,86 m (`AF_TGT_HGT` gibi).
-- **Kayıt klasörü** (k2): `~/auto_follow_kayitlar/denemeler/<YYYY-MM-DD>_<HH-MM-SS>_<ad>/`, kayıt sürerken
+- **Kayıt klasörü** (k2): `~/auto-follow-kayitlar/denemeler/<YYYY-MM-DD>_<HH-MM-SS>_<ad>/`, kayıt sürerken
   `denemeler/aktif`; dosya adları ve `ozet.json` alanları k2'nin taslağındaki gibi; m17 kesinleştirir.
 - **Deneme klasörü ve karşılaştırma (29.11, m06 Adım 45 + 53; asıl Autopilot dalında).** Deneme kartı `deneme.yaml`
   (`deneme {ad, tarih, baslangic_yerel, bitis_yerel, amac, durum}`, `bloklar {yon_kaynagi.ad, vision_zinciri {tarif,
@@ -923,13 +926,13 @@ yorumlarda "varsayım (m05/m24 yazılınca güncellenecek)" diye işaretlenir.
   (`genel {sure_s, en_az_yarisi_goruntude_yuzde, uzaklik_ortanca_m}`, `modlar.takipten_dusus`), `olaylar.txt` (sekmeyle
   ayrılmış `t_sim kaynak olay not`; `mod: <ad>`, `rota: <rota>, bölüm <ad>`), `gercek_degerler.csv` (`t`, `visible`,
   `section`, `drone_speed`, `drone_roll`, `drone_pitch`, `range`), `kamera_kareler.csv` (`kare_no`, `t_sim`).
-  `karsilastir`'ın çıktısı `~/auto_follow_kayitlar/karsilastirmalar/<klasör1>__<klasör2>/` (53g; eskisi `<ad1>__<ad2>`):
+  `karsilastir`'ın çıktısı `~/auto-follow-kayitlar/karsilastirmalar/<klasör1>__<klasör2>/` (53g; eskisi `<ad1>__<ad2>`):
   `rapor.pdf` / `rapor.html`, `yan_yana.mp4`, `plotjuggler_karsilastir.xml`; günlüğün `Yazıldı: <klasör>/` satırı.
 - **Kayıttan oynatma ve Karşılaştır (Vision m12 §20–§26, ko; Vision `deney/m12-kayittan` `285c3bb`; H23 ile aynı yere
   taşınır).** Zincir bir deneme klasörüyle açılır (`vision_zinciri <klasör> --duraklat --hiz kare [--taban <preset>]
   [--yuva <slot>=<seçenek>]`); istekler `play`, `pause`, `seek {kare_no | t}`, `speed {hiz}`, `compare {yuva, a, b,
   taban, deneme, tur, dur}`; durumda `oynatma` ve `karsilastirma` (gereksinim 8b). Karşılaştırmanın klasörü
-  `~/auto_follow_kayitlar/karsilastirmalar/<tarih>_<saat>_<slot>_<a>_<b>/`: `metrikler.json` (`a`, `b` → `rota`, `hepsi`;
+  `~/auto-follow-kayitlar/karsilastirmalar/<tarih>_<saat>_<slot>_<a>_<b>/`: `metrikler.json` (`a`, `b` → `rota`, `hepsi`;
   `kirilim.bolum`), `kareler.csv`, `b_kacirdi_a_buldu.csv` (`kare_no, t, section, a_iou, b_iou`), `ozet.txt`.
 - **14540'ta tek gönderici.** Kurt'un modu sıra numarasının geri gitmesini reddeder ve eski sırayı 0,5 sn sessizlikten
   sonra unutur (m12 Varsayımlar); takas 1,5 sn'yi aşarsa mod Hold'a geçer.
@@ -972,7 +975,7 @@ Ayrıntı ve öneriler `planning/karar.md` §8'de: H5 (yer), H6 (gerçek uçuşt
 model aktarımı), H15 (5610/5611 sözleşmesinin yeri), H17 (QGC yönlendirmesi), H18 (CI işi), H19 (gerçek uçuşta zincire
 ayar), H20 (m20'nin kapsamı ve doğrulaması), A2 (rota kataloğu), A3 (uygulama menüsü simgesi; K11'de kabul).
 Açık bloklar (K12, 28.11): Ahmet A1–A6'yı önerildiği gibi onayladı (pipeline varsayılan açık; `sim_yon_paylas` kıyas aracı
-olarak kalır; Karşılaştır'ın varsayılanı kayıttan; kendi blok dosyaları `~/auto_follow_bloklar/`; yapım sırası önce 1–3;
+olarak kalır; Karşılaştır'ın varsayılanı kayıttan; kendi blok dosyaları `~/auto-follow-bloklar/`; yapım sırası önce 1–3;
 resimler olduğu gibi). Hüseyin'e: H22 (sabit sıralı pipeline), H23 (durum sürüm 2 ve kataloğun şeması nerede), H24 (simde
 ULog'un MAVLink akışı), H25 (Kurt'a gerçek uçuş için hata ayıklama mesajları sorusu), H26 (Ortatepe ve Kurt'un kart
 metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ün yerine), H28 (kayıttan oynatmada ±10 ms).

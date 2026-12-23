@@ -255,7 +255,7 @@ QString Pipeline::optionText(const QString &slot, const QString &option, const Q
 	Q_UNUSED(slot)
 	static const QVariantMap texts = {{"gz", "Gazebo kamerası"}, {"video", "Kayıttan (video)"}, {"picamera2", "Pi kamerası"},
 		{"kusursuz_kutu", "Ground truth kutusu"}, {"en_guvenli", "En yüksek confidence'lı kutu"},
-		{"ortatepe_m10", "Gövde doğrultusu (Vision)"}, {"sim_gercek_yon", "Ground truth yönü"}, {"gecikme_her", "Gecikme / her N kare"},
+		{"govde_dogrultusu", "Gövde doğrultusu (Vision)"}, {"ortatepe_m10", "Gövde doğrultusu (Vision)"} /* its name before 23.12.2026 */, {"sim_gercek_yon", "Ground truth yönü"}, {"gecikme_her", "Gecikme / her N kare"},
 		{"af_los", "AF_LOS → PX4"}, {"dosya", "Kendi dosyan"}, {"kapali", "Kapalı"}
 	};
 

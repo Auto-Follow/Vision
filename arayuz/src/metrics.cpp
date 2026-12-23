@@ -10,7 +10,6 @@
 #include <QJsonDocument>
 #include <QMetaEnum>
 #include <QPointer>
-#include <QSysInfo>
 #include <QThread>
 #include <QTimer>
 
@@ -24,6 +23,20 @@ double cpuSeconds()
 	getrusage(RUSAGE_SELF, &usage);
 	return usage.ru_utime.tv_sec + usage.ru_stime.tv_sec
 	       + (usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6;
+}
+
+QString cpuName()
+{
+	QFile info("/proc/cpuinfo");
+	const QList<QByteArray> lines = info.open(QIODevice::ReadOnly) ? info.readAll().split('\n') : QList<QByteArray>();
+
+	for (const QByteArray &key : {QByteArray("model name"), QByteArray("Model")}) { // x86, the Raspberry Pi
+		for (const QByteArray &line : lines) {
+			if (line.startsWith(key)) { return QString::fromUtf8(line.mid(line.indexOf(':') + 1)).trimmed(); }
+		}
+	}
+
+	return QStringLiteral("bilinmiyor");
 }
 
 namespace
@@ -298,7 +311,7 @@ bool Metrics::save(const QString &file, const QVariantMap &extra)
 	QJsonObject all;
 	all["bolumler"] = _results;
 	all["zaman"] = QDateTime::currentDateTime().toString(Qt::ISODate);
-	all["makine"] = QSysInfo::machineHostName();
+	all["islemci"] = cpuName(); // which computer was measured; never its name
 	QFile status("/proc/self/statm");
 
 	if (status.open(QIODevice::ReadOnly)) { all["bellek_mb"] = status.readAll().split(' ').value(1).toDouble() * 4096 / 1e6; }

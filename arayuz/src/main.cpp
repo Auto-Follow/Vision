@@ -145,7 +145,7 @@ int main(int argc, char **argv)
 		{"preset-klasoru", "Preset'lerin klasörü (Vision'ınki yerine; yalnız sınama).", "klasör"},
 		{"katalog", "Blok kataloğunun klasörü (Vision ve Autopilot'unkiler yerine; yalnız sınama).", "klasör"},
 		{"terminal", "\"Simi aç\"ın açacağı terminal programı (ayarı ezer; sınamada sahte).", "program"},
-		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto_follow_kayitlar/arayuz/gunluk).", "klasör"},
+		{"gunluk-klasoru", "Başlatılan programların günlükleri (verilmezse ~/auto-follow-kayitlar/arayuz/gunluk).", "klasör"},
 		{"kayit-klasoru", "Kayıtların klasörü: denemeler/, karsilastirmalar/ (ayarı ezer).", "klasör"},
 		{"gazebo-kayitlari", "Gazebo'nun kendi kayıtları (disk hesabı; verilmezse ~/.gz/sim/log).", "klasör"},
 		{"disk-siniri", "Kayıtların disk uyarısı [GB] (verilmezse 20).", "GB", "20"},
@@ -235,7 +235,8 @@ int main(int argc, char **argv)
 	SetupCheck setupCheck;              // Kurulum denetimi and the route check: m06's own, only run (spec 13)
 	BlockFileReader blockFile;          // "Kendi .py dosyam…": the header read without running (spec 12)
 	Records records(settings.recordsDir(), parser.isSet("gazebo-kayitlari") ? parser.value("gazebo-kayitlari")
-			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9);
+			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9, nullptr,
+			settings.oldRecordsDir());
 	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
 	TrialTimeline timeline;             // the played trial's time line, the comparison's result
 	RecordedScene recordedScene(&timeline); // the played trial's scene for the top view and the numbers (spec 14b)
@@ -255,7 +256,8 @@ int main(int argc, char **argv)
 		QCoreApplication::exit(128 + signal);
 	});
 	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
-		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
+		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto-follow-kayitlar/tarifler",
+				   QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
 		     : QStringList{settings.visionDir() + "/config/bloklar", autopilot + "/tez/sim/bloklar"});
 

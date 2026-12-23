@@ -1,5 +1,5 @@
 // Yeni blok (spec 12; Vision m12 §27–29, y7), in the cards of İnsanı bul, Hedefi seç and Pikselden yön:
-// "Şablondan başla" copies the slot's template to ~/auto_follow_bloklar/ (the chain answers with its path and card);
+// "Şablondan başla" copies the slot's template to ~/auto-follow-bloklar/ (the chain answers with its path and card);
 // ".py dosyası seç…" (Ubuntu's file window, or a file dropped here) reads the file's card without running it;
 // "Tak" sends it to the chain, which tests it while the old block runs on: refused → red with the chain's reason.
 // The running file block's AYARLAR are sliders (the chain's "ayar" request, sent when the slider is let go).
@@ -60,7 +60,7 @@ Rectangle {
                 text: "Şablondan başla"
                 fontSize: 14; implicitHeight: 26
                 enabled: nb.chainThere
-                tip: "Bu slotun kısa, çalışan, açıklamalı şablonu ~/auto_follow_bloklar/'a kopyalanır (var olanın üstüne yazılmaz)"
+                tip: "Bu slotun kısa, çalışan, açıklamalı şablonu ~/auto-follow-bloklar/'a kopyalanır (var olanın üstüne yazılmaz)"
                 onClicked: nb.root.startFromTemplate(nb.slot)
             }
             AfButton {

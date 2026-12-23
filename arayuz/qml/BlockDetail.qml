@@ -672,7 +672,8 @@ Panel {
                     color: Theme.textSecondary
                 }
                 Line {
-                    text: "~/auto_follow_kayitlar/denemeler/" + (parent.out.folder || "") + "/"
+                    // where it really is: an Autopilot from before 23.12.2026 writes under ~/auto_follow_kayitlar
+                    text: settings.shortPath(records.trial(parent.out.folder || "").folder || records.root + "/" + (parent.out.folder || "")) + "/"
                     color: Theme.textMuted
                     font.pixelSize: 13
                 }
@@ -1316,7 +1317,7 @@ Panel {
                     fontSize: 13
                     implicitHeight: 24
                     tip: helperRow.on ? "Ctrl+C (SIGINT) gönderir; sim açık kalır"
-                                      : "arayüzden başlatır (günlüğü ~/auto_follow_kayitlar/arayuz/gunluk/'te); arayüzün açtığı sim kapanınca durur"
+                                      : "arayüzden başlatır (günlüğü ~/auto-follow-kayitlar/arayuz/gunluk/'te); arayüzün açtığı sim kapanınca durur"
                     onClicked: helperRow.on ? simHelpers.stop(helperRow.kind) : simHelpers.start(helperRow.kind)
                 }
             }

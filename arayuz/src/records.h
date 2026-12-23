@@ -1,6 +1,6 @@
 // The Kayıtlar panel's data (spec requirement 8, 29.11): the trial folders sim_kayit writes (m06 Adım 45,
-// ~/auto_follow_kayitlar/denemeler/<date>_<time>_<name>/) and the comparisons karsilastir writes
-// (~/auto_follow_kayitlar/karsilastirmalar/), the disk they use, and the programs the panel starts (ozet, karsilastir)
+// ~/auto-follow-kayitlar/denemeler/<date>_<time>_<name>/) and the comparisons karsilastir writes
+// (~/auto-follow-kayitlar/karsilastirmalar/), the disk they use, and the programs the panel starts (ozet, karsilastir)
 // watched until they end. Everything is read on a worker thread: the window thread never opens a trial's file. The
 // interface deletes, moves and writes nothing in these folders.
 //
@@ -49,8 +49,10 @@ public:
 	// system does not answer) is left to the process's end, cut off from everything
 	static constexpr int DRAIN_MS = 2000;
 
-	// base: the records' folder (~/auto_follow_kayitlar); gazeboLogs: ~/.gz/sim/log
-	Records(const QString &base, const QString &gazeboLogs, double limitBytes = DEFAULT_LIMIT, QObject *parent = nullptr);
+	// base: the records' folder (~/auto-follow-kayitlar); gazeboLogs: ~/.gz/sim/log; oldBase: the folder of before
+	// 23.12.2026 (~/auto_follow_kayitlar), only read: its trials and comparisons are in the same lists ("" = none)
+	Records(const QString &base, const QString &gazeboLogs, double limitBytes = DEFAULT_LIMIT, QObject *parent = nullptr,
+		const QString &oldBase = QString());
 	~Records() override;
 
 	QVariantList trials() const { return _trials; }
@@ -135,7 +137,8 @@ private:
 	void apply(const Result &r);       // window thread
 	void checkJobs();
 
-	QString _base, _root, _comparisonsRoot, _gazeboLogs;
+	QString _base, _root, _comparisonsRoot, _gazeboLogs, _oldBase;
+	QStringList bases() const; // the folders to read: _base, then _oldBase when it is there and is another folder
 	double _limit;
 	QVariantList _trials, _comparisons;
 	QString _activeFolder, _problem;

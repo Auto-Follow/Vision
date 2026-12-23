@@ -7,7 +7,7 @@
 //    sim_konum_paylas holds UDP 14030 and the bridge PX4's one extra MAVLink link. sim_yon_paylas is not one of them:
 //    it sends to 14540, as the Vision chain does.
 //  - Started as every program of the interface (Launcher: a session of its own, the log in
-//    ~/auto_follow_kayitlar/arayuz/gunluk/): closing or killing the interface stops none (spec 1); opened again, the
+//    ~/auto-follow-kayitlar/arayuz/gunluk/): closing or killing the interface stops none (spec 1); opened again, the
 //    process finder finds them.
 //  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
 //    records' sim_kayit does from its button.

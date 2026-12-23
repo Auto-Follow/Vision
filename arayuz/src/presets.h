@@ -1,5 +1,5 @@
 // The presets of the pipeline (open blocks, design §4.7): small YAML files naming an option for every slot (the
-// Vision chain's "tarif"; Vision config/tarifler/ in git, everybody's own in ~/auto_follow_kayitlar/tarifler/). Choosing
+// Vision chain's "tarif"; Vision config/tarifler/ in git, everybody's own in ~/auto-follow-kayitlar/tarifler/, the ones of before in ~/auto_follow_kayitlar/tarifler/). Choosing
 // one first shows what changes (slot, now, then); starting the chain with it is "vision_zinciri <preset>". Read with the
 // same python3 + PyYAML converter as the block catalogue, in a process of its own.
 #pragma once
