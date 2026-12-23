@@ -38,8 +38,11 @@ WORDS = [
     (r"\b(koşar|koşuyor|koşan|koşulan|koşması|koşunca|koşturur)\b", "çalışır"),
     (r"\b(?!yayın|kayın|beyin|şeyin)\w+(mayın|meyin)\b|(?i:\b(siz|sizin)\b)", "sen"),
     (r"\b(açın|kapatın|seçin|geçin|basın|bakın|yazın|kurun|çalıştırın|getirin|bırakın)\b", "sen"),
+    (r"\b(başlatın|atlayın|derleyin|bekleyin|deneyin)\b", "sen"),
+    (r"\w+(ırsınız|irsiniz|ursunuz|ürsünüz|tığınız|tiğiniz)\b", "sen"),
+    (r"\w+(rsanız|rseniz|diyseniz|tıysanız)\b|\b(geldiniz|Hazırsınız|kendiniz)\b", "sen"),
     (r"\b(alın|verin|girin|silin|taşıyın|tıklayın|düzeltin|indirin|değiştirin|edin)\b", "sen"),
-    (r"Herkeste aynı|\bSenin \(", "Ortak (repoda), Kişisel"),
+    (r"(?i)herkeste aynı\b(?!dır)|\bSenin \(", "Ortak (repoda), Kişisel"),
     (r"\bTakipçi\b|\bDüşüş\b", "Takip modu, Takipten çıkış"),
     (r"\bYarısı görüntüde\b|\bKenar boşluğu\b", "Yarı görünür kare %, Kenara uzaklık"),
     (r"\bSayılar\b", "Değerler"),
@@ -48,7 +51,26 @@ WORDS = [
 ]  # fmt: skip
 
 # file name (or *), text, why it stays
-ALLOWED: list[tuple[str, str, str]] = []
+ALLOWED: list[tuple[str, str, str]] = [
+    ("CameraPanel.qml", "YOK", "the badge, in capitals as KADRAJDA, KISMEN and KAYIP"),
+    ("KeyboardContent.qml", "koşar", "the person runs"),
+    ("KeyboardContent.qml", "koşuyor", "the person runs"),
+    ("*", "/tarifler", "the presets' folder"),
+    ("*", "config/tarifler", "the presets' folder"),
+    ("README.md", "`kusursuz`", "the presets' file names"),
+    ("*", "kamera-konusu", "a command line option"),
+    ("*", "--tohum", "an option of sim_konum_paylas"),
+    ("ayar.py", "kip etkin|golge", "a word of the command vision_ayar"),
+    ("dongu.py", "(durum, ayar, kip, blok", "the names of the requests"),
+    ("dongu.py", "kip ", "the event's name in olaylar.txt; vision_status.cpp reads it"),
+    ("vision_status.cpp", "kip golge", "the event's name in olaylar.txt"),
+    (
+        "kayit.py",
+        "ekleme kipinde",
+        "olaylar.txt's header, the same as Autopilot's sim_kayit writes",
+    ),
+    ("tarif.py", "[yükseklik, genişlik]", "a picture's height"),
+]
 
 
 def c_strings(source: str) -> list[tuple[int, str]]:
@@ -145,3 +167,12 @@ def test_the_reader_sees_texts_and_skips_comments() -> None:
 def test_no_unwanted_word_in_a_text_the_user_reads() -> None:
     hits = found_words(texts())
     assert not hits, f"{len(hits)} yer:\n" + "\n".join(hits)
+
+
+def test_the_line_the_interface_looks_for_is_the_line_the_chain_prints() -> None:
+    """records.cpp reads the chain's log and looks for this very line (a chain that got to run)."""
+    line = "Durdurmak için Ctrl+C."
+    printed = python_strings((ROOT / "src/vision/zincir/ana.py").read_text(encoding="utf-8"))
+    looked_for = c_strings((ROOT / "arayuz/src/records.cpp").read_text(encoding="utf-8"))
+    assert line in [text for _, text in printed]
+    assert line in [text for _, text in looked_for]
