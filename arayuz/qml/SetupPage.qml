@@ -53,7 +53,7 @@ Item {
                 Row {
                     spacing: 10
                     Text { id: checkTitle; text: "Kurulum denetimi"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
-                    Text { width: Math.min(implicitWidth, head.width - checkTitle.width - 10); elide: Text.ElideRight; anchors.baseline: checkTitle.baseline; text: "m06'nın sim_kur --denetle'si · arayüz yalnız çalıştırır, hiçbir şeyi düzeltmez"; color: Theme.textMuted; font.pixelSize: 14 }
+                    Text { width: Math.min(implicitWidth, head.width - checkTitle.width - 10); elide: Text.ElideRight; anchors.baseline: checkTitle.baseline; text: "sim kurulumunu denetler (sim_kur --denetle), hiçbir şeyi değiştirmez"; color: Theme.textMuted; font.pixelSize: 14 }
                 }
                 Row {
                     spacing: 10

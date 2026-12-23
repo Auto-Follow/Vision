@@ -518,8 +518,8 @@ QVariantMap TrialTimeline::compareFrom(const QByteArray &json)
 		const char *key, *label, *unit;
 	};
 	const QList<Row> rows = {{"recall", "Bulma oranı (recall)", "%"}, {"false_alarm", "Yanlış alarm (insan yokken kutu)", "%"},
-		{"iou_median", "IoU (ortanca)", ""}, {"err_median_deg", "Yön hatası (ortanca)", "°"},
-		{"err_p95_deg", "Yön hatası (%95)", "°"}, {"visible_frames", "Görünen kare", ""}
+		{"iou_median", "IoU (medyan)", ""}, {"err_median_deg", "Yön hatası (medyan)", "°"},
+		{"err_p95_deg", "Yön hatası (%95 sınırı)", "°"}, {"visible_frames", "Görünen kare", ""}
 	};
 	QVariantList table;
 
@@ -538,10 +538,10 @@ QVariantMap TrialTimeline::compareFrom(const QByteArray &json)
 		table << QVariantMap{{"key", key}, {"label", label}, {"unit", unit}, {"a", va}, {"b", vb},
 			{"diff", va.isNull() || vb.isNull() || !va.isValid() || !vb.isValid() ? QVariant() : QVariant(vb.toDouble() - va.toDouble())}};
 	};
-	addRow("model_ms", QStringLiteral("Süre (ortanca)"), "ms", ar.value("model_ms").toMap().value("ortanca"),
+	addRow("model_ms", QStringLiteral("Süre (medyan)"), "ms", ar.value("model_ms").toMap().value("ortanca"),
 	       br.value("model_ms").toMap().value("ortanca"));
 	addRow("sent", QStringLiteral("Gönderilen karar"), "", ar.value("gonderilen_karar"), br.value("gonderilen_karar"));
-	addRow("decision_age_ms", QStringLiteral("Karar yaşı (ortanca)"), "ms", ar.value("karar_yasi_ms").toMap().value("ortanca"),
+	addRow("decision_age_ms", QStringLiteral("Karar gecikmesi (medyan)"), "ms", ar.value("karar_yasi_ms").toMap().value("ortanca"),
 	       br.value("karar_yasi_ms").toMap().value("ortanca"));
 
 	out["rows"] = table;

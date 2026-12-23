@@ -63,7 +63,7 @@ int Px4Command::run(const QString &what)
 	}
 
 	if (_client.isEmpty()) {
-		_result = "px4-commander bulunamadı (PX4 derlenmiş mi?)";
+		_result = "px4-commander bulunamadı, PX4 derlenmemiş olabilir";
 		emit resultChanged();
 		emit report("Gönderilmedi: " + name + ": " + _result, 3);
 		return 0;

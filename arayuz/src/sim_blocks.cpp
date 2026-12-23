@@ -57,7 +57,7 @@ QString chipName(const QString &slot)
 QString defaultCodeName(const QString &slot)
 {
 	static const QVariantMap names = {{"dunya_insan", "dünya"}, {"rota", "rota"}, {"ground_truth", "ground truth"},
-		{"kayit", "kayıt"}, {"konum_kaynagi", "konum paylaşımı"}, {"follow_target", "PX4'ün Follow Target'ı"}
+		{"kayit", "kayıt"}, {"konum_kaynagi", "konum kaynağı"}, {"follow_target", "PX4'ün Follow Target'ı"}
 	};
 	return names.value(slot).toString();
 }
@@ -321,7 +321,7 @@ QVariantList SimBlocks::chips(const SimRowInputs &in) const
 						      ? QStringLiteral("◆ hata %1 m").arg(numberText(metrics, "pos_err_median_m", 1))
 						      : QStringLiteral("hata henüz yok");
 				live = error + QStringLiteral(" · %1/sn").arg(numberText(m, "hz", 0));
-				chip["metrics"] = QStringLiteral("◆ konum hatası ortanca %1 m · p95 %2 m (son 30 sn)")
+				chip["metrics"] = QStringLiteral("◆ konum hatası medyan %1 m · %95 sınırı %2 m (son 30 sn)")
 						  .arg(numberText(metrics, "pos_err_median_m", 2), numberText(metrics, "pos_err_p95_m", 2));
 			}
 		}
@@ -397,7 +397,7 @@ QString SimBlocks::flowText(const QString &slot, const SimRowInputs &in) const
 
 	if (slot == "ground_truth") {
 		input = QStringLiteral("dronun, kameranın ve insanın konumları") + (i.isEmpty() ? QString()
-				: QStringLiteral(" (kare sim %1 sn, konumların yaşı %2 ms)").arg(trNumber(i.value("t").toDouble(), 1),
+				: QStringLiteral(" (kare sim %1 sn, konumların gecikmesi %2 ms)").arg(trNumber(i.value("t").toDouble(), 1),
 						trNumber(i.value("age_ms").toDouble(), 0)));
 		const QVariantList box = o.value("box").toList();
 
@@ -419,15 +419,15 @@ QString SimBlocks::flowText(const QString &slot, const SimRowInputs &in) const
 		input = i.isEmpty() ? QStringLiteral("insanın ground truth konumu (henüz yok)")
 			: QStringLiteral("ground truth konumu %1 m (x doğu, y kuzey)").arg(pair(i.value("position").toList(), 2));
 		output = o.isEmpty() ? QStringLiteral("— (%1)").arg(m.value("reason").toString())
-			 : QStringLiteral("FOLLOW_TARGET · paylaşılan konum %1 m · hız %2 m/sn · modelin hatası %3 m")
+			 : QStringLiteral("FOLLOW_TARGET · paylaşılan konum %1 m · hız %2 m/s · modelin hatası %3 m")
 			 .arg(pair(o.value("position").toList(), 2), pair(o.value("speed").toList(), 2), numberText(o, "model_error_m", 2));
 	} else if (slot == "kayit") {
 		const QString partition = i.value("gazebo_bolumu").toString();
-		input = QStringLiteral("PX4 instance %1 · Gazebo bölümü %2").arg(i.value("px4").toString(),
+		input = QStringLiteral("PX4 instance %1 · Gazebo partition %2").arg(i.value("px4").toString(),
 				partition.isEmpty() ? QStringLiteral("—") : partition);
 		const QString ended = o.value("recording").toBool() ? QString() : QStringLiteral(" · kayıt bitti");
 		output = o.isEmpty() ? QStringLiteral("—")
-			 : QStringLiteral("%1/ · video %2 · %3 (duvar %4) · RTF %5%6")
+			 : QStringLiteral("%1/ · video %2 · %3 (gerçek saat %4) · RTF %5%6")
 			 .arg(o.value("folder").toString(), o.value("video").toString(), clockOf(o, "duration_s"), clockOf(o, "wall_s"),
 			      numberText(o, "rtf", 2), ended);
 	}
@@ -473,7 +473,7 @@ QStringList SimBlocks::streamLines(const QVariantMap &recordMessage, const QVari
 	const bool recording = !replaying && out.value("recording").toBool() && !live.isEmpty();
 
 	if (!recording && !(replaying && !trialStream.isEmpty())) {
-		return {replaying ? QStringLiteral("yayın: bu denemenin kartında yayın bilgisi yok (Adım 53'ten eski kayıt)")
+		return {replaying ? QStringLiteral("yayın: bu denemenin kartında yayın bilgisi yok (yayın ölçümü eklenmeden önceki kayıt)")
 				  : QStringLiteral("yayın: kayıt sürerken ölçülür (Kayıt kutusu çalışmıyor)")};
 	}
 
@@ -495,7 +495,7 @@ QStringList SimBlocks::streamLines(const QVariantMap &recordMessage, const QVari
 	} else if (stream) {
 		lines << QStringLiteral("gecikme: %1 ms, sabit (her denemede ölçülmez%2)")
 			     .arg(qint64(std::llround(delay.toDouble())))
-			     .arg(source.isEmpty() ? QStringLiteral("; k2'nin 27.11 ölçümü") : "; " + source.section(':', 0, 0));
+			     .arg(source.isEmpty() ? QStringLiteral("; 27.11.2026 ölçümü") : "; " + source.section(':', 0, 0));
 	} else {
 		lines << QStringLiteral("gecikme: %1 ms (Gazebo'nun damgası)").arg(qint64(std::llround(delay.toDouble())));
 	}

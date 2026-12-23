@@ -136,8 +136,8 @@ void SimHelpers::refreshPositionError()
 			_exact = !seed.isNull() && seed.toInt() == 1;
 
 			if (!_exact) {
-				_note = seed.isNull() ? QStringLiteral("Çalışan betik tohumsuz: her denemede başka hata dizisi")
-					: QStringLiteral("Çalışan betik: tohum %1").arg(seed.toString());
+				_note = seed.isNull() ? QStringLiteral("Çalışan betikte tekrar numarası yok: her denemede başka hata dizisi")
+					: QStringLiteral("Çalışan betik: tekrar numarası %1").arg(seed.toString());
 			}
 		} else {
 			_shown.clear();
@@ -180,7 +180,7 @@ QString SimHelpers::resolve(const QString &command)
 
 QString SimHelpers::notFound(const QString &kind, const QString &command)
 {
-	return kind + " başlatılamadı: komut bulunamadı (" + command + "). Autopilot klasöründe bir kez tez/sim/kur.sh çalıştırın: "
+	return kind + " başlatılamadı: komut bulunamadı (" + command + "). Autopilot klasöründe bir kez tez/sim/kur.sh çalıştır: "
 	       "kısa komutları ~/.local/bin'e koyar";
 }
 
@@ -246,7 +246,7 @@ bool SimHelpers::start(const QString &kind)
 	_restart.remove(kind); // a start (from the card, or the restart itself) ends a restart that waits
 
 	if (!_simMode) {
-		emit event(kind + " başlatılmadı: gerçek uçuş kipinde sim yardımcıları çalışmaz", 2);
+		emit event(kind + " başlatılmadı: gerçek uçuş ortamında sim yardımcıları çalışmaz", 2);
 		return false;
 	}
 
@@ -286,7 +286,7 @@ bool SimHelpers::start(const QString &kind)
 	own.positionError = _positionError;
 	_own[kind] = own;
 	emit event(kind + " başlatılıyor" + (arguments.isEmpty() ? QString() : ": " + arguments.join(' ')) + " (günlük "
-		   + AppSettings::shortPath(own.log) + "; PX4 gidince " + QString::number(SELF_STOP_MS / 1000) + " s sonra kendisi durur ("
+		   + AppSettings::shortPath(own.log) + "; PX4 gidince " + QString::number(SELF_STOP_MS / 1000) + " sn sonra kendisi durur ("
 		   + environment.join(' ') + "))", 1);
 	_timer.start();
 	refresh();

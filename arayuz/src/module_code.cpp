@@ -23,8 +23,8 @@ QVariantMap ModuleCode::filesOf(const QString &autopilotDir) const
 	const QDir module(autopilotDir + "/" + MODULE);
 
 	if (!module.exists()) {
-		out["warning"] = "Kurt'un modül klasörü yok: " + module.path()
-				 + " (bu Autopilot'ta Kurt'un kodu birleşmemiş olabilir)";
+		out["warning"] = "Takip modülünün klasörü yok: " + module.path()
+				 + " (bu Autopilot dalında takip modülü olmayabilir)";
 		return out;
 	}
 
@@ -58,7 +58,7 @@ QVariantMap ModuleCode::read(const QString &autopilotDir, const QString &path) c
 	});
 
 	if (!listed) {
-		out["warning"] = "Bu dosya Kurt'un modülünden değil: " + path;
+		out["warning"] = "Bu dosya takip modülünden değil: " + path;
 		return out;
 	}
 

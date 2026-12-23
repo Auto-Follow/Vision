@@ -35,7 +35,7 @@ Panel {
     // where Takip modu's and Dron's live values come from (design §5.6): the bridge in the sim, QGC otherwise
     readonly property string px4SourceText: replayPx4 ? "kayıttan oynatma · o uçuşun kaydı (denemenin dosyaları: olaylar.txt, gercek_degerler.csv)"
                                             : bridgeNow ? (bridgeStopped ? "durdu · son değerler: PX4'ten yeni değer gelmiyor (nedeni DURUM'da)"
-                                                          : listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız Kurt'un konusu)"
+                                                          : listenerOnly ? "canlı akış yok: px4-listener, saniyede ~5 (yalnız takip modunun topic'i)"
                                                           : "canlı · PX4'ün ULog akışı (sim_px4_kopru) · yalnız sim")
                                             : root.sim ? "canlı akış yok: " + root.bridgeSilence + " · uçuş modu ve eğim QGC'den"
                                             : "gerçek uçuş: uçuş modu, hız isteği, eğim canlı (QGC'den); iç durum uçuştan sonra ULog'dan"
@@ -119,7 +119,7 @@ Panel {
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
-              : !box && hasCard ? (card.code_name || "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Ortatepe'nin" : box.owner === "kurt" ? " · Kurt'un" : box.owner === "px4" ? " · PX4'ün" : "") : ""
+              : !box && hasCard ? (card.code_name || "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Vision (algılama)" : box.owner === "kurt" ? " · Takip modülü" : box.owner === "px4" ? " · PX4" : "") : ""
     locked: lockedNow
     bodyMargin: 10
 
@@ -157,7 +157,7 @@ Panel {
     function count(key) { var c = root.followTransitions[key]; return c === undefined ? 0 : c }
     // the catalogue's units as they are written in Turkish (s -> sn, 1/s -> /sn)
     function unitText(unit) {
-        return ({ "s": "sn", "1/s": "/sn", "°/s": "°/sn", "m/s": "m/sn" })[unit] || unit
+        return ({ "s": "sn", "1/s": "/sn" })[unit] || unit
     }
     function settingValue(v, def) {
         if (v === null || v === undefined) return "—"
@@ -409,7 +409,7 @@ Panel {
                                 Text {
                                     width: io.cw * 0.25; wrapMode: Text.WrapAnywhere
                                     text: parent.f.value === undefined || parent.f.value === "" ? "—" : parent.f.value
-                                    color: parent.f.inMessage === false ? Theme.textMuted : parent.f.value === "yok!" ? Theme.bad : Theme.textPrimary
+                                    color: parent.f.inMessage === false ? Theme.textMuted : parent.f.value === "yok (beklenen alan gelmedi)" ? Theme.bad : Theme.textPrimary
                                     font.pixelSize: 13; font.bold: parent.f.inMessage !== false && parent.f.value !== ""
                                 }
                                 Text { width: io.cw * 0.40 - 18; wrapMode: Text.WordWrap; text: parent.f.what || ""; color: Theme.textMuted; font.pixelSize: 13 }
@@ -571,7 +571,7 @@ Panel {
                 objectName: "io_why"
                 visible: p.ends.length > 0 && p.ioOpen
                 topPadding: 2
-                text: "Bu bloğun kodu değişse de girdisi ve çıktısı bu biçimde kaldıkça zincir bozulmaz: komşu bloklar yalnız bu biçimi bilir."
+                text: "Bloğun kodu değişebilir. Girdisi ve çıktısı bu biçimde kalırsa komşu bloklar etkilenmez."
                 color: Theme.textSecondary
                 font.italic: true
                 font.pixelSize: 13
@@ -666,7 +666,7 @@ Panel {
                 }
                 Line {
                     text: "süre " + (parent.out.duration_s !== undefined && parent.out.duration_s !== null ? simBlocks.clockTextOf(parent.out.duration_s) : "—")
-                          + " (sim saatiyle) · duvar saatiyle " + (parent.out.wall_s !== undefined && parent.out.wall_s !== null ? simBlocks.clockTextOf(parent.out.wall_s) : "—")
+                          + " (sim saatiyle) · gerçek saatle " + (parent.out.wall_s !== undefined && parent.out.wall_s !== null ? simBlocks.clockTextOf(parent.out.wall_s) : "—")
                           + " · RTF " + (parent.out.rtf !== undefined && parent.out.rtf !== null ? Theme.num(parent.out.rtf, 2) : "—")
                           + " · video " + (parent.out.video || "—")
                     color: Theme.textSecondary
@@ -719,7 +719,7 @@ Panel {
                 function n(x, d, unit) { return x === undefined || x === null ? "—" : Theme.num(x, d) + unit }
                 Heading { text: "O UÇUŞUN KAYDI · sim " + Theme.num(p.root.replay ? p.root.replay.t || 0 : 0, 1) + " sn" }
                 Line { text: p.slot === "takip_modu" ? "uçuş modu: " + (parent.v.mode || "—") + (parent.v.section ? " · bölüm " + parent.v.section : "")
-                                                     : "hız " + parent.n(parent.v.speed, 1, " m/sn") + " · eğim " + parent.n(parent.v.tiltDeg, 0, "°") }
+                                                     : "hız " + parent.n(parent.v.speed, 1, " m/s") + " · eğim " + parent.n(parent.v.tiltDeg, 0, "°") }
                 Line { text: "insana uzaklık " + parent.n(parent.v.range, 1, " m") + " · görünen pay "
                              + (parent.v.visible === undefined || parent.v.visible === null ? "—" : "%" + Math.round(parent.v.visible * 100)) }
                 // task group 12 (r6 N10): a missing file of the trial also after it was read, as the time line says
@@ -743,7 +743,7 @@ Panel {
                 visible: p.px4Side && !p.bridgeNow && !p.replayPx4 && (p.slot === "takip_modu" || p.ioOpen)
                 text: p.slot === "takip_modu"
                       ? "uçuş modu: " + (mavlink.connected ? mavlink.flightMode : "—")
-                      : "eğim " + Theme.num(root.tiltDeg, 1) + "° · yükseklik " + Theme.num(mavlink.altitude, 1) + " m · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/sn"
+                      : "eğim " + Theme.num(root.tiltDeg, 1) + "° · Altitude " + Theme.num(mavlink.altitude, 1) + " m · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/s"
             }
             // Dron: wanted ↔ measured speed, tilt, rate (the bridge's "dron")
             Repeater {
@@ -760,7 +760,7 @@ Panel {
                 topPadding: 4
                 Text { text: "Mod:"; color: Theme.textMuted; font.pixelSize: 13; height: 24; verticalAlignment: Text.AlignVCenter }
                 Repeater {
-                    model: [{ name: "AUTO FOLLOW", label: "AUTO FOLLOW (Kurt)", option: "auto_follow" },
+                    model: [{ name: "AUTO FOLLOW", label: "AUTO FOLLOW", option: "auto_follow" },
                             { name: "Follow Target", label: "Follow Target (PX4)", option: "follow_target" }, { name: "Hold", label: "Hold", option: "hold" }]
                     AfButton {
                         objectName: "follow_mode_" + index
@@ -789,7 +789,7 @@ Panel {
             }
 
             // Takip modu: the four steps of Kurt's code, with the values of his auto_follow_status (design §4.9)
-            Heading { visible: p.ioOpen && p.kurtSteps; text: "İÇİNDE NE OLUYOR (Kurt'un kodunun adımları; kodu değişmez)" }
+            Heading { visible: p.ioOpen && p.kurtSteps; text: "İÇİNDE NE OLUYOR (takip modülünün adımları)" }
             // Follow Target flies: PX4's own mode, its estimator and status (kilitli PX4; Kurt's mode waits)
             Heading {
                 visible: p.ioOpen && p.flying === "follow_target"
@@ -820,14 +820,14 @@ Panel {
                     }
                     Text {
                         width: ftColumn.width; wrapMode: Text.WordWrap
-                        text: "Kurt'un modu açık değil: aşağıdaki durum makinesi onun bekleyişi."
+                        text: "AUTO FOLLOW açık değil: aşağıdaki durum makinesi onun bekleyişi."
                         color: Theme.textMuted; font.pixelSize: 13
                     }
                 }
             }
             Line {
                 visible: p.flying === "hold"
-                text: "Hold (PX4'ün kendi modu): dron yerinde bekler; Kurt'un modu açık değil."
+                text: "Hold (PX4'ün kendi modu): dron yerinde bekler; AUTO FOLLOW açık değil."
                 color: Theme.textSecondary
             }
             Grid {
@@ -929,7 +929,7 @@ Panel {
                 Heading {
                     width: column.width
                     wrapMode: Text.WordWrap
-                    text: "SON 10 SN: hız isteği (turuncu, m/sn) · eğim (beyaz, °) · bant: KAYIP_BEKLE / HOLD isteği"
+                    text: "SON 10 SN: hız isteği (turuncu, m/s) · eğim (beyaz, °) · bant: KAYIP_BEKLE / HOLD isteği"
                 }
                 Canvas {
                     id: graph
@@ -973,7 +973,7 @@ Panel {
                         line(ti, tiMax, "#e6e6e6")
                         line(sp, spMax, "#e8833a")
                         c.font = "13px Ubuntu"
-                        c.fillStyle = "#e8833a"; c.fillText(spMax + " m/sn", 0, top + 8)
+                        c.fillStyle = "#e8833a"; c.fillText(spMax + " m/s", 0, top + 8)
                         c.fillStyle = "#e6e6e6"; c.fillText(tiMax + "°", w - 26, top + 8)
                         c.fillStyle = "#8c8c8c"; c.fillText("-10 sn", 22, h - 3); c.fillText("şimdi", w - 54, h - 3)
                         if (t.length === 0) { c.fillStyle = "#8c8c8c"; c.fillText("veri yok: PX4 köprüsünün mesajı gelince çizilir", 40, h / 2) }
@@ -1041,10 +1041,10 @@ Panel {
                 visible: p.ioOpen
                 width: column.width
                 wrapMode: Text.WordWrap
-                text: "Takas türü: " + p.swapText(p.hasCard ? p.card.swap : "")
+                text: "Değiştirince: " + p.swapText(p.hasCard ? p.card.swap : "")
                       + (p.simSide ? " · seçenek betiğin kısa komutuyla değişir (Yardım: F1)"
                          : p.slot === "dron" ? " · PX4 kilitli: yalnız izlenir"
-                         : p.slot === "takip_modu" ? " · mod anında (Mod), Kurt'un ayarları canlı (AYARLAR → PX4'e yaz), kodu derlemeyle"
+                         : p.slot === "takip_modu" ? " · mod anında (Mod), takip modunun ayarları canlı (AYARLAR → PX4'e yaz), kodu derlemeyle"
                          : " · seçenekler preset'le değişir (Pipeline → Preset ▾)")
                 color: Theme.textMuted
                 font.pixelSize: 13
@@ -1184,7 +1184,7 @@ Panel {
                         text: (parent.def ? parent.def.name : pipeline.settingLabelOf(modelData)) + ": " + p.settingValue(p.info.ayarlar[modelData], parent.def)
                               + (parent.def ? " (" + p.settingValue(parent.def.min, parent.def) + "–" + p.settingValue(parent.def.max, parent.def)
                                               + (parent.def.swap ? ", " + p.swapText(parent.def.swap).split(":")[0] : "") + ")" : "")
-                              + (parent.def && parent.def.what ? (parent.open ? "  ▾" : "  ne? ▸") : "")
+                              + (parent.def && parent.def.what ? (parent.open ? "  ▾" : "  açıklama ▸") : "")
                         MouseArea { anchors.fill: parent; enabled: parent.parent.def !== undefined && parent.parent.def.what !== undefined; onClicked: parent.parent.open = !parent.parent.open }
                     }
                     Text {
@@ -1271,7 +1271,7 @@ Panel {
                     objectName: "follow_other_head"
                     width: column.width
                     wrapMode: Text.WordWrap
-                    text: "Kurt'un öbür alanları (auto_follow_status'ta olup kartta yeri olmayan; köprüden canlı, birimi gelmez)"
+                    text: "Takip modülünün öbür alanları (auto_follow_status'ta olup kartta yeri olmayan; köprüden canlı, birimi gelmez)"
                     color: Theme.textMuted
                     font.pixelSize: 13
                 }
@@ -1342,7 +1342,7 @@ Panel {
                         implicitHeight: 24
                         tip: "sim_konum_paylas " + simHelpers.argumentsOf("sim_konum_paylas", modelData).join(" ") + ": "
                              + (modelData === "hatasiz" ? "konum tam doğru; Follow Target'ın kendi davranışı, telefonun hatası olmadan"
-                                                        : "telefonun GPS'i gibi ortalama ~3 m hata; sabit tohum: betik her başladığında aynı hata dizisi")
+                                                        : "telefonun GPS'i gibi ortalama ~3 m hata; tekrar numarası sabit: betik her başladığında aynı hata dizisi")
                              + (helperRow.on ? " · seçince çalışan betik durur ve bununla yeniden başlar (zaten bu ayardaysa başlamaz)" : "")
                         onClicked: p.root.askPositionError(modelData)
                     }
@@ -1365,7 +1365,7 @@ Panel {
                     text: "Kodu aç"
                     fontSize: 13
                     implicitHeight: 26
-                    tip: "Kurt'un src/modules/auto_follow/ dosyaları ve msg/AutoFollowStatus.msg, arayüzün içinde salt okunur (değiştirilemez)"
+                    tip: "Takip modülünün src/modules/auto_follow/ dosyaları ve msg/AutoFollowStatus.msg, arayüzün içinde salt okunur (değiştirilemez)"
                     onClicked: p.root.openCode()
                 }
                 Text {
@@ -1395,8 +1395,8 @@ Panel {
             }
             Line {
                 visible: p.ioOpen && !p.hasCard
-                text: p.px4Side ? (p.slot === "takip_modu" ? "Kurt'un dalı: src/modules/auto_follow/ (dokunulmaz)" : "PX4 v1.17 (kilitli)")
-                                : p.simSide ? "Autopilot tez/sim/ (katalog kartı gelince ayrıntı)" : "Vision src/vision/zincir/ (katalog kartı gelince ayrıntı)"
+                text: p.px4Side ? (p.slot === "takip_modu" ? "Takip modülü: src/modules/auto_follow/ (burada yalnız okunur)" : "PX4 v1.17 (kilitli)")
+                                : p.simSide ? "Autopilot tez/sim/ (katalogda kartı yok)" : "Vision src/vision/zincir/ (katalogda kartı yok)"
                 font.pixelSize: 13
             }
 

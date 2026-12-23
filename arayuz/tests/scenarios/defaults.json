@@ -2,7 +2,7 @@
   {"print": "GG1 · varsayılan açılış (sim): Uçuş görünümü, 4 panel açık, öbürleri ☰ Paneller'de"},
   {"wait": 800},
   {"expect": "root.mode === 'sim'", "why": "açılış modu sim"},
-  {"expect": "root.isOpen.camera && root.isOpen.numbers && root.isOpen.topView && root.isOpen.route", "why": "kamera, Sayılar, Üstten görünüm, Rota varsayılan açık"},
+  {"expect": "root.isOpen.camera && root.isOpen.numbers && root.isOpen.topView && root.isOpen.route", "why": "kamera, Değerler, Üstten görünüm, Rota varsayılan açık"},
   {"expect": "!root.isOpen.blocks && !root.isOpen.records && !root.isOpen.events && !root.isOpen.keyboard && !root.isOpen.metrics", "why": "Bloklar, Kayıtlar, Olaylar, Klavye, Ölçüm katmanı varsayılan kapalı"},
   {"expect": "root.isShown('camera') && root.isShown('route') && root.bottomTab === 'route'", "why": "kamera ve Rota ekranda, alt yuvada Rota önde"},
   {"expect": "root.view === 'ucus' && !root.isShown('pipeline') && !root.isShown('blocks')", "why": "açılışta Uçuş: pipeline ve blok ayrıntısı Bloklar'da"},

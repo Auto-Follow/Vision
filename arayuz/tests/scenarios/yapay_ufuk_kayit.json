@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "ufk · Sayılar: kayıttan oynatmada yapay ufuk ve batarya kayıtta yok; kısa adlarla 'kayıtta yok'"},
+  {"print": "ufk · Değerler: kayıttan oynatmada yapay ufuk ve batarya kayıtta yok; kısa adlarla 'kayıtta yok'"},
   {"wait_until": "records.loadedOnce", "at_most": 15000, "must": true},
   {"qml": "numbersPanel.addQgc()"}, {"wait": 200},
   {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},

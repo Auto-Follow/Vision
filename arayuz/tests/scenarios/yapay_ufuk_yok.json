@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "ufk · Sayılar: yapay ufuk, sonraki noktaya uzaklık ve batarya verisi yokken gri, '—' ve nedeni; simde PX4'ün sim bataryası; dar kartta (300 px) okunur"},
+  {"print": "ufk · Değerler: yapay ufuk, sonraki noktaya uzaklık ve batarya verisi yokken gri, '—' ve nedeni; simde PX4'ün sim bataryası; dar kartta (300 px) okunur"},
   {"wait": 800},
   {"qml": "numbersPanel.save(['ground', 'bearing', 'visible', 'lastLoss']); numbersPanel.addQgc()"}, {"wait": 300},
   {"expect": "numbersPanel.shown.length === 14", "why": "düğmenin 10 öğesi eklendi"},
@@ -8,7 +8,7 @@
   {"send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.connected", "at_most": 3000, "must": true},
   {"expect": "numbersPanel.gauge('qgcAttitudeIndicator').below === \"PX4'ten ATTITUDE gelmedi\" && numbersPanel.gauge('qgcBattery').below === \"PX4'ten BATTERY_STATUS gelmedi\" && numbersPanel.gauge('qgcNextWaypoint').below === 'PX4 v1.17 çok rotorda yollamıyor'", "why": "PX4 var, mesaj yok: hangisinin gelmediği; çok rotorlu PX4 NAV_CONTROLLER_OUTPUT'u hiç yollamaz"},
-  {"expect": "numbersPanel.gauge('qgcNextWaypoint').tip.indexOf('position_controller_status') >= 0 && numbersPanel.gauge('qgcNextWaypoint').tip.indexOf('NAV_CONTROLLER_OUTPUT.hpp') >= 0 && numbersPanel.gauge('qgcNextWaypoint').tip.indexOf('AckermannAutoMode.cpp:134') >= 0", "why": "ipucunda nedeni ve PX4'teki kaynak satırı: v1.17'de bu mesajı yalnız rover yollar"},
+  {"expect": "numbersPanel.gauge('qgcNextWaypoint').tip.indexOf('NAV_CONTROLLER_OUTPUT') >= 0 && numbersPanel.gauge('qgcNextWaypoint').tip.indexOf('çok rotorlu araçta göndermez') >= 0", "why": "ipucunda nedeni: PX4 v1.17 bu mesajı çok rotorlu araçta göndermez"},
   {"expect": "numbersPanel.gauge('qgcFlightTime').below === 'bu açılışta motorlar hiç çalışmadı'", "why": "uçuş süresinin nedeni değişmedi"},
   {"qml": "rightDock.SplitView.preferredWidth = 300"}, {"wait": 500},
   {"qml": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var fl = f(numbersPanel, 'numbers_flick'); fl.contentY = Math.max(0, fl.contentHeight - fl.height); })()"}, {"wait": 300},

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "print": "GG12 (r6 N7) · bağlantı varken bayatlayan Batarya 'bağlantı yok' demez; bağlantı gidince der"
+   "print": "GG12 (r6 N7) · bağlantı varken bayatlayan Battery 'bağlantı yok' demez; bağlantı gidince der"
   },
   {
    "wait": 600
@@ -70,11 +70,11 @@
    "must": true
   },
   {
-   "expect": "root.statusItem('Batarya').level === 1 && root.statusItem('Batarya').message.indexOf('son değer %71') === 0",
+   "expect": "root.statusItem('Battery').level === 1 && root.statusItem('Battery').message.indexOf('son değer %71') === 0",
    "why": "bağlantı var, batarya 5 sn'den eski: gri, son değer"
   },
   {
-   "expect": "root.statusItem('Batarya').message.indexOf('bağlantı yok') < 0",
+   "expect": "root.statusItem('Battery').message.indexOf('bağlantı yok') < 0",
    "why": "bağlantı varken 'bağlantı yok' yazmaz (eski kod yazıyordu)"
   },
   {
@@ -86,7 +86,7 @@
    "wait": 300
   },
   {
-   "expect": "root.statusItem('Batarya').message.indexOf('(bağlantı yok)') > 0",
+   "expect": "root.statusItem('Battery').message.indexOf('(bağlantı yok)') > 0",
    "why": "bağlantı gidince söyler"
   },
   {

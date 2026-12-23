@@ -39,7 +39,7 @@ Popup {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             text: "Şimdi çalışan blokların seçenekleri ve ayarları kendi adınla ~/auto_follow_kayitlar/tarifler/'e yazılır "
-                  + "(\"senin\"); git'teki preset'ler (\"herkeste aynı\") değişmez. Açmak: vision_zinciri <ad>."
+                  + "(\"kişisel\"); repodaki ortak preset'ler değişmez. Açmak: vision_zinciri <ad>."
             color: Theme.textSecondary
             font.pixelSize: 14
         }

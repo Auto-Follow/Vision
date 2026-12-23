@@ -350,9 +350,9 @@ void SimLaunch::checked()
 		const QString folder = AppSettings::shortPath(_autopilot);
 		emit event(QStringLiteral("Sim açılmadı: PX4 derlenmemiş; önce %1 klasöründe make px4_sitl").arg(folder), 3);
 		finish(false, QStringLiteral("Sim açılmadı: PX4 derlenmemiş.\n"
-					     "%1/build/px4_sitl_default yok ya da eksik. PX4'ü bir kez derleyin; bir terminalde:\n"
+					     "%1/build/px4_sitl_default yok ya da eksik. PX4'ü bir kez derle; bir terminalde:\n"
 					     "cd %1\nmake px4_sitl\n"
-					     "Bitince Simi aç'a yeniden basın: kur.sh'ı arayüz kendisi çalıştırır.").arg(folder));
+					     "Bitince Simi aç'a yeniden bas: kur.sh'ı arayüz kendisi çalıştırır.").arg(folder));
 		return;
 	}
 
@@ -572,7 +572,7 @@ void SimLaunch::poll()
 	for (const QString &l : lines) {
 		if (l.contains("Unknown model") || l.contains("unknown target")) {
 			problem += QStringLiteral("PX4 bu açılışta yeniden derlenmiş olabilir (kur.sh'ın bağları gider): Simi aç'a yeniden "
-						  "basın; arayüz önce kurulumu denetler, gerekirse kur.sh'ı çalıştırır.\n");
+						  "bas; arayüz önce kurulumu denetler, gerekirse kur.sh'ı çalıştırır.\n");
 			break;
 		}
 	}

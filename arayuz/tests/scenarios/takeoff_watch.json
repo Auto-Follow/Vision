@@ -280,7 +280,7 @@
    "port_expr": "mavlink.port"
   },
   {
-   "expect": "root.findEvent(\"Kalkış: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir\")",
+   "expect": "root.findEvent(\"Takeoff: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir\")",
    "why": "motorlar hiç çalışmadıysa uyarı korunur (r4 O1)"
   },
   {

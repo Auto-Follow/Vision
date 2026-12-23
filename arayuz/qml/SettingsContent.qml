@@ -22,7 +22,7 @@ Rectangle {
         { name: "autopilotDir", label: "Autopilot klasörü", path: true,
           note: "Simi açmak (make), px4-commander ve rota dosyaları buradan. Worktree de seçilebilir." },
         { name: "visionDir", label: "Vision klasörü", path: true,
-          note: "Blok kartları (config/bloklar) ve preset'ler (config/tarifler) buradan; yerel kopya da seçilebilir. Yeniden açınca." },
+          note: "Blok kartları (config/bloklar) ve preset'ler (config/tarifler) buradan; yerel kopya da seçilebilir. Arayüz yeniden açılınca geçerli olur." },
         { name: "chainCommand", label: "Zinciri başlatan komut", path: false,
           note: "Preset'le çalıştırılır: <komut> <preset> (varsayılan vision_zinciri)." },
         { name: "qgcPath", label: "QGroundControl", path: true,
@@ -35,7 +35,7 @@ Rectangle {
         { name: "bridgePort", label: "PX4 köprüsünün mesajı (port)", path: false, note: "sim_px4_kopru'nun Takip modu ve Dron mesajları (UDP JSON; yalnız sim)." },
         { name: "bridgeRequestAddress", label: "PX4 köprüsünün istek kanalı", path: false, note: "<ip>:<port>; Follow Target isteği." },
         { name: "realVideoPort", label: "Gerçek uçuş görüntüsü (H.264 UDP portu)", path: false,
-          note: "Varsayım: Pi'den H.264/RTP gelir (m24 yazılınca güncellenecek)." },
+          note: "Varsayım: Pi'den H.264/RTP gelir. Gerçek uçuşta görüntü aktarımı henüz yok." },
         { name: "world", label: "Gazebo dünyası", path: false, note: "Simdeki dünyanın adı (topic'lerin başı)." },
         { name: "droneModel", label: "Dronun Gazebo'daki adı", path: false, note: "Kameranın topic'i bundan kurulur." }
     ]

@@ -79,11 +79,11 @@ Rectangle {
     }
     ToolTip.visible: area.containsMouse
     ToolTip.delay: 300
-    ToolTip.text: li.none ? (li.l.seen ? "Bağlantı kalitesi: PX4'ün kalp atışı henüz gelmedi" : "Bağlantı kalitesi: QGC'den hiç MAVLink gelmedi (yönlendirme açık mı?)")
-                          : (li.root.linkOld ? "Kalp atışı yok: son değer, 10 sn'de %0 olur\n" : li.unsure ? "Aynı numarada iki araç: yüzde anlamsız\n" : "")
-                            + "Bağlantı kalitesi %" + li.q + " (Mission Planner yöntemi; " + li.bars + " çubuk)\n"
+    ToolTip.text: li.none ? (li.l.seen ? "Bağlantı kalitesi: PX4'ten henüz heartbeat gelmedi" : "Bağlantı kalitesi: QGC'den hiç MAVLink gelmedi (yönlendirme açık mı?)")
+                          : (li.root.linkOld ? "Heartbeat yok: son değer, 10 sn'de %0 olur\n" : li.unsure ? "Aynı numarada iki araç: yüzde hesaplanamaz\n" : "")
+                            + "Bağlantı kalitesi %" + li.q + " (son paketlerde; " + li.bars + " çubuk)\n"
                             + "kayıp / gelen (azalan sayaçlar): " + li.num(li.l.lost) + " / " + li.num(li.l.received) + "\n"
-                            + "bağlantı açıldığından beri kayıp: %" + Theme.num(li.l.qgcPercent || 0, 1) + " (QGC yöntemi)\n"
+                            + "bağlantı açıldığından beri kayıp: %" + Theme.num(li.l.qgcPercent || 0, 1) + " (QGC bunu gösterir)\n"
                             + "son paket " + Theme.num(Math.max(0, li.l.lastAgo), 1) + " sn önce · boşluk " + li.l.gaps
                             + " · geç gelen " + li.l.late + "\n"
                             + "tıkla: Sağlık"

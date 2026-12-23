@@ -153,7 +153,7 @@ void TestSimBlocks::chipsFromRecordedMessages()
 	const QVariantMap position = chip(chips, "konum_kaynagi");
 	QCOMPARE(position.value("live").toString(), QString("◆ hata 2,2 m · 4/sn"));
 	QVERIFY(position.value("groundTruth").toBool());
-	QCOMPARE(position.value("metrics").toString(), QString("◆ konum hatası ortanca 2,18 m · p95 4,07 m (son 30 sn)"));
+	QCOMPARE(position.value("metrics").toString(), QString("◆ konum hatası medyan 2,18 m · %95 sınırı 4,07 m (son 30 sn)"));
 
 	// the position line: Follow Target uses the position only in its own mode
 	QCOMPARE(chip(chips, "follow_target").value("live").toString(), QString("kullanılmıyor"));
@@ -203,16 +203,16 @@ void TestSimBlocks::flowTextsAndRecordFiles()
 	for (const QByteArray &line : lines("kosu.jsonl")) { blocks.take(line, 1000); }
 
 	QCOMPARE(blocks.flowText("ground_truth", scene(1000)),
-		 QString("Giren: dronun, kameranın ve insanın konumları (kare sim 103,3 sn, konumların yaşı 0 ms)\n"
+		 QString("Giren: dronun, kameranın ve insanın konumları (kare sim 103,3 sn, konumların gecikmesi 0 ms)\n"
 			 "Çıkan: kutu (1264, 47)–(1304, 166) px · görünen %100 · yön 4,3° sağ, 18,0° aşağı · 26,8 m · "
 			 "hedef var"));
 	QCOMPARE(blocks.flowText("konum_kaynagi", scene(1000)),
 		 QString("Giren: ground truth konumu (25,50; -2,08) m (x doğu, y kuzey)\n"
-			 "Çıkan: FOLLOW_TARGET · paylaşılan konum (23,22; -1,04) m · hız (0,11; -0,96) m/sn · "
+			 "Çıkan: FOLLOW_TARGET · paylaşılan konum (23,22; -1,04) m · hız (0,11; -0,96) m/s · "
 			 "modelin hatası 2,51 m"));
 	QCOMPARE(blocks.flowText("kayit", scene(1000)),
-		 QString("Giren: PX4 instance 15 · Gazebo bölümü claude_sk\n"
-			 "Çıkan: 2026-11-28_03-57-23_sk_B1/ · video yayin · 00:18 (duvar 00:18) · RTF 1,00"));
+		 QString("Giren: PX4 instance 15 · Gazebo partition claude_sk\n"
+			 "Çıkan: 2026-11-28_03-57-23_sk_B1/ · video yayin · 00:18 (gerçek saat 00:18) · RTF 1,00"));
 	QCOMPARE(blocks.flowText("kayit", scene(5000)), QString("Giren: —\nÇıkan: — (bilgi yok: sim_kayit çalışmıyor)"));
 	QVERIFY(blocks.flowText("rota", scene(1000)).endsWith("insanın yürüyüşü · takip_testi slalom"));
 	// hiz (05.12): the plugin's own message tells the speed of the "git" lines in force

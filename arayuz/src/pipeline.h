@@ -59,6 +59,7 @@ public:
 					bool px4Connected, const QString &flightMode, const QVariantMap &follow,
 					const QVariantMap &drone) const;
 	Q_INVOKABLE QString slotNameOf(const QString &slot) const { return slotName(slot); }
+	Q_INVOKABLE QString optionTextOf(const QString &slot, const QString &option) const { return optionText(slot, option, QString()); }
 	Q_INVOKABLE QString metricLabelOf(const QString &key) const { return metricLabel(key); }
 	Q_INVOKABLE QString metricUnitOf(const QString &key) const { return metricUnit(key); }
 	Q_INVOKABLE QString settingLabelOf(const QString &key) const { return settingLabel(key); }

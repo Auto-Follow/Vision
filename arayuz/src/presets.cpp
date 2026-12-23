@@ -142,7 +142,7 @@ QVariantList PresetList::tagSources(const QVariantList &presets, const QString &
 		QVariantMap p = v.toMap();
 		const bool inGit = !gitFolder.isEmpty() && QFileInfo(p.value("file").toString()).absolutePath() == gitFolder;
 		p["source"] = inGit ? "git" : "kendi";
-		p["label"] = inGit ? QStringLiteral("herkeste aynı") : QStringLiteral("senin");
+		p["label"] = inGit ? QStringLiteral("ortak") : QStringLiteral("kişisel");
 
 		if (inGit) {
 			gitNames << p.value("name").toString().toLower();

@@ -15,10 +15,10 @@ Rectangle {
     // goes to the PX4 bridge's request channel (H27; m06 requirement 14), only while the bridge sends
     readonly property var modes: [
         { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
-          note: s.autoFollowAvailable ? "Kurt'un takip modu" + (mavlink.modesSource === "kopru" ? " (mod listesi PX4 köprüsünden: QGC'ninki gelmedi)" : "")
-                : s.autoFollowListed ? "PX4'ün birinci dış modu değil (ext1 başka modu seçer): QGC'nin mod listesinden seçin"
-                : mavlink.modes.length === 0 ? "PX4'ün mod listesi gelmedi (arayüz QGC'den sonra açıldı; QGC listeyi yalnız bağlanırken ister): QGC'yi kapatıp açın ya da modu QGC'den seçin"
-                : "PX4'ün mod listesinde yok (Kurt'un modu bu derlemede yok)" },
+          note: s.autoFollowAvailable ? "Takip modu" + (mavlink.modesSource === "kopru" ? " (mod listesi PX4 köprüsünden: QGC'ninki gelmedi)" : "")
+                : s.autoFollowListed ? "PX4'ün birinci dış modu değil (ext1 başka modu seçer): QGC'nin mod listesinden seç"
+                : mavlink.modes.length === 0 ? "PX4'ün mod listesi gelmedi (arayüz QGC'den sonra açıldı; QGC listeyi yalnız bağlanırken ister): QGC'yi kapatıp aç ya da modu QGC'den seç"
+                : "PX4'ün mod listesinde yok (takip modülü bu derlemede yok)" },
         { name: "Hold", command: "mode auto:loiter", ready: true, note: "olduğu yerde bekler" },
         { name: "Follow Target", command: "kopru follow_target", ready: s.root.sim && bridge.live,
           note: s.root.sim && bridge.live ? "PX4 köprüsü üstünden (sim_px4_kopru)"
@@ -160,14 +160,14 @@ Rectangle {
             spacing: 6
             AfButton {
                 objectName: "takeoff"
-                text: "Kalkış"
+                text: "Takeoff"
                 enabled: px4.available && mavlink.connected
-                tip: px4.available ? "pxh> satırında commander takeoff yazmakla aynı" : "px4-commander bulunamadı (PX4 derlenmiş mi?)"
+                tip: px4.available ? "pxh> satırında commander takeoff yazmakla aynı" : "px4-commander bulunamadı, PX4 derlenmemiş olabilir"
                 onClicked: { confirm.command = "takeoff"; confirm.open() }
             }
             AfButton {
                 objectName: "land"
-                text: "İniş"
+                text: "Land"
                 enabled: px4.available && mavlink.connected
                 tip: "pxh> satırında commander land yazmakla aynı"
                 onClicked: { confirm.command = "land"; confirm.open() }
@@ -184,7 +184,7 @@ Rectangle {
                 font.bold: shownMode !== ""
                 fontSize: shownMode !== "" ? 16 : 14
                 enabled: mavlink.connected
-                tip: shownMode !== "" ? "Uçuş modu şimdi: " + shownMode + ". Değiştirmek için tıklayın (onaylı)"
+                tip: shownMode !== "" ? "Uçuş modu şimdi: " + shownMode + ". Değiştirmek için tıkla (onaylı)"
                                       : "Uçuş modunu seç (onaylı)"
                 onShownModeChanged: {
                     if (shownMode !== "" && lastMode !== "" && shownMode !== lastMode) modeFlash.restart()
@@ -306,7 +306,7 @@ Rectangle {
             spacing: 10
             Text {
                 text: confirm.isMode ? confirm.modeName + " moduna geçilsin mi?"
-                                     : confirm.command === "takeoff" ? "Kalkış yapılsın mı?" : "İniş yapılsın mı?"
+                                     : confirm.command === "takeoff" ? "Takeoff yapılsın mı?" : "Land yapılsın mı?"
                 color: Theme.textPrimary
                 font.bold: true
                 font.pixelSize: 15
@@ -342,7 +342,7 @@ Rectangle {
                 spacing: 8
                 AfButton {
                     objectName: "confirm_yes"
-                    text: confirm.isMode ? confirm.modeName : confirm.command === "takeoff" ? "Kalkış" : "İniş"
+                    text: confirm.isMode ? confirm.modeName : confirm.command === "takeoff" ? "Takeoff" : "Land"
                     primary: true
                     onClicked: {
                         if (confirm.viaBridge) {

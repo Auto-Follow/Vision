@@ -104,7 +104,7 @@ Item {
             // an own route file (k6): checked first by m06's sim_rota --denetle, sent only without errors
             AfButton {
                 objectName: "route_own"
-                text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Kendi rota dosyam…"
+                text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Rota dosyası seç…"
                 implicitHeight: 26
                 fontSize: 14
                 enabled: simStatus.running && !(setupCheck.routeRunning && r.root.pendingOwnRoute !== "")
@@ -194,7 +194,7 @@ Item {
                 implicitHeight: 26
                 placeholderText: "m/s"
                 ToolTip.visible: (hovered || refused) && visible
-                ToolTip.text: refused ? "0,3 ile 6 m/s arası bir sayı yazın (ör. 2,5)" : "m/s, 0,3–6; Enter ile uygula"
+                ToolTip.text: refused ? "0,3 ile 6 m/s arası bir sayı yaz (ör. 2,5)" : "m/s, 0,3–6; Enter ile uygula"
                 onTextEdited: refused = false
                 onAccepted: {
                     var v = scene.parseSpeed(text)

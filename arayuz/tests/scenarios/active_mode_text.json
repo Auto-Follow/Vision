@@ -14,7 +14,7 @@
   {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.flightMode === 'AUTO FOLLOW'", "at_most": 3000, "must": true},
   {"qml": "root.setChainMode(true)"}, {"wait": 200},
-  {"expect": "confirmDialog.opened && confirmDialog.text.indexOf('takas takibi ~1,5 sn keser, Hold\\'a geçebilir.') > 0", "why": "AUTO FOLLOW'da: kesilir yazar"},
+  {"expect": "confirmDialog.opened && confirmDialog.text.indexOf('geçiş takibi ~1,5 sn keser, Hold\\'a geçebilir.') > 0", "why": "AUTO FOLLOW'da: kesilir yazar"},
   {"shot": "auto_follow.png"},
   {"quit": 0}
 ]}

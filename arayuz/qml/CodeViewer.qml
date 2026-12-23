@@ -61,12 +61,12 @@ Popup {
         Row {
             width: cv.availableWidth
             spacing: 10
-            Text { id: title; text: "Kurt'un kodu · salt okunur"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
+            Text { id: title; text: "Takip modülünün kodu · salt okunur"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 17 }
             Text {
                 anchors.baseline: title.baseline
                 width: cv.availableWidth - title.width - closeButton.width - 30
                 elide: Text.ElideMiddle
-                text: (cv.folder !== "" ? cv.root.shortPath(cv.folder) + " · " : "") + "değiştirmek için Kurt'un dalında düzenleyici; burada yalnız okunur · Esc ile kapanır"
+                text: (cv.folder !== "" ? cv.root.shortPath(cv.folder) + " · " : "") + "burada yalnız okunur; değiştirmek için dosyayı takip modülünün dalında düzenle · Esc ile kapanır"
                 color: Theme.textMuted
                 font.pixelSize: 13
             }

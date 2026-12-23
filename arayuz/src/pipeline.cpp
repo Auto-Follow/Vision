@@ -105,7 +105,7 @@ QString metricsText(const QString &id, const QVariantMap &slot, bool sim)
 
 		if (has(m, "dropped")) { parts << QStringLiteral("atlanan %1").arg(m.value("dropped").toInt()); }
 
-		if (has(m, "camera_same")) { parts << (m.value("camera_same").toBool() ? "kamera değerleri AYNI" : "kamera değerleri FARKLI"); }
+		if (has(m, "camera_same")) { parts << (m.value("camera_same").toBool() ? "kamera değerleri aynı" : "kamera değerleri farklı"); }
 	} else if (id == "algilayici") {
 		if (has(m, "recall")) { parts << "bulma " + percent(m.value("recall").toDouble()); }
 
@@ -167,9 +167,9 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 		const QVariant asked = speedOf(guidance.value("vel_cmd").toList());
 		const QString speed = asked.isNull() ? QStringLiteral("—") : trNumber(asked.toDouble(), 1);
 		box["live"] = option == "auto_follow" && !af.isEmpty()
-			      ? QStringLiteral("%1 · %2 m · hız isteği %3 m/sn").arg(Px4Bridge::stateText(af.value("state_machine").toMap().value("state").toInt()),
+			      ? QStringLiteral("%1 · %2 m · hız isteği %3 m/s").arg(Px4Bridge::stateText(af.value("state_machine").toMap().value("state").toInt()),
 					      has(guidance, "range_est") ? trNumber(guidance.value("range_est").toDouble(), 1) : QStringLiteral("—"), speed)
-			      : option == "auto_follow" ? QStringLiteral("Kurt'un konusu akışta yok")
+			      : option == "auto_follow" ? QStringLiteral("takip modunun topic'i akışta yok")
 			      : option == "follow_target" ? QStringLiteral("Follow Target (PX4) · konum tahmini %1")
 			      .arg(followTargetState(out))
 			      : option == "hold" ? QStringLiteral("Hold (PX4) · yerinde bekliyor")
@@ -186,11 +186,11 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 	} else {
 		box["owner"] = "px4";
 		box["optionText"] = QStringLiteral("PX4'ün kendisi");
-		box["live"] = QStringLiteral("eğim %1° · istenen %2 ↔ ölçülen %3 m/sn")
+		box["live"] = QStringLiteral("eğim %1° · istenen %2 ↔ ölçülen %3 m/s")
 			      .arg(has(out, "tilt_deg") ? trNumber(out.value("tilt_deg").toDouble(), 0) : QStringLiteral("—"),
 				   has(out, "speed_sp") ? trNumber(out.value("speed_sp").toDouble(), 1) : QStringLiteral("—"),
 				   has(out, "speed") ? trNumber(out.value("speed").toDouble(), 1) : QStringLiteral("—"));
-		box["metrics"] = QStringLiteral("hız farkı %1 m/sn · en büyük eğim %2°")
+		box["metrics"] = QStringLiteral("hız farkı %1 m/s · en büyük eğim %2°")
 				 .arg(has(metrics, "vel_err_median") ? trNumber(metrics.value("vel_err_median").toDouble(), 2) : QStringLiteral("—"),
 				      has(metrics, "tilt_max_deg") ? trNumber(metrics.value("tilt_max_deg").toDouble(), 0) : QStringLiteral("—"));
 	}
@@ -255,8 +255,8 @@ QString Pipeline::optionText(const QString &slot, const QString &option, const Q
 	Q_UNUSED(slot)
 	static const QVariantMap texts = {{"gz", "Gazebo kamerası"}, {"video", "Kayıttan (video)"}, {"picamera2", "Pi kamerası"},
 		{"kusursuz_kutu", "Ground truth kutusu"}, {"en_guvenli", "En yüksek confidence'lı kutu"},
-		{"ortatepe_m10", "Ortatepe m10"}, {"sim_gercek_yon", "Ground truth yönü"}, {"gecikme_her", "Gecikme / her N kare"},
-		{"af_los", "AF_LOS → PX4"}, {"dosya", "Kendi dosyan"}
+		{"ortatepe_m10", "Gövde doğrultusu (Vision)"}, {"sim_gercek_yon", "Ground truth yönü"}, {"gecikme_her", "Gecikme / her N kare"},
+		{"af_los", "AF_LOS → PX4"}, {"dosya", "Kendi dosyan"}, {"kapali", "Kapalı"}
 	};
 
 	if (option == "opencv_onnx" || option == "ultralytics_pt" || option == "dosya") {
@@ -379,7 +379,7 @@ QVariantList Pipeline::arrows(const PipelineInputs &in)
 			       : mode == "follow_target" || mode == "hold" ? in.drone.value("output").toMap().value("speed_sp") : QVariant();
 	// "stopped": the sim is paused or PX4 closed, the bridge goes on sending the last values
 	const bool stopped = in.follow.value("status").toString() == "stopped";
-	list << (asked.isNull() || stopped ? arrow("hız isteği", in.px4Connected && !stopped) : arrow("hız isteği " + trNumber(asked.toDouble(), 1) + " m/sn", true));
+	list << (asked.isNull() || stopped ? arrow("hız isteği", in.px4Connected && !stopped) : arrow("hız isteği " + trNumber(asked.toDouble(), 1) + " m/s", true));
 	return list;
 }
 
@@ -430,7 +430,7 @@ QVariantList Pipeline::replayBoxes(const QVariantList &boxes, const QVariantMap 
 			box["owner"] = "px4";
 			box["optionText"] = QStringLiteral("PX4'ün kendisi");
 			box["level"] = 1;
-			box["live"] = haveValues ? QStringLiteral("o uçuşun kaydı · hız %1 m/sn · eğim %2°").arg(number("speed", 1), number("tiltDeg", 0))
+			box["live"] = haveValues ? QStringLiteral("o uçuşun kaydı · hız %1 m/s · eğim %2°").arg(number("speed", 1), number("tiltDeg", 0))
 				      : QStringLiteral("o uçuşun kaydı · deneme okunuyor");
 			box["metrics"] = QStringLiteral("gercek_degerler.csv'nin o anki satırı");
 			box["groundTruth"] = false;
@@ -503,15 +503,15 @@ QString Pipeline::metricLabel(const QString &key)
 {
 	// the metrics of m12 requirement 15
 	static const QVariantMap labels = {
-		{"fps", "FPS"}, {"dropped", "Atlanan kare"}, {"latency_ms", "Gecikme (ortanca)"},
+		{"fps", "FPS"}, {"dropped", "Atlanan kare"}, {"latency_ms", "Gecikme (medyan)"},
 		{"camera_same", "Kamera değerleri aynı mı"}, {"recall", "Bulma oranı (recall)"}, {"false_alarm", "Yanlış alarm"},
-		{"iou_median", "IoU (ortanca)"}, {"ms_median", "Süre (ortanca)"}, {"ms_p95", "Süre (p95)"},
-		{"confidence_median", "Confidence (ortanca)"}, {"visible_frames", "Görünen kare"},
+		{"iou_median", "IoU (medyan)"}, {"ms_median", "Süre (medyan)"}, {"ms_p95", "Süre (%95 sınırı)"},
+		{"confidence_median", "Confidence (medyan)"}, {"visible_frames", "Görünen kare"},
 		{"right_person", "Doğru kişi"}, {"target_true", "\"Hedef var\" kararının doğruluğu"},
-		{"err_median_deg", "Açı hatası (ortanca)"}, {"err_p95_deg", "Açı hatası (p95)"}, {"err_max_deg", "Açı hatası (en çok)"},
-		{"alone_median_deg", "Tek başına açı hatası (ortanca)"}, {"alone_p95_deg", "Tek başına açı hatası (p95)"},
-		{"delay_ms", "İstenen gecikme"}, {"her", "Her N karede bir"}, {"age_median_ms", "Ölçülen gecikme (ortanca)"},
-		{"age_p95_ms", "Ölçülen gecikme (p95)"}, {"skipped_share", "Atlanan pay"}, {"msg_hz", "Mesaj / sn"},
+		{"err_median_deg", "Açı hatası (medyan)"}, {"err_p95_deg", "Açı hatası (%95 sınırı)"}, {"err_max_deg", "Açı hatası (en çok)"},
+		{"alone_median_deg", "Tek başına açı hatası (medyan)"}, {"alone_p95_deg", "Tek başına açı hatası (%95 sınırı)"},
+		{"delay_ms", "İstenen gecikme"}, {"her", "Her N karede bir"}, {"age_median_ms", "Ölçülen gecikme (medyan)"},
+		{"age_p95_ms", "Ölçülen gecikme (%95 sınırı)"}, {"skipped_share", "Atlanan pay"}, {"msg_hz", "Mesaj / sn"},
 		{"sent", "Gönderilen"}, {"shadow", "Shadow mode'da sayılan"}, {"refused", "Reddedilen"}, {"old", "Eski (atılan)"},
 		{"window_s", "Pencere (sn)"}, {"frames", "Pencerede kare"},
 		{"b_skipped", "B'nin atladığı kare"}   // the live comparison's: B was busy (rg, Vision r3 O2)
@@ -541,7 +541,7 @@ QString Pipeline::metricUnit(const QString &key)
 
 QString Pipeline::settingLabel(const QString &key)
 {
-	static const QVariantMap labels = {{"guven", "Confidence eşiği"}, {"gorunen_esigi", "Görünen eşiği"},
+	static const QVariantMap labels = {{"guven", "Confidence eşiği"}, {"gorunen_esigi", "Görünen kısım eşiği"},
 		{"gecikme_ms", "Gecikme (ms)"}, {"her", "Her N karede bir"}, {"en_eski_s", "En eski mesaj (sn)"}
 	};
 	return labels.contains(key) ? labels.value(key).toString() : metricLabel(key);

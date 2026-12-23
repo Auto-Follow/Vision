@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "print": "Yönelim (3B) · Sayılar kartında dronun canlı 3B görünümü (PX4'ün ATTITUDE'u): kovalayan kamera, ön kollar kırmızı, yön halkası; yalnız yeni yönelimde yeniden çizilir; kartla ölçeklenir"
+   "print": "Yönelim (3B) · Değerler kartında dronun canlı 3B görünümü (PX4'ün ATTITUDE'u): kovalayan kamera, ön kollar kırmızı, yön halkası; yalnız yeni yönelimde yeniden çizilir; kartla ölçeklenir"
   },
   {
    "wait": 800

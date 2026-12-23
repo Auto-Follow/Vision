@@ -26,7 +26,7 @@ Column {
                          bozucu: ["kapali"] })[slot] || []
         for (var j = 0; j < builtIn.length; j++) {
             if (builtIn[j] === currentOption || out.some(function (o) { return o.key === builtIn[j] })) continue
-            out.push({ key: builtIn[j], text: builtIn[j] + " (zincirin kendi türü)" })
+            out.push({ key: builtIn[j], text: pipeline.optionTextOf(slot, builtIn[j]) })
         }
         return out
     }
@@ -62,7 +62,7 @@ Column {
         return s + (unit === "%" ? Theme.num(a * 100, 1) : unit === "°" ? Theme.num(a, 1) + "°" : unit === "ms" ? Theme.num(a, 0) + " ms"
                     : a >= 100 ? Theme.num(a, 0) : Theme.num(a, 2))
     }
-    function phase(e) { return e === "a" ? "A koşuyor" : e === "b" ? "B koşuyor" : e === "metrikler" ? "metrikler hesaplanıyor" : (e || "") }
+    function phase(e) { return e === "a" ? "A çalışıyor" : e === "b" ? "B çalışıyor" : e === "metrikler" ? "metrikler hesaplanıyor" : (e || "") }
     function minutes(s) {
         if (s === undefined || s === null || s < 0) return ""
         var m = Math.floor(s / 60)
@@ -100,7 +100,7 @@ Column {
             fontSize: 14; implicitHeight: 26
             enabled: c.chainThere && !c.root.comparing && bChoice.currentIndex >= 0 && c.currentOption !== ""
                      && (c.root.replaying || c.root.chosenTrial !== "")
-            tip: "A ve B aynı kayıtlı karelerde sırayla koşar; PX4'e hiçbir şey gitmez"
+            tip: "A ve B aynı kayıtlı karelerde sırayla çalışır; PX4'e hiçbir şey gitmez"
             onClicked: c.root.startCompare(c.slot, c.currentOption, c.choices[bChoice.currentIndex].key, false)
         }
         AfButton {
@@ -109,7 +109,7 @@ Column {
             text: "Canlı karşılaştır"
             fontSize: 14; implicitHeight: 26
             enabled: c.chainThere && !c.root.comparing && bChoice.currentIndex >= 0
-            tip: "B, A'nın yanında shadow olarak her karede koşar (ucuz slotlar)"
+            tip: "B, A'nın yanında shadow mode'da her karede çalışır (yalnız hafif bloklar)"
             onClicked: c.root.startCompare(c.slot, c.currentOption, c.choices[bChoice.currentIndex].key, true)
         }
         AfButton {
@@ -124,7 +124,7 @@ Column {
     Text {
         visible: !c.chainThere
         width: c.width; wrapMode: Text.WordWrap
-        text: "Zincir çalışmıyor: karşılaştırma zincirin içinde koşar (önce kayıttan oynat ya da bir preset başlat)"
+        text: "Zincir çalışmıyor: karşılaştırma zincirin içinde çalışır (önce kayıttan oynat ya da bir preset başlat)"
         color: Theme.textMuted; font.pixelSize: 13
     }
 
@@ -150,7 +150,7 @@ Column {
         visible: c.liveRun
         width: c.width
         spacing: 2
-        Text { text: "canlı · B shadow olarak koşuyor"; color: Theme.good; font.pixelSize: 14 }
+        Text { text: "canlı · B shadow mode'da çalışıyor"; color: Theme.good; font.pixelSize: 14 }
         Text {
             width: c.width; wrapMode: Text.WordWrap
             readonly property var son: c.k.son || ({})

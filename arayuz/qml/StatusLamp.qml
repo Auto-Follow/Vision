@@ -165,7 +165,7 @@ Rectangle {
                     width: 576
                     wrapMode: Text.WordWrap
                     text: "PX4 bilgisi QGC'nin MAVLink yönlendirmesinden okunur (tek yönlü: arayüz bu yoldan drona yazamaz). "
-                          + "Simde Kalkış, İniş ve Mod ▾ PX4'ün kendi istemcisiyle (px4-commander) gider; gerçek uçuşta arayüz drona hiçbir şey göndermez."
+                          + "Simde Takeoff, Land ve Mod ▾ PX4'ün kendi istemcisiyle (px4-commander) gider; gerçek uçuşta arayüz drona hiçbir şey göndermez."
                     color: Theme.textMuted
                     font.pixelSize: 13
                 }

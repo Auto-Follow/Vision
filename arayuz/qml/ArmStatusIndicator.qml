@@ -38,8 +38,8 @@ Item {
         if (!everConnected) return unknown("QGC'den MAVLink gelmiyor (PX4'ün HEARTBEAT'i hiç gelmedi)")
         if (!connected) return unknown("PX4 sustu (3 sn'dir HEARTBEAT yok); son değer gösterilmez")
         if (duplicate) return unknown("aynı sistem numarasıyla iki PX4 yolluyor, arm bitleri karışık")
-        return armedBit ? { known: true, armed: true, text: "ARMED", tip: "PX4 arm'lı: motorlar dönebilir.\nPX4'ün HEARTBEAT'inden (saniyede bir), Mission Planner'daki gibi." }
-                        : { known: true, armed: false, text: "DISARMED", tip: "PX4 disarm: motorlar kapalı.\nPX4'ün HEARTBEAT'inden (saniyede bir), Mission Planner'daki gibi." }
+        return armedBit ? { known: true, armed: true, text: "Armed", tip: "Armed: motorlar dönebilir.\nPX4'ün heartbeat mesajından (saniyede bir)." }
+                        : { known: true, armed: false, text: "Disarmed", tip: "Disarmed: motorlar kapalı.\nPX4'ün heartbeat mesajından (saniyede bir)." }
     }
 
     // Mission Planner's armedtimer: a change of the arm state from the last one known (none known yet counts as disarmed)
@@ -56,8 +56,8 @@ Item {
     Timer { id: emphasisTimer; interval: 8000 }
 
     // as wide as the widest word, so that nothing beside it moves when the state changes
-    Text { id: widest; visible: false; text: "DISARMED"; font.pixelSize: a.baseSize; font.bold: true }
-    Text { id: widestBig; visible: false; text: "ARMED"; font.pixelSize: a.bigSize; font.bold: true }
+    Text { id: widest; visible: false; text: "Disarmed"; font.pixelSize: a.baseSize; font.bold: true }
+    Text { id: widestBig; visible: false; text: "Armed"; font.pixelSize: a.bigSize; font.bold: true }
     implicitWidth: Math.max(widest.implicitWidth, widestBig.implicitWidth) + 4
     implicitHeight: 32
 

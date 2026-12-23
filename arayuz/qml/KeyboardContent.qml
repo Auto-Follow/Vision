@@ -65,14 +65,14 @@ Item {
         ColumnLayout {
             spacing: 2
             Text {
-                text: k.root.keyCommand.speed > 0 ? "insan " + Theme.num(k.root.keyCommand.speed, 1) + " m/sn " + (k.root.keysDown.shift ? "koşuyor" : "yürüyor")
+                text: k.root.keyCommand.speed > 0 ? "insan " + Theme.num(k.root.keyCommand.speed, 1) + " m/s " + (k.root.keysDown.shift ? "koşuyor" : "yürüyor")
                       : "insan duruyor"
                 color: Theme.textPrimary
                 font.pixelSize: 14
             }
-            Text { text: "yürüme 1,6 m/sn · koşu (Shift) 3,0 m/sn · tuş rotayı keser"; color: Theme.textMuted; font.pixelSize: 14 }
+            Text { text: "yürüme 1,6 m/s · koşu (Shift) 3,0 m/s · tuş rotayı keser"; color: Theme.textMuted; font.pixelSize: 14 }
             Text {
-                text: !k.root.keyboardOn ? "tuşlar için önce \"Klavye kapalı\"ya tıklayın"
+                text: !k.root.keyboardOn ? "tuşlar için önce \"Klavye kapalı\"ya tıkla"
                       : "gönderilen komut: " + scene.directionCommands + " (/model/insan/cmd_yon)"
                 color: Theme.textMuted
                 font.pixelSize: 14
