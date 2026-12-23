@@ -147,7 +147,7 @@ def _bekle_cevap(zincir, cevaplar, sure_s=15.0):
 
 
 def test_blok_istegi_kare_sinirinda_ve_hata_kurali(tmp_path):
-    ayar = ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar_kur(tarif_bul("ground_truth"))
     zincir = Zincir(
         ayar,
         ZamanliKaynak(),
@@ -168,7 +168,7 @@ def test_blok_istegi_kare_sinirinda_ve_hata_kurali(tmp_path):
         lambda t, m: cevaplar.append((t, m)),
     )
     assert _bekle_cevap(zincir, cevaplar)[0][0] is False
-    assert "yön sonlu" in cevaplar[0][1] and zincir.yon_blogu.ad.startswith("ortatepe_m10")
+    assert "yön sonlu" in cevaplar[0][1] and zincir.yon_blogu.ad.startswith("govde_dogrultusu")
 
     # a good selector file: taken at a frame boundary, sending starts again
     zincir.algilayici = IyiAlgilayici()  # (the broken detector "repaired" by hand)
@@ -196,7 +196,7 @@ def test_alt_surec_olunce_ayni_kural(tmp_path):
         "    if n[0] > 3:\n        os._exit(1)\n"
         "    return [(1102.0, 548.0, 1202.0, 748.0, 1.0)]\n",
     )
-    ayar = ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar_kur(tarif_bul("ground_truth"))
     algilayici = SurecAlgilayici({"tur": "dosya", "yol": str(yol), "baslama_s": 20.0}, (48, 64))
     zincir = Zincir(
         ayar, ZamanliKaynak(), algilayici, EnGuvenli(), OrtatepeM10Yon(SITL), yaz=lambda s: None

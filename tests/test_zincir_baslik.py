@@ -143,7 +143,7 @@ def _iste(zincir, istek):
 
 
 def test_canli_ayar_istegi_ve_durumda_dosya_karti(tmp_path):
-    ayar = ayar_kur(depo_koku() / "config" / "tarifler" / "kusursuz.yaml")
+    ayar = ayar_kur(depo_koku() / "config" / "tarifler" / "ground_truth.yaml")
     yol = _yaz(tmp_path, "s.py", SECICI)
     zincir = Zincir(
         ayar, Kaynak(), Algilayici(), DosyaSecici(yol), OrtatepeM10Yon(SITL), yaz=lambda s: None

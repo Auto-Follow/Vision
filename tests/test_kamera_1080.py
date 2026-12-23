@@ -50,7 +50,7 @@ def kutu(u, v, yari=20.0):
 
 
 def test_simin_profilinin_kamerasi_varsayilan_1920x1080():
-    ayar = ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar_kur(tarif_bul("ground_truth"))
     k = kamera_sozlugu(ayar["kamera_profili"])
     assert (k["genislik"], k["yukseklik"]) == (1920, 1080)
     assert k["fx"] == k["fy"] == pytest.approx(960 / math.tan(HFOV / 2), abs=1e-3)
@@ -81,7 +81,7 @@ def test_simin_profilinin_kamerasi_varsayilan_1920x1080():
 def test_m10_yonu_1920x1080_karesinde_dogru(u, v, aci_derece):
     """Kurt's mode flies after this direction: m10 with the sim profile on a box of the 1920 x 1080
     frame gives the direction to that pixel (the middle of the picture: the optical axis)."""
-    blok = OrtatepeM10Yon(ayar_kur(tarif_bul("kusursuz"))["kamera_profili"])
+    blok = OrtatepeM10Yon(ayar_kur(tarif_bul("ground_truth"))["kamera_profili"])
     yon = blok.yon(kutu(u, v))
     assert yon == pytest.approx(beklenen_yon(u, v, 1920, 1080), abs=1e-6)
     eksen = (math.cos(EGIM), 0.0, math.sin(EGIM))
@@ -99,7 +99,7 @@ def test_2304_profili_1920_karesinde_yanlis_yon_verirdi():
 
 
 def test_profil_secimi_kameranin_boyu_ve_degerleriyle():
-    profiller = ayar_kur(tarif_bul("kusursuz"))["kamera_profilleri"]
+    profiller = ayar_kur(tarif_bul("ground_truth"))["kamera_profilleri"]
     assert kamera_profili_sec(profiller, gazebo(1920, 1080)) == profiller[0]
     assert kamera_profili_sec(profiller, gazebo(2304, 1296)) == profiller[1]
     assert (
@@ -142,7 +142,7 @@ class OrtaKutu:
 
 
 def zincir(bilgi, g, y):
-    ayar = ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar_kur(tarif_bul("ground_truth"))
     cikti = []
     from vision.zincir.bloklar import EnGuvenli
 

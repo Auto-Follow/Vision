@@ -157,7 +157,7 @@ def test_durum_paketi_alanlari_ve_adresler(tmp_path):
         d["surum"] == 2 and d["kip"] == "golge" and d["karar"] == "gonder"
     )  # 2: open blocks (K12)
     assert len(d["kutular"]) == 20  # at most 20 boxes
-    assert d["bloklar"]["pikselden_yon"].startswith("ortatepe_m10+sitl.yaml@")
+    assert d["bloklar"]["pikselden_yon"].startswith("govde_dogrultusu+sitl.yaml@")
     assert d["px4"] == {"bagli": False, "armed": None}
     assert d["ayarlar"]["gecikme_ms"] == 0 and d["ayarlar"]["her"] == 1
 

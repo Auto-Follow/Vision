@@ -173,7 +173,7 @@ class Algilayici:
 
 
 def test_zincirde_metrikler_durum_paketinde(tmp_path):
-    ayar = ayar_kur(depo_koku() / "config" / "tarifler" / "kusursuz.yaml")
+    ayar = ayar_kur(depo_koku() / "config" / "tarifler" / "ground_truth.yaml")
     kaynak, dinleyici, m10 = Kaynak(), KutuDinleyici(), OrtatepeM10Yon(SITL)
     zincir = Zincir(ayar, kaynak, Algilayici(), EnGuvenli(), m10, yaz=lambda s: None)
     zincir.kutu_dinleyici = dinleyici

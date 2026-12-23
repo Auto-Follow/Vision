@@ -1,5 +1,5 @@
 """Vision zinciri (m12) GG11: "simin gercek yonu" secenegi (pikselden_yon: sim_gercek_yon; acik
-bloklar, K12, spec §16). Sahte yayinci: kusursuz kutu dinleyicisine 8 (ya da 5) degerli mesaj."""
+bloklar, K12, spec §16). Sahte yayinci: kutu dinleyicisine 8 (ya da 5) degerli mesaj."""
 
 import math
 

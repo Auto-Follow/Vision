@@ -45,7 +45,7 @@ def test_pikselden_yon_b_ayni_kutudan_fark_durumda(tmp_path):
         cevap = _iste(ayar, komut="compare", tur="canli", yuva="pikselden_yon", b=str(yol))
         assert cevap["tamam"] and cevap["karsilastirma"]["tur"] == "canli"
         d = _bekle(zincir, lambda d: d["metrikler"]["frames"] >= 10)
-        assert d["durum"] == "calisiyor" and d["a"].startswith("ortatepe_m10")
+        assert d["durum"] == "calisiyor" and d["a"].startswith("govde_dogrultusu")
         assert d["metrikler"]["fark_median_deg"] == pytest.approx(beklenen, abs=1e-3)
         assert d["son"]["b"] == [1.0, 0.0, 0.0] and d["metrikler"]["b_ms_median"] < 50
         assert zincir.sayaclar["hata"] == 0  # A untouched
@@ -71,7 +71,7 @@ def test_bozucu_b_kendi_kuyruguyla(tmp_path):
     ayar = _ayar(tmp_path)
     zincir = _zincir(tmp_path, ayar)
     with Calistirici(zincir):
-        cevap = _iste(ayar, komut="compare", tur="canli", yuva="bozucu", b="kusursuz_gecikmeli")
+        cevap = _iste(ayar, komut="compare", tur="canli", yuva="bozucu", b="ground_truth_gecikmeli")
         assert cevap["tamam"], cevap
         d = _bekle(zincir, lambda d: d["metrikler"]["b_sent"] >= 10)
         m = d["metrikler"]
@@ -209,7 +209,7 @@ def _kendi_preseti(ev, secici_ayari, yon_ayari):
     secici, yon = ev / "secici_benim.py", ev / "yon_benim.py"
     shutil.copy(sablonlar / "hedef_secici.py", secici)
     shutil.copy(sablonlar / "pikselden_yon.py", yon)
-    klasor = ev / "auto_follow_kayitlar" / "tarifler"
+    klasor = ev / "auto-follow-kayitlar" / "tarifler"
     klasor.mkdir(parents=True)
     veri = {
         "ad": "benim",
@@ -304,7 +304,7 @@ def test_bozucu_a_degisince_karsilastirma_yeni_a_yi_izler(tmp_path):
     ayar = _ayar(tmp_path)
     zincir = _zincir(tmp_path, ayar)
     with Calistirici(zincir):
-        cevap = _iste(ayar, komut="compare", tur="canli", yuva="bozucu", b="kusursuz_gecikmeli")
+        cevap = _iste(ayar, komut="compare", tur="canli", yuva="bozucu", b="ground_truth_gecikmeli")
         assert cevap["tamam"], cevap
         _bekle(zincir, lambda d: d["metrikler"]["a_sent"] >= 10)
         assert _iste(ayar, komut="ayar", ad="gecikme_ms", deger=100)["tamam"]

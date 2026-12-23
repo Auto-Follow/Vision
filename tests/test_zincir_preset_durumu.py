@@ -1,7 +1,7 @@
 """Vision zinciri (m12) GG22: the state of the preset (ayarlar.preset: degisti, the changed rows,
 whether Kaydet may write), the AYARLAR values and the sha256 of block files in a preset file, and
 the full sha256 in the events and the status (spec §29-§30). A HOME of the test's own: nothing is
-written to the real ~/auto_follow_bloklar/ or ~/auto_follow_kayitlar/."""
+written to the real ~/auto-follow-bloklar/ or ~/auto-follow-kayitlar/."""
 
 import json
 import shutil
@@ -87,7 +87,7 @@ class Kayit:
 
 
 def _zincir(ayar=None, secici=None, yon=None):
-    ayar = ayar or ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar or ayar_kur(tarif_bul("ground_truth"))
     zincir = Zincir(
         ayar,
         Kaynak(),
@@ -121,8 +121,8 @@ def test_acilista_degismedi_git_preseti(ev):
         p = _preset(zincir)
     finally:
         zincir.kapat()
-    assert p["ad"] == "kusursuz" and p["kaynak"] == "git" and p["etiket"] == "ortak"
-    assert p["yol"] == str(depo_koku() / "config" / "tarifler" / "kusursuz.yaml")
+    assert p["ad"] == "ground_truth" and p["kaynak"] == "git" and p["etiket"] == "ortak"
+    assert p["yol"] == str(depo_koku() / "config" / "tarifler" / "ground_truth.yaml")
     assert p["degisti"] is False and p["degisen"] == [] and p["kaydet"] is False
     assert "ortak bir preset (repoda): üstüne yazılmaz; Farklı kaydet" in p["kaydet_neden"]
 
@@ -158,7 +158,7 @@ def test_blok_gecikme_ve_dosya_ayari_satirlari(ev):
     finally:
         zincir.kapat()
     assert olaylar[0] == ("blok takıldı", f"pikselden_yon: {kopya} sha256 {sha}")
-    assert olaylar[1][1].startswith("pikselden_yon: ortatepe_m10+sitl.yaml@")
+    assert olaylar[1][1].startswith("pikselden_yon: govde_dogrultusu+sitl.yaml@")
     assert olaylar[1][1].endswith("(preset'in kendi bloğu)")
 
 
@@ -181,7 +181,7 @@ def test_dosyanin_ayari_canli_satir(ev, tmp_path):
 
 
 def _kendi_preseti(ev, ad, veri):
-    klasor = ev / "auto_follow_kayitlar" / "tarifler"
+    klasor = ev / "auto-follow-kayitlar" / "tarifler"
     klasor.mkdir(parents=True, exist_ok=True)
     yol = klasor / f"{ad}.yaml"
     yol.write_text(yaml.safe_dump(veri, allow_unicode=True))
@@ -189,7 +189,7 @@ def _kendi_preseti(ev, ad, veri):
 
 
 def _kusursuz():
-    return yaml.safe_load(tarif_bul("kusursuz").read_text(encoding="utf-8"))
+    return yaml.safe_load(tarif_bul("ground_truth").read_text(encoding="utf-8"))
 
 
 def test_preset_dosyasinda_ayarlar_ve_sha256(ev):
@@ -222,7 +222,7 @@ def test_preset_dosyasinda_ayarlar_ve_sha256(ev):
     finally:
         zincir.kapat()
     assert len(uyarilar) == 1 and "preset kaydedildiğinden beri değişmiş" in uyarilar[0]
-    assert uyarilar[0].startswith("pikselden_yon: ~/auto_follow_bloklar/yon_benim.py")
+    assert uyarilar[0].startswith("pikselden_yon: ~/auto-follow-bloklar/yon_benim.py")
 
 
 @pytest.mark.parametrize(
@@ -247,7 +247,7 @@ def test_preset_dosyasinda_kotu_ayarlar(ev, bolum, neden):
 
 def test_kaynak_dosya_ve_kendi_degisince_kaydet(ev, tmp_path):
     baska = tmp_path / "baska.yaml"
-    shutil.copy(tarif_bul("kusursuz"), baska)
+    shutil.copy(tarif_bul("ground_truth"), baska)
     zincir = _zincir(ayar_kur(baska))
     try:
         p = _preset(zincir)
@@ -271,7 +271,7 @@ def test_kaynak_dosya_ve_kendi_degisince_kaydet(ev, tmp_path):
 
 
 def test_oynatmanin_preseti_deneme(ev):
-    ayar = ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar_kur(tarif_bul("ground_truth"))
     ayar["oynatma"] = {"preset": "kayittaki", "preset_yolu": None, "degisen": {}}
     zincir = _zincir(ayar)
     try:
@@ -280,7 +280,7 @@ def test_oynatmanin_preseti_deneme(ev):
         zincir.kapat()
     assert p["kaynak"] == "deneme" and p["etiket"] == "kayıttan oynatma" and p["yol"] is None
     assert "kayıttan oynatmanın preset'i" in p["kaydet_neden"]
-    ayar["oynatma"] = {"preset": "kusursuz", "preset_yolu": str(tarif_bul("kusursuz"))}
+    ayar["oynatma"] = {"preset": "ground_truth", "preset_yolu": str(tarif_bul("ground_truth"))}
     zincir = _zincir(ayar)
     try:
         assert _preset(zincir)["kaynak"] == "git"

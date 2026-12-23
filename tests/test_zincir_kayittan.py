@@ -161,7 +161,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
     klasor = sahte_deneme(tmp_path / "a")  # sim_yon_paylas, no Vision chain in the card
     ayar = oynatma_ayari(klasor)
     assert (
-        ayar["oynatma"]["preset"] == "kusursuz"
+        ayar["oynatma"]["preset"] == "ground_truth"
         and "sim_yon_paylas" in (ayar["oynatma"]["preset_kaynagi"])
     )
     assert ayar["algilayici"]["tur"] == "kusursuz_kutu"
@@ -170,7 +170,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
     assert ayar["durum"]["adresler"] == ["127.0.0.1:5610"]  # not sim_kayit's 5614
     assert ayar["kayit"]["klasor"].endswith("_kayittan_2026-11-28_02-11-31_sahte")
     # the git preset as it is (sim_yon_paylas without --gecikme / --her): its file (spec §29)
-    assert ayar["oynatma"]["preset_yolu"] == str(tarif_bul("kusursuz"))
+    assert ayar["oynatma"]["preset_yolu"] == str(tarif_bul("ground_truth"))
     gecikmeli = sahte_deneme(
         tmp_path / "b",
         kart={"bloklar": {"yon_kaynagi": {"ad": "sim_yon_paylas", "argumanlar": [
@@ -183,14 +183,14 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
         kart={"bloklar": {"yuvalar": {
             "algilayici": {"option": "kusursuz_kutu", "ayarlar": {"gorunen_esigi": 0.7}},
             "hedef_secici": {"option": "en_guvenli"},
-            "pikselden_yon": {"option": "ortatepe_m10"},
+            "pikselden_yon": {"option": "govde_dogrultusu"},
             "bozucu": {"option": "gecikme_her", "ayarlar": {"gecikme_ms": 20, "her": 1}},
         }}},
     )  # fmt: skip
     ayar = oynatma_ayari(yuvali, degisiklikler={"hedef_secici": "en_guvenli"})
     assert ayar["oynatma"]["preset"] == "kayittaki" and ayar["oynatma"]["preset_yolu"] is None
     assert ayar["algilayici"]["gorunen_esigi"] == 0.7 and ayar["bozucu"]["gecikme_ms"] == 20
-    assert ayar["pikselden_yon"]["tur"] == "ortatepe_m10"
+    assert ayar["pikselden_yon"]["tur"] == "govde_dogrultusu"
     yol = esik_algilayici(tmp_path)
     ayar = oynatma_ayari(klasor, degisiklikler={"algilayici": str(yol)})
     assert ayar["algilayici"] == {
@@ -205,7 +205,9 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
     assert ayar["oynatma"]["notlar"] == ["kaydın kamerası 2304×1296: kamera profili sitl.yaml"]
     assert ayar["oynatma"]["degisen"] == {"algilayici": str(yol)}
     ayar = oynatma_ayari(klasor, degisiklikler={"algilayici": str(yol)}, taban="coco_onnx")
-    assert ayar["algilayici"]["tur"] == "dosya" and ayar["pikselden_yon"]["tur"] == "ortatepe_m10"
+    assert (
+        ayar["algilayici"]["tur"] == "dosya" and ayar["pikselden_yon"]["tur"] == "govde_dogrultusu"
+    )
     assert ayar["oynatma"]["preset"] == "coco_onnx"
     assert ayar["oynatma"]["preset_kaynagi"] == "verilen taban: coco_onnx"
     with pytest.raises(TarifError, match="taban preset"):
@@ -222,7 +224,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
         secenek_coz("gonderici", "af_los")
     assert ana.main([str(klasor), "--etkin"]) == 2
     assert "PX4'e hiçbir şey gönderilmez" in capsys.readouterr().err
-    assert ana.main(["kusursuz", "--hiz", "kare"]) == 2  # playback flags with a preset
+    assert ana.main(["ground_truth", "--hiz", "kare"]) == 2  # playback flags with a preset
 
 
 def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
@@ -241,7 +243,7 @@ def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
         ayar = oynatma_ayari(klasor)
         assert ayar["algilayici"]["gorunen_esigi"] == esik
         assert ayar["bozucu"] == bozucu
-        assert ayar["oynatma"]["preset_yolu"] is None  # not git's kusursuz.yaml as it is
+        assert ayar["oynatma"]["preset_yolu"] is None  # not git's ground_truth.yaml as it is
         assert preset_kaynagi(ayar)[1] == "deneme"
         assert (
             f"görünen kısım eşiği {str(esik).replace('.', ',')}"
@@ -272,7 +274,7 @@ def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):
             "algilayici": {"option": "opencv_onnx", "name": f"{model.name}@{ucusta[:12]}",
                            "ayarlar": {"guven": 0.25}},
             "hedef_secici": {"option": "en_guvenli"},
-            "pikselden_yon": {"option": "ortatepe_m10"},
+            "pikselden_yon": {"option": "govde_dogrultusu"},
             "bozucu": {"ayarlar": {"gecikme_ms": 0, "her": 1}},
         },
     }}  # fmt: skip

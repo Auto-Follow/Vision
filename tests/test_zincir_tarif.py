@@ -45,7 +45,7 @@ def test_oncelik_komut_satiri_tarif_profil(tmp_path, monkeypatch):
     # paths made absolute under the repository root
     assert ayar["kamera_profili"] == str(depo_koku() / "config" / "kamera" / "sitl_1920x1080.yaml")
     assert Path(ayar["kamera_profili"]).is_file()
-    assert ayar["kayit"]["kok"] == str(Path("~/auto_follow_kayitlar/vision").expanduser())
+    assert ayar["kayit"]["kok"] == str(Path("~/auto-follow-kayitlar/vision").expanduser())
     # without the command line the recipe's kip (default golge) stays
     assert ayar_kur(yol)["kip"] == "golge"
     # a value of the sim source is unknown to the pi profile's camera
@@ -91,7 +91,7 @@ def test_deneme_tarifi_vision_zinciri_bolumu(tmp_path):
         "  kare_kaynagi: gz\n"
         "  algilayici: {tur: kusursuz_kutu, gorunen_esigi: 0.7}\n"
         "  hedef_secici: en_guvenli\n"
-        "  pikselden_yon: ortatepe_m10\n"
+        "  pikselden_yon: govde_dogrultusu\n"
         "  bozucu: {gecikme_ms: 80, her: 2}\n"
         "takip_modu: AUTO FOLLOW\n"
         "rota: takip_testi\n"
@@ -108,7 +108,7 @@ def test_deneme_tarifi_vision_zinciri_bolumu(tmp_path):
 
 def test_git_tarifleri_golgede_ve_pi_kurallari(tmp_path):
     adlar = tarif_listesi()
-    assert "kusursuz" in adlar
+    assert "ground_truth" in adlar
     for ad in adlar:
         ayar = ayar_kur(tarif_bul(ad))
         assert ayar["kip"] == "golge", f"{ad}: git'teki tarifler shadow mode'da başlar"
@@ -132,9 +132,9 @@ def test_vision_zinciri_argumansiz_ve_bilinmeyen(capsys):
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
     # m08 added the model recipes
-    assert "Preset'ler: coco_onnx, coco_onnx_pi_esigi, kusursuz, " in cikti
+    assert "Preset'ler: coco_onnx, coco_onnx_pi_esigi, ground_truth, " in cikti
     assert "Kullanım: vision_zinciri <preset>" in cikti
     assert ana.main(["yok_boyle"]) == 2
     hata = capsys.readouterr().err
     assert "HATA: 'yok_boyle' adında preset yok. " in hata
-    assert "Preset'ler: coco_onnx, coco_onnx_pi_esigi, kusursuz" in hata
+    assert "Preset'ler: coco_onnx, coco_onnx_pi_esigi, ground_truth" in hata

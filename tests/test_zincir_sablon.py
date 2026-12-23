@@ -1,6 +1,6 @@
 """Vision zinciri (m12) GG21: yeni blok sablonlari (ornek_bloklar/sablonlar/) ve sablonu kendi
 klasorune kopyalamak (template istegi, vision_ayar sablon). Sahte HOME: gercek
-~/auto_follow_bloklar/'a hicbir sey yazilmaz."""
+~/auto-follow-bloklar/'a hicbir sey yazilmaz."""
 
 import time
 
@@ -25,7 +25,7 @@ KOYU = (1000, 500, 1100, 800)  # the dark rectangle of the test frames (u0, v0, 
 
 @pytest.fixture
 def ev(tmp_path, monkeypatch):
-    """A HOME of the test's own: ~/auto_follow_bloklar/ is under tmp_path."""
+    """A HOME of the test's own: ~/auto-follow-bloklar/ is under tmp_path."""
     ev = tmp_path / "ev"
     ev.mkdir()
     monkeypatch.setenv("HOME", str(ev))
@@ -126,7 +126,7 @@ def test_uc_sablon_zincirde_hedef_ve_yon_uretir():
         {"tur": "dosya", "yol": str(sablon_yolu("algilayici")), "baslama_s": 20.0}, (Y, G)
     )
     zincir = Zincir(
-        ayar_kur(tarif_bul("kusursuz")),
+        ayar_kur(tarif_bul("ground_truth")),
         KoyuKaynak(),
         algilayici,
         DosyaSecici(str(sablon_yolu("hedef_secici"))),
@@ -142,7 +142,7 @@ def test_uc_sablon_zincirde_hedef_ve_yon_uretir():
 
 
 def test_kopya_ad_secer_ve_ustune_yazmaz(ev):
-    klasor = ev / "auto_follow_bloklar"
+    klasor = ev / "auto-follow-bloklar"
     ilk = sablon_kopyala("pikselden_yon")
     assert ilk["yol"] == str(klasor / "yon_benim.py") and ilk["yeni_ad"] is False
     assert (klasor / "yon_benim.py").read_bytes() == sablon_yolu("pikselden_yon").read_bytes()
@@ -170,7 +170,7 @@ def test_kopya_ad_secer_ve_ustune_yazmaz(ev):
 
 def test_template_istegi(ev):
     zincir = Zincir(
-        ayar_kur(tarif_bul("kusursuz")),
+        ayar_kur(tarif_bul("ground_truth")),
         KoyuKaynak(),
         DosyaYok(),
         DosyaSecici(str(sablon_yolu("hedef_secici"))),
@@ -184,8 +184,8 @@ def test_template_istegi(ev):
 
     zincir.istek_isle({"komut": "template", "yuva": "hedef_secici"}, cevap)
     tamam, mesaj, ek = cevaplar[-1]
-    assert tamam and ek["yol"] == str(ev / "auto_follow_bloklar" / "secici_benim.py")
-    assert "takmak için: vision_ayar secici ~/auto_follow_bloklar/secici_benim.py" in mesaj
+    assert tamam and ek["yol"] == str(ev / "auto-follow-bloklar" / "secici_benim.py")
+    assert "takmak için: vision_ayar secici ~/auto-follow-bloklar/secici_benim.py" in mesaj
     assert ek["yuva"] == "hedef_secici" and ek["kart"]["yazan"] == "adını yaz"
     zincir.istek_isle({"komut": "template", "yuva": "hedef_secici", "ad": "secici_benim"}, cevap)
     tamam, mesaj, ek = cevaplar[-1]
@@ -208,8 +208,8 @@ def test_vision_ayar_sablon_zincir_olmadan(ev, capsys):
     assert ayar_komutu.main(["sablon", "yon"], adres="127.0.0.1:9") == 0
     assert time.monotonic() - t0 < 2.0  # no chain asked
     cikti = capsys.readouterr().out
-    assert "Tamam: şablon kopyalandı: ~/auto_follow_bloklar/yon_benim.py" in cikti
-    assert (ev / "auto_follow_bloklar" / "yon_benim.py").is_file()
+    assert "Tamam: şablon kopyalandı: ~/auto-follow-bloklar/yon_benim.py" in cikti
+    assert (ev / "auto-follow-bloklar" / "yon_benim.py").is_file()
     assert ayar_komutu.main(["sablon", "yon", "yon_benim"], adres="127.0.0.1:9") == 1
     assert "Önerilen ad: yon_benim_2" in capsys.readouterr().out
     assert ayar_komutu.main(["sablon", "secici"], adres="127.0.0.1:9") == 0

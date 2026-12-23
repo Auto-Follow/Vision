@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG2: kusursuz kutu, m10 yon blogu, en guvenli secici, golgede dongu."""
+"""Vision zinciri (m12) GG2: ground truth kutusu, yon blogu, en guvenli secici, golgede dongu."""
 
 import math
 import threading
@@ -44,12 +44,12 @@ def test_kusursuz_kutu_damga_bekleme_kirpma_esik():
     assert len(algilayici.algila(_kare(10.066))) == 1
 
 
-def test_ortatepe_m10_blogu_kamera_ortasi():
+def test_govde_dogrultusu_blogu_kamera_ortasi():
     blok = OrtatepeM10Yon(str(SITL))
     yon = blok.yon(Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0))  # its middle is (1152, 648)
     t = math.radians(35.0)
     assert yon == pytest.approx((math.cos(t), 0.0, math.sin(t)), abs=1e-6)
-    assert blok.ad.startswith("ortatepe_m10+sitl.yaml@")
+    assert blok.ad.startswith("govde_dogrultusu+sitl.yaml@")
     assert blok.kamera["genislik"] == G and blok.kamera["egim_deg"] == pytest.approx(35.0, abs=1e-4)
     # a box at the right edge: its middle is still inside m10's range
     assert blok.yon(Kutu(G - 1.0, 0.0, float(G), 1.0, 1.0)) is not None
@@ -105,7 +105,7 @@ class SahteAlgilayici:
 
 
 def test_golge_dongusu_karar_ve_kamera_denetimi():
-    ayar = ayar_kur(tarif_bul("kusursuz"))
+    ayar = ayar_kur(tarif_bul("ground_truth"))
     kutu = Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0)
     kareler = [_kare(1.0 + 0.033 * i, i + 1) for i in range(4)]
     cikti = []
