@@ -46,7 +46,7 @@ output:
 swap: restart
 options:
   - option: ortatepe_m10
-    name: Ortatepe m10
+    name: Gövde doğrultusu (Vision)
     owner: Yusuf Ortatepe
     item: m10
     code: >-
@@ -56,7 +56,7 @@ options:
     name: Simin gerçek yönü
     owner: Ahmet + Claude
     item: m12
-    code: "Vision src/vision/zincir/bloklar.py · SimGercekYon (yönü m06'nın sim_kutu_paylas'ı yayınlar: los_x, los_y, los_z; sözleşme m12 spec Varsayımlar)"
+    code: "Vision src/vision/zincir/bloklar.py · SimGercekYon (yönü sim_kutu_paylas yayınlar: los_x, los_y, los_z; sözleşme m12 spec Varsayımlar)"
     only: sim
     input:  # the pixel is not used: the direction comes ready, of the same frame
       from: [ground_truth]
@@ -73,13 +73,13 @@ options:
 ayarlar: {}
 metrikler:
   err_median_deg:
-    name: Yön hatası, takım içinde (ortanca)
-    how: hedef var denen karelerde zincirin yönü ile gerçek yön (los_x, los_y, los_z) arasındaki açı, ortanca
+    name: Yön hatası, takım içinde (medyan)
+    how: hedef var denen karelerde zincirin yönü ile gerçek yön (los_x, los_y, los_z) arasındaki açı, medyan
     unit: "°"
     gercek: true
   err_p95_deg:
-    name: Yön hatası, takım içinde (%95)
-    how: aynı açı, %95'lik değer
+    name: Yön hatası, takım içinde (%95 sınırı)
+    how: aynı açı, ölçümlerin %95'i bunun altında
     unit: "°"
     gercek: true
   err_max_deg:
@@ -88,17 +88,17 @@ metrikler:
     unit: "°"
     gercek: true
   alone_median_deg:
-    name: Yön hatası, tek başına (ortanca)
-    how: bu blok gerçek kutunun ortasıyla çağrılır; çıktısı ile gerçek yön arasındaki açı, ortanca
+    name: Yön hatası, tek başına (medyan)
+    how: bu blok gerçek kutunun ortasıyla çağrılır; çıktısı ile gerçek yön arasındaki açı, medyan
     unit: "°"
     gercek: true
   alone_p95_deg:
-    name: Yön hatası, tek başına (%95)
-    how: aynı açı, %95'lik değer
+    name: Yön hatası, tek başına (%95 sınırı)
+    how: aynı açı, ölçümlerin %95'i bunun altında
     unit: "°"
     gercek: true
   ms_median:
-    name: Süre (ortanca)
-    how: bir karede bloğun süresi, ortanca
+    name: Süre (medyan)
+    how: bir karede bloğun süresi, medyan
     unit: ms
     gercek: false

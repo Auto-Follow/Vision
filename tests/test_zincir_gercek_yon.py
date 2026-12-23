@@ -113,7 +113,7 @@ def test_bes_degerli_mesajda_veri_yok(tmp_path):
 
 
 def test_pi_profilinde_ret_simde_kurulur(tmp_path):
-    with pytest.raises(TarifError, match="simin gerçek yönü yalnız simde"):
+    with pytest.raises(TarifError, match="ground truth yönü yalnız simde"):
         ayar_kur(_tarif(tmp_path, profil="pi"))
     ayar = ayar_kur(_tarif(tmp_path))
     zincir = ana.zincir_kur(ayar)  # nothing is opened until calistir

@@ -8,7 +8,7 @@
 # 4 ms katı 48; döngü saati bazen bir-üç adım geç görür). Zamanla büyümüyor. Arayüz ve QGC açıkken ölçülmedi.
 # Yalnız Gecikme / gürültü slotu kusursuz'dan ayrı. sim_kutu_paylas 8 değer yayınlamalı. Shadow mode'da başlar.
 ad: kusursuz_pi_zamanlamasi
-aciklama: "kusursuz + 45 ms gecikme, her kare (Pi'nin ölçülen hızı: 30 kare/s, ~43 ms)"
+aciklama: "ground truth + 45 ms gecikme, her kare (Pi'nin ölçülen hızı: 30 kare/s, ~43 ms)"
 profil: sim
 kip: golge
 

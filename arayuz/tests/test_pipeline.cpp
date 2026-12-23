@@ -300,7 +300,7 @@ void TestPipeline::boxesInAPlayback()
 	QCOMPARE(box(boxes, "gonderici").value("level").toInt(), 1);
 	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("kurt"));
 	QCOMPARE(box(boxes, "takip_modu").value("live").toString(), QString("o uçuşun kaydı · uzaklık 12,6 m · görünen %100"));
-	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("o uçuşun kaydı · hız 1,4 m/sn · eğim 6°"));
+	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("o uçuşun kaydı · hız 1,4 m/s · eğim 6°"));
 	// the trial not read yet: no made-up numbers
 	QCOMPARE(box(Pipeline::replayBoxes(Pipeline::boxes(in), replay, {}), "dron").value("live").toString(),
 		 QString("o uçuşun kaydı · deneme okunuyor"));
@@ -415,8 +415,8 @@ void TestPipeline::slowRequestsAreWaitedForLonger()
 void TestPipeline::readableLabelsAndFlow()
 {
 	// every metric a person reads by its name, never by its key (K13 terms); an unknown key still readable
-	QCOMPARE(Pipeline::metricLabel("confidence_median"), QString("Confidence (ortanca)"));
-	QCOMPARE(Pipeline::metricLabel("ms_p95"), QString("Süre (p95)"));
+	QCOMPARE(Pipeline::metricLabel("confidence_median"), QString("Confidence (medyan)"));
+	QCOMPARE(Pipeline::metricLabel("ms_p95"), QString("Süre (%95 sınırı)"));
 	QCOMPARE(Pipeline::metricLabel("visible_frames"), QString("Görünen kare"));
 	QCOMPARE(Pipeline::metricLabel("yeni_olcu_deg"), QString("Yeni olcu deg"));
 	QCOMPARE(Pipeline::metricUnit("recall"), QString("%"));
@@ -487,8 +487,8 @@ void TestPipeline::presetSourcesAndBlockCard()
 	 QVariantMap{{"name", "Kusursuz"}, {"file", "/k/tarifler/Kusursuz.yaml"}}}, "/g/config/tarifler");
 	QCOMPARE(list.size(), 3);
 	QCOMPARE(list[0].toMap().value("source").toString(), QString("git"));
-	QCOMPARE(list[0].toMap().value("label").toString(), QString("herkeste aynı"));
-	QCOMPARE(list[1].toMap().value("label").toString(), QString("senin"));
+	QCOMPARE(list[0].toMap().value("label").toString(), QString("ortak"));
+	QCOMPARE(list[1].toMap().value("label").toString(), QString("kişisel"));
 	QVERIFY(!list[1].toMap().value("hidden").toBool());
 	QVERIFY(list[2].toMap().value("hidden").toBool()); // the name opens git's (case does not matter)
 

@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "Sayılar · açılış 2/3: önceki oturumda kapatılan yapay ufuk ve Yönelim (3B) yeniden açılışta yine en üstte; yerleri değiştirilir, gerçek uçuşta 3B kapatılır"},
+  {"print": "Değerler · açılış 2/3: önceki oturumda kapatılan yapay ufuk ve Yönelim (3B) yeniden açılışta yine en üstte; yerleri değiştirilir, gerçek uçuşta 3B kapatılır"},
   {"wait": 800},
   {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "önceki oturumda kapatılmıştı: yeniden açılışta yine geldi, en üstte"},
   {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible })()", "why": "ikisi kartta görünür"},

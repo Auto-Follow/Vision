@@ -95,12 +95,12 @@ QVariantMap cards()
 	             "carrier": "auto_follow_status", "hz": 30, "live": "input", "empty": "AF_LOS almıyor",
 	             "fields": [{"name": "los_seq", "unit": "-", "key": "los_seq"}]},
 	   "output": {"kind": "setpoint", "text": "hız isteği", "carrier": "uORB", "hz": 50, "live": "output.auto_follow.guidance",
-	              "fields": [{"name": "vel_cmd", "unit": "m/sn", "key": "vel_cmd", "len": 2}]}},
+	              "fields": [{"name": "vel_cmd", "unit": "m/s", "key": "vel_cmd", "len": 2}]}},
 	 "dron": {"slot": "dron", "order": 8, "name": "Dron",
 	   "input": {"kind": "setpoint", "text": "hız isteği", "from": ["takip_modu"], "carrier": "uORB", "hz": 50, "live": "input",
-	             "fields": [{"name": "vel_sp", "unit": "m/sn", "key": "vel_sp", "len": 3}]},
+	             "fields": [{"name": "vel_sp", "unit": "m/s", "key": "vel_sp", "len": 3}]},
 	   "output": {"kind": "motion", "text": "hareket", "carrier": "Gazebo", "hz": 50, "live": "output",
-	              "fields": [{"name": "speed", "unit": "m/sn", "key": "speed", "min": 0}]}},
+	              "fields": [{"name": "speed", "unit": "m/s", "key": "speed", "min": 0}]}},
 	 "dunya_insan": {"slot": "dunya_insan", "order": 9, "name": "Dünya ve insan",
 	   "input": {"kind": "motion", "text": "hareket", "from": ["dron"]},
 	   "output": {"kind": "scene", "text": "sahne", "carrier": "gz konuları", "no_live": "sahnenin kendi mesajı yok",
@@ -766,7 +766,7 @@ void TestBlockIo::kindsThatDifferAreReported()
 	c["hedef_secici"] = chooser;
 	const QStringList problems = BlockIo::edgeProblems(c);
 	QCOMPARE(problems.size(), 1);
-	QCOMPARE(problems[0], QString("İnsanı bul → Hedefi seç: tür uyuşmuyor (boxes çıkıyor, pixel bekleniyor) ve nasıl dönüştüğü (via) yazılı değil"));
+	QCOMPARE(problems[0], QString("İnsanı bul → Hedefi seç: tür uyuşmuyor (boxes çıkıyor, pixel bekleniyor) ve dönüşümü (via) yazılı değil; Autopilot ile Vision'ın sürümleri farklı olabilir"));
 	QCOMPARE(endOf(BlockIo::ends("hedef_secici", c, {}), "input")["note"].toString(), problems[0]);
 }
 

@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "Sayılar · açılış 3/3: kayıtlı düzende zaten olanın yeri değişmez, iki kez eklenmez; eksik olan (gerçek uçuşta 3B) en üste gelir"},
+  {"print": "Değerler · açılış 3/3: kayıtlı düzende zaten olanın yeri değişmez, iki kez eklenmez; eksik olan (gerçek uçuşta 3B) en üste gelir"},
   {"wait": 800},
   {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'ground,qgcAttitudeIndicator,bearing,attitude3d,visible,lastLoss'", "why": "ikisi kayıtlı düzende vardı: yerleri aynı, iki kez eklenmedi"},
   {"click_item": "mode_real"}, {"wait": 300},

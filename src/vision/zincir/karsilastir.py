@@ -221,7 +221,7 @@ def _kos(
             slot: ayar[slot]["tur"] for slot in ("algilayici", "hedef_secici", "pikselden_yon")
         }
         kosular[etiket]["taban"] = ilerleme.bilgi["taban"]
-        yaz(f"  {kosular[etiket]['ozet']} ({kosular[etiket]['sure_s']} s)")
+        yaz(f"  {kosular[etiket]['ozet']} ({kosular[etiket]['sure_s']} sn)")
     ilerleme.yaz("metrikler")
     sonuc = metrikleri_yaz(d.klasor, yuva, kosular, cikti)
     ilerleme.yaz("metrikler", "bitti", ozet=sonuc["ozet"])
@@ -404,40 +404,43 @@ def ozet_metni(sonuc: dict[str, Any], kapsam: str) -> str:
         f"Öbür slotlar: {(sonuc.get('taban') or {}).get('preset')} "
         f"({(sonuc.get('taban') or {}).get('kaynak')})",
         "",
-        f"{'':28}{'A':>12}{'B':>12}",
+        f"{'':30}{'A':>12}{'B':>12}",
     ]
     for ad, anahtar, bicim in (
         ("Görünür kare", "gorunur_kare", lambda x: str(x)),
         ("Bulma oranı (recall)", "recall", _yuzde),
         ("IoU ≥ 0,5 oranı", "algilama_orani_iou05", _yuzde),
         ("Yanlış alarm (kare payı)", "yanlis_alarm_kare_orani", _yuzde),
-        ("IoU ortancası", "iou_median", _sayi),
+        ("IoU medyanı", "iou_median", _sayi),
         ("Görünürken 'hedef yok'", "yok_orani_gorunurken", _yuzde),
     ):
-        satirlar.append(f"{ad:28}{bicim(a.get(anahtar)):>12}{bicim(b.get(anahtar)):>12}")
-    for ad, anahtar in (("Yön hatası ortanca °", "ortanca"), ("Yön hatası p95 °", "p95")):
+        satirlar.append(f"{ad:30}{bicim(a.get(anahtar)):>12}{bicim(b.get(anahtar)):>12}")
+    for ad, anahtar in (("Yön hatası medyan °", "ortanca"), ("Yön hatası %95 sınırı °", "p95")):
         satirlar.append(
-            f"{ad:28}{_sayi(a['yon_hatasi_derece'][anahtar]):>12}"
+            f"{ad:30}{_sayi(a['yon_hatasi_derece'][anahtar]):>12}"
             f"{_sayi(b['yon_hatasi_derece'][anahtar]):>12}"
         )
     if sonuc["ozet"].get("yon_neden"):
         satirlar.append(f"  yön hatası {sonuc['ozet']['yon_neden']}")
     satirlar.append(
-        f"{'Gönderilen karar':28}{a['gonderilen_karar']:>12}{b['gonderilen_karar']:>12}"
+        f"{'Gönderilen karar':30}{a['gonderilen_karar']:>12}{b['gonderilen_karar']:>12}"
     )
-    for ad, anahtar in (("Karar yaşı ortanca ms", "ortanca"), ("Karar yaşı p95 ms", "p95")):
+    for ad, anahtar in (
+        ("Karar gecikmesi medyan ms", "ortanca"),
+        ("Karar gecikmesi %95 sınırı ms", "p95"),
+    ):
         satirlar.append(
-            f"{ad:28}{_sayi(a['karar_yasi_ms'][anahtar], 0):>12}"
+            f"{ad:30}{_sayi(a['karar_yasi_ms'][anahtar], 0):>12}"
             f"{_sayi(b['karar_yasi_ms'][anahtar], 0):>12}"
         )
     if sonuc["yuva"] == "bozucu":
         satirlar.append(
             "  açık döngü: kayıttaki uçuş değişmez; gecikme dronun uçuşunu değiştiremez, yalnız "
-            "kararın yaşında görünür (yön hatası her kararı kendi karesinin ground truth'uyla "
+            "kararın gecikmesinde görünür (yön hatası her kararı kendi karesinin ground truth'uyla "
             "karşılaştırır)"
         )
     satirlar.append(
-        f"{'Model ms ortanca':28}{_sayi(a['model_ms']['ortanca'], 0):>12}"
+        f"{'Model ms medyan':30}{_sayi(a['model_ms']['ortanca'], 0):>12}"
         f"{_sayi(b['model_ms']['ortanca'], 0):>12}"
     )
     satirlar += ["", "Bölüm bölüm bulma oranı (görünür kare):"]

@@ -266,7 +266,7 @@ IoEndRate rateOf(const IoSource *source, const QString &livePath)
 	if (source->rateComparable) { return IoEndRate{source->hz, QString()}; }
 
 	return IoEndRate{source->hz, source->hz >= 0 ? QStringLiteral("ULog akışının örneklemesi")
-			 : QStringLiteral("köprü hız bildirmiyor: konusu PX4'ün ULog akışında yok")};
+			 : QStringLiteral("köprü hız bildirmiyor: topic'i PX4'ün ULog akışında yok")};
 }
 
 QString freshTip(double expectedHz, const IoSource *source, const Live &live, const QVariantMap &end)
@@ -504,7 +504,7 @@ QStringList BlockIo::edgeProblems(const QVariantMap &cards)
 				      taken = input.value("kind").toString();
 
 			if (made != taken && source.toMap().value("via").toString().isEmpty()) {
-				problems << QStringLiteral("%1 → %2: tür uyuşmuyor (%3 çıkıyor, %4 bekleniyor) ve nasıl dönüştüğü (via) yazılı değil")
+				problems << QStringLiteral("%1 → %2: tür uyuşmuyor (%3 çıkıyor, %4 bekleniyor) ve dönüşümü (via) yazılı değil; Autopilot ile Vision'ın sürümleri farklı olabilir")
 					 .arg(nameOf(from, cards), nameOf(slot, cards), made, taken);
 			}
 		}
@@ -584,7 +584,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 			} else if (live.has && !isNull(record)) {
 				bool found = false;
 				const QVariant v = valueAt(record, f.value("key").toString(), &found);
-				value = found ? valueText(v) : QStringLiteral("yok!");
+				value = found ? valueText(v) : QStringLiteral("yok (beklenen alan gelmedi)");
 				const QString unit = f.value("unit").toString();
 				// "evet / hayır", "1 / 0": the values it may have, not a unit; the value says which ("evet")
 				const bool listsValues = unit.contains(QStringLiteral(" / "));

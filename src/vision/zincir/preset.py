@@ -4,8 +4,8 @@ spec §29-§31): which preset, where it comes from, whether the slots now differ
 
 Where a preset comes from (kaynak) and its Turkish label (etiket):
 
-    git     herkeste aynı      config/tarifler/ of the repository: the same on every machine
-    kendi   senin              ~/auto_follow_kayitlar/tarifler/: the user's own (Farklı kaydet)
+    git     ortak              config/tarifler/ of the repository: the same on every machine
+    kendi   kişisel            ~/auto_follow_kayitlar/tarifler/: the user's own (Farklı kaydet)
     dosya   dosya              another YAML file given by its path
     deneme  kayıttan oynatma   a playback's preset that is no file as it is (the card's slots, or a
                                preset with --yuva changes)
@@ -43,8 +43,8 @@ from vision.zincir.tarif import (
 
 KENDI_KLASORU = KENDI_TARIF_KLASORU  # the user's own presets; "~" at call time
 KAYNAK_ETIKETLERI = {
-    "git": "herkeste aynı",
-    "kendi": "senin",
+    "git": "ortak",
+    "kendi": "kişisel",
     "dosya": "dosya",
     "deneme": "kayıttan oynatma",
 }
@@ -123,7 +123,7 @@ def kaydet_nedeni(ad: str, kaynak: str, yol: str | None) -> str | None:
     """Why Kaydet cannot write over this preset (Turkish); None for the user's own."""
     if kaynak == "git":
         return (
-            f"'{ad}' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile "
+            f"'{ad}' ortak bir preset (repoda): üstüne yazılmaz; Farklı kaydet ile "
             "kendi adınla kaydet"
         )
     if kaynak == "dosya":
@@ -347,7 +347,7 @@ def ad_denetle(ad: Any) -> str:
     git = {a.lower(): a for a in tarif_listesi()}
     if gov.lower() in git:
         raise PresetError(
-            f"'{git[gov.lower()]}' git'teki bir preset'in adı (herkeste aynı): başka bir ad seç",
+            f"'{git[gov.lower()]}' ortak bir preset'in adı (repoda): başka bir ad seç",
             _bos_ad(f"{gov}_benim"[:40]),
         )
     return gov
@@ -410,7 +410,7 @@ def _baslik(ad: str, durum: PresetDurumu, kaydet: bool) -> str:
     zaman = datetime.datetime.now().isoformat(sep=" ", timespec="seconds")
     nasil = "Kaydet" if kaydet else "Farklı kaydet"
     return (
-        f"# Preset: {ad} — senin preset'in ({KENDI_KLASORU}/); açmak için: vision_zinciri {ad}\n"
+        f"# Preset: {ad} — kişisel preset ({KENDI_KLASORU}/); açmak için: vision_zinciri {ad}\n"
         f"# Kaydeden: vision_zinciri ({nasil}), {zaman}; taban: {durum.ad} "
         f"({KAYNAK_ETIKETLERI[durum.kaynak]}); Vision commit {vision_commiti(depo_koku())}.\n"
         "# Elle değiştirilebilir; okuyucu git'teki preset'lerinkiyle aynı (m12 spec §30).\n"
@@ -472,7 +472,7 @@ def preset_yaz(
 
 
 def preset_listesi() -> list[dict[str, Any]]:
-    """The presets: git's ("herkeste aynı") then the user's own ("senin"), each by name. A user's
+    """The presets: git's ("ortak") then the user's own ("kişisel"), each by name. A user's
     preset with the name of a git one is "gizli": the name opens git's (spec §31)."""
     liste = []
     git = tarif_listesi()

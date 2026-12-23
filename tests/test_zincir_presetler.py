@@ -99,8 +99,8 @@ def test_aciklama_tek_satir_ve_listede(capsys):
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
     assert (
-        "Tarifler: coco_onnx, coco_onnx_pi_esigi, kusursuz, kusursuz_gecikmeli, kusursuz_kutu_m10, "
-        "kusursuz_pi_zamanlamasi, " in cikti
+        "Preset'ler: coco_onnx, coco_onnx_pi_esigi, kusursuz, kusursuz_gecikmeli, "
+        "kusursuz_kutu_m10, kusursuz_pi_zamanlamasi, " in cikti
     )
     satir = next(s for s in cikti.splitlines() if s.strip().startswith("kusursuz "))
     assert "ground truth" in satir
@@ -128,7 +128,7 @@ def test_tarif_farki_ne_degisir():
         "gonderici": "ayni",
     }
     yon = next(s for s in satirlar if s["slot"] == "pikselden_yon")
-    assert yon["simdi"] == "Simin gerçek yönü" and yon["sonra"] == "Ortatepe m10"
+    assert yon["simdi"] == "Simin gerçek yönü" and yon["sonra"] == "Gövde doğrultusu (Vision)"
 
     # only a live setting of the same option: live; the sender's oldest age is set in the recipe
     canli = dict(kusursuz, algilayici={**kusursuz["algilayici"], "gorunen_esigi": 0.7})

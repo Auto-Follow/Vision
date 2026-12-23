@@ -656,7 +656,7 @@ private slots:
 		QCOMPARE(sent.value("label").toString(), QString("Gönderilen karar"));
 		QCOMPARE(sent.value("a").toInt(), 3254);
 		QCOMPARE(sent.value("diff").toDouble(), -1.0);
-		QCOMPARE(age.value("label").toString(), QString("Karar yaşı (ortanca)"));
+		QCOMPARE(age.value("label").toString(), QString("Karar gecikmesi (medyan)"));
 		QCOMPARE(age.value("b").toDouble(), 100.0);
 		QCOMPARE(age.value("unit").toString(), QString("ms"));
 	}

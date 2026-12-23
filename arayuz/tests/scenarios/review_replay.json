@@ -62,7 +62,7 @@
   },
   {
    "expect": "root.simBadge !== null && root.simBadge.state === 'KAYIP' && numbersPanel.gauge('lastLoss').value !== 'yok' && numbersPanel.gauge('lastLoss').below === 'kayıtta bu ana dek 1 kez' && numbersPanel.gauge('lossCount').value === '1'",
-   "why": "r5 L: kayıp anında Sayılar kaydın kaybını sayar (canlı sayaç değil)"
+   "why": "r5 L: kayıp anında Değerler kaydın kaybını sayar (canlı sayaç değil)"
   },
   {
    "shot": "ekran/gg11_oynatma_kutu_ve_kayip.png"

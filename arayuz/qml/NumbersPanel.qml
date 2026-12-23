@@ -22,9 +22,9 @@ Panel {
     readonly property var catalog: [
         { id: "ground", name: "Yerdeki uzaklık" }, { id: "camera", name: "Kameraya uzaklık" },
         { id: "bearing", name: "Sağ-sol açısı" }, { id: "down", name: "Aşağı bakış açısı" },
-        { id: "visible", name: p.sim ? "Görünen kısım" : "Confidence" }, { id: "margin", name: "Kenar boşluğu" },
+        { id: "visible", name: p.sim ? "Görünen kısım" : "Confidence" }, { id: "margin", name: "Kenara uzaklık" },
         { id: "personSpeed", name: "İnsanın hızı" }, { id: "droneSpeed", name: "Dronun hızı" },
-        { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun yüksekliği" },
+        { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun Altitude'u" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
         { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
         // the 3D attitude view (its own, apart from QGC's 2D attitude indicator): two columns, three rows, as that one
@@ -32,11 +32,11 @@ Panel {
         // tlm (07.12): QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
         // ufk (07.12): qgc = the name under the value on QGC's screen (Ahmet's picture of 07.12: the bar's own labels,
         // InstrumentValueData's text, not the facts' longer shortDescription); "⏱": QGC's stopwatch icon
-        { id: "qgcGroundSpeed", name: "Yer hızı", qgc: "GroundSpd", key: "groundSpeed", unit: "m/sn" },
-        { id: "qgcAltitude", name: "Kalkışa göre yükseklik", qgc: "Alt", key: "altitude", unit: "m" },
+        { id: "qgcGroundSpeed", name: "Yer hızı", qgc: "GroundSpd", key: "groundSpeed", unit: "m/s" },
+        { id: "qgcAltitude", name: "Altitude", qgc: "Alt", key: "altitude", unit: "m" },
         { id: "qgcHomeDistance", name: "Eve uzaklık", qgc: "Distance to Home", key: "homeDistance", unit: "m" },
         { id: "qgcPitch", name: "Pitch", qgc: "Pitch", key: "pitch", unit: "°" },
-        { id: "qgcClimbRate", name: "Tırmanma hızı", qgc: "Climb Rate", key: "climbRate", unit: "m/sn" },
+        { id: "qgcClimbRate", name: "Tırmanma hızı", qgc: "Climb Rate", key: "climbRate", unit: "m/s" },
         { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "⏱", key: "flightTime", unit: "" },
         { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
         { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" },
@@ -44,7 +44,7 @@ Panel {
         // in the list), its battery (BATTERY_STATUS) and its attitude indicator (QGCAttitudeWidget), two columns wide
         // and three rows high (its numbers readable)
         { id: "qgcNextWaypoint", name: "Sonraki noktaya uzaklık", qgc: "Next WP distance", key: "nextWaypointDistance", unit: "m" },
-        { id: "qgcBattery", name: "Batarya", special: "battery" },
+        { id: "qgcBattery", name: "Battery", special: "battery" },
         { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude", columnSpan: 2, rowSpan: 3 }
     ]
     function entryOf(id) { return catalog.filter(function (c) { return c.id === id })[0] }
@@ -64,7 +64,7 @@ Panel {
     function addQgc() { save(selected.concat(qgcMissing)) }
     readonly property var shown: selected.filter(function (id) { return id !== "simSpeed" || root.sim })
 
-    heading: "Sayılar"
+    heading: "Değerler"
     subtitle: shown.length + " gösterge · " + (fromRecord ? "kayıttan · o uçuşun kaydı (ground truth)"
                                                 : root.sim ? "ground truth (simin bildiği)" : "algılamadan tahmin")
     buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 14; implicitHeight: 24; chosen: editor.opened
@@ -133,7 +133,7 @@ Panel {
         if (!v || !v.has) {
             return none(time ? "bu açılışta motorlar hiç çalışmadı"
                         : c.key === "homeDistance" ? (q.homeSeen ? "PX4'ten konum gelmedi" : "ev konumu henüz gelmedi")
-                        : c.key === "altitude" ? (q.altitudeInvalid ? "PX4'ün yüksekliği geçersiz" : "PX4'ten yükseklik gelmedi")
+                        : c.key === "altitude" ? (q.altitudeInvalid ? "PX4'ün Altitude değeri geçersiz" : "PX4'ten Altitude gelmedi")
                         : c.key === "nextWaypointDistance" ? "PX4 v1.17 çok rotorda yollamıyor"
                         : c.key === "pitch" || c.key === "roll" ? "PX4'ten ATTITUDE gelmedi" : "PX4'ten VFR_HUD gelmedi")
         }
@@ -141,7 +141,7 @@ Panel {
         if (v.stale && mavlink.connected) return none("PX4 yollamayı bıraktı")
         return { name: c.name, value: c.key === "flightTime" ? v.text : v.text.replace(".", ","), unit: c.unit,
                  below: !mavlink.connected ? "PX4 sustu · son değer"
-                        : time && q.armedAtFirstSight ? "arayüz açılışından (arm'lıydı)" : "QGC: " + c.qgc + " · PX4" }
+                        : time && q.armedAtFirstSight ? "arayüz açıldığından beri (Armed'dı)" : "QGC: " + c.qgc + " · PX4" }
     }
 
     // ufk: QGC's attitude indicator: PX4's attitude as QGC reads it (MavlinkDecoder::qgcValues: roll, pitch), or grey
@@ -157,7 +157,7 @@ Panel {
             o.live = true
             o.roll = q.roll.value
             o.pitch = q.pitch.value
-            o.below = !mavlink.connected ? "PX4 sustu · son değer" : "QGC gibi · PX4"
+            o.below = !mavlink.connected ? "PX4 sustu · son değer" : "QGC'deki değer · PX4"
         }
         return o
     }
@@ -183,17 +183,15 @@ Panel {
 
     // ufk: QGC's battery 0 (BatteryFactGroup: BATTERY_STATUS only): the percent; volts and amperes under it; the colour
     // PX4's own level (charge_state: LOW orange; CRITICAL, EMERGENCY, FAILED, UNHEALTHY red), no threshold of ours
-    readonly property string simBatteryTip: "Simde bu, PX4'ün sim bataryası (battery_simulator): arm'lıyken\n"
+    readonly property string simBatteryTip: "Simde bu, PX4'ün benzetilmiş Battery değeri (battery_simulator): Armed iken\n"
         + "SIM_BAT_DRAIN hızıyla iner (varsayılan: 60 sn'de %100), SIM_BAT_MIN_PCT'de\n"
-        + "durur (varsayılan %50), disarm'da yeniden dolar. Akım ölçülmez:\n"
+        + "durur (varsayılan %50), Disarmed olunca yeniden dolar. Akım ölçülmez:\n"
         + "PX4 −1 A yollar, QGC de −1,00 A gösterir."
-    readonly property string nextWaypointTip: "QGC gibi: PX4'ün NAV_CONTROLLER_OUTPUT mesajının wp_dist'i.\n"
-        + "PX4 v1.17 bu mesajı yalnız position_controller_status konusu yayımlanırken\n"
-        + "yollar (src/modules/mavlink/streams/NAV_CONTROLLER_OUTPUT.hpp); onu yalnız\n"
-        + "rover yayımlar (rover_ackermann/.../AckermannAutoMode.cpp:134): X500 gibi\n"
-        + "çok rotorda hiç gelmez (QGC orada 0 m gösterir)."
+    readonly property string nextWaypointTip: "QGC'nin gösterdiği değer (NAV_CONTROLLER_OUTPUT mesajı).\n"
+        + "PX4 v1.17 bu mesajı X500 gibi çok rotorlu araçta göndermez;\n"
+        + "QGC orada 0 m gösterir."
     function qgcBattery(c) {
-        var tip = "QGC gibi: PX4'ün BATTERY_STATUS mesajından (batarya 0): yüzde,\n"
+        var tip = "QGC'nin gösterdiği değer (BATTERY_STATUS mesajı, battery 0): yüzde,\n"
             + "hücrelerin toplam gerilimi ve akım. Renk PX4'ün kendi uyarısı\n"
             + "(charge_state): turuncu düşük, kırmızı kritik/acil." + (root.sim ? "\n\n" + simBatteryTip : "")
         var none = function (why) { return { name: c.name, value: "—", unit: "", below: why, tip: tip } }
@@ -247,7 +245,7 @@ Panel {
         case "ground":
             return { name: tahmin("Yerdeki uzaklık"), value: ground >= 0 ? Theme.num(ground, 1) : "—", unit: ground >= 0 ? "m" : "",
                      below: ground >= 0 ? "istenen " + Theme.num(Theme.wantedDistance, 0) + " · fark " + signed(ground - Theme.wantedDistance, 1)
-                                        : (sim ? "Gazebo'da dron ya da insan yok" : "algılama ya da PX4 yüksekliği yok"),
+                                        : (sim ? "Gazebo'da dron ya da insan yok" : "algılama ya da Altitude yok"),
                      bar: ground >= 0 ? ground / 25 : -1 }
         case "camera":
             var cam = ground >= 0 && drop > 0 ? Math.sqrt(ground * ground + drop * drop) : -1
@@ -272,32 +270,32 @@ Panel {
             return { name: "Görünen kısım", value: b ? "%" + Math.round(b.visible * 100) : "—", unit: "",
                      below: b ? (b.state === "KADRAJDA" ? "insanın tamamı görüntüde" : b.state === "KISMEN" ? "bir kısmı görüntüde"
                                  : "kayıp" + (b.edge !== "" ? " (" + b.edge + ")" : ""))
-                              : fromRecord ? "kayıtta yok" : (sc.live ? "sim_kutu_paylas çalışmıyor" : "Gazebo dinlenmiyor"),
+                              : fromRecord ? "kayıtta yok" : (sc.live ? "ground truth yayını çalışmıyor" : "Gazebo dinlenmiyor"),
                      bar: b ? b.visible : -1, filled: true, barColor: b && b.visible >= 0.5 ? Theme.good : Theme.bad }
         case "margin":
             var box = sim ? simBox : realBox
             var m = box ? geometry.edgeMargin(box, root.frameW, root.frameH) : null
-            return { name: "Kenar boşluğu", value: m !== null ? Math.round(m) : "—", unit: m !== null ? "px" : "",
-                     below: m === null ? (sim ? "sim_kutu_paylas çalışmıyor" : "seçilen kutu yok")
+            return { name: "Kenara uzaklık", value: m !== null ? Math.round(m) : "—", unit: m !== null ? "px" : "",
+                     below: m === null ? (sim ? "ground truth yayını çalışmıyor" : "seçilen kutu yok")
                                        : m < 0 ? "kutu görüntünün dışına taşıyor" : "kutunun en yakın kenara uzaklığı (tam boy)",
                      bar: m !== null ? Math.max(0, m) / 400 : -1 }
         case "personSpeed":
             return { name: "İnsanın hızı", value: sim && sc.personSeen ? Theme.num(sc.personSpeed, 1) : "—",
-                     unit: sim && sc.personSeen ? "m/sn" : "", below: sim ? "yerde, sim saatiyle" : "bilinmiyor (gerçek uçuşta ölçülmüyor)",
+                     unit: sim && sc.personSeen ? "m/s" : "", below: sim ? "yerde, sim saatiyle" : "bilinmiyor (gerçek uçuşta ölçülmüyor)",
                      bar: sim && sc.personSeen ? sc.personSpeed / 4 : -1 }
         case "droneSpeed":
             var v = sim ? (sc.droneSeen ? sc.droneSpeed : -1) : (mavlink.connected ? mavlink.groundSpeed : -1)
-            return { name: "Dronun hızı", value: v >= 0 ? Theme.num(v, 1) : "—", unit: v >= 0 ? "m/sn" : "",
+            return { name: "Dronun hızı", value: v >= 0 ? Theme.num(v, 1) : "—", unit: v >= 0 ? "m/s" : "",
                      below: fromRecord ? "yerde, kaydın konumlarından" : sim ? "yerde, Gazebo'nun konumlarından" : "PX4'ün yer hızı", bar: v >= 0 ? v / 8 : -1 }
         case "droneTilt":
             var t = sim ? (sc.droneSeen ? sc.droneTilt : -1)
                         : (mavlink.attitudeSeen ? Math.acos(Math.cos(mavlink.roll) * Math.cos(mavlink.pitch)) * 180 / Math.PI : -1)
             return { name: "Dronun eğimi", value: t >= 0 ? Math.round(t) + "°" : "—", unit: "",
-                     below: "yataydan (yatış ve yunuslama birlikte)", bar: t >= 0 ? t / 35 : -1 }
+                     below: "yataydan (roll ve pitch birlikte)", bar: t >= 0 ? t / 35 : -1 }
         case "height":
             var hgt = sim ? (sc.droneSeen ? sc.droneHeight : -1) : (mavlink.connected ? mavlink.altitude : -1)
-            return { name: "Dronun yüksekliği", value: hgt >= 0 ? Theme.num(hgt, 1) : "—", unit: hgt >= 0 ? "m" : "",
-                     below: fromRecord ? "yerden (kayıt)" : sim ? "yerden (Gazebo)" : "kalkış yerinden (PX4)", bar: hgt >= 0 ? hgt / 20 : -1 }
+            return { name: "Dronun Altitude'u", value: hgt >= 0 ? Theme.num(hgt, 1) : "—", unit: hgt >= 0 ? "m" : "",
+                     below: fromRecord ? "yerden (kayıt)" : sim ? "yerden (Gazebo)" : "Takeoff yerinden (PX4)", bar: hgt >= 0 ? hgt / 20 : -1 }
         case "lastLoss":
             if (fromRecord) {   // r5 L: the recording's losses up to that moment
                 var rl = root.recordedLoss()
@@ -412,7 +410,7 @@ Panel {
                     fontSize: 13
                     implicitHeight: 24
                     enabled: p.qgcMissing.length > 0
-                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, yükseklik, eve uzaklık,\ntırmanma hızı, uçuş süresi, uçuş mesafesi, pitch, roll, yapay ufuk ve\nbatarya; aynı PX4 mesajlarından, QGC'nin hesapladığı gibi"
+                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, Altitude, eve uzaklık,\ntırmanma hızı, uçuş süresi, uçuş mesafesi, pitch, roll, yapay ufuk ve\nBattery; aynı PX4 mesajlarından, QGC ile aynı hesapla"
                     onClicked: p.addQgc()
                 }
                 Repeater { model: p.qgcUnpicked; delegate: pickRow }

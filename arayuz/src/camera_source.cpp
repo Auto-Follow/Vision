@@ -399,7 +399,7 @@ bool CameraSource::startH264(int port)
 		return true;
 	}
 
-	_path = QStringLiteral("H.264 UDP %1: boru kurulamadı").arg(port);
+	_path = QStringLiteral("H.264 UDP %1: GStreamer hattı kurulamadı").arg(port);
 	return false;
 }
 

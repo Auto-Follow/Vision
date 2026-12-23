@@ -121,12 +121,10 @@ def test_acilista_degismedi_git_preseti(ev):
         p = _preset(zincir)
     finally:
         zincir.kapat()
-    assert p["ad"] == "kusursuz" and p["kaynak"] == "git" and p["etiket"] == "herkeste aynı"
+    assert p["ad"] == "kusursuz" and p["kaynak"] == "git" and p["etiket"] == "ortak"
     assert p["yol"] == str(depo_koku() / "config" / "tarifler" / "kusursuz.yaml")
     assert p["degisti"] is False and p["degisen"] == [] and p["kaydet"] is False
-    assert (
-        "git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet" in p["kaydet_neden"]
-    )
+    assert "ortak bir preset (repoda): üstüne yazılmaz; Farklı kaydet" in p["kaydet_neden"]
 
 
 def test_blok_gecikme_ve_dosya_ayari_satirlari(ev):
@@ -140,7 +138,7 @@ def test_blok_gecikme_ve_dosya_ayari_satirlari(ev):
         satir = p["degisen"][0]
         sha = sha256_dosya(kopya)
         assert satir == {
-            "slot": "pikselden_yon", "ad": "Pikselden yön", "once": "Ortatepe m10",
+            "slot": "pikselden_yon", "ad": "Pikselden yön", "once": "Gövde doğrultusu (Vision)",
             "simdi": f"Kendi .py dosyam: yon_benim.py@{sha[:12]}, egim_duzeltme_deg 0",
             "tur": "yeniden_baslar", "degisen": ["secenek"],
         }  # fmt: skip
@@ -212,7 +210,7 @@ def test_preset_dosyasinda_ayarlar_ve_sha256(ev):
         assert sha256_uyarilari(ayar, zincir) == []
     finally:
         zincir.kapat()
-    assert p["kaynak"] == "kendi" and p["etiket"] == "senin" and p["yol"] == str(yol)
+    assert p["kaynak"] == "kendi" and p["etiket"] == "kişisel" and p["yol"] == str(yol)
     assert p["degisti"] is False and p["kaydet"] is False and p["kaydet_neden"] == "değişiklik yok"
     # the file changed since the preset was saved: a warning, not a refusal
     with open(kopya, "a", encoding="utf-8") as f:

@@ -158,7 +158,7 @@ void TestSimHelpers::nothingInRealFlight()
 	helpers.startAll();
 	QVERIFY(helpers.running().isEmpty());
 	QVERIFY(QDir(logs.path()).entryList(QDir::Files).isEmpty()); // nothing was started
-	QVERIFY(anyContains(texts(events), "gerçek uçuş kipinde"));
+	QVERIFY(anyContains(texts(events), "gerçek uçuş ortamında"));
 }
 
 void TestSimHelpers::offScreenNeverStartsTheRealCommands()
@@ -500,9 +500,9 @@ void TestSimHelpers::theRunningOnesErrorIsShown()
 	QCOMPARE(note(), QString());
 	tell(told(3.0, QVariant())); // a terminal's default
 	QCOMPARE(shown(), QString("gercekci"));
-	QVERIFY(note().contains("tohumsuz"));
+	QVERIFY(note().contains("tekrar numarası yok"));
 	tell(told(3.0, 7));
-	QVERIFY(note().contains("tohum 7"));
+	QVERIFY(note().contains("tekrar numarası 7"));
 	tell(told(1.5, 1));
 	QCOMPARE(shown(), QString());
 	QVERIFY(note().contains("~1,5 m"));
@@ -574,7 +574,7 @@ void TestSimHelpers::theHelpersAreToldToStopWhenTheirPx4IsGone()
 	QVERIFY(pid > 0);
 	QTRY_COMPARE_WITH_TIMEOUT(lines(bridge + ".env"), QStringList{"10"}, 3000);
 	QVERIFY(texts(events).last().startsWith("sim_px4_kopru başlatılıyor (günlük "));
-	QVERIFY(texts(events).last().contains("PX4 gidince 10 s sonra kendisi durur (SIM_PX4_GIDINCE_DUR=10)"));
+	QVERIFY(texts(events).last().contains("PX4 gidince 10 sn sonra kendisi durur (SIM_PX4_GIDINCE_DUR=10)"));
 	QVERIFY(!qEnvironmentVariableIsSet("SIM_PX4_GIDINCE_DUR")); // only the helper's: not the sim's terminal, nor QGC
 }
 

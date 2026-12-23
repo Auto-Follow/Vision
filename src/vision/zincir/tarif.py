@@ -355,9 +355,10 @@ def tarif_bul(ad_ya_da_yol: str) -> Path:
         if yol.is_file():
             return yol
     kendi = kendi_tarif_listesi()
-    ek = f"; senin preset'lerin: {', '.join(kendi)}" if kendi else ""
+    ek = f"; kişisel preset'ler: {', '.join(kendi)}" if kendi else ""
     raise TarifError(
-        f"'{ad_ya_da_yol}' adında tarif yok. Tarifler: {', '.join(tarif_listesi()) or '(yok)'}{ek}"
+        f"'{ad_ya_da_yol}' adında preset yok. "
+        f"Preset'ler: {', '.join(tarif_listesi()) or '(yok)'}{ek}"
     )
 
 
@@ -593,7 +594,7 @@ def ayar_kur_veriden(
     for alan in ZORUNLU:
         if _al(ayar, alan) is None:
             raise TarifError(
-                f"{tarif_yolu}: {alan} eksik (ne tarifte ne '{profil_adi}' profilinde var)"
+                f"{tarif_yolu}: {alan} eksik (ne preset'te ne '{profil_adi}' profilinde var)"
             )
     for bolum, turler in TURLER.items():
         _turlu_denetle(f"{tarif_yolu} + {profil_adi} profili", bolum, ayar[bolum], turler, True)
@@ -637,11 +638,11 @@ def _profil_kurallari(ayar: dict[str, Any], tarif_yolu: Path) -> None:
         )
     if algilayici == "kusursuz_kutu" and ayar["kusursuz_kutu"] is None:
         raise TarifError(
-            f"{tarif_yolu}: kusursuz kutu yalnız simde var ('{profil}' profilinde konu yok)"
+            f"{tarif_yolu}: ground truth kutusu yalnız simde var ('{profil}' profilinde topic yok)"
         )
     if ayar["pikselden_yon"]["tur"] == "sim_gercek_yon" and ayar["kusursuz_kutu"] is None:
         raise TarifError(
-            f"{tarif_yolu}: simin gerçek yönü yalnız simde var ('{profil}' profilinde konu yok)"
+            f"{tarif_yolu}: ground truth yönü yalnız simde var ('{profil}' profilinde topic yok)"
         )
     bozucu = ayar["bozucu"]
     if not ayar["bozucu_izni"] and (bozucu["gecikme_ms"] != 0 or bozucu["her"] != 1):

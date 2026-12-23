@@ -100,10 +100,10 @@ ApplicationWindow {
     // --- panels: open or closed, per mode and view ---------------------------------------------------------------------
     readonly property var panelList: [
         { name: "camera",   label: "Dronun kamerası",        shortName: "Kamera",   simOnly: false, below: false },
-        { name: "numbers",  label: "Sayılar",                shortName: "Sayılar",  simOnly: false, below: false },
+        { name: "numbers",  label: "Değerler",               shortName: "Değerler", simOnly: false, below: false },
         { name: "topView",  label: "Üstten görünüm",         shortName: "Üstten",   simOnly: false, below: false },
         { name: "route",    label: "Rota",                   shortName: "Rota",     simOnly: true,  below: true },
-        { name: "pipeline", label: "Pipeline (8 blok)",      shortName: "Pipeline", simOnly: false, below: false },
+        { name: "pipeline", label: "Pipeline",               shortName: "Pipeline", simOnly: false, below: false },
         { name: "blocks",   label: "Blok ayrıntısı",         shortName: "Blok",     simOnly: false, below: false },
         { name: "records",  label: "Kayıtlar",               shortName: "Kayıtlar", simOnly: false, below: true },
         { name: "events",   label: "Olaylar",                shortName: "Olaylar",  simOnly: false, below: true },
@@ -359,7 +359,7 @@ ApplicationWindow {
         property bool armedSeen: false
         readonly property bool armedNow: mavlink.armed
         onArmedNowChanged: if (armedNow && running) armedSeen = true
-        onTriggered: if (!armedSeen && !mavlink.armed) root.logEvent("Kalkış: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir (nedeni 'PX4: …' satırında)", 2)
+        onTriggered: if (!armedSeen && !mavlink.armed) root.logEvent("Takeoff: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir (nedeni 'PX4: …' satırında)", 2)
     }
     property bool watchSim: simStatus.running
     onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
@@ -389,7 +389,7 @@ ApplicationWindow {
             confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
                               + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
                               // Follow Target does not use the chain's direction: nothing of it is interrupted
-                              + (following && mavlink.flightMode === "AUTO FOLLOW" && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, Kurt'un modu 1 sn sonra Hold ister." : ""),
+                              + (following && mavlink.flightMode === "AUTO FOLLOW" && chainActive ? " Dron şimdi zincirin yönüyle uçuyor: yön kesilir, AUTO FOLLOW 1 sn sonra Hold ister." : ""),
                               "Durdur ve oynat", "replay")
             return
         }
@@ -473,8 +473,8 @@ ApplicationWindow {
     }
     function replayPause() { askChain({ komut: "pause" }, "duraklat") }
     function replaySpeed(real) { askChain({ komut: "speed", hiz: real ? "gercek" : "kare" }, real ? "gerçek zaman" : "kare kare") }
-    function replaySeekTime(t) { askChain({ komut: "seek", t: Math.round(t * 1000) / 1000 }, "git: sim " + Theme.num(t, 1) + " sn") }
-    function replaySeekFrame(n) { if (n >= 0) askChain({ komut: "seek", kare_no: n }, "git: kare " + (n + 1)) }
+    function replaySeekTime(t) { askChain({ komut: "seek", t: Math.round(t * 1000) / 1000 }, "Atla: sim " + Theme.num(t, 1) + " sn") }
+    function replaySeekFrame(n) { if (n >= 0) askChain({ komut: "seek", kare_no: n }, "Atla: kare " + (n + 1)) }
     function replayStep() { if (replayFrame >= 0 && replayFrame + 1 < replay.toplam) replaySeekFrame(replayFrame + 1) }
     function endReplay() { stopChain() }
     // the flight's own ULog (Kurt's auto_follow_status is in it): PlotJuggler opens it
@@ -564,7 +564,7 @@ ApplicationWindow {
         } else if (kind.kind === "save" && a.tamam !== true && a.degismis === true) {
             // rg (Vision r3 O5): the preset's file was changed by hand after the chain opened it; written over only
             // when asked
-            confirmDialog.ask("Dosya elle değişmiş", "Preset dosyası zincir açtıktan sonra elle değişmiş" + (a.zaman ? " (" + a.zaman + ")" : "")
+            confirmDialog.ask("Dosya elle değişmiş", "Preset dosyası zincir başladıktan sonra elle değişmiş" + (a.zaman ? " (" + a.zaman + ")" : "")
                               + ". Kaydet o değişikliğin üstüne yazar. Üstüne yazılsın mı?", "Üstüne yaz", "saveOverwrite")
         } else if ((kind.kind === "template" || kind.kind === "blok")
                    && (blockWork[kind.slot] === undefined || blockWork[kind.slot].istek !== kind.istek)) {
@@ -713,7 +713,7 @@ ApplicationWindow {
         logEvent(n > 0 ? "Kayıt durduruluyor: sim_kayit'e Ctrl+C (SIGINT); özeti sim_kayit yazar" : "Durdurulacak sim_kayit bulunamadı", n > 0 ? 1 : 2)
         if (n > 0) recordStopCheck.restart()
     }
-    Timer { id: recordStopCheck; interval: 20000; onTriggered: if (root.recording) root.logEvent("sim_kayit 20 sn'de bitmedi: günlüğüne bak (" + root.shortPath(launcher.logDir) + ")", 2) }
+    Timer { id: recordStopCheck; interval: 20000; onTriggered: if (root.recording) root.logEvent("Kayıt 20 sn'de kapanmadı; günlüğü (sim_kayit): (" + root.shortPath(launcher.logDir) + ")", 2) }
     function shortCommand(c) { return c.indexOf("/") >= 0 ? c.substring(c.lastIndexOf("/") + 1) : c }
     // m06's short commands (sim_kayit, ozet, karsilastir) are found as the sim's helpers are (sr, 01.12): on PATH, else in
     // ~/.local/bin (kur.sh's folder; an interface opened from the menu may have a PATH without it); "" and the event
@@ -775,7 +775,7 @@ ApplicationWindow {
         }
         function onDiskWarningStarted() {
             root.logEvent("Disk: kayıtlar " + Theme.num((records.trialBytes + Math.max(0, records.gazeboBytes)) / 1e9, 1)
-                          + " GB, 20 GB'ı geçti (arayüz hiçbir şey silmez; eski denemeleri sen taşı ya da sil)", 2)
+                          + " GB, 20 GB'ı geçti (arayüz hiçbir şey silmez; eski denemeleri taşı ya da sil)", 2)
         }
     }
 
@@ -838,14 +838,14 @@ ApplicationWindow {
         if (sim) {
             var avg = simStatus.speedAverage
             var gazeboAlone = (processes.gzServer || processes.isRunning("gz_gui")) && !processes.px4Running
-            k.push(gazeboAlone ? { name: "Sim", shortName: "Gazebo arkada kaldı", level: 2, action: { id: "closeGazebo", text: "Gazebo'yu kapat" },
-                                   message: "Gazebo çalışıyor ama PX4 yok (arkada kalmış olabilir)" }
+            k.push(gazeboAlone ? { name: "Sim", shortName: "Gazebo açık kaldı", level: 2, action: { id: "closeGazebo", text: "Gazebo'yu kapat" },
+                                   message: "Gazebo çalışıyor ama PX4 kapalı" }
                   : !simStatus.running && simLaunch.opening ? { name: "Sim", shortName: "Sim açılıyor", level: 2,
                                            message: "terminalde açılıyor; PX4 derleniyorsa birkaç dakika sürebilir (\"PX4 SITL\" penceresine bak)" }
                   : !simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
                                            action: processes.px4Running ? undefined : { id: "openSim", text: "Simi aç" },
                                            message: processes.px4Running ? "PX4 çalışıyor, Gazebo'nun dünyası henüz yayın yapmıyor (açılıyor olabilir)"
-                                                                         : "kapalı (bu bölümde Gazebo yok" + (processes.partition !== "" ? ": " + processes.partition : "") + ")" }
+                                                                         : "kapalı (bu Gazebo partition'ında sunucu yok" + (processes.partition !== "" ? ": " + processes.partition : "") + ")" }
                   : simStatus.paused ? { name: "Sim", shortName: "Sim duraklatıldı", message: "duraklatıldı (▶ ya da P ile sürer)", level: 2,
                                          action: { id: "closeSim", text: "Simi kapat" } }
                   : { name: "Sim", shortName: "Sim yavaş", level: avg >= 0 && avg < 0.95 ? 2 : 0, action: { id: "closeSim", text: "Simi kapat" },
@@ -857,7 +857,7 @@ ApplicationWindow {
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
                                      message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
               : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   // r6 K2
-                    message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, batarya ve konum"
+                    message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, Battery ve konum"
                              + " ikisinden karışık, QGC de ayıramaz. Açık kalan sim varsa onu kapat; yoksa birinin MAV_SYS_ID'sini yalnız yerde, motorlar dururken değiştir" }
               : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   // r4 D3
                     message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId
@@ -865,11 +865,11 @@ ApplicationWindow {
                              + (root.otherVehicle ? "; " + root.otherVehicleText + (mavlink.otherSysId === root.simSystemId ? ": gösterilmeyen o" : ": ikisi de değil") : "") }
               : root.otherVehicle ? { name: "PX4", shortName: "Başka araç", level: 2,
                     message: "QGC'nin ilettiği araç sistem " + mavlink.sysId + ", ama " + root.otherVehicleText
-                             + ": gösterilen mod, motorlar ve yükseklik simin dronunun değil (QGC başka bir aracı iletiyor)" }
+                             + ": gösterilen mod, motorlar ve Altitude simin dronunun değil (QGC başka bir aracı iletiyor)" }
               : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
               : mavlink.everConnected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "Sistem " + mavlink.sysId + " sessiz", level: 2,   // r6 K3
-                    message: "sistem " + mavlink.sysId + ": kalp atışı kesildi (QGC'de \"Communication lost\"). QGC sistem " + mavlink.otherSysId
-                             + " aracını da iletiyor; o gösterilmiyor (QGC gibi, ilk duyulan araçta kalınır). Dronun sistem " + mavlink.otherSysId
+                    message: "sistem " + mavlink.sysId + ": heartbeat kesildi (QGC'de \"Communication lost\"). QGC sistem " + mavlink.otherSysId
+                             + " aracını da iletiyor; o gösterilmiyor (QGC'de de ilk duyulan araçta kalınır). Dronun sistem " + mavlink.otherSysId
                              + " ise arayüzü yeniden aç; değilse sistem " + mavlink.otherSysId + " açık kalan bir sim olabilir: kapat" }
               : !processes.qgcRunning ? { name: "PX4", shortName: "QGC kapalı", level: 2, action: qgcAction,
                                          message: (simPx4 ? "PX4 çalışıyor (" + px4Where + ") ama " : "")
@@ -881,34 +881,34 @@ ApplicationWindow {
         var hl = mavlink.health.link || ({})
         var hq = hl.quality !== undefined ? hl.quality : -1
         var healthAction = { id: "health", text: "Sağlık'ı aç" }
-        k.push(hq < 0 ? { name: "Bağlantı", level: 1, action: healthAction, message: hl.seen ? "PX4'ün kalp atışı yok" : "QGC'den MAVLink gelmiyor" }
+        k.push(hq < 0 ? { name: "Bağlantı", level: 1, action: healthAction, message: hl.seen ? "PX4'ten heartbeat gelmiyor" : "QGC'den MAVLink gelmiyor" }
               : root.linkOld ? { name: "Bağlantı", shortName: "Bağlantı bilgisi eski", level: 1, action: healthAction,
-                                 message: "son değer %" + hq + " · kalp atışı yok, son paket " + Theme.num(Math.max(0, hl.lastAgo), 0)
+                                 message: "son değer %" + hq + " · heartbeat yok, son paket " + Theme.num(Math.max(0, hl.lastAgo), 0)
                                           + " sn önce (10 sn'de %0)" }
               : { name: "Bağlantı", shortName: hq === 0 ? "Bağlantı yok" : "Bağlantı %" + hq, action: healthAction,
                   level: root.linkUnsure ? 1 : hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,   // r9 B4
-                  message: (mavlink.duplicateSysId ? "aynı numarada iki araç, yüzde anlamsız · "
+                  message: (mavlink.duplicateSysId ? "aynı numarada iki araç, yüzde hesaplanamaz · "
                             : hl.links === 2 && hl.linkQualities.length === 2 ? "iki bağlantı (USB ve telsiz; değilse aynı numarada iki araç) %" + hl.linkQualities.join(" ve %") + ", iyisi gösteriliyor · " : "")
-                           + "%" + hq + " (Mission Planner yöntemi) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
-                           + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " (QGC yöntemi)" })
+                           + "%" + hq + " (son paketlerde) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
+                           + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " kayıp (QGC bunu gösterir)" })
         k.push(healthItem(healthAction))
         // ua (01.12): opened after QGC, PX4's mode list never came: an external mode has no name ("Dış mod 1")
         var unnamed = mavlink.connected && mavlink.modes.length === 0 && mavlink.flightMode.indexOf("Dış mod") === 0
         k.push({ name: "Uçuş modu", level: mavlink.connected ? 0 : 1,
                  message: !mavlink.connected ? "—" : mavlink.flightMode + (unnamed ? " (PX4'ün mod listesi gelmedi: arayüz QGC'den sonra açıldı;"
-                                                                                + " adı için QGC'yi kapatıp açın)" : "") })
+                                                                                + " adı için QGC'yi kapatıp aç)" : "") })
         var sender = processes.directionSender
         var visionText = vision.live ? "Vision durumu " + Theme.num(vision.frameRate, 0) + " paket/sn"
                                        + (vision.ageMs >= 0 ? " · gecikme " + Math.round(vision.ageMs) + " ms" : "") : ""
         var direction = sender !== "" || vision.live
-        var noDirection = "yön gönderen yok (sim_yon_paylas, vision_zinciri ya da Kurt'un göndericisi çalışmıyor)"
+        var noDirection = "yön gönderen yok (Yön gönderici, Vision zinciri ya da AF_LOS test göndericisi çalışmıyor)"
         var directionText = !direction ? noDirection
                             : (sender !== "" ? sender + " çalışıyor" : "yön gönderen yok") + (visionText !== "" ? " · " + visionText : "")
         // hk (01.12): in the sim Follow Target's input is the person's position (sim_konum_paylas), not a direction; while
         // following, the active mode's own input missing is orange. Real flight is not changed.
         var position = sim && processes.kinds.indexOf("sim_konum_paylas") >= 0
-        var positionText = !sim ? "" : position ? " · konum: sim_konum_paylas (Follow Target için)"
-                                                : " · konum gönderen yok (sim_konum_paylas çalışmıyor)"
+        var positionText = !sim ? "" : position ? " · Konum gönderici (sim_konum_paylas) çalışıyor (Follow Target için)"
+                                                : " · Konum gönderici (sim_konum_paylas) çalışmıyor"
         k.push(root.senderCount > 1 ? { name: "Hedef bilgisi", shortName: "İki yön gönderici", level: 3,
                                          message: "PX4'e (14540) birden çok gönderici: " + sender }
               : vision.live && vision.error !== "" ? { name: "Hedef bilgisi", shortName: "Vision hatası", level: 3,
@@ -918,13 +918,13 @@ ApplicationWindow {
                     message: "AUTO FOLLOW için " + noDirection + positionText }
               : sim && root.following && mavlink.flightMode === "Follow Target" && !position
                 ? { name: "Hedef bilgisi", shortName: "Konum gönderen yok", level: 2,
-                    message: "Follow Target için konum gönderen yok (sim_konum_paylas çalışmıyor; Konum kaynağı kartında Başlat) · " + directionText }
+                    message: "Follow Target için Konum gönderici (sim_konum_paylas) çalışmıyor (Konum kaynağı kartında Başlat) · " + directionText }
               : direction || position ? { name: "Hedef bilgisi", level: 0, message: directionText + positionText }
               : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", level: root.following ? 2 : 1, message: noDirection + positionText })
         k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor · " : "durgun · ")
                  + Theme.num(mavlink.altitude, 1) + " m", level: mavlink.connected ? 0 : 1 })
         k.push(camera.live ? { name: "Kamera", message: "canlı · " + Theme.num(camera.frameRate, 0) + " FPS", level: 0 }
-              : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (aktarım m24'te)",
+              : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (gerçek uçuşta görüntü aktarımı henüz yok)",
                   level: sim && simStatus.running ? 2 : 1 })
         if (sim) {
             k.push({ name: "Kayıt", level: root.recording ? 0 : 1,
@@ -952,13 +952,13 @@ ApplicationWindow {
         var text = (mavlink.battery >= 0 ? "%" + mavlink.battery : "kalan bilinmiyor")
                    + (mavlink.batteryState >= 2 ? " · PX4: " + batteryWords[mavlink.batteryState] : "")
         if (known && (!mavlink.connected || mavlink.batteryStale))
-            return { name: "Batarya", shortName: "Batarya bilgisi eski", level: 1,
+            return { name: "Battery", shortName: "Battery bilgisi eski", level: 1,
                      message: "son değer " + text + " · " + Theme.num(Math.max(0, mavlink.batteryAge), 0) + " sn önce"
-                              + (mavlink.connected ? " (bağlantı var; batarya bilgisi " + Theme.num(mavlink.batteryInterval, 1)
+                              + (mavlink.connected ? " (bağlantı var; Battery bilgisi " + Theme.num(mavlink.batteryInterval, 1)
                                                      + " sn'de bir geliyordu)" : " (bağlantı yok)") }
         var own = mavlink.battery < 0 ? 0 : mavlink.battery < 20 ? 3 : mavlink.battery < 35 ? 2 : 0
         var px4 = mavlink.batteryState === 2 ? 2 : mavlink.batteryState >= 3 && mavlink.batteryState <= 6 ? 3 : 0
-        return { name: "Batarya", shortName: "Batarya " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),
+        return { name: "Battery", shortName: "Battery " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),
                  message: known ? text : "—", level: known ? Math.max(own, px4) : 1 }
     }
     // Telsiz (spec 9, r4 O3): coloured by the worse of the two fade margins the Sağlık panel shows (health.h, radioLevel):
@@ -985,7 +985,7 @@ ApplicationWindow {
         var v = mavlink.health.vibration || ({}), e = mavlink.health.ekf || ({})
         var levelOf = function (n) { return n === "good" ? 0 : n === "warn" ? 2 : n === "bad" ? 3 : 1 }
         var parts = [], level = -1
-        var names = { vel_ratio: "hız", pos_horiz_ratio: "yatay konum", pos_vert_ratio: "yükseklik", mag_ratio: "pusula", hagl_ratio: "yerden yükseklik" }
+        var names = { vel_ratio: "hız", pos_horiz_ratio: "yatay konum", pos_vert_ratio: "dikey konum", mag_ratio: "pusula", hagl_ratio: "yere uzaklık" }
         if (e.seen && !e.stale) {
             var worstRatio = null
             for (var i = 0; i < e.ratios.length; i++) {
@@ -1019,7 +1019,7 @@ ApplicationWindow {
         if (id === "qgc") openQgc()
         else if (id === "openSim") openSimDialog()
         else if (id === "closeSim") confirmDialog.ask("Sim kapatılsın mı?", stopAll.summary(0), "Simi kapat", "closeSim")
-        else if (id === "closeGazebo") confirmDialog.ask("Gazebo kapatılsın mı?", "PX4 olmadan çalışan Gazebo'ya (bu bölümdeki sunucu ve pencere) Ctrl+C (SIGINT) gider; 5 sn'de kapanmazsa SIGTERM.", "Gazebo'yu kapat", "closeGazebo")
+        else if (id === "closeGazebo") confirmDialog.ask("Gazebo kapatılsın mı?", "PX4 olmadan çalışan Gazebo'ya (bu arayüzün siminin sunucusu ve penceresi) Ctrl+C (SIGINT) gider; 5 sn'de kapanmazsa SIGTERM.", "Gazebo'yu kapat", "closeGazebo")
     }
     ConfirmDialog {
         id: confirmDialog
@@ -1054,7 +1054,7 @@ ApplicationWindow {
         if (!c.ok || !kurtFollowing) { params.write(name, typed); return }   // refused: the row says why, nothing is sent
         var now = params.values[name]
         var when = params.meta(name).rebootRequired === true ? "PX4 bu ayarı yalnız açılışta okur: yeni değer sim yeniden açılınca geçerli olur ("
-                                                             : "Kurt'un modu yeni değeri canlı, en geç ~1 sn içinde kullanır ("
+                                                             : "Takip modu yeni değeri canlı, en geç ~1 sn içinde kullanır ("
         confirmDialog.ask(name + " değişsin mi?", "AUTO FOLLOW şu an uçuyor: " + when
                           + (now !== undefined ? params.shortText(name, now) + " → " : "") + params.shortText(name, c.value)
                           + "). pxh>'te param set " + name + " " + c.text + " yazmakla aynıdır.", "PX4'e yaz", "paramWrite",
@@ -1062,7 +1062,7 @@ ApplicationWindow {
     }
     function askParamReset(name) {
         if (!kurtFollowing) { params.reset(name); return }
-        confirmDialog.ask(name + " varsayılana dönsün mü?", "AUTO FOLLOW şu an uçuyor: Kurt'un modu varsayılan değeri canlı, en geç ~1 sn içinde kullanır. "
+        confirmDialog.ask(name + " varsayılana dönsün mü?", "AUTO FOLLOW şu an uçuyor: takip modu varsayılan değeri canlı, en geç ~1 sn içinde kullanır. "
                           + "pxh>'te param reset " + name + " yazmakla aynıdır.", "Varsayılana dön", "paramReset", { name: name })
     }
     Connections {
@@ -1264,7 +1264,7 @@ ApplicationWindow {
         pendingPreset = preset
         if (following && chainActive)
             confirmDialog.ask("Preset değişsin mi?", "Zincir yeniden başlarken yön ~1,5 sn gelmez"
-                              + (mavlink.flightMode === "AUTO FOLLOW" ? "; Kurt'un modu 1 sn'yi geçerse Hold ister. İstersen önce Mod ▾ → Hold."
+                              + (mavlink.flightMode === "AUTO FOLLOW" ? "; kesinti 1 sn'yi geçerse AUTO FOLLOW Hold ister. İstersen önce Mod ▾ → Hold."
                                                                       : "; Follow Target bu yönü kullanmaz."), "Değiştir", "switchPreset")
         else { stopChain(); presetRestart.restart() }
     }
@@ -1279,7 +1279,7 @@ ApplicationWindow {
         else
             confirmDialog.ask("Active mode'a geçilsin mi?", "Zincirin yönü PX4'e (AF_LOS) gider"
                               // Follow Target does not use the chain's direction: nothing of it is interrupted
-                              + (following && mavlink.flightMode === "AUTO FOLLOW" ? "; takas takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
+                              + (following && mavlink.flightMode === "AUTO FOLLOW" ? "; geçiş takibi ~1,5 sn keser, Hold'a geçebilir." : "."),
                               "Active mode", "active")
     }
     Timer { id: activeLater; interval: 1000; onTriggered: root.askChain({ komut: "kip", kip: "etkin" }, "active mode") }
@@ -1415,7 +1415,7 @@ ApplicationWindow {
     // (5 s after PX4, r4 D5) and the sim's helpers; each step in StopDialog and in Olaylar (StopAll)
     function closeSim() {
         if (stopAll.active) { stopDialog.show("progress"); return }
-        if (!stopAll.anything(0)) { logEvent("Simi kapat: bu bölümde çalışan sim bulunamadı", 2); return }
+        if (!stopAll.anything(0)) { logEvent("Simi kapat: çalışan sim bulunamadı", 2); return }
         stopDialog.run(0, false)
     }
     // the sim the interface opened closed by itself (its PX4 window was closed): the helpers got Ctrl+C (SimHelpers),
@@ -1445,7 +1445,7 @@ ApplicationWindow {
             if (!stopAll.active && simHelpers.watchSim(simControl.ownSim(), processes.px4Running)) root.simGone()
             var action = simControl.watchOrphan(processes.px4Running, processes.gzServer || processes.isRunning("gz_gui"))
             var closing = stopAll.active   // the easy shutdown waits for this rule: its own words
-            if (action === 1) root.logEvent("Gazebo arkada kaldı: PX4 yok (başka yerden açılmış sim; Durum → Gazebo'yu kapat)", 2)
+            if (action === 1) root.logEvent("Gazebo açık kaldı: PX4 kapalı (başka yerden açılmış sim; Durum → Gazebo'yu kapat)", 2)
             else if (action === 2) {
                 processes.interrupt("gz_server"); processes.interrupt("gz_gui")
                 root.logEvent(closing ? "Gazebo: PX4 kapandıktan 5 sn sonra Ctrl+C (SIGINT) gönderildi" : "Gazebo arkada kalmıştı (PX4 kapandı): Ctrl+C gönderildi", closing ? 1 : 2)
@@ -1675,7 +1675,7 @@ ApplicationWindow {
     Text {
         visible: root.view !== "kurulum" && !root.middleOpen && !root.rightDockOpen && !root.isShown("blocks") && !root.isShown("pipeline")
         anchors.centerIn: mainSplit
-        text: "Bu görünümün bütün panelleri kapalı. ☰ Paneller menüsünden açabilirsiniz."
+        text: "Bu görünümün bütün panelleri kapalı. ☰ Paneller menüsünden açabilirsin."
         color: Theme.textMuted
         font.pixelSize: 17
     }

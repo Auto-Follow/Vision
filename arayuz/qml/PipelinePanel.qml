@@ -26,7 +26,7 @@ Panel {
               + "bir kutuya tıkla: içi açılır, kamerada yalnız onun çıktısı"
     bodyMargin: 8
     buttons: [
-        // the preset that runs: its name, "herkeste aynı" / "senin" / ..., and "değişti" as an editor's title shows an
+        // the preset that runs: its name, "ortak" / "kişisel" / ..., and "değişti" as an editor's title shows an
         // unsaved file (spec 12; y7); hovering lists what changed
         Rectangle {
             objectName: "preset_badge"
@@ -112,12 +112,12 @@ Panel {
                     Repeater {
                         model: presets.presets
                         Column {
-                            // the two groups (spec 12): git's presets ("herkeste aynı"), then one's own ("senin")
+                            // the two groups (spec 12): git's presets ("ortak"), then one's own ("kişisel")
                             readonly property bool firstOfGroup: index === 0 || presets.presets[index - 1].source !== modelData.source
                             Text {
                                 visible: parent.firstOfGroup
                                 topPadding: index === 0 ? 2 : 8
-                                text: modelData.source === "git" ? "Herkeste aynı (git)" : "Senin (~/auto_follow_kayitlar/tarifler/)"
+                                text: modelData.source === "git" ? "Ortak (repoda)" : "Kişisel (~/auto_follow_kayitlar/tarifler/)"
                                 color: Theme.textSecondary; font.pixelSize: 13; font.bold: true
                             }
                         Rectangle {
@@ -261,8 +261,8 @@ Panel {
                     visible: !parent.isBox
                     anchors.fill: parent
                     readonly property bool flowing: parent.a ? parent.a.flowing : false
-                    // "hız isteği 3,4 m/sn": the number is below the line (all of it does not fit above)
-                    readonly property var speed: parent.a ? parent.a.text.match(/^(.*) (\S+ m\/sn)$/) : null
+                    // "hız isteği 3,4 m/s": the number is below the line (all of it does not fit above)
+                    readonly property var speed: parent.a ? parent.a.text.match(/^(.*) (\S+ m\/s)$/) : null
                     Text {
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: line.top; bottomMargin: 2 }
                         width: parent.width + 6

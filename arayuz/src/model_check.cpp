@@ -9,7 +9,7 @@ QString ModelCheck::check(const QString &path, bool sim)
 	const QString ext = info.suffix().toLower();
 
 	if (ext == "hef") {
-		return sim ? QStringLiteral(".hef Hailo'nun biçimi: yalnız Pi'de çalışır, simde .onnx ya da .pt seçin") : QString();
+		return sim ? QStringLiteral(".hef Hailo'nun biçimi: yalnız Pi'de çalışır, simde .onnx ya da .pt seç") : QString();
 	}
 
 	if (ext != "onnx" && ext != "pt") { return QStringLiteral("Model dosyası değil (.onnx ya da .pt olmalı): %1").arg(info.fileName()); }

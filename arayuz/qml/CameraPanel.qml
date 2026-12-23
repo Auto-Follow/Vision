@@ -22,7 +22,7 @@ Panel {
 
     // where the picture should come from, said when it does not come
     readonly property string sourceText: root.sim ? "Gazebo kamerası (" + settings.droneModel + ")"
-                                                  : "Pi'den H.264, UDP " + settings.realVideoPort + " (aktarım m24'te)"
+                                                  : "Pi'den H.264, UDP " + settings.realVideoPort + " (aktarım henüz yok)"
     heading: "Dronun kamerası"
     subtitle: root.replaying ? "kayıttan · " + (root.replay.deneme || "") + " · kare " + (root.replayFrame + 1).toLocaleString(Qt.locale("tr_TR"), "f", 0)
                                + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
@@ -155,7 +155,7 @@ Panel {
                 }
             } else {
                 c.fillStyle = "rgba(255,255,255,0.8)"
-                c.fillText("uzaklık yayları: dronun yüksekliği bilinince (havada) çizilir", 10, 20)
+                c.fillText("uzaklık yayları dronun Altitude değeri gelince (havada) çizilir", 10, 20)
             }
             c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 2
             c.beginPath(); c.moveTo(w / 2 - 12, h / 2); c.lineTo(w / 2 + 12, h / 2); c.stroke()
@@ -336,7 +336,7 @@ Panel {
             objectName: "camera_ab_none_" + half.side
             visible: half.chooser && half.box === null
             x: half.area.x + (half.area.width - width) / 2; y: half.area.y + 38
-            text: "kutu seçmedi"
+            text: "hedef seçilmedi"
             color: "white"; font.pixelSize: 14; style: Text.Outline; styleColor: "black"
         }
         Text {
@@ -496,7 +496,7 @@ Panel {
         radius: 3
         color: "#d0141414"
         border.color: Theme.line
-        Text { id: hintText; anchors.centerIn: parent; text: "sim_kutu_paylas çalışmıyor: kadraj rozeti yok"; color: Theme.textSecondary; font.pixelSize: 14 }
+        Text { id: hintText; anchors.centerIn: parent; text: "Ground truth yayını (sim_kutu_paylas) çalışmıyor: kadraj rozeti yok"; color: Theme.textSecondary; font.pixelSize: 14 }
     }
 
     // bottom right: how old the picture is and how fast the window draws
@@ -529,14 +529,14 @@ Panel {
             id: metricsColumn
             anchors { left: parent.left; top: parent.top; margins: 8 }
             spacing: 2
-            Text { text: "Hız ölçümü (Ctrl+D) · son 0,5 sn"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 14 }
+            Text { text: "Ölçüm katmanı (Ctrl+D) · son 0,5 sn"; color: Theme.textPrimary; font.bold: true; font.pixelSize: 14 }
             Repeater {
                 model: [
                     ["Ekran yenileme", Math.round(metrics.frameRate) + " FPS"],
-                    ["Kare aralığı ortanca / en kötü", Theme.num(metrics.frameGapMedian, 1) + " / " + Theme.num(metrics.frameGapWorst, 1) + " ms"],
-                    ["Bir karenin işi (ortanca)", Theme.num(metrics.frameWorkMedian, 2) + " ms"],
+                    ["Kare aralığı medyan / en kötü", Theme.num(metrics.frameGapMedian, 1) + " / " + Theme.num(metrics.frameGapWorst, 1) + " ms"],
+                    ["Bir karenin işi (medyan)", Theme.num(metrics.frameWorkMedian, 2) + " ms"],
                     ["Pencere gecikmesi (en kötü)", Theme.num(metrics.windowLatencyWorst, 1) + " ms"],
-                    ["Kamera karesi ekrana (ortanca)", camera.live ? Theme.num(metrics.cameraWaitMedian, 1) + " ms" : "—"],
+                    ["Kamera karesi ekrana (medyan)", camera.live ? Theme.num(metrics.cameraWaitMedian, 1) + " ms" : "—"],
                     ["Kamera FPS · atlanan kare", Theme.num(camera.frameRate, 1) + " FPS · " + camera.skipped],
                     ["İşlemci (bu program)", "%" + Math.round(metrics.cpuPercent)]
                 ]

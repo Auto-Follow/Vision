@@ -1,10 +1,10 @@
 {"steps": [
   {"print": "Görev grubu 12 (hk) · Durum: simde ne yön ne konum gönderen var: takipte değilken gri, takipte etkin moda göre turuncu"},
   {"wait": 600},
-  {"expect": "root.statusItem('Hedef bilgisi').level === 1 && root.statusItem('Hedef bilgisi').shortName === 'Hedef bilgisi yok' && root.statusItem('Hedef bilgisi').message.indexOf('konum gönderen yok') > 0", "why": "takipte değil: bugünkü gibi gri; ileti konumu da söyler"},
+  {"expect": "root.statusItem('Hedef bilgisi').level === 1 && root.statusItem('Hedef bilgisi').shortName === 'Hedef bilgisi yok' && root.statusItem('Hedef bilgisi').message.indexOf('Konum gönderici (sim_konum_paylas) çalışmıyor') > 0", "why": "takipte değil: bugünkü gibi gri; ileti konumu da söyler"},
   {"send_udp": "../samples/mavlink/v2_signed.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.connected && mavlink.flightMode === 'Follow Target'", "at_most": 3000, "must": true},
-  {"expect": "root.statusItem('Hedef bilgisi').level === 2 && root.statusItem('Hedef bilgisi').shortName === 'Konum gönderen yok' && root.statusItem('Hedef bilgisi').message.indexOf('Follow Target için konum gönderen yok') === 0", "why": "Follow Target'ta konum gönderen yok: turuncu"},
+  {"expect": "root.statusItem('Hedef bilgisi').level === 2 && root.statusItem('Hedef bilgisi').shortName === 'Konum gönderen yok' && root.statusItem('Hedef bilgisi').message.indexOf('Follow Target için Konum gönderici (sim_konum_paylas) çalışmıyor') === 0", "why": "Follow Target'ta konum gönderen yok: turuncu"},
   {"stop_udp": "../samples/mavlink/v2_signed.bin"},
   {"send_udp": "../samples/mavlink/v2_px4.bin", "port_expr": "mavlink.port", "every_ms": 1000},
   {"wait_until": "mavlink.flightMode === 'AUTO FOLLOW'", "at_most": 3000, "must": true},

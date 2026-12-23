@@ -170,13 +170,12 @@ Item {
                                       : "veri yok: PX4'ten VIBRATION gelmedi (QGC'nin yönlendirmesi açık mı? PX4 bunu ~10 sn'de bir gönderir)"
                 }
                 How {
-                    text: "PX4 v1.17 VIBRATION'ı ArduPilot'tan başka anlamla doldurur: vibration_x = coning ölçüsü [rad²], "
+                    text: "PX4 v1.17'nin VIBRATION mesajında vibration_x = coning ölçüsü [rad²], "
                           + "vibration_y = gyro yüksek frekans titreşimi [rad/s], vibration_z = ivmeölçer yüksek frekans titreşimi [m/s²] "
                           + "(seçili IMU; ardışık iki örnek farkının boyu, ~0,5 sn süzgeçle). Renk yalnız ivmede: PX4'ün log aracı Flight "
                           + "Review'un bantları (< 4,9 yeşil, 4,9–9,8 turuncu, > 9,8 kırmızı). Coning ve gyro için PX4'ün resmi sınırı yok: "
                           + "renksiz, çubuk ölçeği son 2 dk'nın en büyüğü. Clipping IMU başına birikimli; artış sarı, PX4'ün kendi \"Accel "
-                          + "clipping, not safe to fly!\" uyarısı ya da EKF'in accel_error bayrağı kırmızı. Mission Planner'ın X/Y/Z ve 30/60 "
-                          + "çizgileri ArduPilot'un ölçüsüdür, burada kullanılmaz."
+                          + "clipping, not safe to fly!\" uyarısı ya da EKF'in accel_error bayrağı kırmızı."
                 }
             }
 
@@ -196,8 +195,8 @@ Item {
                         model: hc.ekf.seen ? Math.min(5, hc.ekf.ratios.length) : 0
                         Bar {
                             readonly property var ratio: hc.ekf.ratios[index] || ({})
-                            readonly property var labels: ({ vel_ratio: "Hız", pos_horiz_ratio: "Yatay konum", pos_vert_ratio: "Yükseklik",
-                                                             mag_ratio: "Pusula", hagl_ratio: "Yerden yükseklik" })
+                            readonly property var labels: ({ vel_ratio: "Hız", pos_horiz_ratio: "Yatay konum", pos_vert_ratio: "Dikey konum",
+                                                             mag_ratio: "Pusula", hagl_ratio: "Yere uzaklık" })
                             width: 56
                             label: labels[ratio.field] || ratio.field
                             unit: ""
@@ -247,9 +246,9 @@ Item {
                     text: "ESTIMATOR_STATUS, PX4'ün birincil EKF'inden. Her oran: ölçümün tahminden farkı (innovation), kapının (gate) "
                           + "ve beklenen dağılımın oranı: √|süzgeç(işaret · fark² / (kapı² · varyans))|, süzgeç 0,5 sn. 1,0 = kapıda: üstü "
                           + "ölçüm reddedilir. PX4 belgesi: normalde < 0,5. NaN = o ölçüm kullanılmıyor (\"kullanılmıyor\" yazar, 0 "
-                          + "gösterilmez). Yükseklik oranı etkin kaynakların ortalamasıdır; PX4 bıraktığı kaynağı MAVLink'le bildirmez. "
-                          + "Ölçek Mission Planner'la aynı (karekökün yolları), ama çizgiler PX4'ün: sarı 0,5, kırmızı 1,0. Bayraklar "
-                          + "ESTIMATOR_STATUS_FLAGS (Mission Planner'daki adlar): havadayken konum ve hız bayrakları kapalıysa ya da "
+                          + "gösterilmez). Dikey konum oranı etkin kaynakların ortalamasıdır; PX4 bıraktığı kaynağı MAVLink'le bildirmez. "
+                          + "Çizgiler PX4'ün sınırları: sarı 0,5, kırmızı 1,0. Bayraklar ESTIMATOR_STATUS_FLAGS'ten: "
+                          + "havadayken konum ve hız bayrakları kapalıysa ya da "
                           + "const_pos_mode açıksa kırmızı; gps_glitch, accel_error her zaman kırmızı. Havada mı: EXTENDED_SYS_STATE."
                 }
             }
@@ -289,14 +288,14 @@ Item {
                     rowSpacing: 1
                     // the labels stay; one binding makes the eight values and only the value texts follow it (spec 14a)
                     readonly property var labels: [
-                        "Yakın geçmiş (Mission Planner yöntemi)",
+                        "Son paketlerdeki kalite",
                         "Kayıp / gelen (azalan sayaçlar)",
-                        "Bağlantı açıldığından beri kayıp (QGC yöntemi)",
+                        "Bağlantı açıldığından beri kayıp",
                         "Son paket",
                         "Boşluk · geç gelen paket",
                         "Telsiz sinyali yerel / uzak",
                         "Pay (fade margin) yerel / uzak",
-                        "Tampon boş · hata · düzeltilen"
+                        "Telsiz tamponu boş · bozuk · düzeltilen paket"
                     ]
                     readonly property var values: [
                         hc.link.quality === undefined || hc.link.quality < 0 ? "—" : "%" + hc.link.quality,
@@ -321,13 +320,13 @@ Item {
                 }
                 Age { text: "Ölçülen yol: dron → telsiz → QGC → arayüz (QGC iletirken sıra numarasını korur)" }
                 How {
-                    text: "Mission Planner'ın yöntemi (master): her gönderen (sistem, bileşen) için 8 bitlik sıra numarası izlenir; "
+                    text: "Son paketlerdeki kalite: her gönderen (sistem, bileşen) için 8 bitlik sıra numarası izlenir; "
                           + "atlanan numaralar kayıp, 64 pakete kadar geç gelen bir paket deliği kapatır, aynı numara kayıp değildir. "
                           + "5 sn'de bir iki sayaç da ×0,8 (eski kayıplar unutulur). Yüzde = gelen / (gelen + kayıp), 10 sn paket gelmezse "
                           + "%0 ve kırmızı çarpı. Her tam çerçeve sayılır, arayüzün tanımadığı mesajlar da. Sınır: sıra numarası 8 bit; "
                           + "256 paketten uzun bir kesinti 256'ya bölümünden kalan kadar sayılır (uzun kesintiyi 10 sn kuralı gösterir). "
-                          + "Çubuklar: %20, %50, %80'in üstü. QGC'nin yüzdesi bağlantı açıldığından beri birikir, unutmaz. Gerçekte "
-                          + "SiK telsizinin RADIO_STATUS'u: dBm = ham / 1,9 − 127 (QGC gibi), pay = (sinyal − gürültü) / 2."
+                          + "Çubuklar: %20, %50, %80'in üstü. Bağlantı açıldığından beri kayıp ise birikir, unutulmaz; QGC bunu gösterir. Gerçekte "
+                          + "SiK telsizinin RADIO_STATUS'u: dBm = ham / 1,9 − 127 (QGC'nin hesabı), pay = (sinyal − gürültü) / 2."
                 }
             }
         }

@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "Sayılar · önceki bir sürümün kaydettiği düzenle açılış (samples/duzen/onceki_surum.ini), 1366 × 768: eksik olan en üste eklenir, kayıtlı olanın yeri değişmez; iki kipte de"},
+  {"print": "Değerler · önceki bir sürümün kaydettiği düzenle açılış (samples/duzen/onceki_surum.ini), 1366 × 768: eksik olan en üste eklenir, kayıtlı olanın yeri değişmez; iki kipte de"},
   {"wait": 800},
   {"expect": "root.mode === 'real' && numbersPanel.selected.join(',') === 'attitude3d,visible,qgcAttitudeIndicator,droneSpeed'", "why": "gerçek uçuş: kayıtta yalnız yapay ufuk vardı (ortada): 3B en üste eklendi, yapay ufuk yerinde"},
   {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible && b.x === 0 && b.y === 0 && f(b, 'attitude_3d').visible })()", "why": "ikisi kartta görünür, 3B ilk hücrede"},

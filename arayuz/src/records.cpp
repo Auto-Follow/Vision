@@ -471,10 +471,10 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 		}
 
 		speedTip = QStringLiteral("bütün kayıtta (özet yok): ")
-			   + (steps.isEmpty() ? speed : steps.join(" → ") + " (sim " + times.join(", ") + " s)");
+			   + (steps.isEmpty() ? speed : steps.join(" → ") + " (sim " + times.join(", ") + " sn)");
 	} else if (text(at(card, "deneme.durum")) == QStringLiteral("bitti")) {
 		speed = QStringLiteral("rotadaki gibi");
-		speedTip = QStringLiteral("05.12'den önceki kayıt: insan rotanın kendi hızlarıyla yürüdü");
+		speedTip = QStringLiteral("eski biçimde kayıt (hız seçimi yok): insan rotanın kendi hızlarıyla yürüdü");
 	}
 
 	row["personSpeed"] = speed;

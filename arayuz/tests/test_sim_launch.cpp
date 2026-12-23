@@ -335,7 +335,7 @@ void TestSimLaunch::earlyExitIsReported()
 	QVERIFY2(anyContains(said, "(çıkış 2): ERROR [init] Unknown model gz_x500_kamera_35"), qPrintable(said.join(" | ")));
 	QVERIFY(launch.problem().contains("PX4 hiç görünmedi"));
 	QVERIFY(launch.problem().contains("ERROR [init] Unknown model gz_x500_kamera_35"));
-	QVERIFY(launch.problem().contains("Simi aç'a yeniden basın")); // Unknown model: kur.sh's links gone during that make
+	QVERIFY(launch.problem().contains("Simi aç'a yeniden bas")); // Unknown model: kur.sh's links gone during that make
 	QVERIFY(launch.problem().contains(launch.terminalLog().section('/', -1)));
 }
 
@@ -359,7 +359,7 @@ void TestSimLaunch::px4ThatStopsAtOnceIsAFailedOpening()
 	QVERIFY2(anyContains(said, "Sim açılamadı: terminaldeki komut"), qPrintable(said.join(" | ")));
 	QVERIFY2(anyContains(said, "(çıkış 255): ERROR [init] Unknown model gz_x500_kamera_35"), qPrintable(said.join(" | ")));
 	QVERIFY(launch.problem().contains("PX4 açıldı ama"));
-	QVERIFY(launch.problem().contains("Simi aç'a yeniden basın"));
+	QVERIFY(launch.problem().contains("Simi aç'a yeniden bas"));
 }
 
 void TestSimLaunch::endAfterPx4RanIsOnlyInformation()

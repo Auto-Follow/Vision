@@ -119,7 +119,7 @@ Panel {
             var tanY = Math.tan(hhalf)
             if (hy < 1.0) {   // on the ground: the camera sees no ground area worth drawing
                 c.fillStyle = "#8c8c8c"
-                put("dron yerde: kameranın yerde gördüğü alan kalkıştan sonra çizilir", 10, h - 12)
+                put("dron yerde: kameranın yerde gördüğü alan Takeoff'tan sonra çizilir", 10, h - 12)
             } else {
             var farLeft = groundPoint(tilt - vhalf, -tanY), farRight = groundPoint(tilt - vhalf, tanY)
             var nearRight = groundPoint(tilt + vhalf, tanY), nearLeft = groundPoint(tilt + vhalf, -tanY)
@@ -146,7 +146,7 @@ Panel {
                 c.beginPath(); c.arc(ox + Math.cos(a2) * 11, oy + Math.sin(a2) * 11, 6, 0, 2 * Math.PI); c.stroke()
             }
             c.fillStyle = Theme.textSecondary
-            put("dron · " + Theme.num(hy, 1) + " m yükseklikte", ox + 24, oy + 5)
+            put("dron · Altitude " + Theme.num(hy, 1) + " m", ox + 24, oy + 5)
 
             // the person
             if (p.personSeen) {
@@ -181,7 +181,7 @@ Panel {
                     c.beginPath(); c.moveTo(tip[0] + ux * 9, tip[1] + uy * 9)
                     c.lineTo(tip[0] - uy * 5, tip[1] + ux * 5); c.lineTo(tip[0] + uy * 5, tip[1] - ux * 5); c.closePath(); c.fill()
                     c.fillStyle = "#f0a86a"
-                    var cmdText = "hız isteği " + Theme.num(cmdSpeed, 1) + " m/sn"
+                    var cmdText = "hız isteği " + Theme.num(cmdSpeed, 1) + " m/s"
                     if (h >= 320) write(cmdText, Math.max(8, Math.min(tip[0] + 10, w - c.measureText(cmdText).width - 8)), tip[1] + 4)
                 }
             }

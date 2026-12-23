@@ -1,8 +1,8 @@
 {"steps": [
-  {"print": "GG1 · düzen 1/2: Sayılar × ile kapatılır, Olaylar açılır; gerçek uçuşun düzeni ayrıdır"},
+  {"print": "GG1 · düzen 1/2: Değerler × ile kapatılır, Olaylar açılır; gerçek uçuşun düzeni ayrıdır"},
   {"wait": 800},
   {"click_item": "close_panel_numbers"}, {"wait": 200},
-  {"expect": "!root.isOpen.numbers && !root.isShown('numbers')", "why": "× ile Sayılar kapandı"},
+  {"expect": "!root.isOpen.numbers && !root.isShown('numbers')", "why": "× ile Değerler kapandı"},
   {"hover_item": "view_ucus"},
   {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_events"}, {"wait": 200}, {"key": "Escape"}, {"wait": 200},
   {"expect": "root.isOpen.events && root.bottomTab === 'events'", "why": "Olaylar açıldı, alt yuvada önde"},

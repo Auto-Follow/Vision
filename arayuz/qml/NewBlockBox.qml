@@ -1,6 +1,6 @@
 // Yeni blok (spec 12; Vision m12 §27–29, y7), in the cards of İnsanı bul, Hedefi seç and Pikselden yön:
 // "Şablondan başla" copies the slot's template to ~/auto_follow_bloklar/ (the chain answers with its path and card);
-// "Kendi .py dosyam…" (Ubuntu's file window, or a file dropped here) reads the file's card without running it;
+// ".py dosyası seç…" (Ubuntu's file window, or a file dropped here) reads the file's card without running it;
 // "Tak" sends it to the chain, which tests it while the old block runs on: refused → red with the chain's reason.
 // The running file block's AYARLAR are sliders (the chain's "ayar" request, sent when the slider is let go).
 import QtQuick 2.15
@@ -51,7 +51,7 @@ Rectangle {
         x: 4; y: 6
         width: parent.width - 8
         spacing: 4
-        Text { text: "YENİ BLOK (kendi kodun; Kurt'un ve Ortatepe'nin dosyaları değişmez)"; color: Theme.textMuted; font.pixelSize: 13; font.bold: true }
+        Text { text: "YENİ BLOK (kendi dosyan; takip modülü ve Vision kodu değişmez)"; color: Theme.textMuted; font.pixelSize: 13; font.bold: true }
         Flow {
             width: parent.width
             spacing: 6
@@ -65,7 +65,7 @@ Rectangle {
             }
             AfButton {
                 objectName: "block_own_file"
-                text: "Kendi .py dosyam…"
+                text: ".py dosyası seç…"
                 fontSize: 14; implicitHeight: 26
                 tip: "Ubuntu'nun dosya penceresi; ya da dosyayı bu kutuya sürükle"
                 onClicked: nb.root.chooseBlockFile(nb.slot)

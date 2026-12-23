@@ -65,7 +65,7 @@ _log = logging.getLogger(__name__)
 
 def _kusursuz_kutu(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> KusursuzKutu:
     if dinleyici is None:
-        raise TarifError("kusursuz kutu yalnız simde var (profilde konu yok)")
+        raise TarifError("ground truth kutusu yalnız simde var (profilde topic yok)")
     return KusursuzKutu(
         dinleyici, ayar["algilayici"]["gorunen_esigi"], ayar["kusursuz_kutu"]["bekleme_ms"] / 1000
     )
@@ -84,7 +84,7 @@ def _surec_algilayici(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> 
             raise TarifError(f"algılayıcının modeli kullanılamıyor: {hata}") from hata
         if tur != alg["tur"]:
             raise TarifError(
-                f"tarifte algılayıcı '{alg['tur']}', model dosyası '{tur}' ister "
+                f"preset'te algılayıcı '{alg['tur']}', model dosyası '{tur}' ister "
                 f"({Path(alg['model']).name})"
             )
     try:
@@ -106,7 +106,7 @@ def bloklari_dene(ayar: dict[str, Any]) -> None:
             bolum, blok["yol"], kamera, blok.get("deneme_s", 10.0), blok.get("ayarlar")
         )
         print(
-            f"Blok denemesi {bolum} ({Path(blok['yol']).name}): {durum} ({sure:.2f} s)", flush=True
+            f"Blok denemesi {bolum} ({Path(blok['yol']).name}): {durum} ({sure:.2f} sn)", flush=True
         )
         if durum != "HAZIR":
             raise TarifError(f"{bolum} bloğu kullanılamıyor: {neden}")
@@ -128,7 +128,7 @@ SECICILER = {
 
 def _sim_gercek_yon(ayar: dict[str, Any], dinleyici: KutuDinleyici | None) -> SimGercekYon:
     if dinleyici is None:
-        raise TarifError("simin gerçek yönü yalnız simde var (profilde konu yok)")
+        raise TarifError("ground truth yönü yalnız simde var (profilde topic yok)")
     return SimGercekYon(dinleyici, ayar["kusursuz_kutu"]["bekleme_ms"] / 1000)
 
 
@@ -242,7 +242,7 @@ def calistir(ayar: dict[str, Any]) -> int:
             flush=True,
         )
         print(f"Kayıt: {zincir.kayit.klasor}", flush=True)
-        zincir.olay("zincir başladı", f"tarif {ayar['ad']}, profil {ayar['profil']}")
+        zincir.olay("zincir başladı", f"preset {ayar['ad']}, profil {ayar['profil']}")
         for uyari in sha256_uyarilari(ayar, zincir):  # a warning, not a refusal (spec §30)
             print(f"UYARI: {uyari}", flush=True)
             zincir.olay("blok dosyası değişmiş", uyari)
@@ -274,7 +274,7 @@ def _ayristirici() -> argparse.ArgumentParser:
         description="Vision zinciri: deneme tarifindeki blokları çalıştırır (m12).",
     )
     ayristirici.add_argument(
-        "tarif", nargs="?", help="tarifin adı (config/tarifler/) ya da YAML yolu"
+        "tarif", nargs="?", help="preset'in adı (config/tarifler/) ya da YAML yolu"
     )
     ayristirici.add_argument(
         "--etkin", action="store_true", help="active mode'da başla: AF_LOS gönderilir"
@@ -336,7 +336,7 @@ def _oynatma_ayari(argumanlar: argparse.Namespace) -> dict[str, Any]:
 
 def kullanim() -> str:
     """The recipes (presets) with their one-line aciklama and one line of usage, in Turkish: git's
-    ("herkeste aynı"), then the user's own ("senin", spec §31)."""
+    ("ortak"), then the user's own ("kişisel", spec §31)."""
     from vision.zincir.preset import preset_listesi
 
     aciklamalar = tarif_aciklamalari()
@@ -345,18 +345,16 @@ def kullanim() -> str:
     satirlar = [f"  {ad:<{genislik}}  {aciklama}".rstrip() for ad, aciklama in aciklamalar.items()]
     if kendi:
         satirlar.append(
-            f"Senin preset'lerin ({KENDI_TARIF_KLASORU}/): " + ", ".join(p["ad"] for p in kendi)
+            f"Kişisel preset'ler ({KENDI_TARIF_KLASORU}/): " + ", ".join(p["ad"] for p in kendi)
         )
         for p in kendi:
-            gizli = (
-                " (gizli: git'teki aynı adlı açılır; seninki dosya yoluyla)" if p["gizli"] else ""
-            )
+            gizli = " (gizli: ortak olan aynı adlı açılır; bu, dosya yoluyla)" if p["gizli"] else ""
             satirlar.append(f"  {p['ad']:<{genislik}}  {p['aciklama']}{gizli}".rstrip())
     return "\n".join(
         [
-            f"Tarifler: {', '.join(tarif_listesi()) or '(yok)'}   (herkeste aynı: git)",
+            f"Preset'ler: {', '.join(tarif_listesi()) or '(yok)'}   (ortak: repoda)",
             *satirlar,
-            f"Kullanım: {KOMUT} <tarif>   (active mode için sonuna --etkin)",
+            f"Kullanım: {KOMUT} <preset>   (active mode için sonuna --etkin)",
         ]
     )
 
@@ -371,8 +369,8 @@ def ad_cakismasi(ad: str) -> str | None:
         return None
     yol = f"{KENDI_TARIF_KLASORU}/{ad}.yaml"
     return (
-        f"'{ad}' adında senin de bir preset'in var ({yol}): git'teki açılıyor (herkeste aynı); "
-        f"seninkini açmak için: {KOMUT} {yol}"
+        f"'{ad}' adında kişisel bir preset de var ({yol}): ortak olan açılıyor; "
+        f"kişisel olanı açmak için: {KOMUT} {yol}"
     )
 
 
@@ -387,7 +385,7 @@ def _ozet(ayar: dict[str, Any]) -> str:
         if ayar["kip"] == "etkin"
         else "shadow mode (PX4'e bir şey gönderilmez)"
     )
-    return f"Tarif {ayar['ad']} ({ayar['profil']} profili): {bloklar}\n{kip[0].upper()}{kip[1:]}"
+    return f"Preset {ayar['ad']} ({ayar['profil']} profili): {bloklar}\n{kip[0].upper()}{kip[1:]}"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "Sayılar · açılış 1/3: kayıtlı düzen yokken yapay ufuk ve Yönelim (3B) kartın en üstünde; Düzenle'den kapatılan bu oturumda kapalı kalır (görünüm ve kip değişse de); gerçek uçuş kipinde de ikisi açık gelir"},
+  {"print": "Değerler · açılış 1/3: kayıtlı düzen yokken yapay ufuk ve Yönelim (3B) kartın en üstünde; Düzenle'den kapatılan bu oturumda kapalı kalır (görünüm ve kip değişse de); gerçek uçuş kipinde de ikisi açık gelir"},
   {"wait": 800},
   {"expect": "root.mode === 'sim' && numbersPanel.selected.join(',') === 'qgcAttitudeIndicator,attitude3d,ground,bearing,visible,lastLoss'", "why": "kayıtlı düzen yok: önce yapay ufuk, sonra 3B, sonra dört sayı"},
   {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), b = f(numbersPanel, 'gauge_attitude3d'); return a !== null && b !== null && a.visible && b.visible && a.x === 0 && a.y === 0 && (b.y > a.y || b.x > a.x) && f(b, 'attitude_3d') !== null && f(b, 'attitude_3d').visible })()", "why": "ikisi kartta görünür; yapay ufuk ilk hücrede, 3B ondan sonra"},

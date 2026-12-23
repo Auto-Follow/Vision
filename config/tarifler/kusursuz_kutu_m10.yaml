@@ -2,7 +2,7 @@
 # denemek (kutu kusursuz, yönü m10 bulur; fark m10'dan ya da kutunun ortasının insanın ortası olmamasından). 28.11'e dek
 # kusursuz preset'inin içeriğiydi (m12 spec §17). Shadow mode'da başlar: PX4'e bir şey göndermez.
 ad: kusursuz_kutu_m10
-aciklama: "ground truth kutusu + Ortatepe'nin m10 yönü (m10'u tek başına denemek)"
+aciklama: "ground truth kutusu + gövde doğrultusu (yön hesabını tek başına denemek)"
 profil: sim
 kip: golge
 

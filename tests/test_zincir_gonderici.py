@@ -185,7 +185,7 @@ def test_golge_etkin_gecisi_kapi_kalp_atisi_susma(tmp_path):
     cevaplar.clear()
     zincir.kip_iste("etkin", cevap=lambda t, m: cevaplar.append((t, m)))
     assert _bekle(lambda: (zincir.adim(), bool(cevaplar))[1])
-    assert cevaplar[0][0] is False and "kalp atışı" in cevaplar[0][1]
+    assert cevaplar[0][0] is False and "heartbeat" in cevaplar[0][1]
     assert zincir.kip == "golge" and udp_kapisi_bos_mu(f"udpin:127.0.0.1:{kapi}")
 
     # PX4 there: active after its heartbeat and >= 0.6 s of silence, the counter from 1
@@ -222,7 +222,7 @@ def test_farkli_kamera_active_moda_gecisi_durdurur(tmp_path):
     zincir.kaynak.kamera_bilgisi = FARKLI_KAMERA
     zincir.adim()
     assert zincir.gecis is None and zincir.kip == "golge" and zincir.mavlink is None
-    assert len(cevaplar) == 1 and cevaplar[0][0] is False and "FARKLI" in cevaplar[0][1]
+    assert len(cevaplar) == 1 and cevaplar[0][0] is False and "farklı" in cevaplar[0][1]
 
 
 def test_farkli_kamera_active_modu_birakir(tmp_path):
@@ -237,7 +237,7 @@ def test_farkli_kamera_active_modu_birakir(tmp_path):
         sonuc = zincir.adim()  # this very frame: its direction would be wrong
         assert zincir.kip == "golge" and zincir.mavlink is None
         assert sonuc.seq is None or not zincir.gonderici.gercek
-        assert zincir.son_olay.startswith("shadow mode'a dönüldü: kamera değerleri FARKLI")
+        assert zincir.son_olay.startswith("shadow mode'a dönüldü: kamera değerleri farklı")
     finally:
         px4.close()
 

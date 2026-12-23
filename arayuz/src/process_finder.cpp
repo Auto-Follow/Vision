@@ -132,7 +132,7 @@ QString FoundProcess::label() const
 
 	if (kind == "qgc") { return "QGroundControl"; }
 
-	if (kind == "kurt_sender") { return "Kurt'un test göndericisi (af_los_gonder.py)"; }
+	if (kind == "kurt_sender") { return "AF_LOS test göndericisi (af_los_gonder.py)"; }
 
 	if (kind == "vision_zinciri") { return detail.isEmpty() ? QStringLiteral("vision_zinciri") : "vision_zinciri " + detail; }
 

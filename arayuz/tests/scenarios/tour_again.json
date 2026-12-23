@@ -31,7 +31,7 @@
   {"no_cut": true},
   {"key": "Right"}, {"wait": 200},
   {"expect": "tour.index === 9 && tour.hasTarget && !tour.closedPanel", "why": "sonraki adımın paneli açık: yine vurgulu"},
-  {"rect_of": "rightDock", "is": "tour.targetRect", "why": "vurgu Üstten görünüm ve Sayılar'ın üstünde"},
+  {"rect_of": "rightDock", "is": "tour.targetRect", "why": "vurgu Üstten görünüm ve Değerler'ın üstünde"},
   {"click_item": "tour_close"}, {"wait": 300},
   {"expect": "!tour.opened", "why": "Turu kapat düğmesi"},
   {"expect": "!root.isOpen.camera", "why": "tur paneli kendiliğinden açmadı"},

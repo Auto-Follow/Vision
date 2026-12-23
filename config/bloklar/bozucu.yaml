@@ -76,13 +76,13 @@ metrikler:
     unit: kare
     gercek: false
   age_median_ms:
-    name: Ölçülen gecikme (ortanca)
-    how: gönderilen yönlerin gecikmesi (AF_LOS data[3], Kurt'un kodunda INPUT_AGE), ortanca
+    name: Ölçülen gecikme (medyan)
+    how: gönderilen yönlerin gecikmesi (AF_LOS data[3], takip modülünde INPUT_AGE), medyan
     unit: ms
     gercek: false
   age_p95_ms:
-    name: Ölçülen gecikme (%95)
-    how: aynı gecikme, %95'lik değer
+    name: Ölçülen gecikme (%95 sınırı)
+    how: aynı gecikme, ölçümlerin %95'i bunun altında
     unit: ms
     gercek: false
   skipped_share:

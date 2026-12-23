@@ -157,7 +157,7 @@
    "why": "sim duraklatıldı (köprü 'stopped'): Takip modu kartı turuncu 'durdu · son değerler' diyor"
   },
   {
-   "expect": "root.blockEnds[1].summary.indexOf('vel_cmd (3,38 · 0,36) m/sn') === 0",
+   "expect": "root.blockEnds[1].summary.indexOf('vel_cmd (3,38 · 0,36) m/s') === 0",
    "why": "sayılar silinmiyor: donmuş anın son değerleri duruyor"
   },
   {

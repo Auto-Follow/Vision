@@ -154,7 +154,7 @@ class _BSureci:
         self._kapandi = False
         try:
             if not self._uc.poll(B_BASLAMA_S):
-                raise ValueError(f"B'nin süreci {B_BASLAMA_S:g} s içinde hazır olmadı")
+                raise ValueError(f"B'nin süreci {B_BASLAMA_S:g} sn içinde hazır olmadı")
             durum, neden = self._uc.recv()
         except (EOFError, OSError):
             durum, neden = "hata", f"B'nin süreci kapandı (çıkış kodu {self.surec.exitcode})"
@@ -356,7 +356,7 @@ class CanliKarsilastirma:
                 self.atlanan += 1
                 if b.takildi():
                     self._b_bitti(
-                        f"B {B_YANIT_S:g} s içinde cevap vermedi (takıldı mı?): durduruldu; A "
+                        f"B {B_YANIT_S:g} sn içinde cevap vermedi (takıldı mı?): durduruldu; A "
                         "etkilenmedi"
                     )
                 return
@@ -543,7 +543,7 @@ class CanliKarsilastirma:
         b = self.blok
         if self.durum_adi == "calisiyor" and isinstance(b, _BSureci) and b.takildi():
             self._b_bitti(
-                f"B {B_YANIT_S:g} s içinde cevap vermedi (takıldı mı?): durduruldu; A etkilenmedi"
+                f"B {B_YANIT_S:g} sn içinde cevap vermedi (takıldı mı?): durduruldu; A etkilenmedi"
             )
         if self._not is not None:
             satir, self._not = self._not, None

@@ -144,8 +144,7 @@ QString Px4Params::numberText(double value, int decimals, int keep)
 
 QString Px4Params::unitText(const QString &units)
 {
-	static const QHash<QString, QString> words = {{"s", "sn"}, {"1/s", "1/sn"}, {"m/s", "m/sn"}, {"m/s^2", "m/sn²"},
-		{"deg", "°"}, {"deg/s", "°/sn"}};
+	static const QHash<QString, QString> words = {{"s", "sn"}, {"1/s", "1/sn"}, {"m/s^2", "m/s²"}, {"deg", "°"}, {"deg/s", "°/s"}};
 	return words.value(units, units);
 }
 
@@ -283,12 +282,12 @@ bool Px4Params::allowed(const QString &name, QString *why) const
 	static const QRegularExpression form("^[A-Z0-9_]+$");
 
 	if (_prefix.isEmpty()) {
-		*why = QStringLiteral("katalogda Kurt'un param_prefix'i yok: ayarları bilinmiyor (gönderilmedi)");
+		*why = QStringLiteral("katalogda takip modunun param_prefix'i yok: ayarları bilinmiyor (gönderilmedi)");
 		return false;
 	}
 
 	if (!name.startsWith(_prefix) || name.size() == _prefix.size() || !form.match(name).hasMatch()) {
-		*why = QStringLiteral("yalnız Kurt'un %1 ayarları yazılır (gönderilmedi)").arg(_prefix);
+		*why = QStringLiteral("yalnız takip modunun %1 ayarları yazılır (gönderilmedi)").arg(_prefix);
 		return false;
 	}
 
@@ -298,7 +297,7 @@ bool Px4Params::allowed(const QString &name, QString *why) const
 	}
 
 	if (_client.isEmpty()) {
-		*why = QStringLiteral("px4-param bulunamadı: PX4 derlenmiş mi? (gönderilmedi)");
+		*why = QStringLiteral("px4-param bulunamadı, PX4 derlenmemiş olabilir (gönderilmedi)");
 		return false;
 	}
 
@@ -438,7 +437,7 @@ void Px4Params::finished(int code, bool crashed)
 	const QString why = _timedOut ? QStringLiteral("px4-param %1 sn'de cevap vermedi (PX4 donmuş olabilir)").arg(_timeoutMs / 1000)
 			    : code == -1 && crashed ? "px4-param çalıştırılamadı: " + _process.errorString()
 			    : crashed ? QStringLiteral("px4-param çöktü")
-			    : output.contains("not found") ? QStringLiteral("PX4 bu ayarı tanımıyor (Kurt'un modülü bu derlemede yok mu?)")
+			    : output.contains("not found") ? QStringLiteral("PX4 bu ayarı tanımıyor (takip modülü bu derlemede olmayabilir)")
 			    : QStringLiteral("px4-param hata %1").arg(code) + (last.isEmpty() ? QString() : ": " + last);
 	const Job job = _current;
 	_current = Job{Kind::Show, {}, QString()};
@@ -492,9 +491,9 @@ void Px4Params::settle(bool readOk)
 		_read = true;
 		_problem.clear();
 
-		if (problemBefore) { emit report("Kurt'un ayarları yine PX4'ten okunuyor", 1); }
+		if (problemBefore) { emit report("Takip modunun ayarları yine PX4'ten okunuyor", 1); }
 	} else {
-		emit report("Kurt'un ayarları PX4'ten okunamadı: " + _problem, 2);
+		emit report("Takip modunun ayarları PX4'ten okunamadı: " + _problem, 2);
 	}
 
 	// only the sets and resets PX4 has answered: a reading queued before them says nothing of them

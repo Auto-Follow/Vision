@@ -1,7 +1,7 @@
 {"steps": [
   {"print": "GG1B · görünümler 1/2: Uçuş / Bloklar / Kayıtlar / Kurulum; çubuk, Ctrl+1…4, Ctrl+Tab; başka görünümün paneli o görünüme geçirir; düzen görünüm başına"},
   {"wait": 800},
-  {"expect": "root.view === 'ucus' && root.isShown('camera') && root.isShown('topView') && root.isShown('numbers') && root.isShown('route')", "why": "açılışta Uçuş: kamera, Üstten, Sayılar, Rota"},
+  {"expect": "root.view === 'ucus' && root.isShown('camera') && root.isShown('topView') && root.isShown('numbers') && root.isShown('route')", "why": "açılışta Uçuş: kamera, Üstten, Değerler, Rota"},
   {"expect": "!root.isShown('pipeline') && !root.isShown('blocks') && !root.isShown('records') && camera.imageWanted()", "why": "pipeline, blok ayrıntısı, Kayıtlar Uçuş'ta yok; kamera dinleniyor"},
   {"qml": "root.openBlock('algilayici')"}, {"wait": 300},
   {"expect": "root.view === 'bloklar' && root.isShown('blocks') && root.isShown('pipeline') && root.isShown('camera') && !root.isShown('topView') && !root.isShown('route')", "why": "bir bloğu açmak Bloklar'a geçirir"},
@@ -18,7 +18,7 @@
   {"expect": "root.view === 'kurulum'", "why": "Ctrl+Shift+Tab geri"},
   {"click_item": "view_ucus"}, {"wait": 300},
   {"click_item": "close_panel_numbers"}, {"wait": 200},
-  {"expect": "!root.isShown('numbers') && root.isShown('topView')", "why": "Uçuş'ta Sayılar kapandı"},
+  {"expect": "!root.isShown('numbers') && root.isShown('topView')", "why": "Uçuş'ta Değerler kapandı"},
   {"click_item": "panels"}, {"wait": 300},
   {"hover_item": "menu_numbers"}, {"absent_item": "menu_pipeline"}, {"absent_item": "menu_records"},
   {"key": "Escape"}, {"wait": 200},

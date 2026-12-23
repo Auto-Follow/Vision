@@ -116,14 +116,14 @@ int main(int argc, char **argv)
 	app.setWindowIcon(QIcon(":/resources/icons/app.svg"));
 
 	QCommandLineParser parser;
-	parser.setApplicationDescription("Auto-Follow genel arayüzü: simülasyon ve gerçek uçuş (m20).");
+	parser.setApplicationDescription("Auto-Follow genel arayüzü: simülasyon ve gerçek uçuş.");
 	parser.addHelpOption();
 	parser.addOptions({
 		{"senaryo", "Bir sınama senaryosunu (JSON) ekran dışında çalıştır.", "dosya"},
 		{"ekran-disi", "Pencereyi ekrana açmadan çiz (sınama ve resim için)."},
 		{"cikti", "Senaryonun resim ve ölçüm dosyaları için klasör.", "klasör", QDir::currentPath()},
 		{"duzen", "Düzen ve ayar dosyası (yoksa ~/.config/Auto-Follow/arayuz.ini).", "dosya"},
-		{"kip", "Açılış kipi: sim ya da gercek (verilmezse son kullanılan).", "kip"},
+		{"kip", "Açılıştaki ortam: sim ya da gercek (verilmezse son kullanılan).", "kip"},
 		{"dunya", "Gazebo dünyasının adı (ayarı ezer).", "ad"},
 		{"dron", "Dronun Gazebo'daki adı (ayarı ezer).", "ad"},
 		{"kamera-konusu", "Kamera topic'i (verilmezse dünya ve dron adından).", "topic"},

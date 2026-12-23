@@ -31,11 +31,11 @@ Column {
     readonly property string stateText: !root.sim ? "Gerçek uçuşta ayar QGC'den yapılır (Parametreler); burada yalnız simde değiştirilir."
                                         : root.replaying ? "Kayıt oynatılırken ayar yazılmaz."
                                         : !processes.px4Running ? "PX4 çalışmıyor: ayarlar sim açıkken değiştirilir."
-                                        : params.prefix === "" ? "Katalogda Kurt'un param_prefix'i yok (takip_modu.yaml): ayarları bulunamıyor."
-                                        : !params.available ? "px4-param bulunamadı (PX4 derlenmiş mi?): " + root.shortPath(params.clientPath)
-                                        : !params.metaFile ? "Sınırlar okunamadı: parameters.json yok (PX4 derlenmiş mi?)"
-                                        : !params.metaReady ? "Bu PX4 derlemesinde Kurt'un modunun parametresi yok (hiç " + params.prefix
-                                                              + "* yok): Kurt'un modülü olmadan derlenmiş."
+                                        : params.prefix === "" ? "Katalogda takip modunun param_prefix'i yok (takip_modu.yaml): ayarları bulunamıyor."
+                                        : !params.available ? "px4-param bulunamadı, PX4 derlenmemiş olabilir: " + root.shortPath(params.clientPath)
+                                        : !params.metaFile ? "Sınırlar okunamadı: parameters.json yok, PX4 derlenmemiş olabilir"
+                                        : !params.metaReady ? "Bu PX4 derlemesinde takip modunun parametresi yok (hiç " + params.prefix
+                                                              + "* yok): takip modülü olmadan derlenmiş."
                                         : !params.read ? (params.problem !== "" ? "PX4'ten okunamadı: " + params.problem : "PX4'ten okunuyor…")
                                         : ""
     readonly property bool editable: stateText === "" && !locked
@@ -47,7 +47,7 @@ Column {
     Text {
         width: k.width
         wrapMode: Text.WordWrap
-        text: "Kurt'un ayarları (AUTO FOLLOW, PX4 parametreleri" + (params.prefix !== "" ? ": PX4'teki her " + params.prefix + "*" : "") + ")"
+        text: "Takip modunun ayarları (AUTO FOLLOW, PX4 parametreleri" + (params.prefix !== "" ? ": PX4'teki her " + params.prefix + "*" : "") + ")"
               + (params.read && root.sim && !root.replaying ? " · değerler PX4'ten (param show) · PX4'e yaz: param set, canlı uygulanır"
                  : k.bridgeNow ? " · değerler PX4'ün ULog'undan (köprü)" : "")
         color: Theme.textMuted
@@ -105,7 +105,7 @@ Column {
                 width: row.width
                 wrapMode: Text.WordWrap
                 text: "<b>" + row.name + "</b>" + (row.r.what ? " — " + row.r.what : "")
-                      + (row.r.extra ? " <i>(Kurt'un açıklaması; katalogda satırı yok)</i>" : "")
+                      + (row.r.extra ? " <i>(takip modülünün açıklaması; katalogda satırı yok)</i>" : "")
                 textFormat: Text.StyledText
                 color: Theme.textPrimary
                 font.pixelSize: 13
@@ -174,7 +174,7 @@ Column {
                     fontSize: 13
                     implicitHeight: 26
                     enabled: k.editable && !row.writing
-                    tip: "pxh>'teki param reset " + row.name + " ile aynı: simin varsayılanı (airframe'inki, yoksa Kurt'un modülününki)"
+                    tip: "pxh>'teki param reset " + row.name + " ile aynı: simin varsayılanı (airframe'inki, yoksa takip modülününki)"
                     onClicked: k.root.askParamReset(row.name)
                 }
                 Text {

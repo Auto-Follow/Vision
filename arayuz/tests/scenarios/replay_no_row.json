@@ -34,7 +34,7 @@
   },
   {
    "expect": "root.sceneFromRecord && root.sceneNow === recordedScene && numbersPanel.gauge('height').value === '9,2'",
-   "why": "t = 67,99 (kayıtta satır var): Sayılar kayıttan, 9,2 m"
+   "why": "t = 67,99 (kayıtta satır var): Değerler kayıttan, 9,2 m"
   },
   {
    "send_udp": "../samples/vision/durum_oynatma_68_3.json",
@@ -64,7 +64,7 @@
   },
   {
    "expect": "root.sceneFromRecord && numbersPanel.subtitle.indexOf('kayıttan') >= 0 && topViewPanel.subtitle.indexOf('kayıttan') >= 0",
-   "why": "Sayılar ve Üstten görünüm oynatma boyunca 'kayıttan' (eski kod: o an canlıya döndü)"
+   "why": "Değerler ve Üstten görünüm oynatma boyunca 'kayıttan' (eski kod: o an canlıya döndü)"
   },
   {
    "expect": "numbersPanel.gauge('height').value === '—' && !cameraPanel.truthShown",

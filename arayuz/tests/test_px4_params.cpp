@@ -112,7 +112,7 @@ private slots:
 		QCOMPARE(Px4Params::numberText(-0.00001, -1), QString("0"));
 		QCOMPARE(Px4Params::unitText("1/s"), QString("1/sn"));
 		QCOMPARE(Px4Params::unitText("deg"), QString("°"));
-		QCOMPARE(Px4Params::unitText("m/s^2"), QString("m/sn²"));
+		QCOMPARE(Px4Params::unitText("m/s^2"), QString("m/s²"));
 	}
 
 	void writeIsReadBack()
@@ -177,7 +177,7 @@ private slots:
 		QCOMPARE(params.states().value("AF_K_DIST").toMap().value("state").toString(), QString("refused"));
 		QCOMPARE(params.write("MPC_XY_VEL_MAX", "3"), 0); // in parameters.json, but not Kurt's
 		QCOMPARE(params.states().value("MPC_XY_VEL_MAX").toMap().value("text").toString(),
-			 QString("yalnız Kurt'un AF_ ayarları yazılır (gönderilmedi)"));
+			 QString("yalnız takip modunun AF_ ayarları yazılır (gönderilmedi)"));
 		QCOMPARE(params.write("AF_K_DIST; reboot", "1"), 0);
 		QCOMPARE(params.reset("COM_ARM_WO_GPS"), 0);
 		QCOMPARE(params.write("AF_NOT_THERE", "1"), 0); // not in parameters.json: its limits are not known
@@ -341,7 +341,7 @@ private slots:
 		QCOMPARE(params.known(), QStringList{"MPC_XY_VEL_MAX"});
 		QVERIFY(params.values().isEmpty()); // forgotten with the old prefix
 		QCOMPARE(params.write("AF_K_DIST", "1"), 0);
-		QCOMPARE(params.states().value("AF_K_DIST").toMap().value("text").toString(), QString("yalnız Kurt'un MPC_ ayarları yazılır (gönderilmedi)"));
+		QCOMPARE(params.states().value("AF_K_DIST").toMap().value("text").toString(), QString("yalnız takip modunun MPC_ ayarları yazılır (gönderilmedi)"));
 	}
 
 	void moduleFilesReadOnly()
@@ -369,13 +369,13 @@ private slots:
 		QCOMPARE(cpp.value("lines").toInt(), 3);
 		QCOMPARE(code.read(dir.path(), "msg/AutoFollowStatus.msg").value("lines").toInt(), 1);
 		// only his files: not the folder's CMakeLists.txt, not a path out of it
-		QVERIFY(code.read(dir.path(), "CMakeLists.txt").value("warning").toString().startsWith("Bu dosya Kurt'un modülünden değil"));
+		QVERIFY(code.read(dir.path(), "CMakeLists.txt").value("warning").toString().startsWith("Bu dosya takip modülünden değil"));
 		QVERIFY(code.read(dir.path(), "src/modules/auto_follow/../../../CMakeLists.txt").value("text").toString().isEmpty());
 
 		QCOMPARE(code.filesOf("").value("warning").toString(), QString("Autopilot klasörü verilmemiş (Ayarlar → Autopilot klasörü)"));
 		QVERIFY(code.filesOf(dir.path() + "/yok").value("warning").toString().startsWith("Autopilot klasörü bulunamadı: "));
 		QDir(module).removeRecursively();
-		QVERIFY(code.filesOf(dir.path()).value("warning").toString().startsWith("Kurt'un modül klasörü yok: "));
+		QVERIFY(code.filesOf(dir.path()).value("warning").toString().startsWith("Takip modülünün klasörü yok: "));
 		QVERIFY(code.filesOf(dir.path()).value("files").toList().isEmpty());
 	}
 };

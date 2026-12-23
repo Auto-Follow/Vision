@@ -124,7 +124,7 @@ def test_golge_dongusu_karar_ve_kamera_denetimi():
     assert sonuclar[1].yon == sonuclar[0].yon  # "no target": the last valid direction
     assert sonuclar[0].yas_ms == pytest.approx(30.0)
     assert zincir.kamera_ayni is True
-    assert any("Kamera değerleri" in s and "AYNI" in s for s in cikti)
+    assert any("Kamera değerleri" in s and "aynı" in s for s in cikti)
     assert zincir.adim() is None  # no frame
 
     # before any target: (1, 0, 0) with "no target"; camera values that differ: FARKLI
@@ -140,4 +140,4 @@ def test_golge_dongusu_karar_ve_kamera_denetimi():
     sonuc = zincir.adim()
     assert sonuc.karar == "yok" and sonuc.yon == (1.0, 0.0, 0.0)
     assert zincir.kamera_ayni is False
-    assert any("FARKLI" in s for s in cikti)
+    assert any("farklı" in s for s in cikti)

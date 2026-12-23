@@ -49,14 +49,14 @@ Item {
     }
     // on a narrow window the last column (a note; its whole text is in its tooltip) gives way first, down to 160
     // ("özet yok (Özeti aç yazar)" whole), then "Yön kaynağı · model" down to 180: the row fits 1370 pixels unscrolled.
-    // 908: the other columns
-    readonly property int noteW: Math.max(160, Math.min(260, width - 908 - 240))
-    readonly property int sourceW: Math.max(180, Math.min(240, width - 908 - noteW))
+    // 938: the other columns
+    readonly property int noteW: Math.max(160, Math.min(260, width - 938 - 240))
+    readonly property int sourceW: Math.max(180, Math.min(240, width - 938 - noteW))
     readonly property var columns: [
         { title: "", w: 26 }, { title: "Ad", w: 200 }, { title: "Tarih", w: 132 }, { title: "Süre", w: 58 },
         { title: "İnsan hızı", w: 96 },
-        { title: "Yön kaynağı · model", w: sourceW }, { title: "Takipçi", w: 120 }, { title: "Yarısı görüntüde", w: 126 },
-        { title: "Uzaklık", w: 76 }, { title: "Düşüş", w: 74 }, { title: "", w: noteW }
+        { title: "Yön kaynağı · model", w: sourceW }, { title: "Takip modu", w: 120 }, { title: "Yarı görünür kare", w: 126 },
+        { title: "Uzaklık", w: 76 }, { title: "Takipten çıkış", w: 104 }, { title: "", w: noteW }
     ]
 
     ColumnLayout {
@@ -69,14 +69,14 @@ Item {
             spacing: 6
             AfButton {
                 objectName: "rec_summary"; text: "Özeti aç"; enabled: rc.count === 1
-                tip: rc.first.hasSummaryText ? "ozet.txt" : "ozet.txt yok: önce ozet yazar, sonra açar"
+                tip: rc.first.hasSummaryText ? "ozet.txt" : "özet henüz yok: önce yazılır (ozet), sonra açılır"
                 onClicked: rc.root.openSummary(rc.first)
             }
             // Kurt's analysis of the trial's AUTO FOLLOW (ar1): only when the one selected trial has it (ozet writes it)
             AfButton {
-                objectName: "rec_kurt"; text: "Kurt'un analizini aç"; visible: rc.count === 1 && rc.first.hasKurtAnalysis === true
-                tip: "af_log_analiz.txt: Yusuf Kurt'un af_log_analiz.py'si bu denemenin PX4 kaydında (ozet çalıştırır); AUTO FOLLOW bölümleri, durum geçişleri"
-                onClicked: rc.root.openPath(rc.first.folder + "/af_log_analiz.txt", "Kurt'un analizi")
+                objectName: "rec_kurt"; text: "Takip analizini aç"; visible: rc.count === 1 && rc.first.hasKurtAnalysis === true
+                tip: "Takip modunun günlük analizi (af_log_analiz.py): AUTO FOLLOW bölümleri, durum geçişleri"
+                onClicked: rc.root.openPath(rc.first.folder + "/af_log_analiz.txt", "Takip analizi")
             }
             AfButton { objectName: "rec_folder"; text: "Klasörü aç"; enabled: rc.count === 1; onClicked: rc.root.openPath(rc.first.folder, "Klasör") }
             AfButton {
@@ -88,7 +88,7 @@ Item {
                 objectName: "rec_compare"; text: rc.comparing ? "Karşılaştırılıyor… " + Math.floor(Math.max(0, records.jobSeconds("karsilastir") + rc.tick * 0)) + " sn"
                                                                : "Karşılaştır" + (rc.count >= 2 ? " (" + rc.count + ")" : "")
                 enabled: rc.count >= 2 && rc.count <= 3 && !rc.comparing
-                tip: "iki ya da üç denemeyi seç (Ctrl+tık): karsilastir rapor, grafikler, yan yana video yazar"
+                tip: "iki ya da üç denemeyi seç (Ctrl+tık): rapor, grafikler ve yan yana video yazılır (karsilastir)"
                 onClicked: rc.root.compareTrials(rc.selected)
             }
             Rectangle { width: 1; height: 28; color: Theme.line }

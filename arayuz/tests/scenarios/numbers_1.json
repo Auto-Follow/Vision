@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "GG3 · kamera ve Sayılar 1/2: görüntü yokken nereden geleceği yazar; Düzenle ile gösterge eklenir, sıralanır"},
+  {"print": "GG3 · kamera ve Değerler 1/2: görüntü yokken nereden geleceği yazar; Düzenle ile gösterge eklenir, sıralanır"},
   {"wait": 800},
   {"hover_item": "camera_no_picture"},
   {"absent_item": "camera_sample_label"},

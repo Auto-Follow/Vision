@@ -383,7 +383,7 @@ QString Px4Bridge::answerText(const QVariantMap &answer)
 
 	if (result == "unsupported") { return QStringLiteral("köprü bu isteği bilmiyor") + why; }
 
-	return QStringLiteral("köprünün cevabı anlaşılmadı (%1)").arg(result);
+	return QStringLiteral("köprünün cevabı anlaşılmadı (%1); Autopilot ile Vision'ın sürümleri farklı olabilir").arg(result);
 }
 
 QString Px4Bridge::stateText(int state)
@@ -415,7 +415,7 @@ QString Px4Bridge::checkText(const QString &checkName)
 
 	if (checkName.isEmpty()) { return QStringLiteral("—"); }
 
-	return QStringLiteral("RET: ") + why.value(checkName, checkName).toString();
+	return QStringLiteral("Ret: ") + why.value(checkName, checkName).toString();
 }
 
 QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, double truthSpeed)
@@ -431,7 +431,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 
 	if (af.isEmpty()) {
 		const QString none = follow.isEmpty() ? QStringLiteral("PX4 köprüsünden mesaj yok")
-				     : QStringLiteral("Kurt'un konusu (auto_follow_status) akışta yok");
+				     : QStringLiteral("takip modunun topic'i (auto_follow_status) akışta yok");
 		list << box("check", "adım 1 · denetle", "Yön geçerli mi?", {none}, 1)
 		     << box("geometry", "adım 2 · geometri", "Yön → yerdeki nokta", {none}, 1)
 		     << box("filter", "adım 3 · süzgeç (alfa-beta)", "Hedefin yeri ve hızı", {none}, 1)
@@ -447,20 +447,20 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 		    {QStringLiteral("son örnek: %1 · gecikme %2 ms").arg(verdict, num(check, "latency", 0)),
 		     QStringLiteral("kabul %1 · ret %2 · \"hedef yok\" %3").arg(group(check.value("accept_count").toInt()))
 		     .arg(group(sumOfRejects(check))).arg(group(check.value("no_target_count").toInt())),
-		     QStringLiteral("sıra no %1 · yaş %2 ms · hedef %3").arg(in.value("los_seq", check.value("los_seq")).toString(),
+		     QStringLiteral("sıra no %1 · gecikme %2 ms · hedef %3").arg(in.value("los_seq", check.value("los_seq")).toString(),
 				     num(in.contains("los_age") ? in : check, "los_age", 0),
 				     (in.contains("los_target") ? in : check).value("los_target").toBool() ? "var" : "yok")}, checkLevel);
 
 	// the closed card's red line: the reason alone (review of 21.12)
 	if (checkLevel == 3) {
 		QVariantMap refused = list.last().toMap();
-		refused["reject"] = checkText(checkName).mid(QStringLiteral("RET: ").size());
+		refused["reject"] = checkText(checkName).mid(QStringLiteral("Ret: ").size());
 		list.last() = refused;
 	}
 
 	// 2 · geometry: the direction to a point on the ground (compute_geometry); his angles are radians
 	list << box("geometry", "adım 2 · geometri", "Yön → yerdeki nokta",
-		    {QStringLiteral("aşağı bakış %1° · yükseklik farkı %2 m").arg(num(geometry, "depression", 1, DEG),
+		    {QStringLiteral("aşağı bakış %1° · Altitude farkı %2 m").arg(num(geometry, "depression", 1, DEG),
 				    num(geometry, "height_diff", 1)),
 		     QStringLiteral("ölçülen yer uzaklığı %1 m").arg(num(geometry, "range_meas", 1)),
 		     QStringLiteral("nişan noktası AF_TGT_HGT %1 m").arg(num(settings, "AF_TGT_HGT", 2))}, has(geometry, "range_meas") ? 0 : 1);
@@ -471,10 +471,10 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 	const QString place = known(est, 2) ? QStringLiteral(" (yer: kuzey %1 · doğu %2 m)").arg(trNumber(est[0].toDouble(), 1),
 			      trNumber(est[1].toDouble(), 1)) : QString();
 	QStringList filterLines = {QStringLiteral("tahmini uzaklık %1 m%2").arg(num(guidance, "range_est", 1), place),
-				   QStringLiteral("tahmini hedef hızı %1 m/sn%2").arg(speedEst >= 0 ? trNumber(speedEst, 1) : QStringLiteral("—"),
+				   QStringLiteral("tahmini hedef hızı %1 m/s%2").arg(speedEst >= 0 ? trNumber(speedEst, 1) : QStringLiteral("—"),
 						   filter.value("filter_updated").toBool() ? QStringLiteral(" · yeni ölçümle düzeltildi") : QString())
 				  };
-	filterLines << (truthRange >= 0 ? QStringLiteral("◆ ground truth: %1 m · %2 m/sn").arg(trNumber(truthRange, 1),
+	filterLines << (truthRange >= 0 ? QStringLiteral("◆ ground truth: %1 m · %2 m/s").arg(trNumber(truthRange, 1),
 			truthSpeed >= 0 ? trNumber(truthSpeed, 1) : QStringLiteral("—"))
 			: QStringLiteral("ground truth yok"));
 	list << box("filter", "adım 3 · süzgeç (alfa-beta)", "Hedefin yeri ve hızı", filterLines, known(est, 2) ? 0 : 1);
@@ -486,7 +486,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 	list << box("guidance", "adım 4 · yönlendirme", "Hız isteği",
 		    {QStringLiteral("tahmini %1 m → istenen %2 m (fark %3%4 m)").arg(num(guidance, "range_est", 1), num(guidance, "range_desired", 1),
 				    gapKnown && gap >= 0 ? "+" : "", gapKnown ? trNumber(gap, 1) : QStringLiteral("—")),
-		     QStringLiteral("hız isteği %1 m/sn (sınır öncesi %2)").arg(cmd >= 0 ? trNumber(cmd, 2) : QStringLiteral("—"),
+		     QStringLiteral("hız isteği %1 m/s (sınır öncesi %2)").arg(cmd >= 0 ? trNumber(cmd, 2) : QStringLiteral("—"),
 				     law >= 0 ? trNumber(law, 2) : QStringLiteral("—")),
 		     QStringLiteral("burun dönüşü: %1 · burun yönü %2°").arg(guidance.value("yaw_frozen").toBool()
 				     ? QStringLiteral("donmuş (insan çok yakın, AF_YAW_MIN_D)") : QStringLiteral("serbest"),
@@ -516,15 +516,15 @@ QString Px4Bridge::flowText(const QString &slot, const QVariantMap &message, boo
 	if (slot == "takip_modu") {
 		const QVariantMap guidance = out.value("auto_follow").toMap().value("guidance").toMap();
 		const QString input = in.isEmpty() ? QStringLiteral("AF_LOS: —")
-				      : QStringLiteral("AF_LOS sıra %1, yaş %2 ms, hedef %3").arg(in.value("los_seq").toString(),
+				      : QStringLiteral("AF_LOS sıra %1, gecikme %2 ms, hedef %3").arg(in.value("los_seq").toString(),
 						      num(in, "los_age", 0), in.value("los_target").toBool() ? "var" : "yok");
 		const QString output = guidance.isEmpty() ? QStringLiteral("hız isteği: — (%1)").arg(out.value("mode").toString())
-				       : QStringLiteral("hız isteği %1 m/sn (kuzey, doğu) · burun yönü %2° · yükseklik %3 m")
+				       : QStringLiteral("hız isteği %1 m/s (kuzey, doğu) · burun yönü %2° · Altitude %3 m")
 				       .arg(vec(guidance, "vel_cmd", 2, 2), num(guidance, "yaw_cmd", 0, DEG), num(guidance, "alt_hold_z", 1, -1));
 		return QStringLiteral("Giren: %1\nÇıkan: %2").arg(input, output);
 	}
 
-	return QStringLiteral("Giren: hız isteği %1 m/sn (kuzey, doğu, aşağı)\nÇıkan: ölçülen hız %2 m/sn · eğim %3° · açısal hız %4°/sn")
+	return QStringLiteral("Giren: hız isteği %1 m/s (kuzey, doğu, aşağı)\nÇıkan: ölçülen hız %2 m/s · eğim %3° · açısal hız %4°/s")
 	       .arg(vec(in, "vel_sp", 2, 3), vec(out, "vel", 2, 3), num(out, "tilt_deg", 1), num(out, "rate_dps", 0));
 }
 
@@ -536,8 +536,8 @@ QStringList Px4Bridge::droneLines(const QVariantMap &drone)
 
 	const bool both = has(out, "speed_sp") && has(out, "speed");
 	const QString gap = both ? trNumber(std::abs(out.value("speed_sp").toDouble() - out.value("speed").toDouble()), 2) : QStringLiteral("—");
-	return {QStringLiteral("istenen %1 m/sn ↔ ölçülen %2 m/sn (fark %3)").arg(num(out, "speed_sp", 2), num(out, "speed", 2), gap),
-		QStringLiteral("eğim %1° · açısal hız %2°/sn").arg(num(out, "tilt_deg", 1), num(out, "rate_dps", 0)),
+	return {QStringLiteral("istenen %1 m/s ↔ ölçülen %2 m/s (fark %3)").arg(num(out, "speed_sp", 2), num(out, "speed", 2), gap),
+		QStringLiteral("eğim %1° · açısal hız %2°/s").arg(num(out, "tilt_deg", 1), num(out, "rate_dps", 0)),
 		QStringLiteral("uçuş modu %1 · motorlar %2").arg(out.value("mode").toString().isEmpty() ? QStringLiteral("—") : out.value("mode").toString(),
 				out.value("armed").toBool() ? QStringLiteral("çalışıyor") : QStringLiteral("duruyor"))};
 }
@@ -606,7 +606,7 @@ QStringList Px4Bridge::followTargetLines(const QVariantMap &follow)
 	const QVariantMap estimator = ft.value("estimator").toMap(), status = ft.value("status").toMap();
 
 	if (estimator.isEmpty() && status.isEmpty()) {
-		return {QStringLiteral("Follow Target'ın konuları (follow_target_estimator, follow_target_status) akışta yok")};
+		return {QStringLiteral("Follow Target'ın topic'leri (follow_target_estimator, follow_target_status) akışta yok")};
 	}
 
 	QStringList lines;
@@ -618,13 +618,13 @@ QStringList Px4Bridge::followTargetLines(const QVariantMap &follow)
 		      .arg(estimator.value("valid").toBool() ? QStringLiteral("geçerli") : QStringLiteral("geçersiz"),
 			   estimator.value("stale").toBool() ? QStringLiteral(" (eski: yeni konum gelmiyor)") : QString(),
 			   group(estimator.value("fusion_count").toInt()));
-		lines << QStringLiteral("insanın tahmini yeri %1 · hızı %2 m/sn")
+		lines << QStringLiteral("insanın tahmini yeri %1 · hızı %2 m/s")
 		      .arg(known(p, 2) ? QStringLiteral("kuzey %1 · doğu %2 m").arg(trNumber(p[0].toDouble(), 1), trNumber(p[1].toDouble(), 1))
 			   : QStringLiteral("—"), speed >= 0 ? trNumber(speed, 1) : QStringLiteral("—"));
 	}
 
 	if (!status.isEmpty()) {
-		lines << QStringLiteral("takip açısı %1° (FLW_TGT_FA) · yörünge açısı isteği %2° · dönüş %3°/sn")
+		lines << QStringLiteral("takip açısı %1° (FLW_TGT_FA) · yörünge açısı isteği %2° · dönüş %3°/s")
 		      .arg(num(status, "follow_angle", 0, DEG), num(status, "orbit_angle_setpoint", 0, DEG),
 			   num(status, "angular_rate_setpoint", 0, DEG));
 		lines << QStringLiteral("insanın gidiş yönü %1° · acil yükselme: %2").arg(num(status, "tracked_target_course", 0, DEG),

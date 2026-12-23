@@ -66,17 +66,17 @@ Popup {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                text: "Bu arayüz simde ve gerçek uçuşta aynıdır; üst şeritte modu seçin (gerçek uçuşta sime özgü paneller ve "
+                text: "Bu arayüz simde ve gerçek uçuşta aynıdır; ortamı üst şeritte seç (gerçek uçuşta sime özgü paneller ve "
                       + "düğmeler gizlenir). Arayüz çökerse sim, PX4, Vision zinciri ve kayıt sürer. Simde kapatırken bunlar "
                       + "çalışıyorsa sorar: Hepsini durdur ve kapat (sırayla kayıt, zincir, PX4, Gazebo ve sim yardımcıları), Açık "
-                      + "bırak ve kapat ya da Vazgeç; arayüzü açtığınız terminal kapanırsa ya da orada Ctrl+C'ye basarsanız sormadan "
+                      + "bırak ve kapat ya da Vazgeç; arayüzü açtığın terminal kapanırsa ya da orada Ctrl+C'ye basarsan sormadan "
                       + "hepsini durdurup kapanır. Durum → Simi kapat da aynı sırayla durdurur. PX4 bilgisi QGC'nin MAVLink "
                       + "yönlendirmesinden okunur (QGC → Application Settings → "
-                      + "Telemetry → MAVLink Forwarding: açın, adres localhost:14445; bir kez yapılır). Soldaki çubuk görünümü seçer "
-                      + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Sayılar, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
+                      + "Telemetry → MAVLink Forwarding: aç, adres localhost:14445; bir kez yapılır). Soldaki çubuk görünümü seçer "
+                      + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Değerler, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
                       + "Kurulum (Ayarlar ve Kurulum denetimi). Paneller ☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; "
-                      + "düzen her mod ve görünüm için ayrı hatırlanır. Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → "
-                      + "Arayüz ölçeği (QGC'deki UI Scaling gibi; Uygula arayüzü yeniden açar, sim sürer)."
+                      + "düzen her ortam ve görünüm için ayrı hatırlanır. Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → "
+                      + "Arayüz ölçeği (yazı, düğme ve paneller birlikte büyür; Uygula arayüzü yeniden açar, sim sürer)."
             }
 
             Heading { text: "Durum lambası" }
@@ -97,11 +97,11 @@ Popup {
                 color: Theme.textSecondary
                 text: "Her şey iyiyse tek yeşil \"Durum\" yanar; değilse en kötü kalemin adı ve \"+n\" (kaç sorun daha) görünür. "
                       + "Üstüne gelince ayrıntı açılır: Sim (çalışıyor / duraklatıldı / hız: gerçek zamana oranı, 0,95'in altı sarı), "
-                      + "PX4 (son 3 sn'de kalp atışı), Uçuş modu, Hedef bilgisi (yönü kim gönderiyor; simde Follow Target için insanın "
-                      + "konumunu paylaşan sim_konum_paylas da sayılır, takipte etkin modun istediği yoksa turuncu), Motorlar (yükseklikle), "
-                      + "Kamera (FPS); gerçek uçuşta ayrıca Batarya ve Telsiz. Bağlantı göstergesinin sağında dronun arm durumu, "
-                      + "Mission Planner'daki gibi: DISARMED (motorlar kapalı) ya da ARMED (motorlar dönebilir; arm'dan sonraki 8 sn "
-                      + "büyük); PX4'ün kalp atışı yokken gri \"—\"."
+                      + "PX4 (son 3 sn'de heartbeat), Uçuş modu, Hedef bilgisi (yönü kim gönderiyor; simde Follow Target için Konum "
+                      + "gönderici (sim_konum_paylas) de sayılır, takipte etkin modun istediği yoksa turuncu), Motorlar (Altitude ile), "
+                      + "Kamera (FPS); gerçek uçuşta ayrıca Battery ve Telsiz. Bağlantı göstergesinin sağında dronun durumu: "
+                      + "Disarmed (motorlar kapalı) ya da Armed (motorlar dönebilir; ilk 8 sn büyük yazılır); "
+                      + "PX4'ten heartbeat gelmezse gri \"—\"."
             }
 
             Heading { text: "Kısayollar" }
@@ -141,10 +141,10 @@ Popup {
                         + "önüne bir şey yazılmaz",
                         "bash tez/sim/kur.sh", "PX4'ü yeniden derledikten (make px4_sitl) ya da git pull'dan sonra, Autopilot klasöründe "
                         + "(kısa komutu sim_kur). Simi aç gerekince bunu kendisi çalıştırır",
-                        "commander takeoff", "Kalkış (pxh> satırında); iniş: commander land",
+                        "commander takeoff", "Takeoff (pxh> satırında); Land: commander land",
                         "commander mode ext1", "AUTO FOLLOW (pxh>); Hold: commander mode auto:loiter",
                         "sim_rota takip_testi", "Rotayı başlat (bölümden: sim_rota takip_testi duz); durdur: sim_dur",
-                        "vision_zinciri <tarif>", "Vision zincirini bir tarif dosyasıyla başlat",
+                        "vision_zinciri <preset>", "Vision zincirini bir preset'le başlat",
                         "vision_ayar gecikme 80", "Zincirin bir ayarını canlı değiştir",
                         "sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas", "Simi aç bunları da başlatır; kartlarında Başlat / Durdur; arayüzün açtığı ya da kapattığı sim kapanınca durur",
                         "sim_kayit <ad>", "Denemeyi kaydet (Ctrl+C ile durur ve özeti yazar)",

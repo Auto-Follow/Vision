@@ -3,7 +3,7 @@
 Yol haritası maddesi: **m20**. Dal `ozellik/m20-genel-arayuz`, PR `[M20] Genel arayüz (sim ve gerçek uçuş)`.
 Kaynaklar: `planning/requirements.md` (bu spec onunla çelişirse o geçerlidir), `planning/karar.md` (kapsam, yer H5, yığın,
 Follow Target yolu §5a, komşu taslaklara öneriler Ö1–Ö5). **28.11 (kararlar K12, K13):** Ahmet "açık bloklar" tasarımını
-onayladı (`~/Desktop/Follow/m06_Acik_Bloklar_Tasarimi.pdf`, §4–5, §7): gereksinim 6 ve 7 (eski "Bloklar paneli", "Model
+onayladı (tasarım belgesi "m06 Açık Bloklar", depo dışında, §4–5, §7): gereksinim 6 ve 7 (eski "Bloklar paneli", "Model
 yükle ve güven eşiği") bu tasarıma göre yeniden yazıldı; bu konuda requirements.md'nin eski metni yerine bu spec geçerlidir.
 Terimler K13'teki gibi: pipeline, slot, preset, confidence, shadow / active mode, ground truth, metrikler, RTF, FPS. Dosya, sınıf, komut ve port adları **öneridir**; işi yapan
 değiştirirse `tasks.md`'ye yazar. Yollar H5'in önerilen cevabına göredir (Vision `arayuz/`); öbür cevapta değişenler
@@ -34,7 +34,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   kipte sime özgü her şey **gizlenir** (soluklaşmaz).
 - Arayüz hiçbir sürecin sahibi değildir: başlattığı her programı yeni oturumda (`setsid`) başlatır, çıktısını
   `~/auto_follow_kayitlar/arayuz/gunluk/<ad>_<tarih>.log`'a yazar; arayüz çökünce hiçbiri durmaz.
-  **05.12 (kolay kapatma; Ahmet: "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka planda bir şeyler kalıyor"):**
+  **05.12 (kolay kapatma; gereksinim: tek adımda kapatmak, arkada çalışan program bırakmamak):**
   sahiplik kuralı yalnız çökmede geçerlidir; olağan kapatmada arayüz arkada bir şey bırakmaz. Yalnız sim kipinde (gerçek kip eskisi gibi):
   - **Simi kapat**, onay penceresinde ne durdurulacağını listeler (kayıt, zincir, sim yardımcıları, PX4 ve Gazebo) ve sırayla durdurur:
     kayıt (sim_kayit özetini yazana dek beklenir) → simden beslenen zincir (Kayıttan oynat'taki zincir durmaz) → PX4 → Gazebo
@@ -73,7 +73,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   `arayuz.ini` `settings/uiScale`). Bütün arayüz (yazı, denetim, panel, resim) Qt'nin `QT_SCALE_FACTOR`'ıyla birlikte ölçeklenir.
   Yalnız açılışta uygulanabildiği için **Uygula** kaydeder ve arayüzü aynı komut satırıyla yeniden açar (sim, zincir, kayıt sürer).
   `--olcek` ve kullanıcının `QT_SCALE_FACTOR`'ı ayarı ezer (satır kapalı); arayüzün koyduğu değişken açtığı programlara geçmez.
-  **03.12 (olc; Ahmet: "pencere ekrandan taştı, QGC gibi kendiliğinden sığmalı"):** seçilen yüzde ekrana sığmıyorsa açılışta sığan en
+  **03.12 (olc; gereksinim: pencere ekrana kendiliğinden sığar, QGC'deki gibi):** seçilen yüzde ekrana sığmıyorsa açılışta sığan en
   büyük yüzde (5'in katı, en az %50) uygulanır; seçim kayıtlı kalır, Ayarlar satırı iki yüzdeyi de söyler. En küçük yerleşim 1380×724;
   hesap başlık çubuğunu ve 4 piksel payı sayar. 1920×1080'de en büyük %135 (dock görünürken %130), 1366×768'de %90–95. Ortam
   değişkeninden (`QT_SCALE_FACTOR`) gelen ölçek sınırlanmaz.
@@ -83,7 +83,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   sığacak kadar küçülür. Ölçek yalnız açılışta seçilir: sonradan takılan ekran için arayüz kapatılıp açılır. Tek ekranda hesap eskisiyle
   aynıdır. Sınırlar (r13): çıkarılan ekrandan sonra büyük pencere kendiliğinden küçülmez; ekran takılıp çıkarılınca Ayarlar'daki
   yüzde açılıştakini göstermeye devam eder.
-  **Yazılar (03.12, olc; Ahmet: "%100'de yazılar kolayca okunabilir olsun"):** %100'de hiçbir yazı 13 pikselden küçük değil, gövde 14.
+  **Yazılar (03.12, olc; gereksinim: yazılar %100 ölçekte kolay okunur):** %100'de hiçbir yazı 13 pikselden küçük değil, gövde 14.
   Soluk gri yazı `#a6a6a6` (kartta fark 6,1; eskisi 4,4); kapalı düğme ve listeler eski grisinde (`textDisabled`).
 - Ekrandaki her yazı Türkçe (ondalık virgül, birimli); kod içi adlar İngilizce.
 
@@ -267,7 +267,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     hesaplandı ▸" kartın `metrikler`'inden; birimi `pay` olan 0–1 sayılar % olarak), durum ve `reason`. **Kayıt**
     kartında ayrıca dosya listesi (✓ ad · MB, yoksa —), süre (sim ve duvar saatiyle), RTF, klasör ve uyarılar (sarı,
     her biri bir satır). Ground truth kartı açıkken kamerada ground truth kutusu (mor kesik).
-  - **Sim yardımcıları arayüzden başlar** (01.12, Ahmet: "İkisi birden"; yalnız sim kipinde).
+  - **Sim yardımcıları arayüzden başlar** (01.12, onaylandı: hem Simi aç hem karttaki düğme; yalnız sim ortamında).
     - "Simi aç" `sim_px4_kopru`, `sim_kutu_paylas` ve `sim_konum_paylas`'ı da başlatır. Üçü de sim ve PX4 gelene kadar
       kendisi bekler.
     - Arayüzün her programı gibi kendi oturumunda (setsid) başlarlar. Günlük:
@@ -341,7 +341,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   eğim.
 - **Kare eşleme (tasarım §5.2):** zincir resim yollamaz; arayüz kendi aldığı kamera karesine çizer. Son ~1 sn'nin kareleri
   canlı görüntüyle aynı boyda (yarım boy, 1152 × 648) tutulur; saklanan kare canlı karenin kendisidir, kopyalanmaz (02.12, nk;
-  Ahmet: "canlı kadar net olsun"; bedeli ~+65 MB bellek, ölçüldü); kutular `t_kare` / `kare_no` ile eşleşen kareye çizilir (görüntü ~60 ms geride: panelde yazılı;
+  gereksinim: canlı görüntü kadar net; bedeli ~+65 MB bellek, ölçüldü); kutular `t_kare` / `kare_no` ile eşleşen kareye çizilir (görüntü ~60 ms geride: panelde yazılı;
   "En yeni kare" düğmesi gecikmesiz kareyi kutusuz gösterir). "Modelin gördüğü kare": model kartının ölçek ve kenar
   boşluğuyla (`model.scale`, `model.offset`).
 - **Bir bloğu değiştirmek (§4.4):** kartta seçenek seç ya da "Model yükle…" / "Kendi .py dosyam…": masaüstü portalının
@@ -1196,8 +1196,8 @@ Arayüzün ve zincirin bütün olarak incelenmesinde ve temiz klon denemesinde (
 
 ## Blok girdi/çıktısı: verinin adı ve taşıyıcısı (20.12)
 
-Ahmet (20.12): "Benim zaten görebildiğim blokları sadece girdi ve çıktı olarak yazmışsın. Bunun ne anlamı var. Örneğin
-kutuya giren bir MAVLink mesajı gibi, kutudan çıkan PWM gibi." Örnek: PX4'ün mimari şeması (`docs/assets/diagrams/PX4_Architecture.svg`):
+Gereksinim (Ahmet, 20.12): girdi ve çıktıda komşu bloğun adı değil, verinin adı ve taşıyıcısı yazar (kutuya giren MAVLink
+mesajı, kutudan çıkan PWM gibi). Örnek: PX4'ün mimari şeması (`docs/assets/diagrams/PX4_Architecture.svg`):
 oklar verinin adıyla ve taşıyıcısıyla etiketli ("Setpoints", "IMU data", "PWM / UART / CAN", "via UART / UDP").
 12.12'deki kart (blok_io) kapalıyken yalnız "nereden: PX4'e gönder" çiplerini gösteriyordu; verinin adı "Biçimi göster"in
 altındaydı.
@@ -1249,7 +1249,7 @@ altındaydı.
 
 ### Kartın sade hâli (21.12)
 
-Ahmet (21.12): "Arayüz fazla karmaşık olmasın. Zaten halihazırda blok sekmesi karmaşık gözüküyordu."
+Gereksinim (Ahmet, 21.12): blok görünümü sade olur; ayrıntı istenince açılır.
 
 - Kart açılınca görünen: başlık ve açıklama; GİRDİ / ÇIKTI her uçta tek satır (lamba, verinin adı, taşıyıcı; hız, ham değerler ve "✓ biçim uygun" yok; biçim uymuyorsa tek kırmızı satır); Seçenekler; Ayarlar; Durum; Metrikler (ad ve değer; "nasıl hesaplandı" açıklaması adın ipucunda).
 - "Ayrıntılar ▸" (kapalı başlar, pencere açıkken açık kalır): canlı değerler ve biçim, hız, Kimden / Kime, Simde / Gerçek uçuşta, takas türü, kodun yeri ve sahibi.

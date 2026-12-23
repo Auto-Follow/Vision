@@ -2,7 +2,7 @@
 
 GG11.4. GG6'nın ölçümü değildir: durum mesajı sürüm 2'nin, canlı metriklerin ve "simin gerçek yönü" seçeneğinin gerçek
 simde çalıştığını gösteren tek bir oturum. Ham veri ve betikler repo dışında:
-`~/Desktop/Follow/3_m06_Simulasyon/Deneme/acik_bloklar_vision/olcum/` (`vb_sim.sh`, `analiz.py`, `grafik.py`,
+`Deneme/acik_bloklar_vision/olcum/` (`vb_sim.sh`, `analiz.py`, `grafik.py`,
 `kosu_0243/`).
 
 ## Düzen

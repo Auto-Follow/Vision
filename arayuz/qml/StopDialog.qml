@@ -57,7 +57,7 @@ Popup {
                                     : bySignal ? "Kapatılıyor (terminal kapandı ya da Ctrl+C)" : "Durduruluyor, sonra arayüz kapanır"
     readonly property string intro: mode === "app" ? "Arayüz kapanınca bunlar kendiliğinden durmaz:"
                                     : mode === "startup" ? "PX4 çalışmıyor ama bunlar çalışıyor (önceki oturumdan kalmış olabilir):"
-                                    : over && stopAll.failed ? "Bunlar süresinde durmadı; Olaylar'da ayrıntı var. Kayıt özetini yazıyor olabilir: onu kapatmayın, kendisi biter."
+                                    : over && stopAll.failed ? "Bunlar süresinde durmadı; Olaylar'da ayrıntı var. Kayıt özetini yazıyor olabilir: onu kapatma, kendisi biter."
                                     : "Sırayla: önce kayıt (özetini yazar), sonra zincir, PX4, en son Gazebo ve sim yardımcıları."
     readonly property string note: mode === "app" ? "Hepsini durdur: sırayla kayıt, zincir, PX4, sonra Gazebo ve sim yardımcıları. "
                                                     + "QGC'ye ve terminalden açılmış yön göndericisine dokunulmaz."

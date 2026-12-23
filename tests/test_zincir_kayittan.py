@@ -243,7 +243,10 @@ def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
         assert ayar["bozucu"] == bozucu
         assert ayar["oynatma"]["preset_yolu"] is None  # not git's kusursuz.yaml as it is
         assert preset_kaynagi(ayar)[1] == "deneme"
-        assert f"görünen eşiği {str(esik).replace('.', ',')}" in ayar["oynatma"]["preset_kaynagi"]
+        assert (
+            f"görünen kısım eşiği {str(esik).replace('.', ',')}"
+            in ayar["oynatma"]["preset_kaynagi"]
+        )
 
 
 def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):

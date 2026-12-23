@@ -22,10 +22,10 @@ Popup {
     // the steps, in the window's own words. targets: the items' names; panel: the step tells about a panel that may be
     // closed; simOnly: left out in the real flight mode; realText: the text in the real flight mode
     readonly property var allSteps: [
-        { title: "Auto-Follow'a hoş geldiniz", targets: [],
-          text: "Bu kısa tur (~1 dk) ekrandaki ana parçaları gösterir. İleri (→ ya da Enter) ile geçin, Esc ile kapatın. "
-                + "Turu sonra Yardım (F1) içinden yeniden açabilirsiniz." },
-        { title: "Kip: Simülasyon ya da Gerçek uçuş", targets: ["mode"],
+        { title: "Auto-Follow'a hoş geldin", targets: [],
+          text: "Bu kısa tur (~1 dk) ekrandaki ana parçaları gösterir. İleri (→ ya da Enter) ile geç, Esc ile kapat. "
+                + "Turu sonra Yardım (F1) içinden yeniden açabilirsin." },
+        { title: "Ortam: Simülasyon ya da Gerçek uçuş", targets: ["mode"],
           text: "Şimdilik yalnız Simülasyon kullanılıyor. Gerçek uçuş seçilince sime özgü düğmeler ve paneller gizlenir." },
         { title: "Durum", targets: ["status"],
           text: "Tek lamba her şeyin özetidir: her şey iyiyse yeşil \"Durum\" yanar, değilse en önemli sorunun adı yazar. "
@@ -33,11 +33,11 @@ Popup {
         { title: "▶  ❚❚  ▸|", targets: ["simControls"], simOnly: true,
           text: "▶\u00a0simi açar (sim kapalıyken \"Simi aç\" penceresini getirir). Sim çalışırken ❚❚\u00a0duraklatır, ▸|\u00a0tek adım "
                 + "ilerletir (P ve N tuşları)." },
-        { title: "Kalkış · İniş · Mod ▾", targets: ["flightButtons"], simOnly: true,
-          text: "Simdeki drona kalkış, iniş ve uçuş modu komutu gönderir; her biri önce onay sorar. QGC açık ve PX4 "
+        { title: "Takeoff · Land · Mod ▾", targets: ["flightButtons"], simOnly: true,
+          text: "Simdeki drona Takeoff, Land ve uçuş modu komutu gönderir; her biri önce onay sorar. QGC açık ve PX4 "
                 + "bağlıyken çalışır." },
         { title: "● Kayıt", targets: ["record"], simOnly: true,
-          text: "Denemeyi kaydeder. Rotayı başlatmadan önce kaydı başlatın; yeniden basınca kayıt durur ve özeti yazılır." },
+          text: "Denemeyi kaydeder. Rotayı başlatmadan önce kaydı başlat; yeniden basınca kayıt durur ve özeti yazılır." },
         { title: "☰\u00a0Paneller ve Yardım", targets: ["panels", "help"],
           text: "☰\u00a0Paneller bu görünümün panellerini açıp kapatır; Olaylar paneli (ne oldu, hangi komut gitti) de buradan "
                 + "açılır. Yardım (F1) kısayolları ve bu turu açar." },
@@ -48,16 +48,16 @@ Popup {
                 + "bulduğu kutuları çizer.",
           realText: "Dronun kamerası (gerçek uçuşta görüntü aktarımı henüz yok). Model insanı bulunca sol üstte "
                     + "✓\u00a0ALGILANDI yazar." },
-        { title: "Üstten görünüm ve Sayılar", targets: ["rightDock"], panel: "rightDock",
-          text: "Üstten görünüm dronu, insanı ve kameranın gördüğü alanı yukarıdan çizer. Sayılar insana olan uzaklığı, "
+        { title: "Üstten görünüm ve Değerler", targets: ["rightDock"], panel: "rightDock",
+          text: "Üstten görünüm dronu, insanı ve kameranın gördüğü alanı yukarıdan çizer. Değerler insana olan uzaklığı, "
                 + "sağ-sol açısını, görünen kısmı ve son kaybı gösterir (✎\u00a0Düzenle ile değişir)." },
         { title: "Rota", targets: ["bottomDock"], panel: "route", simOnly: true,
-          text: "İnsanı yürütür: rotayı seçin, ▶\u00a0Baştan başlat ile başlatın; bir bölüme tıklayınca oradan başlar. "
+          text: "İnsanı yürütür: rotayı seç, ▶\u00a0Baştan başlat ile başlat; bir bölüme tıklayınca oradan başlar. "
                 + "■\u00a0Durdur insanı durdurur." },
-        { title: "Hazırsınız", targets: [],
-          text: "Sırada: üstteki ▶\u00a0ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, 2. bölüm Açılış. Bu tur Yardım (F1) "
+        { title: "Hazırsın", targets: [],
+          text: "Sırada: üstteki ▶\u00a0ile simi aç. Adım adım anlatım: Simülasyon Kılavuzu, 2. bölüm Açılış. Bu tur Yardım (F1) "
                 + "ya da Kurulum → Ayarlar'dan yeniden açılır.",
-          realText: "Simülasyon için üstten Simülasyon'u seçin, sonra ▶\u00a0ile simi açın. Adım adım tarif: Simülasyon Kılavuzu, "
+          realText: "Simülasyon için üstten Simülasyon'u seç, sonra ▶\u00a0ile simi aç. Adım adım anlatım: Simülasyon Kılavuzu, "
                     + "2. bölüm Açılış. Bu tur Yardım (F1) ya da Kurulum → Ayarlar'dan yeniden açılır." }
     ]
     readonly property var steps: allSteps.filter(function (s) { return t.sim || !s.simOnly })

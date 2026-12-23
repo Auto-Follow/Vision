@@ -23,15 +23,15 @@ Item {
     readonly property bool oldPlugin: rotaMessage.slot === "rota" && !(rotaMessage.ayarlar && "secilen_hiz_m_s" in rotaMessage.ayarlar)
     readonly property real speedTold: rotaMessage.ayarlar && "secilen_hiz_m_s" in rotaMessage.ayarlar
                                       ? (rotaMessage.ayarlar.secilen_hiz_m_s || 0) : -1
-    readonly property var speedChoices: [{label: "Rotadaki gibi", speed: 0}, {label: "Yürüyüş 1,4 m/s", speed: 1.4},
-                                          {label: "Koşu 3,5 m/s", speed: 3.5}, {label: "Özel…", speed: -1}]
+    readonly property var speedChoices: [{label: "Rotadaki gibi", speed: 0}, {label: "Yürüyüş " + Theme.num(simControl.walkSpeed, 1) + " m/s", speed: simControl.walkSpeed},
+                                          {label: "Koşu " + Theme.num(simControl.runSpeed, 1) + " m/s", speed: simControl.runSpeed}, {label: "Özel…", speed: -1}]
     property real speedAsked: -1     // the last speed asked, shown until the plugin tells it (at most 2 s)
     property real speedAskedAt: 0    // [ms] when
     property bool customOpen: false  // Özel chosen: the box for m/s is shown
     readonly property bool speedWaiting: speedAsked >= 0 && speedTold !== speedAsked && rotaMessage && Date.now() - speedAskedAt < 2000
     readonly property real speedShown: speedWaiting ? speedAsked : speedTold
-    readonly property int speedIndex: customOpen || speedShown > 0 && speedShown !== 1.4 && speedShown !== 3.5 ? 3
-                                      : speedShown === 1.4 ? 1 : speedShown === 3.5 ? 2 : 0
+    readonly property int speedIndex: customOpen || speedShown > 0 && speedShown !== simControl.walkSpeed && speedShown !== simControl.runSpeed ? 3
+                                      : speedShown === simControl.walkSpeed ? 1 : speedShown === simControl.runSpeed ? 2 : 0
     function speedWords(v) { return v > 0 ? Theme.num(v, Math.abs(Math.round(v * 10) - v * 10) < 1e-6 ? 1 : 2) + " m/s" : "rotadaki gibi" }
     // sent to the plugin; shown as asked until the plugin tells it, at most 2 s (then what the plugin tells: a speed
     // that was not taken is not shown as taken)
@@ -104,7 +104,7 @@ Item {
             // an own route file (k6): checked first by m06's sim_rota --denetle, sent only without errors
             AfButton {
                 objectName: "route_own"
-                text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Kendi rota dosyam…"
+                text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Rota dosyası seç…"
                 implicitHeight: 26
                 fontSize: 14
                 enabled: simStatus.running && !(setupCheck.routeRunning && r.root.pendingOwnRoute !== "")
@@ -194,7 +194,7 @@ Item {
                 implicitHeight: 26
                 placeholderText: "m/s"
                 ToolTip.visible: (hovered || refused) && visible
-                ToolTip.text: refused ? "0,3 ile 6 m/s arası bir sayı yazın (ör. 2,5)" : "m/s, 0,3–6; Enter ile uygula"
+                ToolTip.text: refused ? "0,3 ile 6 m/s arası bir sayı yaz (ör. 2,5)" : "m/s, 0,3–6; Enter ile uygula"
                 onTextEdited: refused = false
                 onAccepted: {
                     var v = scene.parseSpeed(text)

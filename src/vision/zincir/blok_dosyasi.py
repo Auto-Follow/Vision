@@ -236,7 +236,7 @@ def dene(
                     neden = f"süreç çöktü (çıkış kodu {surec.exitcode})"
                     return "HATA", neden, time.monotonic() - t0
             if time.monotonic() - t0 > sure_s:
-                neden = f"{sure_s:g} s içinde bitmedi (takıldı); süreç kapatıldı"
+                neden = f"{sure_s:g} sn içinde bitmedi (takıldı); süreç kapatıldı"
                 return "HATA", neden, time.monotonic() - t0
     finally:
         if surec.is_alive():

@@ -1,5 +1,5 @@
 {"steps": [
-  {"print": "GG3 · Sayılar 2/2: seçim yeniden açılışta düzenle birlikte gelir; Varsayılan düzene dön varsayılanı (yapay ufuk, 3B, 4 gösterge) geri getirir"},
+  {"print": "GG3 · Değerler 2/2: seçim yeniden açılışta düzenle birlikte gelir; Varsayılan düzene dön varsayılanı (yapay ufuk, 3B, 4 gösterge) geri getirir"},
   {"wait": 800},
   {"expect": "root.mode === 'real'", "why": "son kullanılan mod"},
   {"click_item": "mode_sim"}, {"wait": 300},

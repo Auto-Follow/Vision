@@ -207,7 +207,7 @@ def test_kip_etkin_reddi_kapi_dolu_ve_kamera_farkli(tmp_path):
     with Calistirici(zincir):
         time.sleep(0.05)
         cevap = istek_gonder(zincir.ayar["komut"]["adres"], {"komut": "kip", "kip": "etkin"}, 2.0)
-    assert cevap["tamam"] is False and "FARKLI" in cevap["mesaj"] and zincir.kip == "golge"
+    assert cevap["tamam"] is False and "farklı" in cevap["mesaj"] and zincir.kip == "golge"
 
 
 class SahteDinleme:

@@ -1,7 +1,7 @@
 {"steps": [
   {"print": "GG1B · görünümler 2/2: aynı dosyayla yeniden açılış: görünüm hatırlanmaz (Uçuş), her görünümün düzeni hatırlanır; Varsayılan düzene dön yalnız o görünümü"},
   {"wait": 800},
-  {"expect": "root.view === 'ucus' && !root.isShown('numbers') && root.isShown('topView')", "why": "açılış Uçuş; Uçuş'ta kapatılan Sayılar kapalı geldi"},
+  {"expect": "root.view === 'ucus' && !root.isShown('numbers') && root.isShown('topView')", "why": "açılış Uçuş; Uçuş'ta kapatılan Değerler kapalı geldi"},
   {"click_item": "view_bloklar"}, {"wait": 300},
   {"expect": "!root.isShown('blocks') && root.isShown('pipeline')", "why": "Bloklar'ın düzeni hatırlandı"},
   {"click_item": "panels"}, {"wait": 300}, {"click_item": "menu_default"}, {"wait": 300},
