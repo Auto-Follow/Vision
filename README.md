@@ -206,7 +206,7 @@ Yeni paket: sabit sürümle eklenir; hem **Python 3.12/x86_64** (laptop) hem **P
 
 ## Geliştirme yöntemi
 
-Vision zinciri (`src/vision/zincir/`, `src/vision/algilama/`) ve arayüz (`arayuz/`), yapay zekâ destekli kodlama aracı Claude Code (Anthropic) ile geliştirildi: kodun büyük kısmını, ölçüm denemelerinin çoğunu ve belge taslaklarını bu araç hazırladı. Gereksinimler, tasarım kararları, kabul ve görsel değerlendirme Ahmet Kazal'a aittir.
+Vision zinciri (`src/vision/zincir/`, `src/vision/algilama/`) ve arayüz (`arayuz/`), yapay zekâ destekli kodlama aracı Claude Code (Anthropic) ile geliştirildi: kodun büyük kısmını, ölçüm denemelerinin çoğunu ve belge taslaklarını bu araç hazırladı. Gereksinimler, tasarım kararları, kabul ve görsel değerlendirme bu bölümlerin sorumlusuna (m12, m20) aittir.
 
 ## Agent OS v2.1.1
 Kurulu: `agent-os/` (standartlar, bu repoya ait spec'ler) + `.claude/` — profil `auto-follow-repo`.
