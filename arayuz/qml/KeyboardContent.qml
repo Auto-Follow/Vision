@@ -70,7 +70,7 @@ Item {
                 color: Theme.textPrimary
                 font.pixelSize: 14
             }
-            Text { text: "yürüme 1,6 m/s · koşu (Shift) 3,0 m/s · tuş rotayı keser"; color: Theme.textMuted; font.pixelSize: 14 }
+            Text { text: "yürüme " + Theme.num(simControl.walkSpeed, 1) + " m/s · koşu (Shift) " + Theme.num(simControl.runSpeed, 1) + " m/s · tuş rotayı keser"; color: Theme.textMuted; font.pixelSize: 14 }
             Text {
                 text: !k.root.keyboardOn ? "tuşlar için önce \"Klavye kapalı\"ya tıkla"
                       : "gönderilen komut: " + scene.directionCommands + " (/model/insan/cmd_yon)"

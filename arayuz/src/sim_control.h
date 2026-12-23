@@ -105,7 +105,7 @@ private:
 class KeyDrive
 {
 public:
-	static constexpr double WALK = 1.6, RUN = 3.0; // [m/s] panel.md
+	static constexpr double WALK = 1.4, RUN = 3.5; // [m/s] the keyboard and the route panel's choices
 
 	// pressed keys -> {speed [m/s], theta [rad, world heading, Gazebo ENU from x to the left]}; speed 0: let go
 	static QVariantMap command(bool w, bool a, bool s, bool d, bool shift, double droneYaw, double walk = WALK,
@@ -125,6 +125,8 @@ class SimControl : public QObject
 	Q_OBJECT
 	// the sim's camera when none is asked for: the boxes' frame size while no frame came (sim_acilis)
 	Q_PROPERTY(QString defaultCamera READ defaultCamera CONSTANT)
+	Q_PROPERTY(double walkSpeed READ walkSpeed CONSTANT) // [m/s] KeyDrive's, for the texts and the route panel
+	Q_PROPERTY(double runSpeed READ runSpeed CONSTANT)
 
 public:
 	using QObject::QObject;
@@ -135,6 +137,8 @@ public:
 					 const QString &camera = SimOpen::DEFAULT_CAMERA) const;
 	Q_INVOKABLE QStringList cameraSizes() const { return SimOpen::cameraSizes(); }
 	QString defaultCamera() const { return SimOpen::DEFAULT_CAMERA; }
+	double walkSpeed() const { return KeyDrive::WALK; }
+	double runSpeed() const { return KeyDrive::RUN; }
 	Q_INVOKABLE QStringList terminalArguments(const QString &folder, const QString &line) const
 	{
 		return SimOpen::terminalArguments(folder, line);
