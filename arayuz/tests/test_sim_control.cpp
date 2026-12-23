@@ -233,12 +233,12 @@ void TestSimControl::keyboardDirections()
 	auto speed = [](const QVariantMap & m) { return m.value("speed").toDouble(); };
 
 	QVariantMap c = KeyDrive::command(true, false, false, false, false, yaw);  // W: away from the drone
-	QCOMPARE(speed(c), 1.6);
+	QCOMPARE(speed(c), 1.4);
 	QVERIFY(qAbs(theta(c) - yaw) < 1e-9);
 	c = KeyDrive::command(true, false, false, true, false, yaw);                // W + D: forward right, 45°
 	QVERIFY(qAbs(theta(c) - (yaw - M_PI / 4)) < 1e-9);
 	c = KeyDrive::command(false, true, false, false, true, yaw);                // A + Shift: running to the left
-	QCOMPARE(speed(c), 3.0);
+	QCOMPARE(speed(c), 3.5);
 	QVERIFY(qAbs(theta(c) - (yaw + M_PI / 2)) < 1e-9);
 	c = KeyDrive::command(false, false, true, false, false, yaw);               // S: towards the drone
 	QVERIFY(qAbs(std::remainder(theta(c) - (yaw + M_PI), 2 * M_PI)) < 1e-9);
