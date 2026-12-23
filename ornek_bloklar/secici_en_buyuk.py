@@ -8,7 +8,7 @@ sec(kutular, onceki, ayarlar={"en_az_guven": ...}) and the setting changes live.
 Try it on a running chain: vision_ayar secici ornek_bloklar/secici_en_buyuk.py
 """
 
-YAZAN = "Claude (m12 örneği)"
+YAZAN = "Ahmet Kazal (m12 örneği)"
 NE_YAPAR = (
     "Kutulardan alanı en büyük olanı seçer; confidence'ı en_az_guven'den düşük kutulara bakmaz. "
     "Kilitlenmez: her karede yeniden seçer."

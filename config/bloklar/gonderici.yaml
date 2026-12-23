@@ -1,5 +1,5 @@
 # Blok kartı: 6 · PX4'e gönder (gonderici). Açık bloklar tasarımı (K12), m12 spec §13. Mesajın biçimi m05'e kadar
-# varsayım (H12).
+# varsayım.
 slot: gonderici
 order: 6
 row: pipeline
@@ -40,7 +40,7 @@ swap: restart
 options:
   - option: af_los
     name: AF_LOS (MAVLink DEBUG_FLOAT_ARRAY)
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: Vision src/vision/zincir/gonderici.py · GolgeGonderici, MavlinkGonderici (simde UDP 14540, Pi'de seri hat)
     ayarlar: [en_eski_s]

@@ -1,14 +1,14 @@
 # Kamera profili: SITL, simin VARSAYILAN kamerasi 1920x1080 (05.12.2026'dan beri).
-# Bicim m10'un (Yusuf Ortatepe) config/kamera/sitl.yaml'i ile ayni; yukleme:
+# Bicim m10'un config/kamera/sitl.yaml'i ile ayni; yukleme:
 # vision.kamera_modeli.kamera_modeli_yukle("<yol>/config/kamera/sitl_1920x1080.yaml").
-# Bu dosya Ahmet + Claude'un (m06/m12); Ortatepe'nin sitl.yaml'i degismedi ve simin 2304x1296 secenegidir
+# Bu dosya simulasyonundur (m06/m12); m10'un sitl.yaml'i degismedi ve simin 2304x1296 secenegidir
 # (KAMERA_BOYUTU=2304x1296 ile acilan sim ve 05.12'den onceki kayitlar). Hangisinin kullanilacagini zincir
 # kaynagin kamerasina gore secer: config/profil/sim.yaml -> kamera_profilleri.
 #
 # Kaynak (degerler elle, YALNIZCA DEGER OLARAK kopyalandi; kod bu dosyalari okumaz, kural 7):
 #   Autopilot repo, branch deney/m06-kamera-1080, commit 504539f62a
 #   - tez/sim/models/x500_kamera_35/model.sdf (camera_link pozu ve imager sensoru: 1920x1080, HFOV 1.151917)
-#   Gercek kamera (Ortatepe, 05.12): Pi 5 + Camera Module 3 Standard, 1920x1080, 30 FPS, tam aci (kirpma yok).
+#   Gercek kamera: Pi 5 + Camera Module 3 Standard, 1920x1080, 30 FPS, tam aci (kirpma yok).
 # Montaj ve frame kurallari sitl.yaml ile ayni (yalniz piksel sayisi ve ona bagli fx, fy, cx, cy degisti).
 #
 # Frame ve birimler (varsayim; ortak spec madde 3/5 yazilinca guncellenecek):

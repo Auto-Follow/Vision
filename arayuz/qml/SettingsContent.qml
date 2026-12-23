@@ -1,7 +1,7 @@
 // Ayarlar, on the Kurulum page (spec 1, 3b; once a window under the Paneller menu): the Autopilot folder, QGroundControl
 // and PlotJuggler (found first in ~/Applications and ~/Desktop), the ports and addresses the interface listens on, and
 // the video source of the real flight mode. A value is checked and saved when the field is left (Enter or Tab); a
-// refused value keeps the old one. Arayüz ölçeği (ol, as QGC's UI Scaling) is chosen and saved with "Uygula", which
+// refused value keeps the old one. Arayüz ölçeği (as QGC's UI Scaling) is chosen and saved with "Uygula", which
 // opens the interface again: Qt scales the whole window only when it opens (ui_scale.h).
 import QtQuick 2.15
 import QtQuick.Controls 2.15

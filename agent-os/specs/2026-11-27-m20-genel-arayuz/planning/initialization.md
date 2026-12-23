@@ -6,7 +6,7 @@ kökünde; repoya taşınırken bu spec'in `planning/` klasörüne kopyalanır).
 
 ## Fikrin kaynağı (aynen)
 
-Hüseyin'in 23.11.2026 toplantısı (Ahmet'in aktardığı sözler, `Follow/devir.md` bölüm 000):
+Hüseyin'in 23.11.2026 toplantısı (Ahmet'in aktardığı sözler, çalışma arşivi: `devir.md` bölüm 000):
 
 > Simülasyon arayüzündeki bazı panelleri istersem kapatıp açabiliyor olmak istiyorum. [...] Mimarideki, stackdek,
 > diyagramdaki, döngüdeki her bir kısmı bir blok olarak düşün, istersen arayüzde bile bu şekilde kullanabilirsin, nasıl
@@ -39,9 +39,9 @@ sim, dron, zincir ve kayıt sürer; her işin terminalde kısa bir karşılığ�
 
 ## Dayanaklar
 
-- Tasarım: `Follow/m06_Bloklar_ve_Arayuz_Tasarimi.pdf` Bölüm 1 (istek tablosu), 2–3 (bloklar, takas, gölge kipi,
+- Tasarım: çalışma arşivi: `m06_Bloklar_ve_Arayuz_Tasarimi.pdf` Bölüm 1 (istek tablosu), 2–3 (bloklar, takas, gölge kipi,
   güvenlik), 7 (kayıt), 8 (arayüz), 9 (insan boyu), 10.3 (H1–H16), 11 (yapım sırası).
-- Kararlar: `Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/kararlar.md` K1, K5, K6, K7, K9.
+- Kararlar: çalışma arşivi: `kararlar.md` K1, K5, K6, K7, K9.
 - Araştırma: `Bloklar_Arastirmasi/a4_arayuz/rapor.md` (+ `v11a/`, `v11b/` taslakları).
 - Prototip: `Bloklar_Arastirmasi/u1_arayuz_iskelet/` (Qt Quick 5.15.13 iskeleti, `rapor.md`, `ekran/`, kasmama ölçümü).
 - Eski panel tasarımı: Autopilot `ozellik/m06-sim-v2` `agent-os/specs/2026-11-16-m06-sim-v2/panel.md` (v10).

@@ -60,8 +60,8 @@ BlockCatalog::BlockCatalog(QObject *parent) : QObject(parent)
 
 BlockCatalog::~BlockCatalog()
 {
-	// task group 12 (yk): ~QProcess (the first member, so destroyed last) kills a reader still running and says
-	// finished(); the slot must not run then on the cards and problems already destroyed (as Px4Command, r6 K5)
+	// task group 12: ~QProcess (the first member, so destroyed last) kills a reader still running and says
+	// finished; the slot must not run then on the cards and problems already destroyed (as Px4Command)
 	disconnect(&_process, nullptr, this, nullptr);
 }
 

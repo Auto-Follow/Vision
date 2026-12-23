@@ -332,7 +332,7 @@ TimedApplication::TimedApplication(int &argc, char **argv) : QGuiApplication(arg
 
 bool TimedApplication::notify(QObject *receiver, QEvent *event)
 {
-	// the thread first: _depth and metrics are the window thread's own (r4 D7: other threads must not read them)
+	// the thread first: _depth and metrics are the window thread's own (other threads must not read them)
 	if (QThread::currentThread() != _windowThread || !metrics || _depth > 0) { return QGuiApplication::notify(receiver, event); }
 
 	const int type = event->type();

@@ -13,6 +13,11 @@ Her grup ayrı commit; önce düşen test, sonra değişiklik. Grup bitince test
   - Eskisi de çalışır ve yenisini söyler (bir sonraki etiketten sonra kalkar): `vision_zinciri --hiz`, `--yuva`; `vision_karsilastir --cikti`; `af_arayuz`
   - Kimse kullanmadığı için doğrudan değişti: `--kamera-konusu` → `--kamera-topic`; `AF_ARAYUZ_EKRAN`, `AF_PORTAL_KAPALI` → `AUTO_FOLLOW_…`; `AF_H264_BORU` → `AUTO_FOLLOW_H264_HATTI`
   - Arayüz eski Autopilot'la da çalışır: `sim_ozet` ve `sim_karsilastir` yoksa `ozet` ve `karsilastir` aranır; yardımcı programlara PX4 değişkeni iki adıyla verilir. `sim_konum_paylas`'a yalnız `--seed` verilir — 521 Python, 313 arayüz testi geçti
-- [ ] 5 İç adlar, test adları ve test verisi
-- [ ] 6 Yorumlar
+- [x] 5 İç adlar, test adları ve test verisi: kişi adı yerine işin adı (`FollowModeParams.qml`, `GovdeDogrultusuYon`, `takip_ayar_*`); kutu renklerinin anahtarları `sim` / `vision` / `follow`
+  - Bu sırada bulunan hata: kart gelmeden önce `govde_dogrultusu` seçeneğinin kutusu yanlış renkteydi; düzeldi, testi eklendi
+  - 521 Python testi geçti; arayüzde 313 testin 311'i ilk koşuda, testte eski ad kalmış 2'si düzeltildikten sonra geçti
+- [x] 6 Yorumlar: kişi adları, çalışma sırasındaki takma adlar, sohbet alıntıları ve kişisel yollar çıktı; gerekçeler kaldı
+  - Her dosyada yorum dışındaki kodun aynı kaldığı betikle karşılaştırıldı; m10 ve Pi programının dosyalarına dokunulmadı
+  - Yorumlardaki "K6", "K12" göndermelerinin karşılığı artık depoda: `../2026-11-27-m20-genel-arayuz/kararlar.md`
+  - Kartların "Sorumlu" satırı ve örnek blokların yazarı `Ahmet Kazal`; yapay zekâ kullanımı README'nin "Geliştirme yöntemi" bölümünde yazıyor
 - [ ] Bağımsız inceleme, "Kendin dene" adımları

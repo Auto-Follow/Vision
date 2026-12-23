@@ -1,5 +1,5 @@
 // Karşılaştır, in the card of İnsanı bul, Hedefi seç, Pikselden yön and Gecikme / gürültü (spec 8b; Vision m12
-// §24–§26, ko): A = the option that runs, B = another one; on the recorded frames (the trial that plays, else the one
+// §24–§26): A = the option that runs, B = another one; on the recorded frames (the trial that plays, else the one
 // chosen in Kayıtlar) or live (the cheap slots only). The progress comes from the chain's "karsilastirma" status; the
 // result from the comparison folder's metrikler.json (TrialTimeline, worker thread): the table, section by section,
 // and the frames B missed and A found (red on the playback's time line).
@@ -17,7 +17,7 @@ Column {
     // the requests go to the chain: it runs (the process finder) or its status comes (a playback)
     readonly property bool chainThere: root.chainRunning || vision.live
     readonly property bool liveAllowed: slot === "hedef_secici" || slot === "pikselden_yon" || slot === "bozucu"
-    // the options of B: the catalogue's, then the chain's built-in kinds (ko's list); not the one that runs
+    // the options of B: the catalogue's, then the chain's built-in kinds; not the one that runs
     readonly property var choices: {
         var out = []
         var opts = card && card.options ? card.options : []
@@ -34,12 +34,12 @@ Column {
     readonly property bool mine: root.comparison !== null && (k.yuva === undefined || k.yuva === slot)
     readonly property bool liveRun: mine && k.tur === "canli"
     readonly property var result: timeline.compare
-    // r5 A: a recorded comparison's result belongs to its trial (metrikler.json's "deneme"): shown only while that
+    // a recorded comparison's result belongs to its trial (metrikler.json's "deneme"): shown only while that
     // trial plays or is chosen in Kayıtlar
     readonly property string trialFolder: root.replaying ? root.replayFolder : root.chosenTrial
     readonly property bool forThisTrial: result.trial !== undefined && timeline.compareIsFor(trialFolder)
     readonly property bool hasResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot) && forThisTrial
-    // task group 12 (r6 N9): "another trial's" only while a trial plays or is chosen; with none there is no "this trial"
+    // "another trial's" only while a trial plays or is chosen; with none there is no "this trial"
     readonly property bool otherTrialsResult: result.rows !== undefined && (result.slot === undefined || result.slot === slot) && !forThisTrial
                                               && trialFolder !== ""
     readonly property string trialName: root.replaying ? (root.replay.deneme || "") : root.chosenTrial !== ""
@@ -47,7 +47,7 @@ Column {
     width: parent ? parent.width : 300
     spacing: 4
 
-    // r5 S: "%100" only for all of it, "%0" only for none (the same rule as the pipeline's)
+    // "%100" only for all of it, "%0" only for none (the same rule as the pipeline's)
     function pct(v) { return v === undefined || v === null ? "—" : v >= 1 ? "%100" : v <= 0 ? "%0" : v >= 0.9995 ? ">%99,9"
                              : v < 0.0005 ? "<%0,1" : "%" + Theme.num(v * 100, 1) }
     function val(v, unit) {

@@ -7,7 +7,7 @@
 #include <QObject>
 #include <QProcess>
 
-// No request is ever dropped silently (r4 O1, O2): while the client runs (in a paused sim "commander takeoff" waits for
+// No request is ever dropped silently: while the client runs (in a paused sim "commander takeoff" waits for
 // PX4's stopped clock: lockstep), a new request waits in a queue and goes when the one before it is done, as when typed
 // one after another in pxh>. Every request, its waiting and the client's answer are reported for Olaylar. The client's
 // "Tamam" is not PX4's acceptance: commander returns 0 for a refused command too (Commander.cpp, v1.17); PX4's answer

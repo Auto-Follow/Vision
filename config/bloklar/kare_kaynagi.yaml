@@ -8,7 +8,7 @@ code_name: kare kaynağı
 what: >-
   Kameranın karelerini zincire verir. Zincir geride kalmamak için yalnız en yeni kareyi işler; arada gelenler atlanır
   ve sayılır (kayıtlı videoda her kare seçeneği hiçbirini atlamaz).
-# input / output: what goes in and out (blok_io, 12.12). The format of an arrow is written once, on the output of the
+# input / output: what goes in and out. The format of an arrow is written once, on the output of the
 # block that makes it; an input names the block it comes from (from) and has fields of its own only when the chain
 # changes the value on the way (via) or nothing in the catalogues makes it. tests/test_zincir_blok_bicimi.py checks
 # every live path and field against the status message the real chain sends.
@@ -51,13 +51,13 @@ swap: restart
 options:
   - option: gz
     name: Gazebo kamerası
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: Vision src/vision/zincir/kaynaklar.py · GzKaynagi (simin saati /world/<dünya>/clock)
     only: sim
   - option: video
     name: Kayıttan (video dosyası)
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: Vision src/vision/zincir/kaynaklar.py · VideoKaynagi (yanında kamera_kareler.csv varsa kare zamanları ondan)
     input:
@@ -65,7 +65,7 @@ options:
       link: "video dosyası"
   - option: kayittan
     name: Kayıttan oynat (deneme klasörü)
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: >-
       Vision src/vision/zincir/kayittan.py · KayittanKaynagi (kamera.mkv + kamera_kareler.csv; karenin zamanı
@@ -76,7 +76,7 @@ options:
       link: "kamera.mkv, kamera_kareler.csv"
   - option: picamera2
     name: Pi kamerası (Camera Module 3)
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: "Vision src/vision/zincir/kaynaklar.py · Picamera2Kaynagi (Pi'de denenmedi)"
     only: pi

@@ -1,4 +1,4 @@
-// Yeni blok (spec 12; Vision m12 §27–29, y7), in the cards of İnsanı bul, Hedefi seç and Pikselden yön:
+// Yeni blok (spec 12; Vision m12 §27–29), in the cards of İnsanı bul, Hedefi seç and Pikselden yön:
 // "Şablondan başla" copies the slot's template to ~/auto-follow-bloklar/ (the chain answers with its path and card);
 // ".py dosyası seç…" (Ubuntu's file window, or a file dropped here) reads the file's card without running it;
 // "Tak" sends it to the chain, which tests it while the old block runs on: refused → red with the chain's reason.
@@ -21,7 +21,7 @@ Rectangle {
     readonly property bool reading: mine && (blockFile.revision, blockFile.readingOf(path))
     readonly property string readError: mine ? (blockFile.revision, blockFile.errorOf(path)) : ""
     readonly property var fileCard: path !== "" ? (blockFile.revision, blockFile.cardOf(path)) : ({})
-    // the card to show: the file's own as read here (also a template's copy once it is read: r5 N, the user edits it
+    // the card to show: the file's own as read here (also a template's copy once it is read; the user edits it
     // and its card must follow), else the template's from the chain's answer
     readonly property var card: fileCard.yazan !== undefined ? fileCard : work.state === "template" && work.kart ? work.kart : null
     // the file block that runs now (status: its path, author, what; its AYARLAR values in the slot's settings)
@@ -127,7 +127,7 @@ Rectangle {
                     enabled: nb.chainThere && !nb.locked && nb.work.state !== "testing" && nb.readError === ""
                     tip: "Zincir dosyayı sınar; o arada eski blok çalışmayı sürdürür"
                     onClicked: {
-                        blockFile.read(nb.path, settings.visionDir)   // the card as the file is now (r5 N)
+                        blockFile.read(nb.path, settings.visionDir)   // the card as the file is now
                         nb.root.attachBlock(nb.slot, nb.path)
                     }
                 }

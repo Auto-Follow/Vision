@@ -1,4 +1,4 @@
-"""m08 GG1: the YOLOv8 output decode (pure), the ONNX file's information, the opencv_onnx detector
+"""m08: the YOLOv8 output decode (pure), the ONNX file's information, the opencv_onnx detector
 and the model recipes. A tiny fake model is written by the tests (sahte_onnx); the real model files
 are used only when they are there (outside the repository: rule 9)."""
 

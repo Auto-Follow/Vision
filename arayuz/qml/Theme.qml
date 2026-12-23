@@ -1,4 +1,4 @@
-// Colours and small helpers of the interface: QGroundControl's dark theme, as in the v2 design Ahmet liked.
+// Colours and small helpers of the interface: QGroundControl's dark theme, as in the v2 design.
 pragma Singleton
 import QtQuick 2.15
 
@@ -10,7 +10,7 @@ QtObject {
     readonly property color line: "#474747"
     readonly property color textPrimary: "#ffffff"
     readonly property color textSecondary: "#bfbfbf"
-    readonly property color textMuted: "#a6a6a6"     // 6.1 against a card (4.4 before: Ahmet, 03.12, texts easy to read)
+    readonly property color textMuted: "#a6a6a6"     // 6.1 against a card (4.4 before): texts easy to read
     readonly property color textDisabled: "#8c8c8c"  // closed buttons and lists: still look closed
     readonly property color accent: "#3A9BDC"
     readonly property color accentDark: "#1f4f70"
@@ -24,7 +24,7 @@ QtObject {
     readonly property real hfov: 66.0   // [deg] horizontal_fov 1.151917 rad
     readonly property real vfov: 40.1   // [deg] from the 2304 x 1296 picture
     readonly property real cameraTilt: 35.0  // [deg] down
-    readonly property real wantedDistance: 12.0 // [m] Kurt's AUTO FOLLOW default distance (shown as a guide only)
+    readonly property real wantedDistance: 12.0 // [m] AUTO FOLLOW default distance (shown as a guide only)
 
     // a number with a decimal comma, as Turkish is written
     function num(x, digits) { return Number(x).toFixed(digits).replace(".", ","); }

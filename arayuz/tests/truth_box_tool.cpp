@@ -1,4 +1,4 @@
-// The purple ground truth box in a full-size picture (task group 12; r5's "Testin sınamadığı": the sample kamera.mkv is
+// The purple ground truth box in a full-size picture (the sample kamera.mkv is
 // 64 × 36, so the boxes, in 2304 × 1296 pixels, fell outside it and no scenario looked at where the box is drawn).
 //
 //   truth_box_tool make <records folder>

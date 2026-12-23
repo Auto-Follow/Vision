@@ -12,7 +12,7 @@ class CameraItem : public QQuickItem
 {
 	Q_OBJECT
 	Q_PROPERTY(QRectF imageArea READ imageArea NOTIFY imageAreaChanged) // where the picture is, item coords
-	Q_PROPERTY(QRectF secondArea READ secondArea NOTIFY imageAreaChanged) // split: the right copy's place, else empty
+	Q_PROPERTY(QRectF secondArea READ secondArea NOTIFY imageAreaChanged) // the right copy's place, else empty
 	Q_PROPERTY(bool split READ split WRITE setSplit NOTIFY splitChanged)
 
 public:

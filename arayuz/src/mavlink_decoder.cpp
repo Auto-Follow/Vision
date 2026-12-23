@@ -15,9 +15,9 @@ namespace
 // message ids and CRC_EXTRA (MAVLink common.xml as built in PX4 v1.17: mavlink_msg_*.h)
 constexpr quint32 HEARTBEAT = 0, SYS_STATUS = 1, ATTITUDE = 30, GLOBAL_POSITION_INT = 33, RADIO_STATUS = 109,
 		  BATTERY_STATUS = 147, ESTIMATOR_STATUS = 230, VIBRATION = 241, EXTENDED_SYS_STATE = 245, STATUSTEXT = 253, AVAILABLE_MODES = 435;
-// tlm (07.12): QGC's telemetry bar
+// QGC's telemetry bar
 constexpr quint32 GPS_RAW_INT = 24, ATTITUDE_QUATERNION = 31, VFR_HUD = 74, ALTITUDE = 141, HOME_POSITION = 242;
-// ufk (07.12): QGC's "Next WP distance"
+// QGC's "Next WP distance"
 constexpr quint32 NAV_CONTROLLER_OUTPUT = 62;
 
 int crcExtra(quint32 msgId)
@@ -76,7 +76,7 @@ QString fixedText(const uchar *p, int place, int size)
 
 constexpr int MAV_AUTOPILOT_PX4 = 12, MAV_TYPE_GCS = 6, MAV_COMP_ID_AUTOPILOT1 = 1;
 constexpr quint32 MAV_MODE_PROPERTY_NOT_USER_SELECTABLE = 2;
-constexpr int CLOCK_SLOTS = 4; // r6 K2: clocks kept per message kind (more PX4 than two, restarts)
+constexpr int CLOCK_SLOTS = 4; // clocks kept per message kind (more PX4 than two, restarts)
 constexpr int GPS_FIX_TYPE_3D_FIX = 3;
 
 // Adapted from QGroundControl v5.1.4, src/Utilities/Math/QGCMath.cc (QGC::limitAngleToPMPIf),
@@ -179,7 +179,7 @@ void MavlinkDecoder::frame(quint32 msgId, int sysId, int compId, int seq, const 
 	}
 
 	_link.onPacket(sysId, compId, seq, nowMs / 1000.0);
-	// bb: QGC counts each of its links apart; what it counted over two links' mix before they were seen is dropped
+	// QGC counts each of its links apart; what it counted over two links' mix before they were seen is dropped
 	_qgc.onPacket(sysId, compId, seq, _link.qgcKeyOfLast(sysId, compId));
 	_qgc.forgive(_link.takeForgiven());
 	_allFrames++;
@@ -196,7 +196,7 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 	// only the shown PX4's own messages count once a heartbeat was seen (not QGC's, not a camera's, not another PX4's)
 	const bool fromAutopilot = _sysId == 0 || sysId == _sysId;
-	// r6 K2: the clocks of the shown PX4's autopilot (another component may have a clock of its own)
+	// the clocks of the shown PX4's autopilot (another component may have a clock of its own)
 	const bool clockOfShown = _sysId != 0 && sysId == _sysId && compId == MAV_COMP_ID_AUTOPILOT1;
 
 	switch (msgId) {
@@ -224,12 +224,12 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 			_v.batteryMs = nowMs;
 			_v.batteryRate.onMessage(nowMs / 1000.0);
 
-			if (full[32] == 0) { qgcBattery(full); } // ufk: QGC's battery 0 (BatteryFactGroupListModel.cc:108-111)
+			if (full[32] == 0) { qgcBattery(full); } // QGC's battery 0 (BatteryFactGroupListModel.cc:108-111)
 		}
 
 		break;
 
-	case NAV_CONTROLLER_OUTPUT: // ufk: QGC (VehicleFactGroup.cc:195-206): wp_dist uint16 at 24
+	case NAV_CONTROLLER_OUTPUT: // QGC (VehicleFactGroup.cc:195-206): wp_dist uint16 at 24
 		if (fromAutopilot) {
 			_v.qgc.wpDist = readLe<quint16>(full, 24);
 			_v.qgc.navSeen = true;
@@ -430,9 +430,9 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	case AVAILABLE_MODES: {
 		if (compId != MAV_COMP_ID_AUTOPILOT1) { break; }
 
-		// every PX4's own list, also of one not shown now (r6 K3): PX4 sends it only on request (QGC asks when it first
+		// every PX4's own list, also of one not shown now: PX4 sends it only on request (QGC asks when it first
 		// hears a PX4 and when AVAILABLE_MODES_MONITOR's seq changes), and that PX4 may be shown later. A pause of a PX4
-		// keeps its list (r6 K1). A list of another length is a new list (r4 D1: a shorter one must not keep the modes
+		// keeps its list. A list of another length is a new list (a shorter one must not keep the modes
 		// it no longer has), and so is one that starts again from its first mode (the same length, other modes). Like
 		// QGC, a PX4 restarted with another build shows the old names until a new list comes.
 		ModeList &list = _modeLists[sysId];
@@ -456,7 +456,7 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 	}
 }
 
-// A PX4's heartbeat: which PX4 is shown (task group 12, r6 K3). QGC 5.1.4 makes the first vehicle it hears the active
+// A PX4's heartbeat: which PX4 is shown (task group 12). QGC 5.1.4 makes the first vehicle it hears the active
 // one; a later one only gets "Connected to Vehicle n" (MultiVehicleManager.cc:129-133). A silent vehicle is not
 // removed: after 3.5 s QGC says "Communication lost" and it stays the active one (VehicleLinkManager.cc:100-156,
 // _autoDisconnect false); QGC removes a vehicle only when its link closes (a UDP link: never by itself), then the
@@ -464,7 +464,7 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 // the sim, where it has no vehicle list to choose from:
 //  - the shown PX4 stays shown while it is silent, whatever another PX4 says (a real drone's radio out of reach and a
 //    SITL left open behind it: no value of the SITL's is shown);
-//  - only in the sim mode (ak, r8: in real flight the drone's radio out for 3 s would show a SITL first heard
+//  - only in the sim mode (in real flight the drone's radio out for 3 s would show a SITL first heard
 //    meanwhile, "connected"; QGC does not): a PX4 first heard when the shown one had already been silent for 3 s (not
 //    connected: PX4 closed in the sim and another instance opened) is shown in its place;
 //  - a PX4 heard before the shown one (left by the rule above) is shown again as soon as it talks: QGC's active
@@ -494,7 +494,7 @@ void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
 	_v.lastHeartbeatMs = nowMs;
 	_v.customMode = readLe<quint32>(full, 0);
 
-	// tlm: QGC's Vehicle::_updateArmed (Vehicle.cc:1209-1232): an arm starts the flight time and the flight distance
+	// QGC's Vehicle::_updateArmed (Vehicle.cc:1209-1232): an arm starts the flight time and the flight distance
 	// from 0 and a new trajectory (_flightTimerStart 1615-1621, TrajectoryPoints::start); a disarm stops both
 	if (armed && !_v.armed) {
 		QgcBar &q = _v.qgc;
@@ -511,7 +511,7 @@ void MavlinkDecoder::heartbeat(int sysId, const uchar *full, double nowMs)
 	_v.armed = armed;
 }
 
-// tlm: QGC's Vehicle::coordinateChanged, sent only for a new coordinate (Vehicle.cc:876-880); while armed QGC's
+// QGC's Vehicle::coordinateChanged, sent only for a new coordinate (Vehicle.cc:876-880); while armed QGC's
 // TrajectoryPoints::_vehicleCoordinateChanged (TrajectoryPoints.cc:11-41) adds a step to the flight distance only when
 // it is longer than 2 m from the last point counted, and only then moves that point
 void MavlinkDecoder::qgcCoordinate(const Coordinate &c)
@@ -537,7 +537,7 @@ void MavlinkDecoder::qgcCoordinate(const Coordinate &c)
 	}
 }
 
-// tlm: QGC's VehicleFactGroup::_handleAttitudeWorker (VehicleFactGroup.cc:108-127)
+// QGC's VehicleFactGroup::_handleAttitudeWorker (VehicleFactGroup.cc:108-127)
 void MavlinkDecoder::qgcAttitude(float roll, float pitch)
 {
 	_v.qgc.roll = double(limitAngleToPMPIf(roll)) * (180.0 / M_PI); // qRadiansToDegrees
@@ -545,7 +545,7 @@ void MavlinkDecoder::qgcAttitude(float roll, float pitch)
 	_v.qgc.attitudeSeen = true;
 }
 
-// ufk: QGC's BatteryFactGroup::_handleBatteryStatus (BatteryFactGroupListModel.cc:103-143): the cells added up to
+// QGC's BatteryFactGroup::_handleBatteryStatus (BatteryFactGroupListModel.cc:103-143): the cells added up to
 // the first UINT16_MAX, then the extension's up to the first 0; -1 = not known
 void MavlinkDecoder::qgcBattery(const uchar *full)
 {
@@ -620,7 +620,7 @@ QVariantMap MavlinkDecoder::qgcValues(double nowMs) const
 {
 	const QgcBar &q = _v.qgc;
 	const auto value = [](bool has, const QString &text) { return QVariantMap{{"has", has}, {"text", has ? text : QString()}}; };
-	// ufk: the attitude indicator's number as well [deg]
+	// the attitude indicator's number as well [deg]
 	const auto angle = [&value](bool has, const QString &text, double deg) {
 		QVariantMap m = value(has, text);
 		m["value"] = has ? deg : 0.0;
@@ -640,11 +640,11 @@ QVariantMap MavlinkDecoder::qgcValues(double nowMs) const
 	m["roll"] = angle(q.attitudeSeen, qgcNumber(q.roll, 1), q.roll);
 	m["flightTime"] = value(q.everArmed, qgcElapsed(std::max(0.0, flightS)));
 	m["flightDistance"] = value(q.everArmed, qgcNumber(q.flightDistance, 1));
-	// ufk: VehicleFact.json:152-157: no decimals; PX4 sends it only while the topic changes (NAV_CONTROLLER_OUTPUT.hpp)
+	// VehicleFact.json:152-157: no decimals; PX4 sends it only while the topic changes (NAV_CONTROLLER_OUTPUT.hpp)
 	QVariantMap next = value(q.navSeen, qgcNumber(q.wpDist, 0));
 	next["stale"] = q.navSeen && nowMs - q.navMs > 3000;
 	m["nextWaypointDistance"] = next;
-	// ufk: BatteryFact.json: percent no decimals, voltage and current two
+	// BatteryFact.json: percent no decimals, voltage and current two
 	QVariantMap battery = value(q.batterySeen, qgcNumber(q.batteryPercent, 0));
 	battery["voltage"] = q.batterySeen ? qgcNumber(q.batteryVoltage, 2) : QString();
 	battery["current"] = q.batterySeen ? qgcNumber(q.batteryCurrent, 2) : QString();
@@ -674,11 +674,11 @@ int MavlinkDecoder::otherSysId(double nowMs) const
 	return other;
 }
 
-// r6 K2: one time stamp (time_boot_ms) of the shown PX4. arrival - time since boot = when it booted, on this clock (plus
+// one time stamp (time_boot_ms) of the shown PX4. arrival - time since boot = when it booted, on this clock (plus
 // the link's delay, which wanders: within CLOCK_MATCH_MS it is the same clock). The nearest clock seen takes it. The time
 // going back to a clock that was left, again and again = two clocks in turn = two PX4: one PX4 has one clock. A restart,
 // a paused sim (its clock stops: PX4 SITL runs on the sim's time), losses, repeats and frames out of order never do that.
-// ak (r8): nor do one PX4's late frames (every return counted before, also a step forward; tolerance 3 s):
+// nor do one PX4's late frames (every return counted before, also a step forward; tolerance 3 s):
 //  - QGC stalls and sends its backlog: in order, so the time never goes back (only a step back counts, not one forward);
 //  - a radio beside USB gives out its backlog among USB's fresh frames: up to CLOCK_MATCH_MS late it is the same clock,
 //    and a frame not newer than its clock's newest says nothing (a restarted PX4's frames of before, still coming);
@@ -785,7 +785,7 @@ QList<MavlinkDecoder::Mode> MavlinkDecoder::modes() const
 
 QList<MavlinkDecoder::Text> MavlinkDecoder::takeTexts(double nowMs)
 {
-	// r4 D2: a text of exactly 50 or 100 characters has no shorter last chunk (PX4 sends no empty one): MAVLink says it
+	// a text of exactly 50 or 100 characters has no shorter last chunk (PX4 sends no empty one): MAVLink says it
 	// ends when no chunk comes for a while; QGC waits too. 1 s after its last chunk it is whole.
 	if (nowMs >= 0) {
 		for (auto it = _v.chunks.begin(); it != _v.chunks.end();) {
@@ -878,7 +878,7 @@ QVariantMap MavlinkDecoder::health(double nowMs) const
 		m["qgcLost"] = double(_qgc.lost);
 		m["qgcReceived"] = double(_qgc.received);
 		m["level"] = q < 0 ? "none" : bars(q) >= 3 ? "good" : bars(q) == 2 ? "warn" : "bad";
-		// bb: one PX4 over two links at once (USB and a radio): the better one above, each one's here (best first)
+		// one PX4 over two links at once (USB and a radio): the better one above, each one's here (best first)
 		m["links"] = c ? _link.links(sys, comp) : 0;
 		QVariantList each;
 

@@ -5,11 +5,11 @@
 // the new window finds them as every opening does (the process finder).
 //
 // Which wins: --olcek on the command line, then QT_SCALE_FACTOR in the environment, then the saved setting (default 100).
-// The window must fit the screen (olc, 03.12): a scale that leaves less than kMinWidth × kMinHeight is made smaller when
+// The window must fit the screen: a scale that leaves less than kMinWidth × kMinHeight is made smaller when
 // the interface opens, to the largest multiple of 5 % that fits. The choice itself stays saved: a larger screen uses it.
 // The screen is known only after QGuiApplication, the scale is read by it: when the scale must be smaller, main() starts
 // the program again in the same process (execv) before any window is made, with the screen's room in AUTO_FOLLOW_EKRAN.
-// With several screens (kon, 04.12) the scale fits the one with the least room, as the window may be moved to it, and the
+// With several screens the scale fits the one with the least room, as the window may be moved to it, and the
 // smallest window is the same on all of them.
 //
 // The variable the interface sets for itself is removed once the application is made, so the programs it starts (QGC,

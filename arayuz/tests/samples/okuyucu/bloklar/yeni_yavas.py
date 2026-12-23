@@ -1,1 +1,1 @@
-# Ahmet yeni_secici esik 0 1
+# Örnek yeni_secici esik 0 1

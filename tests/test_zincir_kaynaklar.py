@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG2: kare kaynaklari (video, picamera2 sahte modulle)."""
+"""Vision zinciri (m12): kare kaynaklari (video, picamera2 sahte modulle)."""
 
 import os
 import sys
@@ -132,7 +132,7 @@ GZ_KUYRUKLARI = ("GZ_TRANSPORT_SNDHWM", "GZ_TRANSPORT_RCVHWM")
 
 
 def test_gz_kuyruklarini_sinirla_yalniz_konmamislari():
-    # ram_0612 (06.12): gz-transport keeps 1000 messages a connection by default; a 1920x1080
+    # gz-transport keeps 1000 messages a connection by default; a 1920x1080
     # frame is 6.2 MB, so a subscriber that fell behind filled 13 GiB in about a minute. 50: 1.7 s
     from vision.zincir import kaynaklar
 

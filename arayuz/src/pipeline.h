@@ -4,7 +4,7 @@
 // PX4 bridge's message in the sim (m06 requirement 14) and from QGC's forwarding when it does not come (real flight). This class only turns those numbers into the boxes' lines (Turkish, with a
 // decimal comma), so that the rules are tested without a window; the panel draws them.
 //
-// A box: {order, slot, name, codeName, option, optionText, owner ("us" | "ortatepe" | "kurt" | "px4"), level (0 good,
+// A box: {order, slot, name, codeName, option, optionText, owner ("sim" | "vision" | "follow" | "px4"), level (0 good,
 // 1 off / no information, 2 warning, 3 stopped), live, metrics, groundTruth (bool), reason}.
 // An arrow between box i and i + 1: {text, flowing}.
 #pragma once
@@ -41,7 +41,7 @@ public:
 	static QString optionText(const QString &slot, const QString &option, const QString &name);
 
 	// a metric's / a setting's label as a person reads it (K13 terms), its unit; an unknown key: "_" -> " "
-	static QString percentText(double share);         // a 0-1 share: "%99,6", never "%100" unless all of it (r5 S)
+	static QString percentText(double share);         // a 0-1 share: "%99,6", never "%100" unless all of it
 	static QString metricLabel(const QString &key);
 	static QString metricUnit(const QString &key);    // "%" (a share 0–1), "ms", "°" or ""
 	static QString settingLabel(const QString &key);

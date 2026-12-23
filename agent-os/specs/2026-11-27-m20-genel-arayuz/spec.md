@@ -191,7 +191,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
   **07.12 (sim_acilis):** "Aç" önce `kur.sh --denetle --json`'a bakar (px4, baglar, eklentiler); kur.sh'ın düzelttiği eksik
   varsa kur.sh'ı arayüz çalıştırır (pencere açık kalır, aşamayı ve kur.sh'ın son satırını gösterir), başarısızsa ya da PX4
   derlenmemişse sim açılmaz ve nedeni pencerede. Terminaldeki komut `script -qefc` ile çalışır (pxh> ve Ctrl+C aynı); çıktısı
-  `gunluk/sim_terminal_<tarih>.log`, çıkış kodu `.cikis`. Komut PX4 görünmeden (ya da görüldükten sonraki 20 sn içinde hatayla)
+  `gunluk/sim_terminal_<tarih>.log`, çıkış kodu `.exit`. Komut PX4 görünmeden (ya da görüldükten sonraki 20 sn içinde hatayla)
   biterse Simi aç yeniden açılır: kaç sn sonra, çıkış kodu, son satırlar.
 - "Simi kapat" (Durum ayrıntısı): PX4'e SIGINT (pxh>'te Ctrl+C ile aynı); 10 sn'de kapanmazsa bildirir.
 - **Yetim Gazebo koruması:** arayüzün açtığı simde PX4 çıkınca o simin Gazebo süreçleri 5 sn sonra hâlâ varsa kapatılır
@@ -805,7 +805,7 @@ A6)**
 
 ## Existing Code to Leverage
 
-**u1 arayüz iskeleti (`Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/u1_arayuz_iskelet/`)**
+**u1 arayüz iskeleti (çalışma arşivi: `u1_arayuz_iskelet`)**
 - 13 C++ sınıfı (kamera, sim durumu, sahne, MAVLink çözücü, durum JSON'u, `px4-commander`, portal, model ön denetimi,
   düzen, tarif, ölçüm, senaryo sürücüsü) ve 20 QML dosyası taşınır; kod içi adlar İngilizceye çevrilir, mantık korunur.
 - `betikler/` (ekran dışı senaryo, `olc.sh`, `sim_olc_ab2.sh`, `gz_islemci.sh`, `sim_hizi.py`), `araclar/sahte_kamera.cpp`,
@@ -1053,7 +1053,7 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
 - Testler önce yazıldı, eski kodda düştü, yenide geçti. Canlı simde disarm → arm → uçuş → iniş → disarm 4/4.
 - Kararsız test (bu işle ilgisiz): `scenario_cross_single`, `ctest -j4` yükünde bir kez düştü; tek başına 3/3 geçti.
 - Denenmeyenler: gerçek Pixhawk ve telsiz; gerçek uçuş kipi yalnız senaryo testiyle (`arm_state_real.json`, `attitude_3d_real.json`).
-- Ayrıntı, resimler ve video: `Follow/3_m06_Simulasyon/Deneme/arm_3b_1312/` (repoda değil).
+- Ayrıntı, resimler ve video: çalışma arşivinde `arm_3b_1312` (repoda değil).
 - Birleştirmeden sonra (`deney/ekip-denemesi`, 9c8d787): derleme uyarısı 0, ctest 259/259, Vision pytest 457 geçti 2 atlandı, ruff temiz, ev klasörü değişmedi.
 
 ### Yapay ufuk ve 3B yönelim her açılışta açık (13.12)
@@ -1081,7 +1081,7 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   - ATTITUDE 50/sn gelirken yeni sürümde kare işinin %99'u 2,1 ms (taban 0,4–0,6 ms). İşlemci yükü tek çekirdeğin ~%7–9'u kadar fazla.
   - Yalnız değişince çizimde (kullanımdaki gibi) yeni sürüm 50 kare/sn çiziyor, taban ~1 kare/sn. Pencere iş parçacığının 8 ms'den geç kaldığı adım 15 sn'de 29–52 (taban 9). En geç adım ikisinde de 10–12 ms.
   - Açılışta, ATTITUDE yokken fark yok.
-  - Ayrıntı: `Follow/3_m06_Simulasyon/Deneme/yonelim_acilista_acik/` (repoda değil).
+  - Ayrıntı: çalışma arşivinde `yonelim_acilista_acik` (repoda değil).
 - **Bilinen sınırlar:**
   - Varsayılan kart boyunda (1920 × 1080'de 250 px, 1366 × 768'de 240 px) yapay ufkun yalnız üst kısmı görünür. 3B'yi görmek için kaydırmak gerekir. Kart yaklaşık 620 px uzun olunca ikisi tam görünür.
   - Kart boyu bu işte değiştirilmedi: büyütülseydi Üstten görünüş küçülürdü, bu da istenmemişti.
@@ -1133,7 +1133,7 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   aChainThatGetsNoFrameIsNotShownLive; test_px4_bridge::losRateEdgeCases; senaryolar scenario_block_card_fixes
   (ofset 415), scenario_block_card_review (416), scenario_block_card_no_frame (417).
 - **Bilinen sınırlar:** gerçek uçuşta "AF_LOS: durdu" (m24, zincir Pi'de); canlı simde denenmedi.
-- **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 1, KÜÇÜK 4; hepsi düzeltildi (m24'e ait K1 dışında). Rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-kucuk-duzeltmeler-incelemesi/` (repoda değil).
+- **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 1, KÜÇÜK 4; hepsi düzeltildi (m24'e ait K1 dışında). Rapor çalışma arşivi: `2026-12-14-kucuk-duzeltmeler-incelemesi` (repoda değil).
 
 ### Kamera paneli ve başlık düzeltmeleri (14.12)
 - **Amaç:** Ahmet'in daha önce söylediği üç küçük kusur.
@@ -1171,7 +1171,7 @@ metinleri), H27 (`.post`'ta tek ek bağlantı, sahibi PX4 köprüsü; eski A4'ü
   - Eşleme pencerenin ortasında açılırsa ilk yarım saniyede başlık bir kez "yavaş" diyebilir, sonra döner. Bu zararsız.
   - Kesik kutunun etiketleri ("seçilen · %NN", "◆ ground truth") görüntünün kenarından taşabilir. Bu iş değiştirmedi.
   - Canlı simde başlık henüz görülmedi.
-- **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 0, KÜÇÜK 3; üçü de düzeltildi (K2: duran mor kutu artık yeniden boyanmıyor; ground truth açık, insan duruyor: değişince çizimde 52 → 7 kare/sn, CPU %26 → %12). Rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-kucuk-duzeltmeler-incelemesi/` (repoda değil).
+- **Bağımsız inceleme (14.12):** ENGEL 0, ORTA 0, KÜÇÜK 3; üçü de düzeltildi (K2: duran mor kutu artık yeniden boyanmıyor; ground truth açık, insan duruyor: değişince çizimde 52 → 7 kare/sn, CPU %26 → %12). Rapor çalışma arşivi: `2026-12-14-kucuk-duzeltmeler-incelemesi` (repoda değil).
 
 ### Uyarlanan kodun kaynak notları (15.12)
 - **Amaç:** Arayüzde başka projelerden uyarlanan iki fonksiyon var; kaynakları yazıyor ama lisansları yazmıyor: QGroundControl'ün açı sarması (`limitAngleToPMPIf`) ve MAVLink C kütüphanesinin quaternion → roll/pitch/yaw dönüşümü (ikisi de `mavlink_decoder.cpp`).

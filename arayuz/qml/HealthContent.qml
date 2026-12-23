@@ -1,4 +1,4 @@
-// Sağlık (spec 11; sa's design 02_saglik_paneli.png): PX4's own vibration measures, the EKF's test ratios and flags,
+// Sağlık (spec 11): PX4's own vibration measures, the EKF's test ratios and flags,
 // and the telemetry link, side by side. Every value says how old it is and how often it comes on this link; an old one
 // turns grey and gives no colour. "nasıl hesaplandı ▸" tells which message, which field, how PX4 computes it and where
 // the threshold comes from. Values come five times a second from the MAVLink thread (MavlinkSource.health).

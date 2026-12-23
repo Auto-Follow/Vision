@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG1: blok sozlesmeleri — kutu ve yon denetimi."""
+"""Vision zinciri (m12): blok sozlesmeleri — kutu ve yon denetimi."""
 
 import math
 

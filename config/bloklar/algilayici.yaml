@@ -37,9 +37,9 @@ swap: restart
 options:
   - option: kusursuz_kutu
     name: Simin gerçek kutusu
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
-    code: Vision src/vision/zincir/bloklar.py · KusursuzKutu (kutuyu sim_kutu_paylas yayınlar)
+    code: Vision src/vision/zincir/bloklar.py · GroundTruthKutu (kutuyu sim_kutu_paylas yayınlar)
     only: sim
     input:  # the picture is not used: the box comes ready, of the same frame
       from: [ground_truth]
@@ -50,13 +50,13 @@ options:
     ayarlar: [gorunen_esigi]
   - option: opencv_onnx
     name: Model dosyası (.onnx, OpenCV DNN)
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m08
     code: Vision src/vision/algilama/onnx_opencv.py · OnnxAlgilayici (ayrı süreçte)
     ayarlar: [guven]
   - option: ultralytics_pt
     name: Model dosyası (.pt, Ultralytics)
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m08
     code: Vision src/vision/algilama/ultralytics_pt.py · UltralyticsAlgilayici (ayrı süreçte; paket H8)
     only: sim

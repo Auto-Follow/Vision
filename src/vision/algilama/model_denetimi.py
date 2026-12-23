@@ -2,7 +2,7 @@
 4), in this order:
 
     1 the extension and the profile's rule        here, at once
-    2 a .pt is a zip (PyTorch's format)            here, at once; and Ultralytics must be there (H8)
+    2 a .pt is a zip (PyTorch's format)            here, at once; and Ultralytics must be there
       an .onnx is a protocol buffer with a graph   here, at once (onnx_bilgisi)
     3 loaded in a new detector process (safe load) algilayici_sureci.SurecAlgilayici, in a thread
     4 its task is detection                        in that process

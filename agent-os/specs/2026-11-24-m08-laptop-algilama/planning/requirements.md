@@ -66,12 +66,12 @@ yeri (m07 / m23) ve yöntemini yazar; fark ölçülemez, sınır olarak kaydedil
 ### Existing Code to Reference
 
 **Similar Features Identified:**
-- Feature: p1 algılayıcısı - Path: `Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/p1_prototip/algilayici.py`
+- Feature: p1 algılayıcısı - Path: çalışma arşivi: `p1_prototip`
   (`OnnxAlgilayici`: letterbox, decode, sınıf, NMS; `UltralyticsAlgilayici`: güvenli yükleme, iş parçacığı sınırı, BGR)
 - Feature: a2 ölçüm betikleri - Path: `Bloklar_Arastirmasi/a2_algilama/betikler/` (dışa aktarım ve OpenCV ↔ Ultralytics
   karşılaştırması)
 - Feature: modeller - Path: Vision `origin/model-training:models/` (`person_detection_model_v0.1.pt`, `v0.2`, `v0.3(probably
-  overfitted)`); kalıcı kopyalar `Follow/3_m06_Simulasyon/Deneme/modeller/{onnx,pt}/`
+  overfitted)`); kalıcı kopyalar çalışma arşivi: `modeller`
 - Components to potentially reuse: m12'nin algılayıcı alt süreci, blok sınayıcısı, ayar kanalı
 
 **Q11 (27.11, K11, Ahmet):** Birden çok kişi olacak mı, hedef nasıl seçilsin?

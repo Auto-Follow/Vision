@@ -1,4 +1,4 @@
-// A gate for gz-transport callbacks (29.11). gz-transport copies a topic's handlers under its lock and calls them
+// A gate for gz-transport callbacks. gz-transport copies a topic's handlers under its lock and calls them
 // outside it (NodeShared::CheckHandlerInfo, TriggerCallbacks), so a callback can still run after its node unsubscribed
 // or was destroyed: on closing in the sim, with Gazebo's poses coming ~60 a second, a reader's callback wrote into a
 // reader already destroyed ("double free or corruption"). Every callback goes through the gate; the owner's destructor

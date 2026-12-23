@@ -39,7 +39,7 @@ VARSAYILAN_GUVEN = 0.25  # Ultralytics' and the old sim's default
 
 
 class AlgilayiciError(RuntimeError):
-    """The detector process cannot start or has ended; Turkish message. siniflar: s2's Ö5 (the
+    """The detector process cannot start or has ended; Turkish message. siniflar (the
     classes to choose from when the class of a model is not clear), else None."""
 
     def __init__(self, mesaj: str, siniflar: list[str] | int | None = None) -> None:
@@ -91,7 +91,7 @@ def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: 
         gri = np.full((*deneme, 3), 114, np.uint8)
         gri.flags.writeable = False
         t0 = time.perf_counter()
-        algilayici.algila(gri)  # the first call is slow (a2 2.3): not on a real frame
+        algilayici.algila(gri)  # the first call is slow (m08 spec): not on a real frame
         ilk_ms = (time.perf_counter() - t0) * 1000
     except ModelError as hata:  # a model that cannot be used: its Turkish reason as it is
         baglanti.send(("hata_baslangic", str(hata), hata.siniflar))

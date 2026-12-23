@@ -22,7 +22,7 @@ import numpy as np
 
 from vision.algilama import ModelError
 
-NMS_IOU = 0.7  # Ultralytics' default (a2 4.3); fixed
+NMS_IOU = 0.7  # Ultralytics' default; fixed
 GUVEN_ALT = 0.05  # the lowest threshold the chain accepts: what the detector process decodes at
 GUVEN_ARALIGI = (0.05, 0.95)
 GRI = 114  # Ultralytics' padding colour
@@ -81,7 +81,7 @@ def cikti_matrisi(cikti: np.ndarray) -> np.ndarray:
 
 
 def sinif_sec(nc: int, sinif: int | None = None, adlar: list[str] | None = None) -> int:
-    """The class that is the person (K2, spec requirements 2 and 3; Ö5):
+    """The class that is the person (K2, spec requirements 2 and 3):
 
     sinif given     that one (0 <= sinif < nc)
     one class       class 0 whatever its name (v0.1's is "Persona")

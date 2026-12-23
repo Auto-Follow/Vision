@@ -1,4 +1,4 @@
-// "Farklı kaydet…" (spec 12; Vision m12 §31, y7): the preset under a name of one's own, into
+// "Farklı kaydet…" (spec 12; Vision m12 §31): the preset under a name of one's own, into
 // ~/auto-follow-kayitlar/tarifler/. The chain checks the name (git's names are not free; letters, digits, _ and -) and
 // answers with a suggestion; a name already used asks "Üstüne yazılsın mı?" (main.qml, ConfirmDialog).
 import QtQuick 2.15

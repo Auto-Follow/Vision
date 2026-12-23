@@ -4,7 +4,7 @@
 // for the health indicators (spec 11) VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE and the link quality of every frame.
 // No socket, no thread and no clock of its own: the caller gives the time, so the tests run it on recorded bytes.
 // Assumption (update when m05/m24 is written): PX4 is system <any>, component 1, autopilot MAV_AUTOPILOT_PX4.
-// Two PX4 forwarded by QGC (task group 12, r6 K2 and K3): one is shown, the one QGC 5.1.4 shows by itself (the first
+// Two PX4 forwarded by QGC (task group 12): one is shown, the one QGC 5.1.4 shows by itself (the first
 // heard; see heartbeat(); in the sim one exception, setSimMode()); another one shown = nothing of the old one's values
 // stays. Two PX4 with the same system id cannot be told apart (QGC cannot either): duplicateSysId() says so.
 #pragma once
@@ -35,7 +35,7 @@ public:
 	static constexpr double HEARTBEAT_TIMEOUT_MS = 3000; // spec 2: no heartbeat for 3 s = PX4 not there
 
 	void feed(const QByteArray &datagram, double nowMs);
-	// ak (r8): the interface's mode, sim or real flight (the window's: --kip, the top bar). The one exception to QGC's
+	// the interface's mode, sim or real flight (the window's: --kip, the top bar). The one exception to QGC's
 	// rule of which PX4 is shown (a PX4 first heard after the shown one fell silent takes its place: heartbeat()) holds
 	// only in the sim; in real flight QGC's rule alone. Not told: real flight (no vehicle shown that QGC does not show)
 	void setSimMode(bool sim) { _simMode = sim; }
@@ -49,13 +49,13 @@ public:
 	quint32 customMode() const { return _v.customMode; }
 	bool armed() const { return _v.armed; }
 	int sysId() const { return _sysId; }               // system id of the PX4 shown, 0 = none yet
-	// another PX4's heartbeat in the last 3 s (its system id; the newest one's), 0 = none (r4 D3)
+	// another PX4's heartbeat in the last 3 s (its system id; the newest one's), 0 = none
 	int otherSysId(double nowMs) const;
-	// r6 K2: two PX4 send with the shown system id (a SITL of instance 0 and a real Pixhawk are both system 1, rcS:140
+	// two PX4 send with the shown system id (a SITL of instance 0 and a real Pixhawk are both system 1, rcS:140
 	// and mavlink_params.c): the boot clock in their ATTITUDE or GLOBAL_POSITION_INT went back and forth between two
 	// values in the last 10 s. The values shown are then a mix of the two. One PX4 has one clock, also when it is
 	// heard over two links at once (USB and a radio: two sequence counters, so the counters alone cannot tell).
-	// ak (r8): a false "two PX4" in flight is worse than a late or a missed one: named after about 4 s, and only if the
+	// a false "two PX4" in flight is worse than a late or a missed one: named after about 4 s, and only if the
 	// two booted more than CLOCK_MATCH_MS apart (a radio's backlog beside USB can be 15 s late: clockAt())
 	bool duplicateSysId(double nowMs) const;
 	static constexpr double CLOCK_MATCH_MS = 20000;      // one clock: (arrival - time since boot) within this
@@ -81,7 +81,7 @@ public:
 	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet
 	int batteryState() const { return _v.batteryState; }
 	double batteryMs() const { return _v.batteryMs; }   // when the battery was last heard of (SYS_STATUS / BATTERY_STATUS), 0 = never
-	// r6 N7: the battery is old after 3 of its measured intervals, at least 5 s (a slow radio sends it every 3.5 s and
+	// the battery is old after 3 of its measured intervals, at least 5 s (a slow radio sends it every 3.5 s and
 	// rarer: a fixed 5 s made it grey and green in turn); 1 s until two of its messages came
 	double batteryInterval() const { return _v.batteryRate.nominal(1.0); }
 	bool batteryStale(double nowMs) const
@@ -97,28 +97,28 @@ public:
 	QVariantMap health(double nowMs) const;
 	quint64 badChecksums() const { return _badCrc; }
 	QList<Mode> modes() const;                        // the shown PX4's, in its order (mode_index)
-	// mk (01.12, m06 Adım 62): only in the sim, PX4's mode list as the PX4 bridge asked for it on its own MAVLink link
+	// only in the sim, PX4's mode list as the PX4 bridge asked for it on its own MAVLink link
 	// (the Dron message's output.available_modes: {system, seq, modes: [{custom_mode, name, selectable, ...}]}; empty:
 	// none). PX4 sends AVAILABLE_MODES only when asked and QGC asks only when it connects: an interface opened after QGC
-	// never gets QGC's (ENGEL 1, ua 01.12). Used only while QGC's list of the shown PX4 did not come, and only for the
+	// never gets QGC's. Used only while QGC's list of the shown PX4 did not come, and only for the
 	// PX4 of that system id; a standard mode named as in QGC's list (builtinModeName)
 	void setBridgeModes(const QVariantMap &available);
 	QString modesSource() const;                      // whose list modes() is: "qgc", "kopru" or "" (none)
 	static constexpr double CHUNK_WAIT_MS = 1000;     // a chunked text with no chunk for this long is whole
-	// STATUSTEXTs since the last call; with the time [ms], also the chunked ones whose end was not marked (r4 D2)
+	// STATUSTEXTs since the last call; with the time [ms], also the chunked ones whose end was not marked
 	QList<Text> takeTexts(double nowMs = -1);
 
 	// PX4's fixed name of a mode (px4_custom_mode.h, as QGC shows it); an external mode without a name: "Dış mod <n>"
 	static QString builtinModeName(quint32 customMode);
 
-	// tlm (07.12): the values of QGC's telemetry bar (QGC v5.1.4's default for a multicopter, and Pitch, Roll), from
+	// the values of QGC's telemetry bar (QGC v5.1.4's default for a multicopter, and Pitch, Roll), from
 	// the same PX4 messages and in the same way as QGC (VehicleFactGroup.cc, Vehicle.cc, TrajectoryPoints.cc; the
 	// .cpp names the lines), so the interface and QGC side by side show the same numbers. For each of groundSpeed,
 	// climbRate, altitude, homeDistance, pitch, roll, flightTime, flightDistance: {has, text} (text as QGC writes
 	// it: one decimal, "-0.0" as "0.0"; the flight time "hh:mm:ss"); and armed, everArmed (an arm seen since this
 	// PX4 was first heard), armedAtFirstSight (it was armed when first heard: the flight counts from then, as in a
 	// QGC opened in flight), homeSeen, positionSeen, altitudeInvalid (PX4 sent NaN: no valid height).
-	// ufk (07.12): pitch and roll also carry their value [deg] (QGC's attitude indicator); nextWaypointDistance
+	// pitch and roll also carry their value [deg] (QGC's attitude indicator); nextWaypointDistance
 	// {has, text, stale} (QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, whole metres; stale: none for over
 	// 3 s); battery {has, text (percent), voltage, current, chargeState} (QGC's BatteryFactGroup of battery id 0, from
 	// BATTERY_STATUS only: percent and current "" when PX4 sent -1, voltage "" without a cell).
@@ -137,24 +137,24 @@ private:
 		std::array<quint32, 3> clipping{};
 		std::optional<std::array<quint32, 3>> previous;
 	};
-	// r6 K2: the boot moments of the clocks heard in one message kind (arrival - time since boot), the newest four
+	// the boot moments of the clocks heard in one message kind (arrival - time since boot), the newest four
 	struct Clocks {
 		struct Slot { double offsetMs{0}, lastMs{0}; quint32 newestBootMs{0}; };
 		QVector<Slot> known;
 		int current{-1};      // the slot of the last time stamp taken (a late one is not)
 	};
-	// tlm: a coordinate as PX4 sends it (degrees * 1e7, height [mm]); QGC compares the whole (QGeoCoordinate ==)
+	// a coordinate as PX4 sends it (degrees * 1e7, height [mm]); QGC compares the whole (QGeoCoordinate ==)
 	struct Coordinate {
 		qint32 lat{0}, lon{0}, alt{0};
 		bool valid{false};
 		bool operator==(const Coordinate &o) const { return valid == o.valid && lat == o.lat && lon == o.lon && alt == o.alt; }
 	};
-	// tlm: what QGC keeps of a vehicle for its telemetry bar (QGC's Vehicle and VehicleFactGroup)
+	// what QGC keeps of a vehicle for its telemetry bar (QGC's Vehicle and VehicleFactGroup)
 	struct QgcBar {
 		bool vfrSeen{false}, altitudeSeen{false}, altitudeMessage{false}, attitudeSeen{false}, quaternionSeen{false};
 		bool globalPositionSeen{false};
 		double groundSpeed{0}, climbRate{0}, altitude{0}, roll{0}, pitch{0}; // [m/s], [m], [deg]
-		// ufk: NAV_CONTROLLER_OUTPUT (QGC: VehicleFactGroup's distanceToNextWP) and battery id 0 (BatteryFactGroup)
+		// NAV_CONTROLLER_OUTPUT (QGC: VehicleFactGroup's distanceToNextWP) and battery id 0 (BatteryFactGroup)
 		bool navSeen{false}, batterySeen{false};
 		double wpDist{0}, navMs{0};     // [m]; when it came [ms]
 		double batteryPercent{0}, batteryVoltage{0}, batteryCurrent{0}; // [%], [V], [A]; NaN = not known
@@ -164,7 +164,7 @@ private:
 		double armMs{0}, disarmMs{0};   // the last arm and the disarm after it (0 = still armed)
 		double flightDistance{0};       // [m]
 	};
-	// everything shown of one PX4: another PX4 shown = all of it anew (r6 K3: no value of two vehicles mixed)
+	// everything shown of one PX4: another PX4 shown = all of it anew (no value of two vehicles mixed)
 	struct Values {
 		double lastHeartbeatMs{0};
 		quint32 customMode{0};
@@ -204,7 +204,7 @@ private:
 	bool _simMode{false};
 	Values _v;
 	QHash<int, Vehicle> _vehicles;     // every PX4 heard (system id): its place in the order heard, first and last heartbeat
-	QHash<int, ModeList> _modeLists;   // every PX4's own (system id): PX4 sends it only on request (r6 K1)
+	QHash<int, ModeList> _modeLists;   // every PX4's own (system id): PX4 sends it only on request
 	int _bridgeSysId{0};               // the system id of the PX4 bridge's list (setBridgeModes), 0 = none
 	QList<Mode> _bridgeModes;          // in PX4's order
 	bool qgcListed() const { return !_modeLists.value(_sysId).modes.isEmpty(); }

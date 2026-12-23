@@ -1,5 +1,5 @@
-"""Vision zinciri (m12) GG18: Karsilastir, kayittan (spec §24): ayni kayitta iki secenek kare kare,
-kare basina CSV, metrikler (bolum bolum), "B'nin kacirip A'nin buldugu" kareler; p1'in
+"""Vision zinciri (m12): Karsilastir, kayittan (spec §24): ayni kayitta iki secenek kare kare,
+kare basina CSV, metrikler (bolum bolum), "B'nin kacirip A'nin buldugu" kareler; prototipin
 degerlendir.py tanimlari; zincirin compare istegi ayri surecle."""
 
 import csv
@@ -140,7 +140,9 @@ def test_kayit_metrikleri_p1_tanimlariyla(tmp_path):
     o = km.kapsamlar(km.kare_sonuclari(tmp_path / "k", g), g)["hepsi"]
     assert (o["islenen_kare"], o["eslesen_kare"], o["gorunur_kare"]) == (5, 4, 2)
     assert o["algilama_orani_iou03"] == o["algilama_orani_iou05"] == o["recall"] == 0.5
-    assert o["yanlis_alarm_kare_orani"] == 0.4 and o["false_alarm"] == 0.5  # p1: / 5, live: / 4
+    assert (
+        o["yanlis_alarm_kare_orani"] == 0.4 and o["false_alarm"] == 0.5
+    )  # the prototype: / 5, live: / 4
     assert o["iou_bulunan"]["ort"] == 0.5 and o["secilen_kutu_insan_orani"] == 0.3333
     assert o["yon_hatasi_derece"]["n"] == 3 and o["yon_hatasi_derece"]["en_cok"] == 90.0
     assert o["yok_orani_gorunurken"] == 0.0
@@ -180,7 +182,7 @@ def test_compare_istegi_ayri_surecte_ilerleme_durumda(tmp_path):
 
 
 def test_var_olan_cikti_klasoru_reddedilir_eski_sonuc_yeni_gibi_gorunmez(tmp_path):
-    """r3 O4 (GG25): a compare into a folder that holds a comparison is refused before anything
+    """A compare into a folder that holds a comparison is refused before anything
     runs (the old log stays); the status reads only the progress file of its own process."""
     import subprocess
     import sys
@@ -212,7 +214,7 @@ def test_var_olan_cikti_klasoru_reddedilir_eski_sonuc_yeni_gibi_gorunmez(tmp_pat
 
 
 def test_compare_goreli_yollar_zincirin_klasorune_gore(tmp_path, monkeypatch):
-    """r3 D1 (GG25): relative paths of a compare request are of the chain's folder (the process
+    """Relative paths of a compare request are of the chain's folder (the process
     runs there); the folder in the status is absolute (the interface reads it from elsewhere)."""
     from vision.zincir.karsilastir import KarsilastirmaSureci
 
@@ -232,7 +234,7 @@ def test_compare_goreli_yollar_zincirin_klasorune_gore(tmp_path, monkeypatch):
 
 
 def test_bozucu_karsilastirmasi_son_kararlar_ve_karar_yasi(tmp_path):
-    """r3 D3 (GG25): Gecikme / gürültü compared on a record: the decisions still waiting when the
+    """Gecikme / gürültü compared on a record: the decisions still waiting when the
     record ends are written at their own time (no "missed" frames at the end), and the age of the
     decisions (the only thing a delay changes in an open loop) is in the numbers."""
     klasor = sahte_deneme(tmp_path)
@@ -250,8 +252,8 @@ def test_bozucu_karsilastirmasi_son_kararlar_ve_karar_yasi(tmp_path):
 
 
 def test_ayni_zamanli_kareler_kendi_kararini_alir(tmp_path):
-    """r3 D6 (GG25): af_los.csv carries the frame's kare_no (its last column): frames with the
-    same t_kare (bi's trial: three frames at one sim time) each get their own decision."""
+    """af_los.csv carries the frame's kare_no (its last column): frames with the
+    same t_kare (a recorded trial: three frames at one sim time) each get their own decision."""
     from vision.zincir.kayit import AF_LOS_SUTUNLARI
 
     assert AF_LOS_SUTUNLARI[-1] == "kare_no"  # added last: readers by name are not touched

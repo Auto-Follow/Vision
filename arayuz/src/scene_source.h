@@ -25,7 +25,7 @@
 #include <gz/msgs/stringmsg.pb.h>
 #include <gz/transport/Node.hh>
 
-// sim_kutu_paylas's boxes of the last ~1 s, each with the sim stamp of its camera frame (r5 B4): while the camera panel
+// sim_kutu_paylas's boxes of the last ~1 s, each with the sim stamp of its camera frame: while the camera panel
 // shows the frame the chain's boxes belong to (~60 ms old), the ground truth box is that frame's too, not the newest.
 class BoxHistory
 {
@@ -104,13 +104,13 @@ public:
 	QString routeFolder() const { return _routeFolder; }
 
 	Q_INVOKABLE QStringList sections(const QString &route) const; // sections of a route file, in order
-	// the box of the frame with this sim stamp [s] (frame matching, r5 B4); empty: none within 50 ms
+	// the box of the frame with this sim stamp [s] (frame matching); empty: none within 50 ms
 	Q_INVOKABLE QVariantList boxAt(double stamp);
 	Q_INVOKABLE bool startRoute(const QString &route, const QString &section = QString());
 	Q_INVOKABLE bool stopPerson();
 	// the keyboard: speed [m/s] and world heading [rad] to /model/<person>/cmd_yon (gz.msgs.CmdVel2D)
 	Q_INVOKABLE bool sendDirection(double speed, double theta);
-	// the speed of every "git" line of the routes, at once (InsanHareket, 05.12): [m/s] 0.3 to 6, or 0 for the route's
+	// the speed of every "git" line of the routes, at once (InsanHareket): [m/s] 0.3 to 6, or 0 for the route's
 	// own speeds, to /model/<person>/hiz (gz.msgs.Double). False (nothing sent) for any other value, or without Gazebo.
 	Q_INVOKABLE bool setRouteSpeed(double speed);
 	// what the Özel box of Rota's Hız reads: a speed in m/s (a comma or a point), -1 if it is not one from

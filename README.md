@@ -204,6 +204,10 @@ Yeni paket: sabit sürümle eklenir; hem **Python 3.12/x86_64** (laptop) hem **P
 - Commit öncesi: `.venv/bin/ruff format . && .venv/bin/ruff check . && .venv/bin/pytest -q`
 - Video, log, veri seti, model ağırlığı repoya girmez.
 
+## Geliştirme yöntemi
+
+Vision zinciri (`src/vision/zincir/`, `src/vision/algilama/`) ve arayüz (`arayuz/`), yapay zekâ destekli kodlama aracı Claude Code (Anthropic) ile geliştirildi: kodun büyük kısmını, ölçüm denemelerinin çoğunu ve belge taslaklarını bu araç hazırladı. Gereksinimler, tasarım kararları, kabul ve görsel değerlendirme Ahmet Kazal'a aittir.
+
 ## Agent OS v2.1.1
 Kurulu: `agent-os/` (standartlar, bu repoya ait spec'ler) + `.claude/` — profil `auto-follow-repo`.
 Komutlar Claude Code'da `/agent-os:` önekiyle görünür: `/agent-os:shape-spec`, `/agent-os:write-spec`, `/agent-os:create-tasks`, `/agent-os:implement-tasks`, `/agent-os:orchestrate-tasks`.

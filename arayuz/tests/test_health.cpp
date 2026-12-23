@@ -1,5 +1,5 @@
-// Task group 9: the health indicators (spec 11). sa's reference implementation (samples/saglik/saglik_ref.py, a copy of
-// Deneme/saglik_gostergeleri/kod) is the specification: (1) its recorded cases (samples/saglik/health_cases.json, made
+// Task group 9: the health indicators (spec 11). The Python reference implementation (samples/saglik/saglik_ref.py, a
+// copy of the Python reference) is the specification: (1) its recorded cases (samples/saglik/health_cases.json, made
 // by make_health_samples.py) must give the same percentages, float counters and levels here, frame by frame; (2) the
 // behaviours of its tests (test_saglik_ref.py) are written again below; (3) the decoder counts every whole frame before
 // its own id filter (frames of ids it does not know are not losses), a bad checksum is not a frame, a SiK radio's v1
@@ -117,7 +117,7 @@ void TestHealth::sameAsTheReferenceFrameByFrame()
 				QVERIFY2(lq.quality(sys, comp, t) == jsonQuality(s.value("quality")), qPrintable(where));
 				QVERIFY2(lq.quality(sys, comp, t + 9.9) == jsonQuality(s.value("quality_9_9")), qPrintable(where));
 				QVERIFY2(lq.quality(sys, comp, t + 10.1) == jsonQuality(s.value("quality_10_1")), qPrintable(where));
-				QVERIFY2(lq.links(sys, comp) == 1, qPrintable(where + " two links")); // bb: one link stays one link
+				QVERIFY2(lq.links(sys, comp) == 1, qPrintable(where + " two links")); // one link stays one link
 				checked++;
 			}
 		}
@@ -416,7 +416,7 @@ void TestHealth::vibrationEkfRadioBehaviours()
 	QCOMPARE(IntervalTracker().nominal(2.0), 2.0);
 }
 
-// (3) the decoder: every whole frame counts before its id filter (ana oturumun uyarısı, sa rapor §8)
+// (3) the decoder: every whole frame counts before its id filter
 void TestHealth::decoderCountsFramesItDoesNotKnow()
 {
 	const QByteArray mixed = sample("health_mixed.bin"), dropped = sample("health_dropped.bin");
@@ -425,7 +425,7 @@ void TestHealth::decoderCountsFramesItDoesNotKnow()
 	d.feed(mixed, 1000);
 	QCOMPARE(d.allFrames(), quint64(301));      // a heartbeat + 300, most of them ids the decoder does not know
 	// ... the ones it reads: heartbeat, ATTITUDE, ESTIMATOR_STATUS, EXTENDED_SYS_STATE, VIBRATION and (since task group
-	// 11, r4 O3) BATTERY_STATUS: 1 + 30 + 30 + 30 + 2 + 30; the 178 others are not decoded
+	// 11) BATTERY_STATUS: 1 + 30 + 30 + 30 + 2 + 30; the 178 others are not decoded
 	QCOMPARE(d.frames(), quint64(123));
 	const Counters *c = d.link().counters(1, 1);
 	QVERIFY(c != nullptr);

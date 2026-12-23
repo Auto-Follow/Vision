@@ -255,7 +255,7 @@ VARSAYILAN: dict[str, Any] = {
         "baud": 921600,
         "golgede_dinle": False,
         "kalp_atisi_bekle_s": 5.0,
-        "susma_s": 0.6,  # Kurt's mode forgets the old counter after 0.5 s of silence
+        "susma_s": 0.6,  # The follow mode forgets the old counter after 0.5 s of silence
     },
     "takas_kilidi": "yok",
     "durum": {"adresler": ["127.0.0.1:5610"]},
@@ -404,7 +404,7 @@ def depo_yolu(deger: str) -> str:
 
 
 def adres_coz(adres: Any) -> tuple[str, int]:
-    """'host:port' -> (host, port); TarifError when it is not one."""
+    """'host:port' -> (host); TarifError when it is not one."""
     if not isinstance(adres, str) or adres.count(":") != 1:
         raise TarifError(f"adres 'makine:port' olmalı, verilen: {adres!r}")
     makine, kapi = adres.split(":")
@@ -594,7 +594,7 @@ def ayar_kur(tarif_yolu: Path, komut_satiri: KomutSatiri | None = None) -> dict[
     """The final settings of a run: defaults < profile < recipe < command line, checked, with every
     path made absolute. Raises TarifError. dosyalar.tarif_sha256: the recipe file's sha256, taken
     before it is read (a change in between shows as a change at Kaydet, never as the file read:
-    spec §30, r3 O5)."""
+    spec §30)."""
     try:
         sha256 = hashlib.sha256(Path(tarif_yolu).read_bytes()).hexdigest()
     except OSError:

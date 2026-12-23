@@ -8,7 +8,7 @@ Try it on a running chain: vision_ayar yon ornek_bloklar/yon_pinhole.py
 
 import math
 
-YAZAN = "Claude (m12 örneği)"
+YAZAN = "Ahmet Kazal (m12 örneği)"
 NE_YAPAR = (
     "Bozulmasız iğne deliği kamera: pikseli kameranın eğimiyle gövde yönüne çevirir (m10'un "
     "bozulmasız hâliyle aynı)."

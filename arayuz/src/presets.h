@@ -28,8 +28,8 @@ public:
 	bool ready() const { return _ready; }
 
 	Q_INVOKABLE void load(const QStringList &folders);
-	Q_INVOKABLE void reload() { load(_folders); }   // after Kaydet / Farklı kaydet (r5 P)
-	// spec 12 (Vision m12 §31, y7): "git" (herkeste aynı) or "kendi" (senin); an own preset with the name of a git one is
+	Q_INVOKABLE void reload() { load(_folders); }   // after Kaydet / Farklı kaydet
+	// spec 12 (Vision m12 §31): "git" (herkeste aynı) or "kendi" (senin); an own preset with the name of a git one is
 	// "hidden" (the name opens git's); git's first, then one's own, by name
 	static QVariantList tagSources(const QVariantList &presets, const QString &gitFolder);
 
@@ -51,7 +51,7 @@ private:
 	QStringList _problems;
 	QString _gitFolder;     // the first folder: the presets in git ("herkeste aynı"); the others are one's own ("senin")
 	QStringList _folders;
-	QFileSystemWatcher _watcher; // the folders and their files: a new or rewritten preset is read again (r5 P)
+	QFileSystemWatcher _watcher; // the folders and their files: a new or rewritten preset is read again
 	QTimer _settle;
 	bool _ready{false}, _again{false};
 };

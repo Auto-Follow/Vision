@@ -13,7 +13,7 @@ Girdi
   0,001'e kadar sapmayı düzeltir, fazlasını reddeder). Dronun kendi eğimi içinde değil, yalnız
   kameranın gövdeye göre eğimi. Çözüm yoksa None: o kare bir şey söylemez.
 
-Bu hâliyle bozulmasız iğne deliği (pinhole) kamerası: simde Ortatepe'nin m10'uyla aynı yönü verir.
+Bu hâliyle bozulmasız iğne deliği (pinhole) kamerası: simde m10'yla aynı yönü verir.
 Değiştir: adımları kendi yönteminle; YAZAN ve NE_YAPAR satırlarını da.
 Tak: vision_ayar yon ~/auto-follow-bloklar/yon_benim.py (önce ayrı süreçte sınanır).
 """
@@ -30,7 +30,7 @@ def piksel_to_yon(
     u: float, v: float, kamera: dict, ayarlar: dict
 ) -> tuple[float, float, float] | None:
     """Kutunun ortasındaki pikselden gövde ekseninde birim yön."""
-    # 1. Piksel → kameranın bakışına göre sağa (xn) ve aşağı (yn) eğim (birimsiz)
+    # 1. Piksel → kameranın bakışına göre sağa ve aşağı eğim (birimsiz)
     xn = (u - kamera["cx"]) / kamera["fx"]
     yn = (v - kamera["cy"]) / kamera["fy"]
     # 2. Kameranın aşağı eğimi [radyan] (kaydırıcıdaki düzeltmeyle)

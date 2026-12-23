@@ -3,13 +3,13 @@ one packet for every frame worked, one a second while no frame comes, to every a
 profile's list (default 127.0.0.1:5610).
 
 The fields (assumption, H15: settled in m20's spec, then m05; to be updated when m03/m05 are
-written): see durum_paketi. Version 2 (the open blocks, K12; H23): every field of version 1 with
+written): see durum_paketi. Version 2 (the open blocks, K12): every field of version 1 with
 the same meaning, and yuvalar (the six slots of the pipeline, slotlar.py) and gercek (the ground
-truth the chain gets). Four field names are Turkish (Ahmet, 28.11): yuvalar, metrikler, gercek,
+truth the chain gets). Four field names are Turkish: yuvalar, metrikler, gercek,
 ayarlar; the others are English.
 Directions are body FRD unit vectors, boxes [px], times [s] on the source's clock, durations [ms].
 surum is raised when a field changes its meaning or fields every packet has are added. Two
-fields only some runs carry do not raise it (Claude's decision, 28.11: the interface and
+fields only some runs carry do not raise it (the interface and
 sim_kayit read version 2 and skip a field they do not know): oynatma (a playback of a trial
 folder) and karsilastirma (a comparison running or done), spec §23 and "Varsayımlar".
 """

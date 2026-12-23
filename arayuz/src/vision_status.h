@@ -3,8 +3,8 @@
 // interface uses today (m12 spec G8; assumption H15, update when m05 is written): kutular [[u0, v0, u1, v1, guven],
 // ...] in full-size pixels, secilen, yon [x, y, z] (body FRD), hedef_var, yas_ms, sureler, hata. Version 2 (open blocks,
 // kararlar K12; m12 spec requirement 12) adds "yuvalar" (the six slots of the pipeline: slot, option, name, status,
-// reason, hz, ms, input, output, ayarlar, metrikler, gercek) and "gercek" ({box, direction}); four of the new names
-// are Turkish by Ahmet's decision of 28.11 (yuvalar, metrikler, gercek, ayarlar), the others English.
+// reason, ms, input, output, ayarlar, metrikler, gercek) and "gercek" ({box, direction}); four of the new names
+// are Turkish by decision (yuvalar, metrikler, gercek, ayarlar), the others English.
 #pragma once
 
 #include <QByteArray>

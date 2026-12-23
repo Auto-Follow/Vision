@@ -2,19 +2,19 @@
 §24b): option B of Hedefi seç, Pikselden yön or Gecikme / gürültü works on every frame with the
 very same input as option A (the block in the slot); B's output never goes to PX4, only into the
 status: the two outputs of the last frame, their difference and the numbers of the last 30 s.
-vz's golge_fark_deg (m10 on the true box) is the special case of Pikselden yön.
+golge_fark_deg (m10 on the true box) is the special case of Pikselden yön.
 
     hedef_secici   B chooses from the same boxes; its direction comes from its own copy of A's
                    direction block (built from the same section: a block that keeps a state never
-                   sees B's box, r3 D8); A's direction when B chose A's box
+                   sees B's box); A's direction when B chose A's box
     pikselden_yon  B finds a direction for the same chosen box
     bozucu         B's own queue (gecikme_ms, her) gets the same decisions as a copy of A's
 
-A is the block in the slot now (r3 D7): when A's block or its settings change while the comparison
+A is the block in the slot now: when A's block or its settings change while the comparison
 runs, the name of A follows and the window starts again (the numbers are always the A of now);
 the disturber's copy of A takes A's new setting.
 
-B never holds A (spec §24b, r3 O2): it is built in a thread (a .py file is first tried in a
+B never holds A (spec §24b): it is built in a thread (a .py file is first tried in a
 process of its own, spec requirement 9), and on every frame it works only after A's decision has
 gone to Gecikme / gürültü and the sender. A user's .py file as B runs in a process of its own
 (_BSureci): the loop hands it the input and takes its answer without waiting; a frame that comes
@@ -93,7 +93,7 @@ def a_kimligi(zincir: Any, yuva: str) -> tuple[str, Any]:
     return f"{blok.ad}{ek}", bolum
 
 
-# --- a user's .py file as B: in a process of its own (r3 O2) ------------------------------------
+# --- a user's .py file as B: in a process of its own ------------------------------------
 
 
 def _b_cocuk(yuva: str, bolum: dict[str, Any], ayar: dict[str, Any], uc: Connection) -> None:
@@ -302,7 +302,7 @@ class CanliKarsilastirma:
         yon: Yon | None,
         karar: str,
     ) -> None:
-        """B on the frame's input (called by the loop after A's decision: spec §24b, r3 O2)."""
+        """B on the frame's input (called by the loop after A's decision: spec §24b)."""
         if self.durum_adi != "calisiyor":
             return
         self._a_izle(zincir)
@@ -380,7 +380,7 @@ class CanliKarsilastirma:
             self.blok.arkada_kapat()
 
     def _a_izle(self, zincir: Any) -> None:
-        """A is the block in the slot now (r3 D7): when it or its settings have changed, the name
+        """A is the block in the slot now: when it or its settings have changed, the name
         follows, the window starts again and the disturber's copy of A takes A's setting."""
         ad, bolum = a_kimligi(zincir, self.yuva)
         if bolum == self._a_bolumu:
@@ -409,7 +409,7 @@ class CanliKarsilastirma:
 
     def _secilenin_yonu(self, zincir: Any, a: dict[str, Any], b_sec: Kutu | None) -> Yon | None:
         """The direction of the box B chose (Hedefi seç): A's own when it is A's box, else from B's
-        copy of A's direction block (never A's object: r3 D8)."""
+        copy of A's direction block (never A's object)."""
         if b_sec is None:
             return None
         self._b_onceki = b_sec

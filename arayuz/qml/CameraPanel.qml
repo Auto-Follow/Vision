@@ -1,7 +1,7 @@
 // "Dronun kamerası": the newest camera frame (CameraItem, one texture), with two switches that start off:
 // "Yardımcı çizgiler" (distance arcs on the ground, the picture's centre) and "Modelin gördüğü" (the boxes of the
 // Vision chain's status, read generally: the chosen one green, the others yellow, with their confidence). No box is
-// drawn around the person by default (Ahmet's earlier request). The badge says how much of the person is in the
+// drawn around the person by default. The badge says how much of the person is in the
 // picture: in the sim from sim_kutu_paylas (KADRAJDA / KISMEN / KAYIP and the edge it left by), in real flight from
 // the detection (ALGILANDI · %güven / YOK). With no picture the panel says so and never shows an old frame as live.
 import QtQuick 2.15
@@ -16,7 +16,7 @@ Panel {
     property bool showBoxes: false
     property bool newestFrame: false   // "En yeni kare": no matching, the newest frame without the chain's boxes
     // frame matching (design §5.2): while boxes of the chain are drawn, the frame they belong to is shown
-    // r5 B5: Pikselden yön's cross and the two outputs of "A | B" (whatever card is open, "En yeni kare" or not) as well
+    // Pikselden yön's cross and the two outputs of "A | B" (whatever card is open, "En yeni kare" or not) as well
     readonly property bool wantsMatch: vision.live && (split || ((showBoxes || boxesOfBlock || crossOfBlock) && !newestFrame))
     onWantsMatchChanged: camera.setMatching(wantsMatch)
 
@@ -27,14 +27,14 @@ Panel {
     subtitle: root.replaying ? "kayıttan · " + (root.replay.deneme || "") + " · kare " + (root.replayFrame + 1).toLocaleString(Qt.locale("tr_TR"), "f", 0)
                                + " / " + Number(root.replay.toplam || 0).toLocaleString(Qt.locale("tr_TR"), "f", 0) + " · sim "
                                + Theme.num(root.replay.t || 0, 1) + " sn" + (replayVideo.error !== "" ? " · " + replayVideo.error : "")
-                               + (root.replay.not ? " · " + root.replay.not : "")   // the chain's note (a short video: rg, Vision r3 D5)
+                               + (root.replay.not ? " · " + root.replay.not : "")   // the chain's note (a short video)
             : camera.live ? liveSubtitle(camera, vision.frameRate)
                           : camera.hasSample ? "örnek kare (yalnız ekran dışı sınama) · görüntü gelmiyor: " + sourceText
                           : "görüntü gelmiyor: " + sourceText
     // the live camera's title (c: the camera, or the same values in a test: off screen the camera is never live;
     // statusRate: the chain's packets a second as they come, vision.frameRate). In frame matching the picture changes only
     // with the chain's packets: while it shows visibly fewer frames than come (c.shownSlow), both rates are said, the
-    // shown one before the matching's gap so a narrow panel still shows it (Ahmet, 05.12: a stuttering picture is not
+    // shown one before the matching's gap so a narrow panel still shows it (a stuttering picture is not
     // hidden behind the camera's 30 FPS); while the chain keeps up, as before. The cause is said only as far as it is
     // known: the chain's packets come as slowly too (one a frame it processed) -> the chain; they come at the camera's
     // rate but fewer frames are shown -> the interface (packets read together, a frame drawn late)
@@ -48,7 +48,7 @@ Panel {
     }
     bodyMargin: 8
 
-    // a live comparison (ko's shadow form: the status's karsilastirma.son, Vision m12 §24b): "A | B" shows the same frame
+    // a live comparison (the status's karsilastirma.son, Vision m12 §24b): "A | B" shows the same frame
     // twice, A's output on the left and B's on the right (spec 14d). Hedefi seç: the box each chose; Pikselden yön: where
     // each direction points in the picture, from the same chosen box. On when a comparison starts; × back to one frame.
     readonly property var liveCompare: {
@@ -59,7 +59,7 @@ Panel {
     onLiveCompareChanged: if (liveCompare === null) splitWanted = true   // the next comparison starts side by side again
     readonly property bool split: liveCompare !== null && splitWanted && (camera.live || camera.hasSample)
     readonly property var son: liveCompare !== null && liveCompare.son ? liveCompare.son : null
-    // r5 B5, r7 B1: what the boxes, the cross and "A | B" draw. Live: the newest packet's (with frame matching the picture
+    // what the boxes, the cross and "A | B" draw. Live: the newest packet's (with frame matching the picture
     // is its frame). In a playback the packet comes before the video's frame is decoded: the result of the frame on the
     // screen ({}: none, nothing is drawn). root.replay is new with every packet, so this follows the packets and the
     // video's frames
@@ -98,7 +98,7 @@ Panel {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
     }
 
-    // the picture's place inside the item (black bars around it); split: the left copy, area2 the right one
+    // the picture's place inside the item (black bars around it); the left copy, area2 the right one
     readonly property rect area: video.imageArea
     readonly property rect area2: video.secondArea
 
@@ -188,7 +188,7 @@ Panel {
                     x: parent.width - 2; width: 2; height: parent.height; color: edges.tone }
     }
 
-    // "Modelin gördüğü": the boxes of the newest status (in a playback of the frame on the screen: r7 B1), from full-size
+    // "Modelin gördüğü": the boxes of the newest status (in a playback of the frame on the screen), from full-size
     // pixels to the picture's place (ViewGeometry)
     Item {
         id: boxes
@@ -230,10 +230,10 @@ Panel {
 
     // the ground truth box (sim_kutu_paylas), purple and dashed, under İnsanı bul's and Hedefi seç's output, and alone when
     // the Ground truth block's card is open
-    // r5 B1: in a playback the recording's box, never the live sim's; r7 B1: of the moment of the frame on the screen
-    // (kamera_kareler.csv), not of the newest packet's; r5 B4: while the frame the chain's boxes belong to is shown
+    // in a playback the recording's box, never the live sim's; of the moment of the frame on the screen
+    // (kamera_kareler.csv), not of the newest packet's; while the frame the chain's boxes belong to is shown
     // (frame matching), the box of that frame, not the newest one
-    // mor: kamera_kareler.csv's time is when the frame arrived; its picture is older by the trial's stream delay, which the
+    // kamera_kareler.csv's time is when the frame arrived; its picture is older by the trial's stream delay, which the
     // chain's status tells (the card's; 0 or none: the frame's own time)
     readonly property real replayDelay: p.root.replay !== null && p.root.replay.yayin_gecikmesi_ms > 0 ? p.root.replay.yayin_gecikmesi_ms / 1000 : 0  // [s]
     readonly property var truthBoxNow: p.root.replaying ? (timeline.ready ? recordedScene.boxAt(timeline.timeOf(replayVideo.shownFrame) - p.replayDelay) : [])

@@ -157,7 +157,7 @@ QVariantMap KeyDrive::command(bool w, bool a, bool s, bool d, bool shift, double
 
 QString FlightModes::commanderWords(const QString &mode)
 {
-	if (mode == "AUTO FOLLOW") { return "mode ext1"; } // assumption: Kurt's mode is the first external mode
+	if (mode == "AUTO FOLLOW") { return "mode ext1"; } // assumption: the follow mode is the first external mode
 
 	if (mode == "Hold") { return "mode auto:loiter"; }
 

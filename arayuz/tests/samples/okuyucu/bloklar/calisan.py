@@ -1,1 +1,1 @@
-# Ahmet yon_kaydir kaydir -4 4
+# Örnek yon_kaydir kaydir -4 4

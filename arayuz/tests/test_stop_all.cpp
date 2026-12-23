@@ -1,4 +1,4 @@
-// The easy shutdown's rules (05.12; spec 1's 05.12 item), with a made-up clock: what each purpose stops and in
+// The easy shutdown's rules (spec 1's 05.12 item), with a made-up clock: what each purpose stops and in
 // which order (the recording before the chain, the chain before PX4, PX4 before Gazebo and the sim's helpers), a step
 // that does not stop in its time gets SIGTERM and is given up later while the next steps go on, Simi kapat and the
 // opening's question leave a chain that plays a recorded trial, the opening asks only without PX4. SignalWatch: the

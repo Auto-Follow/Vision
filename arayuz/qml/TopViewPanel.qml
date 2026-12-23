@@ -42,16 +42,16 @@ Panel {
                                                                           live.droneX, live.droneY, live.droneYaw) : null
     readonly property real sharedError: sharedSeen ? Math.sqrt(Math.pow(position.output.position[0] - position.input.position[0], 2)
                                                                + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
-    // the flying mode's estimate of the person against the ground truth (design §4.9, r6), from the PX4 bridge: Kurt's
-    // (target_est_ned) while AUTO FOLLOW flies, PX4's Follow Target estimator's (pos_est) while that flies
+    // the flying mode's estimate of the person against the ground truth (design §4.9), from the PX4 bridge: the follow
+    // mode's (target_est_ned) while AUTO FOLLOW flies, PX4's Follow Target estimator's (pos_est) while that flies
     readonly property var followMsg: root.followInfo
     readonly property var modeEstimate: root.sim && !fromRecord && live.droneSeen && followMsg.output !== undefined && followMsg.output !== null
                                         ? bridge.modeEstimateOf(followMsg, root.droneInfo, live.droneX, live.droneY) : ({})
     readonly property bool modeEstimateSeen: modeEstimate.x !== undefined
     readonly property var modePoint: modeEstimateSeen ? simBlocks.droneFrame(modeEstimate.x, modeEstimate.y, live.droneX, live.droneY,
                                                                              live.droneYaw) : null
-    // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame (r6); not
-    // while the bridge tells "stopped" (the sim paused, PX4 closed): the last request is not shown as live (r15 K1)
+    // … and his speed request (guidance.vel_cmd, north and east [m/s]) as an arrow from the drone, in its frame; not
+    // while the bridge tells "stopped" (the sim paused, PX4 closed): the last request is not shown as live
     readonly property var modeCommand: modeEstimateSeen && modeEstimate.who === "AUTO FOLLOW" && followMsg.status !== "stopped"
                                        && followMsg.output.auto_follow.guidance && followMsg.output.auto_follow.guidance.vel_cmd ? followMsg.output.auto_follow.guidance.vel_cmd : null
     readonly property var commandPoint: modeCommand && modeCommand.length >= 2
@@ -170,7 +170,7 @@ Panel {
                            : p.root.sim ? "insan görünmüyor (Gazebo'da dron ya da insan yok)" : "insan: algılama yok", 10, 20)
             }
 
-            // Kurt's speed request: an orange arrow from the drone, as long as 2 s of flight at that speed
+            // The follow mode's speed request: an orange arrow from the drone, as long as 2 s of flight at that speed
             if (p.commandPoint) {
                 var cmdSpeed = Math.sqrt(p.commandPoint.ahead * p.commandPoint.ahead + p.commandPoint.right * p.commandPoint.right)
                 if (cmdSpeed > 0.05) {
@@ -186,7 +186,8 @@ Panel {
                 }
             }
 
-            // Kurt's estimate: an orange cross, its distance beside it (the person's dot is the ground truth)
+            // The follow mode's estimate: an orange cross, its distance beside it (the person's dot is the ground
+            // truth)
             if (p.modeEstimateSeen) {
                 var e = [Math.max(8, Math.min(w - 8, point(p.modePoint.ahead, p.modePoint.right)[0])),
                          Math.max(8, Math.min(h - 8, point(p.modePoint.ahead, p.modePoint.right)[1]))]

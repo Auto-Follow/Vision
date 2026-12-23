@@ -1,4 +1,4 @@
-// "Arkada çalışanlar" (05.12; spec 1, its 05.12 item): the questions and the steps of the easy shutdown, in the
+// "Arkada çalışanlar" (spec 1, its 05.12 item): the questions and the steps of the easy shutdown, in the
 // confirmation's look (QGC's dark theme, v2). Only in the sim mode (main.qml).
 //  - askApp(): the window is closed (its ×, Ctrl+Q) while something runs: the list, Hepsini durdur ve kapat (the
 //    default: Enter), Açık bırak ve kapat (as before: nothing stops), Vazgeç (Esc: the window stays).

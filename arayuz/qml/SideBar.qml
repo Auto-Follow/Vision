@@ -1,5 +1,5 @@
 // The side bar picks the view (spec 3b, kararlar K14; QGC's Fly / Plan / Analyze Tools / Vehicle Setup): Uçuş, Bloklar,
-// Kayıtlar, Kurulum. Same place and look as before (the v2 design Ahmet liked): the current view has a blue bar and a
+// Kayıtlar, Kurulum. Same place and look as before (the v2 design): the current view has a blue bar and a
 // lighter tile. Panels open and close from ☰ Paneller and their ×.
 import QtQuick 2.15
 import QtQuick.Controls 2.15

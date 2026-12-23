@@ -21,7 +21,7 @@ class QUdpSocket;
 
 // A playback's last results by the frame they are of. The chain's packet comes before the video's frame is decoded
 // (a few ms; after a jump some hundred ms), so what is drawn on the picture is the result of the frame on the screen,
-// not the newest one (r5 B5). Kept as packets: nothing is converted until a frame is asked.
+// not the newest one. Kept as packets: nothing is converted until a frame is asked.
 class PlayedResults
 {
 public:

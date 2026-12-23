@@ -1,6 +1,6 @@
 // "● Kayıt" (spec 8): the trial's name, then sim_kayit <name> runs in a session of its own and writes the trial into
 // ~/auto-follow-kayitlar/denemeler/<date>_<time>_<name>/. Pressing "■" on the strip again stops it with Ctrl+C.
-// An optional purpose (ar1, 02.12) goes to sim_kayit's --amac, onto the trial's card (Kayıtlar shows it on the name);
+// An optional purpose goes to sim_kayit's --amac, onto the trial's card (Kayıtlar shows it on the name);
 // empty at every opening, no option when it is empty.
 import QtQuick 2.15
 import QtQuick.Controls 2.15

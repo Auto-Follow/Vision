@@ -1,11 +1,11 @@
-// Kurt's settings on the Takip modu card (kurtk, 05.12), in the sim only: read from PX4 and written to it with PX4's own
+// The follow mode's settings on the Takip modu card, in the sim only: read from PX4 and written to it with PX4's own
 // client program, as px4_command.h does for commander: "px4-param --instance <n> show <prefix>*", "show -c <prefix>*",
 // "set <NAME> <value> fail", "reset <NAME>" are what typing "param show AF_*" ... in pxh> does. No MAVLink link is
 // opened, so QGroundControl stays the only ground station (real flight: QGC's Parameters page, never this).
 //
-// Which parameters are his is data, not code (kartaf, 06.12): the param_prefix of his option in the catalogue (Autopilot
+// Which parameters are his is data, not code: the param_prefix of its option in the catalogue (Autopilot
 // tez/sim/bloklar/takip_modu.yaml, AF_ on 06.12) is given as prefix; every parameter of PX4 or of the build's
-// parameters.json beginning with it is on the card (cardRows), one he adds without a line in the catalogue too.
+// parameters.json beginning with it is on the card (cardRows), a new one without a line in the catalogue too.
 //
 // PX4 v1.17.0, read in its code (src/lib/parameters, src/systemcmds/param):
 //  - a value set is kept in rootfs/parameters.bson by PX4 itself 0.3-2 s later (autosave.cpp) and imported again at the
@@ -16,9 +16,9 @@
 //  - "param reset" goes back to the default of this setup: the airframe's "param set-default" (the sim's AF_TRK_ANG 35,
 //    AF_TGT_HGT 0.86), else the firmware's (parameters.json).
 //  - "param set" does not check the limits: they are checked here, from the build's parameters.json, before sending.
-// Kurt's module reads its parameters again within 1 s of a change (AutoFollow.hpp: parameter_update every 1 s): live.
-// Only names beginning with the prefix and in parameters.json are ever sent (his module's); anything else is refused here,
-// and nothing is read or sent without a prefix.
+// The follow module reads its parameters again within 1 s of a change (AutoFollow.hpp: parameter_update every 1 s):
+// live. Only names beginning with the prefix and in parameters.json are ever sent (the module's); anything else is
+// refused here, and nothing is read or sent without a prefix.
 #pragma once
 
 #include <QDateTime>
@@ -74,7 +74,7 @@ public:
 	// The rows of an option's PX4 parameters on its card: the names its params gives (named, in the catalogue's order,
 	// with its Turkish line, lines), then every known name beginning with prefix that it does not give, by name, with
 	// PX4's shortDesc (meta). Each row: {name, what, extra (no line in the catalogue), missing}. Missing: a name of the
-	// catalogue that is not known while some of this option's names are (a known name of another option says nothing).
+	// catalogue that is not known while some of tthe option's names are (a known name of another option says nothing).
 	static QVariantList rowsOf(const QStringList &named, const QVariantMap &lines, const QString &prefix, const QStringList &known,
 				   const QHash<QString, Meta> &meta);
 	// a value typed on the card ("0,8" or "0.8") against PX4's limits: {ok, value, text (for param set), why (Turkish)}
@@ -91,7 +91,7 @@ public:
 	void setPrefix(const QString &prefix);
 	bool available() const { return !_client.isEmpty(); }
 	bool metaReady() const { return !_meta.isEmpty(); }
-	// durum_diger (06.12): metaFile without metaReady is a build without Kurt's module (no AF_ in its parameters.json)
+	// metaFile without metaReady is a build without the follow module (no AF_ in its parameters.json)
 	bool metaFile() const { return _metaFile; }
 	QString clientPath() const { return _clientPath; }
 	int instance() const { return _instance; }

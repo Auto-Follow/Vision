@@ -3,7 +3,7 @@ refuses it and the block in use goes on.
 Try it on a running chain: vision_ayar yon ornek_bloklar/yon_bozuk.py
 """
 
-YAZAN = "Claude (m12 örneği)"
+YAZAN = "Ahmet Kazal (m12 örneği)"
 NE_YAPAR = "Bilerek bozuk: her pikselde NaN verir. Ayrı süreçteki sınama onu reddeder."
 
 

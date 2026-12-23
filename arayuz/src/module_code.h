@@ -1,7 +1,7 @@
-// "Kodu aç" on the Takip modu card (kurtk, 05.12): the files of Kurt's PX4 module, to read inside the interface. His
-// folder src/modules/auto_follow/ (every file, sources first) and the message of his status, msg/AutoFollowStatus.msg,
-// of an Autopilot folder. Only read, never written: the window shows them read only (his code is not changed here,
-// Ahmet 27.11), and only these files can be read through this class.
+// "Kodu aç" on the Takip modu card: the files of the follow mode's PX4 module, to read inside the interface. His
+// folder src/modules/auto_follow/ (every file, sources first) and the message of its status, msg/AutoFollowStatus.msg,
+// of an Autopilot folder. Only read, never written: the window shows them read only (the code is not changed here),
+// and only these files can be read through this class.
 #pragma once
 
 #include <QObject>

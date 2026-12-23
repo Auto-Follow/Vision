@@ -375,7 +375,7 @@ QString SimBlocks::flowText(const QString &slot, const SimRowInputs &in) const
 		input = QStringLiteral("rota ve bölüm adı (sim_rota <rota> <bölüm>), rotaların hızı (Hız; sim_rota --hiz) ya da klavye");
 		output = QStringLiteral("insanın yürüyüşü · ") + (in.route.isEmpty() ? QStringLiteral("rota yok")
 				: in.route + (in.section.isEmpty() ? QString() : " " + in.section));
-		// the speed of the "git" lines in force, as the plugin tells it (05.12; ayarlar.secilen_hiz_m_s, null: their own)
+		// the speed of the "git" lines in force, as the plugin tells it (ayarlar.secilen_hiz_m_s, null: their own)
 		const QVariantMap settings = message(slot, in.nowMs).value("ayarlar").toMap();
 
 		if (settings.contains("secilen_hiz_m_s")) {
@@ -486,7 +486,7 @@ QStringList SimBlocks::streamLines(const QVariantMap &recordMessage, const QVari
 			    : QStringLiteral("yayın · o uçuşun kaydı · video %1").arg(size.isEmpty() ? "—" : size))
 		     + (stream ? QStringLiteral(" (QGC'ye giden UDP 5600 H.264 yayını)") : QString());
 
-	// the delay of the frame's sim time: yayin a fixed 60 ms (k2's measurement), the other sizes Gazebo's own stamp
+	// the delay of the frame's sim time: yayin a fixed 60 ms (measured in m06), the other sizes Gazebo's own stamp
 	const QVariant delay = recording ? live.value("delay_ms") : trialStream.value("delayMs");
 	QString source = trialStream.value("delaySource").toString();
 

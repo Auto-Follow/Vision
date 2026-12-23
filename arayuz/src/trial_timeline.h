@@ -5,9 +5,9 @@
 //                        drone's speed, tilt (from roll and pitch), the distance; its section column when olaylar.txt
 //                        has no section lines
 //   kamera_kareler.csv   the sim time of every video frame (kare_no -> t_sim)
-// A comparison's folder (Vision m12 §24, ko) adds the result: metrikler.json (both options, the route, section by
+// A comparison's folder (Vision m12 §24) adds the result: metrikler.json (both options, the route, section by
 // section) and b_kacirdi_a_buldu.csv (the frames B missed and A found: red marks on the time line).
-// The window thread never waits for a reader (r5 V; see ReplayVideo's header): a newer load() or loadCompare() cuts
+// The window thread never waits for a reader (see ReplayVideo's header): a newer load or loadCompare cuts
 // the running one off and its result, if it still comes, is dropped. A reader touches nothing of this object while it
 // reads, reaches it only under its job's lock while not cut, and may outlive it; the destructor waits at most DRAIN_MS.
 #pragma once
@@ -38,7 +38,7 @@ class TrialTimeline : public QObject
 	Q_PROPERTY(QString problem READ problem NOTIFY loaded)        // Turkish: a file missing or unreadable
 	Q_PROPERTY(QString compareFolder READ compareFolder NOTIFY compareLoaded)
 	Q_PROPERTY(QVariantMap compare READ compare NOTIFY compareLoaded)   // see compareFrom()
-	// [{frame, t, section}] B missed, A found: only while the comparison's own trial is the loaded one (r5 A)
+	// [{frame, t, section}] B missed, A found: only while the comparison's own trial is the loaded one
 	Q_PROPERTY(QVariantList marks READ marks NOTIFY compareLoaded)
 
 public:
@@ -68,7 +68,7 @@ public:
 	Q_INVOKABLE int frameAt(double t) const;             // the video frame nearest to t, -1 = none
 	Q_INVOKABLE double timeOf(int frame) const;          // its sim time, -1 = none
 	Q_INVOKABLE int markNear(int frame, int direction) const; // the next (+1) / previous (-1) mark's frame, -1 = none
-	// r5 E: which of the trial's ULogs (px4_kaydi, in order) holds the moment t. sim_kayit restarts PX4's logger at the
+	// which of the trial's ULogs (px4_kaydi, in order) holds the moment t. sim_kayit restarts PX4's logger at the
 	// start and when the topics change (olaylar.txt: "PX4 kaydedicisi yeniden başlatıldı"): every such line starts the
 	// next file. -1: the lines do not tell (as many lines as files, or one fewer when the first file was already
 	// running, is what can be read)

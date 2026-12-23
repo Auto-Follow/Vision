@@ -36,7 +36,7 @@ Px4Params::Px4Params(int timeoutMs, QObject *parent) : QObject(parent), _timeout
 
 Px4Params::~Px4Params()
 {
-	// as Px4Command (r6 K5): ~QProcess kills a running client and says finished(); nothing may run on this then
+	// as Px4Command: ~QProcess kills a running client and says finished; nothing may run on this then
 	disconnect(&_process, nullptr, this, nullptr);
 	disconnect(&_timer, nullptr, this, nullptr);
 }

@@ -174,8 +174,8 @@ void TestView::splitAndPixelOfADirection()
 	QVERIFY(!ViewGeometry::pixelOf({1.0, 0.0}, 2304, 1296, 66, 35).value("valid").toBool());
 }
 
-// r5 B4: with frame matching the camera shows the chain's frame (~60 ms old): the ground truth box must be that frame's,
-// not the newest one (bi's data: 60 ms moves the box 26 px at the median, IoU 0.63)
+// with frame matching the camera shows the chain's frame (~60 ms old): the ground truth box must be that frame's,
+// not the newest one (a recorded data: 60 ms moves the box 26 px at the median, IoU 0.63)
 void TestView::truthBoxOfTheShownFrame()
 {
 	BoxHistory h;
@@ -196,7 +196,7 @@ void TestView::truthBoxOfTheShownFrame()
 	QVERIFY(h.nearest(101.0).isEmpty());
 }
 
-// 14.12 (Ahmet, 05.12): in frame matching the camera's title says the shown rate too, only while it is visibly lower than
+// 14.12: in frame matching the camera's title says the shown rate too, only while it is visibly lower than
 // the received one; a chain that keeps up (a frame or two less in half a second) does not make the title waver
 void TestView::shownFramesSlowerThanTheCamera()
 {
@@ -210,7 +210,7 @@ void TestView::shownFramesSlowerThanTheCamera()
 	QVERIFY(!CameraSource::slowAfter(true, 0.5, 0));
 }
 
-// r19 (04.12): a box the picture's edge cuts is drawn only on the picture, the cut edges open; the chain's boxes end at
+// A box the picture's edge cuts is drawn only on the picture, the cut edges open; the chain's boxes end at
 // exactly 0 / the width / the height (cut by the chain), the ground truth box may reach beyond the picture
 void TestView::edgesThePictureCutsAreOpen()
 {

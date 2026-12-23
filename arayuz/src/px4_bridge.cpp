@@ -74,8 +74,9 @@ QString group(int n) // 5940 -> "5 940"
 
 constexpr double DEG = 180.0 / M_PI;
 
-// a value of a field the card does not know (Kurt's other fields): a whole number as it is, a fraction with at most 4
-// decimals (trailing zeros dropped), a list in brackets, a yes/no in Turkish, PX4's NaN (null in the message) as "—"
+// a value of a field the card does not know (the follow mode's other fields): a whole number as it is, a fraction with
+// at most 4 decimals (trailing zeros dropped), a list in brackets, a yes/no in Turkish, PX4's NaN (null in the message)
+// as "—"
 QString plain(const QVariant &v)
 {
 	if (v.isNull()) { return QStringLiteral("—"); }
@@ -439,7 +440,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 		return list;
 	}
 
-	// 1 · check: the last AF_LOS sample accepted or not, and the counters (Kurt's check_input)
+	// 1 · check: the last AF_LOS sample accepted or not, and the counters (the follow mode's check_input)
 	const QString checkName = af.value("check_name").toString();
 	const QString verdict = checkText(checkName);
 	const int checkLevel = checkName == "CHECK_OK" ? 0 : checkName == "CHECK_NO_TARGET" ? 2 : checkName.isEmpty() ? 1 : 3;
@@ -451,7 +452,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 				     num(in.contains("los_age") ? in : check, "los_age", 0),
 				     (in.contains("los_target") ? in : check).value("los_target").toBool() ? "var" : "yok")}, checkLevel);
 
-	// the closed card's red line: the reason alone (review of 21.12)
+	// the closed card's red line: the reason alone
 	if (checkLevel == 3) {
 		QVariantMap refused = list.last().toMap();
 		refused["reject"] = checkText(checkName).mid(QStringLiteral("Ret: ").size());

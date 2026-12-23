@@ -25,13 +25,13 @@ PresetList::PresetList(QObject *parent) : QObject(parent)
 		_ready = true;
 		emit loaded();
 
-		// r5 P: a load asked while the reader ran (Farklı kaydet's new file) is read now, not dropped
+		// a load asked while the reader ran (Farklı kaydet's new file) is read now, not dropped
 		if (_again) {
 			_again = false;
 			load(_folders);
 		}
 	});
-	// r5 P: a preset written or removed in a preset folder (Kaydet, Farklı kaydet, by hand) shows in the list
+	// a preset written or removed in a preset folder (Kaydet, Farklı kaydet, by hand) shows in the list
 	_settle.setSingleShot(true);
 	_settle.setInterval(300);
 	connect(&_settle, &QTimer::timeout, this, [this] { load(_folders); });
@@ -41,9 +41,9 @@ PresetList::PresetList(QObject *parent) : QObject(parent)
 
 PresetList::~PresetList()
 {
-	// task group 12 (yk): ~QProcess (the first member, so destroyed last) kills a reader still running and says
+	// task group 12: ~QProcess (the first member, so destroyed last) kills a reader still running and says
 	// finished(); the slot must not run then on the list, the folders and the watcher already destroyed, nor start
-	// python3 again for a load asked while it read (as Px4Command, r6 K5)
+	// python3 again for a load asked while it read (as Px4Command)
 	disconnect(&_process, nullptr, this, nullptr);
 }
 
@@ -191,7 +191,7 @@ QVariantList PresetList::changes(const QVariantMap &preset, const QVariantMap &p
 		if (a != b) {
 			list << QVariantMap{{"slot", slot}, {"now", a.isEmpty() ? QStringLiteral("—") : a}, {"then", b}};
 		} else if (thenModel.contains(slot) && thenModel.value(slot) != nowFile.value(slot)) {
-			// r5 PR: the same kind with another model file is a change too (coco_onnx -> v02_onnx)
+			// the same kind with another model file is a change too (coco_onnx -> v02_onnx)
 			const QString f = nowFile.value(slot).toString();
 			list << QVariantMap{{"slot", slot}, {"now", f.isEmpty() ? QStringLiteral("—") : f}, {"then", thenModel.value(slot)}};
 		}

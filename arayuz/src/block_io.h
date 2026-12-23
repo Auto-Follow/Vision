@@ -1,13 +1,12 @@
-// What goes in and out of every block (blok_io, 12.12; open blocks, kararlar K12). Ahmet: "her bloğun girdisini ve
-// çıktısını görebilirsem güzel olur, böylece her bloğun içeriği yani kodu değişse bile zincirin neden bozulmadığını
-// kafamda daha iyi canlandırabilirim."
+// What goes in and out of every block (open blocks, kararlar K12): a person sees why
+// the chain does not break when the code inside a block changes.
 //
 // The format of an arrow is written once, in the block catalogue, on the output of the block that makes it: carrier
 // (how it travels), hz (how often), rule (what the code checks), fields (name, unit, what, key: where it is in the live
 // value) and live (where the live value is in the message the interface already gets) or no_live (why it cannot be
 // seen). An input names the blocks it comes from (from: a slot or {slot, when, via}); where an output goes is found from
 // the inputs, never written twice. An input has fields of its own only when the chain changes the value on the way (via),
-// when nothing makes it, or when the block reports what it took itself (Kurt's mode: the last AF_LOS). Vision's
+// when nothing makes it, or when the block reports what it took itself (the follow mode: the last AF_LOS). Vision's
 // tests/test_zincir_blok_bicimi.py and Autopilot's tez/sim/testler/test_blok_bicimi.py check the cards against the real
 // code's messages; this class shows them, with the live value checked against the same format (the same rules as
 // vision/zincir/katalog.py bicim_denetle: what the card writes, nothing more).
@@ -51,7 +50,7 @@ struct IoSource {
 	QString stalled;           // Turkish, why: the message comes but its block gets nothing to work on (a Vision chain
 	                           // without frames); its values are the last ones, hz is 0
 	// an end whose rate differs from hz: its live path ("input") -> its own rate. The tip and measuredHz write it;
-	// the lamp keeps the message's (hz, rateComparable): a message that stopped coming stops both
+	// the lamp keeps the message's (rateComparable): a message that stopped coming stops both
 	QMap<QString, IoEndRate> endRates;
 };
 
@@ -84,14 +83,14 @@ public:
 	// signal, link, linkReal, label, labelReal, fields [{name, unit, what, value, inMessage}], records, liveText, hasValue, measuredHz, ageMs, stalled, fresh, freshText,
 	// freshTip, fit (1 fits, 0 not, -1 no value), fitText, formatFrom, formatFromName, source, note}]
 	static QVariantList ends(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources);
-	// the data's name and its carrier (20.12): {signal, link, linkReal, label "signal · link[ · 30 Hz]", labelReal (the
+	// the data's name and its carrier: {signal, link, linkReal, label "signal · link[ · 30 Hz]", labelReal (the
 	// real flight's carrier, "" when it is the same)}. An input with no format of its own takes them from the output it
 	// comes from, as it takes its format; an end with no signal (a card of before) gives empty texts, and the card shows
 	// it as it did. A rate above 0 is added ("· 30 Hz": the rate of the end's format, its producer's for an input that
 	// writes none).
 	static QVariantMap labelOf(const QString &slot, const QString &side, const QVariantMap &cards, double hz = -1);
 	// a slot's input as its running option takes it (the option its newest message tells): the card's input, or with
-	// options[].input that option's (review of 21.12): its signal, link and text; with "from" also the format, the live
+	// options[].input that option's: its signal, link and text; with "from" also the format, the live
 	// value and the lamp are that block's output's (the ground truth's box instead of the picture, FOLLOW_TARGET instead
 	// of AF_LOS). A playback reads it from the record (link_replay)
 	static QVariantMap runningInput(const QString &slot, const QVariantMap &cards, const QMap<QString, IoSource> &sources);

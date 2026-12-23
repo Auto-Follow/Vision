@@ -2,9 +2,10 @@
 // what runs without owning it (spec 1: after a crash or a new start the state comes from /proc and the topics, not
 // from the interface's memory): PX4 (instance number and its Autopilot folder), Gazebo's server and window, our sim
 // commands (sim_yon_paylas, sim_konum_paylas, sim_kutu_paylas, sim_kayit, sim_px4_kopru), the Vision chain (vision_zinciri <tarif>),
-// Kurt's test sender (af_los_gonder.py) and QGroundControl. Only the processes of the interface's own GZ_PARTITION
-// count (QGC has none and always counts). Changes (started / stopped) come out as events. A child of a found process of
-// the same kind is that process (O3: sim_kayit's kayit.py runs gercek_degerler.py, itself a sim_kayit when alone).
+// The follow mode's test sender (af_los_gonder.py) and QGroundControl. Only the processes of the interface's own
+// GZ_PARTITION count (QGC has none and always counts). Changes (started / stopped) come out as events. A child of a
+// found process of the same kind is that process (O3: sim_kayit's kayit.py runs gercek_degerler.py, itself a sim_kayit
+// when alone).
 #pragma once
 
 #include <QList>
@@ -16,7 +17,7 @@
 
 struct FoundProcess {
 	int pid{0};
-	QString kind;      // "px4", "gz_server", "gz_gui", "sim_yon_paylas", ..., "vision_zinciri", "kurt_sender", "qgc"
+	QString kind;      // "px4", "gz_server", "gz_gui", "sim_yon_paylas", ..., "vision_zinciri", "af_los_sender", "qgc"
 	QString detail;    // px4: Autopilot folder; vision_zinciri: recipe; sim_kayit: the run's name
 	int instance{-1};  // px4: -i <n> (0 when not given)
 	int systemId{-1};  // px4: its MAVLink system id when its parameter file confirms instance + 1, -1 = not sure
@@ -33,14 +34,14 @@ class ProcessFinder : public QObject
 	Q_PROPERTY(bool px4Running READ px4Running NOTIFY changed)
 	Q_PROPERTY(int px4Instance READ px4Instance NOTIFY changed)        // -1 = no PX4
 	Q_PROPERTY(QString px4Folder READ px4Folder NOTIFY changed)        // the Autopilot folder the running PX4 is from
-	Q_PROPERTY(int px4SystemId READ px4SystemId NOTIFY changed)        // its MAVLink system id, -1 = not sure (r4 D3)
+	Q_PROPERTY(int px4SystemId READ px4SystemId NOTIFY changed)        // its MAVLink system id, -1 = not sure
 	Q_PROPERTY(bool gzServer READ gzServer NOTIFY changed)
 	Q_PROPERTY(bool qgcRunning READ qgcRunning NOTIFY changed)
 	Q_PROPERTY(QString directionSender READ directionSender NOTIFY changed) // who sends AF_LOS to 14540, "" = nobody
-	Q_PROPERTY(int directionSenders READ directionSenders NOTIFY changed)   // sim_yon_paylas + Kurt's sender running
+	Q_PROPERTY(int directionSenders READ directionSenders NOTIFY changed)   // sim_yon_paylas + the follow mode's sender running
 	Q_PROPERTY(QString partition READ partition CONSTANT)
 	// the kinds that run now ("vision_zinciri", "sim_kayit", ...): what a QML binding reads to follow the finder;
-	// isRunning() is a call, and a binding that only calls it is computed once and never again (zb, se's H1)
+	// isRunning is a call, and a binding that only calls it is computed once and never again
 	Q_PROPERTY(QStringList kinds READ kinds NOTIFY changed)
 	// the first scan has come (the easy shutdown: the opening's question about what an earlier session left waits for it)
 	Q_PROPERTY(bool scanned READ scanned NOTIFY changed)
@@ -59,13 +60,13 @@ public:
 	// Events for the change between two scans, with their Olaylar kind: "<label> başladı" (information), "<label> durdu"
 	// (a warning; a recording's stop is information: sim_kayit ends by Ctrl+C, the Kayıt button's or a terminal's, and
 	// when the window started it its own verdict follows as "sim_kayit bitti (…)": O3)
-	// r4 D3: the MAVLink system id of a SITL PX4 of this instance from its parameter file (parameters.bson in its working
+	// the MAVLink system id of a SITL PX4 of this instance from its parameter file (parameters.bson in its working
 	// folder), only when it is certain. PX4 v1.17.0's rcS sets MAV_SYS_ID to instance + 1 at every start
 	// (ROMFS/px4fmu_common/init.d-posix/rcS:140) and mavlink takes it when it starts (mavlink_main.cpp:106-113); the
 	// parameter file keeps it (a value equal to the default 1 is not written). A file that is missing, cut short or says
 	// another number (set by hand, by an airframe or in pxh> after the start, which needs a restart) gives -1: no guess.
 	static int systemIdOf(const QByteArray &parameterFile, int instance);
-	// r7 B2: scan()'s system id when the parameter file is not a whole document (missing, empty or cut short: PX4 writes
+	// scan's system id when the parameter file is not a whole document (missing, empty or cut short: PX4 writes
 	// it in place). apply() keeps the same process's last certain id for it, or -1; it never leaves the finder
 	static constexpr int SYSTEM_ID_UNREAD = -2;
 	static QList<QPair<QString, int>> changes(const QList<FoundProcess> &before, const QList<FoundProcess> &after);

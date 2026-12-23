@@ -537,7 +537,7 @@ void ScenarioDriver::step()
 			socket.writeDatagram(bytes, QHostAddress::LocalHost, quint16(port));
 			const int every = a.value("every_ms").toInt();
 
-			if (every > 0) { // mk: on and on, as the real sender (a scenario under load must not outlast its 1 s rule)
+			if (every > 0) { // on and on, as the real sender (a scenario under load must not outlast its 1 s rule)
 				const QString name = a.value("send_udp").toString();
 				delete _senders.take(name);
 				auto *timer = new QTimer(this);

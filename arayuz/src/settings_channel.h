@@ -42,7 +42,7 @@ public:
 	Q_INVOKABLE int request(const QVariantMap &fields);              // the request's number
 	Q_INVOKABLE void setLive(const QString &name, double value);     // a slider moves
 	Q_INVOKABLE void commit(const QString &name, double value);      // a slider is let go
-	// the chain stopped or another one started: its last answer is no longer what runs (r5 G)
+	// the chain stopped or another one started: its last answer is no longer what runs
 	Q_INVOKABLE void forget();
 
 signals:

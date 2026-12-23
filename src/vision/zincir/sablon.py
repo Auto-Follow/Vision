@@ -1,7 +1,7 @@
-"""The templates of new blocks (the open blocks design, tasarim 4.8 and its picture r8; m12 spec
+"""The templates of new blocks (the open blocks design, tasarim 4.8; m12 spec
 §27-§28): one short working block file for every slot a user's file can go into, in
 ornek_bloklar/sablonlar/<slot>.py, and the copy of one into the user's own block folder
-(~/auto-follow-bloklar/, K12 A4: outside the repository).
+(~/auto-follow-bloklar/, K12: outside the repository).
 
 A copy never overwrites a file: without a name the first free one of <word>_benim.py, _2, _3 ...;
 with a name that is taken a refusal that proposes a free one. The copy is written in "create only"
@@ -18,8 +18,8 @@ from typing import Any
 from vision.zincir.blok_dosyasi import ISLEVLER, baslik_oku
 from vision.zincir.tarif import depo_koku
 
-BLOK_KLASORU = "~/auto-follow-bloklar"  # the user's own block files (K12 A4); "~" at call time
-# slot -> the word of vision_ayar for it (also the start of the copy's name: r8's yon_benim.py)
+BLOK_KLASORU = "~/auto-follow-bloklar"  # the user's own block files (K12); "~" at call time
+# slot -> the word of vision_ayar for it (also the start of the copy's name: yon_benim.py)
 SOZCUKLER = {"algilayici": "algilayici", "hedef_secici": "secici", "pikselden_yon": "yon"}
 AD_DESENI = re.compile(r"[A-Za-z0-9_]{1,60}")
 _TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")

@@ -5,30 +5,30 @@ settings and their limits, its metrics and how they are worked out.
 
 The interface (m20) reads these files itself; the status message does not carry their texts. A
 test keeps them the same as the code (option names, setting names, limits, defaults, metric
-names). The keys are English (K13) but three, Turkish as in the status (Ahmet, 28.11): ayarlar
+names). The keys are English (K13) but three, Turkish as in the status: ayarlar
 (settings), metrikler (metrics) and gercek (a metric against the ground truth); the texts are
 Turkish. The schema (assumption, H23: settled in m20's spec or in m03): the spec's "Varsayımlar".
 
-The cards of other people's blocks (Yusuf Ortatepe's m10) are in these files: nothing is added to
-their files (tasarım §5.3, H26).
+The cards of other people's blocks (m10) are in these files: nothing is added to
+their files (tasarım §5.3).
 
 One schema for the two catalogues: m06's cards of the PX4 and sim side (Autopilot
-tez/sim/bloklar/, sy, 28.11) use four optional additions, known here too: row (the row of the
+tez/sim/bloklar/, sy) use four optional additions, known here too: row (the row of the
 main view: pipeline, sim, konum), an option's params (PX4 parameter name -> one Turkish line;
 their limits come from the build's parameters.json, not from the card), an option's
 param_prefix (every PX4 parameter beginning with it is on the card, the params lines are optional
-additions; kartaf, 06.12) and the swaps build (PX4 is built again) and sim_restart (the
+additions) and the swaps build (PX4 is built again) and sim_restart (the
 simulation is opened again).
 
-What goes in and out (blok_io, 12.12; Ahmet: to see why the chain does not break when a block's
+What goes in and out (to see why the chain does not break when a block's
 code changes). The format of an arrow belongs to the block that makes it: its output says how the
-value travels (carrier), how often (hz), what the code checks (rule), its fields (name, unit, what,
+value travels (carrier), how often, what the code checks (rule), its fields (name, unit, what,
 and where the field is in the live value: key) and where the live value is in the message the
 interface gets (live; or no_live: why it cannot be seen). An input names the blocks it comes from
 (from: a slot, or {slot, when, via}); where an output goes is not written, it is found from the
 inputs (one place, so it cannot drift). Every end also names its data (signal: the MAVLink
 message, the topic or the value, at most 40 characters) and how it travels (link, and link_real
-when the real flight differs; 20.12): the first words of the card's end, as PX4's architecture
+when the real flight differs): the first words of the card's end, as PX4's architecture
 diagram labels its arrows, instead of the neighbouring blocks' names. An input has a format of
 its own only when the chain changes the value on the way (via) or nothing makes it. Every new
 key is optional for the reader: the tests ask them of our own cards. The interface (m20) shows
@@ -79,7 +79,7 @@ UC_ALANLARI = {
     "len": ((int,), False),  # the live value is a list of this many
     "norm": ((int, float), False),  # ... of this length (a direction: 1)
     "fields": ((list,), False),
-    "signal": ((str,), False),  # the data's name: a MAVLink message, a topic, a value (20.12)
+    "signal": ((str,), False),  # the data's name: a MAVLink message, a topic, a value
     "link": ((str,), False),  # how it travels in the sim ("aynı programda", "UDP 14540")
     "link_real": ((str,), False),  # how it travels in the real flight, when that differs
 }
@@ -185,7 +185,7 @@ def _secenek_girdisi_denetle(dosya: str, uc: str, veri: Any) -> None:
 
 
 def _uc_denetle(dosya: str, uc: str, veri: Any) -> None:
-    """An input or output of a card (blok_io): its keys, its sources, its fields."""
+    """An input or output of a card: its keys, its sources, its fields."""
     _denetle(dosya, f"{uc}.", veri, UC_ALANLARI)
     if "from" in veri:
         if uc != "input":

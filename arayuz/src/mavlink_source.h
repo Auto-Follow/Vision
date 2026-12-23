@@ -41,22 +41,22 @@ class MavlinkSource : public QObject
 	Q_PROPERTY(int radioErrors READ radioErrors NOTIFY changed)    // packets received with errors
 	Q_PROPERTY(int batteryState READ batteryState NOTIFY changed)  // PX4's warning level (MavlinkDecoder::batteryState)
 	Q_PROPERTY(double batteryAge READ batteryAge NOTIFY changed)   // [s] since the battery was last heard of, -1 = never
-	// r6 N7: older than 3 of its measured intervals (at least 5 s); its interval [s]
+	// older than 3 of its measured intervals (at least 5 s); its interval [s]
 	Q_PROPERTY(bool batteryStale READ batteryStale NOTIFY changed)
 	Q_PROPERTY(double batteryInterval READ batteryInterval NOTIFY changed)
 	Q_PROPERTY(double radioAge READ radioAge NOTIFY changed)       // [s] since the last RADIO_STATUS, -1 = never
 	Q_PROPERTY(double msgRate READ msgRate NOTIFY changed)         // [messages/s] decoded
-	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the PX4 shown (the first heard: r6 K3)
-	Q_PROPERTY(int otherSysId READ otherSysId NOTIFY changed)      // another autopilot QGC forwards (r4 D3), 0 = none
-	// r6 K2: two PX4 send with the shown system id (their clocks in turn): the values shown are a mix of the two
+	Q_PROPERTY(int sysId READ sysId NOTIFY changed)                // system id of the PX4 shown (the first heard)
+	Q_PROPERTY(int otherSysId READ otherSysId NOTIFY changed)      // another autopilot QGC forwards, 0 = none
+	// two PX4 send with the shown system id (their clocks in turn): the values shown are a mix of the two
 	Q_PROPERTY(bool duplicateSysId READ duplicateSysId NOTIFY changed)
-	// ak: the decoder's mode, the window's (sim: a PX4 first heard after the shown one fell silent takes its place)
+	// the decoder's mode, the window's (sim: a PX4 first heard after the shown one fell silent takes its place)
 	Q_PROPERTY(bool simMode READ simMode NOTIFY changed)
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)       // [{name, customMode, selectable}] from AVAILABLE_MODES
 	// whose list modes is: "qgc" (forwarded by QGC), "kopru" (the PX4 bridge's, only in the sim: mk 01.12), "" none
 	Q_PROPERTY(QString modesSource READ modesSource NOTIFY changed)
 	Q_PROPERTY(QVariantMap health READ health NOTIFY healthChanged) // spec 11: link, vibration, ekf, radio (MavlinkDecoder::health)
-	// tlm (07.12): the values of QGC's telemetry bar, as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues)
+	// the values of QGC's telemetry bar, as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues)
 	Q_PROPERTY(QVariantMap qgc READ qgc NOTIFY changed)
 
 public:
@@ -89,19 +89,19 @@ public:
 	bool duplicateSysId() const { return _duplicateSysId; }
 	bool simMode() const { return _simMode; }
 	void setSimMode(bool sim);          // to the reader's decoder (MavlinkDecoder::setSimMode)
-	// ak: follows the window's "mode" property ("sim" / "real": --kip, the remembered one, the top bar's switch)
+	// follows the window's "mode" property ("sim" / "real": --kip, the remembered one, the top bar's switch)
 	void followMode(QObject *window);
 	QVariantList modes() const;
 	QString modesSource() const { return _summary.modesSource(); }
 	QVariantMap health() const { return _health; }
 	QVariantMap qgc() const { return _qgc; }
-	// mk (01.12): the PX4 bridge's mode list (Px4Bridge::availableModes; empty: none), to the reader's decoder
+	// the PX4 bridge's mode list (Px4Bridge::availableModes; empty: none), to the reader's decoder
 	// (MavlinkDecoder::setBridgeModes); not used while two PX4 send with the shown system id (duplicateSysId)
 	void setBridgeModes(const QVariantMap &available);
 	Q_INVOKABLE QString modeNameOf(double customMode) const { return _summary.modeName(quint32(customMode)); }
 
 	Q_INVOKABLE bool hasMode(const QString &name) const; // PX4's mode list has it and it can be selected
-	// the mode of this name is PX4's first external mode (EXTERNAL1): the only one "commander mode ext1" selects (r4 D1)
+	// the mode of this name is PX4's first external mode (EXTERNAL1): the only one "commander mode ext1" selects
 	Q_INVOKABLE bool isFirstExternalMode(const QString &name) const;
 
 signals:

@@ -1,5 +1,5 @@
 // One number of the "Sayılar" panel: name, big value with its unit, a grey line under it and a small bar.
-// ufk (07.12): or QGC's attitude indicator in place of the value (instrument "attitude"), filling what the card leaves
+// or QGC's attitude indicator in place of the value (instrument "attitude"), filling what the card leaves
 // between the name and the grey line; a "⏱" in the grey line is QGC's stopwatch, drawn; the value may have a colour
 // (the battery: PX4's own level) and the gauge a tip shown when the mouse rests on it.
 // The 3D attitude view (instrument "attitude3d", AttitudeView3D) in the same place: it reads PX4's attitude itself
