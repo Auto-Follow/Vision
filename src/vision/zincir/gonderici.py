@@ -70,7 +70,7 @@ def gonderim_denetle(
     if abs(math.sqrt(sum(c * c for c in yon)) - 1.0) >= YON_TOLERANSI:
         raise GonderimError("denetim", f"yönün uzunluğu 1 değil: {yon}")
     if son_t is not None and t_cekim <= son_t:
-        raise GonderimError("denetim", f"aynı ya da daha eski kare (t = {t_cekim:.3f} s)")
+        raise GonderimError("denetim", f"aynı ya da daha eski kare (t = {t_cekim:.3f} sn)")
     if yas_ms > 1000.0 * en_eski_s:
         raise GonderimError("eski", f"gecikme {yas_ms:.0f} ms > {1000 * en_eski_s:.0f} ms")
 

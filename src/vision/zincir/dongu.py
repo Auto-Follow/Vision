@@ -263,7 +263,7 @@ class Zincir:
         """After a jump in a playback nothing of the frames before it carries on (spec §20)."""
         self._gecmisi_unut()
         self._bitti_yazildi = self._kuyruk_yazildi = False
-        self.olay("kayıtta atlama", f"kare {kare.kare_no - 1}, t {kare.t_cekim:.3f} s")
+        self.olay("kayıtta atlama", f"kare {kare.kare_no - 1}, t {kare.t_cekim:.3f} sn")
 
     def _sim_yeniden_basladi_mi(self, t: float) -> bool:
         """Whether the frame taken at t [s] shows that the simulation was started again: several
@@ -290,7 +290,8 @@ class Zincir:
             self.kutu_dinleyici.ileridekileri_unut(kare.t_cekim)
         self.kamera_ayni = self.kaynak.kamera_bilgisi = self._denetlenen_kamera = None
         mesaj = (
-            f"sim saati {sayi(eski_t or 0.0)} s'den {sayi(kare.t_cekim)} s'ye döndü; önceki simin "
+            f"sim saati {sayi(eski_t or 0.0)} sn'den {sayi(kare.t_cekim)} sn'ye döndü; önceki "
+            "simin "
             "kareleri ve bekleyen kararları unutuldu"
         )
         gecis, etkindi = self.gecis, self.kip == "etkin"
@@ -357,8 +358,9 @@ class Zincir:
             if kare.t_cekim - self.hata_baslangic >= HATA_SURESI_S and not self.durdu:
                 self.durdu = True
                 self.yaz(
-                    f"HATA: bloklar {sayi(HATA_SURESI_S)} s boyunca hata verdi: gönderim durdu "
-                    f"({hata}). Yeniden başlamak için bloğu değiştir ya da kipi yeniden seç."
+                    f"HATA: bloklar {sayi(HATA_SURESI_S)} sn boyunca hata verdi: gönderim durdu "
+                    f"({hata}). Yeniden başlamak için bloğu değiştir ya da active mode'u "
+                    "yeniden seç."
                 )
         else:
             self.hata_baslangic = None
@@ -598,7 +600,7 @@ class Zincir:
         elif komut == "kip":
             kip = istek.get("kip")
             if kip not in ("golge", "etkin"):
-                cevapla(False, "kip 'golge' (shadow mode) ya da 'etkin' (active mode) olmalı")
+                cevapla(False, "istenen 'golge' (shadow mode) ya da 'etkin' (active mode) olmalı")
             else:
                 self.kip_iste(kip, cevap=cevap)  # kip_iste writes its own event
         elif komut == "blok":
@@ -622,7 +624,7 @@ class Zincir:
 
             liste = preset_listesi()
             kendi = sum(1 for p in liste if p["kaynak"] == "kendi")
-            mesaj = f"{len(liste) - kendi} preset herkeste aynı (git), {kendi} senin"
+            mesaj = f"{len(liste) - kendi} preset ortak (repoda), {kendi} kişisel"
             cevapla(True, mesaj, {"presetler": liste})
         else:
             cevapla(
@@ -811,7 +813,7 @@ class Zincir:
             elif komut == "seek":
                 i = k.git(istek.get("kare_no"), istek.get("t"))
                 mesaj = (
-                    f"gidildi: kare {i} / {k.deneme.toplam}, t = {sayi(k.deneme.t_kare(i), 3)} s"
+                    f"gidildi: kare {i} / {k.deneme.toplam}, t = {sayi(k.deneme.t_kare(i), 3)} sn"
                 )
             else:
                 k.hiz_sec(istek.get("hiz"))
@@ -894,12 +896,14 @@ class Zincir:
                 metin = f"gecikme {deger:g} ms" if ad == "gecikme_ms" else f"her {deger}"
             elif ad == "gorunen_esigi":
                 if not hasattr(self.algilayici, "gorunen_esigi"):
-                    raise ValueError("görünen eşiği yalnız kusursuz kutu algılayıcısında var")
+                    raise ValueError("görünen kısım eşiği yalnız ground truth kutusunda var")
                 if isinstance(deger, bool) or not isinstance(deger, (int, float)):
-                    raise ValueError("görünen eşiği bir sayı olmalı")
+                    raise ValueError("görünen kısım eşiği bir sayı olmalı")
                 alt, ust = AYAR_SINIRLARI["algilayici"]["gorunen_esigi"]
                 if not alt <= deger <= ust:
-                    raise ValueError(f"görünen eşiği {sayi(alt, 2)} ile {ust:g} arasında olmalı")
+                    raise ValueError(
+                        f"görünen kısım eşiği {sayi(alt, 2)} ile {ust:g} arasında olmalı"
+                    )
                 self.algilayici.gorunen_esigi = float(deger)
                 metin = f"görünen {sayi(deger, 2)}"
             elif ad == "guven":
@@ -977,7 +981,7 @@ class Zincir:
                 return
             is_bilgisi["sonuc"] = (
                 True,
-                f"{BLOK_ADLARI[blok]} {yeni.ad} ({sayi(sure)} s'de sınandı)",
+                f"{BLOK_ADLARI[blok]} {yeni.ad} ({sayi(sure)} sn'de sınandı)",
                 yeni,
             )
 
@@ -1032,7 +1036,7 @@ class Zincir:
                 is_bilgisi["sonuc"] = (False, f"{type(hata).__name__}: {hata}", None, None)
                 return
             sure = time.monotonic() - is_bilgisi["t0"]
-            mesaj = f"model {yeni.ad} ({sayi(sure)} s'de yüklendi ve sınandı)"
+            mesaj = f"model {yeni.ad} ({sayi(sure)} sn'de yüklendi ve sınandı)"
             is_bilgisi["sonuc"] = (True, mesaj, yeni, None)
 
         self._blok_isi = is_bilgisi
@@ -1088,7 +1092,8 @@ class Zincir:
         t = self.son_takas
         self.olay(
             "model takası",
-            f"{yeni.ad} sha256 {getattr(yeni, 'sha256', '?')}; {sayi(t['sure_s'], 2)} s; bu sürede "
+            f"{yeni.ad} sha256 {getattr(yeni, 'sha256', '?')}; {sayi(t['sure_s'], 2)} sn; bu "
+            "sürede "
             f"{t['islenen']} kare eski modelle işlendi, {t['atlanan']} kare atlandı, "
             f"{t['hatali']} hatalı kare",
         )
@@ -1215,7 +1220,7 @@ class Zincir:
             self.olay(
                 "kayıt sonu",
                 f"Gecikme / gürültü'de bekleyen kararlar kendi zamanlarında yazıldı (son "
-                f"{zamanlar[-1]:.3f} s)",
+                f"{zamanlar[-1]:.3f} sn)",
             )
 
     def _af_los_yaz(self, sonuc: KareSonucu, gonderildi: bool, t_gonderim: float | None) -> None:
@@ -1291,7 +1296,7 @@ class Zincir:
         if self.kamera_ayni is False:
             cevapla(
                 False,
-                "kamera değerleri FARKLI: yanlış profil yanlış yön verir; shadow mode'da kalındı",
+                "kamera değerleri farklı: yanlış profil yanlış yön verir; shadow mode'da kalındı",
             )
             return
         neden = self._baglanti_ac()
@@ -1324,7 +1329,7 @@ class Zincir:
                 self._baglanti_kapat()
                 g["cevapla"](
                     False,
-                    f"PX4'ün kalp atışı {mav['kalp_atisi_bekle_s']:g} s içinde gelmedi; shadow "
+                    f"PX4'ten {mav['kalp_atisi_bekle_s']:g} sn içinde heartbeat gelmedi; shadow "
                     "mode'da kalındı",
                 )
             elif time.monotonic() - g["satir"] >= BEKLEME_SATIRI_S:
@@ -1343,7 +1348,7 @@ class Zincir:
             mesaj += (
                 "; UYARI: shadow mode'da yön farkı uyarısı sürüyor (pencerede yeterli değer yok)"
                 if ortanca is None
-                else f"; UYARI: shadow mode'da yön farkı ortancası {sayi(ortanca, 2)}°"
+                else f"; UYARI: shadow mode'da yön farkı medyanı {sayi(ortanca, 2)}°"
             )
         g["cevapla"](True, mesaj)
 
@@ -1442,11 +1447,11 @@ class Zincir:
         fark = max(abs(fx - k["fx"]), abs(fy - k["fy"]), abs(cx - k["cx"]), abs(cy - k["cy"]))
         self.kamera_ayni = (g, y) == (k["genislik"], k["yukseklik"]) and fark < KAMERA_FARKI_PX
         self.olay(
-            f"kamera {'AYNI' if self.kamera_ayni else 'FARKLI'}", f"en büyük fark {fark:.3f} px"
+            f"kamera {'aynı' if self.kamera_ayni else 'farklı'}", f"en büyük fark {fark:.3f} px"
         )
         self.yaz(
             "Kamera değerleri (kaynak ↔ kamera profili): "
-            f"{'AYNI' if self.kamera_ayni else 'FARKLI'} "
+            f"{'aynı' if self.kamera_ayni else 'farklı'} "
             f"(kaynak {g}×{y}, fx {sayi(fx, 3)}, cx {sayi(cx)}, cy {sayi(cy)}; "
             f"profil {k['genislik']}×{k['yukseklik']}; en büyük fark {sayi(fark, 3)} px)"
         )
@@ -1454,7 +1459,7 @@ class Zincir:
             return
         gecis, etkin = self.gecis, self.kip == "etkin"
         self._golgeye_don()
-        neden = "kamera değerleri FARKLI: yanlış profil yanlış yön verir"
+        neden = "kamera değerleri farklı: yanlış profil yanlış yön verir"
         if gecis is not None:
             gecis["cevapla"](False, f"{neden}; shadow mode'da kalındı")
         elif etkin:
@@ -1494,7 +1499,7 @@ class Zincir:
         if s is None:
             self.yaz("Kare bekleniyor (kamera çalışıyor mu, simülasyon açık mı?)")
             return
-        hedef = "hedef var" if s.hedef_var else "hedef YOK"
+        hedef = "hedef var" if s.hedef_var else "hedef yok"
         if s.karar == "durdu":
             hedef = "DURDU"
         yas = "—" if math.isnan(s.yas_ms) else f"{s.yas_ms:.0f}"
@@ -1509,7 +1514,7 @@ class Zincir:
                 f"{'kare kare' if k.hiz == 'kare' else 'gerçek zaman'})   "
             )
         self.yaz(
-            f"{oynatma}t = {sayi(s.kare.t_cekim):>7} s   {hiz:2.0f} kare/s   "
+            f"{oynatma}t = {sayi(s.kare.t_cekim):>7} sn   {hiz:2.0f} kare/s   "
             f"algılama {s.sureler.get('algila_ms', 0):3.0f} ms   kutu {len(s.kutular)}   {hedef}   "
             f"yön {yon_metni(s.yon)}   gecikme {yas} ms   "
             f"atlanan {self.kaynak.sayaclar().get('atlanan', 0)}{fark}"

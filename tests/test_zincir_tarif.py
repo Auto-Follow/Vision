@@ -132,9 +132,9 @@ def test_vision_zinciri_argumansiz_ve_bilinmeyen(capsys):
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
     # m08 added the model recipes
-    assert "Tarifler: coco_onnx, coco_onnx_pi_esigi, kusursuz, " in cikti
-    assert "Kullanım: vision_zinciri <tarif>" in cikti
+    assert "Preset'ler: coco_onnx, coco_onnx_pi_esigi, kusursuz, " in cikti
+    assert "Kullanım: vision_zinciri <preset>" in cikti
     assert ana.main(["yok_boyle"]) == 2
     hata = capsys.readouterr().err
-    assert "HATA: 'yok_boyle' adında tarif yok. " in hata
-    assert "Tarifler: coco_onnx, coco_onnx_pi_esigi, kusursuz" in hata
+    assert "HATA: 'yok_boyle' adında preset yok. " in hata
+    assert "Preset'ler: coco_onnx, coco_onnx_pi_esigi, kusursuz" in hata

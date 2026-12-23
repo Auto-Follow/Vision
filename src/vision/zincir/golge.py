@@ -89,11 +89,11 @@ class GolgeKarsilastirma:
         self.uyari = uyari
         if uyari:
             return (
-                f"UYARI: shadow mode'da yön farkı ortancası {sayi(self.ortanca, 2)}° (son "
-                f"{self.pencere_s:g} s) {sayi(self.uyari_deg)}°'yi aştı: bu algılayıcı ya da yön "
+                f"UYARI: shadow mode'da yön farkı medyanı {sayi(self.ortanca, 2)}° (son "
+                f"{self.pencere_s:g} sn) {sayi(self.uyari_deg)}°'yi aştı: bu algılayıcı ya da yön "
                 "bloğu active mode'a alınmadan önce denetlenmeli (K1)"
             )
         return (
-            f"Shadow mode yön farkı ortancası yeniden {sayi(self.uyari_deg)}°'nin altında "
+            f"Shadow mode yön farkı medyanı yeniden {sayi(self.uyari_deg)}°'nin altında "
             f"({sayi(self.ortanca, 2)}°)"
         )

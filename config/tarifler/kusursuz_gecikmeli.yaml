@@ -2,7 +2,7 @@
 # g1'in kapalı döngü ölçütü, sim_yon_paylas --gecikme 130 --her 3 (Vision zincirinin ölçülen zamanlaması; K10).
 # Yalnız Gecikme / gürültü slotu kusursuz'dan ayrı. sim_kutu_paylas 8 değer yayınlamalı. Shadow mode'da başlar.
 ad: kusursuz_gecikmeli
-aciklama: "kusursuz + 130 ms gecikme, her 3 karede bir (g1'in ölçütü)"
+aciklama: "ground truth + 130 ms gecikme, her 3 karede bir yön"
 profil: sim
 kip: golge
 

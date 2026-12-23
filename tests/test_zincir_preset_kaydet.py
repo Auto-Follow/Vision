@@ -148,8 +148,8 @@ def test_farkli_kaydet_dosyasi_ve_yeniden_acinca_ayni(ev):
     assert p["ad"] == "yon_denemesi" and p["kaynak"] == "kendi" and p["degisti"] is False
     assert olay[1] == f"{yol} sha256 {ek['sha256']}; taban kusursuz (git)"
     metin = yol.read_text(encoding="utf-8")
-    assert metin.startswith("# Preset: yon_denemesi — senin preset'in (~/auto_follow_kayitlar")
-    assert "taban: kusursuz (herkeste aynı); Vision commit " in metin
+    assert metin.startswith("# Preset: yon_denemesi — kişisel preset (~/auto_follow_kayitlar")
+    assert "taban: kusursuz (ortak); Vision commit " in metin
     veri = yaml.safe_load(metin)
     assert list(veri)[:4] == ["ad", "aciklama", "profil", "kip"]
     assert veri["ad"] == "yon_denemesi" and veri["profil"] == "sim" and veri["kip"] == "golge"
@@ -181,8 +181,8 @@ def test_farkli_kaydet_ad_denetimi_ve_ustune_yazma(ev):
     zincir = _zincir()
     try:
         for ad, parca, oneri in (
-            ("kusursuz", "git'teki bir preset'in adı", "kusursuz_benim"),
-            ("Kusursuz", "git'teki bir preset'in adı", "Kusursuz_benim"),
+            ("kusursuz", "ortak bir preset'in adı", "kusursuz_benim"),
+            ("Kusursuz", "ortak bir preset'in adı", "Kusursuz_benim"),
             ("yön denemesi", "yalnız harf, rakam, _ ve -", "yon_denemesi"),
             ("_gizli", "harf ya da rakamla başlar", "gizli"),
             ("a" * 41, "1–40 harf", "a" * 40),
@@ -226,7 +226,7 @@ def test_kaydet_git_e_yazmaz_kendi_presetin_ustune_yazar(ev):
     try:
         tamam, mesaj, _ = _iste(zincir, {"komut": "save"})
         assert not tamam and mesaj == (
-            "'kusursuz' git'teki bir preset (herkeste aynı): üstüne yazılmaz; Farklı kaydet ile "
+            "'kusursuz' ortak bir preset (repoda): üstüne yazılmaz; Farklı kaydet ile "
             "kendi adınla kaydet"
         )
         assert _iste(zincir, {"komut": "save_as", "ad": "benim", "aciklama": "benim notum"})[0]
@@ -349,27 +349,27 @@ def test_preset_listesi_git_once_ve_gizli(ev, capsys):
     git = [p for p in liste if p["kaynak"] == "git"]
     kendi = [p for p in liste if p["kaynak"] == "kendi"]
     assert liste == git + kendi and [p["ad"] for p in kendi] == ["benim", "kusursuz"]
-    assert {p["etiket"] for p in git} == {"herkeste aynı"} and git[0]["zaman"] is None
-    assert kendi[0]["etiket"] == "senin" and kendi[0]["zaman"] and not kendi[0]["gizli"]
+    assert {p["etiket"] for p in git} == {"ortak"} and git[0]["zaman"] is None
+    assert kendi[0]["etiket"] == "kişisel" and kendi[0]["zaman"] and not kendi[0]["gizli"]
     assert kendi[1]["gizli"] is True
     assert tarif_bul("kusursuz") == depo_koku() / "config" / "tarifler" / "kusursuz.yaml"
     assert tarif_bul("benim") == klasor / "benim.yaml"  # the user's own by its name
-    with pytest.raises(TarifError, match="senin preset'lerin: benim, kusursuz"):
+    with pytest.raises(TarifError, match="kişisel preset'ler: benim, kusursuz"):
         tarif_bul("yok_boyle")
     uyari = ana.ad_cakismasi("kusursuz")
-    assert "git'teki açılıyor (herkeste aynı)" in uyari
+    assert "ortak olan açılıyor" in uyari
     assert "vision_zinciri ~/auto_follow_kayitlar/tarifler/kusursuz.yaml" in uyari
     assert ana.ad_cakismasi("benim") is None and ana.ad_cakismasi("kusursuz_gecikmeli") is None
     assert ana.main([]) == 0
     cikti = capsys.readouterr().out
-    assert "Senin preset'lerin (~/auto_follow_kayitlar/tarifler/): benim, kusursuz" in cikti
-    assert "(gizli: git'teki aynı adlı açılır; seninki dosya yoluyla)" in cikti
+    assert "Kişisel preset'ler (~/auto_follow_kayitlar/tarifler/): benim, kusursuz" in cikti
+    assert "(gizli: ortak olan aynı adlı açılır; bu, dosya yoluyla)" in cikti
     zincir = _zincir()
     try:
         tamam, mesaj, ek = _iste(zincir, {"komut": "presets"})
     finally:
         zincir.kapat()
-    assert tamam and ek["presetler"] == liste and mesaj.endswith("2 senin")
+    assert tamam and ek["presetler"] == liste and mesaj.endswith("2 kişisel")
 
 
 def test_vision_ayar_sozcukleri(ev, capsys):
@@ -387,13 +387,13 @@ def test_vision_ayar_sozcukleri(ev, capsys):
     assert ayar_komutu.main(["presetler"], adres="127.0.0.1:9") == 0
     assert time.monotonic() - t0 < 2.0  # no chain asked
     cikti = capsys.readouterr().out
-    assert "Herkeste aynı (git, config/tarifler/):" in cikti and "  kusursuz " in cikti
-    assert "Senin (~/auto_follow_kayitlar/tarifler/): (yok)" in cikti
+    assert "Ortak (repoda, config/tarifler/):" in cikti and "  kusursuz " in cikti
+    assert "Kişisel (~/auto_follow_kayitlar/tarifler/): (yok)" in cikti
     metin = ayar_komutu.ayarlar_metni(
-        {"kip": "golge", "preset": {"ad": "kusursuz", "etiket": "herkeste aynı", "degisen": [
+        {"kip": "golge", "preset": {"ad": "kusursuz", "etiket": "ortak", "degisen": [
             {"ad": "Pikselden yön"}, {"ad": "Gecikme / gürültü"}]}}
     )  # fmt: skip
-    assert "  preset: kusursuz (herkeste aynı), değişti: Pikselden yön, Gecikme / gürültü" in metin
+    assert "  preset: kusursuz (ortak), değişti: Pikselden yön, Gecikme / gürültü" in metin
     assert sablon_yolu("pikselden_yon").is_file()
 
 

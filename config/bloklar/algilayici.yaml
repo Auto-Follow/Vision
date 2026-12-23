@@ -6,7 +6,7 @@ name: İnsanı bul
 code_name: algılayıcı
 what: >-
   Kameranın her karesinde insanı arar; bulduğu her insanın çevresine bir kutu çizer ve kutuya 0–1 arası bir confidence
-  verir. Model dosyaları (COCO yolov8s, Ortatepe'nin v0.1 / v0.2 / v0.3) "Model yükle" ile seçilir.
+  verir. Model dosyaları (COCO yolov8s, Vision'ın v0.1 / v0.2 / v0.3 modelleri) "Model yükle" ile seçilir.
 input:
   kind: frame
   signal: "kamera karesi (RGB, çekildiği an, no)"
@@ -16,7 +16,7 @@ input:
     - kare_kaynagi
     - slot: ground_truth
       when: "yalnız Simin gerçek kutusu seçeneğinde"
-      via: "kutuyu resimden değil ground truth'un kutu konusundan alır (aynı karenin zamanıyla)"
+      via: "kutuyu resimden değil ground truth'un kutu topic'inden alır (aynı karenin zamanıyla)"
 output:
   kind: boxes
   signal: "kutular (u0, v0, u1, v1, confidence)"
@@ -39,7 +39,7 @@ options:
     name: Simin gerçek kutusu
     owner: Ahmet + Claude
     item: m12
-    code: Vision src/vision/zincir/bloklar.py · KusursuzKutu (kutuyu m06'nın sim_kutu_paylas'ı yayınlar)
+    code: Vision src/vision/zincir/bloklar.py · KusursuzKutu (kutuyu sim_kutu_paylas yayınlar)
     only: sim
     input:  # the picture is not used: the box comes ready, of the same frame
       from: [ground_truth]
@@ -103,22 +103,22 @@ metrikler:
     unit: "-"
     gercek: true
   iou_median:
-    name: IoU (ortanca)
-    how: bulunan karelerde en iyi kutunun gerçek kutuyla IoU'su (iki kutunun örtüşmesi, 0–1), ortanca
+    name: IoU (medyan)
+    how: bulunan karelerde en iyi kutunun gerçek kutuyla IoU'su (iki kutunun örtüşmesi, 0–1), medyan
     unit: "-"
     gercek: true
   ms_median:
-    name: Süre (ortanca)
-    how: bir karede algılayıcının süresi, ortanca
+    name: Süre (medyan)
+    how: bir karede algılayıcının süresi, medyan
     unit: ms
     gercek: false
   ms_p95:
-    name: Süre (%95)
-    how: bir karede algılayıcının süresi, %95'lik değer
+    name: Süre (%95 sınırı)
+    how: bir karede algılayıcının süresi, ölçümlerin %95'i bunun altında
     unit: ms
     gercek: false
   confidence_median:
-    name: Confidence (ortanca)
-    how: seçilen kutunun confidence'ı, ortanca
+    name: Confidence (medyan)
+    how: seçilen kutunun confidence'ı, medyan
     unit: "-"
     gercek: false

@@ -465,7 +465,7 @@ class KayittanKaynagi:
             ilk, son = d.t_kare(0), d.t_kare(d.toplam - 1)
             if not ilk - 0.5 <= t <= son + 0.5:
                 raise ValueError(
-                    f"t {ilk:.3f} ile {son:.3f} s arasında olmalı (bu kaydın sim zamanı)"
+                    f"t {ilk:.3f} ile {son:.3f} sn arasında olmalı (bu kaydın sim zamanı)"
                 )
             hedef = d.en_yakin(t)
         else:
@@ -690,7 +690,7 @@ def _denemenin_preseti(
     if isinstance(ad, str) and ad:
         tarif = _git_tarifi(ad)
         if tarif is not None:
-            return tarif, Path(ad).stem, f"kartın tarifi: {ad}", str(tarif_bul(ad))
+            return tarif, Path(ad).stem, f"kartın preset'i: {ad}", str(tarif_bul(ad))
     yuvalardan = _yuvalardan(kart)
     if yuvalardan is not None:
         temel = dict(_git_tarifi("kusursuz") or {})
@@ -706,7 +706,7 @@ def _denemenin_preseti(
         if bozucu != tarif.get("bozucu"):
             farklar.append(f"gecikme {arg['gecikme_ms']:g} ms, her {arg['her']}")
         if algilayici != tarif.get("algilayici"):
-            farklar.append(f"görünen eşiği {arg['gorunen_esigi']:g}".replace(".", ","))
+            farklar.append(f"görünen kısım eşiği {arg['gorunen_esigi']:g}".replace(".", ","))
         tarif["bozucu"], tarif["algilayici"] = bozucu, algilayici
         neden = "kartta Vision zinciri yok; yön kaynağı sim_yon_paylas → ground truth preset'i"
         if farklar:

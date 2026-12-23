@@ -245,7 +245,7 @@ def test_bozucu_karsilastirmasi_son_kararlar_ve_karar_yasi(tmp_path):
     assert a["karar_yasi_ms"]["ortanca"] == pytest.approx(0.0, abs=1.0)
     assert bb["karar_yasi_ms"]["ortanca"] == pytest.approx(300.0, abs=1.0)
     ozet = (cikti / "ozet.txt").read_text()
-    assert "Karar yaşı ortanca ms" in ozet and "açık döngü" in ozet
+    assert "Karar gecikmesi medyan ms" in ozet and "açık döngü" in ozet
 
 
 def test_ayni_zamanli_kareler_kendi_kararini_alir(tmp_path):

@@ -169,9 +169,9 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
     elif oynatma and zincir.kaynak.durum != "oynuyor":
         pass
     elif time.monotonic() - s.t_duvar_bitti > KARE_YOK_S:
-        _durum(kamera, "warning", f"{KARE_YOK_S:g} s'dir kare gelmiyor")
+        _durum(kamera, "warning", f"{KARE_YOK_S:g} sn'dir kare gelmiyor")
     elif zincir.kamera_ayni is False:
-        _durum(kamera, "warning", "kamera değerleri FARKLI: yanlış profil yanlış yön verir")
+        _durum(kamera, "warning", "kamera değerleri farklı: yanlış profil yanlış yön verir")
 
     # 2 İnsanı bul
     alg = zincir.algilayici

@@ -78,7 +78,7 @@ options:
     name: Pi kamerası (Camera Module 3)
     owner: Ahmet + Claude
     item: m12
-    code: "Vision src/vision/zincir/kaynaklar.py · Picamera2Kaynagi (Pi'de denenmedi: m23)"
+    code: "Vision src/vision/zincir/kaynaklar.py · Picamera2Kaynagi (Pi'de denenmedi)"
     only: pi
 ayarlar: {}
 metrikler:
@@ -94,11 +94,11 @@ metrikler:
     gercek: false
   latency_ms:
     name: Kameranın gecikmesi
-    how: karenin zincire geldiği andaki sim saati − karenin çekildiği an (ortanca)
+    how: karenin zincire geldiği andaki sim saati − karenin çekildiği an (medyan)
     unit: ms
     gercek: false
   camera_same:
     name: Kamera değerleri doğru mu
-    how: kaynağın camera_info'su (çözünürlük, fx, fy, cx, cy) ↔ kamera profili, 0,5 px içinde AYNI
+    how: kaynağın camera_info'su (çözünürlük, fx, fy, cx, cy) ↔ kamera profili, 0,5 px içinde aynı
     unit: "-"
     gercek: true

@@ -156,7 +156,7 @@ class SurecAlgilayici:
         sure = float(ayar.get("baslama_s", 20.0))
         try:
             if not self._uc.poll(sure):
-                raise AlgilayiciError(f"algılayıcı {sure:g} s içinde başlamadı")
+                raise AlgilayiciError(f"algılayıcı {sure:g} sn içinde başlamadı")
             cevap = self._uc.recv()
         except (EOFError, OSError):
             cevap = ("hata_baslangic", f"süreç çöktü (çıkış kodu {self.surec.exitcode})")
@@ -211,7 +211,7 @@ class SurecAlgilayici:
         """The child's answer to the frame it has, until bitis (time.monotonic())."""
         try:
             if not self._uc.poll(max(0.0, bitis - time.monotonic())):
-                raise AlgilayiciError(f"algılayıcı {KARE_SURESI_S:g} s içinde cevap vermedi")
+                raise AlgilayiciError(f"algılayıcı {KARE_SURESI_S:g} sn içinde cevap vermedi")
             cevap = self._uc.recv()
         except (EOFError, OSError) as hata:
             raise AlgilayiciError(self._kapandi_metni()) from hata

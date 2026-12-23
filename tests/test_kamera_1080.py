@@ -169,7 +169,7 @@ def test_canli_zincir_kaynagin_kamerasinin_profilini_kullanir(g, y, profil):
     assert z.ayar["kamera_profili"] == str(KAMERA_DIZINI / profil)
     assert (z.kamera["genislik"], z.kamera["yukseklik"]) == (g, y)
     assert sonuc.yon == pytest.approx((math.cos(EGIM), 0.0, math.sin(EGIM)), abs=1e-6)
-    assert any("AYNI" in s for s in cikti)
+    assert any("aynı" in s for s in cikti)
     assert any("Kamera profili seçildi" in s for s in cikti) == (g == 2304)  # told when it changes
 
 
@@ -178,7 +178,7 @@ def test_canli_zincir_bilinmeyen_kamerada_farkli_der_ve_profili_degistirmez():
     z.adim()
     assert z.kamera_ayni is False
     assert z.ayar["kamera_profili"] == str(KAMERA_DIZINI / "sitl_1920x1080.yaml")
-    assert any("FARKLI" in s for s in cikti)
+    assert any("farklı" in s for s in cikti)
 
 
 def test_sim_yeniden_baska_boyda_acilinca_zincir_yeni_kameraya_gecer():

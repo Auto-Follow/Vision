@@ -73,14 +73,14 @@ def presetler() -> int:
 
     liste = preset_listesi()
     for kaynak, baslik in (
-        ("git", "Herkeste aynı (git, config/tarifler/):"),
-        ("kendi", "Senin (~/auto_follow_kayitlar/tarifler/):"),
+        ("git", "Ortak (repoda, config/tarifler/):"),
+        ("kendi", "Kişisel (~/auto_follow_kayitlar/tarifler/):"),
     ):
         grup = [p for p in liste if p["kaynak"] == kaynak]
         print(baslik if grup else f"{baslik} (yok)", flush=True)
         genislik = max((len(p["ad"]) for p in grup), default=0)
         for p in grup:
-            gizli = " (gizli: git'te aynı adlı preset var)" if p["gizli"] else ""
+            gizli = " (gizli: aynı adlı ortak preset var)" if p["gizli"] else ""
             print(f"  {p['ad']:<{genislik}}  {p['aciklama']}{gizli}".rstrip(), flush=True)
     return 0
 
@@ -238,7 +238,7 @@ def main(
     cevap = istek_gonder(adres, istek, sure_s)
     if cevap is None:
         print(
-            f"HATA: zincir cevap vermiyor ({adres}, {sure_s:g} s): vision_zinciri çalışıyor mu?",
+            f"HATA: zincir cevap vermiyor ({adres}, {sure_s:g} sn): vision_zinciri çalışıyor mu?",
             file=sys.stderr,
             flush=True,
         )
