@@ -42,7 +42,7 @@ _gz_dugumu: Any = None
 
 # gz-transport (ZeroMQ) keeps up to 1000 messages a connection by default, at the sender (SNDHWM)
 # and at the receiver (RCVHWM). A 1920x1080 frame is 6.2 MB, so one subscriber that fell behind
-# took 13 GiB in about a minute (ram_0612, 06.12). 50 messages: 1.7 s of the 30 Hz camera, at
+# took 13 GiB in about a minute. 50 messages: 1.7 s of the 30 Hz camera, at
 # most ~310 MB a connection; further behind, the oldest frames are lost (the chain takes the newest
 # anyway). gz-transport reads them when the first Node() of the process is made.
 GZ_KUYRUK_SINIRI = 50  # [messages]

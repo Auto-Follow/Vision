@@ -45,7 +45,7 @@ void SimStatus::refresh()
 	_paused = _running && _lastPaused;
 	_simTime = std::max(0.0, _lastSim);
 
-	// r4 D6: a new sim starts its real time at 0 again: start the speed's window anew (else "RTF 0,00" until the new
+	// a new sim starts its real time at 0 again: start the speed's window anew (else "RTF 0,00" until the new
 	// sim is older than the old one was)
 	if (_lastReal < _prevReal) { _prevReal = _prevSim = -1; }
 

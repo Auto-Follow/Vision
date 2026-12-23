@@ -5,7 +5,7 @@
 //   filesrc ! matroskademux ! h264parse ! decodebin ! videoscale ! (half size above 1280 px) ! videoconvert ! RGBA
 // Frame n of the video is the n-th row of kamera_kareler.csv (m06 Adım 45; its time stamp is n / 30 s, 53b).
 //
-// The window thread never waits for a worker (r5 V): closing a pipeline took 20-130 ms, and a file that answers late
+// The window thread never waits for a worker: closing a pipeline took 20-130 ms, and a file that answers late
 // (a disk that spins up, a network folder) held the window for as long as the file. close() and open() only cut the
 // open video's worker off; it ends by itself after its current step. A worker may outlive this object: it holds only
 // its own Job, reaches this object and the camera only under the job's lock and not at all once cut, and every result

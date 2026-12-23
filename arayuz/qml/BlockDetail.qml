@@ -1,7 +1,7 @@
 // A block's details (open blocks, kararlar K12; spec requirement 7, design §2 and §4.3): what it does, what goes in and
 // what comes out (live), its options, its settings (İnsanı bul's confidence threshold is a live slider), its status,
 // where its code is and whose it is, and its metrics (◆ = against the ground truth; how each is worked out is its
-// name's tip). The plain card (21.12): what it does, one line per end, options, settings, status and metrics; the rest
+// name's tip). The plain card: what it does, one line per end, options, settings, status and metrics; the rest
 // under "Ayrıntılar ▸". The fixed texts come from the block catalogue; without a catalogue file the card shows the live
 // values only and says so. The camera panel draws only this block's output while this card is open. Real flight with
 // the motors running (or their state unknown): locked, nothing can be changed.
@@ -47,18 +47,18 @@ Panel {
                                                                        : ({ "AUTO FOLLOW": "auto_follow", "Follow Target": "follow_target",
                                                                             "Hold": "hold" })[replayPx4 ? root.replayValues.mode : mavlink.flightMode] || "")
                                             : (info.option || "")
-    // the running option's PX4 parameters (Takip modu: Kurt's AF_*, Follow Target's FLW_TGT_*): the names and lines of the
-    // catalogue, then those beginning with its param_prefix that PX4 has (kartaf, 06.12; Px4Params.cardRows); their
+    // the running option's PX4 parameters (Takip modu: the follow mode's AF_*, Follow Target's FLW_TGT_*): the names
+    // and lines of the catalogue, then those beginning with its param_prefix that PX4 has (Px4Params.cardRows); their
     // values come with the PX4 bridge (PX4's ULog), the names it gives as one text (its message comes five times a second)
     readonly property string bridgeNamesText: bridgeNow && info.ayarlar ? Object.keys(info.ayarlar).sort().join("\n") : ""
     readonly property var px4Params: hasCard ? params.cardRows(card, currentOption, bridgeNamesText === "" ? [] : bridgeNamesText.split("\n")) : []
     readonly property bool lockedNow: root.lockedNow
-    // blok_io (12.12): the card's input and output (BlockIo: from the catalogue's formats and the messages the interface
+    // the card's input and output (BlockIo: from the catalogue's formats and the messages the interface
     // already gets), five times a second while the card shows
     readonly property var ends: root.blockEnds || []
     readonly property var inputEnd: ends.length > 0 ? ends[0] : null
     readonly property var outputEnd: ends.length > 1 ? ends[1] : null
-    // the GİRDİ → ÇIKTI heading says what its values are (review of 14.12): live while a message of one of its ends comes,
+    // the GİRDİ → ÇIKTI heading says what its values are: live while a message of one of its ends comes,
     // the frozen moment's while the bridge says "stopped", nothing live when no message comes; a card whose ends have no
     // live place, and a playback (the card's values are the record's), add nothing
     readonly property bool endsMessage: ends.some(function (e) { return e.ageMs >= 0 })
@@ -69,7 +69,7 @@ Panel {
                                                              : endsMessage ? (bridgeStopped ? " (durdu · son değerler)"
                                                                               : endsStalled ? " (kare gelmiyor · son değerler)" : " (canlı)")
                                                              : endsListened ? " (mesaj gelmiyor)" : "")
-    // "Ayrıntılar ▸" (the plain card, 21.12): the live values and formats of the ends, the rates, where they come from and
+    // "Ayrıntılar ▸" (the plain card): the live values and formats of the ends, the rates, where they come from and
     // go to, the live numbers and graphs of Takip modu and Dron, a new block, the comparison, the swap, the code's place and
     // owner; closed at first, kept while the window is open. Warnings and what runs now stay outside it.
     property bool ioOpen: false
@@ -99,19 +99,19 @@ Panel {
     readonly property var recordFiles: slot === "kayit" ? simBlocks.recordFilesOf(info) : []
     readonly property var recordWarnings: slot === "kayit" && info.warnings ? info.warnings : []
     readonly property var droneLines: slot === "dron" && bridgeNow ? bridge.droneLinesOf(info) : []
-    // Takip modu: the mode that flies, as the bridge names it (auto_follow, follow_target, hold, yok); Kurt's four steps
-    // while his mode or no takip mode runs, PX4's own Follow Target topics while that flies
+    // Takip modu: the mode that flies, as the bridge names it (auto_follow, follow_target, hold, yok); the follow
+    // mode's four steps while his mode or no takip mode runs, PX4's own Follow Target topics while that flies
     readonly property string flying: slot === "takip_modu" && bridgeNow ? (info.option || "") : ""
-    readonly property bool kurtSteps: slot === "takip_modu" && root.sim && !root.replaying && flying !== "follow_target" && flying !== "hold"
+    readonly property bool moduleSteps: slot === "takip_modu" && root.sim && !root.replaying && flying !== "follow_target" && flying !== "hold"
     readonly property var followTargetLines: flying === "follow_target" ? bridge.followTargetLinesOf(info) : []
-    // Kurt's auto_follow_status fields that the bridge places in no step (output.auto_follow.other, one he adds; durum_diger,
-    // 06.12): "name = value" by name, none when there is none
+    // The follow mode's auto_follow_status fields that the bridge places in no step (output.auto_follow.other, a new
+    // one, 06.12): "name = value" by name, none when there is none
     readonly property var otherFields: follow ? bridge.otherFieldsOf(info) : []
-    readonly property var followSteps: kurtSteps
+    readonly property var followSteps: moduleSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
 
-    // why Kurt's mode refuses AF_LOS ("" when it takes it or there is no target); the shown line stays 2 s after the last
-    // refused sample, so one refused now and then does not make the card jump
+    // why the follow mode refuses AF_LOS ("" when it takes it or there is no target); the shown line stays 2 s after
+    // the last refused sample, so one refused now and then does not make the card jump
     readonly property string rejectNow: followSteps.length > 0 ? followSteps[0].reject || "" : ""
     property string rejectShown: ""
     onFollowStepsChanged: if (rejectNow !== "") { rejectShown = rejectNow; rejectHold.restart() }
@@ -119,7 +119,7 @@ Panel {
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
-              : !box && hasCard ? (card.code_name || "") : box ? box.codeName + (box.owner === "ortatepe" ? " · Vision (algılama)" : box.owner === "kurt" ? " · Takip modülü" : box.owner === "px4" ? " · PX4" : "") : ""
+              : !box && hasCard ? (card.code_name || "") : box ? box.codeName + (box.owner === "vision" ? " · Vision (algılama)" : box.owner === "follow" ? " · Takip modülü" : box.owner === "px4" ? " · PX4" : "") : ""
     locked: lockedNow
     bodyMargin: 10
 
@@ -152,7 +152,7 @@ Panel {
         if (unit === "°") return show(v) + "°"
         return show(v) + (unit ? " " + unitText(unit) : "")
     }
-    // Kurt's state colours: TAKİP green, KAYIP_BEKLE orange, HOLD isteği red, PASİF grey
+    // The follow mode's state colours: TAKİP green, KAYIP_BEKLE orange, HOLD isteği red, PASİF grey
     function stateColor(state) { return state === 1 ? Theme.good : state === 2 ? Theme.warn : state === 3 ? Theme.bad : Theme.grey }
     function count(key) { var c = root.followTransitions[key]; return c === undefined ? 0 : c }
     // the catalogue's units as they are written in Turkish (s -> sn, 1/s -> /sn)
@@ -177,11 +177,11 @@ Panel {
     // Ayrıntılar opened at the new block box; the column places its rows in the next frame, so the scroll waits for it
     function openNewBlock() { ioOpen = true; newBlockScroll.restart() }
     Timer { id: newBlockScroll; interval: 50; onTriggered: p.scrollTo(newBlockBox.y - 8) }
-    property alias kurtSettings: kurtSettings   // Kurt's AF_ settings (kurtk): the scenarios read its texts
+    property alias followParams: followParams   // The follow mode's AF_ settings: the scenarios read its texts
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
-    // one end of the block (blok_io, 12.12; 20.12; the plain card, 21.12): one line, its lamp, the data's name and how
+    // one end of the block (the plain card): one line, its lamp, the data's name and how
     // it travels ("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"), as PX4's architecture diagram labels
     // its arrows (a card of before: its text); a format that does not fit, in red. "Ayrıntılar ▸" opens the rest: the
     // live values and whether they fit, the expected and measured rate, the blocks it comes from / goes to (a click
@@ -475,7 +475,7 @@ Panel {
                 font.pixelSize: 13
             }
 
-            // blok_io (12.12): what goes in and what comes out, at the top of the card; "Ayrıntılar ▸" opens the rest
+            // what goes in and what comes out, at the top of the card; "Ayrıntılar ▸" opens the rest
             Item {
                 width: column.width
                 height: ioHeading.implicitHeight
@@ -490,16 +490,16 @@ Panel {
                 }
             }
             IoEnd { objectName: "io_input"; end: p.inputEnd; flow: p.flowPart("Giren: ") }
-            // Kurt's mode refuses the direction (review of 21.12, O3): said closed too, the input's lamp stays green
+            // The follow mode refuses the direction: said closed too, the input's lamp stays green
             Line {
                 objectName: "follow_reject"
-                visible: p.kurtSteps && p.rejectShown !== ""
+                visible: p.moduleSteps && p.rejectShown !== ""
                 text: "✗ AF_LOS reddediliyor: " + p.rejectShown
                 color: Theme.bad
                 font.bold: true
             }
             Item { width: 1; height: 2 }
-            // design r2: the frame that went in and what the model saw (its input size, scale and grey band from the model
+            // the frame that went in and what the model saw (its input size, scale and grey band from the model
             // card, m08), twice a second; the frame is the one the boxes belong to while frame matching is on
             property int previewTick: 0
             Timer { interval: 500; repeat: true; running: p.visible && p.ioOpen && p.slot === "algilayici" && vision.live; onTriggered: column.previewTick++ }
@@ -582,8 +582,8 @@ Panel {
                 text: p.simSide || p.px4Side || vision.live ? p.root.blockFlow : "Giren: —\nÇıkan: — (zincirden durum gelmiyor)"
                 visible: p.ends.length === 0 && (!p.px4Side || p.bridgeNow)
             }
-            // Rota (spec 13; k6): the route's lines from m06's route check (sim_rota --denetle; no sim needed), the line the
-            // person walks highlighted (the plugin's Rota message: output.line), errors and warnings by line number
+            // Rota (spec 13): the route's lines from m06's route check (sim_rota --denetle; no sim needed), the line
+            // the person walks highlighted (the plugin's Rota message: output.line), errors and warnings by line number
             Column {
                 id: routeLines
                 objectName: "route_lines"
@@ -685,7 +685,7 @@ Panel {
             // Kamera: the stream GstCameraSystem sends to QGC and the record keeps (design §6, m06 Adım 53q; spec 14c)
             Column {
                 objectName: "camera_stream"
-                // information only: in Ayrıntılar (the plain card, 21.12)
+                // information only: in Ayrıntılar (the plain card)
                 visible: p.ioOpen && p.slot === "kare_kaynagi" && p.root.streamLines.length > 0
                 width: column.width
                 spacing: 1
@@ -710,7 +710,8 @@ Panel {
                 color: p.replayPx4 ? Theme.accent : p.bridgeNow && !p.listenerOnly && !p.bridgeStopped ? Theme.good : Theme.warn
                 text: p.px4SourceText
             }
-            // a playback: that moment of the recorded flight; Kurt's inside is in the ULog (PlotJuggler opens it)
+            // a playback: that moment of the recorded flight; the follow mode's inside is in the ULog (PlotJuggler
+            // opens it)
             Column {
                 objectName: "replay_record"
                 visible: p.replayPx4
@@ -723,7 +724,7 @@ Panel {
                                                      : "hız " + parent.n(parent.v.speed, 1, " m/s") + " · eğim " + parent.n(parent.v.tiltDeg, 0, "°") }
                 Line { text: "insana uzaklık " + parent.n(parent.v.range, 1, " m") + " · görünen pay "
                              + (parent.v.visible === undefined || parent.v.visible === null ? "—" : "%" + Math.round(parent.v.visible * 100)) }
-                // task group 12 (r6 N10): a missing file of the trial also after it was read, as the time line says
+                // a missing file of the trial also after it was read, as the time line says
                 Line { visible: !timeline.ready || timeline.problem !== ""
                        text: timeline.ready ? "denemede eksik: " + timeline.problem : "deneme okunuyor…"
                        color: timeline.ready ? Theme.warn : Theme.textMuted }
@@ -789,9 +790,10 @@ Panel {
                 }
             }
 
-            // Takip modu: the four steps of Kurt's code, with the values of his auto_follow_status (design §4.9)
-            Heading { visible: p.ioOpen && p.kurtSteps; text: "İÇİNDE NE OLUYOR (takip modülünün adımları)" }
-            // Follow Target flies: PX4's own mode, its estimator and status (kilitli PX4; Kurt's mode waits)
+            // Takip modu: the four steps of the follow mode's code, with the values of its auto_follow_status (design
+            // §4.9)
+            Heading { visible: p.ioOpen && p.moduleSteps; text: "İÇİNDE NE OLUYOR (takip modülünün adımları)" }
+            // Follow Target flies: PX4's own mode, its estimator and status (kilitli PX4; the follow mode waits)
             Heading {
                 visible: p.ioOpen && p.flying === "follow_target"
                 width: column.width
@@ -833,7 +835,7 @@ Panel {
             }
             Grid {
                 objectName: "follow_steps"
-                visible: p.ioOpen && p.kurtSteps
+                visible: p.ioOpen && p.moduleSteps
                 columns: 2
                 spacing: 6
                 Repeater {
@@ -863,7 +865,7 @@ Panel {
                 }
             }
 
-            // Takip modu: the state machine (Kurt's names) and how often each change happened
+            // Takip modu: the state machine (the mode's names) and how often each change happened
             Column {
                 id: machine
                 objectName: "follow_states"
@@ -1011,9 +1013,9 @@ Panel {
                 visible: !p.hasCard
                 text: p.box ? "● " + (p.box.optionText || p.box.option || "—") : "—"
             }
-            // Yeni blok (spec 12; y7): start from the template or one's own .py file; its card is read without running it,
+            // Yeni blok (spec 12): start from the template or one's own .py file; its card is read without running it,
             // "Tak" sends it to the chain (tested there: the old block runs on until the answer; refused: red, the reason)
-            // In Ayrıntılar (the plain card, 21.12), but a chosen file, its answer and a running file's settings always show
+            // In Ayrıntılar (the plain card), but a chosen file, its answer and a running file's settings always show
             NewBlockBox {
                 id: newBlockBox
                 objectName: "new_block"
@@ -1140,7 +1142,7 @@ Panel {
                 visible: p.slot === "algilayici"
                 width: column.width
                 spacing: 2
-                // r5 G: what runs is the status packet's setting (fresh in every packet, also after the chain changed); the
+                // what runs is the status packet's setting (fresh in every packet, also after the chain changed); the
                 // channel's answer only bridges the moment between letting the slider go and the next packet showing it.
                 // A ground truth box (the "kusursuz" preset) has no threshold: the chain says null
                 property bool answerFresh: false
@@ -1198,9 +1200,10 @@ Panel {
                     }
                 }
             }
-            // Takip modu: Kurt's AF_ settings, read from PX4 and written to it in the sim (kurtk, KurtSettings.qml)
-            KurtSettings {
-                id: kurtSettings
+            // Takip modu: the follow mode's AF_ settings, read from PX4 and written to it in the sim
+            // (FollowModeParams.qml)
+            FollowModeParams {
+                id: followParams
                 visible: p.slot === "takip_modu"
                 width: column.width
                 root: p.root
@@ -1209,7 +1212,8 @@ Panel {
                 bridgeNow: p.bridgeNow
                 locked: p.lockedNow
             }
-            // the running option's PX4 parameters when they are not Kurt's (Follow Target's FLW_TGT_*): read only
+            // the running option's PX4 parameters when they are not the follow mode's (Follow Target's FLW_TGT_*): read
+            // only
             Column {
                 objectName: "px4_params"
                 visible: p.px4Params.length > 0 && !(p.slot === "takip_modu" && p.currentOption === "auto_follow")
@@ -1261,7 +1265,8 @@ Panel {
                 text: p.box ? (p.box.live + (p.info.reason && p.info.reason !== p.box.live ? "\n" + p.info.reason : "")) : "—"
                 color: p.box ? Theme.levelColor(p.box.level === 1 ? 1 : p.box.level) : Theme.textMuted
             }
-            // Takip modu: Kurt's other fields as they come (no name of his in the code: one he adds is listed by itself)
+            // Takip modu: the follow mode's other fields as they come (no name of theirs in the code: a new one is
+            // listed by itself)
             Column {
                 objectName: "follow_other"
                 visible: p.otherFields.length > 0
@@ -1290,7 +1295,7 @@ Panel {
                     }
                 }
             }
-            // the script behind this card (yb): "Simi aç" starts it; here it is started again or stopped (sim only)
+            // the script behind this card: "Simi aç" starts it; here it is started again or stopped (sim only)
             Row {
                 id: helperRow
                 objectName: "helper_row"
@@ -1321,7 +1326,7 @@ Panel {
                     onClicked: helperRow.on ? simHelpers.stop(helperRow.kind) : simHelpers.start(helperRow.kind)
                 }
             }
-            // Konum kaynağı (ar1): the position error sim_konum_paylas starts with; a change restarts a running one
+            // Konum kaynağı: the position error sim_konum_paylas starts with; a change restarts a running one
             Row {
                 objectName: "position_error_row"
                 visible: helperRow.kind === "sim_konum_paylas"
@@ -1357,7 +1362,7 @@ Panel {
             }
 
             Heading { objectName: "code_place"; visible: p.ioOpen; text: "KODUN YERİ VE SAHİBİ" }
-            // Takip modu: Kurt's module in a read-only window (kurtk, CodeViewer.qml)
+            // Takip modu: the follow module in a read-only window (CodeViewer.qml)
             Row {
                 visible: p.ioOpen && p.slot === "takip_modu"
                 spacing: 8
@@ -1402,7 +1407,7 @@ Panel {
             }
 
             Heading { text: !p.root.sim ? "METRİKLER (ground truth yok)" : p.anyTruthMetric ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (son 30 sn)" }
-            // a metric: its name and value; how it is worked out is the name's tip (the plain card, 21.12)
+            // a metric: its name and value; how it is worked out is the name's tip (the plain card)
             Repeater {
                 model: p.metricKeys
                 Row {

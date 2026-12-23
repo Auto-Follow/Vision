@@ -36,7 +36,7 @@ class Bozucu:
         self.her = int(her)
         self._kuyruk: collections.deque[tuple[float, Any]] = collections.deque()
         self._sayac = 0
-        self.son: Any = None  # the last message let out (its card's output, blok_io)
+        self.son: Any = None  # the last message let out (its card's output)
 
     @property
     def bekleyen(self) -> int:

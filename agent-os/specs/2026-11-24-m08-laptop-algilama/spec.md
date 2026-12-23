@@ -84,7 +84,7 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
   güven eşiği + en güvenli kutu; m11'in ayrıntılı seçicisi (kilitlenme, çoklu kişi) yapılmaz, tarifler `en_guvenli`'de
   kalır.
 - Model dosyaları depo dışında (kural 9); tarifler `~/auto-follow-modeller/<ad>` yolunu gösterir (H9 önerisi; klasör
-  Ahmet'te var). Dosyaları oraya Claude koyar (kalıcı kopyalar `Follow/3_m06_Simulasyon/Deneme/modeller/`).
+  Ahmet'te var). Dosyaları oraya Claude koyar (kalıcı kopyalar çalışma arşivi: `modeller`).
 
 **7. ONNX dosyalarının resmî yolla üretilmesi** (zincirin dışında, Claude yapar)
 - `.venv-tez`'deki Ultralytics'in kendi dışa aktarımıyla (`onnx` 1.17.0 orada sabit, Adım 43): 384 × 640 giriş, opset
@@ -124,7 +124,7 @@ eşiğini canlı ayarlamak; Ortatepe'nin modellerini simde gerçek değerlere ka
 
 ## Existing Code to Leverage
 
-**p1 `algilayici.py` (`Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/p1_prototip/`)**
+**p1 `algilayici.py` (çalışma arşivi: `p1_prototip`)**
 - `OnnxAlgilayici` (letterbox, decode, çok sınıflıda "en iyi sınıf insan" kuralı, `NMSBoxes`), `UltralyticsAlgilayici`
   (ortam değişkenleri, iş parçacığı, BGR, sınıf kuralı); m12'nin alt sürecine tür olarak taşınır, decode saf işleve
   ayrılır.

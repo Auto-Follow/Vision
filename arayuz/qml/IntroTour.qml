@@ -1,9 +1,8 @@
-// The introduction tour (Ahmet, 04.12: "ilk yükleyip açan birisi için ekrandaki şeylerin ne olduğunu açıklayan, İleri
-// diyerek geçilen pop-up"), as the product tours of common applications: the window darkens except around the item a
-// step tells about, and a small box beside it says what that is, with the step's number, Geri, İleri (Bitir at the end)
-// and Turu kapat. → and Enter go on, ← goes back, Esc closes.
-// A modal pop-up over the whole window: no click, wheel or hover reaches the interface under it (a Kalkış is never
-// pressed by mistake); main.qml turns its own shortcuts off while it is shown.
+// The introduction tour for someone who opens the interface for the first time, as the product tours of common
+// applications: the window darkens except around the item a step tells about, and a small box beside it says what that
+// is, with the step's number, Geri, İleri (Bitir at the end) and Turu kapat. → and Enter go on, ← goes back, Esc
+// closes. A modal pop-up over the whole window: no click, wheel or hover reaches the interface under it (a Kalkış is
+// never pressed by mistake); main.qml turns its own shortcuts off while it is shown.
 // The steps point at real items of the window (main.qml gives them by name). A step about a panel that is closed is
 // shown in the middle and says where the panel opens; in the real flight mode the sim's steps are left out.
 // Nothing runs while it is closed. While it is open the highlight is placed again only when the step, the window's size

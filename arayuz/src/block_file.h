@@ -1,10 +1,10 @@
-// "Kendi .py dosyam…" (spec 12; Vision m12 §27–29, y7): the header of a block file (YAZAN, NE_YAPAR, AYARLAR with their
+// "Kendi .py dosyam…" (spec 12; Vision m12 §27–29): the header of a block file (YAZAN, NE_YAPAR, AYARLAR with their
 // limits) read WITHOUT running the file, by the chain's own reader (vision.zincir.blok_dosyasi.baslik_oku: Python's ast,
 // literal values only) in a process of its own: the window thread never waits for it. The Vision folder's .venv is
 // used when it is there (the reader imports numpy), else python3.
 // Per file (spec 14e): every file keeps its own card, reading or error, so reading one's own file never takes the
 // running file block's card (its sliders) away. file / card / error / running are those of the file asked last.
-// A file once read is watched (zb, se's N2): saved in an editor (written in place, or a new file renamed over it), it
+// A file once read is watched: saved in an editor (written in place, or a new file renamed over it), it
 // is read again by itself and its card follows without "Tak"; the old card stays shown until the new one is read.
 #pragma once
 

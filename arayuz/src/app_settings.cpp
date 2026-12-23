@@ -51,7 +51,7 @@ QVariant AppSettings::defaultValue(const QString &name) const
 
 	if (name == "recordsDir") { return QDir::homePath() + "/auto-follow-kayitlar"; }
 
-	// the sim's helpers the interface starts itself (yb, sim_helpers.h); not on the Ayarlar window: the command line
+	// the sim's helpers the interface starts itself (sim_helpers.h); not on the Ayarlar window: the command line
 	// gives the tests' stand-ins
 	if (name == "bridgeCommand") { return QStringLiteral("sim_px4_kopru"); }
 
@@ -82,7 +82,7 @@ bool AppSettings::needsRestart(const QString &name) const
 	return name.endsWith("Port") || name == "visionCommandAddress" || name == "bridgeRequestAddress" || name == "world"
 	       || name == "droneModel"
 	       || name == "visionDir"     // the catalogue and the presets are read when the interface opens
-	       || name == "autopilotDir"  // the routes, px4-commander's folder and the SİM blocks too (r5 AY)
+	       || name == "autopilotDir"  // the routes, px4-commander's folder and the SİM blocks too
 	       || name == "uiScale";      // Qt takes the scale only when the application is made
 }
 

@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG2: ground truth kutusu, yon blogu, en guvenli secici, golgede dongu."""
+"""Vision zinciri (m12): ground truth kutusu, yon blogu, en guvenli secici, golgede dongu."""
 
 import math
 import threading
@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from vision.zincir.bloklar import EnGuvenli, KusursuzKutu, KutuDinleyici, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon, GroundTruthKutu, KutuDinleyici
 from vision.zincir.dongu import Zincir
 from vision.zincir.sozlesmeler import Kare, Kutu
 from vision.zincir.tarif import ayar_kur, depo_koku, tarif_bul
@@ -21,7 +21,7 @@ def _kare(t, no=1):
 
 def test_kusursuz_kutu_damga_bekleme_kirpma_esik():
     dinleyici = KutuDinleyici()
-    algilayici = KusursuzKutu(dinleyici, gorunen_esigi=0.5, bekleme_s=0.05)
+    algilayici = GroundTruthKutu(dinleyici, gorunen_esigi=0.5, bekleme_s=0.05)
     assert algilayici.kare_gerekli is False
     dinleyici.ekle(10.000, [100.0, 200.0, 300.0, 600.0, 1.0])
     dinleyici.ekle(10.033, [-50.0, 200.0, 150.0, 600.0, 0.8])  # reaches beyond the left edge
@@ -45,7 +45,7 @@ def test_kusursuz_kutu_damga_bekleme_kirpma_esik():
 
 
 def test_govde_dogrultusu_blogu_kamera_ortasi():
-    blok = OrtatepeM10Yon(str(SITL))
+    blok = GovdeDogrultusuYon(str(SITL))
     yon = blok.yon(Kutu(1102.0, 548.0, 1202.0, 748.0, 1.0))  # its middle is (1152, 648)
     t = math.radians(35.0)
     assert yon == pytest.approx((math.cos(t), 0.0, math.sin(t)), abs=1e-6)
@@ -114,7 +114,7 @@ def test_golge_dongusu_karar_ve_kamera_denetimi():
         SahteKaynak(kareler, kamera_bilgisi=(G, Y, 1773.925, 1773.925, 1152.0, 648.0)),
         SahteAlgilayici([[kutu], [], [kutu], []]),
         EnGuvenli(),
-        OrtatepeM10Yon(str(SITL)),
+        GovdeDogrultusuYon(str(SITL)),
         yaz=cikti.append,
     )
     sonuclar = [zincir.adim() for _ in range(4)]
@@ -134,7 +134,7 @@ def test_golge_dongusu_karar_ve_kamera_denetimi():
         SahteKaynak([_kare(2.0)], kamera_bilgisi=(1280, 720, 900.0, 900.0, 640.0, 360.0)),
         SahteAlgilayici([[]]),
         EnGuvenli(),
-        OrtatepeM10Yon(str(SITL)),
+        GovdeDogrultusuYon(str(SITL)),
         yaz=cikti.append,
     )
     sonuc = zincir.adim()

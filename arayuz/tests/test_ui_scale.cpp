@@ -1,4 +1,4 @@
-// Task group 12 (kon, 04.12; r11's O2): the interface's scale and its smallest window with one and with several screens.
+// Task group 12: the interface's scale and its smallest window with one and with several screens.
 #include "ui_scale.h"
 
 #include <QScopeGuard>
@@ -36,7 +36,7 @@ QSize smallest(int percent, int screens, const QSize &own, const QSize &desktop)
 
 void TestUiScale::oneScreenIsAsBefore()
 {
-	// olc's measured ones: with the dock, without, 1366 × 768 with the dock
+	// the measured ones: with the dock, without, 1366 × 768 with the dock
 	QCOMPARE(largest({{1920, 1080}}, {{1854, 1048}}), 130);
 	QCOMPARE(largest({{1920, 1080}}, {{1920, 1048}}), 135);
 	QCOMPARE(largest({{1366, 768}}, {{1300, 736}}), 90);
@@ -76,7 +76,7 @@ void TestUiScale::theSmallestWindowFollowsItsScreen()
 
 void TestUiScale::aScreenTooSmallForAWindowIsLeftOut()
 {
-	// kon (r12's K-c): an output that reports almost nothing decides nothing, and no room is negative
+	// an output that reports almost nothing decides nothing, and no room is negative
 	QCOMPARE(UiScale::roomFor({{1920, 1080}, {64, 768}}, {{1920, 1080}, {64, 768}}), QSize(1848, 1048));
 	QCOMPARE(UiScale::roomFor({{1366, 20}, {1920, 1080}}, {{1366, 20}, {1920, 1080}}), QSize(1848, 1048));
 	QVERIFY(UiScale::roomFor({{64, 20}, {0, 0}}, {{64, 20}, {0, 0}}).isEmpty());

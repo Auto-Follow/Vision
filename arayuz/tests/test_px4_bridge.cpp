@@ -1,8 +1,9 @@
-// Task group 5B (the Takip modu and Dron cards, 28.11): the PX4 bridge's message (m06 requirement 14, Adım 52a schema;
-// made-up messages in samples/kopru/, written by make_bridge_samples.py with Kurt's field names). The reader keeps the
-// newest message of each slot and forgets it after 1 s, keeps the last 10 s of samples and counts the state machine's
-// changes; Kurt's four steps become Turkish lines; the pipeline's boxes 7 and 8 come from the bridge when it runs; the
-// Follow Target request goes to the request channel and its answer is read (a fake bridge on a test port).
+// Task group 5B (the Takip modu and Dron cards): the PX4 bridge's message (m06 requirement 14, Adım 52a schema;
+// made-up messages in samples/kopru/, written by make_bridge_samples.py with the follow mode's field names). The reader
+// keeps the newest message of each slot and forgets it after 1 s, keeps the last 10 s of samples and counts the state
+// machine's changes; the follow mode's four steps become Turkish lines; the pipeline's boxes 7 and 8 come from the
+// bridge when it runs; the Follow Target request goes to the request channel and its answer is read (a fake bridge on a
+// test port).
 #include "pipeline.h"
 #include "px4_bridge.h"
 
@@ -37,7 +38,7 @@ QVariantMap box(const QVariantList &boxes, const QString &slot)
 	return QVariantMap();
 }
 
-// Kurt's filter before its first measurement: NaN in his topic, null in the message
+// The follow mode's filter before its first measurement: NaN in his topic, null in the message
 QVariantMap withoutEstimate(QVariantMap message)
 {
 	const QVariant null = QVariant::fromValue(nullptr);
@@ -57,7 +58,7 @@ class TestPx4Bridge : public QObject
 private slots:
 	void keepsAndForgets();
 	void lastTenSecondsAndStateChanges();
-	void kurtsStepsInTurkish();
+	void followStepsInTurkish();
 	void pipelineBoxesFromTheBridge();
 	void flowDroneAndEstimate();
 	void followTargetFlies();
@@ -68,7 +69,7 @@ private slots:
 	void followTargetEstimatorNotStarted();
 	void followTargetRequest();
 	void availableModesFromTheDronMessage();
-	void kurtsOtherFields();
+	void followOtherFields();
 	void losRateEdgeCases();
 };
 
@@ -121,7 +122,7 @@ void TestPx4Bridge::lastTenSecondsAndStateChanges()
 	QVERIFY(!bridge.transitions().contains("1>2"));
 }
 
-void TestPx4Bridge::kurtsStepsInTurkish()
+void TestPx4Bridge::followStepsInTurkish()
 {
 	const QVariantList steps = Px4Bridge::stepBoxes(sampleMap("takip_modu.json"), 12.84, 1.6);
 	QCOMPARE(steps.size(), 4);
@@ -147,7 +148,7 @@ void TestPx4Bridge::kurtsStepsInTurkish()
 	QCOMPARE(lost[0].toMap().value("level").toInt(), 2);
 	QCOMPARE(lost[2].toMap().value("lines").toStringList().at(2), QString("ground truth yok"));
 	QCOMPARE(Px4Bridge::checkText("CHECK_AGE"), QString("Ret: yön eski (AF_DATA_TOUT)"));
-	// the plain card's red line (review of 21.12, O3): the reason alone, only for a refused sample
+	// the plain card's red line: the reason alone, only for a refused sample
 	QCOMPARE(steps[0].toMap().value("reject", "?").toString(), QString());
 	QCOMPARE(lost[0].toMap().value("reject", "?").toString(), QString());
 	QVariantMap refused = sampleMap("takip_modu.json"), out = refused["output"].toMap(), af = out["auto_follow"].toMap();
@@ -172,7 +173,7 @@ void TestPx4Bridge::pipelineBoxesFromTheBridge()
 	QVariantList boxes = Pipeline::boxes(in);
 	const QVariantMap follow = box(boxes, "takip_modu"), drone = box(boxes, "dron");
 	QCOMPARE(follow.value("live").toString(), QString("TAKİP · 12,7 m · hız isteği 3,4 m/s"));
-	QCOMPARE(follow.value("owner").toString(), QString("kurt"));
+	QCOMPARE(follow.value("owner").toString(), QString("follow"));
 	QCOMPARE(follow.value("metrics").toString(), QString("◆ yarısı görüntüde %98,7 · kayıp 26 · en büyük eğim 25°"));
 	QVERIFY(follow.value("groundTruth").toBool());
 	QCOMPARE(drone.value("live").toString(), QString("eğim 6° · istenen 3,4 ↔ ölçülen 3,3 m/s"));
@@ -204,7 +205,8 @@ void TestPx4Bridge::flowDroneAndEstimate()
 	QCOMPARE(Px4Bridge::flowText("dron", QVariantMap()), QString("Giren: —\nÇıkan: — (PX4 köprüsü çalışmıyor: sim_px4_kopru)"));
 	QCOMPARE(Px4Bridge::droneLines(sampleMap("dron.json")).at(0), QString("istenen 3,40 m/s ↔ ölçülen 3,30 m/s (fark 0,10)"));
 
-	// Kurt's estimate (NED north 41.2, east 13.0) in Gazebo's world: x east, y north; the local frame starts at (0, 0)
+	// The follow mode's estimate (NED north 41.2, east 13.0) in Gazebo's world: x east, y north; the local frame
+	// starts at (0, 0)
 	QVariantMap world = Px4Bridge::estimateInWorld(sampleMap("takip_modu.json"), sampleMap("dron.json"), 5, 12);
 	QVERIFY(qAbs(world.value("x").toDouble() - 13.0) < 1e-9 && qAbs(world.value("y").toDouble() - 41.2) < 1e-9);
 	QVERIFY(world.value("assumed").toBool());
@@ -237,7 +239,7 @@ void TestPx4Bridge::followTargetFlies()
 	QVariantMap world = Px4Bridge::modeEstimate(ft, drone, 5, 12);
 	QCOMPARE(world.value("who").toString(), QString("Follow Target"));
 	QVERIFY(qAbs(world.value("x").toDouble() - 14.0) < 1e-9 && qAbs(world.value("y").toDouble() - 40.0) < 1e-9);
-	world = Px4Bridge::modeEstimate(sampleMap("takip_modu.json"), drone, 5, 12); // AUTO FOLLOW active: Kurt's
+	world = Px4Bridge::modeEstimate(sampleMap("takip_modu.json"), drone, 5, 12); // AUTO FOLLOW active: the follow mode's
 	QCOMPARE(world.value("who").toString(), QString("AUTO FOLLOW"));
 	QVERIFY(qAbs(world.value("x").toDouble() - 13.0) < 1e-9);
 	QVariantMap hold = ft;
@@ -256,8 +258,9 @@ void TestPx4Bridge::followTargetFlies()
 
 void TestPx4Bridge::speedRequestOfTheFlyingMode()
 {
-	// The arrow from Takip modu to Dron tells what the flying mode asks. Kurt's module runs beside every mode and leaves
-	// vel_cmd NaN while his mode is not active: null in the message (measured 04.12, Follow Target: all samples), not 0
+	// The arrow from Takip modu to Dron tells what the flying mode asks. The follow module runs beside every mode
+	// and leaves vel_cmd NaN while his mode is not active: null in the message (measured 04.12, Follow Target: all
+	// samples), not 0
 	auto withCommand = [](QVariantMap message, const QVariantList & cmd) {
 		QVariantMap out = message.value("output").toMap(), af = out.value("auto_follow").toMap(), guidance = af.value("guidance").toMap();
 		guidance["vel_cmd"] = cmd;
@@ -300,16 +303,16 @@ void TestPx4Bridge::speedRequestOfTheFlyingMode()
 	QCOMPARE(arrow(in), QString("hız isteği"));          // takeoff, landing …: Takip modu asks for nothing
 
 	in.follow = sampleMap("takip_modu.json");
-	QCOMPARE(arrow(in), QString("hız isteği 3,4 m/s")); // AUTO FOLLOW flies: Kurt's number
+	QCOMPARE(arrow(in), QString("hız isteği 3,4 m/s")); // AUTO FOLLOW flies: the follow mode's number
 	in.follow = withCommand(in.follow, {null, null});
 	QCOMPARE(arrow(in), QString("hız isteği"));          // … which he has not told yet
 	QVERIFY(box(Pipeline::boxes(in), "takip_modu").value("live").toString().endsWith("hız isteği — m/s"));
 }
 
-// PX4's NaN comes as null: "—", never a 0 nobody told (04.12). A real 0 stays 0.
+// PX4's NaN comes as null: "—", never a 0 nobody told. A real 0 stays 0.
 void TestPx4Bridge::missingIsNotZeroInTheSteps()
 {
-	// KAYIP_BEKLE: Kurt asks to stand still (a real 0) and has no law, no range
+	// KAYIP_BEKLE: the mode asks to stand still (a real 0) and has no law, no range
 	QVariantList steps = Px4Bridge::stepBoxes(sampleMap("takip_modu_kayip_bekle.json"), -1, -1);
 	QStringList guidance = steps[3].toMap().value("lines").toStringList();
 	QCOMPARE(guidance.at(0), QString("tahmini — m → istenen — m (fark — m)"));
@@ -341,7 +344,7 @@ void TestPx4Bridge::missingIsNotZeroInTheFlow()
 	drone["input"] = QVariantMap{{"vel_sp", QVariantList{null, null, null}}};
 	QVERIFY(Px4Bridge::flowText("dron", drone).startsWith("Giren: hız isteği — m/s"));
 
-	QVariantMap takeoff = sampleMap("takip_modu_ft.json"); // takeoff: no following mode flies, Kurt's asks for nothing
+	QVariantMap takeoff = sampleMap("takip_modu_ft.json"); // takeoff: no following mode flies, the follow mode's asks for nothing
 	takeoff["option"] = "yok";
 	QVERIFY(Px4Bridge::flowText("takip_modu", takeoff).endsWith("Çıkan: hız isteği — m/s (kuzey, doğu) · burun yönü —° · Altitude — m"));
 }
@@ -416,7 +419,7 @@ void TestPx4Bridge::followTargetRequest()
 	QCOMPARE(answered.count(), 3);
 }
 
-// mk (01.12, m06 Adım 62): PX4's mode list the bridge asked for on its own link, in its Dron message
+// PX4's mode list the bridge asked for on its own link, in its Dron message
 void TestPx4Bridge::availableModesFromTheDronMessage()
 {
 	Px4Bridge bridge(0, "127.0.0.1:1", 500);
@@ -432,10 +435,10 @@ void TestPx4Bridge::availableModesFromTheDronMessage()
 	QVERIFY(bridge.availableModes(2100).isEmpty()); // 1 s without a Dron message: the bridge does not run
 }
 
-// durum_diger (06.12, kart_af_0612 ORTA 1): a field Kurt adds to auto_follow_status that the bridge does not place in a
+// A field the module adds to auto_follow_status that the bridge does not place in a
 // step comes in output.auto_follow.other; the card lists each as "name = value" by name, none when there is none. No
-// name of his is in the code: whatever he adds is shown (the bridge gives no units for them).
-void TestPx4Bridge::kurtsOtherFields()
+// such name is in the code: whatever is added is shown (the bridge gives no units for them).
+void TestPx4Bridge::followOtherFields()
 {
 	QVERIFY(Px4Bridge::otherFields(sampleMap("takip_modu.json")).isEmpty()); // "other": {}
 	QVERIFY(Px4Bridge::otherFields(QVariantMap()).isEmpty());                // no message
@@ -458,7 +461,7 @@ void TestPx4Bridge::kurtsOtherFields()
 		 (QStringList{"est_quality = 0,8731", "hold_reason = 2"}));
 }
 
-// losRate (blok kartı, 14.12): how fast the sequence number of the last AF_LOS that reached PX4 grows (the rejected
+// losRate (blok kartı): how fast the sequence number of the last AF_LOS that reached PX4 grows (the rejected
 // ones and the ones lost on the way included). The edges: too short, a sequence that goes back (the chain started
 // again), no input (null), no message for a second, the same number again and again (a paused sim: 0)
 void TestPx4Bridge::losRateEdgeCases()

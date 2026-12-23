@@ -205,7 +205,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         secici["input"] = {"boxes": len(s.kutular)}
         secici["output"] = {
             "selected": None if s.secilen is None else s.kutular.index(s.secilen),
-            "box": None if s.secilen is None else _kutu(s.secilen),  # what goes on (blok_io)
+            "box": None if s.secilen is None else _kutu(s.secilen),  # what goes on
         }
 
     # 4 Pikselden yön
@@ -248,7 +248,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
         ayarlar={"gecikme_ms": bz.gecikme_ms, "her": bz.her},
         output={"queued": bz.bekleyen},
     )
-    # what goes in and what was let out last (blok_io): the value, not only its time
+    # what goes in and what was let out last: the value, not only its time
     if s is not None:
         bozucu["input"] = {"t": _yuvarla(s.kare.t_cekim, 4), **_yon_ve_hedef(s)}
     if bz.son is not None:
@@ -274,7 +274,7 @@ def slotlar(zincir: Any) -> list[dict[str, Any]]:
             "seq": g.seq,
             "age_ms": _yuvarla(g.yas_ms, 1),
             "target": 1 if g.hedef_var else 0,
-            # the first six numbers of the AF_LOS itself (shadow mode: of the one not sent; blok_io)
+            # the first six numbers of the AF_LOS itself (shadow mode: of the one not sent)
             "data": [
                 _yuvarla(x, 6) for x in af_los_verisi(g.yon, g.yas_ms, g.seq or 0, g.hedef_var)[:6]
             ],

@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG16: kayittan oynatma kaynagi, ground truth kayittan, denemenin
+"""Vision zinciri (m12): kayittan oynatma kaynagi, ground truth kayittan, denemenin
 preset'i (spec §20-§22). Sahte deneme klasoru: sahte_deneme.py."""
 
 import time
@@ -102,7 +102,7 @@ def _hepsi_bekle(k, sure_s=20.0):
 
 
 def test_duraklatinca_kare_gelmez_ve_her_resim_kendi_karesinin(tmp_path):
-    """Found on the real record (29.11): a pause let the frame already waiting (and one more)
+    """Found on the real record: a pause let the frame already waiting (and one more)
     through at "kare"; at "gercek" a pause while the reader waited for a frame's wall time gave
     every later frame the next frame's picture (given back without seeking) and lost the last."""
     klasor = sahte_deneme(tmp_path)
@@ -201,7 +201,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
     }
     # only the slot asked for changes (design §1.1: change one box, the rest stays)
     assert ayar["pikselden_yon"]["tur"] == "sim_gercek_yon"
-    # the only note: the fake trial's camera is the 2304 x 1296 of before 05.12 (test_kamera_1080)
+    # the only note: the fake trial's camera is the 2304 x 1296 of before 05.12
     assert ayar["oynatma"]["notlar"] == ["kaydın kamerası 2304×1296: kamera profili sitl.yaml"]
     assert ayar["oynatma"]["degisen"] == {"algilayici": str(yol)}
     ayar = oynatma_ayari(klasor, degisiklikler={"algilayici": str(yol)}, taban="coco_onnx")
@@ -228,7 +228,7 @@ def test_denemenin_preseti_tek_slot_ve_kip(tmp_path, capsys):
 
 
 def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
-    """r3 O3 (GG25): sim_yon_paylas' --gorunen (the share of the person that makes "target") is
+    """sim_yon_paylas' --gorunen (the share of the person that makes "target") is
     the ground truth preset's gorunen_esigi; another value is no longer the git file as it is."""
     from vision.zincir.preset import preset_kaynagi
 
@@ -252,7 +252,7 @@ def test_sim_yon_paylas_gorunen_oynatmaya_gecer(tmp_path):
 
 
 def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):
-    """r3 D4 (GG25): the model file of the card's slots must be the one of the flight (the card's
+    """The model file of the card's slots must be the one of the flight (the card's
     model.sha256, else the slot name's @sha12): one written again under the same name is not
     played as "the slots of that flight"; the right file by name in the model folder is."""
     import hashlib
@@ -291,7 +291,7 @@ def test_kartin_modeli_ucustaki_sha256_ile_denetlenir(tmp_path, monkeypatch):
 
 
 def test_kare_listesinden_kisa_video_bunu_soyler(tmp_path):
-    """r3 D5 (GG25): a video shorter than its kamera_kareler.csv (a recording cut short): the
+    """A video shorter than its kamera_kareler.csv (a recording cut short): the
     playback ends where the video ends and says so (status's oynatma.not)."""
     import csv
 

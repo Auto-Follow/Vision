@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG19: canli shadow karsilastirmasi, ucuz slotlar (spec §24b): B ayni
+"""Vision zinciri (m12): canli shadow karsilastirmasi, ucuz slotlar (spec §24b): B ayni
 girdiyle her karede, PX4'e gitmez; fark durumda."""
 
 import time
@@ -6,7 +6,7 @@ import time
 import pytest
 from test_zincir_durum_ayar import ORTA, SITL, Calistirici, KutuAlgilayici, _ayar, _zincir
 
-from vision.zincir.bloklar import OrtatepeM10Yon
+from vision.zincir.bloklar import GovdeDogrultusuYon
 from vision.zincir.canli_karsilastirma import SONRA
 from vision.zincir.komut import istek_gonder
 from vision.zincir.sozlesmeler import Kutu, aci_deg
@@ -40,7 +40,7 @@ def test_pikselden_yon_b_ayni_kutudan_fark_durumda(tmp_path):
     yol = tmp_path / "sabit_yon.py"
     yol.write_text(SABIT_YON)
     zincir = _zincir(tmp_path, ayar)
-    beklenen = aci_deg(OrtatepeM10Yon(SITL).yon(ORTA), (1.0, 0.0, 0.0))
+    beklenen = aci_deg(GovdeDogrultusuYon(SITL).yon(ORTA), (1.0, 0.0, 0.0))
     with Calistirici(zincir):
         cevap = _iste(ayar, komut="compare", tur="canli", yuva="pikselden_yon", b=str(yol))
         assert cevap["tamam"] and cevap["karsilastirma"]["tur"] == "canli"
@@ -96,7 +96,7 @@ def test_algilayici_ve_gonderici_reddedilir_b_hatasi_ayi_etkilemez(tmp_path):
         assert zincir.sayaclar["hata"] == 0 and zincir.son.karar == "gonder"
 
 
-# --- r3 O2 (GG25): live B never delays A's decision ------------------------------------------
+# --- live B never delays A's decision ------------------------------------------
 
 PINHOLE = (
     "    x, y, z = 1.0, (u - kamera['cx']) / kamera['fx'], (v - kamera['cy']) / kamera['fy']\n"
@@ -184,7 +184,7 @@ def test_takilan_b_kapatilir_a_surer(tmp_path):
         assert not surec.is_alive()  # the hung process is closed
 
 
-# --- r3 O1 (GG25): live B is built from its section, with the section's AYARLAR values ----------
+# --- live B is built from its section, with the section's AYARLAR values ----------
 
 
 class YarimGuvenli:
@@ -259,7 +259,7 @@ def test_b_nin_sinir_disi_ayari_zincirdeki_gibi_reddedilir(tmp_path, ev):
         assert zincir.son.karar == "gonder"  # A untouched
 
 
-# --- r3 D8 (GG25): Hedefi seç's B finds its direction with its own copy of A's block ------------
+# --- Hedefi seç's B finds its direction with its own copy of A's block ------------
 
 DURUMLU_YON = (  # keeps the count of its calls: the n-th call's direction is turned by 0.01 n deg
     "import math\nCAGRI = [0]\n\n\ndef piksel_to_yon(u, v, kamera):\n    CAGRI[0] += 1\n"
@@ -292,12 +292,12 @@ def test_hedef_secici_b_a_nin_yon_blogunun_durumuna_karismaz(tmp_path):
         # A's block was called once a frame, by A alone: B's box never went into A's state
         assert _cagri_sayisi(s.yon_bu) == s.kare.kare_no, (s.kare.kare_no, s.yon_bu)
         assert d["son"]["b_kutu"] == 0 and d["son"]["b"] is not None  # B's copy gave a direction
-        zincir.yon_blogu = OrtatepeM10Yon(SITL)  # another block in A's slot: the copy is stale
+        zincir.yon_blogu = GovdeDogrultusuYon(SITL)  # another block in A's slot: the copy is stale
         d = _bekle(zincir, lambda d: d["durum"] == "hata")
         assert "Pikselden yön bloğu değişti" in d["mesaj"], d
 
 
-# --- r3 D7 (GG25): A is the block in the slot now ------------------------------------------------
+# --- A is the block in the slot now ------------------------------------------------
 
 
 def test_bozucu_a_degisince_karsilastirma_yeni_a_yi_izler(tmp_path):

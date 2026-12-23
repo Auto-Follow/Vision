@@ -18,7 +18,7 @@
     <file>qml/HelpDialog.qml</file>
     <file>qml/IntroTour.qml</file>
     <file>qml/KeyboardContent.qml</file>
-    <file>qml/KurtSettings.qml</file>
+    <file>qml/FollowModeParams.qml</file>
     <file>qml/LinkIndicator.qml</file>
     <file>qml/NewBlockBox.qml</file>
     <file>qml/NoteText.qml</file>

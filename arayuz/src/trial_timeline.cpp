@@ -374,7 +374,7 @@ int TrialTimeline::rowAt(double t) const
 		k--;
 	}
 
-	// r5 R: a row farther than this is another moment (a file cut short, a gap): "not in the recording", not that row
+	// a row farther than this is another moment (a file cut short, a gap): "not in the recording", not that row
 	// frozen. gercek_degerler.csv has a row every 20 ms
 	if (std::abs(_t[k] - t) > ROW_GAP_S) { return -1; }
 
@@ -530,7 +530,7 @@ QVariantMap TrialTimeline::compareFrom(const QByteArray &json)
 		table << row;
 	}
 
-	// the chain's own rows when it writes them: the model's time, and (rg, Vision r3 D3) the decisions sent to PX4 and
+	// the chain's own rows when it writes them: the model's time, and the decisions sent to PX4 and
 	// how old they were when sent (karar_yasi_ms; the Gecikme / gürültü slot's comparison is about it)
 	auto addRow = [&](const char *key, const QString &label, const char *unit, const QVariant &va, const QVariant &vb) {
 		if (!va.isValid() && !vb.isValid()) { return; }

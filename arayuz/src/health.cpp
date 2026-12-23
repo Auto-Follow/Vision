@@ -64,7 +64,7 @@ int LinkQuality::onPacket(int sysId, int compId, int seq, double now)
 	return counted;
 }
 
-// bb: the sequence this frame continues (see health.h), and whether the sender is heard over two links
+// the sequence this frame continues (see health.h), and whether the sender is heard over two links
 void LinkQuality::sortInto(Sender &s, int seq, double now)
 {
 	// what QGC's loss counts for this frame under the one link's key (MAVLinkProtocol.cc: a repeat is no loss)

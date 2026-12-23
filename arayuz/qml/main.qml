@@ -16,9 +16,9 @@ ApplicationWindow {
     height: appInfo.winHeight
     visible: true
     visibility: appInfo.maximized ? Window.Maximized : Window.Windowed
-    // never larger than the screen, the window's title bar included (olc): the window manager neither maximises a window
+    // never larger than the screen, the window's title bar included: the window manager neither maximises a window
     // whose smallest size does not fit nor makes it smaller to fit
-    // (kon: than the screen it is on; Screen.desktopAvailable… is all the screens together)
+    // (than the screen it is on; Screen.desktopAvailable… is all the screens together)
     readonly property size screenRoom: uiScale.windowRoom(Qt.application.screens.length, Qt.size(Screen.width, Screen.height),
                                                           Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight))
     // the same on every screen: were it larger on the larger one, a window between the two would grow on the one, move to
@@ -280,7 +280,7 @@ ApplicationWindow {
     onWatchModeChanged: if (watchMode !== "" && !mavlink.duplicateSysId) logEvent("Uçuş modu: " + watchMode, 1)
     property bool watchConnected: mavlink.connected
     onWatchConnectedChanged: logEvent(watchConnected ? "PX4 bağlandı (MAVLink, port " + mavlink.port + ")" : "PX4 bağlantısı yok", watchConnected ? 0 : 2)
-    // r6 K2, K3: another PX4 is shown from now on (the first one that is heard is "PX4 bağlandı" above); two with one number
+    // another PX4 is shown from now on (the first one that is heard is "PX4 bağlandı" above); two with one number
     property int watchSystem: mavlink.sysId
     property int shownSystem: 0
     onWatchSystemChanged: {
@@ -293,7 +293,7 @@ ApplicationWindow {
     onWatchArmedChanged: if (mavlink.connected && !mavlink.duplicateSysId) logEvent(watchArmed ? "Motorlar çalıştı" : "Motorlar durdu", 1)
     property bool watchVision: vision.live
     onWatchVisionChanged: {
-        if (!watchVision) channel.forget()   // r5 G: a stopped chain's last answer is not what runs
+        if (!watchVision) channel.forget()   // a stopped chain's last answer is not what runs
         logEvent(watchVision ? "Vision zincirinden durum geliyor (port " + vision.port + ")" : "Vision zincirinden durum gelmiyor", watchVision ? 0 : 1)
     }
     onRunningPresetChanged: channel.forget()  // another chain started
@@ -307,7 +307,7 @@ ApplicationWindow {
         function onEvent(text, kind) { root.logEvent(text, kind) }
     }
     // the sim's helpers (sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas): "Simi aç" and the cards start them, only in
-    // the sim mode; they stop when the sim the interface opened closes (yb, sim_helpers.h)
+    // the sim mode; they stop when the sim the interface opened closes (sim_helpers.h)
     Binding { target: simHelpers; property: "simMode"; value: root.sim }
     Binding { target: simHelpers; property: "positionPublished"; value: root.positionInfo }
     // the easy shutdown's names: the recording's clock, the chain's preset, a playback (Simi kapat leaves it)
@@ -335,10 +335,10 @@ ApplicationWindow {
         target: simHelpers
         function onEvent(text, kind) { root.logEvent(text, kind) }
     }
-    // the take-off / landing / mode client (r4 O1): every request, its waiting and the client's answer. The client's
+    // the take-off / landing / mode client: every request, its waiting and the client's answer. The client's
     // "Tamam" is not PX4's acceptance (commander returns 0 for a refused command too): after a take-off the motors
     // must start within 5 s, otherwise PX4 refused it and its reason is in the "PX4: …" line.
-    // Task group 12 (r6 N8): the motors stopping is no refusal when something else was asked after the take-off (İniş
+    // Task group 12: the motors stopping is no refusal when something else was asked after the take-off (İniş
     // waiting behind it disarms a drone still on the ground): the check is not set while a request waits, stops when
     // the next request goes, and warns only when the motors were never seen running
     Connections {
@@ -374,7 +374,7 @@ ApplicationWindow {
     readonly property real replayTime: replay !== null && replay.t !== undefined && replay.t !== null ? replay.t : -1
     onReplayTimeChanged: recordedScene.setTime(replaying ? replayTime : -1)
     onReplayingChanged: recordedScene.setTime(replaying ? replayTime : -1)
-    // task group 12 (r6 N5): a playback never draws the live sim, also where the recording has no row (its CSV ends
+    // a playback never draws the live sim, also where the recording has no row (its CSV ends
     // before the video, a gap, no file): in the sim mode the panels stay on the recording and say it has no such moment;
     // in the real flight mode a moment without a row falls back to the estimate from the chain, never to Gazebo
     readonly property bool sceneFromRecord: replaying && (sim || (timeline.ready && recordedScene.live))
@@ -430,7 +430,7 @@ ApplicationWindow {
         logEvent("Kayıttan oynatma: " + (replay.deneme || shortPath(replayFolder)) + " (PX4'e hiçbir şey gönderilmez)", 1)
     }
     onReplayFrameChanged: if (replayFrame >= 0) replayVideo.show(replayFrame)
-    // the playback's requests (Vision m12 §21, ko): the chain answers in Turkish, the answer goes to Olaylar
+    // the playback's requests (Vision m12 §21): the chain answers in Turkish, the answer goes to Olaylar
     property var chainRequests: ({})      // request number -> what it was, for the answer's line in Olaylar
     property var chainKinds: ({})         // request number -> {kind, ...}: answers whose fields the interface reads
     function askChain(fields, what, kind) {
@@ -477,8 +477,8 @@ ApplicationWindow {
     function replaySeekFrame(n) { if (n >= 0) askChain({ komut: "seek", kare_no: n }, "Atla: kare " + (n + 1)) }
     function replayStep() { if (replayFrame >= 0 && replayFrame + 1 < replay.toplam) replaySeekFrame(replayFrame + 1) }
     function endReplay() { stopChain() }
-    // the flight's own ULog (Kurt's auto_follow_status is in it): PlotJuggler opens it
-    // r5 E: the ULog that holds the playback's moment (sim_kayit restarts PX4's logger: px4.ulg, px4_2.ulg, …)
+    // the flight's own ULog (the follow mode's auto_follow_status is in it): PlotJuggler opens it
+    // the ULog that holds the playback's moment (sim_kayit restarts PX4's logger: px4.ulg, px4_2.ulg, …)
     readonly property var ulogNow: {
         var names = replay && replay.px4_kaydi && replay.px4_kaydi.length > 0 ? replay.px4_kaydi : ["px4.ulg"]
         var i = names.length > 1 ? timeline.ulogIndexAt(replayTime, names.length) : 0
@@ -492,7 +492,7 @@ ApplicationWindow {
         logEvent(pid > 0 ? "PlotJuggler açılıyor: " + shortPath(args[2]) : "PlotJuggler açılamadı", pid > 0 ? 1 : 3)
     }
 
-    // --- comparing two options on the same frames (spec 8b; Vision m12 §24–§26, ko) ---------------------------------
+    // --- comparing two options on the same frames (spec 8b; Vision m12 §24–§26) ---------------------------------
     // the chain's "karsilastirma" status: evre a / b / metrikler, yuzde, kalan_s; durum "bitti" with its folder; live:
     // son (the newest frame's two outputs) and metrikler (the last 30 s)
     readonly property var comparison: (replaying ? chainHeard : vision.live) && vision.comparisonPart ? vision.comparisonPart : null
@@ -512,10 +512,10 @@ ApplicationWindow {
     }
     function stopCompare() { askChain({ komut: "compare", dur: true }, "karşılaştırmayı durdur") }
 
-    // --- spec 12: new blocks and the preset (Vision m12 §27–32, y7) ---------------------------------------------------
+    // --- spec 12: new blocks and the preset (Vision m12 §27–32) ---------------------------------------------------
     // the preset's state: in every status packet and every answer (ayarlar.preset): name, label, changed, what changed,
     // whether Kaydet can write and why not
-    // r5 G: only from the status packets (an old answer of another chain is not what runs)
+    // only from the status packets (an old answer of another chain is not what runs)
     readonly property var presetState: vision.live && vision.presetPart ? vision.presetPart : null
     property bool reverting: false
     property var saveAsAnswer: ({})       // the last save_as answer: tamam, mesaj, var, zaman, oneri
@@ -554,7 +554,7 @@ ApplicationWindow {
         askChain({ komut: "ayar", yuva: slot, ad: name, deger: value }, pipeline.slotNameOf(slot) + " " + name + " " + Theme.num(value, 2))
     }
     function chainAnswer(kind, a) {
-        if ((kind.kind === "save" || kind.kind === "save_as") && a.tamam === true) presets.reload()   // the list shows it (r5 P)
+        if ((kind.kind === "save" || kind.kind === "save_as") && a.tamam === true) presets.reload()   // the list shows it
         if (kind.kind === "revert") reverting = false
         else if (kind.kind === "save_as") {
             saveAsAnswer = a
@@ -562,7 +562,7 @@ ApplicationWindow {
                 confirmDialog.ask(kind.name + " zaten var", kind.name + " zaten var (" + (a.zaman || "") + "). Üstüne yazılsın mı?",
                                   "Üstüne yaz", "saveAsOverwrite", { name: kind.name, description: kind.description })
         } else if (kind.kind === "save" && a.tamam !== true && a.degismis === true) {
-            // rg (Vision r3 O5): the preset's file was changed by hand after the chain opened it; written over only
+            // the preset's file was changed by hand after the chain opened it; written over only
             // when asked
             confirmDialog.ask("Dosya elle değişmiş", "Preset dosyası zincir başladıktan sonra elle değişmiş" + (a.zaman ? " (" + a.zaman + ")" : "")
                               + ". Kaydet o değişikliğin üstüne yazar. Üstüne yazılsın mı?", "Üstüne yaz", "saveOverwrite")
@@ -573,7 +573,7 @@ ApplicationWindow {
         } else if (kind.kind === "template") {
             setBlockWork(kind.slot, a.tamam ? { state: "template", yol: a.yol || "", kart: a.kart || null, mesaj: a.mesaj }
                                             : { state: "refused", mesaj: a.mesaj, yol: "" })
-            if (a.tamam && a.yol) blockFile.read(a.yol, settings.visionDir)   // its card then follows the file (r5 N)
+            if (a.tamam && a.yol) blockFile.read(a.yol, settings.visionDir)   // its card then follows the file
         } else if (kind.kind === "blok") {
             setBlockWork(kind.slot, { state: a.tamam ? "ok" : "refused", mesaj: a.mesaj })
         }
@@ -588,7 +588,7 @@ ApplicationWindow {
         setBlockWork(slot, { state: "chosen", yol: path, mesaj: "", kart: null, istek: 0 })   // waits for its own Tak
         blockFile.read(path, settings.visionDir)
     }
-    // spec 13 (k6): "Kendi rota dosyam…": m06's route check first (sim_rota --denetle; errors by line number); only a
+    // spec 13: "Kendi rota dosyam…": m06's route check first (sim_rota --denetle; errors by line number); only a
     // route without errors goes to the person (its full path, as sim_rota sends an own file)
     property string pendingOwnRoute: ""
     function chooseOwnRoute() {
@@ -629,7 +629,7 @@ ApplicationWindow {
     // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
     // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
     // at a folder, or while the program this interface started has not ended: found again after a reopening.
-    // processes.kinds, not isRunning(): a binding follows properties, never a call's result (zb: it showed no sim_kayit
+    // processes.kinds, not isRunning: a binding follows properties, never a call's result (it showed no sim_kayit
     // started in a terminal before its folder, and once it had, it kept showing it after it ended)
     readonly property bool recording: sim && (processes.kinds.indexOf("sim_kayit") >= 0 || records.activeFolder !== "" || records.jobs.indexOf("sim_kayit") >= 0)
     property double recordStartSim: -1   // the sim time the interface first saw the recording (when no Kayıt message)
@@ -659,10 +659,10 @@ ApplicationWindow {
         if (!simUp) { logEvent("Kayıt: önce simi aç (sim_kayit açık bir PX4'ü kaydeder)", 2); return }
         recordDialog.ask(runningPreset !== "" && runningPreset.indexOf("/") < 0 ? runningPreset : "deneme")
     }
-    // a text as one word of a terminal line that is shown (kuc, r11 K2): inside "…" bash changes $ ` \ and !, inside '…'
+    // a text as one word of a terminal line that is shown: inside "…" bash changes $ ` \ and !, inside '…'
     // nothing (only a ' must be written outside). Never used to start a program: its arguments go as they are
     function terminalWord(text) { return /["$`\\!]/.test(text) ? "'" + text.replace(/'/g, "'\\''") + "'" : "\"" + text + "\"" }
-    // purpose (ar1): optional, sim_kayit --amac="<purpose>" (onto the trial's card); empty: no option. One word with "=":
+    // purpose: optional, sim_kayit --amac="<purpose>" (onto the trial's card); empty: no option. One word with "=":
     // a purpose that starts with "-" would be another option to sim_kayit's argument reader
     function startRecording(name, purpose) {
         var clean = records.cleanName(name)
@@ -678,7 +678,7 @@ ApplicationWindow {
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
     // Ö1: the running chain writes its record into the trial folder: asked whoever started the recording and whichever
-    // comes first, the folder or the chain (r8 C3: the finder sees a new chain up to 1 s late, and a chain started
+    // comes first, the folder or the chain (the finder sees a new chain up to 1 s late, and a chain started
     // during a recording opens a folder of its own, it never reads denemeler/aktif), once per chain process and folder.
     // Asked after the chain's first status packet: its settings channel opens with it, an earlier request is lost.
     // Not asked: in a playback (replaying turns true only after the first packet, the packet itself says it), when the
@@ -695,7 +695,7 @@ ApplicationWindow {
         if (vision.fieldText("kayit") === activeTrial) return
         chainRecordFolder = activeTrial
         chainRecordPid = chainPid
-        askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too (r5 K)
+        askChain({ komut: "kayit", klasor: activeTrial }, "zincirin kaydı deneme klasörüne (" + shortPath(activeTrial) + ")")  // its answer too
     }
     // the recording ended (denemeler/aktif is gone): a chain that still writes into that trial is asked once to go on in
     // a new folder of its own (m12 requirement 8: klasor null). Not asked when its record is elsewhere by then (the user
@@ -715,7 +715,7 @@ ApplicationWindow {
     }
     Timer { id: recordStopCheck; interval: 20000; onTriggered: if (root.recording) root.logEvent("Kayıt 20 sn'de kapanmadı; günlüğü (sim_kayit): (" + root.shortPath(launcher.logDir) + ")", 2) }
     function shortCommand(c) { return c.indexOf("/") >= 0 ? c.substring(c.lastIndexOf("/") + 1) : c }
-    // m06's short commands (sim_kayit, ozet, karsilastir) are found as the sim's helpers are (sr, 01.12): on PATH, else in
+    // m06's short commands (sim_kayit, ozet, karsilastir) are found as the sim's helpers are: on PATH, else in
     // ~/.local/bin (kur.sh's folder; an interface opened from the menu may have a PATH without it); "" and the event
     // that says to run kur.sh when there is none
     function m06Program(kind, command) {
@@ -788,7 +788,7 @@ ApplicationWindow {
         var vertAngle = Math.atan2(scene.droneHeight - 1.0, scene.groundDistance) * 180 / Math.PI
         return Math.abs(scene.bearing) < Theme.hfov / 2 && Math.abs(vertAngle - Theme.cameraTilt) < Theme.vfov / 2
     }
-    // the picture's size the boxes are in: the camera's own while it streams; else (sim_acilis, 06.12) the last live
+    // the picture's size the boxes are in: the camera's own while it streams; else the last live
     // frame's, else the camera of the sim the interface opened, else the sim's default (the real camera's, 1920×1080)
     readonly property size liveFrame: camera.live && camera.frameWidth > 0 && camera.frameHeight > 0
                                       ? Qt.size(camera.frameWidth, camera.frameHeight) : Qt.size(0, 0)
@@ -808,8 +808,8 @@ ApplicationWindow {
     readonly property var estimate: !sim && vision.live && vision.targetSeen && mavlink.connected
                                     ? geometry.estimate(vision.direction, mavlink.roll, mavlink.pitch, mavlink.altitude) : { valid: false }
     readonly property bool targetVisible: sim ? (simBadge !== null ? simBadge.visible >= 0.5 : inFrameSim) : vision.targetSeen
-    // a playback's losses are the recording's (r5 L), not the live counter's. The live counter follows the live value
-    // only (task group 12, r6 N6): the end of a playback, the recording's "seen" giving way to the live "not seen", is no loss
+    // a playback's losses are the recording's, not the live counter's. The live counter follows the live value
+    // only (task group 12): the end of a playback, the recording's "seen" giving way to the live "not seen", is no loss
     readonly property bool liveTargetVisible: sim ? (liveBadge !== null ? liveBadge.visible >= 0.5 : inFrameSim) : !replaying && vision.targetSeen
     onLiveTargetVisibleChanged: if (!replaying && !liveTargetVisible && (sim ? scene.personSeen : vision.live)) { lastLossMs = Date.now(); lossCount++ }
     function recordedLoss() {   // the recording's losses up to the playback's moment: {count, last [s, sim] or -1}
@@ -823,7 +823,7 @@ ApplicationWindow {
     readonly property bool following: mavlink.connected && (mavlink.flightMode === "AUTO FOLLOW" || mavlink.flightMode === "Follow Target")
     readonly property bool chainSends: root.chainRunning && vision.live && vision.fieldText("kip") === "etkin"
     readonly property int senderCount: processes.directionSenders + (chainSends ? 1 : 0)
-    // r4 D3: in the sim, the PX4 the process finder found is not the vehicle QGC forwards (another SITL, a real vehicle).
+    // in the sim, the PX4 the process finder found is not the vehicle QGC forwards (another SITL, a real vehicle).
     // Only when its system id is certain (ProcessFinder::systemIdOf) and only after 5 s: the old vehicle's heartbeat
     // lasts 3 s when a sim is opened again. Real flight is not changed.
     readonly property int simSystemId: sim && processes.px4Running ? processes.px4SystemId : -1
@@ -852,14 +852,14 @@ ApplicationWindow {
                       message: "çalışıyor · RTF " + Theme.num(simStatus.speed, 2) + " (1 = gerçek zaman hızı)"
                                + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
         }
-        var simPx4 = sim && processes.px4Running   // r9 B3: in real flight a SITL left open is not the drone shown
+        var simPx4 = sim && processes.px4Running   // in real flight a SITL left open is not the drone shown
         var px4Where = simPx4 ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
                                      message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
-              : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   // r6 K2
+              : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   
                     message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, Battery ve konum"
                              + " ikisinden karışık, QGC de ayıramaz. Açık kalan sim varsa onu kapat; yoksa birinin MAV_SYS_ID'sini yalnız yerde, motorlar dururken değiştir" }
-              : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   // r4 D3
+              : mavlink.connected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "İki araç", level: 2,   
                     message: "QGC iki araç iletiyor (sistem " + mavlink.sysId + " ve " + mavlink.otherSysId + "): yalnız sistem " + mavlink.sysId
                              + " gösteriliyor (ilk duyulan). QGC'de de sistem " + mavlink.sysId + " seçili mi, bak"
                              + (root.otherVehicle ? "; " + root.otherVehicleText + (mavlink.otherSysId === root.simSystemId ? ": gösterilmeyen o" : ": ikisi de değil") : "") }
@@ -867,7 +867,7 @@ ApplicationWindow {
                     message: "QGC'nin ilettiği araç sistem " + mavlink.sysId + ", ama " + root.otherVehicleText
                              + ": gösterilen mod, motorlar ve Altitude simin dronunun değil (QGC başka bir aracı iletiyor)" }
               : mavlink.connected ? { name: "PX4", level: 0, message: "bağlı" + (px4Where !== "" ? " (" + px4Where + ")" : " (sistem " + mavlink.sysId + ")") }
-              : mavlink.everConnected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "Sistem " + mavlink.sysId + " sessiz", level: 2,   // r6 K3
+              : mavlink.everConnected && mavlink.otherSysId !== 0 ? { name: "PX4", shortName: "Sistem " + mavlink.sysId + " sessiz", level: 2,   
                     message: "sistem " + mavlink.sysId + ": heartbeat kesildi (QGC'de \"Communication lost\"). QGC sistem " + mavlink.otherSysId
                              + " aracını da iletiyor; o gösterilmiyor (QGC'de de ilk duyulan araçta kalınır). Dronun sistem " + mavlink.otherSysId
                              + " ise arayüzü yeniden aç; değilse sistem " + mavlink.otherSysId + " açık kalan bir sim olabilir: kapat" }
@@ -886,13 +886,13 @@ ApplicationWindow {
                                  message: "son değer %" + hq + " · heartbeat yok, son paket " + Theme.num(Math.max(0, hl.lastAgo), 0)
                                           + " sn önce (10 sn'de %0)" }
               : { name: "Bağlantı", shortName: hq === 0 ? "Bağlantı yok" : "Bağlantı %" + hq, action: healthAction,
-                  level: root.linkUnsure ? 1 : hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,   // r9 B4
+                  level: root.linkUnsure ? 1 : hq === 0 || hl.bars <= 1 ? 3 : hl.bars === 2 ? 2 : 0,   
                   message: (mavlink.duplicateSysId ? "aynı numarada iki araç, yüzde hesaplanamaz · "
                             : hl.links === 2 && hl.linkQualities.length === 2 ? "iki bağlantı (USB ve telsiz; değilse aynı numarada iki araç) %" + hl.linkQualities.join(" ve %") + ", iyisi gösteriliyor · " : "")
                            + "%" + hq + " (son paketlerde) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
                            + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " kayıp (QGC bunu gösterir)" })
         k.push(healthItem(healthAction))
-        // ua (01.12): opened after QGC, PX4's mode list never came: an external mode has no name ("Dış mod 1")
+        // opened after QGC, PX4's mode list never came: an external mode has no name ("Dış mod 1")
         var unnamed = mavlink.connected && mavlink.modes.length === 0 && mavlink.flightMode.indexOf("Dış mod") === 0
         k.push({ name: "Uçuş modu", level: mavlink.connected ? 0 : 1,
                  message: !mavlink.connected ? "—" : mavlink.flightMode + (unnamed ? " (PX4'ün mod listesi gelmedi: arayüz QGC'den sonra açıldı;"
@@ -904,7 +904,7 @@ ApplicationWindow {
         var noDirection = "yön gönderen yok (Yön gönderici, Vision zinciri ya da AF_LOS test göndericisi çalışmıyor)"
         var directionText = !direction ? noDirection
                             : (sender !== "" ? sender + " çalışıyor" : "yön gönderen yok") + (visionText !== "" ? " · " + visionText : "")
-        // hk (01.12): in the sim Follow Target's input is the person's position (sim_konum_paylas), not a direction; while
+        // in the sim Follow Target's input is the person's position (sim_konum_paylas), not a direction; while
         // following, the active mode's own input missing is orange. Real flight is not changed.
         var position = sim && processes.kinds.indexOf("sim_konum_paylas") >= 0
         var positionText = !sim ? "" : position ? " · Konum gönderici (sim_konum_paylas) çalışıyor (Follow Target için)"
@@ -942,11 +942,11 @@ ApplicationWindow {
         }
         return k
     }
-    // Batarya (spec 9, r4 O3): the worse of PX4's own warning level (BATTERY_STATUS.charge_state) and the interface's
+    // Batarya (spec 9): the worse of PX4's own warning level (BATTERY_STATUS.charge_state) and the interface's
     // thresholds; an old value (or any with no link) is only the last value, grey, never good
     readonly property var batteryWords: ["", "", "düşük", "kritik", "acil", "arızalı", "sağlıksız", "şarj oluyor"]
     function batteryItem() {
-        // r6 N7: old after 3 of its measured intervals, at least 5 s (mavlink.batteryStale; a slow radio sends it every
+        // old after 3 of its measured intervals, at least 5 s (mavlink.batteryStale; a slow radio sends it every
         // 3.5 s and rarer, a fixed 5 s made it grey and green in turn); "bağlantı yok" only when the heartbeat is gone
         var known = mavlink.battery >= 0 || mavlink.batteryState > 0
         var text = (mavlink.battery >= 0 ? "%" + mavlink.battery : "kalan bilinmiyor")
@@ -961,7 +961,7 @@ ApplicationWindow {
         return { name: "Battery", shortName: "Battery " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),
                  message: known ? text : "—", level: known ? Math.max(own, px4) : 1 }
     }
-    // Telsiz (spec 9, r4 O3): coloured by the worse of the two fade margins the Sağlık panel shows (health.h, radioLevel):
+    // Telsiz (spec 9): coloured by the worse of the two fade margins the Sağlık panel shows (health.h, radioLevel):
     // "yerde" is what the ground radio hears, "dronda" what the radio on the drone hears
     function radioItem() {
         var r = mavlink.health.radio || ({})
@@ -975,9 +975,9 @@ ApplicationWindow {
                  message: text + " · hatalı paket " + mavlink.radioErrors,
                  level: r.level === "bad" ? 3 : r.level === "warn" ? 2 : r.level === "good" ? 0 : 1 }
     }
-    // spec 11 (01.12): the last link quality is old from 3 s without a heartbeat (QGC: "Communication lost") until Mission
-    // Planner's 0 % at 10 s without a packet: grey, never green (the rule of Batarya and Telsiz, r4 O3)
-    readonly property bool linkUnsure: linkOld || (mavlink.connected && mavlink.duplicateSysId)   // grey: old, or of two PX4 (r9 B4)
+    // spec 11: the last link quality is old from 3 s without a heartbeat (QGC: "Communication lost") until Mission
+    // Planner's 0 % at 10 s without a packet: grey, never green (the rule of Batarya and Telsiz)
+    readonly property bool linkUnsure: linkOld || (mavlink.connected && mavlink.duplicateSysId)   // grey: old, or of two PX4
     readonly property bool linkOld: !mavlink.connected && mavlink.health.link !== undefined && mavlink.health.link.quality > 0
     readonly property var statusHeadline: statusSummary.headline(statusItems)
     // Durum's Sağlık item: the worst of vibration (accel, clipping) and the EKF; old or missing values give no colour
@@ -1032,26 +1032,26 @@ ApplicationWindow {
             else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
             else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })
             else if (actionId === "active") activeLater.start()
-            else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("kurt_sender"); activeLater.start() }
+            else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("af_los_sender"); activeLater.start() }
             else if (actionId === "paramWrite") params.write(confirmDialog.extra.name, confirmDialog.extra.text)
             else if (actionId === "paramReset") params.reset(confirmDialog.extra.name)
         }
     }
 
-    // --- Kurt's AF_ settings on the Takip modu card (kurtk, 05.12): sim only, PX4's own px4-param (px4_params.h) -------
-    // which parameters are his: the param_prefix of his option in the catalogue (kartaf, 06.12; "" = none known)
-    readonly property string kurtParamPrefix: {
+    // --- the follow mode's AF_ settings on the Takip modu card: sim only, PX4's own px4-param (px4_params.h) -------
+    // which parameters are the follow mode's: the param_prefix of its option in the catalogue ("" = none known)
+    readonly property string followParamPrefix: {
         var card = catalogCards.takip_modu
         var his = card && card.options ? card.options.filter(function (o) { return o.option === "auto_follow" })[0] : undefined
         return his && his.param_prefix ? String(his.param_prefix) : ""
     }
-    Binding { target: params; property: "prefix"; value: root.kurtParamPrefix }
+    Binding { target: params; property: "prefix"; value: root.followParamPrefix }
     // AUTO FOLLOW flies now (the bridge names the running option, else QGC's flight mode): a change is asked first
-    readonly property bool kurtFollowing: sim && ((bridge.live && followInfo.option === "auto_follow")
+    readonly property bool autoFollowFlies: sim && ((bridge.live && followInfo.option === "auto_follow")
                                                   || (mavlink.connected && mavlink.flightMode === "AUTO FOLLOW"))
     function askParamWrite(name, typed) {
         var c = params.check(name, typed)
-        if (!c.ok || !kurtFollowing) { params.write(name, typed); return }   // refused: the row says why, nothing is sent
+        if (!c.ok || !autoFollowFlies) { params.write(name, typed); return }   // refused: the row says why, nothing is sent
         var now = params.values[name]
         var when = params.meta(name).rebootRequired === true ? "PX4 bu ayarı yalnız açılışta okur: yeni değer sim yeniden açılınca geçerli olur ("
                                                              : "Takip modu yeni değeri canlı, en geç ~1 sn içinde kullanır ("
@@ -1061,7 +1061,7 @@ ApplicationWindow {
                           { name: name, text: typed })
     }
     function askParamReset(name) {
-        if (!kurtFollowing) { params.reset(name); return }
+        if (!autoFollowFlies) { params.reset(name); return }
         confirmDialog.ask(name + " varsayılana dönsün mü?", "AUTO FOLLOW şu an uçuyor: takip modu varsayılan değeri canlı, en geç ~1 sn içinde kullanır. "
                           + "pxh>'te param reset " + name + " yazmakla aynıdır.", "Varsayılana dön", "paramReset", { name: name })
     }
@@ -1092,16 +1092,16 @@ ApplicationWindow {
     property var followInfo: ({})          // the PX4 bridge's newest "takip_modu" (sim; empty: the bridge does not run)
     property var droneInfo: ({})           // … and "dron"
     // sim_px4_kopru runs (the Takip modu and Dron cards' DURUM row says so) but has sent nothing yet: it waits for PX4.
-    // Then the texts say "no message from the bridge", "not running" only when no such process runs (sr, 01.12)
+    // Then the texts say "no message from the bridge", "not running" only when no such process runs
     readonly property bool bridgeRunning: simHelpers.running.indexOf("sim_px4_kopru") >= 0
     readonly property string bridgeSilence: bridgeRunning ? "PX4 köprüsünden mesaj yok (köprü çalışıyor, PX4'ü bekliyor olabilir)"
                                                           : "PX4 köprüsü çalışmıyor (sim_px4_kopru)"
     property var followSeries: ({})        // the last 10 s for the Takip modu / Dron card's graph (only while one is open)
-    property var followTransitions: ({})   // how often each change of Kurt's state machine happened
+    property var followTransitions: ({})   // how often each change of the follow mode's state machine happened
     property var blockInfo: ({})
     property var streamLines: []           // the Kamera card's "yayın" lines (spec 14c; only while that card is open)
     property string blockFlow: ""          // "Giren: …\nÇıkan: …" of the selected block
-    // blok_io (12.12): the selected block's input and output with their live values (BlockIo; only while the card shows)
+    // the selected block's input and output with their live values (BlockIo; only while the card shows)
     property var blockEnds: []
     // what the scene says, for the SİM boxes without a message of their own (Dünya ve insan, Rota)
     function sceneFacts() {
@@ -1135,7 +1135,7 @@ ApplicationWindow {
         var packet = vision.packet   // once: each read converts the whole datagram
         pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
                                        tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
-        // each arrow's lamp: does what it carries arrive at the next block (blok_io, 12.12)
+        // each arrow's lamp: does what it carries arrive at the next block
         pipelineArrows = blockIo.arrowsWithFreshness(pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected,
                                                                       mavlink.flightMode, followInfo, droneInfo))
         if (replaying) {
@@ -1164,7 +1164,7 @@ ApplicationWindow {
     // five times a second: a status stream of 30 packets a second never rebuilds the panel (spec 10)
     Timer { objectName: "pipeline_refresh"; interval: 200; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshPipeline() }
     // --- the chain: presets, start / stop, shadow / active mode, model (open blocks, spec requirement 7) ---------------
-    // processes.kinds: the binding follows the finder (isRunning() alone was computed once, at the opening: se's H1)
+    // processes.kinds: the binding follows the finder (isRunning() alone was computed once, at the opening)
     readonly property bool chainRunning: processes.kinds.indexOf("vision_zinciri") >= 0
     // the chain's process in the finder's list (processes.processes is followed): a chain restarted between two scans
     // (Ctrl+C, then the command again) keeps chainRunning true but has another number and maybe another preset
@@ -1191,10 +1191,10 @@ ApplicationWindow {
         target: vision
         function onFrameChanged() { if (root.chainPid > 0 && !root.chainSpoke && !chainSettle.running) root.chainSpoke = true }
     }
-    // spec 6: no change while motors run (r9 B2: nor while two PX4 with one number mix "armed")
+    // spec 6: no change while motors run (nor while two PX4 with one number mix "armed")
     readonly property bool lockedNow: !sim && (mavlink.armed || !mavlink.connected || mavlink.duplicateSysId)
     // the preset the chain says ("tarif") once it has spoken, its command's argument before (a file's name without its
-    // folder; zb: a chain restarted with another preset showed the stopped one's name until its own first packet)
+    // folder; a chain restarted with another preset showed the stopped one's name until its own first packet)
     readonly property string runningPreset: chainRunning ? (chainSpoke && vision.recipe !== "" ? vision.recipe : chainArgument) : ""
     readonly property bool chainActive: vision.live && vision.fieldText("kip") === "etkin"
     property string modelError: ""
@@ -1334,7 +1334,7 @@ ApplicationWindow {
         function onError(msg) { root.modelError = msg }
     }
 
-    // Follow Target through the PX4 bridge's request channel (H27; the interface opens no MAVLink link)
+    // Follow Target through the PX4 bridge's request channel (the interface opens no MAVLink link)
     function requestFollowTarget() {
         var ok = bridge.requestFollowTarget()
         logEvent(ok ? "İstek: Follow Target (PX4 köprüsü, MAV_CMD_DO_SET_MODE 1, 4, 8)" : "Follow Target isteği gönderilemedi", ok ? 1 : 2)
@@ -1366,8 +1366,8 @@ ApplicationWindow {
         simOpenDialog.open()
     }
     property string simHeightText: ""   // the height the interface opened the sim with ("" = not opened here)
-    property string simCameraSize: ""   // and its camera's size ("1920x1080", "2304x1296"; k1080)
-    // sim_acilis (06.12): "Aç" first lets simLaunch check the set-up (kur.sh --denetle; kur.sh run when it mends what is
+    property string simCameraSize: ""   // and its camera's size ("1920x1080", "2304x1296")
+    // "Aç" first lets simLaunch check the set-up (kur.sh --denetle; kur.sh run when it mends what is
     // missing, e.g. PX4 built again): the dialog stays open meanwhile and shows what is done; ready -> the terminal,
     // failed -> the reason in the dialog. A terminal whose command ends before PX4 was seen opens the dialog again.
     property var simRequest: null   // the choices of the opening waiting for the check
@@ -1391,7 +1391,7 @@ ApplicationWindow {
         }
     }
     // Ubuntu's terminal ("PX4 SITL") with the standard command, in a session of its own; an off-screen run never opens
-    // a real terminal (a test gives a fake one with --terminal). The command runs under script (sim_acilis): its output
+    // a real terminal (a test gives a fake one with --terminal). The command runs under script: its output
     // and exit code are kept in the log folder, so a command that ends at once says why (simLaunch.watch).
     function openSim(folder, line, heightText, cameraSize) {
         var dir = settings.expandPath(folder)
@@ -1411,8 +1411,8 @@ ApplicationWindow {
             logEvent("Terminal açılamadı: " + settings.terminal, 3)
         }
     }
-    // the easy shutdown (05.12): the recording (waited for while it writes its summary), the chain fed by the sim, PX4, then Gazebo
-    // (5 s after PX4, r4 D5) and the sim's helpers; each step in StopDialog and in Olaylar (StopAll)
+    // the easy shutdown: the recording (waited for while it writes its summary), the chain fed by the sim, PX4, then
+    // Gazebo (5 s after PX4) and the sim's helpers; each step in StopDialog and in Olaylar (StopAll)
     function closeSim() {
         if (stopAll.active) { stopDialog.show("progress"); return }
         if (!stopAll.anything(0)) { logEvent("Simi kapat: çalışan sim bulunamadı", 2); return }
@@ -1545,7 +1545,7 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
     }
 
-    // GG11, a stutter of Bloklar's FIRST show (not ar4's 26 ms of its SECOND one: no shader is made ready there, its cause is
+    // A stutter of Bloklar's FIRST show (not the 26 ms of its SECOND one: no shader is made ready there, its cause is
     // still open). Qt makes a text's shaders ready the first time such a text is drawn.
     // The outlined labels over the camera first come with Bloklar; with an empty shader cache (the first start, or a new
     // kernel or graphics driver) their two shaders took 8-9 ms there and the window thread waited 14-18 ms for that frame.
@@ -1690,9 +1690,9 @@ ApplicationWindow {
     }
 
     HelpDialog { id: help; root: root }
-    CodeViewer { id: codeViewer; root: root }   // "Kodu aç": Kurt's module, read only (kurtk)
+    CodeViewer { id: codeViewer; root: root }   // "Kodu aç": the follow module, read only
 
-    // --- the easy shutdown (05.12; "sürekli arka planda bir şeyler kalıyor"): only in the sim ------------------------------
+    // --- the easy shutdown: only in the sim ------------------------------
     StopDialog { id: stopDialog; root: root }
     Connections {
         target: stopAll
@@ -1758,7 +1758,7 @@ ApplicationWindow {
     }
     function openHelp() { help.open() }
 
-    // --- the introduction tour (Ahmet 04.12): the window's parts, step by step with İleri. Once by itself at the first
+    // --- the introduction tour: the window's parts, step by step with İleri. Once by itself at the first
     // opening in the sim (Component.onCompleted), again from Yardım (F1) and Kurulum → Ayarlar; it starts in Uçuş
     IntroTour {
         id: tour

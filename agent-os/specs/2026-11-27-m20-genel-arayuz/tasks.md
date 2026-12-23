@@ -883,11 +883,7 @@ değiştirilir). Onaylanana kadar bloklara bağlı işler yapılmaz; Bloklar pan
 - Kasmama (kilit altında, başka sim yokken, yük 4–6): Takip modu kartı + grafik en kötü 7,3 ms; kenar sürüklerken
   11–19 ms. Yük 8+ iken kenar sürüklemede her kartta tek tük 20 ms aşımı (kartla ilgisiz).
 
-**Kendin dene** (köprü Ahmet'in Autopilot'una alınmadan, sahte mesajlarla; sim gerekmez)
-```
-cd ~/Desktop/Follow/3_m06_Simulasyon/Deneme/arayuz_kod/betikler
-./kartlari_dene.sh
-```
+**Kendin dene** (köprü Ahmet'in Autopilot'una alınmadan, sahte mesajlarla; sim gerekmez): `kartlari_dene.sh` (çalışma arşivi: `arayuz_kod`)
 Görürsün: 7. kutu "TAKİP · 12,6 m · hız isteği 1,4 m/sn"; kutuya tıkla: dört adım, durum makinesi, son 10 sn grafiği;
 "Follow Target (PX4)" → onay → Olaylar'da "PX4 kabul etti".
 
@@ -1408,7 +1404,7 @@ kanıt programı koşuldu.
     `ruff format`tan sonra beş dosyanın da AST'si aynıydı; sonunda üreticilerin 43 çıktısı git'tekilerle bayt bayt aynı (`parametre_yaziliyor.py`'de yalnız biçim)
   - [x] 12.23 **Arayüz gerçek simle uçtan uca (01.12, ua; dal `deney/m20-uctan-uca`, PX4 34, ekran dışı):** açılış, Simi aç, kalkış, Follow Target (köprü),
     zincir shadow / active, AUTO FOLLOW, iki kayıt, kapatma ve `kill -9`'dan sonra sürme, karşılaştırma, kayıttan oynatma, Simi kapat çalıştı (tek koşu,
-    `Follow/3_m06_Simulasyon/Deneme/arayuz_uctan_uca/rapor.md`). Düzeltildi: liste gelmemişken mod menüsü ve Durum nedenini ve çaresini söyler (`7cd4fac`,
+    çalışma arşivi: `arayuz_uctan_uca`). Düzeltildi: liste gelmemişken mod menüsü ve Durum nedenini ve çaresini söyler (`7cd4fac`,
     senaryo 105; ENGEL 1, kökü için mk ajanı köprüden listeyi istiyor); kartta tarif sözlükse preset adı okunur (`9576b3a`, `TestRecords::chainRecipeAsMap`;
     ENGEL 2, m06 tarafı Adım 61). Uçuş yükünde pencere gecikmesi en kötü 19,2 ms (3 koşu, ölçüt 20 ms). 139/139 test. Açık: O1 (Durum penceresi fare
     düğmeye inerken kapanır), O2, O3, oynatmada mor kutu (dp ajanı).
@@ -1665,12 +1661,12 @@ kanıt programı koşuldu.
 - [ ] Gerçek uçuş kipi: Ortatepe'nin programının çıktılarını (tespit JSONL, video, durum) okuyacak yolu onunla belirle; arayüzü ona bağla.
 
 ### 06.12.2026 — gz-transport kuyruk sınırı (hwm, ram_0612'nin kalıcı düzeltmesi)
-- [x] Arayüz kendi sürecinde, ilk gz düğümünden önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM`'yi kullanıcı koymadıysa 50 yapar (başlattığı yardımcılar ondan alır); "Simi aç"ın terminali ve Gazebo penceresi bash satırının başında `GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} ...` alır (`~/.bashrc`'den sonra değerlendirilir: kullanıcının değeri kalır; gnome-terminal ortamı geçirmese de geçerli). Ekrandaki "Simi aç" satırı değişmez. Neden: varsayılan 1000 ileti × 6,2 MB'lık kare; yetişemeyen tek abone belleği ~1 dk'da 13 GiB'e çıkardı (`Follow/3_m06_Simulasyon/Deneme/ram_0612/rapor.md`). (hwm, 06.12; ölçüm: `Follow/3_m06_Simulasyon/Deneme/hwm_0612/rapor.md`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 809bb4a, c21de68; tam ctest 234/234, 0 uyarı)
+- [x] Arayüz kendi sürecinde, ilk gz düğümünden önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM`'yi kullanıcı koymadıysa 50 yapar (başlattığı yardımcılar ondan alır); "Simi aç"ın terminali ve Gazebo penceresi bash satırının başında `GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} ...` alır (`~/.bashrc`'den sonra değerlendirilir: kullanıcının değeri kalır; gnome-terminal ortamı geçirmese de geçerli). Ekrandaki "Simi aç" satırı değişmez. Neden: varsayılan 1000 ileti × 6,2 MB'lık kare; yetişemeyen tek abone belleği ~1 dk'da 13 GiB'e çıkardı (çalışma arşivi: `ram_0612`). (hwm, 06.12; ölçüm: çalışma arşivinde `hwm_0612`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 809bb4a, c21de68; tam ctest 234/234, 0 uyarı)
 
 ### 06.12.2026 — Takip modu kartı: Kurt'un öbür DURUM alanları, AF_'siz derleme (kart_af_0612 ORTA 1, KÜÇÜK 2)
 - [x] Köprünün `output.auto_follow.other`'ı (Kurt'un `auto_follow_status`'unda olup köprünün adımlarına koymadığı alanlar) kartın DURUM bölümünde "Kurt'un öbür alanları" başlığı altında `ad = değer` satırları olarak, adına göre, canlı görünür; boşken (ya da köprü yokken) hiç görünmez. Kodda alan adı yok: Kurt'un eklediği her alan kendiliğinden gelir (AF_ parametrelerinin `param_prefix` ilkesi gibi). Köprü bu alanların birimini vermez: satırda birim yok (köprüye dokunulmaz).
 - [x] Derlemenin `parameters.json`'u okunur ama içinde Kurt'un öneki (AF_) hiç yoksa kart "parameters.json yok" demez; "Bu PX4 derlemesinde Kurt'un modunun parametresi yok" der (Kurt'un modülü olmadan derlenmiş); altında "Hepsi varsayılan değerinde" de yazmaz.
-  (durum_diger, 06.12; commit'ler 00a1cd1, f325f0a; senaryo 330–331, `test_px4_bridge::kurtsOtherFields`, `test_px4_params::buildWithoutThePrefix`; eski kodda senaryolar 10 ve 2 denetimde kaldı; tam ctest 236/236, uyarı 0; Vision pytest 319 geçti, 1 atlandı; rapor `Follow/3_m06_Simulasyon/Deneme/durum_diger_0612/rapor.md`)
+  (durum_diger, 06.12; commit'ler 00a1cd1, f325f0a; senaryo 330–331, `test_px4_bridge::kurtsOtherFields`, `test_px4_params::buildWithoutThePrefix`; eski kodda senaryolar 10 ve 2 denetimde kaldı; tam ctest 236/236, uyarı 0; Vision pytest 319 geçti, 1 atlandı; rapor çalışma arşivi: `durum_diger_0612`)
 
 ### 07.12.2026 — Sayılar kartında QGC'nin değer çubuğu (Ahmet'in isteği, telemetri_0712)
 - [x] Sayılar kartına QGC'nin değer çubuğundaki 8 değer (Yer hızı, Kalkışa göre yükseklik, Eve uzaklık, Pitch,
@@ -1688,11 +1684,11 @@ kanıt programı koşuldu.
   kaldı); "QGC'deki değerleri ekle" 10 öğe; alt satırda QGC'nin kısa adları (GroundSpd, Alt …) ve çizilmiş kronometre.
   CPU (60 sn, 10 Hz): eski %5,5, yeni ufuk görünürken %5,4. (ufk, 07.12; commit'ler 751281c, 5d38863, dfeb623, a6dd54b,
   7bede77, 346ec5d; test_mavlink 3 durum, senaryo 360–362, 370–372; tam ctest 242/242, uyarı 0; rapor
-  `Follow/3_m06_Simulasyon/Deneme/ufuk_0712/rapor.md`)
+  çalışma arşivi: `ufuk_0712`)
 
 ### 06.12.2026 — Kayıtlar listesinde insanın hızı (kayit_ayar_0612)
 - [x] Kayıtlar listesine "İnsan hızı" sütunu (Süre'den sonra): ozet'in rota için söylediği (`ozet.json` → `rota.insan_hizi.etiket`), özet yoksa kartın bütün kayıt için söylediği (`sim.insan_hizi.secim`); hızı rota sırasında değişen deneme "değişti" (uyarı rengi, ipucunda ayrıntı); bu özellikten önceki bitmiş kart "rotadaki gibi" (eklenti başka hız bilmiyordu), sürmekte olan ya da okunamayan "—". Yalnız bu sütun eklenir, listenin geri kalanı aynı (v2 görünüşü).
-- Bitti (07.12, kayit_ayar_0612; commit'ler 1ed3205 önce testler, 8ce96f5 uygulama): "İnsan hızı" sütunu 96 px. Dar pencerede önce not sütunu daralır (en az 160), sonra "Yön kaynağı · model" (en az 180); 1370×724'te satır kaydırmasız sığar. ctest 236/236, 0 uyarı. Sim koşusunun gerçek kayıtlarında hız denemesi "değişti" (ipucunda adımlar), öbürleri "rotadaki gibi". Rapor `Follow/3_m06_Simulasyon/Deneme/kayit_ayar_0612/rapor.md`.
+- Bitti (07.12, kayit_ayar_0612; commit'ler 1ed3205 önce testler, 8ce96f5 uygulama): "İnsan hızı" sütunu 96 px. Dar pencerede önce not sütunu daralır (en az 160), sonra "Yön kaynağı · model" (en az 180); 1370×724'te satır kaydırmasız sığar. ctest 236/236, 0 uyarı. Sim koşusunun gerçek kayıtlarında hız denemesi "değişti" (ipucunda adımlar), öbürleri "rotadaki gibi". Rapor çalışma arşivi: `kayit_ayar_0612`.
 
 ### 06.12.2026 — Simin açılışı ekip için sağlam (sim_acilis)
 - [x] **PX4 derlendikten sonra kur.sh:** "Simi aç" simi açmadan önce m06'nın kurulum denetimine bakar (`kur.sh --denetle --json`; yalnız PX4 derlemesi, PX4'e bağlananlar, Gazebo eklentileri). kur.sh'ın düzelteceği bir eksik varsa kur.sh'ı kendisi çalıştırır; Olaylar'da ve Simi aç penceresinde "PX4 yeniden derlenmiş: kur.sh çalıştırılıyor…" (eksik derleme klasöründeyse) ya da "Sim kurulumu eksik: …", sonra sonucu. kur.sh başarısızsa son satırlarını gösterir, simi açmaz. PX4 hiç derlenmemişse simi açmaz, ne yapılacağını söyler. İşaret zaman damgası değil denetimin kendisi: bağın gerçekten olup olmadığına bakar (git pull'la gelen yeni dünya, silinip yeniden kurulan derleme klasörü de yakalanır). **Bitti 07.12 (sac):** `SimLaunch` + `SetupNeed` (sim_launch.h). Düzeltilecek eksik: px4/baglar/eklentiler'deki HATA (kendi "ne yapılmalı"sı kur.sh/sim_kur demiyorsa değil) ya da iki uyarı (make hedefi yok, eklenti kaynaktan eski); ATLANDI uyarısı değil. kur.sh'ın çıktısı `gunluk/kur_<tarih>.log`; bittikten sonra denetim bir kez daha (hâlâ eksikse sarı satır, sim yine açılır). Bütün eksikler derleme klasöründeyse "PX4 yeniden derlenmiş", değilse "Sim kurulumu eksik". Denetim okunamazsa sim yine açılır (sarı satır). Testler: test_sim_launch, senaryo 350, 351; davranış denetimi gerçek kur.sh ile (Follow/…/sim_acilis_0612).
@@ -1710,7 +1706,7 @@ kanıt programı koşuldu.
 - [x] Arayüz `BlockIo` ve `test_block_io`
 - [x] Kartta GİRDİ / ÇIKTI, "Biçimi göster"; zincir oklarında lamba ve ipucu; `scenario_block_io`
 - [x] Ölçüm: öncesi/sonrası kare süresi ve CPU (rapor)
-- [x] Canlı simle deneme (giris2, 13.12): gerçek PX4 + başsız Gazebo + zincir + arayüz. 13 kart, 7 ok; gölge ve etkin kip; zincir ve köprü durdurma; oynatma. Ekran görüntüleri `Follow/3_m06_Simulasyon/Deneme/blok_io_1212/canli/resimler/`.
+- [x] Canlı simle deneme (giris2, 13.12): gerçek PX4 + başsız Gazebo + zincir + arayüz. 13 kart, 7 ok; gölge ve etkin kip; zincir ve köprü durdurma; oynatma. Ekran görüntüleri çalışma arşivi: `blok_io_1212`.
 - [x] Duran zincirin kartları "mesaj gelmiyor" der: 1,5 sn sonra, `VisionStatusSource::LIVE_MS` ile (önce test bcf911e, düzeltme 0e9d1bc).
 - [x] Kartın kısa satırında "evet / hayır" birimi değerden sonra tekrarlanmaz (5fe5877).
 - [ ] (KÜÇÜK) Zincir durunca ok 5'in metni "AF_LOS 30/sn" kalıyor (`Pipeline::arrows`: `active`, `flowing`a bakmıyor).

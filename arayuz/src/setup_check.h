@@ -1,4 +1,4 @@
-// Kurulum denetimi and the route check (spec 13; m06 requirement 15, Adım 54, k6): the interface only RUNS m06's own
+// Kurulum denetimi and the route check (spec 13; m06 requirement 15, Adım 54): the interface only RUNS m06's own
 // checks and shows their JSON; it never repairs anything.
 //   bash <Autopilot>/tez/sim/kur.sh --denetle --json                → {repo, checks[{group, name, status, text, fix, details}], counts}
 //   bash <Autopilot>/tez/sim/komutlar/sim_rota --denetle <r> --json → {ok, route, file, own, errors, warnings, sections, jobs, ...}

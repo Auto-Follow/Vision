@@ -1,4 +1,4 @@
-// sim_acilis (06.12): "Simi aç"'s opening made robust for the team (spec 5). Two things went wrong at the team's trials:
+// "Simi aç"'s opening made robust for the team (spec 5). Two things went wrong at the team's trials:
 // a PX4 built again without kur.sh after it (make px4_sitl sets the build's etc/ up again: kur.sh's airframe link is
 // gone, the sim stops with "Unknown model"), and a sim terminal that closed at once, so nobody saw why.
 //  - SetupNeed: what m06's own setup check (bash tez/sim/kur.sh --denetle --json, ~0.2 s, changes nothing) says about
@@ -95,7 +95,7 @@ public:
 	// neither ready() nor failed() comes
 	Q_INVOKABLE void cancel() { _cancelled = true; }
 	Q_INVOKABLE void forget();
-	// SimOpen::terminalArguments with a new log and exit code file in the log folder (sim_terminal_<time>.log, .cikis)
+	// SimOpen::terminalArguments with a new log and exit code file in the log folder (sim_terminal_<time>.log, .exit)
 	Q_INVOKABLE QStringList terminalArguments(const QString &folder, const QString &line);
 	// after the terminal started: watch the exit code file and PX4. The command ended before PX4 was seen, or with an
 	// error within SHORT_RUN_MS of it: event and failed() with problem; else only an event. A window closed by hand

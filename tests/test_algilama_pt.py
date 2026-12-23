@@ -1,4 +1,4 @@
-"""m08 GG2: the optional ultralytics_pt detector. The tests that need Ultralytics (not in the
+"""m08: the optional ultralytics_pt detector. The tests that need Ultralytics (not in the
 Vision requirements: H8) or a model file are skipped without them."""
 
 import os

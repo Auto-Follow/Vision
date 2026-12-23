@@ -1,7 +1,7 @@
 // Task group 2: the hand-written MAVLink decoder against frames written by pymavlink (tests/samples/mavlink, made once by
 // make_mavlink_samples.py): v1, v2, signed v2, a wrong checksum, QGC's own heartbeat; mode names from AVAILABLE_MODES
 // (no number tied to a name in the code); "no heartbeat for 3 s" = PX4 not there. Task group 12: two PX4 forwarded by
-// QGC (r6 K3), two PX4 with one system id (r6 K2; telemetry logs with arrival times).
+// QGC, two PX4 with one system id (telemetry logs with arrival times).
 #include "mavlink_decoder.h"
 #include "mavlink_source.h"
 
@@ -106,14 +106,14 @@ private slots:
 	void oneLossyLinkIsOneLinkAndItsLossIsShown();
 	void batteryOldAfterThreeOfItsIntervals();
 	void bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList();
-	// tlm (07.12): QGC's telemetry bar, as QGC v5.1.4 computes it
+	// QGC's telemetry bar, as QGC v5.1.4 computes it
 	void qgcBarFromItsMessages();
 	void qgcNumbersAsQgcWritesThem();
 	void qgcDistanceIsQtsDistanceTo();
 	void qgcFlightTimeAndDistanceFollowArmAndDisarm();
 	void qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition();
 	void qgcBarOfAnotherPx4StartsAnew();
-	// ufk (07.12): QGC's attitude indicator, "Next WP distance" and battery
+	// QGC's attitude indicator, "Next WP distance" and battery
 	void qgcAttitudeIndicatorReadsRollAndPitchAsQgc();
 	void pitchStaysANumberStraightUpAndDown();
 	void qgcNextWaypointDistanceAsQgc();
@@ -209,7 +209,7 @@ void TestMavlink::heartbeatTimeout()
 	QVERIFY(d.connected(14500));
 }
 
-// r4 O3: PX4's own warning level (BATTERY_STATUS.charge_state, an extension byte MAVLink 2 may cut) and when the battery
+// PX4's own warning level (BATTERY_STATUS.charge_state, an extension byte MAVLink 2 may cut) and when the battery
 // was last heard of; pymavlink's frame
 void TestMavlink::batteryWarningLevel()
 {
@@ -227,7 +227,7 @@ void TestMavlink::batteryWarningLevel()
 	QCOMPARE(d.radioMs(), 1000.0);
 }
 
-// r4 D1: a PX4 opened again (another build) with a shorter list: its modes only, AUTO FOLLOW gone; a build whose
+// a PX4 opened again (another build) with a shorter list: its modes only, AUTO FOLLOW gone; a build whose
 // AUTO FOLLOW is the second external mode: the name is there, but not as EXTERNAL1 ("mode ext1" would pick another)
 void TestMavlink::anotherPx4sModeList()
 {
@@ -257,7 +257,7 @@ void TestMavlink::anotherPx4sModeList()
 	QCOMPARE(e.modes().size(), 3);
 }
 
-// task group 12 (r6 K1): the sim paused for more than 3 s (PX4's heartbeat stops in lockstep), or the radio out of
+// the sim paused for more than 3 s (PX4's heartbeat stops in lockstep), or the radio out of
 // reach. The same PX4 comes back and does not send its list again: PX4 sends AVAILABLE_MODES only on request, and QGC
 // asks at its first connection and when AVAILABLE_MODES_MONITOR's seq changes. So the list stays, as in QGC.
 void TestMavlink::aPauseKeepsTheModeList()
@@ -289,7 +289,7 @@ void TestMavlink::aNewListOfTheSameLengthReplacesTheOld()
 	QCOMPARE(d.modes().size(), 4);
 }
 
-// r4 D2: texts of exactly 50 and 100 characters (no shorter last chunk) reach Olaylar 1 s after their last chunk
+// texts of exactly 50 and 100 characters (no shorter last chunk) reach Olaylar 1 s after their last chunk
 void TestMavlink::textsOfFiftyAndHundred()
 {
 	MavlinkDecoder d;
@@ -308,7 +308,7 @@ void TestMavlink::textsOfFiftyAndHundred()
 	QVERIFY(d.takeTexts(5000).isEmpty());
 }
 
-// r4 D3: two autopilots forwarded by QGC: the interface stays with the first and says there is a second
+// two autopilots forwarded by QGC: the interface stays with the first and says there is a second
 void TestMavlink::twoAutopilots()
 {
 	MavlinkDecoder d;
@@ -320,7 +320,7 @@ void TestMavlink::twoAutopilots()
 	QCOMPARE(d.otherSysId(5000), 0);           // gone for 3 s: no other any more
 }
 
-// r6 K3 (task group 12): QGC forwards system 1 (the real drone: AUTO FOLLOW, armed) and system 2 (a SITL left open:
+// QGC forwards system 1 (the real drone: AUTO FOLLOW, armed) and system 2 (a SITL left open:
 // Position, disarmed, with a mode list of its own). System 1's radio is out for 3.1 s while system 2 talks, then both
 // talk for a minute. QGC 5.1.4 keeps its active vehicle (the first one, MultiVehicleManager) and says "Communication
 // lost"; the interface stays with system 1 too and shows nothing of system 2's.
@@ -348,11 +348,11 @@ void TestMavlink::aSilentVehicleStaysShown()
 		 && d.modes().size() == 3, qPrintable(shown(d, 64200)));
 }
 
-// r6 K3, the sim: PX4 closed, another instance opened (system 2; its first heartbeat 4 s after system 1's last: never
+// the sim: PX4 closed, another instance opened (system 2; its first heartbeat 4 s after system 1's last: never
 // heard together). The interface shows it with its own values only: no battery and no height of system 1's, its own
 // list. System 1 comes back while system 2 talks: QGC's active vehicle was system 1 all the time (QGC removes a vehicle
 // only when its link closes), so it is shown again, with its list (PX4 sends it only on request) and nothing of 2's.
-// ak: only in the sim mode (the interface opened with --kip sim, or Simülasyon chosen in the top bar)
+// only in the sim mode (the interface opened with --kip sim, or Simülasyon chosen in the top bar)
 void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 {
 	const QByteArray two = frames(sample("v2_iki_arac.bin")).value(1);
@@ -378,7 +378,7 @@ void TestMavlink::aVehicleOpenedAfterTheOldOneClosedIsShown()
 		 && d.battery() == -1 && !d.attitudeSeen() && d.modes().size() == 3, qPrintable(shown(d, 8500)));
 }
 
-// ak (r8): real flight. The drone (system 1: AUTO FOLLOW, armed, 71 %, 9.2 m) is shown; its radio is out for 4 s and
+// real flight. The drone (system 1: AUTO FOLLOW, armed, 71 %, 9.2 m) is shown; its radio is out for 4 s and
 // meanwhile a SITL left open behind it (system 2) is heard for the first time. QGC 5.1.4 keeps its active vehicle (the
 // first one: MultiVehicleManager.cc:129-133, the second only gets "Connected to Vehicle n") and says "Communication
 // lost"; the interface must not show the SITL's mode and "disarmed" as the drone's, nor say "connected". A decoder not
@@ -423,10 +423,10 @@ void TestMavlink::inRealFlightTheFirstVehicleStaysShown()
 	QCOMPARE(d.sysId(), 2);
 }
 
-// r6 K2 (task group 12): a real drone (Hold, armed, over a SiK radio) and a SITL of instance 0 left open (Position,
+// a real drone (Hold, armed, over a SiK radio) and a SITL of instance 0 left open (Position,
 // disarmed, over UDP), both system 1, for 12 s; then the SITL is closed. Their messages cannot be told apart (QGC
 // cannot either: one vehicle per system id) and the old code showed the two modes in turn without a word. The clocks in
-// their ATTITUDE and GLOBAL_POSITION_INT go back and forth between the drone's and the SITL's: named within 5 s (ak: four
+// their ATTITUDE and GLOBAL_POSITION_INT go back and forth between the drone's and the SITL's: named within 5 s (four
 // steps back, each 1 s or more after the last; 1 s before), then all the time the two talk, and no more 10 s after the
 // SITL is closed.
 void TestMavlink::twoAutopilotsOnOneSystemId()
@@ -460,11 +460,11 @@ void TestMavlink::twoAutopilotsOnOneSystemId()
 	QVERIFY2(lastNamed >= 12000 && lastNamed < 22000, qPrintable(QString::number(lastNamed)));
 	QVERIFY(!d.duplicateSysId(1000 + log.last().ms));
 	QCOMPARE(d.sysId(), 1);
-	QCOMPARE(other, 0);                                  // r4 D3's "another system" cannot see it
+	QCOMPARE(other, 0);                                  // the "another system" cannot see it
 	QVERIFY(modes.contains("Hold") && modes.contains("Position")); // what is shown meanwhile: the two in turn
 }
 
-// r6 K2, no false alarm: ONE PX4 heard over USB and over a SiK radio at once (QGC forwards both links). Each link has its
+// no false alarm: ONE PX4 heard over USB and over a SiK radio at once (QGC forwards both links). Each link has its
 // own sequence counter (PX4: one per MAVLink instance), so the counters jump as with two PX4; the clock is one.
 void TestMavlink::oneAutopilotOverTwoLinksIsOne()
 {
@@ -482,12 +482,12 @@ void TestMavlink::oneAutopilotOverTwoLinksIsOne()
 	const QVariantMap link = d.health(1000 + log.last().ms).value("link").toMap();
 	qInfo("%d frames; link quality %d %%, links %d, gaps %d, late %d", int(log.size()), link.value("quality").toInt(),
 	      link.value("links").toInt(), link.value("gaps").toInt(), link.value("late").toInt());
-	// the sequence numbers alone say two: two links (bb), not two PX4 (over the mix of the two Mission Planner's way saw
+	// the sequence numbers alone say two: two links, not two PX4 (over the mix of the two Mission Planner's way saw
 	// 246 gaps and 259 late frames)
 	QCOMPARE(link.value("links").toInt(), 2);
 }
 
-// r6 K2, no false alarm on one PX4's bad link: sa's sample (every 10th frame lost), all at once and frame by frame; and a
+// no false alarm on one PX4's bad link: a sample (every 10th frame lost), all at once and frame by frame; and a
 // log of 40 s with 15 % lost, a burst of 1.5 s, the link out for 4 s, a wandering delay, repeated and swapped frames,
 // and PX4 restarting (its clock and its counter from 0)
 void TestMavlink::aLossyLinkIsNotTwoAutopilots()
@@ -527,7 +527,7 @@ void TestMavlink::aLossyLinkIsNotTwoAutopilots()
 	QVERIFY(!d.armed() && d.battery() == 63);            // the PX4 after its restart
 }
 
-// r6 K2, no false alarm in the sim: one SITL on the sim's clock (lockstep: its time and its sending stop while paused),
+// no false alarm in the sim: one SITL on the sim's clock (lockstep: its time and its sending stop while paused),
 // paused for 5 s, six steps of 0.1 s 0.7 s apart, at half speed for 10 s, paused again for 2 s. Its boot moment on
 // this clock moves on each time and never comes back.
 void TestMavlink::aPausedOrSteppedSimIsNotTwoAutopilots()
@@ -553,7 +553,7 @@ void TestMavlink::aPausedOrSteppedSimIsNotTwoAutopilots()
 
 namespace
 {
-// ak: a telemetry log through a decoder, frame by frame
+// a telemetry log through a decoder, frame by frame
 struct Heard {
 	int frames{0}, named{0}, silences{0};              // silences: the shown PX4 not heard for 3 s
 	double firstNamed{-1}, lastNamed{-1};
@@ -599,7 +599,7 @@ Heard hear(MavlinkDecoder &d, const QString &name)
 }
 }
 
-// ak (r8's doubt): ONE PX4 whose frames come late is never called two. In turn:
+// ONE PX4 whose frames come late is never called two. In turn:
 //  - QGC stops forwarding for 3.5 s and 4.5 s (its thread busy) and sends the backlog at once: the boot moment seen
 //    jumps late and slides back to where it was;
 //  - a SITL at the sim's rates stalls for 4 s twice in 6 s and a full receive buffer keeps only the first 0.4 s of each
@@ -638,7 +638,7 @@ void TestMavlink::onePx4sLateFramesAreNotTwoAutopilots()
 	QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join("; ")));
 }
 
-// ak: two PX4 that booted 30 s apart (a noisy radio, 5 % lost, and a SITL) are named within 6 s and stay named
+// two PX4 that booted 30 s apart (a noisy radio, 5 % lost, and a SITL) are named within 6 s and stay named
 void TestMavlink::twoAutopilotsThatBooted30SecondsApart()
 {
 	MavlinkDecoder d;
@@ -651,7 +651,7 @@ void TestMavlink::twoAutopilotsThatBooted30SecondsApart()
 	QVERIFY2(h.named >= after - 2, qPrintable(QStringLiteral("named on %1 of %2 frames").arg(h.named).arg(after)));
 }
 
-// ak: a KNOWN LIMIT, not a wish: two PX4 that booted less than CLOCK_MATCH_MS (20 s) apart cannot be told from one PX4
+// a KNOWN LIMIT, not a wish: two PX4 that booted less than CLOCK_MATCH_MS (20 s) apart cannot be told from one PX4
 // heard over USB and over a radio that gives out its backlog (v2_usb_telsiz_birikti.tlog), so they are not named: a
 // false "two PX4" in flight is worse than a missed one. A rule that tells them apart may change this test.
 void TestMavlink::knownLimitTwoAutopilotsThatBootedWithin20Seconds()
@@ -664,7 +664,7 @@ void TestMavlink::knownLimitTwoAutopilotsThatBootedWithin20Seconds()
 
 namespace
 {
-// bb: what Durum's Bağlantı reads (health().link), frame by frame through a telemetry log
+// what Durum's Bağlantı reads (health.link), frame by frame through a telemetry log
 struct LinkRun {
 	int frames{0}, notGreenAfter{0}, maxLinks{0};
 	double firstTwoLinksMs{-1};
@@ -706,7 +706,7 @@ QString linkText(const QVariantMap &link)
 }
 }
 
-// bb (ia's finding): ONE PX4 over USB and a SiK radio at once. QGC counts each of its links apart (MAVLinkProtocol.cc:
+// ONE PX4 over USB and a SiK radio at once. QGC counts each of its links apart (MAVLinkProtocol.cc:
 // _updateCounters per mavlinkChannel) and forwards both: the interface gets two sequences of one sender mixed, and
 // Mission Planner's way over the mix counted the other link's frames as lost (3 %, red). Each sequence is counted
 // apart: the better link is shown (USB, 100 %), the radio's own loss (5 %) stays in the list.
@@ -726,7 +726,7 @@ void TestMavlink::twoLinksOfOnePx4AreCountedApart()
 	QVERIFY2(r.last.value("qgcPercent").toDouble() < 10, qPrintable(linkText(r.last)));
 }
 
-// bb: USB and radio for 25 s with their counters close at first (12 and 15), then the USB cable is pulled: green all
+// USB and radio for 25 s with their counters close at first (12 and 15), then the USB cable is pulled: green all
 // along, and 10 s after the last frame of USB one link again, with the radio's own quality (its 5 % loss), not the mix's
 void TestMavlink::theRadioAloneAfterTheUsbCableIsPulled()
 {
@@ -741,9 +741,9 @@ void TestMavlink::theRadioAloneAfterTheUsbCableIsPulled()
 	QVERIFY2(r.last.value("quality").toInt() >= 85 && r.last.value("quality").toInt() < 100, qPrintable(linkText(r.last)));
 }
 
-// bb, no false alarm: ONE link that loses badly is one link, and its loss is shown as before (Mission Planner's way
-// over every frame of the sender: the values below are the old code's, 747aabd..e052799). The radio of ia's log (15 %,
-// a burst, 4 s out, repeats, swaps, a restart), a fast link of the sim's rate losing as badly, sa's every-10th-frame
+// No false alarm: ONE link that loses badly is one link, and its loss is shown as before (Mission Planner's way
+// over every frame of the sender: the values below are the old code's). The radio of a recorded log (15 %,
+// a burst, 4 s out, repeats, swaps, a restart), a fast link of the sim's rate losing as badly, the every-10th-frame
 // sample frame by frame, and a paused and stepped SITL.
 void TestMavlink::oneLossyLinkIsOneLinkAndItsLossIsShown()
 {
@@ -778,9 +778,9 @@ void TestMavlink::oneLossyLinkIsOneLinkAndItsLossIsShown()
 	QCOMPARE(link.value("lost").toDouble(), 29.0);
 }
 
-// r6 N7 (bb): the battery is old after 3 of its measured intervals, at least 5 s. SYS_STATUS every 6.5 s (a 1200 B/s
+// the battery is old after 3 of its measured intervals, at least 5 s. SYS_STATUS every 6.5 s (a 1200 B/s
 // radio whose buffer filled) is never old while it keeps coming; when it stops it is old after 19.5 s; before its
-// interval is known (one message) after 5 s; every 3.5 s (sa's measurement) after 10.5 s, never between two
+// interval is known (one message) after 5 s; every 3.5 s (measured) after 10.5 s, never between two
 void TestMavlink::batteryOldAfterThreeOfItsIntervals()
 {
 	const QByteArray battery = sample("v2_batarya_58.bin");
@@ -809,7 +809,7 @@ void TestMavlink::batteryOldAfterThreeOfItsIntervals()
 	QVERIFY(!MavlinkDecoder().batteryStale(1e9));                      // never heard of: not "old" (Durum says "—")
 }
 
-// mk (01.12, m06 Adım 62; ENGEL 1 of ua): opened after QGC, the interface never gets PX4's AVAILABLE_MODES; in the sim
+// opened after QGC, the interface never gets PX4's AVAILABLE_MODES; in the sim
 // the PX4 bridge asks for them on its own link and sends them in its Dron message. Used only in the sim, only for the
 // PX4 shown (its system id), only while QGC's list did not come; named by the same rule as QGC's
 void TestMavlink::bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList()
@@ -863,7 +863,7 @@ void TestMavlink::bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList()
 	QCOMPARE(e.modesSource(), QString());
 }
 
-// tlm (07.12): the eight values of QGC's telemetry bar from the messages QGC reads them from (QGC v5.1.4:
+// the eight values of QGC's telemetry bar from the messages QGC reads them from (QGC v5.1.4:
 // VehicleFactGroup.cc, Vehicle.cc): VFR_HUD's ground speed and climb rate, ALTITUDE's altitude_relative over
 // GLOBAL_POSITION_INT's relative_alt, ATTITUDE_QUATERNION's attitude over ATTITUDE's, the distance from
 // GLOBAL_POSITION_INT's position to HOME_POSITION
@@ -920,7 +920,7 @@ void TestMavlink::qgcNumbersAsQgcWritesThem()
 }
 
 // the numbers on the right: Qt 6.11.1's QGeoCoordinate::distanceTo out of QGroundControl-v5.1.4-x86_64.AppImage
-// (telemetri_0712/betikler/qgc_referans.py)
+//
 void TestMavlink::qgcDistanceIsQtsDistanceTo()
 {
 	QVERIFY(qAbs(MavlinkDecoder::qgcDistance(47.3977420, 8.5455940, 47.3975170, 8.5454540) - 27.147484719) < 1e-6);
@@ -1007,7 +1007,7 @@ void TestMavlink::qgcBarOfAnotherPx4StartsAnew()
 	QCOMPARE(q.value("pitch").toMap().value("text").toString(), QString("17.2")); // its own ATTITUDE (0.3 rad)
 }
 
-// ufk (07.12): the numbers of the attitude indicator: roll and pitch [deg] from the bar's message (ATTITUDE_QUATERNION,
+// the numbers of the attitude indicator: roll and pitch [deg] from the bar's message (ATTITUDE_QUATERNION,
 // before it ATTITUDE), as QGC v5.1.4's QGCAttitudeWidget reads them (VehicleFactGroup.cc:108-127)
 void TestMavlink::qgcAttitudeIndicatorReadsRollAndPitchAsQgc()
 {
@@ -1047,7 +1047,7 @@ void TestMavlink::pitchStaysANumberStraightUpAndDown()
 	}
 }
 
-// ufk (07.12): QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, no decimals (VehicleFactGroup.cc:195-206,
+// QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, no decimals (VehicleFactGroup.cc:195-206,
 // VehicleFact.json:152-157); PX4 sends it only while its topic changes: none for 3 s = stale
 void TestMavlink::qgcNextWaypointDistanceAsQgc()
 {
@@ -1065,7 +1065,7 @@ void TestMavlink::qgcNextWaypointDistanceAsQgc()
 	QCOMPARE(next(4100).value("text").toString(), QString("137")); // QGC keeps the last
 }
 
-// ufk (07.12): QGC's battery (BatteryFactGroupListModel.cc:103-143): battery id 0 only; the cells added up; -1 = not
+// QGC's battery (BatteryFactGroupListModel.cc:103-143): battery id 0 only; the cells added up; -1 = not
 // known (QGC: NaN), so the SITL's -1 A (sent as -100 cA) stays -1.00 A; PX4's own level in charge_state
 void TestMavlink::qgcBatteryAsQgc()
 {

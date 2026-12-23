@@ -3,7 +3,8 @@
 # Tarif bu değerleri ezebilir (öncelik: komut satırı > tarif > profil). Göreli yollar Vision deposunun köküne göredir.
 #
 # Varsayım (m03/m05 yazılınca güncellenecek): AF_LOS seri hatla TELEM2'ye (/dev/ttyAMA0, 921600 baud, MAVLink 2);
-# gecikme (AF_LOS data[3], Kurt'un kodunda INPUT_AGE) time.monotonic ile (picamera2'nin SensorTimestamp'inin aynı saat olduğu m23'te doğrulanır).
+# gecikme (AF_LOS data[3], takip modunun kodunda INPUT_AGE) time.monotonic ile (picamera2'nin SensorTimestamp'inin aynı
+# saat olduğu m23'te doğrulanır).
 profil: pi
 
 kare_kaynagi:

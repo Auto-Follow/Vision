@@ -3,7 +3,7 @@ the pipeline, numbers of the last 30 s on the source's clock, against the ground
 simulation when the chain has it (the perfect box topic of sim_kutu_paylas: the true box, the
 share of the person in the picture and, by the m06 contract, the true direction).
 
-The definitions are those of the offline measurement (p1's olcum/degerlendir.py, m08's
+The definitions are those of the offline measurement (the prototype's olcum/degerlendir.py, m08's
 karar-ve-olcum.md), so that the live numbers and the ones from a record can be put side by side:
 
     visible frame   the share of the person in the picture (ground truth) is at least 0.5
@@ -16,8 +16,8 @@ karar-ve-olcum.md), so that the live numbers and the ones from a record can be p
 
 Without ground truth (the Pi; the box topic off; no true direction) the numbers that need it are
 None and the slot says gercek: false; the measurements (time, rate, confidence, delay) stay.
-The live metrics watch a run; the official numbers come from a record afterwards (k2's ozet, m8's
-offline comparison).
+The live metrics watch a run; the official numbers come from a record afterwards (m06's sim_ozet,
+m08's offline comparison).
 """
 
 import math
@@ -80,7 +80,7 @@ class KareKaydi:
 
 
 def iou(a: tuple, b: tuple) -> float:
-    """IoU of two boxes (u0, v0, u1, v1) [px]: intersection / union, 0..1 (p1's iou)."""
+    """IoU of two boxes (u0, v0, u1, v1) [px]: intersection / union, 0..1 (the prototype's iou)."""
     iw = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
     ih = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
     kes = iw * ih
@@ -89,7 +89,7 @@ def iou(a: tuple, b: tuple) -> float:
 
 
 def yuzdelik(x: list[float], p: float) -> float | None:
-    """p1's percentile: the value at round(p / 100 * (n - 1)) of the sorted values."""
+    """The prototype's percentile: the value at round(p / 100 * (n - 1)) of the sorted values."""
     if not x:
         return None
     s = sorted(x)

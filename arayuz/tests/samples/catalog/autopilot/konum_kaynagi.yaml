@@ -33,7 +33,7 @@ swap: restart
 options:
   - option: sim_konum_paylas
     name: sim_konum_paylas (telefon gibi, hatalı)
-    owner: Ahmet + Claude
+    owner: Örnek Yazar
     item: m06
     code: >-
       Autopilot tez/sim/konum_paylas.py (sim_konum_paylas); hata modeli dört ayarla (--hata, --dolasma, --guncelleme,

@@ -2,7 +2,7 @@
 // (m06 Adım 33: PX4 starts Gazebo only when no /world/*/clock is in the topic list, and a subscriber alone puts it
 // there); the camera's frames only while the camera panel is shown. Runs in a GZ_PARTITION of its own on 127.0.0.1,
 // so no other sim sees it. 29.11: the readers can be destroyed while Gazebo's messages keep coming (the crash on
-// closing in the sim). 01.12 (nk): the frame matched to the chain's boxes is as sharp as the live one.
+// closing in the sim). 01.12: the frame matched to the chain's boxes is as sharp as the live one.
 #include "camera_image_provider.h"
 #include "camera_item.h"
 #include "camera_source.h"
@@ -136,7 +136,7 @@ void TestGzTopics::readersDestroyedWhileMessagesArrive()
 	QVERIFY(sent > 1000);
 }
 
-// r5 B5: frame matching keeps the live camera's last second; a playback that starts meanwhile shows its own frames, and
+// frame matching keeps the live camera's last second; a playback that starts meanwhile shows its own frames, and
 // after it the old live frames are not shown as new ones
 void TestGzTopics::aPlaybackNeverShowsAMatchedLiveFrame()
 {
@@ -191,7 +191,7 @@ void TestGzTopics::aStoppedStreamLeavesNoMatchedFrame()
 	QVERIFY(camera.newest().image.isNull());
 }
 
-// 01.12 (nk, Ahmet: "canlı kadar net olsun"): while the chain runs, the frame its boxes belong to is shown at the live
+// while the chain runs, the frame its boxes belong to is shown at the live
 // frame's size (half of the camera's), not smaller; the boxes and the cross stay where they were on the picture. A sim
 // frame (2304 x 1296) black with a white box where the sample status's chosen box is ([1104, 498, 1168, 676]).
 // 14.12: the camera's title says how many frames are shown in frame matching: a different matched frame counts once,
@@ -293,7 +293,7 @@ void TestGzTopics::theShownRateFollowsTheStream()
 void TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne()
 {
 	const int W = 2304, H = 1296;
-	const QRect box(QPoint(1104, 498), QPoint(1167, 675)); // [x1, y1, x2, y2) of the original frame
+	const QRect box(QPoint(1104, 498), QPoint(1167, 675)); // [x1, y1, x2) of the original frame
 	std::string pixels(size_t(W) * H * 3, '\0');
 
 	for (int y = box.top(); y <= box.bottom(); y++) {
@@ -340,7 +340,7 @@ void TestGzTopics::aMatchedFrameIsAsSharpAsTheLiveOne()
 	QCOMPARE(given, live.size());
 }
 
-// hiz (05.12): Rota's Hız sends the speed of the routes to the plugin of the person, /model/insan/hiz (gz.msgs.Double,
+// Rota's Hız sends the speed of the routes to the plugin of the person, /model/insan/hiz (gz.msgs.Double,
 // m/s; 0 = the route's own), the topic InsanHareket listens to (tez/sim/plugins/insan_hareket)
 void TestGzTopics::theSpeedOfTheRoutesGoesToThePerson()
 {

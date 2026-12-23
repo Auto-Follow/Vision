@@ -2,7 +2,7 @@
 // requirement 13, Adım 51). Three of the sim's own programs tell their state on one Gazebo topic,
 // /auto_follow/sim_durum (gz.msgs.StringMsg, one JSON line, one slot a message, twice a second each): sim_kutu_paylas
 // (slot ground_truth), sim_kayit (kayit) and sim_konum_paylas (konum_kaynagi). A message has the keys of one "yuvalar"
-// element of the Vision chain's status version 2 (slot, option, name, status, reason, hz, ms, input, output, ayarlar,
+// element of the Vision chain's status version 2 (slot, option, name, status, reason, ms, input, output, ayarlar,
 // metrikler, gercek) and an envelope (surum, program, t_sim); kayit adds "warnings". The other two boxes have no
 // message of their own (m06's decision): Dünya ve insan is the world and the person's height, Rota is the plugin's
 // /model/insan/bolum; both come from SceneSource.
@@ -71,7 +71,7 @@ public:
 	// the newest message of a slot, empty when none came or it is older than STALE_MS
 	QVariantMap message(const QString &slot, double nowMs) const;
 	Q_INVOKABLE QVariantMap messageOf(const QString &slot) const;
-	// [ms] since a slot's newest message came, -1 when none (blok_io: the cards' and the arrows' freshness)
+	// [ms] since a slot's newest message came, -1 when none (the cards' and the arrows' freshness)
 	double ageMs(const QString &slot, double nowMs) const;
 
 	// the six chips, in order: dunya_insan, rota, ground_truth, kayit, konum_kaynagi, follow_target. A chip:

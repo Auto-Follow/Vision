@@ -34,7 +34,7 @@ swap: restart
 options:
   - option: en_guvenli
     name: Confidence'ı en yüksek kutu
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: Vision src/vision/zincir/bloklar.py · EnGuvenli (kilitsiz; sim_yon_paylas'ın davranışı)
   - option: dosya

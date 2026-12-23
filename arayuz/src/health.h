@@ -1,8 +1,8 @@
-// The health indicators (spec 11; sa's research, Deneme/saglik_gostergeleri): the telemetry link quality as Mission
+// The health indicators (spec 11): the telemetry link quality as Mission
 // Planner master computes it, QGC's cumulative loss for the details, and what the Sağlık tab shows of PX4's VIBRATION,
 // ESTIMATOR_STATUS and a SiK radio's RADIO_STATUS. Pure computation, no clock of its own (times in seconds, steady
-// clock, given by the caller): the C++ port of sa's reference saglik_ref.py, whose tests and recorded cases are the
-// specification (tests/test_health.cpp, tests/samples/saglik).
+// clock, given by the caller): the C++ port of the Python reference saglik_ref.py, whose tests and recorded cases are
+// the specification (tests/test_health.cpp, tests/samples/saglik).
 #pragma once
 
 #include <QHash>
@@ -38,7 +38,7 @@ struct Counters {
 	quint64 frames{0};
 };
 
-// --- one sender over two links (bb, task group 12) ------------------------------------------------------------------
+// --- one sender over two links (task group 12) ------------------------------------------------------------------
 // PX4 has a sequence counter per MAVLink instance (mavlink_main.cpp:92): heard over USB and a radio at once it sends
 // two sequences, and QGC forwards both (it counts each of its links apart: MAVLinkProtocol.cc _updateCounters per
 // mavlinkChannel; Mission Planner too, per port). Over the mix Mission Planner's way counts the other link's frames as
@@ -52,7 +52,7 @@ struct Counters {
 // sequences are kept as long as a link may be silent (TIMEOUT_S), their losses so far (counted while they were still
 // mixed) are dropped, the better one is shown and each one's quality listed. No return for TWO_LINKS_WINDOW_S = one
 // link again, which goes on with its own sequence's counters. Until two links are seen nothing changes: one link is
-// counted exactly as Mission Planner does (tests: sa's recorded cases, ia's bad radio, a fast bad link; no return in any).
+// counted exactly as Mission Planner does (tests: recorded cases, a bad radio, a fast bad link; no return in any).
 constexpr int STREAMS = 3;                      // sequences kept per sender
 constexpr int STREAM_AHEAD = 64;                // a jump forward of up to this many is a loss in its sequence
 constexpr double STREAM_FORGET_S = 1.0;         // one link: a sequence silent this long is dropped
@@ -179,7 +179,7 @@ Level radioLevel(const RadioView &v);
 
 // --- age and rate ---------------------------------------------------------------------------------------------------
 constexpr double STALE_INTERVALS = 3.0, STALE_MIN_S = 3.0;
-// r6 N7: the battery (SYS_STATUS 1 Hz, on a 1200 B/s radio every 3.5 s, rarer when the radio's buffer fills) is old
+// the battery (SYS_STATUS 1 Hz, on a 1200 B/s radio every 3.5 s, rarer when the radio's buffer fills) is old
 // after 3 of its intervals, never before 5 s
 constexpr double BATTERY_STALE_MIN_S = 5.0;
 bool isStale(double ageS, double nominalIntervalS, double minS = STALE_MIN_S);

@@ -7,7 +7,7 @@ sözleşmelerini, algılayıcı alt sürecini ve ayar kanalını kullanır.
 
 ## Fikrin kaynağı (aynen)
 
-Hüseyin'in 23.11.2026 toplantısı (Ahmet'in aktarımı, `Follow/devir.md` bölüm 000):
+Hüseyin'in 23.11.2026 toplantısı (Ahmet'in aktarımı, çalışma arşivi: `devir.md` bölüm 000):
 
 > Modeli çıkartıp onun yerine başka bir model dosyasını plug in yapmak gibi. [...] Arayüzde model yükle diye bir
 > seçeneğine bastığımda istediğim bir modeli seçip içine yükleyip kullanabilmem iyi olur. Modeldeki confidence yüzdesi
@@ -24,6 +24,6 @@ ve Yusuf Ortatepe'nin üç modeli ile COCO karşılaştırması simde, gölge ki
 
 ## Dayanaklar
 
-- Tasarım: `Follow/m06_Bloklar_ve_Arayuz_Tasarimi.pdf` Bölüm 4 (algılayıcı ve model), 3.4–3.5 (takas, güvenlik).
+- Tasarım: çalışma arşivi: `m06_Bloklar_ve_Arayuz_Tasarimi.pdf` Bölüm 4 (algılayıcı ve model), 3.4–3.5 (takas, güvenlik).
 - Kararlar: `Bloklar_Arastirmasi/kararlar.md` K2; `v1_dogrulama/rapor.md` (K2 düzeltmesi: hız farkı küçük).
 - Araştırma: `a2_algilama/rapor.md` §2.1–2.4, §4.1–4.3; p1 prototipi `algilayici.py`; m06 Adım 43 (`onnx` 1.17.0).

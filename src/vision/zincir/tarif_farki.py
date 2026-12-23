@@ -1,5 +1,5 @@
-"""What changes when another preset (recipe) is chosen (the open blocks design, tasarim 4.7 and its
-picture r5; m12 spec §18): for the six slots of the pipeline, in their order, the option and the
+"""What changes when another preset (recipe) is chosen (the open blocks design, tasarim 4.7;
+m12 spec §18): for the six slots of the pipeline, in their order, the option and the
 settings now and after, and how the change takes effect, from the catalogue's swap types:
 
     ayni            the same option and settings

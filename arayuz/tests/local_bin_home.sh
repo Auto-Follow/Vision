@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts a scenario with a home folder of its own whose ~/.local/bin holds stand-ins of m06's short commands under names
 # found nowhere else (af_sahte_sim_kayit, af_sahte_ozet, af_sahte_karsilastir): kur.sh puts the real ones there, and an
-# interface opened from the menu may have a PATH without that folder (sr, 01.12).
+# interface opened from the menu may have a PATH without that folder.
 #   local_bin_home.sh <home folder> <folder of the stand-ins> <command> [arguments...]
 set -e
 home="$1"

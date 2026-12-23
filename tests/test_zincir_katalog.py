@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG8: blok katalogu (config/bloklar/): her slotun karti var ve kart kodla
+"""Vision zinciri (m12): blok katalogu (config/bloklar/): her slotun karti var ve kart kodla
 ayni (secenekler, ayarlar ve sinirlari, varsayilanlar, profillerin izinleri)."""
 
 import pytest
@@ -63,7 +63,7 @@ def test_profillerin_izinleri_karttaki_only_ile_ayni():
                 assert izinli == beklenen, (slot, secenek["option"], profil)
 
 
-def test_ortatepenin_karti_bizim_dosyamizda():
+def test_govde_dogrultusu_karti_zincirin_dosyasinda():
     m10 = next(
         s for s in katalog_oku()["pikselden_yon"]["options"] if s["option"] == "govde_dogrultusu"
     )
@@ -91,7 +91,7 @@ def test_bozuk_kart_turkce_hata(tmp_path, bozma, neden):
 
 
 def test_m06_kartlarinin_ekleri_taninir(tmp_path):
-    """One schema for the two catalogues (m06's PX4 and sim cards, sy, 28.11): row, the options'
+    """One schema for the two catalogues (m06's PX4 and sim cards, sy): row, the options'
     params (PX4 parameter -> a Turkish line), param_prefix (every PX4 parameter beginning with it
     is on the card, kartaf 06.12) and the swaps build and sim_restart."""
     kart = yaml.safe_load((katalog_klasoru() / "algilayici.yaml").read_text(encoding="utf-8"))

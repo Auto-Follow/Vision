@@ -1,6 +1,6 @@
-"""Vision zinciri (m12) GG12: preset'ler (config/tarifler/; kodda "tarif"). Her preset yuklenir ve
+"""Vision zinciri (m12): preset'ler (config/tarifler/; kodda "tarif"). Her preset yuklenir ve
 shadow mode'da baslar, slotlarinin secenekleri katalogda var; ground truth preset'i (ground_truth)
-sim_yon_paylas'in bes isi; "ne degisir" ozeti (tarif_farki, tasarim r5)."""
+sim_yon_paylas'in bes isi; "ne degisir" ozeti (tarif_farki)."""
 
 import pytest
 
@@ -67,7 +67,10 @@ def test_kusursuz_sim_yon_paylasin_bes_isi():
 @pytest.mark.parametrize(
     ("ad", "fark"),
     [
-        ("ground_truth_gecikmeli", {"bozucu": {"gecikme_ms": 130, "her": 3}}),  # g1's measure
+        (
+            "ground_truth_gecikmeli",
+            {"bozucu": {"gecikme_ms": 130, "her": 3}},
+        ),  # the closed loop measure
         (
             "ground_truth_govde_dogrultusu",
             {"pikselden_yon": {"tur": "govde_dogrultusu"}},
@@ -85,9 +88,9 @@ def test_kusursuzun_kardesleri_yalniz_bir_slotta_ayri(ad, fark):
 
 
 def test_coco_onnx_pi_esigi_yalniz_esikte_ayri():
-    """The Pi's threshold (tespit.esik 0.4 of Ortatepe's config/tespit/pi.yaml) on the same COCO
-    model: the Pi's pre- and post-processing measured on the laptop gave the same boxes (ortyeni,
-    06.12), so only the threshold differs."""
+    """The Pi's threshold (tespit.esik 0.4 of config/tespit/pi.yaml) on the same COCO
+    model: the Pi's pre- and post-processing measured on the laptop gave the same boxes (06.12), so
+    only the threshold differs."""
     temel, ayar = _ayar("coco_onnx"), _ayar("coco_onnx_pi_esigi")
     ayri = {k for k in set(temel) | set(ayar) if temel.get(k) != ayar.get(k)}
     assert ayri == {"ad", "aciklama", "dosyalar", "algilayici"}

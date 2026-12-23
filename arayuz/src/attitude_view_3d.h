@@ -1,5 +1,4 @@
-// The drone's attitude in 3D (Ahmet: "dronun anlık olarak sürekli olarak o anki canlı 3 boyutlu görüntüsünü ...
-// attitude'unu görmek istiyorum"): an X500 V2 drawn in software with the Qt the interface already has (no Qt 3D, no
+// The drone's attitude in 3D (live): an X500 V2 drawn in software with the Qt the interface already has (no Qt 3D, no
 // Qt Quick 3D: neither is in tez/env/VERSIONS.md). Four arms in an X (the front two red, the rear two grey, as the
 // red front of QGC's and Mission Planner's drone symbols), a motor and a propeller disc at the end of each, the body
 // with the white arrow of the flight controller pointing forward, the camera under the nose, the GPS mast at the back

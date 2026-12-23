@@ -1,10 +1,10 @@
 """Playback of a flown trial (the open blocks design §4.6, §5.5; spec §20-§22): the video of a
 trial folder goes into the camera slot and the detection side runs again without flying.
 
-    trial folder   m06's sim_kayit (k2, sk): kamera.mkv, kamera_kareler.csv, gercek_degerler.csv,
+    trial folder   m06's sim_kayit (sk): kamera.mkv, kamera_kareler.csv, gercek_degerler.csv,
                    deneme.yaml, olaylar.txt, px4.ulg. Read only: the chain writes nothing there.
     frame time     t_kare = t_sim - the stream's delay (the card's saat.yayin_gecikmesi_ms; without
-                   it 60 ms for the "yayin" video, k2's measurement, else 0): the sim time of the
+                   it 60 ms for the "yayin" video, measured in m06, else 0): the sim time of the
                    picture, the axis of gercek_degerler.csv, olaylar.txt and px4.ulg
     two speeds     gercek: the video's clock runs with the wall clock, only the newest frame is
                    worked (as from a camera); kare: every frame in order, the source's clock stands
@@ -46,7 +46,7 @@ VIDEO = "kamera.mkv"
 KARELER = "kamera_kareler.csv"
 GERCEK = "gercek_degerler.csv"
 KART = "deneme.yaml"
-YAYIN_GECIKMESI_MS = 60.0  # [ms] k2 27.11: the stream's sim time is this late (90 %: 48-68 ms)
+YAYIN_GECIKMESI_MS = 60.0  # [ms] measured: the stream's sim time is this late (90 %: 48-68 ms)
 ESLESME_S = 0.011  # [s] a ground truth row belongs to a frame at most this far (rows: 50 Hz)
 HIZLAR = ("gercek", "kare")
 BEKLEME_S = 0.1  # [s, wall] the reader looks at its requests at least this often
@@ -310,7 +310,7 @@ class KayittanKaynagi:
                 return None
             if self._git is not None:
                 hedef, self._git = self._git, None
-                okuyucu.set(cv2.CAP_PROP_POS_FRAMES, hedef)  # frame exact (tried: 0.12 s)
+                okuyucu.set(cv2.CAP_PROP_POS_FRAMES, hedef)  # frame exact (0.12 s)
                 self._sonraki, self._hazir, self._sonda, self._konum = hedef, None, False, hedef
                 self._tek, self._saat_ref = True, None
             if self._sonraki >= self.deneme.toplam:
@@ -339,7 +339,7 @@ class KayittanKaynagi:
                     self._sonraki = i + 1
                     if not tamam:
                         self._sonraki = self.deneme.toplam  # the video is shorter than its list
-                        self.video_sonu = i  # said in the status and on the terminal (r3 D5)
+                        self.video_sonu = i  # said in the status and on the terminal
                         continue
                     if self.deneme.kopyalar[i]:
                         continue  # a repeated frame of the stream: not worked, counted
@@ -514,7 +514,7 @@ class KayittanKaynagi:
         }
 
     def kisa_video_notu(self) -> str | None:
-        """A Turkish line when the video has ended before its list of frames (r3 D5)."""
+        """A Turkish line when the video has ended before its list of frames."""
         if self.video_sonu is None:
             return None
         toplam = self.deneme.toplam
@@ -558,7 +558,7 @@ def _bugunku_ad(ad: str) -> str:
 
 
 def _ucustaki_model(kart: dict[str, Any], ad: str) -> tuple[str, str, str | None]:
-    """(file, its sha256, a Turkish note or None) of the model of the flight (r3 D4): the card's
+    """(file, its sha256, a Turkish note or None) of the model of the flight: the card's
     model file if it is the flight's (the card's model.sha256, else the slot name's @sha12), else
     the file of that name in the model folder that is; DenemeError (Turkish) when none is."""
     from vision.zincir.sozlesmeler import sha256_dosya
@@ -838,7 +838,7 @@ def oynatma_ayari(
         "preset": preset,
         "preset_kaynagi": neden,
         "preset_yolu": preset_yolu,  # its file (None: made from the card); spec §29
-        # the file the preset was made on (its other top keys go into Farklı kaydet, r3 D2): the
+        # the file the preset was made on (its other top keys go into Farklı kaydet): the
         # preset's file, else git's ground_truth.yaml (the card's slots, sim_yon_paylas' arguments)
         "taban_yolu": preset_yolu or str(tarif_bul("ground_truth")),
         "degisen": degisen,

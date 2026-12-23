@@ -12,7 +12,7 @@ Rectangle {
     property var root
     // the commands are PX4's own (px4-commander); PX4's own mode list (AVAILABLE_MODES) decides whether AUTO FOLLOW is
     // offered. Follow Target has no commander word in PX4 v1.17 and the interface opens no MAVLink link (kararlar K12): it
-    // goes to the PX4 bridge's request channel (H27; m06 requirement 14), only while the bridge sends
+    // goes to the PX4 bridge's request channel (m06 requirement 14), only while the bridge sends
     readonly property var modes: [
         { name: "AUTO FOLLOW", command: "mode ext1", ready: s.autoFollowAvailable,
           note: s.autoFollowAvailable ? "Takip modu" + (mavlink.modesSource === "kopru" ? " (mod listesi PX4 köprüsünden: QGC'ninki gelmedi)" : "")
@@ -37,7 +37,7 @@ Rectangle {
     readonly property bool fits: leftRow.x + leftRow.width + 8 <= rightRow.x
     // a plain flag, so that the mode menu's list is not rebuilt on every MAVLink summary (5 a second)
     readonly property bool autoFollowListed: mavlink.modes.length >= 0 && mavlink.hasMode("AUTO FOLLOW") // modes: the dependency
-    // r4 D1: the command is "mode ext1": offered only when AUTO FOLLOW is PX4's first external mode
+    // the command is "mode ext1": offered only when AUTO FOLLOW is PX4's first external mode
     readonly property bool autoFollowAvailable: autoFollowListed && mavlink.modes.length >= 0 && mavlink.isFirstExternalMode("AUTO FOLLOW")
     property alias statusLamp: statusLamp // the scenarios read whether Durum's details are open
     property alias armIndicator: armIndicator
@@ -151,7 +151,7 @@ Rectangle {
             }
         }
 
-        // take-off / landing / mode: sim only (K6); real flight stays with QGC and the RC (H6)
+        // take-off / landing / mode: sim only (K6); real flight stays with QGC and the RC
         Row {
             id: flightRow
             objectName: "flightButtons"
@@ -319,7 +319,7 @@ Rectangle {
                                         : "Simdeki PX4'e gider; pxh> satırında commander " + confirm.command + " yazmakla aynıdır."
                 color: Theme.textSecondary
             }
-            // r4 O2: in a paused sim PX4's clock stands (lockstep): commander waits until the sim runs; a command
+            // in a paused sim PX4's clock stands (lockstep): commander waits until the sim runs; a command
             // pressed meanwhile waits for the one before it
             Text {
                 objectName: "confirm_wait"
@@ -348,7 +348,7 @@ Rectangle {
                         if (confirm.viaBridge) {
                             s.root.requestFollowTarget()
                         } else {
-                            px4.run(confirm.command)   // the request and the client's answer go to Olaylar (r4 O1)
+                            px4.run(confirm.command)   // the request and the client's answer go to Olaylar
                         }
                         confirm.close()
                     }

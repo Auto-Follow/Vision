@@ -202,7 +202,7 @@ bool ReplayVideo::build(Job &job, QString *why)
 		return false;
 	}
 
-	GstElement *probe = gst_parse_launch("filesrc name=dosya ! matroskademux ! h264parse name=ayristir ! fakesink", &error);
+	GstElement *probe = gst_parse_launch("filesrc name=source ! matroskademux ! h264parse name=parser ! fakesink", &error);
 
 	if (!probe) {
 		*why = QStringLiteral("GStreamer: %1").arg(error ? error->message : "?");
@@ -210,14 +210,14 @@ bool ReplayVideo::build(Job &job, QString *why)
 		return false;
 	}
 
-	GstElement *src = gst_bin_get_by_name(GST_BIN(probe), "dosya");
+	GstElement *src = gst_bin_get_by_name(GST_BIN(probe), "source");
 	g_object_set(src, "location", job.file.toUtf8().constData(), nullptr);
 	gst_object_unref(src);
 	gst_element_set_state(probe, GST_STATE_PAUSED);
 	int w = 0, h = 0, fn = 30, fd = 1;
 
 	if (settle(probe, 10 * GST_SECOND, stop) == GST_STATE_CHANGE_SUCCESS) {
-		GstElement *parser = gst_bin_get_by_name(GST_BIN(probe), "ayristir");
+		GstElement *parser = gst_bin_get_by_name(GST_BIN(probe), "parser");
 		GstPad *pad = gst_element_get_static_pad(parser, "src");
 		GstCaps *caps = gst_pad_get_current_caps(pad);
 
@@ -247,9 +247,9 @@ bool ReplayVideo::build(Job &job, QString *why)
 	job.height = h;
 	job.fps = fn > 0 && fd > 0 ? double(fn) / fd : 30.0;
 	const int sw = w > 1280 ? w / 2 : w, sh = w > 1280 ? h / 2 : h; // the live camera's half size
-	const QString line = QStringLiteral("filesrc name=dosya ! matroskademux ! h264parse ! decodebin ! videoscale ! "
+	const QString line = QStringLiteral("filesrc name=source ! matroskademux ! h264parse ! decodebin ! videoscale ! "
 					    "video/x-raw,width=%1,height=%2 ! videoconvert ! video/x-raw,format=RGBA ! "
-					    "appsink name=cikis sync=false max-buffers=2 drop=false").arg(sw).arg(sh);
+					    "appsink name=sink sync=false max-buffers=2 drop=false").arg(sw).arg(sh);
 	job.pipeline = gst_parse_launch(line.toUtf8().constData(), &error);
 
 	if (!job.pipeline) {
@@ -258,10 +258,10 @@ bool ReplayVideo::build(Job &job, QString *why)
 		return false;
 	}
 
-	src = gst_bin_get_by_name(GST_BIN(job.pipeline), "dosya");
+	src = gst_bin_get_by_name(GST_BIN(job.pipeline), "source");
 	g_object_set(src, "location", job.file.toUtf8().constData(), nullptr);
 	gst_object_unref(src);
-	job.sink = gst_bin_get_by_name(GST_BIN(job.pipeline), "cikis");
+	job.sink = gst_bin_get_by_name(GST_BIN(job.pipeline), "sink");
 	gst_element_set_state(job.pipeline, GST_STATE_PLAYING);
 
 	if (settle(job.pipeline, 10 * GST_SECOND, stop) == GST_STATE_CHANGE_FAILURE) {

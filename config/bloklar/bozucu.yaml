@@ -40,7 +40,7 @@ swap: live
 options:
   - option: gecikme_her
     name: Gecikme ve her N kare
-    owner: Ahmet + Claude
+    owner: Ahmet Kazal
     item: m12
     code: Vision src/vision/zincir/bozucu.py · Bozucu
     only: sim

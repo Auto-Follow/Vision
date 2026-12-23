@@ -211,8 +211,8 @@ def dene(
     ayarlar: dict[str, Any] | None = None,
 ) -> tuple[str, str, float]:
     """Tries a block file in a separate process within sure_s: ("HAZIR" | "HATA", reason, seconds).
-    A file that hangs, kills its process or answers wrongly never stops the caller (p1: a broken
-    file in 0.04 s, an endless loop closed after its time)."""
+    A file that hangs, kills its process or answers wrongly never stops the caller (the prototype: a
+    broken file in 0.04 s, an endless loop closed after its time)."""
     baglam = mp.get_context("spawn")
     kuyruk = baglam.Queue()
     surec = baglam.Process(

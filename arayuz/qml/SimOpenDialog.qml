@@ -5,15 +5,15 @@
 // window, exactly as when the command is typed by hand (an interactive bash: ~/.bashrc's exports, e.g. the NVIDIA
 // PRIME lines, reach the sim). The interface owns nothing: the terminal runs in a session of its own (setsid), and the
 // window only watches what runs (process finder, Gazebo's topics).
-// "Gazebo penceresi" (gp, 01.12): off at every opening, as the height is 1,72 at every opening: the sim opens without
-// Gazebo's own window (HEADLESS=1, PX4's own switch; in Ahmet's trial B the window took ~1.4 cores). Paneller →
+// "Gazebo penceresi": off at every opening, as the height is 1,72 at every opening: the sim opens without
+// Gazebo's own window (HEADLESS=1, PX4's own switch; in a trial the window took ~1.4 cores). Paneller →
 // "Gazebo penceresini aç" opens it later on the running sim.
-// "Kamera çözünürlüğü" (k1080, 05.12): 1920×1080, the real camera (Pi 5 + Camera Module 3), at every opening, as the
+// "Kamera çözünürlüğü": 1920×1080, the real camera (Pi 5 + Camera Module 3), at every opening, as the
 // height: a choice of an earlier opening is not remembered, so a sim is never opened with the other camera by mistake
 // and everyone's trials have the real camera's picture unless asked. 2304×1296 puts KAMERA_BOYUTU=2304x1296 in front
 // (Autopilot's KameraBoyutu plugin). It cannot change while the sim runs (this window opens only when it is closed);
 // the Vision chain learns the size from Gazebo's camera_info and takes that camera's profile by itself.
-// sim_acilis (06.12): "Aç" first checks the set-up (simLaunch: kur.sh --denetle; kur.sh run by the interface when it
+// "Aç" first checks the set-up (simLaunch: kur.sh --denetle; kur.sh run by the interface when it
 // mends what is missing, e.g. after PX4 was built again). The window stays open meanwhile and says what is done; it
 // closes when the terminal opens, or shows why the sim did not open. A sim whose terminal command ended before PX4 was
 // seen opens it again (reopen: the choices tried stay) with the reason, the exit code and the log's last lines.

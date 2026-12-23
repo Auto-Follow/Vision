@@ -1,4 +1,4 @@
-// blok_io (12.12): what goes in and out of every block. The cards' formats (from, carrier, hz, rule, fields, live) with
+// what goes in and out of every block. The cards' formats (from, carrier, rule, fields, live) with
 // the live values of the messages the interface already gets: where a value comes from and goes to, whether it fits the
 // format, whether it arrives (coming / late / missing); the pipeline's arrows get the same lamp. The catalogue of the
 // samples (both repositories' cards) has no arrow whose kinds differ without saying how it changes.
@@ -354,7 +354,7 @@ void TestBlockIo::theArrowsGetALamp()
 	const QVariantMap c = cards();
 	QMap<QString, IoSource> sources = visionSources(packet());
 	IoSource bridge;
-	bridge.root = json(R"({"input": null, "output": {"auto_follow": null}})");  // shadow mode: Kurt's mode takes no AF_LOS
+	bridge.root = json(R"({"input": null, "output": {"auto_follow": null}})");  // shadow mode: the follow mode takes no AF_LOS
 	bridge.ageMs = 50;
 	bridge.hz = 10;
 	bridge.reportMs = 100;
@@ -366,7 +366,7 @@ void TestBlockIo::theArrowsGetALamp()
 	const QVariantList states = BlockIo::arrowStates(c, sources);
 	QCOMPARE(states.size(), Pipeline::slotIds().size() - 1);
 	for (int i = 0; i < 5; i++) { QCOMPARE(states[i].toMap()["fresh"].toInt(), int(BlockIo::Coming)); }
-	// gonderici → takip_modu: what arrives at Kurt's mode (its own report), not what Vision sent
+	// gonderici → takip_modu: what arrives at the follow mode (its own report), not what Vision sent
 	QCOMPARE(states[5].toMap()["fresh"].toInt(), int(BlockIo::Missing));
 	QVERIFY(states[5].toMap()["freshTip"].toString().contains("boş: AF_LOS almıyor"));
 	QCOMPARE(states[6].toMap()["fresh"].toInt(), int(BlockIo::Coming)); // the speed asked arrives at the drone
@@ -385,7 +385,7 @@ void TestBlockIo::theArrowsGetALamp()
 	QCOMPARE(BlockIo::arrowStates({}, sources)[0].toMap()["fresh"].toInt(), int(BlockIo::NoLamp));
 }
 
-// the data's name and its carrier on every end (20.12): a card's closed end begins with them, as PX4's architecture
+// the data's name and its carrier on every end: a card's closed end begins with them, as PX4's architecture
 // diagram labels its arrows, instead of the neighbouring blocks' names (those stay in "Biçimi göster")
 static QVariantMap labelledCards()
 {
@@ -443,7 +443,7 @@ void TestBlockIo::theArrowsTellTheDataTheyCarry()
 	QCOMPARE(states[0].toMap()["label"].toString(), QString());                         // no name written: none
 	QCOMPARE(states[3].toMap()["label"].toString(), QString("yön ve hedef · aynı programda")); // the next block's input
 	QCOMPARE(states[4].toMap()["label"].toString(), QString("yön, hedef var / yok · aynı programda")); // its format's
-	// Kurt's mode's card names nothing yet: the arrow says what the sender sends
+	// The follow mode's card names nothing yet: the arrow says what the sender sends
 	QCOMPARE(states[5].toMap()["label"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"));
 	QCOMPARE(states[5].toMap()["labelReal"].toString(), QString("hedef yönü (AF_LOS) · MAVLink 2, TELEM2 (UART)"));
 	QVariantList arrows;
@@ -453,7 +453,7 @@ void TestBlockIo::theArrowsTellTheDataTheyCarry()
 	QCOMPARE(BlockIo::arrowStates({}, {})[5].toMap()["label"].toString(), QString());
 }
 
-// options[].input (review of 21.12, O2): an option that takes other data than its card's input names it, and the end
+// options[].input: an option that takes other data than its card's input names it, and the end
 // follows the running option: the ground truth's box instead of the picture, FOLLOW_TARGET instead of AF_LOS
 static QVariantMap cardsWithOptions()
 {
@@ -563,7 +563,7 @@ void TestBlockIo::aPlaybackReadsTheGroundTruthFromTheRecord()
 
 void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 {
-	// the live sim of 13.12 (giris2): the chain stopped, its last status stayed in VisionStatusSource and the cards of
+	// the live sim of 13.12: the chain stopped, its last status stayed in VisionStatusSource and the cards of
 	// Vision's blocks kept its values with "biçim uygun". When the chain is no longer live (1.5 s without a status, as
 	// vision.live) they say "mesaj gelmiyor", as the cards of the bridge and of the sim do; no old value, no 0
 	VisionStatusSource vision(0); // port 0: any free port, nothing is sent to it here
@@ -626,7 +626,7 @@ void TestBlockIo::eachEndTellsItsOwnMeasuredRate()
 	BlockIo io(nullptr, nullptr, &sim, &bridge);
 	QVariantMap follow = sample("takip_modu.json"), drone = sample("dron.json");
 	QVERIFY(!follow.isEmpty() && !drone.isEmpty());
-	QCOMPARE(follow["hz"].toDouble(), 50.0); // the follow mode's status, every cycle
+	QCOMPARE(follow["hz"].toDouble(), 50.0); // The follow mode's status, every cycle
 	drone["hz"] = 47.0;                      // the measured motion's rate (vehicle_local_position)
 	const double t0 = 1000000;
 

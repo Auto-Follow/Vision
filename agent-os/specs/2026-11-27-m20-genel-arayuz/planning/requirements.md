@@ -119,7 +119,7 @@ her işin terminalde kısa bir karşılığı vardır. Kabul denemesi `kill -9`.
 ### Existing Code to Reference
 
 **Similar Features Identified:**
-- Feature: u1 arayüz iskeleti - Path: `Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/u1_arayuz_iskelet/` (`src/`: 13 C++
+- Feature: u1 arayüz iskeleti - Path: çalışma arşivi: `u1_arayuz_iskelet` (`src/`: 13 C++
   sınıfı; `qml/`: 20 dosya; `betikler/`: derleme, ekran dışı senaryo, ölçüm; `araclar/sahte_kamera.cpp`)
 - Feature: a4 taslakları - Path: `Bloklar_Arastirmasi/a4_arayuz/v11a/panel.html`, `v11b/panel.html` (görünüş)
 - Feature: Vision zincirinin durum ve ayar yüzü - Path: `Deneme/vision_zinciri_spec/2026-11-24-m12-vision_zinciri/spec.md`

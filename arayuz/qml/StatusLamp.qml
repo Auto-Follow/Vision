@@ -1,6 +1,6 @@
 // The "Durum" lamp group (kararlar K6): when everything is well, a single green lamp; when something is not, that
 // thing comes forward in its colour (yellow warning, red fault), with "+n" for more. Hovering opens the details.
-// They behave as a desktop menu (O1, ua 01.12): they stay open while the pointer is on the lamp or on them and close a
+// They behave as a desktop menu: they stay open while the pointer is on the lamp or on them and close a
 // moment after it has left both (it may cross the gap between them); a click pins them; Esc, a click outside and a
 // second click on the lamp close them.
 import QtQuick 2.15

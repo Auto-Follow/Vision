@@ -15,7 +15,7 @@ Item {
     readonly property var first: selected.length > 0 ? records.trial(selected[0]) : ({})
     readonly property int count: selected.length
     // the comparison of the selected trials: the newest one made here, else one made before
-    // (r5 C2) the buttons only for files that are there: the listed folder's own pdf / html / video / plot flags
+    // the buttons only for files that are there: the listed folder's own pdf / html / video / plot flags
     readonly property var comparison: {
         var r = rc.root.compareResult
         var listed = records.comparisons          // the list's changes re-evaluate this
@@ -72,9 +72,10 @@ Item {
                 tip: rc.first.hasSummaryText ? "ozet.txt" : "özet henüz yok: önce yazılır (sim_ozet), sonra açılır"
                 onClicked: rc.root.openSummary(rc.first)
             }
-            // Kurt's analysis of the trial's AUTO FOLLOW (ar1): only when the one selected trial has it (ozet writes it)
+            // The follow mode's analysis of the trial's AUTO FOLLOW: only when the one selected trial has it (ozet
+            // writes it)
             AfButton {
-                objectName: "rec_kurt"; text: "Takip analizini aç"; visible: rc.count === 1 && rc.first.hasKurtAnalysis === true
+                objectName: "rec_follow_analysis"; text: "Takip analizini aç"; visible: rc.count === 1 && rc.first.hasFollowAnalysis === true
                 tip: "Takip modunun günlük analizi (af_log_analiz.py): AUTO FOLLOW bölümleri, durum geçişleri"
                 onClicked: rc.root.openPath(rc.first.folder + "/af_log_analiz.txt", "Takip analizi")
             }

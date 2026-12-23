@@ -78,7 +78,7 @@ a2'nin yamalı (torch'un kendi aktarıcısı) dosyalarında üst bilgi yok; zinc
   `takas` (canlı istekler). Her koşunun başında ve sonunda `uptime` yükü kayıtta.
 - **Değerlendirme:** p1'in `degerlendir.py`'si olduğu gibi (aynı tanımlar: görünür kare = insanın ≥ yarısı
   kadrajda; bulunan = IoU ≥ 0,3; yön hatası = gönderilecek yön ↔ gerçek yön), `ek_ozet.py` (gölge farkı, yük, takas).
-- Makine: 16 çekirdek. Ham çıktılar ve betikler: `Follow/.../laptop_algilama/olcum/kosu_1919/`, `olcum/betikler/`.
+- Makine: 16 çekirdek. Ham çıktılar ve betikler: çalışma arşivi: `laptop_algilama`, `olcum/betikler/`.
 
 ## 5. Sonuçlar — canlı (sim, gölge)
 
@@ -115,7 +115,7 @@ alt sürecin süresi toplamdan düştüğü için bu koşunun işlemci sayısı 
 | önden / arkadan | 762 | 0,99 | 0,97 | 0,75 | 0,77 |
 | yandan | 634 | 0,99 | 0,99 | **0,46** | **0,48** |
 
-Grafik: `02-bolum-bolum-algilama.png` (bu klasörde; kopyası `Follow/.../laptop_algilama/`).
+Grafik: `02-bolum-bolum-algilama.png` (bu klasörde; kopyası çalışma arşivi: `laptop_algilama`).
 
 **p1 (24.11) ile karşılaştırma:**
 
@@ -301,7 +301,7 @@ güncellenir. Bu dal hiçbir paket eklemedi (2.3 açık).
 7. **Takas sayıları** (`son_takas`: süre, eski modelle işlenen, atlanan, hatalı kare) durumda `ayarlar` altında.
 8. **2.3 açık:** H8 gelmediği için `requirements/laptop-pt.txt` yazılmadı; `.pt` yolu `.venv-tez`'le ölçüldü.
 9. **Model dosyaları `~/auto-follow-modeller/`'e konmadı** (ajanın yazma alanı dışında): resmî `.onnx`'ler
-   `Follow/3_m06_Simulasyon/Deneme/laptop_algilama/onnx_resmi/`'de (aynısı `Deneme/modeller/onnx_resmi_2711/`;
+   çalışma arşivi: `laptop_algilama` (aynısı `Deneme/modeller/onnx_resmi_2711/`;
    sha256'lar §3'tekiyle aynı); ana oturum kopyalar (H9).
 10. **İki yolun eşitliği** m12'nin `video` kaynağıyla (`her_kare: true`) ölçüldü; video simin kendisinden her 10.
     kare FFV1 (kayıpsız) olarak bu ölçüm için kaydedildi (m17'nin kaydı henüz yok).

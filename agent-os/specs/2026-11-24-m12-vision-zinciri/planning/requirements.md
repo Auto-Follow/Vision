@@ -81,7 +81,7 @@ m23), arayüz (m20), görüntü aktarımı (m24), deneme klasörü / video / öz
 ### Existing Code to Reference
 
 **Similar Features Identified:**
-- Feature: p1 Vision zinciri prototipi - Path: `Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/p1_prototip/` (`zincir.py`:
+- Feature: p1 Vision zinciri prototipi - Path: çalışma arşivi: `p1_prototip` (`zincir.py`:
   kare kaynağı, sim saati, gönderici, kayıt, durum JSON; `bloklar.py`: `Kutu`, `kutu_denetle`, `yon_denetle`, blok
   dosyası denemesi; `algilayici.py`: alt süreç ve paylaşılan bellek; `tarifler/*.yaml`)
 - Feature: Ortatepe'nin m10'u - Path: Vision `origin/ozellik/m10-piksel-body-frame` (`91cf65a`): `src/vision/gorus_dogrultusu.py`,
@@ -209,7 +209,7 @@ spec "Varsayımlar"). Zincir aynı kuralı korur; kutu en az 1 px en ve boyda ol
   (tasarım §2.1 tablosu); ground truth simde `sim_kutu_paylas`'ın konusundan; ground truth yokken (gerçek uçuş)
   "ground truth yok", yalnız ölçüler.
 - **"Simin gerçek yönü" seçeneği** (Pikselden yön slotu): m06'nın yayınlayacağı gerçek yönü okur; m06 henüz yayınlamıyor:
-  sözleşme bu spec'te ("Varsayımlar") ve Follow'da `sozlesme_gercek_yon.md`; değer gelmiyorsa seçenek "veri yok" der.
+  sözleşme bu spec'te ("Varsayımlar") ve çalışma arşivinde `sozlesme_gercek_yon.md`; değer gelmiyorsa seçenek "veri yok" der.
 - **Preset = tarif:** tasarımın "hazır ayar"ı (preset) m12'nin `config/tarifler/` tarifidir; ground truth preset'i ve
   öbür preset'ler yapım sırasının 3. adımı (bu ekin dışında).
 

@@ -299,7 +299,7 @@ QVariantMap Records::trial(const QString &folder) const
 		if (t.toMap().value("folder").toString() == folder) { return t.toMap(); }
 	}
 
-	// r5 Y: the chain gives the trial's folder resolved (through a link to another disk): the same trial by its folder
+	// the chain gives the trial's folder resolved (through a link to another disk): the same trial by its folder
 	// name (<date>_<time>_<name>, unique in denemeler/)
 	const QString dir = QFileInfo(QDir::cleanPath(folder)).fileName();
 
@@ -327,7 +327,7 @@ QString Records::comparisonDirName(const QStringList &dirs)
 
 QVariantMap Records::comparisonOf(const QStringList &folders) const
 {
-	// only by the trial folders (r5 C1): trial NAMES are not unique (sim_kayit's default "deneme"), and the old
+	// only by the trial folders: trial NAMES are not unique (sim_kayit's default "deneme"), and the old
 	// <name1>__<name2> folders would open another pair's report
 	QStringList dirs;
 
@@ -361,7 +361,7 @@ QString Records::cleanName(const QString &name)
 	// the rule of Autopilot's clean_name (tez/sim/deneme_klasoru.py): the name shown here is the folder sim_kayit makes
 	static const QString turkish = QString::fromUtf8("çğıöşüÇĞİÖŞÜ"), latin = QStringLiteral("cgiosuCGIOSU");
 	static const QRegularExpression other(QStringLiteral("[^A-Za-z0-9_-]+"));
-	// r5 KA: a leading "-" is an option to sim_kayit's argument reader ("-hizli" = -h: help, no recording)
+	// a leading "-" is an option to sim_kayit's argument reader ("-hizli" = -h: help, no recording)
 	static const QRegularExpression ends(QStringLiteral("^[-_]+|_+$"));
 	QString out = name.normalized(QString::NormalizationForm_C).trimmed();
 
@@ -396,7 +396,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["purpose"] = text(at(card, "deneme.amac"));
 	row["source"] = text(at(card, "bloklar.yon_kaynagi.ad"));
 	// m06's sim_kayit (merge_recipe) may write the chain's whole recipe there (a map, as the chain's tarif.yaml has it)
-	// instead of its name: the name is then the recipe's "ad" (ua, the end-to-end trial, 01.12)
+	// instead of its name: the name is then the recipe's "ad" (the end-to-end trial)
 	const QVariant recipe = at(card, "bloklar.vision_zinciri.tarif");
 	row["preset"] = recipe.type() == QVariant::Map ? text(at(recipe.toMap(), "ad")) : text(recipe);
 	row["model"] = QFileInfo(text(at(card, "bloklar.vision_zinciri.model.dosya"))).fileName();
@@ -408,7 +408,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["hasVideo"] = !video.isEmpty() && files.contains(video);
 	row["hasSummary"] = files.contains("ozet.json");
 	row["hasSummaryText"] = files.contains("ozet.txt");
-	bool kurt = files.contains("af_log_analiz.txt"); // m15's af_log_analiz.py on px4.ulg, which ozet runs
+	bool analysis = files.contains("af_log_analiz.txt"); // m15's af_log_analiz.py on px4.ulg, which ozet runs
 	row["sizeBytes"] = sizeBytes;
 	// the camera stream as the card says it (m06 Adım 53q; spec 14c): null stays null ("not measured", never 0)
 	QVariantMap stream;
@@ -452,7 +452,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 			// name or null, tells them apart (older summaries do not have it)
 			// (kurt_analizi: its name before 23.12.2026)
 			for (const char *field : {"takip_analizi", "kurt_analizi"}) {
-				if (s.contains(field)) { kurt = kurt && !text(s.value(field)).isEmpty(); }
+				if (s.contains(field)) { analysis = analysis && !text(s.value(field)).isEmpty(); }
 			}
 
 			half = number(at(s, "genel.en_az_yarisi_goruntude_yuzde"));
@@ -472,7 +472,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 		}
 	}
 
-	// the person's chosen speed (kayit_ayar, 06.12): the summary's for the route (m06 ozet.py person_speed), else the
+	// the person's chosen speed: the summary's for the route (m06 ozet.py person_speed), else the
 	// card's for the whole recording (kayit.py speed_card). A finished card of before 05.12 has neither: the route's
 	// own speeds, as its plugin could walk no other; a recording still running (the card gets it at its end) or no
 	// card: "—"
@@ -513,7 +513,7 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	row["distance"] = distance;
 	row["drops"] = drops;
 	row["dropsManual"] = manual;
-	row["hasKurtAnalysis"] = kurt;
+	row["hasFollowAnalysis"] = analysis;
 	row["problem"] = problems.join(" · ");
 	return row;
 }
@@ -687,7 +687,7 @@ void Records::checkJobs()
 
 		QVariantMap extra = job.extra;
 		const QString lastLine = QString::fromUtf8(tail).trimmed().section('\n', -1).trimmed();
-		const QStringList errors = QString::fromUtf8(tail).split('\n').filter(QRegularExpression("^(HATA|Traceback|usage: )|^\\S+: error: "));  // argparse's refusal too (r5 KA)
+		const QStringList errors = QString::fromUtf8(tail).split('\n').filter(QRegularExpression("^(HATA|Traceback|usage: )|^\\S+: error: "));  // argparse's refusal too
 		bool ok = errors.isEmpty();
 		QString message;
 

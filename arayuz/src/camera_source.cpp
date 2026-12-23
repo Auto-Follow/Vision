@@ -157,7 +157,7 @@ void CameraSource::work()
 		}
 
 		// frame matching: keep the very frame shown live, with its sim time (only while asked). The image is shared with
-		// the live one, not copied: as sharp as live (Ahmet, 01.12: "canlı kadar net olsun"), at the cost of memory
+		// the live one, not copied: as sharp as live , at the cost of memory
 		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) { _history.push(stamp, half); }
 
 		publishFrame(half, arrival);
@@ -250,7 +250,7 @@ void CameraSource::setMatching(bool on)
 	requestRedraw();
 }
 
-// The items live and die on the window thread, so only that thread calls them (task group 12, yk): a worker that
+// The items live and die on the window thread, so only that thread calls them (task group 12): a worker that
 // checked an item's QPointer and then called the item reached one the window thread destroyed in between (a panel or
 // the window closing while frames arrive). This object outlives every thread that publishes (its destructor stops its
 // own; main() destroys ReplayVideo, which stops a playback's, before it) and a call still queued for it goes with it.
@@ -361,8 +361,8 @@ bool CameraSource::startH264(int port)
 {
 	gst_init(nullptr, nullptr);
 	const QString input = QStringLiteral("udpsrc port=%1 buffer-size=4000000 caps=\"application/x-rtp,media=video,"
-					     "clock-rate=90000,encoding-name=H264\" ! rtph264depay ! h264parse name=ayristir ! ").arg(port);
-	const QString sink = QStringLiteral(" ! appsink name=cikis drop=true max-buffers=1 sync=false");
+					     "clock-rate=90000,encoding-name=H264\" ! rtph264depay ! h264parse name=parser ! ").arg(port);
+	const QString sink = QStringLiteral(" ! appsink name=sink drop=true max-buffers=1 sync=false");
 	QStringList options;
 
 	if (qEnvironmentVariableIsSet("AUTO_FOLLOW_H264_HATTI")) { options << QString::fromLocal8Bit(qgetenv("AUTO_FOLLOW_H264_HATTI")); }
@@ -381,7 +381,7 @@ bool CameraSource::startH264(int port)
 			continue;
 		}
 
-		GstElement *last = gst_bin_get_by_name(GST_BIN(pipe), "cikis");
+		GstElement *last = gst_bin_get_by_name(GST_BIN(pipe), "sink");
 		GstAppSinkCallbacks callbacks{};
 		callbacks.new_sample = [](GstAppSink * s, gpointer k) { return GstFlowReturn(CameraSource::h264Frame(s, k)); };
 		gst_app_sink_set_callbacks(GST_APP_SINK(last), &callbacks, this, nullptr);
@@ -433,7 +433,7 @@ int CameraSource::h264Frame(GstAppSink *sink, void *k)
 		src->_lastArrival.store(arrival);
 
 		if (src->_lastW.load() == 0) { // the stream's own size, read once from the parser (before shrinking)
-			GstElement *h264Parser = gst_bin_get_by_name(GST_BIN(src->_pipeline), "ayristir");
+			GstElement *h264Parser = gst_bin_get_by_name(GST_BIN(src->_pipeline), "parser");
 			GstPad *pad = h264Parser ? gst_element_get_static_pad(h264Parser, "src") : nullptr;
 			GstCaps *caps = pad ? gst_pad_get_current_caps(pad) : nullptr;
 			int ow = 2 * w, oh = 2 * h;

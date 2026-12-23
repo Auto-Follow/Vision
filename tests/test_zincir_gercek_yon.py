@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG11: "simin gercek yonu" secenegi (pikselden_yon: sim_gercek_yon; acik
+"""Vision zinciri (m12): "simin gercek yonu" secenegi (pikselden_yon: sim_gercek_yon; acik
 bloklar, K12, spec §16). Sahte yayinci: kutu dinleyicisine 8 (ya da 5) degerli mesaj."""
 
 import math
@@ -6,7 +6,7 @@ import math
 import pytest
 
 from vision.zincir import ana
-from vision.zincir.bloklar import EnGuvenli, KusursuzKutu, KutuDinleyici, SimGercekYon
+from vision.zincir.bloklar import EnGuvenli, GroundTruthKutu, KutuDinleyici, SimGercekYon
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.sozlesmeler import Kare
@@ -65,7 +65,7 @@ def _zincir(tmp_path, yonlu=True):
     z = Zincir(
         ayar,
         Kaynak(dinleyici, yonlu),
-        KusursuzKutu(dinleyici, 0.5, 0.01),
+        GroundTruthKutu(dinleyici, 0.5, 0.01),
         EnGuvenli(),
         SimGercekYon(dinleyici, 0.01),
         yaz=lambda s: None,

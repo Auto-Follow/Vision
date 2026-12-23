@@ -1,4 +1,4 @@
-"""The AF_LOS sender of the Vision chain: the message Yusuf Kurt's AUTO FOLLOW mode (m15) reads, in
+"""The AF_LOS sender of the Vision chain: the message the AUTO FOLLOW mode (m15) reads, in
 the form of sim-yon (Autopilot tez/sim/yon_paylas.py), with the checks before sending (two-sided
 validation, standard validation.md).
 
@@ -8,7 +8,7 @@ data[3] age [ms] = moment of sending - t_cekim (on the source's clock), data[4] 
 data[5] 1 target / 0 no target, the other 52 numbers 0; time_usec = t_cekim [us]; source system 1,
 component 191 (onboard computer). The chain sends no HEARTBEAT of its own (as sim-yon).
 
-The message format lives only in this module, so that m05 changes only this file.
+The message format lives only in tthe module, so that m05 changes only this file.
 """
 
 import logging
@@ -63,8 +63,8 @@ def af_los_verisi(yon: Yon, yas_ms: float, seq: int, hedef: bool) -> list[float]
 def gonderim_denetle(
     yon: Yon, yas_ms: float, t_cekim: float, son_t: float | None, en_eski_s: float
 ) -> None:
-    """The checks before sending (in the order of Kurt's check_input): finite, unit length, a newer
-    frame than the last one sent, not older than en_eski_s. Raises GonderimError."""
+    """The checks before sending (in the order of the follow mode's check_input): finite, unit
+    length, a newer frame than the last one sent, not older than en_eski_s. Raises GonderimError."""
     if not all(math.isfinite(c) for c in (*yon, yas_ms, t_cekim)):
         raise GonderimError("denetim", f"sonlu olmayan değer: yön {yon}, gecikme {yas_ms}")
     if abs(math.sqrt(sum(c * c for c in yon)) - 1.0) >= YON_TOLERANSI:

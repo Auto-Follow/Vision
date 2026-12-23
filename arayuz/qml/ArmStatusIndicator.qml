@@ -1,5 +1,5 @@
-// The drone's arm state in the top strip: always in sight, in both modes and in every view (Ahmet: "arm veya disarm
-// olup olmadığını görmek istiyorum", with a picture of Mission Planner's HUD). Its own place: not tied to the attitude
+// The drone's arm state in the top strip: always in sight, in both modes and in every view (as
+// Mission Planner's HUD shows it). Its own place: not tied to the attitude
 // indicator, which is a card one may close. Mission Planner's look and timing (ExtLibs/Controls/HUD.cs, lines
 // 3145-3172; drawstring's pen _p, line 3444): "DISARMED" in red (Brushes.Red) with a thin dark outline (#262728) as
 // long as PX4 is disarmed; "ARMED" in the same red and larger (fontsize + 20 against + 10) for 8 s after the arm state

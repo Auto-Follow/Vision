@@ -2,7 +2,7 @@
 the same trial folder through the chain twice, frame by frame (every frame worked, the very same
 frames), first with option A of one slot, then with option B; the other slots as in the trial's
 preset. m8's offline comparison (cevrimdisi.sh: the recorded video through the chain with every
-detector, then p1's degerlendir.py) was its first form; the numbers are the same
+detector, then the prototype's degerlendir.py) was its first form; the numbers are the same
 (kayit_metrikleri.py).
 
     vision_karsilastir <deneme klasörü> <slot> <A> <B> [--cikti-klasoru <klasör>]
@@ -68,7 +68,7 @@ def varsayilan_cikti(kok: str, deneme: str, yuva: str, a: Any, b: Any) -> Path:
 
 def onceki_karsilastirma(klasor: Path, gunluk_da: bool = True) -> None:
     """TarifError (Turkish) when the folder holds (a part of) a comparison: its result is never
-    written over nor shown as a new one (r3 O4). gunluk_da: the log too (the chain's side; the
+    written over nor shown as a new one. gunluk_da: the log too (the chain's side; the
     process itself finds the log the chain has just opened)."""
     adlar = (*KARSILASTIRMA_DOSYALARI, *((GUNLUK,) if gunluk_da else ()))
     var = [ad for ad in adlar if (klasor / ad).exists()]
@@ -156,7 +156,7 @@ def _bir_kosu(ayar: dict[str, Any], ilerleme: Ilerleme, evre: str) -> dict[str, 
         while not zincir.kaynak.bitti():
             if zincir.adim(0.05) is not None:
                 ilerleme.adim(evre)
-        zincir.oynatma_sonu()  # the disturber's waiting decisions at their time (r3 D3), D5
+        zincir.oynatma_sonu()  # the disturber's waiting decisions at their time, D5
     finally:
         zincir.kapat()
     return {"bloklar": ana.blok_bilgisi(zincir), "ozet": zincir.ozet()}
@@ -485,10 +485,10 @@ class KarsilastirmaSureci:
         if taban is not None and not isinstance(taban, str):
             raise TarifError("taban bir preset adı ya da YAML yolu olmalı")
         denetle(deneme, yuva, a, b, taban)
-        # absolute: the status's folder is read by the interface from a folder of its own (r3 D1)
+        # absolute: the status's folder is read by the interface from a folder of its own
         yol = Path(cikti).expanduser().resolve() if isinstance(cikti, str) else None
         yol = yol or varsayilan_cikti(kok, deneme, yuva, a, b)
-        onceki_karsilastirma(yol)  # before anything runs: no old result as the new one (r3 O4)
+        onceki_karsilastirma(yol)  # before anything runs: no old result as the new one
         yol.mkdir(parents=True, exist_ok=True)
         src = Path(__file__).resolve().parents[2]
         ortam = {
@@ -497,7 +497,7 @@ class KarsilastirmaSureci:
         }
         # the process runs in the chain's folder: every relative path of the request (cikti,
         # deneme, taban, A / B and the paths in a section) means what it means to the chain
-        # (r3 D1); -P keeps that folder out of sys.path (only src/ is imported from)
+        # ; -P keeps that folder out of sys.path (only src/ is imported from)
         komut = [
             sys.executable, "-P", "-m", "vision.zincir.karsilastir", str(deneme), yuva,
             _ad(a), _ad(b), "--cikti-klasoru", str(yol), *(["--taban", taban] if taban else []),
@@ -528,7 +528,7 @@ class KarsilastirmaSureci:
         """The comparison's part of the status (spec "Varsayımlar")."""
         try:
             veri = json.loads((self.klasor / ILERLEME).read_text(encoding="utf-8"))
-            if isinstance(veri, dict) and veri.get("pid") == self.surec.pid:  # its own (r3 O4)
+            if isinstance(veri, dict) and veri.get("pid") == self.surec.pid:  # its own
                 self._son = {k: v for k, v in veri.items() if k != "pid"}
         except (OSError, ValueError):
             pass

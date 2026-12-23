@@ -1,6 +1,6 @@
-// Task group 12 (yk): nothing runs on a destroyed object when the window closes. main() destroys its objects in reverse
+// Task group 12: nothing runs on a destroyed object when the window closes. main destroys its objects in reverse
 // order; a QProcess member is destroyed after the members declared below it, and ~QProcess kills a program still
-// running and says finished() (Qt 5.15): a slot of the owner then ran on members already destroyed (r6 K5 in
+// running and says finished() (Qt 5.15): a slot of the owner then ran on members already destroyed (seen in
 // Px4Command). Each case makes that moment on purpose; AddressSanitizer (derle_sina.sh asan_*) shows the old fault,
 // the ordinary build checks that nothing comes out of the destroyed object. The camera's frames come on other threads:
 // a worker reached a camera item the window thread was destroying (a race, made frequent here); the frames must
@@ -12,7 +12,7 @@
 #include "block_file.h"
 #include "camera_item.h"
 #include "camera_source.h"
-#include "late_file.h"
+#include "delayed_file.h"
 #include "presets.h"
 #include "records.h"
 #include "setup_check.h"
@@ -57,7 +57,7 @@ struct ProgramsEnd {
 	}
 
 	std::unique_ptr<QTemporaryDir> base;
-	std::unique_ptr<LateFile> late;
+	std::unique_ptr<DelayedFile> late;
 	int threads{0};
 } programsEnd;
 }
@@ -192,7 +192,7 @@ void TestClosing::catalogueDestroyedWhileReading()
 	QCOMPARE(loaded.count(), 1);
 }
 
-// A preset is saved (Kaydet: read again) and saved once more while it is read (read again when that ends, r5 P) when
+// A preset is saved (Kaydet: read again) and saved once more while it is read (read again when that ends) when
 // the window closes. The old code wrote into the list already destroyed (AddressSanitizer: heap-use-after-free), said
 // loaded() from a destroyed object and would have started python3 again with the folder watcher already destroyed.
 void TestClosing::presetsDestroyedWhileReading()
@@ -311,7 +311,7 @@ void TestClosing::recordsClosedWhileAFileDoesNotAnswer()
 	QTRY_VERIFY_WITH_TIMEOUT(records->loadedOnce() && !records->loading() && records->trialBytes() >= 0, 10000);
 	QCOMPARE(records->trials().size(), 5);
 	const int threads = ownThreads();
-	LateFile late(trial + "/ozet.json", "{}", LATE_CLOSE_MS);
+	DelayedFile late(trial + "/ozet.json", "{}", LATE_CLOSE_MS);
 	QVERIFY(late.made());
 
 	records->refresh();
@@ -341,7 +341,7 @@ void TestClosing::recordsWorkerLeftToTheProgramsEnd()
 	auto *records = new Records(base, base + "/gz_log");
 	QTRY_VERIFY_WITH_TIMEOUT(records->loadedOnce() && !records->loading() && records->trialBytes() >= 0, 10000);
 	programsEnd.threads = ownThreads();
-	programsEnd.late.reset(new LateFile(trial + "/ozet.json", "{}", LATE_CLOSE_MS));
+	programsEnd.late.reset(new DelayedFile(trial + "/ozet.json", "{}", LATE_CLOSE_MS));
 	QVERIFY(programsEnd.late->made());
 
 	records->refresh();

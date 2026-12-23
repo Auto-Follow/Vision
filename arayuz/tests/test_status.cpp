@@ -27,7 +27,7 @@ private slots:
 
 void TestStatus::visionStatusFields()
 {
-	// m12 G8's fields (a datagram as p1/m12 send it), plus one the interface does not know
+	// m12 G8's fields (a datagram as m12 send it), plus one the interface does not know
 	const QByteArray d = R"({"surum": 1, "t_kare": 12.5, "kare_no": 300, "kip": "golge",
 		"kutular": [[1092.0, 495.0, 1176.0, 675.0, 0.87], [1700, 300, 1730, 380, 0.31], [1, 2]],
 		"secilen": 0, "yon": [0.79, 0.01, 0.6], "hedef_var": true, "karar": "gonder", "seq": 300, "yas_ms": 98.5,
@@ -139,7 +139,7 @@ void TestStatus::shadowReturnLines()
 	QVERIFY(l["wait"].toBool());
 }
 
-// r5 B5: the point Pikselden yön turned into a direction, from the packet itself
+// the point Pikselden yön turned into a direction, from the packet itself
 void TestStatus::directionPixelOfThePacket()
 {
 	auto pixel = [](const QByteArray & slots_) { return VisionStatus::parse("{\"yuvalar\": " + slots_ + "}").directionPixel(); };
@@ -152,7 +152,7 @@ void TestStatus::directionPixelOfThePacket()
 	QVERIFY(VisionStatus::parse(R"({"surum": 1})").directionPixel().isEmpty());
 }
 
-// r5 B5: a playback's results by the video's frame (the packet comes before its frame is on the screen)
+// a playback's results by the video's frame (the packet comes before its frame is on the screen)
 void TestStatus::playedResultsByFrame()
 {
 	auto packet = [](const QString & trial, int frame, double u, const QByteArray & more = QByteArray()) {

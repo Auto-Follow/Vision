@@ -1,6 +1,6 @@
 // QGC v5.1.4's attitude indicator (QGCAttitudeWidget.qml: QGCArtificialHorizon's sky and ground, crossHair.svg's red
-// drone, attitudePointer.svg's red mark) in a rectangle that fills its place, with Mission Planner's numbers (Ahmet's
-// two pictures, 07.12): a pitch ladder with a line every 5° and the degrees at both ends of every 10° line, the ±25°
+// drone, attitudePointer.svg's red mark) in a rectangle that fills its place, with Mission Planner's numbers (as its
+// HUD shows them): a pitch ladder with a line every 5° and the degrees at both ends of every 10° line, the ±25°
 // around the drone's pitch; over it a roll scale marked 0, 10, 20, 30, 45 and 60° each side. One scale for the
 // horizon and the ladder (k px per degree: the 10° line is 10° from the horizon; QGC's two scales differ). The roll
 // scale turns with the horizon and the red mark stays at the top: the mark points at the roll (QGC: attitudeDial.svg

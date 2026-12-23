@@ -1,7 +1,7 @@
 // "Sayılar": by default the attitude indicator, the 3D attitude view and four numbers; "✎ Düzenle" picks and orders them
 // from panel.md's twelve (and the sim speed, QGC's values, the two instruments). The choice is part of the layout of each
 // mode (saved with it, "Varsayılan düzene dön" brings the default back). The attitude indicator and the 3D view open on
-// every start (Ahmet, 13.12): see load().
+// every start: see load.
 // In the sim the numbers are the truth (Gazebo's poses, sim_kutu_paylas's box); in real flight they are estimates
 // (the Vision chain's direction + PX4's attitude and height, flat ground) and say so ("tahmin").
 import QtQuick 2.15
@@ -12,7 +12,7 @@ import "."
 Panel {
     id: p
     property var root
-    // open on every start, in this order at the top of the card when missing (13.12)
+    // open on every start, in this order at the top of the card when missing
     readonly property var openOnStart: ["qgcAttitudeIndicator", "attitude3d"]
     readonly property var defaultChoice: openOnStart.concat(["ground", "bearing", "visible", "lastLoss"])
     property var selected: defaultChoice
@@ -29,8 +29,8 @@ Panel {
         { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
         // the 3D attitude view (its own, apart from QGC's 2D attitude indicator): two columns, three rows, as that one
         { id: "attitude3d", name: "Yönelim (3B)", instrument: "attitude3d", columnSpan: 2, rowSpan: 3 },
-        // tlm (07.12): QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
-        // ufk (07.12): qgc = the name under the value on QGC's screen (Ahmet's picture of 07.12: the bar's own labels,
+        // QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
+        // qgc = the name under the value on QGC's screen (the bar's own labels,
         // InstrumentValueData's text, not the facts' longer shortDescription); "⏱": QGC's stopwatch icon
         { id: "qgcGroundSpeed", name: "Yer hızı", qgc: "GroundSpd", key: "groundSpeed", unit: "m/s" },
         { id: "qgcAltitude", name: "Altitude", qgc: "Alt", key: "altitude", unit: "m" },
@@ -40,7 +40,7 @@ Panel {
         { id: "qgcFlightTime", name: "Uçuş süresi", qgc: "⏱", key: "flightTime", unit: "" },
         { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
         { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" },
-        // ufk (07.12): QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT: PX4 v1.17 never sends it for a multicopter, only
+        // QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT: PX4 v1.17 never sends it for a multicopter, only
         // in the list), its battery (BATTERY_STATUS) and its attitude indicator (QGCAttitudeWidget), two columns wide
         // and three rows high (its numbers readable)
         { id: "qgcNextWaypoint", name: "Sonraki noktaya uzaklık", qgc: "Next WP distance", key: "nextWaypointDistance", unit: "m" },
@@ -52,7 +52,7 @@ Panel {
     // QGC's bar values (catalog order); QGC's battery and attitude indicator
     readonly property var qgcIds: catalog.filter(function (c) { return c.qgc !== undefined }).map(function (c) { return c.id })
     readonly property var qgcSpecialIds: catalog.filter(function (c) { return c.special !== undefined }).map(function (c) { return c.id })
-    // ufk: what "QGC'deki değerleri ekle" adds, in this order: the bar's eight, the attitude indicator, the battery (the
+    // what "QGC'deki değerleri ekle" adds, in this order: the bar's eight, the attitude indicator, the battery (the
     // indicator before the battery: with the four default gauges no cell is left empty in two columns). Next WP
     // distance stays in the list below the button: PX4 v1.17 sends it only for a rover, on the X500 it would be empty
     readonly property var qgcSet: ["qgcGroundSpeed", "qgcAltitude", "qgcHomeDistance", "qgcClimbRate", "qgcFlightTime",
@@ -122,7 +122,7 @@ Panel {
     function tahmin(name) { return sim ? name : name + " (tahmin)" }
     function signed(v, digits) { return (v > 0 ? "+" : "") + Theme.num(v, digits) }
 
-    // tlm: one of QGC's values (catalog's qgc entries): the same number as QGC's bar, or "—" and why not
+    // one of QGC's values (catalog's qgc entries): the same number as QGC's bar, or "—" and why not
     function qgcGauge(c) {
         var none = function (why) { return { name: c.name, value: "—", unit: "", below: why } }
         if (fromRecord) return none("kayıtta yok (QGC: " + c.qgc + ")")
@@ -137,14 +137,14 @@ Panel {
                         : c.key === "nextWaypointDistance" ? "PX4 v1.17 çok rotorda yollamıyor"
                         : c.key === "pitch" || c.key === "roll" ? "PX4'ten ATTITUDE gelmedi" : "PX4'ten VFR_HUD gelmedi")
         }
-        // ufk: PX4 sends it only while its topic changes (a rover's mission): stopped, not a distance any more
+        // PX4 sends it only while its topic changes (a rover's mission): stopped, not a distance any more
         if (v.stale && mavlink.connected) return none("PX4 yollamayı bıraktı")
         return { name: c.name, value: c.key === "flightTime" ? v.text : v.text.replace(".", ","), unit: c.unit,
                  below: !mavlink.connected ? "PX4 sustu · son değer"
                         : time && q.armedAtFirstSight ? "arayüz açıldığından beri (Armed'dı)" : "QGC: " + c.qgc + " · PX4" }
     }
 
-    // ufk: QGC's attitude indicator: PX4's attitude as QGC reads it (MavlinkDecoder::qgcValues: roll, pitch), or grey
+    // QGC's attitude indicator: PX4's attitude as QGC reads it (MavlinkDecoder::qgcValues: roll, pitch), or grey
     // with "—" and why not
     function qgcAttitude(c) {
         var o = { name: c.name, value: "—", unit: "", below: "", instrument: "attitude", live: false, roll: 0, pitch: 0 }
@@ -181,7 +181,7 @@ Panel {
         return o
     }
 
-    // ufk: QGC's battery 0 (BatteryFactGroup: BATTERY_STATUS only): the percent; volts and amperes under it; the colour
+    // QGC's battery 0 (BatteryFactGroup: BATTERY_STATUS only): the percent; volts and amperes under it; the colour
     // PX4's own level (charge_state: LOW orange; CRITICAL, EMERGENCY, FAILED, UNHEALTHY red), no threshold of ours
     readonly property string simBatteryTip: "Simde bu, PX4'ün benzetilmiş Battery değeri (battery_simulator): Armed iken\n"
         + "SIM_BAT_DRAIN hızıyla iner (varsayılan: 60 sn'de %100), SIM_BAT_MIN_PCT'de\n"
@@ -207,7 +207,7 @@ Panel {
                         : comma(b.voltage) + " V · " + comma(b.current) + " A · " + (root.sim ? "PX4 sim" : "PX4") }
     }
 
-    // ufk: the rows of the grid: GridLayout's flow puts each in the next free cell where all of it fits (the cells
+    // the rows of the grid: GridLayout's flow puts each in the next free cell where all of it fits (the cells
     // under and beside a bigger one are taken)
     function spanOf(id, columns) {
         var c = entryOf(id)
@@ -297,7 +297,7 @@ Panel {
             return { name: "Dronun Altitude'u", value: hgt >= 0 ? Theme.num(hgt, 1) : "—", unit: hgt >= 0 ? "m" : "",
                      below: fromRecord ? "yerden (kayıt)" : sim ? "yerden (Gazebo)" : "Takeoff yerinden (PX4)", bar: hgt >= 0 ? hgt / 20 : -1 }
         case "lastLoss":
-            if (fromRecord) {   // r5 L: the recording's losses up to that moment
+            if (fromRecord) {   // the recording's losses up to that moment
                 var rl = root.recordedLoss()
                 return { name: "Son kayıp", value: rl.last < 0 ? "yok" : Math.round(root.replayTime - rl.last) + " sn",
                          unit: rl.last < 0 ? "" : "önce", below: "kayıtta bu ana dek " + rl.count + " kez" }
@@ -328,11 +328,11 @@ Panel {
             id: grid
             objectName: "numbers_grid"
             width: flick.width - (flick.contentHeight > flick.height ? 10 : 0)
-            // tlm: four or fewer stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
+            // four or fewer stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
             columns: p.shown.length <= 4 ? 2 : Math.max(2, Math.min(4, Math.floor((flick.width + columnSpacing) / (p.gaugeMinWidth + columnSpacing))))
             readonly property int rows: p.gridRows(p.shown, columns)
-            // not squeezed below its text (tlm: 92, was 76): a scroll bar instead
-            // ufk: whole pixels: the layout rounds each row up, fractions would add up to a scroll bar
+            // not squeezed below its text (92, was 76): a scroll bar instead
+            // whole pixels: the layout rounds each row up, fractions would add up to a scroll bar
             readonly property real rowHeight: Math.max(p.gaugeMinHeight, Math.floor((flick.height - rowSpacing * (rows - 1)) / rows))
             rowSpacing: 6
             columnSpacing: 6
@@ -383,7 +383,7 @@ Panel {
         padding: 8
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
-        // tlm: taller than the window (21 numbers; ufk: 24 items): it scrolls
+        // taller than the window (21 numbers; 24 items): it scrolls
         contentItem: Flickable {
             implicitWidth: list.implicitWidth
             implicitHeight: Math.min(list.implicitHeight, (p.root && p.root.height > 0 ? p.root.height : 700) - 40)
@@ -405,7 +405,7 @@ Panel {
                 Text { text: "QGC değerleri (PX4)"; color: Theme.textMuted; font.pixelSize: 14; topPadding: 8; bottomPadding: 2 }
                 AfButton {
                     objectName: "numbers_add_qgc"
-                    // ufk: QGC's flight screen: its bar's values, the attitude indicator and the battery
+                    // QGC's flight screen: its bar's values, the attitude indicator and the battery
                     text: "QGC'deki değerleri ekle"
                     fontSize: 13
                     implicitHeight: 24

@@ -4,7 +4,7 @@ YOLOv8 detection model. It runs inside the chain's detector process (algilayici_
 
 The network input: giris = (height, width) of the recipe; without one, the size written in the
 file by Ultralytics' exporter; without that, 384 x 640 (Ultralytics runs a .pt on 16:9 frames with
-this rectangle: the same boxes, a2). The frame is RGB, which is what the network was trained on:
+this rectangle: the same boxes). The frame is RGB, which is what the network was trained on:
 no channel swap. The class rule and the decode: yolo_cikti.
 """
 

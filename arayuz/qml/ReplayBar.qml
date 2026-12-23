@@ -1,4 +1,4 @@
-// The time line of a playback (spec 8b; Vision m12 §21, ko), under the camera's picture: ▶ ❚❚ ▸| (one frame), the
+// The time line of a playback (spec 8b; Vision m12 §21), under the camera's picture: ▶ ❚❚ ▸| (one frame), the
 // speed (real time · frame by frame), the route's sections, the flight's losses (orange: visible share under 0.5),
 // mode changes (blue), and after a comparison the frames B missed and A found (red). A click or a drag let go goes to
 // that moment (seek t), a red mark to its frame (seek kare_no); "Oynatmayı bitir" stops the chain (SIGINT).
@@ -11,7 +11,7 @@ Rectangle {
     id: b
     property var root
     readonly property var r: root.replay || ({})
-    // r5 T: a trial without its CSVs has no times of its own: the chain's t_bas / t_son, not 0
+    // a trial without its CSVs has no times of its own: the chain's t_bas / t_son, not 0
     readonly property bool ownTimes: timeline.ready && timeline.tEnd > timeline.tStart
     readonly property double t0: ownTimes ? timeline.tStart : (r.t_bas || 0)
     readonly property double t1: ownTimes ? timeline.tEnd : (r.t_son || t0 + 1)
@@ -19,7 +19,7 @@ Rectangle {
     readonly property bool playing: r.durum === "oynuyor"
     readonly property bool realTime: r.hiz === "gercek"
     property double dragT: -1           // while the cursor is dragged: where it would go
-    // r5 T, task group 12 (r6 N10): a file of the trial is missing. With no sections the empty strip says so; with
+    // a file of the trial is missing. With no sections the empty strip says so; with
     // sections (from olaylar.txt) a line of its own between the buttons and the track says it
     readonly property bool missingFile: timeline.ready && timeline.problem !== ""
     readonly property bool problemLine: missingFile && timeline.sections.length > 0

@@ -29,7 +29,7 @@ Px4Command::Px4Command(const QString &clientDir, int sample, QObject *parent) : 
 
 Px4Command::~Px4Command()
 {
-	// task group 12 (r6 K5): ~QProcess (a member, destroyed after _queue) kills a running client and says finished();
+	// ~QProcess (a member, destroyed after _queue) kills a running client and says finished;
 	// done() must not run then on members already destroyed. The window is closing: nothing waiting is sent.
 	disconnect(&_process, nullptr, this, nullptr);
 }
@@ -107,7 +107,7 @@ void Px4Command::done(const QString &answer, int kind, bool ok, bool started)
 		return;
 	}
 
-	// task group 12 (r6 K4): a client that could not be started (PX4's build folder gone while PX4 is rebuilt) will not
+	// a client that could not be started (PX4's build folder gone while PX4 is rebuilt) will not
 	// start for the next one either; starting it again inside errorOccurred() lost one request and kept the next, which
 	// went out after a later, unrelated press (AUTO FOLLOW after İniş). What waited is not sent, and each one is said.
 	const QString why = started ? QStringLiteral("px4-commander artık bulunamıyor (PX4 kapandı mı?)")
@@ -122,7 +122,7 @@ void Px4Command::done(const QString &answer, int kind, bool ok, bool started)
 bool Px4Command::openGazebo()
 {
 	// joins the running sim of this GZ_PARTITION; closing it does not stop the sim. Through an interactive bash in a
-	// session of its own (gp): ~/.bashrc's NVIDIA PRIME exports reach the window as they reach the sim; its output is
+	// session of its own: ~/.bashrc's NVIDIA PRIME exports reach the window as they reach the sim; its output is
 	// dropped, as PX4's px4-rc.gzsim drops it
 	const QString gz = programPath("gz"), setsid = programPath("setsid");
 

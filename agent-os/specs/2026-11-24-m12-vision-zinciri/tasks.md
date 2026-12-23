@@ -559,7 +559,7 @@ adlarla.
     - 5 değerli mesaj: kare `bekle`, slot `no_data` ve Türkçe neden; kusursuz kutu yine çalışır
     - Pi profilinde seçenek Türkçe hatayla reddedilir
   - [x] 11.2 Seçeneği yaz (öneri `bloklar.SimGercekYon`), tarif şemasına ve profilin izinlerine ekle; kart (8. grup)
-  - [x] 11.3 Sözleşmeyi Follow'a yaz (`Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`; m06 ajanı uygular)
+  - [x] 11.3 Sözleşmeyi çalışma arşivine yaz (`Deneme/acik_bloklar_vision/sozlesme_gercek_yon.md`; m06 ajanı uygular)
     - Uygulandı (vb, 28.11): `bloklar.SimGercekYon` (`kare_ister`: döngü kareyi de verir, `dongu.yon_cagir`),
       tarif şemasında `sim_gercek_yon`, profil kuralı (konu yoksa Türkçe hata), `ana.YONLER` dinleyiciyi alır; kartı
       `pikselden_yon.yaml`'da. Sözleşmeyi m06 tarafı (sy ajanı) `Autopilot-birlesim` `deney/m06-acik-bloklar`
@@ -577,7 +577,7 @@ adlarla.
     simin gerçek yönü 0,000°; RTF zincirli 0,999–1,000 (bir koşuda test takımının yüküyle 0,992).
 
 **Kabul Kriterleri:** 11.1'in testleri geçer; simde 6 slotlu sürüm 2 paketleri ≤ 8 KB; algılama metrikleri m8'in sayılarıyla
-tutarlı; sözleşme dosyası Follow'da.
+tutarlı; sözleşme dosyası çalışma arşivinde.
 
 **Kendin dene** (sim gerekmez)
 ```
@@ -591,7 +591,7 @@ Görürsün: en altta `... passed` (kırmızı satır yok). Sim denemesinin pake
 Kopyada yeni yerel dal `deney/m12-presetler` (vb'nin `deney/m12-acik-bloklar` ucu `07361ce`'den; ayrı worktree
 `~/Desktop/Projects/Vision-m12-presetler`). Ölçüm Claude'un (ps ajanı): yalıtılmış, penceresiz deneme simi
 (`GZ_PARTITION=claude_ps`, PX4 instance 14, ortak kilit), betikler repo dışında
-(`~/Desktop/Follow/3_m06_Simulasyon/Deneme/presetler/betikler/`).
+(çalışma arşivi: `presetler`).
 
 #### Görev Grubu 12: Preset dosyaları, açıklama ve "ne değişir"
 **Bağımlılıklar:** Görev Grupları 7–11
@@ -652,7 +652,7 @@ gösterilmiş.
     `kusursuz_gecikmeli --etkin`; her biri ≥ 2 koşu, iç içe sıra, her koşu taze sim, iki yolda aynı süreçler
   - [x] 14.2 Hold anı, görüntüde %, kayıp geçişi, en büyük eğim, RTF ve yük (g1'in `ozet.py`'si); g1'in sayılarıyla
     karşılaştırma
-  - [x] 14.3 Sonuç `implementation/presetler-esitlik-2811.md`'ye; Follow'da `Deneme/presetler/rapor.md`
+  - [x] 14.3 Sonuç `implementation/presetler-esitlik-2811.md`'ye; çalışma arşivinde `Deneme/presetler/rapor.md`
   - Uygulandı (ps, 28.11 03:24–04:32; `implementation/presetler-esitlik-2811.md`): (a) `sim_yon_paylas` 114,9 /
     117,6 / 114,9 s, zincir `kusursuz` 77,0 / 88,5 / 77,0 s; denetim `sim_yon_paylas --gecikme 20` 88,5 / 77,8 s: fark
     zincirin Kamera slotundaki ~20 ms'den. (b) `sim_yon_paylas` 69,9 / 34,6 s, zincir `kusursuz_gecikmeli` 35,0 /
@@ -667,7 +667,7 @@ yana; farklar gerekçeli.
 
 Kopyada yeni yerel dal `deney/m12-kayittan` (ps'nin `deney/m12-presetler` ucundan; ayrı worktree
 `~/Desktop/Projects/Vision-m12-kayittan`). Uygulayan ve ölçen Claude (ko ajanı); deneme kayıtları salt okunur, ölçüm
-betikleri repo dışında (`~/Desktop/Follow/3_m06_Simulasyon/Deneme/kayittan_oynatma/betikler/`). Arayüz tarafı (ar)
+betikleri repo dışında (çalışma arşivi: `kayittan_oynatma`). Arayüz tarafı (ar)
 bu grupların istek ve mesaj biçimini okur.
 
 #### Görev Grubu 15: Durum mesajının ikinci adresi (`sim_kayit`, 5614)
@@ -873,7 +873,7 @@ Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sa
 - [x] 24.0 spec §32
   - [x] 24.1 Şablon → bir satır → `blok` → shadow mode'da fark → Farklı kaydet → o preset'le yeniden aç (kare kare
     iki koşunun yönleri aynı) → Geri al; her adımın istek / cevabı
-  - [x] 24.2 `implementation/yeni-blok-2911.md`; Follow'da `Deneme/yeni_blok/rapor.md`; commit
+  - [x] 24.2 `implementation/yeni-blok-2911.md`; çalışma arşivinde `Deneme/yeni_blok/rapor.md`; commit
     `... Görev grubu 24 — the short trial of a new block and a saved preset`
   - Sonuç (y7, 29.11): `implementation/yeni-blok-2911.md`. Kayıttan (bi'nin denemesi), kendi kapılarıyla, sahte
     HOME: bütün adımlar geçti; shadow mode farkı ortancası 0,15° → 1,95° (şablon +2°) → 2,92° (+3°, canlı); kaydet →
@@ -883,7 +883,7 @@ Ajan y7 (29.11), dal `deney/m12-yeni-blok` (ko'nun `285c3bb`'sinden). Testler sa
 ### Bağımsız incelemenin bulguları (r3, 30.11)
 
 r3 ajanı GG15–24'ün kodunu (`e17bc07..be3f09b`) bağımsız inceledi: 5 orta, 7 düşük bulgu ve 1 şüphe (rapor
-`~/Desktop/Follow/3_m06_Simulasyon/Deneme/inceleme_vision_2911/rapor.md`, kanıt betikleri `betikler/k1–k14`). Ajan rg
+çalışma arşivi: `inceleme_vision_2911`, kanıt betikleri `betikler/k1–k14`). Ajan rg
 düzeltir; dal `deney/m12-r3-duzeltme` (`be3f09b`'den; worktree `~/Desktop/Projects/Vision-m12-r3`). r3'ün "temiz"
 bulduğu üç şey bozulmaz: oynatmada PX4'e hiçbir şey gitmez, kare sırası, 60 ms yayın gecikmesi.
 
@@ -952,7 +952,7 @@ Her bulgu için önce eski kodda başarısız olan test, sonra düzeltme; birbir
   - Düzeltme: `af_los.csv`'ye en sona `kare_no` sütunu; `kayit_metrikleri` kararı onunla eşler (sütunsuz eski
     kayıtlarda `t_kare` ile). Test: aynı zamanlı iki kare, kararları `gonder` ve `yok`.
 - [x] 25.14 Kanıt ve belge: r3'ün k1–k14'ü düzeltilmiş kodla (kopyaları `SP/rg/`'de), bi'nin gerçek denemesinde
-  kayıttan oynatma + karşılaştırma (ko'nun sayılarıyla), Follow'da `duzeltme_rapor.md`; bütün takım, ruff; m10'un 16
+  kayıttan oynatma + karşılaştırma (ko'nun sayılarıyla), çalışma arşivinde `duzeltme_rapor.md`; bütün takım, ruff; m10'un 16
   dosyası `91cf65a` ile aynı.
 - Uygulandı (rg, 30.11; dal `deney/m12-r3-duzeltme`, sahte HOME). Her bulguda test önce yazıldı ve eski kodda kaldı:
   - O1 `bf951db`: B `canli_karsilastirma.blok_kur` ile (`ana.SECICILER` / `ana.YONLER`), `dene` `ayarlar`'la. Testler
@@ -994,7 +994,7 @@ Her bulgu için önce eski kodda başarısız olan test, sonra düzeltme; birbir
     (k1, k10, k14 yeni yapıya uyarlanmış kopyalarla). bi'nin denemesi: kare kare 3 662 / 0 atlanan, recall 1,0; taban
     `kusursuz_kutu_m10` ile yön hatası 0,1447° / p95 0,3687°; gerçek zaman 121,0 s; PX4'e 0 (`gonderildi` hep 0);
     `compare algilayici coco_onnx v02_onnx` 565 s, rota recall 0,993 / 0,950, B'nin kaçırıp A'nın bulduğu 125, tersi
-    15: ko'nun sayılarıyla aynı. Ayrıntı Follow'da `Deneme/inceleme_vision_2911/duzeltme_rapor.md`.
+    15: ko'nun sayılarıyla aynı. Ayrıntı çalışma arşivinde `Deneme/inceleme_vision_2911/duzeltme_rapor.md`.
 
 ### Doğrulama
 
@@ -1085,25 +1085,25 @@ etkin koşunun üstten görünüşü (`sim-yon` koşusuyla yan yana).
   hepsi sabit (`971cb59`). Sistemden gelen beş paket (packaging, pygments, pillow, pyparsing, python-dateutil) sabitlenmedi.
 - `vision_ayar --help` / `-h` kullanım satırını çıkış 0 ile verir (önce çıkış 2; `test_vision_ayar_yardim` eski kodda kaldı) (`c8d2517`).
 - README: dal değişince `.venv/bin/pip install -e . --no-deps` yeniden koşulur; pybind11 "invalid metadata" ve PyYAML "Can't uninstall" zararsız (`99b6123`).
-- pytest 299 geçti / 2 atlandı; ruff temiz. Rapor: `Follow/3_m06_Simulasyon/Deneme/vision_paket/rapor.md` (kurulum denemesi: `Deneme/vision_kurulumu/`).
+- pytest 299 geçti / 2 atlandı; ruff temiz. Rapor: çalışma arşivinde `vision_paket` (kurulum denemesi: `Deneme/vision_kurulumu/`).
 - **Açık:** Pi'de `lxml` ve `fastcrc` sabit değil; CI'de `lxml`, `fastcrc`, `iniconfig`, `pluggy` sabitsiz; çatıdaki sürüm belgelerinin bu paketleri anıp anmayacağı
   PR'da ekiple konuşulur.
 
 ### 06.12.2026 — Pi'ye göre iki tarif (Ortatepe'nin m00-pi-deploy incelemesinden)
-- Ortatepe'nin Pi'deki ön/son işlemesi (lores 640×360, letterbox, sınıf başına NMS 0,2 / IoU 0,7, eşik 0,4) laptopta onun fonksiyonlarıyla kuruldu; aynı ONNX ile 250 sim karesinde zincirle ortanca IoU 0,977 (en düşük 0,92). Yeni blok gerekmedi. Rapor: `Follow/3_m06_Simulasyon/Deneme/ortatepe_yeni_0612/rapor.md`.
+- Ortatepe'nin Pi'deki ön/son işlemesi (lores 640×360, letterbox, sınıf başına NMS 0,2 / IoU 0,7, eşik 0,4) laptopta onun fonksiyonlarıyla kuruldu; aynı ONNX ile 250 sim karesinde zincirle ortanca IoU 0,977 (en düşük 0,92). Yeni blok gerekmedi. Rapor: çalışma arşivinde `ortatepe_yeni_0612`.
 - [x] `coco_onnx_pi_esigi`: coco_onnx + Pi'nin eşiği 0,4 (adı `pi_` ile başlamaz: `pi_` tarifleri Pi'de koşar). INT8 ve Pi'deki 640×640 giriş yok, açıklamada yazılı (`804dd77` testler, `1225d0e`).
 - [x] `kusursuz_pi_zamanlamasi`: kusursuz + 45 ms, her kare (Pi 30 kare/s, ~43 ms; laptop zinciri ~13 kare/s, ~110 ms) (`1225d0e`).
 - pytest 316 geçti / 1 atlandı; ruff temiz.
 - [x] Simde başsız kısa koşu: `kusursuz_pi_zamanlamasi` ile bozucu 30 Hz'e yetişiyor mu, ölçülen yaş ~45 ms mi.
   Bitti (07.12, pi_zaman_0712): yetişiyor, 30,3 AF_LOS/s (kamera 30,3 kare/s), atlanan kare 0, PX4'te 3076/3076, Kurt'ta red yok;
   yaş ortanca 48 / %95 52 / en çok 60 ms (simin 4 ms'lik adımı), birikme yok. kusursuz 30,3 Hz 8 ms, kusursuz_gecikmeli 10,1 Hz
-  132 ms. Zincir ~%28 çekirdek. Rapor `Follow/3_m06_Simulasyon/Deneme/pi_zaman_0712/rapor.md`.
+  132 ms. Zincir ~%28 çekirdek. Rapor çalışma arşivi: `pi_zaman_0712`.
 
 ### 06.12.2026 — KARAR (Ahmet): gerçek uçuşta Pi'de Ortatepe'nin `insan_tespiti`'si koşar
 - Uçuşta Pi'de Ortatepe'nin `insan_tespiti` programı (ozellik/m00-pi-deploy) her şeyi yapar: Hailo ile algılama, video + tespit kaydı, m10 yönü, AF_LOS (m10 ve AF_LOS'u Ortatepe ekler). Simde bu zincir koşar ve onu taklit eder (aynı m10, tarifler `coco_onnx_pi_esigi`, `kusursuz_pi_zamanlamasi`, aynı AF_LOS biçimi). Zincire Hailo bloğu eklenmez.
 
 ### 06.12.2026 — gz-transport kuyruk sınırı (hwm, ram_0612'nin kalıcı düzeltmesi)
-- [x] Zincirin tek gz düğümü (`kaynaklar.gz_dugumu`) oluşmadan önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM` kullanıcı koymadıysa 50: zincir terminalden tek başına açılınca da yetişemediği kareler bellekte 1000'e kadar birikmez (en yeni kare zaten alınıyor). (hwm, 06.12; ölçüm: `Follow/3_m06_Simulasyon/Deneme/hwm_0612/rapor.md`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 6d365a2, 6b2218f; Vision pytest 319 geçti, 1 atlandı)
+- [x] Zincirin tek gz düğümü (`kaynaklar.gz_dugumu`) oluşmadan önce `GZ_TRANSPORT_SNDHWM` ve `GZ_TRANSPORT_RCVHWM` kullanıcı koymadıysa 50: zincir terminalden tek başına açılınca da yetişemediği kareler bellekte 1000'e kadar birikmez (en yeni kare zaten alınıyor). (hwm, 06.12; ölçüm: çalışma arşivinde `hwm_0612`: arayüzün açtığı gibi açılan 11 dk'lık başsız oturumda PX4 ve gz sunucusu 50/50, bellek düz (gz sunucusu 841→842 MB), PX4'te uçuş boyunca EKF/zaman aşımı/lockstep/gz_bridge uyarısı yok, takip eski oturumla aynı; yavaş abone: bizim betik 339 MB + gz sunucusu ~980 MB (önce 5 GB + 4,8 GB), makine en çok 4,97 GiB; commit'ler 6d365a2, 6b2218f; Vision pytest 319 geçti, 1 atlandı)
 
 ### 14.12.2026 — Sim yeniden açılınca zincir
 - [x] Önce testler (eski kodda düşmeli):

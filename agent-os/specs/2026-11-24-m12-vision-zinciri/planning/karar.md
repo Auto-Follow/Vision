@@ -5,7 +5,7 @@ spec'e bölüneceğini kararlaştırır. Taslaktır: Vision reposuna yazmak Hüs
 oturum spec klasörlerini olduğu gibi `Vision/agent-os/specs/` altına taşır.
 
 Dayanaklar: `agent-os/product/roadmap.md` (m08, m10, m11, m12), çatı `CLAUDE.md` kural 11 (her iş tek numaraya bağlı;
-dal, klasör, commit, PR başlığı o numarayla), tasarım belgesi `Follow/m06_Bloklar_ve_Arayuz_Tasarimi.pdf` Bölüm 2–5,
+dal, klasör, commit, PR başlığı o numarayla), tasarım belgesi çalışma arşivi: `m06_Bloklar_ve_Arayuz_Tasarimi.pdf` Bölüm 2–5,
 10.1 (kodun yeri tablosu) ve 11 (yapım sırası), `Bloklar_Arastirmasi/kararlar.md` K1–K4, K8, a1 raporu §4.5.
 
 ## 1. Karar

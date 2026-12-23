@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG23: Farklı kaydet (save_as), Kaydet (save), Geri al (revert) and the
+"""Vision zinciri (m12): Farklı kaydet (save_as), Kaydet (save), Geri al (revert) and the
 list of presets (presets; git's first, then the user's own), spec §30-§31. A HOME of the test's
 own: nothing is written to the real ~/auto-follow-bloklar/ or ~/auto-follow-kayitlar/."""
 
@@ -11,7 +11,7 @@ from vision.zincir import ana
 from vision.zincir import ayar as ayar_komutu
 from vision.zincir import preset as preset_modulu
 from vision.zincir.algilayici_sureci import SurecAlgilayici
-from vision.zincir.bloklar import DosyaSecici, EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import DosyaSecici, EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.dongu import KILIT_MESAJI, Zincir
 from vision.zincir.preset import bolumler, preset_listesi
 from vision.zincir.sablon import sablon_kopyala, sablon_yolu
@@ -99,7 +99,7 @@ def _zincir(ayar=None, algilayici=None, secici=None, yon=None):
         Kaynak(),
         algilayici or Algilayici(),
         secici or EnGuvenli(),
-        yon or OrtatepeM10Yon(SITL),
+        yon or GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
     )
     zincir.kayit = Kayit()
@@ -381,7 +381,7 @@ def test_vision_ayar_sozcukleri(ev, capsys):
         "komut": "save_as", "ad": "benim", "ustune_yaz": True,
     }  # fmt: skip
     assert istek(["kaydet"]) == {"komut": "save"}
-    assert istek(["kaydet", "ustune_yaz"]) == {"komut": "save", "ustune_yaz": True}  # r3 O5
+    assert istek(["kaydet", "ustune_yaz"]) == {"komut": "save", "ustune_yaz": True}
     assert istek(["geri_al"]) == {"komut": "revert"}
     with pytest.raises(ValueError):
         istek(["farkli_kaydet", "benim", "evet"])
@@ -409,7 +409,7 @@ def _elle_degistir(yol):
 
 
 def test_kaydet_elle_degisen_dosyayi_ezmez(ev):
-    """r3 O5 (GG25): Kaydet over the user's own preset that was changed by hand since the chain
+    """Kaydet over the user's own preset that was changed by hand since the chain
     opened it (or saved it): refused, the file stays as the user wrote it; with ustune_yaz it is
     written, with the keys and description of the preset the chain runs."""
     zincir = _zincir()
@@ -437,7 +437,7 @@ def test_kaydet_elle_degisen_dosyayi_ezmez(ev):
 
 
 def test_oynatmadan_farkli_kaydet_tabanin_ust_anahtarlari_kalir(ev, tmp_path):
-    """r3 D2 (GG25): Farklı kaydet from a playback with a slot changed (--slot) keeps the other
+    """Farklı kaydet from a playback with a slot changed (--slot) keeps the other
     top keys of the playback's base preset (gonderici, golge ...)."""
     from sahte_deneme import sahte_deneme
 

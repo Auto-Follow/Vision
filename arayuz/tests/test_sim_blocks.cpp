@@ -211,11 +211,11 @@ void TestSimBlocks::flowTextsAndRecordFiles()
 			 "Çıkan: FOLLOW_TARGET · paylaşılan konum (23,22; -1,04) m · hız (0,11; -0,96) m/s · "
 			 "modelin hatası 2,51 m"));
 	QCOMPARE(blocks.flowText("kayit", scene(1000)),
-		 QString("Giren: PX4 instance 15 · Gazebo partition claude_sk\n"
+		 QString("Giren: PX4 instance 15 · Gazebo partition deneme_sk\n"
 			 "Çıkan: 2026-11-28_03-57-23_sk_B1/ · video yayin · 00:18 (gerçek saat 00:18) · RTF 1,00"));
 	QCOMPARE(blocks.flowText("kayit", scene(5000)), QString("Giren: —\nÇıkan: — (bilgi yok: sim_kayit çalışmıyor)"));
 	QVERIFY(blocks.flowText("rota", scene(1000)).endsWith("insanın yürüyüşü · takip_testi slalom"));
-	// hiz (05.12): the plugin's own message tells the speed of the "git" lines in force
+	// the plugin's own message tells the speed of the "git" lines in force
 	QVERIFY(blocks.take(R"({"surum": 1, "program": "InsanHareket", "t_sim": 1.0, "slot": "rota", "option": "takip_testi", "status": "running", "ayarlar": {"secilen_hiz_m_s": 3.5}})", 1000));
 	QVERIFY(blocks.flowText("rota", scene(1000)).endsWith("insanın yürüyüşü · takip_testi slalom · hız 3,5 m/s (rotanın git hızları yerine)"));
 	QVERIFY(blocks.take(R"({"surum": 1, "program": "InsanHareket", "t_sim": 1.5, "slot": "rota", "option": "takip_testi", "status": "running", "ayarlar": {"secilen_hiz_m_s": null}})", 1000));
@@ -305,7 +305,7 @@ void TestSimBlocks::destroyedWhileMessagesArrive()
 // not measured becomes 0 or %0.
 void TestSimBlocks::streamLinesOfTheKamera()
 {
-	const QString source = QStringLiteral("k2'nin 27.11 ölçümü (aynı yayın yolu): 412 yayın karesi en benzer Gazebo karesiyle "
+	const QString source = QStringLiteral("27.11 ölçümü (aynı yayın yolu): 412 yayın karesi en benzer Gazebo karesiyle "
 					      "eşlendi, ortanca 60 ms, %90'ı 48-68 ms; her denemede ölçülmez");
 	auto noZero = [](const QStringList &lines) {
 		for (const QString &l : lines) {
@@ -319,7 +319,7 @@ void TestSimBlocks::streamLinesOfTheKamera()
 				    {"metrikler", QVariantMap{{"missing_frames", 2}}}};
 	const QStringList live = SimBlocks::streamLines(recording, {{"delayMs", 60.0}, {"delaySource", source}}, false);
 	QCOMPARE(live, (QStringList{"yayın · canlı kayıt · video yayin (QGC'ye giden UDP 5600 H.264 yayını)",
-				   "gecikme: 60 ms, sabit (her denemede ölçülmez; k2'nin 27.11 ölçümü (aynı yayın yolu))",
+				   "gecikme: 60 ms, sabit (her denemede ölçülmez; 27.11 ölçümü (aynı yayın yolu))",
 				   "kodlama: kayıt bitince karta yazılır", "kare 300 · Gazebo'nun karesi 302 · eksik 2",
 				   "kopya kare yok (ölçülmez: GstCameraSystem kare tekrarlamaz)"}));
 	QVERIFY(noZero(live));

@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG9: blok dosyasinin baslik satirlari YAZAN, NE_YAPAR, AYARLAR (acik
+"""Vision zinciri (m12): blok dosyasinin baslik satirlari YAZAN, NE_YAPAR, AYARLAR (acik
 bloklar, K12): calistirilmadan okunur, ayarlar= ile cagrilir, canli degisir, durumda gorunur."""
 
 import time
@@ -8,7 +8,13 @@ import pytest
 
 from vision.zincir.algilayici_sureci import SurecAlgilayici
 from vision.zincir.blok_dosyasi import baslik_oku, dene
-from vision.zincir.bloklar import DosyaSecici, DosyaYon, EnGuvenli, OrtatepeM10Yon, kamera_sozlugu
+from vision.zincir.bloklar import (
+    DosyaSecici,
+    DosyaYon,
+    EnGuvenli,
+    GovdeDogrultusuYon,
+    kamera_sozlugu,
+)
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.sozlesmeler import Kare, Kutu, sha256_dosya
@@ -146,7 +152,7 @@ def test_canli_ayar_istegi_ve_durumda_dosya_karti(tmp_path):
     ayar = ayar_kur(depo_koku() / "config" / "tarifler" / "ground_truth.yaml")
     yol = _yaz(tmp_path, "s.py", SECICI)
     zincir = Zincir(
-        ayar, Kaynak(), Algilayici(), DosyaSecici(yol), OrtatepeM10Yon(SITL), yaz=lambda s: None
+        ayar, Kaynak(), Algilayici(), DosyaSecici(yol), GovdeDogrultusuYon(SITL), yaz=lambda s: None
     )
     try:
         assert zincir.adim().secilen.guven == 0.9

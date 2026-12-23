@@ -96,13 +96,13 @@ private slots:
 		QCOMPARE(full.value("dropsManual").toInt(), 1);
 		QVERIFY(full.value("hasVideo").toBool());
 		QVERIFY(full.value("hasSummaryText").toBool());
-		QVERIFY(full.value("hasKurtAnalysis").toBool()); // af_log_analiz.txt (ar1)
+		QVERIFY(full.value("hasFollowAnalysis").toBool()); // af_log_analiz.txt
 		QCOMPARE(full.value("problem").toString(), QString());
 		// the duration from the card's sim clock
 		QVERIFY(qAbs(t[1].toMap().value("durationS").toDouble() - 189.6) < 1e-6);
 		QCOMPARE(t[1].toMap().value("drops").toInt(), 0);
 		QVERIFY(!t[1].toMap().value("hasVideo").toBool()); // the card names a video the folder does not have
-		QVERIFY(!t[1].toMap().value("hasKurtAnalysis").toBool());
+		QVERIFY(!t[1].toMap().value("hasFollowAnalysis").toBool());
 		const QVariantMap noSummary = t[2].toMap();
 		QCOMPARE(noSummary.value("halfInView").toDouble(), -1.0);
 		QCOMPARE(noSummary.value("drops").toInt(), -1);
@@ -190,7 +190,7 @@ private slots:
 		QVERIFY(r.comparisonOf({root + "2026-11-27_17-56-02_ozetsiz", root + "2026-11-28_02-11-31_tam_deneme"}).isEmpty());
 	}
 
-	// r5 C1, C2: an earlier comparison only by the trial FOLDERS. Two new trials named "deneme" (sim_kayit's default)
+	// an earlier comparison only by the trial FOLDERS. Two new trials named "deneme" (sim_kayit's default)
 	// and an old "deneme__deneme" of two other trials: not theirs. Three long folder names: karsilastir shortens the
 	// comparison's folder with a hash (m06 output_name): found.
 	void earlierComparisonOnlyByFolders()
@@ -266,7 +266,7 @@ private slots:
 		QCOMPARE(dirs(linked), QStringList({"yeni"}));
 	}
 
-	// r5 Y: the chain gives a trial's folder resolved (~/auto_follow_kayitlar a link to another disk): still that trial
+	// the chain gives a trial's folder resolved (~/auto_follow_kayitlar a link to another disk): still that trial
 	void trialByAnotherPath()
 	{
 		Records r(SAMPLES, SAMPLES + "/gz_log");
@@ -465,7 +465,7 @@ private slots:
 		QVERIFY2(done == 200, qPrintable(QString("%1 / 200 starts in 20 s, %2 stuck").arg(done).arg(stuck)));
 	}
 
-	// ua (01.12, the end-to-end trial): m06's sim_kayit writes the chain's whole recipe (its tarif.yaml's "tarif" part,
+	// m06's sim_kayit writes the chain's whole recipe (its tarif.yaml's "tarif" part,
 	// a map) into bloklar.vision_zinciri.tarif, not the recipe's name; the row still names the preset, not "—"
 	void chainRecipeAsMap()
 	{
@@ -484,14 +484,14 @@ private slots:
 		QCOMPARE(r.trials()[0].toMap().value("preset").toString(), QString("kusursuz"));
 	}
 
-	// kuc (r11 K3): ozet.py writes af_log_analiz.txt even when Kurt's analysis fails (the error text is in it); its
+	// ozet.py writes af_log_analiz.txt even when the follow mode's analysis fails (the error text is in it); its
 	// ozet.json then says "kurt_analizi": null. The file counts as an analysis only when the field names it; a record
 	// from before the field (or a summary that cannot be read) is as before: the file's being there decides
-	void kurtAnalysisOnlyWhenItSucceeded()
+	void followAnalysisOnlyWhenItSucceeded()
 	{
 		const auto shown = [](const QByteArray &summary, const QStringList &files) {
 			return Records::trialRow("/x/2026-12-04_02-00-00_kuc", QVariantMap(), QString(), summary, files, 0)
-			       .value("hasKurtAnalysis").toBool();
+			       .value("hasFollowAnalysis").toBool();
 		};
 		const QStringList with{"deneme.yaml", "ozet.json", "af_log_analiz.txt"}, without{"deneme.yaml", "ozet.json"};
 		QVERIFY(shown("{\"deneme\": \"kuc\", \"kurt_analizi\": \"af_log_analiz.txt\"}", with));
@@ -506,7 +506,7 @@ private slots:
 		QVERIFY(!shown("{\"deneme\": \"kuc\", \"takip_analizi\": null}", with));
 	}
 
-	// kayit_ayar (06.12): the person's chosen speed in the list: the summary's for the route (m06 ozet.py person_speed),
+	// the person's chosen speed in the list: the summary's for the route (m06 ozet.py person_speed),
 	// else the card's for the whole recording (kayit.py speed_card); changed on the route: "değişti", the details in
 	// its tip. A finished card of before 05.12 has neither: the route's own (the plugin knew no other); a recording
 	// still running, or a card that cannot be read: "—"
@@ -556,7 +556,7 @@ private slots:
 		QCOMPARE(Records::cleanName("_deneme_"), QString("deneme"));
 		QCOMPARE(Records::cleanName(" ?! "), QString());
 		QCOMPARE(Records::cleanName("ft-hizli_2"), QString("ft-hizli_2"));
-		// r5 KA: a leading "-" would make sim_kayit read the name as its own option (-h: help, no recording)
+		// a leading "-" would make sim_kayit read the name as its own option (-h: help, no recording)
 		QCOMPARE(Records::cleanName("-hizli"), QString("hizli"));
 		QCOMPARE(Records::cleanName("--x"), QString("x"));
 	}

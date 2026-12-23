@@ -150,14 +150,14 @@ def _sha256_yol(yol: str | Path) -> str | None:
 
 
 class PresetDurumu:
-    """The preset of a chain and its sections at the start; durum() gives the status's
+    """The preset of a chain and its sections at the start; durum gives the status's
     ayarlar.preset. The rows are worked out again only when the sections change (the status goes
     out 30 times a second); the catalogue is read once, at the first change.
 
     taban: the base preset's own keys as the chain opened it (its file then; a playback's base
-    file, r3 D2): Farklı kaydet and Kaydet write them, never a later hand edit (r3 O5).
+    file): Farklı kaydet and Kaydet write them, never a later hand edit.
     dosya_sha256: the preset file's sha256 when it was opened or saved: Kaydet does not write over
-    a file that has changed since (r3 O5)."""
+    a file that has changed since."""
 
     def __init__(
         self,
@@ -194,7 +194,7 @@ class PresetDurumu:
 
     def degismis(self) -> str | None:
         """None when the preset file is as it was opened or saved; else its time (ISO) or
-        "silinmiş" (gone): it was changed by hand since (r3 O5)."""
+        "silinmiş" (gone): it was changed by hand since."""
         if self.yol is None or self.dosya_sha256 is None:
             return None
         if _sha256_yol(self.yol) == self.dosya_sha256:
@@ -280,7 +280,7 @@ ILK_ANAHTARLAR = ("ad", "aciklama", "profil", "kip", "kare_kaynagi", *DEGISEN_YU
 class PresetError(ValueError):
     """A preset that cannot be saved; Turkish message. oneri: a free name to propose; var: the
     file exists (Farklı kaydet without ustune_yaz) and zaman its time; degismis: Kaydet's file has
-    changed since the chain opened or saved it (r3 O5) and zaman its time."""
+    changed since the chain opened or saved it and zaman its time."""
 
     def __init__(
         self,
@@ -373,7 +373,7 @@ def _kisa_yollar(yuva: str, bolum: dict[str, Any]) -> dict[str, Any]:
 
 def _taban(durum: PresetDurumu, ayar: dict[str, Any]) -> dict[str, Any]:
     """The base preset's own keys as the chain opened it (its file as read then, not merged with
-    the profile, not a later hand edit: r3 O5; a playback's base file: r3 D2); without one: the
+    the profile, not a later hand edit; a playback's base file); without one: the
     run's profile and the shadow kip."""
     if durum.taban is not None:
         return dict(durum.taban)

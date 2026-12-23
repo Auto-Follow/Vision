@@ -77,7 +77,7 @@ bool hasArgument(int argc, char **argv, const char *name)
 
 int main(int argc, char **argv)
 {
-	GzQueues::setDefaults(); // hwm: before any gz-transport node; the helpers, the terminal and Gazebo's window inherit it
+	GzQueues::setDefaults(); // before any gz-transport node; the helpers, the terminal and Gazebo's window inherit it
 
 	const bool offscreen = hasArgument(argc, argv, "--senaryo") || hasArgument(argc, argv, "--ekran-disi");
 
@@ -211,29 +211,29 @@ int main(int argc, char **argv)
 	MavlinkSource mavlink(settings.mavlinkPort());
 	VisionStatusSource vision(settings.visionStatusPort());
 	Px4Bridge bridge(settings.bridgePort(), settings.bridgeRequestAddress()); // PX4's inside in the sim (m06 Adım 52)
-	// mk (01.12, m06 Adım 62): in the sim, PX4's mode list the bridge asked for, used when QGC's did not come
+	// in the sim, PX4's mode list the bridge asked for, used when QGC's did not come
 	QObject::connect(&bridge, &Px4Bridge::changed, &mavlink, [&mavlink, &bridge] { mavlink.setBridgeModes(bridge.availableModes()); });
 	PortalFileChooser portal;
 	Metrics metrics;
 	Px4Command px4(autopilot + "/build/px4_sitl_default/bin", parser.value("px4-ornek").toInt());
-	Px4Params params;          // Kurt's AF_ settings, sim only: px4-param show / set / reset (kurtk)
-	ModuleCode moduleCode;      // "Kodu aç": his module's files, read only (kurtk)
+	Px4Params params;          // The follow mode's AF_ settings, sim only: px4-param show / set / reset
+	ModuleCode moduleCode;      // "Kodu aç": the module's files, read only
 	ProcessFinder processes(parser.value("proc-kok"), QString::fromLocal8Bit(qgetenv("GZ_PARTITION")));
 	Launcher launcher(parser.value("gunluk-klasoru"));
-	// the sim's helpers: "Simi aç" and the cards start them (yb)
+	// the sim's helpers: "Simi aç" and the cards start them
 	SimHelpers simHelpers(&launcher, &processes, {{"sim_px4_kopru", settings.value("bridgeCommand").toString()},
 		{"sim_kutu_paylas", settings.value("truthCommand").toString()},
 		{"sim_konum_paylas", settings.value("positionCommand").toString()}}, offscreen);
 	StatusSummary statusSummary;
 	ViewGeometry geometry;
 	SimControl simControl;
-	// sim_acilis (06.12): "Simi aç" checks the set-up (kur.sh when PX4 was built again) and watches the terminal's command
+	// "Simi aç" checks the set-up (kur.sh when PX4 was built again) and watches the terminal's command
 	SimLaunch simLaunch(launcher.logDir(), [&processes] { return processes.px4Running(); });
 	Pipeline pipeline;
 	SettingsChannel channel(settings.visionCommandAddress());
 	channel.setChainHeard([&vision] { return vision.heard(); });
 	BlockCatalog catalog;
-	BlockIo blockIo(&catalog, &vision, &simBlocks, &bridge); // what goes in and out of every block (blok_io, 12.12)
+	BlockIo blockIo(&catalog, &vision, &simBlocks, &bridge); // what goes in and out of every block
 	PresetList presets;
 	ModelCheck modelCheck;
 	SetupCheck setupCheck;              // Kurulum denetimi and the route check: m06's own, only run (spec 13)
@@ -244,7 +244,8 @@ int main(int argc, char **argv)
 	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
 	TrialTimeline timeline;             // the played trial's time line, the comparison's result
 	RecordedScene recordedScene(&timeline); // the played trial's scene for the top view and the numbers (spec 14b)
-	// the easy shutdown (05.12): the easy shutdown; Simi kapat, closing the window and the signals stop what runs in order (sim only)
+	// the easy shutdown: the easy shutdown; Simi kapat, closing the window and the signals stop what runs in order
+	// (sim only)
 	StopAll stopAll(&processes, &simHelpers, &records, &simControl);
 	// SIGHUP / SIGINT / SIGTERM: the first goes to the window (StopAll in the sim), a second closes the interface at once
 	SignalWatch signalWatch;
@@ -344,7 +345,7 @@ int main(int argc, char **argv)
 	if (engine.rootObjects().isEmpty()) { return 1; }
 
 	auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-	mavlink.followMode(window); // ak: the decoder's sim-only rule of which PX4 is shown follows the window's mode
+	mavlink.followMode(window); // the decoder's sim-only rule of which PX4 is shown follows the window's mode
 	metrics.attach(window);
 	app.metrics = &metrics;
 

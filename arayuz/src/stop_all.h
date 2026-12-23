@@ -1,5 +1,4 @@
-// The easy shutdown (05.12; "Bu kapatma işlemini daha kolay bir şekilde yapabilir miyiz, sürekli arka
-// planda bir şeyler kalıyor"), spec 1, its 05.12 item: the interface owns nothing when it crashes, but a normal close
+// The easy shutdown (spec 1): the interface owns nothing when it crashes, but a normal close
 // leaves nothing behind. Only in the sim mode; real flight is as before.
 //  - StopPlan: the rules, out of QML and threads so that they are tested with a made-up clock: what each purpose
 //    stops, in which order, and how long each step may take before SIGTERM.

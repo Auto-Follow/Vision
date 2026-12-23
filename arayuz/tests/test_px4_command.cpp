@@ -1,4 +1,4 @@
-// Task group 11 (r4 O1, O2): the take-off / landing / mode buttons' client (px4-commander) never drops a request
+// Task group 11: the take-off / landing / mode buttons' client (px4-commander) never drops a request
 // silently. A stand-in px4-commander (a shell script in a temporary folder) writes every call to a file; it can fail
 // like PX4's client without a server ("ERROR [px4] PX4 server not running", 255) and it can take long like
 // "commander takeoff" in a paused sim (lockstep: PX4's clock stands, the client waits until the sim runs again).
@@ -93,7 +93,7 @@ void TestPx4Command::errorOfTheClientIsReported()
 
 void TestPx4Command::requestsWhileTheClientRunsGoInOrder()
 {
-	// r4 O2: in a paused sim "commander takeoff" waits for the sim; İniş and Hold pressed meanwhile were dropped
+	// in a paused sim "commander takeoff" waits for the sim; İniş and Hold pressed meanwhile were dropped
 	QTemporaryDir dir;
 	QVERIFY(makeClient(dir.path()));
 	touch(dir.filePath("sleep_takeoff"), "0.6");
@@ -151,7 +151,7 @@ void TestPx4Command::aFullQueueIsRefusedAloud()
 
 void TestPx4Command::aClientThatCannotStartLeavesNothingWaiting()
 {
-	// task group 12 (r6 K4): PX4's build folder goes away while requests wait (a rebuild). The old code lost one of them
+	// PX4's build folder goes away while requests wait (a rebuild). The old code lost one of them
 	// and kept the other: the next press of İniş sent it too, so AUTO FOLLOW went out after the landing
 	QTemporaryDir dir;
 	QVERIFY(makeClient(dir.path()));
@@ -180,7 +180,7 @@ void TestPx4Command::aClientThatCannotStartLeavesNothingWaiting()
 
 void TestPx4Command::destroyedWhileTheClientRunsAndOneWaits()
 {
-	// task group 12 (r6 K5): the window closed while "commander takeoff" waits in a paused sim and İniş waits behind it.
+	// the window closed while "commander takeoff" waits in a paused sim and İniş waits behind it.
 	// ~QProcess kills the client and says finished(); the old code then ran on members already destroyed
 	// (AddressSanitizer: heap-use-after-free; without it anything may happen). Nothing more may be sent.
 	QTemporaryDir dir;

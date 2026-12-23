@@ -361,7 +361,7 @@ penceresiz, ortak kilitle)
   gecikmesi ve gönderme anı pozun zamanından, zincirinki karenin damgasından sayılır: 0–20 ms), "her N"nin başladığı
   kare (iki program ayrı sayar), kutu mesajının 50 ms içinde gelmemesi (zincirde o kare "hedef yok" olur), nişan
   noktası (ikisi de insanın ortası: ayaklar + boyun yarısı; aynı `seen_by_camera` hesabı).
-- Sonuç `implementation/presetler-esitlik-2811.md` ve Follow'da `Deneme/presetler/rapor.md`. Ölçüm desteklerse A2:
+- Sonuç `implementation/presetler-esitlik-2811.md` ve çalışma arşivinde `Deneme/presetler/rapor.md`. Ölçüm desteklerse A2:
   `sim_yon_paylas` kıyas aracı olarak kalır (g1'in ölçümleri ve Kurt'a giden belge onunla yapıldı).
 
 ## Kayıttan oynatma ve Karşılaştır (K12, 28.11.2026; tasarım §4.5, §4.6, §5.4, §5.5; yapım sırası 5)
@@ -699,7 +699,7 @@ kurar. Arayüz (m20, ar3) bu bölümün istek ve mesaj biçimini kullanır ("Var
 kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
 - Şablonu kopyala → bir satırını değiştir → `blok` isteğiyle tak → shadow mode'da farkı gör (durumun metrikleri,
   `golge_fark_deg`, canlı karşılaştırma) → Farklı kaydet → zinciri o preset'le yeniden aç (aynı bloklar, aynı ayarlar;
-  kare kare iki koşunun yönleri aynı) → Geri al. Her adımın istek / cevap örneği Follow'da
+  kare kare iki koşunun yönleri aynı) → Geri al. Her adımın istek / cevap örneği çalışma arşivinde
   `Deneme/yeni_blok/rapor.md`'ye ve `implementation/yeni-blok-2911.md`'ye.
 
 ## Visual Design
@@ -719,7 +719,7 @@ kapıları: Ahmet'in simi ve arayüzü 5610 / 5611'deyken karışmaz)
 
 ## Existing Code to Leverage
 
-**p1 prototipi (`Follow/3_m06_Simulasyon/Bloklar_Arastirmasi/p1_prototip/`)**
+**p1 prototipi (çalışma arşivi: `p1_prototip`)**
 - `zincir.py`: `KareKaynagi` (ham abonelik, en yeni kare), `SimSaati` (dünya yayınlarken abonelik), `AfLosGonderici`
   (biçim + denetim), `Kayit` (CSV alanları), ana döngü ve kapanış sırası; `algilayici.py`: alt süreç, paylaşılan
   bellek, ısınma, sinyal yok sayma; `bloklar.py`: `Kutu`, `kutu_denetle`, `yon_denetle`, `dene`, `yukle`, `OrtatepeYon`.
@@ -1003,7 +1003,7 @@ Standartlarla çözülmemiş gerilimler (m05 karar verir):
 | m10 işlevleri main'de | Vision, Ortatepe'nin PR'ı | PR yok; **H14** |
 | Kusursuz kutu yayıncısı (`sim-kutu`) | Autopilot `tez/sim/`, m06 (Ahmet) | **A1** EVET (K9); kt'nin yerel dalında var (`deney/m06-sim-kutu`, `a2c5a481f9`), asıl dala alınmadı |
 | Kurt'un AUTO FOLLOW'u simde | yerel `deney/m06-m15-birlesik`, `~/Desktop/Projects/Autopilot-m15-deneme` | var (Adım 42); m06'nın `sim-kutu` commit'i bu dala da alınmalı (yerel, push yok) |
-| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | m06 8 değeri yayınlıyor: yerel dal `deney/m06-acik-bloklar` (`43c06db656` yayın, `bb5e1304af` deneme; simde AF_LOS'la fark 0, 1394 / 1394 kare); asıl dala alınmadı. Sözleşme bu spec'in "Varsayımlar"ında ve Follow'da `sozlesme_gercek_yon.md`; yayın yokken seçenek "veri yok" der. `ground_truth` ve `ground_truth_gecikmeli` preset'leri bunu ister (§17) |
+| Simin gerçek yönü (gereksinim 16) | Autopilot `tez/sim/kutu_paylas.py` (`sim_kutu_paylas`), m06 | m06 8 değeri yayınlıyor: yerel dal `deney/m06-acik-bloklar` (`43c06db656` yayın, `bb5e1304af` deneme; simde AF_LOS'la fark 0, 1394 / 1394 kare); asıl dala alınmadı. Sözleşme bu spec'in "Varsayımlar"ında ve çalışma arşivinde `sozlesme_gercek_yon.md`; yayın yokken seçenek "veri yok" der. `ground_truth` ve `ground_truth_gecikmeli` preset'leri bunu ister (§17) |
 | PX4'ün kabul / ret sayaçları (PX4'e gönder metrikleri) | PX4 köprüsü, m06 (tasarım §5.6) | yok; metrikte "ground truth yok" |
 | Deneme klasörü (kayıttan oynatma, gereksinim 20–22) | m06 `sim_kayit` (k2 `deney/m06-kayit`; sk `deney/m06-sim-kutulari` `d45cebcf39`: kartta `saat.yayin_gecikmesi_ms`, `bloklar.yuvalar`) | var (yerel dallar, asıl dala alınmadı); 51e'den önceki kartlarda gecikme yok: `yayin` videosunda 60 ms varsayılır |
 | `sim_kayit`'ın Vision durumunu dinlemesi (gereksinim 25) | m06 `sim_kayit --vision-durum 5614` (sk) | var (yerel dal); Vision tarafı bu spec'le 5614'e de yollar |
@@ -1074,7 +1074,7 @@ uyar):
   - Olaylar'da sarı satır bir kez.
   - Sim 1'de olağan davranış: 773 karar, 735 gönderildi, 0 ret.
 - **Kılavuz:** "simi kapatmadan zinciri durdur" artık zorunlu değil. Önerilen Bölüm 6 satırı rapordadır (`Deneme/2026-12-14-sim-yeniden-baslatma/rapor.md`).
-- **Bağımsız inceleme (14.12):** engel yok; ORTA 1, KÜÇÜK 4, şüphe 2 (rapor `Follow/3_m06_Simulasyon/Deneme/2026-12-14-sim-yeniden-baslatma-incelemesi/`, repoda değil).
+- **Bağımsız inceleme (14.12):** engel yok; ORTA 1, KÜÇÜK 4, şüphe 2 (rapor çalışma arşivi: `2026-12-14-sim-yeniden-baslatma-incelemesi`, repoda değil).
   - ORTA (düzeltildi): gölge uyarısı açıkken sim yeniden başlar ve active mode yeniden seçilirse zincir `sayi(None)` ile çöküyordu. Aynı çöküş insan pencereden (10 sn) uzun süre kareden çıkınca da oluyordu. Düzeltme: `GolgeKarsilastirma.sifirla()` uyarıyı da kapatır (uyarı unutulan değerler içindi); pencerede yeterli değer yokken süren uyarı active cevabında sayısız yazılır.
 - **Bilinen sınırlar:**
   - Eski sim 2 sn'den kısa sürdüyse yeniden başlama anlaşılmaz; active mode yeni sime taşınır (sahte veriyle 23 AF_LOS).

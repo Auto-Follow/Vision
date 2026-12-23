@@ -18,7 +18,7 @@ Panel {
     readonly property bool twoRows: singleBoxWidth < 150
     readonly property real boxWidth: twoRows ? (width - 2 * bodyMargin - 4 * arrowWidth - 7 * 4) / 4 : singleBoxWidth
     readonly property int boxHeight: 92
-    readonly property var ownerColors: ({ us: "#3A9BDC", ortatepe: "#e8c34a", kurt: "#e8833a", px4: "#8c8c8c" })
+    readonly property var ownerColors: ({ sim: "#3A9BDC", vision: "#e8c34a", follow: "#e8833a", px4: "#8c8c8c" })
 
     heading: "Pipeline"
     subtitle: p.root.replaying ? "kayıttan oynatma: " + (p.root.replay.deneme || "") + " · zincir kayıtlı kareleri yeniden işliyor (üstü mavi çizgili kutular) · PX4'e hiçbir şey gitmez"
@@ -27,7 +27,7 @@ Panel {
     bodyMargin: 8
     buttons: [
         // the preset that runs: its name, "ortak" / "kişisel" / ..., and "değişti" as an editor's title shows an
-        // unsaved file (spec 12; y7); hovering lists what changed
+        // unsaved file (spec 12); hovering lists what changed
         Rectangle {
             objectName: "preset_badge"
             readonly property var st: p.root.presetState
@@ -202,7 +202,7 @@ Panel {
                     border.width: visible && p.root.selectedBlock === parent.b.slot && p.root.isShown("blocks") ? 2 : 1
                     border.color: visible && p.root.selectedBlock === parent.b.slot && p.root.isShown("blocks") ? Theme.accent : "#3a3a3a"
                     readonly property var b: parent.b
-                    // the owner's colour at the left edge (blue us, yellow Ortatepe, orange Kurt, grey PX4)
+                    // the owner's colour at the left edge (blue us, yellow Vision's team, orange follow mode, grey PX4)
                     Rectangle { width: 4; height: parent.height; radius: 2; color: parent.b ? p.ownerColors[parent.b.owner] || "#8c8c8c" : "transparent" }
                     // a playback: the chain's own blocks run again on the recorded frames (spec 8b)
                     Rectangle { visible: parent.b !== undefined && parent.b !== null && parent.b.rerun === true; x: 4; width: parent.width - 8; height: 2; color: Theme.accent }
@@ -297,7 +297,7 @@ Panel {
                         }
                         Text { text: "▸"; color: line.parent.flowing ? Theme.accent : "#666"; font.pixelSize: 13 }
                     }
-                    // blok_io (12.12): does what this arrow carries arrive at the next block? green coming, orange late,
+                    // does what this arrow carries arrive at the next block? green coming, orange late,
                     // grey missing (BlockIo: the next block's input as it reports it, else this block's output); the
                     // tooltip says the expected and the measured rate and how old it is
                     readonly property int fresh: parent.a && parent.a.fresh !== undefined ? parent.a.fresh : -1

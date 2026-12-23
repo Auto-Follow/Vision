@@ -65,7 +65,7 @@ public:
 	// true when the value is used only from the next opening (ports, world)
 	Q_INVOKABLE bool needsRestart(const QString &name) const;
 
-	// The newest <prefix>*.AppImage in ~/Applications, then ~/Desktop (the places Ahmet keeps them); empty if none.
+	// The newest <prefix>*.AppImage in ~/Applications, then ~/Desktop (the usual AppImage folders); empty if none.
 	Q_INVOKABLE static QString findAppImage(const QString &prefix);
 	// An Autopilot folder has PX4's Makefile and the thesis sim folder (tez/sim).
 	Q_INVOKABLE static bool isAutopilotDir(const QString &path);

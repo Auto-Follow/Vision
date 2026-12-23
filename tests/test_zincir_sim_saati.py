@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from vision.zincir.bloklar import EnGuvenli, KusursuzKutu, KutuDinleyici, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon, GroundTruthKutu, KutuDinleyici
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.dongu import Zincir
 from vision.zincir.golge import GolgeKarsilastirma
@@ -141,7 +141,7 @@ class Deneme:
             self.kaynak,
             self.algilayici,
             EnGuvenli(),
-            OrtatepeM10Yon(SITL),
+            GovdeDogrultusuYon(SITL),
             yaz=self.yazilan.append,
             kayit=self.kayit,
             gonderici_kur=self._gonderici,
@@ -298,7 +298,7 @@ def test_gecikme_kuyrugunda_eski_kararin_arkasindaki_yeni_karar_beklemez():
 def test_eski_simin_kutusu_yeni_simin_karesine_verilmez(tmp_path):
     """No box messages in the new simulation: the old boxes must not come back at their times."""
     dinleyici = KutuDinleyici()
-    d = Deneme(tmp_path, algilayici=KusursuzKutu(dinleyici, 0.5, 0.0))
+    d = Deneme(tmp_path, algilayici=GroundTruthKutu(dinleyici, 0.5, 0.0))
     d.z.kutu_dinleyici = dinleyici
     for i in range(10):
         dinleyici.ekle(90.0 + i * KARE_S, [1102.0, 548.0, 1202.0, 748.0, 1.0])
@@ -309,7 +309,7 @@ def test_eski_simin_kutusu_yeni_simin_karesine_verilmez(tmp_path):
 
 def test_yeni_simin_gelmis_kutulari_unutulmaz(tmp_path):
     dinleyici = KutuDinleyici()
-    d = Deneme(tmp_path, algilayici=KusursuzKutu(dinleyici, 0.5, 0.0))
+    d = Deneme(tmp_path, algilayici=GroundTruthKutu(dinleyici, 0.5, 0.0))
     d.z.kutu_dinleyici = dinleyici
     dinleyici.ekle(90.0, [1102.0, 548.0, 1202.0, 748.0, 1.0])
     d.kareler(90.0, 1)

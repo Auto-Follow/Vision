@@ -1,7 +1,7 @@
 // "Rota" (sim only): which route the person walks. The sections come from the route file (tez/sim's rotalar, read
 // only); the one the person is in comes from the plugin (/model/insan/bolum). A click on a section starts there, as
 // "sim_rota <route> <section>" does. The person's height is shown (it is set when the sim opens).
-// Hız (05.12, Ahmet: walking and running): the speed of every "git" line of the routes, chosen live, as sim_rota --hiz
+// Hız (walking and running): the speed of every "git" line of the routes, chosen live, as sim_rota --hiz
 // does (/model/insan/hiz): Rotadaki gibi (the lines' own), Yürüyüş 1,4 m/s, Koşu 3,5 m/s or Özel (0,3–6 m/s). It holds
 // for the route being walked and every route started after it, until the sim is opened again. What is shown is what the
 // plugin says is in force (the box Rota's ayarlar.secilen_hiz_m_s), not only what was asked: a speed the plugin did not
@@ -101,7 +101,7 @@ Item {
                 tip: "sim_dur: insan durur"
                 onClicked: { scene.stopPerson(); r.root.logEvent("İnsan durduruldu", 1) }
             }
-            // an own route file (k6): checked first by m06's sim_rota --denetle, sent only without errors
+            // an own route file: checked first by m06's sim_rota --denetle, sent only without errors
             AfButton {
                 objectName: "route_own"
                 text: setupCheck.routeRunning && r.root.pendingOwnRoute !== "" ? "Denetleniyor…" : "Rota dosyası seç…"

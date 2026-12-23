@@ -96,7 +96,7 @@ public:
 	int shownFrames() const { return _shownFrames.load(); } // different matched frames handed out so far
 
 	// In frame matching the picture changes only with the chain's status packets: a chain slower than the camera (the
-	// COCO model on the CPU: 5-9 a second) makes the picture stutter while the camera's rate is 30 (Ahmet, 05.12: the
+	// COCO model on the CPU: 5-9 a second) makes the picture stutter while the camera's rate is 30 (the
 	// title says the shown rate too). Slow below SLOW_BELOW of the received rate, back at BACK_AT: the rates are counted
 	// over half a second (15 frames at 30 a second), so a chain that keeps up wavers by a frame or two (0.87-1.0)
 	// without the title changing back and forth.
@@ -149,7 +149,7 @@ private:
 	Frame _frame;
 	QImage _fallback;
 
-	QList<QPointer<QQuickItem>> _items;      // window thread only (task group 12, yk)
+	QList<QPointer<QQuickItem>> _items;      // window thread only (task group 12)
 	std::atomic<bool> _redrawAsked{false};  // a redraw is on its way to the window thread
 
 	FrameHistory _history;

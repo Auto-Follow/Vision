@@ -1,4 +1,4 @@
-// The sim's helper scripts the interface starts itself (yb, 01.12; Ahmet: "İkisi birden"): sim_px4_kopru (the Takip
+// The sim's helper scripts the interface starts itself: sim_px4_kopru (the Takip
 // modu and Dron cards, Follow Target in Mod ▾), sim_kutu_paylas (Ground truth) and sim_konum_paylas (Konum kaynağı).
 // Before, the team opened each in a terminal of its own; one forgotten and the trial stopped half way.
 //  - "Simi aç" starts the three (they wait for PX4 and Gazebo themselves: started at once, they work as soon as the sim
@@ -11,13 +11,13 @@
 //    process finder finds them.
 //  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
 //    records' sim_kayit does from its button.
-//  - Konum kaynağı's "Konum hatası" (ar1, 02.12; Ahmet: "hata seçeneklerinden seçim"): Gerçekçi (~3 m) starts
+//  - Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) starts
 //    sim_konum_paylas with --seed 1 (its default error, the same error sequence at every start of the script and on
 //    every computer; it starts with the script, not with the route: two A trials meet the same errors only if the route
 //    starts as long after the script in both), Hatasız with --hata 0 (Follow Target's own behaviour, without
 //    the phone's error).
 //    A change stops the running one with Ctrl+C and starts it again with the new choice; one that does not run only
-//    starts with it next time ("Simi aç" too). The buttons show the running one's error (kon, 04.12), as it tells it in
+//    starts with it next time ("Simi aç" too). The buttons show the running one's error, as it tells it in
 //    /auto_follow/sim_durum (ayarlar.hata): one started from a terminal or before the interface was opened again may
 //    have another than the choice. Neither button when it tells none, or another error. The choice is not saved: every
 //    opening of the interface starts with Gerçekçi, as "Simi aç"'s own choices start with their defaults (a forgotten
@@ -39,7 +39,7 @@ class ProcessFinder;
 // When the sim the interface opened has closed: its PX4 was there and is gone, closed from the interface or by itself.
 // Called once a second with OrphanWatch's "ours" as it is before that second's OrphanWatch update (which forgets "ours"
 // when PX4 and Gazebo are both gone). As OrphanWatch waits before it closes a Gazebo left without PX4, PX4 must have
-// been missing OrphanWatch::OWN_WAIT_MS: one finder scan without it (a flicker) stops nothing (r10 D4, sr 01.12).
+// been missing OrphanWatch::OWN_WAIT_MS: one finder scan without it (a flicker) stops nothing (sr 01.12).
 class HelperWatch
 {
 public:
@@ -94,7 +94,7 @@ public:
 	static constexpr double REAL_ERROR_M = 3;  // [m] sim_konum_paylas's own default error (POSITION_ERROR): Gerçekçi
 	// [ms] a helper the interface started stops by itself once its PX4 has not run this long (Autopilot's
 	// --px4-yoksa-dur, told by AUTO_FOLLOW_PX4_YOKSA_DUR): for when the interface closed before it could stop it
-	// (yardimci_dur_0812). Twice the interface's own wait: while the interface is open, its Ctrl+C comes first.
+	// Twice the interface's own wait: while the interface is open, its Ctrl+C comes first.
 	static constexpr double SELF_STOP_MS = 2 * OrphanWatch::OWN_WAIT_MS;
 
 	// commands: kind -> its command (a bare name on PATH or in ~/.local/bin, or a path); a kind missing: its own name.
@@ -138,7 +138,7 @@ public:
 
 	// the program to start: a path as it is (when it can run), a bare name on PATH, else in ~/.local/bin (where kur.sh
 	// puts the short commands; an interface opened from the menu may have a PATH without it); empty when there is none.
-	// m06's other short commands the window starts (sim_kayit, ozet, karsilastir) are found the same way (sr, 01.12).
+	// m06's other short commands the window starts (sim_kayit, ozet, karsilastir) are found the same way.
 	Q_INVOKABLE static QString resolve(const QString &command);
 	// Olaylar's text when resolve() finds nothing: what to do (kur.sh)
 	Q_INVOKABLE static QString notFound(const QString &kind, const QString &command);

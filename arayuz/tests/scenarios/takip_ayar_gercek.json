@@ -9,10 +9,10 @@
   {"wait": 400},
   {"wait": 1500},
   {"expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_edit_AF_K_DIST').enabled && !(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'param_write_AF_K_DIST').enabled", "why": "kutular kapalı"},
-  {"expect": "blockDetail.kurtSettings.stateText.indexOf('Gerçek uçuşta ayar QGC\\'den yapılır') === 0", "why": "nedeni yazılı"},
+  {"expect": "blockDetail.followParams.stateText.indexOf('Gerçek uçuşta ayar QGC\\'den yapılır') === 0", "why": "nedeni yazılı"},
   {"expect": "params.sent === 0", "why": "gerçek kipte px4-param çalıştırılmadı"},
-  {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'kurt_settings').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"},
+  {"qml": "blockDetail.scrollTo((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_params').mapToItem((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'block_column'), 0, 0).y - 8)"},
   {"wait": 200},
-  {"shot": "kurt_ayar_gercek.png"},
+  {"shot": "takip_ayar_gercek.png"},
   {"quit": 0}
 ]}

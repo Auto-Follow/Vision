@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG17: kayittan oynatmanin istekleri (play, pause, seek, speed), durum
+"""Vision zinciri (m12): kayittan oynatmanin istekleri (play, pause, seek, speed), durum
 mesajinin oynatma alani ve oynatmada PX4'e hicbir sey gitmedigi (spec §22, §23)."""
 
 import csv

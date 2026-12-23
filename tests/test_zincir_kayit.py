@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG3: kayit klasoru ve dosyalari."""
+"""Vision zinciri (m12): kayit klasoru ve dosyalari."""
 
 import csv
 import errno
@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from vision.zincir import ana
-from vision.zincir.bloklar import EnGuvenli, OrtatepeM10Yon
+from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon
 from vision.zincir.dongu import Zincir
 from vision.zincir.durum import durum_paketi
 from vision.zincir.kayit import (
@@ -75,7 +75,7 @@ def test_kayit_klasoru_dosyalar_ezilmez(tmp_path):
         ListeKaynagi(kareler),
         SiraliAlgilayici([[kutu], [], [kutu]]),
         EnGuvenli(),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=lambda s: None,
     )
     zincir.kayit = ana.kayit_ac(ayar, zincir)
@@ -157,7 +157,7 @@ def _kayitli_zincir(tmp_path, yaz, kare_sayisi=60):
         ListeKaynagi(kareler),
         SiraliAlgilayici([[kutu]] * kare_sayisi),
         EnGuvenli(),
-        OrtatepeM10Yon(SITL),
+        GovdeDogrultusuYon(SITL),
         yaz=yaz,
     )
     zincir.kayit = ana.kayit_ac(ayar, zincir)

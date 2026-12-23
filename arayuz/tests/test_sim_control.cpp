@@ -2,8 +2,8 @@
 // also in a Turkish locale; out of range and a wrong folder refused; HEADLESS=1 without Gazebo's window; run in an
 // interactive bash), the orphan Gazebo watch (ours: SIGINT after 5 s, SIGTERM 5 s later; someone else's: a warning
 // after 10 s; another partition's Gazebo is never seen), the keyboard (W + D diagonal, W + S nothing, Shift runs), the
-// mode words and the route request. k1080 (05.12): the camera's size (1920x1080 by default, no prefix; 2304x1296:
-// KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; any other refused). hwm (06.12, ram_0612): gz-transport's queues at 50
+// mode words and the route request. the camera's size (1920x1080 by default, no prefix; 2304x1296:
+// KAMERA_BOYUTU=2304x1296 after INSAN_BOYU; any other refused). gz-transport's queues at 50
 // messages where the user has not set them: in the interface's own process (and so in what it starts), and in the
 // terminal's and Gazebo window's bash after ~/.bashrc.
 #include "process_finder.h"
@@ -56,7 +56,7 @@ void TestSimControl::openCommand()
 		 QString("INSAN_BOYU=1.60 make px4_sitl gz_x500_kamera_35_duz_alan"));
 	QLocale::setDefault(QLocale::c());
 	QCOMPARE(SimOpen::commandLine(dir.path(), 1.5, true), QString("INSAN_BOYU=1.50 make px4_sitl gz_x500_kamera_35_duz_alan"));
-	// gp: without Gazebo's own window, PX4's own switch in front (px4-rc.gzsim starts "gz sim -g" only without it)
+	// without Gazebo's own window, PX4's own switch in front (px4-rc.gzsim starts "gz sim -g" only without it)
 	QCOMPARE(SimOpen::commandLine(dir.path(), 1.72, false), QString("HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"));
 	QCOMPARE(SimOpen::commandLine(dir.path(), 1.85, false),
 		 QString("HEADLESS=1 INSAN_BOYU=1.85 make px4_sitl gz_x500_kamera_35_duz_alan"));
@@ -69,9 +69,9 @@ void TestSimControl::openCommand()
 	QVERIFY(SimOpen::commandLine(dir.filePath("tez"), 1.72, false, &why).isEmpty()); // no Makefile there
 	QVERIFY(why.contains("Makefile"));
 
-	// gp: an interactive bash (-i) reads ~/.bashrc, so its exports (the NVIDIA PRIME lines) reach the sim
+	// an interactive bash (-i) reads ~/.bashrc, so its exports (the NVIDIA PRIME lines) reach the sim
 	const QStringList args = SimOpen::terminalArguments("/a/Autopilot", "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan");
-	// hwm: gz-transport's queues in front, after ~/.bashrc (gzQueuesOfTheSimsBash); the line shown stays as it was
+	// gz-transport's queues in front, after ~/.bashrc (gzQueuesOfTheSimsBash); the line shown stays as it was
 	const QString queues = "GZ_TRANSPORT_SNDHWM=${GZ_TRANSPORT_SNDHWM:-50} GZ_TRANSPORT_RCVHWM=${GZ_TRANSPORT_RCVHWM:-50} ";
 	QCOMPARE(args, QStringList({"--title", "PX4 SITL", "--working-directory", "/a/Autopilot", "--", "bash", "-i", "-c",
 				    queues + "HEADLESS=1 make px4_sitl gz_x500_kamera_35_duz_alan"}));
@@ -81,7 +81,7 @@ void TestSimControl::openCommand()
 
 void TestSimControl::gzQueuesOfThisProcess()
 {
-	// ram_0612: 1000 messages a connection by default, a 1920x1080 frame 6.2 MB: 13 GiB in a minute
+	// 1000 messages a connection by default, a 1920x1080 frame 6.2 MB: 13 GiB in a minute
 	QCOMPARE(GzQueues::LIMIT, 50);
 	QCOMPARE(GzQueues::names(), QStringList({"GZ_TRANSPORT_SNDHWM", "GZ_TRANSPORT_RCVHWM"}));
 	qputenv("GZ_TRANSPORT_SNDHWM", "7"); // the user's value stays
@@ -214,9 +214,9 @@ void TestSimControl::orphanOfSomeoneElsesSim()
 	cmd.close();
 	QFile env(root.filePath("300/environ"));
 	QVERIFY(env.open(QIODevice::WriteOnly));
-	env.write(QByteArray("GZ_PARTITION=claude_g1\0", 23));
+	env.write(QByteArray("GZ_PARTITION=deneme_g1\0", 23));
 	env.close();
-	ProcessFinder ours(root.path(), "claude_ar", 0);
+	ProcessFinder ours(root.path(), "deneme_ar", 0);
 	ours.scanNow();
 	QVERIFY(!ours.gzServer());
 	OrphanWatch mine;
@@ -251,12 +251,12 @@ void TestSimControl::modesAndRoutes()
 {
 	QCOMPARE(FlightModes::commanderWords("AUTO FOLLOW"), QString("mode ext1"));
 	QCOMPARE(FlightModes::commanderWords("Hold"), QString("mode auto:loiter"));
-	QCOMPARE(FlightModes::commanderWords("Follow Target"), QString()); // not px4-commander (PX4 bridge, H27)
+	QCOMPARE(FlightModes::commanderWords("Follow Target"), QString()); // not px4-commander (PX4 bridge)
 	QCOMPARE(SceneSource::routeRequest("takip_testi", "duz"), QString("takip_testi duz"));
 	QCOMPARE(SceneSource::routeRequest("takip_testi", ""), QString("takip_testi"));
 }
 
-// hiz (05.12): the speed of the routes (Rota: Hız). The Özel box takes 0,3 to 6 m/s, a comma or a point; anything else
+// the speed of the routes (Rota: Hız). The Özel box takes 0,3 to 6 m/s, a comma or a point; anything else
 // is not sent. Without Gazebo nothing is sent, but the request is counted (the scenarios check the click).
 void TestSimControl::routeSpeed()
 {
@@ -281,7 +281,7 @@ void TestSimControl::routeSpeed()
 	QCOMPARE(scene.speedRequests(), 2);
 }
 
-// r4 D4: "Simi aç" opened a terminal but make failed: no sim for an hour, then Ahmet opens one in his own terminal.
+// "Simi aç" opened a terminal but make failed: no sim for an hour, then the person opens one in a terminal.
 // Its PX4 ends: only a warning after 10 s, never a Ctrl+C to his Gazebo after 5 s
 void TestSimControl::anOpeningThatNeverCame()
 {
@@ -291,7 +291,7 @@ void TestSimControl::anOpeningThatNeverCame()
 	QVERIFY(w.own());                                         // a minute: PX4 may still be building
 	QCOMPARE(w.update(OrphanWatch::OPEN_WAIT_MS + 1000, false, false), OrphanWatch::None);
 	QVERIFY(!w.own());                                        // old code: ours for ever
-	OrphanWatch jump;                                         // the same with no look in between (r4's k6)
+	OrphanWatch jump;                                         // the same with no look in between
 	jump.openedByUs(0);
 	QCOMPARE(jump.update(60000, false, false), OrphanWatch::None);
 	QCOMPARE(jump.update(3600000, true, true), OrphanWatch::None);
@@ -306,7 +306,7 @@ void TestSimControl::anOpeningThatNeverCame()
 	QCOMPARE(w.update(3611500, false, true), OrphanWatch::Warn);
 }
 
-// r4 D5: "Simi kapat" on a sim opened elsewhere: the confirmation says Gazebo closes too, so it does
+// "Simi kapat" on a sim opened elsewhere: the confirmation says Gazebo closes too, so it does
 void TestSimControl::closingASimOpenedElsewhere()
 {
 	OrphanWatch w;
@@ -320,7 +320,7 @@ void TestSimControl::closingASimOpenedElsewhere()
 	QVERIFY(!w.own());                                       // gone: the next sim is not ours
 }
 
-// r4 D6: a sim closed and opened again starts its real time at 0: the speed is the new sim's at once, not 0 until the
+// a sim closed and opened again starts its real time at 0: the speed is the new sim's at once, not 0 until the
 // new sim is older than the old one was
 void TestSimControl::speedOfANewSim()
 {

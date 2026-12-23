@@ -180,7 +180,7 @@ QString SimHelpers::resolve(const QString &command)
 
 	if (runnable(local)) { return local.absoluteFilePath(); }
 
-	// kur.sh not run since the commands were renamed (23.12.2026): their old links are still there
+	// kur.sh not run since the commands were renamed: their old links are still there
 	static const QHash<QString, QString> before{{"sim_ozet", "ozet"}, {"sim_karsilastir", "karsilastir"}};
 	return before.contains(command) ? resolve(before.value(command)) : QString();
 }

@@ -1,7 +1,7 @@
 // The rules of the sim controls (spec 5), kept out of QML and threads so they can be tested:
 //  - SimOpen: the standard command "Simi aç" types into Ubuntu's terminal ("PX4 SITL"): make px4_sitl
 //    gz_x500_kamera_35_duz_alan, with INSAN_BOYU=<m> in front when the person is not 1.72 m tall (a dot, whatever the
-//    language of the computer), KAMERA_BOYUTU=2304x1296 when the camera is not the default 1920x1080 (k1080, 05.12:
+//    language of the computer), KAMERA_BOYUTU=2304x1296 when the camera is not the default 1920x1080 (05.12:
 //    the real camera's size; Autopilot tez/sim/plugins/kamera_boyutu) and HEADLESS=1 when Gazebo's own window is not
 //    wanted (PX4's own switch: px4-rc.gzsim starts "gz sim -g" only without it); the folder must be an Autopilot
 //    folder. The terminal runs it in an
@@ -12,16 +12,16 @@
 //  - KeyDrive: W A S D (+ Shift) to the person's walking command (/model/insan/cmd_yon: speed and a world heading),
 //    from the drone's heading at that moment (panel.md "Klavyeyle yönetme").
 //  - FlightModes: what each mode of the Mod menu is: a px4-commander word. Follow Target has none in PX4 v1.17 and the
-//    interface opens no MAVLink link (kararlar K12): it waits for the PX4 bridge (H27); until then "QGC'den seçin".
+//    interface opens no MAVLink link (kararlar K12): it waits for the PX4 bridge; until then "QGC'den seçin".
 #pragma once
 
 #include <QObject>
 #include <QStringList>
 #include <QVariantMap>
 
-// gz-transport's queues (hwm, 06.12): ZeroMQ keeps up to 1000 messages a connection by default, at the sender (the gz
+// gz-transport's queues: ZeroMQ keeps up to 1000 messages a connection by default, at the sender (the gz
 // server: GZ_TRANSPORT_SNDHWM) and at the receiver (GZ_TRANSPORT_RCVHWM). A 1920x1080 frame of the camera is 6.2 MB, so
-// one subscriber that fell behind took 13 GiB in about a minute (Follow/3_m06_Simulasyon/Deneme/ram_0612). LIMIT
+// one subscriber that fell behind took 13 GiB in about a minute. LIMIT
 // messages are 1.7 s of the 30 Hz camera, at most ~310 MB a connection; a subscriber further behind loses its oldest
 // messages, the others go on. Only where the user has not set them (Autopilot sim_ortak.GZ_QUEUE_LIMIT is the same).
 class GzQueues
@@ -55,7 +55,7 @@ public:
 	// in an interactive bash (bash -i -c: ~/.bashrc is read, as in a terminal opened by hand); GzQueues::shellPrefix()
 	// in front of the line (not shown in the dialog), so make, PX4 and gz sim get them whatever the terminal passes on
 	static QStringList terminalArguments(const QString &folder, const QString &line);
-	// sim_acilis (06.12): the same, with the line run by script (util-linux, in every Ubuntu: PX4 still has a terminal,
+	// the same, with the line run by script (util-linux, in every Ubuntu: PX4 still has a terminal,
 	// so pxh> and Ctrl+C are as before) that writes everything the terminal shows into log, and the line's exit code
 	// written into exitFile when it ends. The terminal window closes when the line ends, as before: the interface reads
 	// the reason from these two files (SimLaunch).
@@ -76,7 +76,7 @@ class OrphanWatch
 public:
 	enum Action { None = 0, Warn = 1, Interrupt = 2, Terminate = 3 };
 	static constexpr double OWN_WAIT_MS = 5000, TERM_WAIT_MS = 5000, OTHER_WAIT_MS = 10000;
-	// r4 D4: a "Simi aç" whose sim never came (make failed, no terminal) is not ours for ever: a sim first seen more than
+	// a "Simi aç" whose sim never came (make failed, no terminal) is not ours for ever: a sim first seen more than
 	// 15 min later (a PX4 built from nothing takes ~5-10 min) is someone else's
 	static constexpr double OPEN_WAIT_MS = 900000;
 
@@ -86,7 +86,7 @@ public:
 		_seenSinceOpened = false; // it takes PX4 some seconds to appear: until then the sim is still ours
 		_openedMs = nowMs;
 	}
-	// r4 D5: "Simi kapat" on a sim opened elsewhere: the user asked for the whole sim, so its Gazebo is closed after PX4
+	// "Simi kapat" on a sim opened elsewhere: the user asked for the whole sim, so its Gazebo is closed after PX4
 	// as in a sim opened here (PX4 leaves the Gazebo it started running)
 	void closingByUs()
 	{
@@ -123,7 +123,7 @@ public:
 class SimControl : public QObject
 {
 	Q_OBJECT
-	// the sim's camera when none is asked for: the boxes' frame size while no frame came (sim_acilis)
+	// the sim's camera when none is asked for: the boxes' frame size while no frame came
 	Q_PROPERTY(QString defaultCamera READ defaultCamera CONSTANT)
 	Q_PROPERTY(double walkSpeed READ walkSpeed CONSTANT) // [m/s] KeyDrive's, for the texts and the route panel
 	Q_PROPERTY(double runSpeed READ runSpeed CONSTANT)

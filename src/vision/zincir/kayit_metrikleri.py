@@ -1,7 +1,7 @@
 """The metrics of a run of the chain on a record, against the ground truth of the simulation
-(gercek_degerler.csv): the offline measurement of p1 (olcum/degerlendir.py) and m8 (the "same
-frames" comparison of 27.11, cevrimdisi.sh), now in Vision so that "Karşılaştır" gives the same
-numbers (spec §24). The definitions are those of the live metrics (metrikler.py):
+(gercek_degerler.csv): the offline measurement of the prototype (olcum/degerlendir.py) and m08 (the
+"same frames" comparison of 27.11, cevrimdisi.sh), now in Vision so that "Karşılaştır" gives the
+same numbers (spec §24). The definitions are those of the live metrics (metrikler.py):
 
     visible frame        the ground truth says at least 0.5 of the person is in the picture
     found (IoU >= x)     a box of the frame overlaps the true box (cut to the picture) by IoU >= x
@@ -9,13 +9,15 @@ numbers (spec §24). The definitions are those of the live metrics (metrikler.py
                          is in the picture)
     direction error      the angle between the direction of a decision "target" (karar gonder,
                          hedef 1) and the true direction of its frame
-    scope "rota"         the frames while the person walks the route (p1 / m8: between the first and
+    scope "rota"         the frames while the person walks the route (the prototype and m08: between
+    the first and
                          the last row of the route); "hepsi": every frame of the run
 
-The truth row of a frame is the row nearest to its time, at most 11 ms away (p1's rule); a frame
-without one counts only in the denominators p1 gives it (processed frames, false alarm share).
-One difference to p1: "no target while visible" counts the chain's decision "yok" (p1's chain
-had no such word, so degerlendir.py took it for "bekle" and gave 0 for the Vision chain).
+The truth row of a frame is the row nearest to its time, at most 11 ms away (the prototype's rule);
+a frame without one counts only in the denominators the prototype gives it (processed frames, false
+alarm share). One difference to the prototype: "no target while visible" counts the chain's decision
+"yok" (the prototype's chain had no such word, so degerlendir.py took it for "bekle" and gave 0 for
+the Vision chain).
 """
 
 import bisect
@@ -58,7 +60,7 @@ def aci(a: Iterable[float], b: Iterable[float]) -> float:
 
 
 def yuzdelik(x: list[float], p: float) -> float:
-    """p1's percentile: the value at round(p / 100 * (n - 1)) of the sorted values."""
+    """The prototype's percentile: the value at round(p / 100 * (n - 1)) of the sorted values."""
     if not x:
         return math.nan
     s = sorted(x)
@@ -161,7 +163,7 @@ def kare_sonuclari(
     frame, by the frame's kare_no; a record without that column by the frame's time) and its
     truth row. boyut (W, H) [px]: the camera of the record (its card)."""
     af_los = csv_oku(kosu / "af_los.csv")
-    anahtar = "kare_no" if af_los and af_los[0].get("kare_no") else "t_kare"  # r3 D6
+    anahtar = "kare_no" if af_los and af_los[0].get("kare_no") else "t_kare"
     kararlar = {r[anahtar]: r for r in af_los}
     sonuc = []
     for r in csv_oku(kosu / "algilama.csv"):
@@ -225,7 +227,8 @@ def _hedef_yok(k: dict[str, Any]) -> bool:
 
 def _kirilim(kareler: list[dict[str, Any]]) -> dict[str, Any]:
     """Per group: visible frames, share found (IoU >= 0.3), share of the visible frames said "no
-    target", direction error median / p95 of the "target" decisions (p1's kirilim_topla)."""
+    target", direction error median / p95 of the "target" decisions (the prototype's
+    kirilim_topla)."""
     sonuc: dict[str, Any] = {}
     for alan in KIRILIMLAR:
         gruplar: dict[str, dict[str, Any]] = {}
@@ -258,7 +261,8 @@ def _kirilim(kareler: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def ozet(kareler: list[dict[str, Any]], sure_s: float | None = None) -> dict[str, Any]:
-    """The numbers of p1's degerlendir.py (same names) and of the live metrics (recall ...)."""
+    """The numbers of the prototype's degerlendir.py (same names) and of the live metrics (recall
+    ...)."""
     eslesen = [k for k in kareler if k["g"] is not None]
     gorunur = [k for k in eslesen if k["gor"]]
     bulunan3 = [k for k in gorunur if k["en_iyi"] >= BULDU_IOU]
@@ -290,7 +294,7 @@ def ozet(kareler: list[dict[str, Any]], sure_s: float | None = None) -> dict[str
         ),
         "yon_hatasi_derece": hata,
         "yok_orani_gorunurken": _oran(sum(_hedef_yok(k) for k in kararli), len(kararli)),
-        # what Gecikme / gürültü changes in an open loop: how many decisions went, how old (r3 D3)
+        # what Gecikme / gürültü changes in an open loop: how many decisions went, how old
         "gonderilen_karar": len(yaslar),
         "karar_yasi_ms": ozet_degerler(yaslar),
         # the names of the live metrics (metrikler.py, the status), for the interface
@@ -307,7 +311,7 @@ def ozet(kareler: list[dict[str, Any]], sure_s: float | None = None) -> dict[str
 def kapsamlar(
     kareler: list[dict[str, Any]], gercek: Gercek, rota: str | None = None
 ) -> dict[str, Any]:
-    """The numbers of the route's time (p1 / m8's scope) and of every frame."""
+    """The numbers of the route's time (the prototype's and m08's scope) and of every frame."""
     sonuc: dict[str, Any] = {"hepsi": ozet(kareler)}
     r = gercek.rota(rota)
     if r is not None:

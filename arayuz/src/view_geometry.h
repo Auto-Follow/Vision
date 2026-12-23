@@ -32,7 +32,7 @@ public:
 
 	// [u0, v0, u1, v1, ...] in a picture of srcWidth x srcHeight -> the rectangle on area (the picture's place)
 	Q_INVOKABLE static QRectF boxInView(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area);
-	// the same box as drawn (r19, 04.12): only its part on the picture, and which of its edges are its own. An edge the
+	// the same box as drawn: only its part on the picture, and which of its edges are its own. An edge the
 	// picture's edge cuts is left open, so the picture's edge is not taken for where the person ends: the chain cuts its
 	// boxes to the picture (they end at exactly 0 / the width / the height: yolo_cikti, kutu_kirp), the ground truth box
 	// may reach beyond it. {rect: the part on area (a null rectangle when none of it is there), top, bottom, left, right:

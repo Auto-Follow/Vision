@@ -6,7 +6,7 @@
 # ground truth kutusu deney/m06-sim-kutu (a2c5a481f9) tez/sim/kutu_paylas.py. m06'da değişirse burası elle güncellenir.
 #
 # Varsayım (m03/m05 yazılınca güncellenecek): AF_LOS simde udpin:127.0.0.1:14540 (PX4 SITL'in onboard bağlantısı;
-# sim-yon de burayı kullanır); durum UDP 5610, ayar kanalı UDP 5611 (H15); saat Gazebo'nun sim saati.
+# sim-yon de burayı kullanır); durum UDP 5610, ayar kanalı UDP 5611; saat Gazebo'nun sim saati.
 profil: sim
 
 kare_kaynagi:
@@ -18,10 +18,10 @@ kare_kaynagi:
   saat_konusu: /world/{dunya}/clock   # yalnız dünya yayınlarken dinlenir (Adım 33)
 izinli_kaynaklar: [gz, video, kayittan]   # kayittan: bir deneme klasörünün oynatması (spec §20)
 
-# m10'un (Ortatepe) yön hesabının kamera profili: simin varsayılan kamerası 1920×1080 (gerçek kamera, 05.12).
+# m10'un yön hesabının kamera profili: simin varsayılan kamerası 1920×1080 (gerçek kamera).
 kamera_profili: config/kamera/sitl_1920x1080.yaml
 # Simin kameraları (varsayılan önce): kaynağın kamerası (Gazebo'nun camera_info'su, kaydın kartı) hangisininse
-# zincir onu kullanır; 2304×1296: KAMERA_BOYUTU=2304x1296 ile açılan sim ve 05.12'den önceki kayıtlar (Ortatepe'nin
+# zincir onu kullanır; 2304×1296: KAMERA_BOYUTU=2304x1296 ile açılan sim ve 05.12'den önceki kayıtlar (m10'un
 # sitl.yaml'ı olduğu gibi). Hiçbiri tutmazsa "kamera değerleri FARKLI" ve active mode'a geçilmez.
 kamera_profilleri: [config/kamera/sitl_1920x1080.yaml, config/kamera/sitl.yaml]
 
@@ -36,7 +36,7 @@ mavlink:
   baglanti: udpin:127.0.0.1:14540
   golgede_dinle: false             # shadow mode'da MAVLink hiç açılmaz: 14540'ı sim_yon_paylas kullanıyor
   kalp_atisi_bekle_s: 5            # etkine geçerken PX4'ün kalp atışı en çok bu kadar beklenir
-  susma_s: 0.6                     # etkinin ilk mesajından önce (Kurt'un modu eski sırayı 0,5 s'de unutur)
+  susma_s: 0.6                     # etkinin ilk mesajından önce (takip modu eski sırayı 0,5 s'de unutur)
 
 takas_kilidi: yok                  # simde blok takası serbest
 
@@ -48,7 +48,7 @@ komut:
 kayit:
   kok: ~/auto-follow-kayitlar/vision   # her koşu <tarih>_<saat>_<tarif>/ (repo dışı, kural 9)
 
-golge:                             # shadow mode karşılaştırması (Ö2) ve K1 uyarısı
+golge:                             # shadow mode karşılaştırması ve K1 uyarısı
   uyari_deg: 1.0                   # son pencere_s'nin ortancası bunu aşarsa UYARI
   pencere_s: 10
   en_az: 10                        # ortanca için en az bu kadar değer

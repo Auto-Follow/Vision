@@ -1,4 +1,4 @@
-"""Vision zinciri (m12) GG1: tarif ve profil yukleyicisi, vision_zinciri girisi."""
+"""Vision zinciri (m12): tarif ve profil yukleyicisi, vision_zinciri girisi."""
 
 from pathlib import Path
 

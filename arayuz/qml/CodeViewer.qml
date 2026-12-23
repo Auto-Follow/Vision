@@ -1,8 +1,8 @@
-// "Kodu aç" (kurtk, 05.12): the files of Kurt's PX4 module, read inside the interface. A window over the interface
+// "Kodu aç": the files of the follow mode's PX4 module, read inside the interface. A window over the interface
 // (as Yardım): the files on the left (his folder src/modules/auto_follow/, sources first, and msg/AutoFollowStatus.msg),
 // the chosen one on the right in a fixed-width font with line numbers, tabs as PX4 writes them (8: Tools/astyle/astylerc).
 // Read only: text can be selected and copied, never changed, and nothing is ever written back (ModuleCode only reads).
-// An editor would let the file be changed: his code is only read here (Ahmet 27.11).
+// An editor would let the file be changed: the code is only read here.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."

@@ -7,7 +7,7 @@ comes later (the active kip: PX4's heartbeat) is sent when it is known.
     answer   {"tamam": bool, "mesaj": "<Turkish>", "ayarlar": {...}, "no": ...}
 
 The requests (assumption, H15: settled in m20's spec; spec requirement 8): durum; ayar {ad, deger};
-kip {kip}; blok {blok, yol}; kayit {klasor} (Ö1).
+kip {kip}; blok {blok, yol}; kayit {klasor}.
 """
 
 import json

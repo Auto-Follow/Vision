@@ -1,5 +1,5 @@
 """The optional detector of the laptop (m08, spec requirement 3): Ultralytics + PyTorch on the CPU
-with a .pt file, the way of the old simulation and of Ortatepe's training environment. It runs
+with a .pt file, the way of the old simulation and of m07's training environment. It runs
 inside the chain's detector process (kind "ultralytics_pt") and is imported only when chosen: the
 default way (opencv_onnx) needs no torch.
 
@@ -52,7 +52,7 @@ def ortam_kur() -> str:
 
 def pt_sinif_sec(adlar: Any, sinif: int | None = None) -> int:
     """The person class of a .pt model from model.names (dict or list): one class -> 0, else the
-    one named person, else 'sinif'; ModelError with the names (Ö5) otherwise."""
+    one named person, else 'sinif'; ModelError with the names otherwise."""
     if isinstance(adlar, dict):
         adlar = [str(adlar[k]) for k in sorted(adlar)]
     adlar = [str(a) for a in adlar or []]

@@ -1,4 +1,4 @@
-// The Kayıtlar panel's data (spec requirement 8, 29.11): the trial folders sim_kayit writes (m06 Adım 45,
+// The Kayıtlar panel's data (spec requirement 8): the trial folders sim_kayit writes (m06 Adım 45,
 // ~/auto-follow-kayitlar/denemeler/<date>_<time>_<name>/) and the comparisons karsilastir writes
 // (~/auto-follow-kayitlar/karsilastirmalar/), the disk they use, and the programs the panel starts (ozet, karsilastir)
 // watched until they end. Everything is read on a worker thread: the window thread never opens a trial's file. The
@@ -73,7 +73,7 @@ public:
 	Q_INVOKABLE void measureDisk();
 	Q_INVOKABLE QVariantMap trial(const QString &folder) const; // a row of the list, {} = not in it
 	// The earlier comparison of these trial folders: karsilastir names its folder after the trial folders (m06 53g,
-	// shortened with a hash when long); {} when there is none. Never by the trials' names (r5 C1).
+	// shortened with a hash when long); {} when there is none. Never by the trials' names.
 	Q_INVOKABLE QVariantMap comparisonOf(const QStringList &folders) const;
 	Q_INVOKABLE QVariantMap comparisonAt(const QString &path) const;  // the listed comparison in that folder, {} = none
 	static QString comparisonDirName(const QStringList &dirs);        // karsilastir.py's output_name
@@ -89,7 +89,7 @@ public:
 
 	// --- the worker's pieces (public for the tests) ---
 	// one row: folder, dir, name, when, durationS, source, preset, model, follower, halfInView, distance, drops,
-	// dropsManual, hasVideo, hasSummary, hasSummaryText, hasKurtAnalysis, state, problem, sizeBytes, personSpeed (the
+	// dropsManual, hasVideo, hasSummary, hasSummaryText, hasFollowAnalysis, state, problem, sizeBytes, personSpeed (the
 	// person's chosen speed in words, "değişti", "—"), personSpeedTip, personSpeedChanged
 	static QVariantMap trialRow(const QString &folder, const QVariantMap &card, const QString &cardError,
 				    const QByteArray &summaryJson, const QStringList &files, double sizeBytes);

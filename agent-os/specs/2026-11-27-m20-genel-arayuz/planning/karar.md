@@ -6,8 +6,8 @@ Hüseyin H5'i ("arayüz nerede: Vision m20 mi, Autopilot m06 mı?") cevaplayınc
 reponun `agent-os/specs/` altına taşır (§3'teki tabloya göre).
 
 Dayanaklar: `agent-os/product/` (mission, roadmap m06/m17/m20/m24, tech-stack §7 "Karar bekliyor"), çatı `CLAUDE.md`
-(kural 4, 7, 9, 10, 11), `Follow/devir.md` bölüm 000 (Hüseyin'in 23.11 istekleri), tasarım belgesi
-`Follow/m06_Bloklar_ve_Arayuz_Tasarimi.pdf` (Bölüm 1–3, 7–11, H1–H16), `Bloklar_Arastirmasi/kararlar.md` (K1, K5–K7),
+(kural 4, 7, 9, 10, 11), çalışma arşivi: `devir.md` bölüm 000 (Hüseyin'in 23.11 istekleri), tasarım belgesi
+çalışma arşivi: `m06_Bloklar_ve_Arayuz_Tasarimi.pdf` (Bölüm 1–3, 7–11, H1–H16), `Bloklar_Arastirmasi/kararlar.md` (K1, K5–K7),
 `a4_arayuz/rapor.md`, `u1_arayuz_iskelet/rapor.md` (+ `ekran/`, `src/`, `qml/`), asıl daldaki
 `agent-os/specs/2026-11-16-m06-sim-v2/panel.md` (v10), komşu taslaklar (`Deneme/vision_zinciri_spec/`,
 `Deneme/kayit/spec_md_notu.md`, `Deneme/insan_boyu/rapor.md`, kt'nin `sim_kutu_paylas`'su).

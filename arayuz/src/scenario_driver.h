@@ -69,7 +69,7 @@ private:
 	int _index{0};
 	int _failures{0};
 	QVariantMap _extra; // extra fields for the measurement file ("note")
-	// mk (01.12): "send_udp" with "every_ms": the same datagram again and again, as PX4 and the PX4 bridge send theirs,
+	// "send_udp" with "every_ms": the same datagram again and again, as PX4 and the PX4 bridge send theirs,
 	// until "stop_udp" names the file (or the scenario ends); by the file's name
 	QHash<QString, QTimer *> _senders;
 };
