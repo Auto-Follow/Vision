@@ -15,6 +15,10 @@
    "why": "açılışta açık (13.12): yapay ufuktan sonra, ikinci; 2B yapay ufuk ayrı gösterge"
   },
   {
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var h = f(numbersPanel, 'gauge_qgcAttitudeIndicator'), g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); return h.y === g.y && g.x > h.x && Math.abs(h.width - g.width) < 2 && h.height === g.height && v.drawnBounds().width >= 0.8 * v.width })()",
+   "why": "yapay ufuk ve 3B yan yana, aynı boyda; 3B'nin iki yanında boşluk yok (çizim genişliğin en az %80'i)"
+  },
+  {
    "qml": "numbersPanel.toggle('qgcAttitudeIndicator'); numbersPanel.toggle('attitude3d'); numbersPanel.toggle('attitude3d')"
   },
   {
@@ -29,8 +33,8 @@
    "why": "MAVLink yokken gri, — ve nedeni"
   },
   {
-   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var o = f(numbersPanel, 'gauge_ground'); return Math.abs(g.width - (2 * o.width + 6)) < 2 && Math.abs(g.height - (3 * o.height + 12)) < 2 && v.width >= 200 && v.height >= 160 })()",
-   "why": "iki sütun, üç satır; görünüm okunur boyda"
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var o = f(numbersPanel, 'gauge_ground'); return Math.abs(g.width - o.width) < 2 && Math.abs(g.height - (3 * o.height + 12)) < 2 && v.width >= 185 && v.height >= 160 })()",
+   "why": "bir sütun, üç satır; görünüm okunur boyda"
   },
   {
    "send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin",
@@ -163,8 +167,8 @@
    "wait": 500
   },
   {
-   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height && b.width > 320 })()",
-   "why": "geniş kartta büyüyor, yine içinde"
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height && Math.abs(g.width - f(numbersPanel, 'gauge_ground').width) < 2 })()",
+   "why": "geniş kartta da bir sütunda kalıyor, çizim içinde"
   },
   {
    "shot": "ekran/yonelim_3b_genis.png"

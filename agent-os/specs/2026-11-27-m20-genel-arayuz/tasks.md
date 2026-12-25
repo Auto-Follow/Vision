@@ -1809,3 +1809,10 @@ kanıt programı koşuldu.
   - Testler: `test_block_io` (2 yeni), `test_px4_bridge`, `scenario_block_closed_card` (eski kodda 22 denetim düşer), `test_zincir_blok_bicimi.py` (9 yeni durum)
   - Ertelendi (22.12 kapsam kararı; Follow `Bekleyen_Isler.md` bölüm E): kapalı kartın uyarılarını koruyan senaryo (O4) ve bütün küçükler (K1–K8). Yeni inceleme turu yok.
 - [ ] "Kendin dene" (Ahmet)
+
+### 25.12.2026 — Yapay ufuk ve Yönelim (3B) küçüldü
+İstek: iki gösterge çok büyük, 3B'nin kenarlarında boşluk var. Neden: ikisi de iki sütun genişliğindeydi; üst üste durup kartın 618 pikselinin 582'sini kaplıyorlardı, 3B çizimi 497 px genişliğindeki yerde 210 px'ti.
+- [x] İkisi de bir sütun: yan yana, aynı boyda (551 px'lik kartta 521×288 yerine 258×288); 3B çizimi genişliğin en az %80'i. Bir sütunun 209 px'ten dar olduğu yerde eskisi gibi iki sütun (yoksa ufkun sayıları üst üste biniyor).
+- [x] 3B'nin açı yazısı dar yerde iki satır (Heading altta).
+- [x] Terminaldeki `NumbersPanel.qml … Binding loop detected for property "width"` uyarısı: ızgaranın genişliği kaydırma çubuğuna, o da ızgaranın ölçülen yüksekliğine bağlıydı; yükseklik artık satır sayısından hesaplanıyor.
+- Testler: `scenario_attitude_3d` (yan yana, boşluksuz), `scenario_yapay_ufuk` (yeni boy), `scenario_reopen_2` (döngü uyarısı); ctest 313/313, derleme uyarısı 0.
