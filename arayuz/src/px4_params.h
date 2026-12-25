@@ -74,7 +74,7 @@ public:
 	// The rows of an option's PX4 parameters on its card: the names its params gives (named, in the catalogue's order,
 	// with its Turkish line, lines), then every known name beginning with prefix that it does not give, by name, with
 	// PX4's shortDesc (meta). Each row: {name, what, extra (no line in the catalogue), missing}. Missing: a name of the
-	// catalogue that is not known while some of tthe option's names are (a known name of another option says nothing).
+	// catalogue that is not known while some of the option's names are (a known name of another option says nothing).
 	static QVariantList rowsOf(const QStringList &named, const QVariantMap &lines, const QString &prefix, const QStringList &known,
 				   const QHash<QString, Meta> &meta);
 	// a value typed on the card ("0,8" or "0.8") against PX4's limits: {ok, value, text (for param set), why (Turkish)}

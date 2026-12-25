@@ -244,7 +244,7 @@ int main(int argc, char **argv)
 	ReplayVideo replayVideo(&camera);   // the Kamera box "kayıttan" (spec 8b)
 	TrialTimeline timeline;             // the played trial's time line, the comparison's result
 	RecordedScene recordedScene(&timeline); // the played trial's scene for the top view and the numbers (spec 14b)
-	// the easy shutdown: the easy shutdown; Simi kapat, closing the window and the signals stop what runs in order
+	// the easy shutdown: Simi kapat, closing the window and the signals stop what runs in order
 	// (sim only)
 	StopAll stopAll(&processes, &simHelpers, &records, &simControl);
 	// SIGHUP / SIGINT / SIGTERM: the first goes to the window (StopAll in the sim), a second closes the interface at once

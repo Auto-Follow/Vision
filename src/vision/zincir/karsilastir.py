@@ -496,8 +496,8 @@ class KarsilastirmaSureci:
             "PYTHONPATH": os.pathsep.join([str(src), os.environ.get("PYTHONPATH", "")]),
         }
         # the process runs in the chain's folder: every relative path of the request (cikti,
-        # deneme, taban, A / B and the paths in a section) means what it means to the chain
-        # ; -P keeps that folder out of sys.path (only src/ is imported from)
+        # deneme, taban, A / B and the paths in a section) means what it means to the chain;
+        # -P keeps that folder out of sys.path (only src/ is imported from)
         komut = [
             sys.executable, "-P", "-m", "vision.zincir.karsilastir", str(deneme), yuva,
             _ad(a), _ad(b), "--cikti-klasoru", str(yol), *(["--taban", taban] if taban else []),

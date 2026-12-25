@@ -157,7 +157,7 @@ void CameraSource::work()
 		}
 
 		// frame matching: keep the very frame shown live, with its sim time (only while asked). The image is shared with
-		// the live one, not copied: as sharp as live , at the cost of memory
+		// the live one, not copied: as sharp as live, at the cost of memory
 		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) { _history.push(stamp, half); }
 
 		publishFrame(half, arrival);
