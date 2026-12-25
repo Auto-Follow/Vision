@@ -27,8 +27,8 @@ Panel {
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun Altitude'u" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
         { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
-        // the 3D attitude view (its own, apart from QGC's 2D attitude indicator): two columns, three rows, as that one
-        { id: "attitude3d", name: "Yönelim (3B)", instrument: "attitude3d", columnSpan: 2, rowSpan: 3 },
+        // the 3D attitude view (its own, apart from QGC's 2D attitude indicator); its size as that one's (spanOf)
+        { id: "attitude3d", name: "Yönelim (3B)", instrument: "attitude3d" },
         // QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
         // qgc = the name under the value on QGC's screen (the bar's own labels,
         // InstrumentValueData's text, not the facts' longer shortDescription); "⏱": QGC's stopwatch icon
@@ -41,11 +41,10 @@ Panel {
         { id: "qgcFlightDistance", name: "Uçuş mesafesi", qgc: "Flight Distance", key: "flightDistance", unit: "m" },
         { id: "qgcRoll", name: "Roll", qgc: "Roll", key: "roll", unit: "°" },
         // QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT: PX4 v1.17 never sends it for a multicopter, only
-        // in the list), its battery (BATTERY_STATUS) and its attitude indicator (QGCAttitudeWidget), two columns wide
-        // and three rows high (its numbers readable)
+        // in the list), its battery (BATTERY_STATUS) and its attitude indicator (QGCAttitudeWidget)
         { id: "qgcNextWaypoint", name: "Sonraki noktaya uzaklık", qgc: "Next WP distance", key: "nextWaypointDistance", unit: "m" },
         { id: "qgcBattery", name: "Battery", special: "battery" },
-        { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude", columnSpan: 2, rowSpan: 3 }
+        { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude" }
     ]
     function entryOf(id) { return catalog.filter(function (c) { return c.id === id })[0] }
     function isQgc(c) { return c.qgc !== undefined || c.special !== undefined }
@@ -106,7 +105,10 @@ Panel {
     readonly property int gaugeMinWidth: 190   // "00:00:00" at the value's size, and the margins
     readonly property int gaugeMinHeight: 92   // name, value, the grey line
     readonly property int columns: grid.columns
-    readonly property bool scrolls: flick.contentHeight > flick.height + 0.5
+    // from the rows, not from what the grid measures: the grid's width leaves room for the scroll bar, and its height
+    // follows its width (Qt: "Binding loop detected for property width")
+    readonly property real gridHeight: grid.rows * grid.rowHeight + (grid.rows - 1) * grid.rowSpacing
+    readonly property bool scrolls: gridHeight > flick.height
     property double now: Date.now()
     Timer { interval: 1000; running: p.visible; repeat: true; onTriggered: p.now = Date.now() }
 
@@ -209,11 +211,25 @@ Panel {
 
     // the rows of the grid: GridLayout's flow puts each in the next free cell where all of it fits (the cells
     // under and beside a bigger one are taken)
+    // The two instruments (attitude indicator, 3D view) take one column each, so that they stand side by side and their
+    // pictures, about as wide as high, leave no empty sides; two columns only where one is too narrow to read. Two rows
+    // where the rows are high enough for a square picture, else three.
+    function isInstrument(id) { return id === "qgcAttitudeIndicator" || id === "attitude3d" }
     function spanOf(id, columns) {
-        var c = entryOf(id)
-        return { columns: Math.min(columns, c && c.columnSpan ? c.columnSpan : 1), rows: c && c.rowSpan ? c.rowSpan : 1 }
+        return isInstrument(id) ? { columns: Math.min(columns, instrumentColumns), rows: instrumentRows } : { columns: 1, rows: 1 }
     }
-    function gridRows(ids, columns) {
+    readonly property int instrumentMinWidth: 209   // under it the ladder's numbers of the attitude indicator run into each other
+    readonly property int instrumentText: 63        // the height of its name, grey line and margins
+    readonly property real cellWidth: (flick.width - 10 - grid.columnSpacing * (columns - 1)) / columns   // 10: the scroll bar's place
+    readonly property int instrumentColumns: cellWidth >= instrumentMinWidth ? 1 : 2
+    readonly property int instrumentRows: {
+        var rows = gridRows(shown, columns, 2)
+        var high = 2 * rowHeightFor(rows) + grid.rowSpacing
+        return high - instrumentText >= instrumentColumns * cellWidth - 24 ? 2 : 3
+    }
+    function rowHeightFor(rows) { return Math.max(gaugeMinHeight, Math.floor((flick.height - grid.rowSpacing * (rows - 1)) / rows)) }
+    // high: the rows an instrument takes (instrumentRows when not given)
+    function gridRows(ids, columns, high) {
         var taken = {}, row = 0, col = 0, rows = 1
         var free = function (r, c, sp) {
             if (c + sp.columns > columns) return false
@@ -221,7 +237,8 @@ Panel {
             return true
         }
         for (var i = 0; i < ids.length; i++) {
-            var sp = spanOf(ids[i], columns)
+            var sp = isInstrument(ids[i]) ? { columns: Math.min(columns, instrumentColumns), rows: high || instrumentRows }
+                                          : { columns: 1, rows: 1 }
             while (!free(row, col, sp)) { if (++col >= columns) { col = 0; row++ } }
             for (var r = 0; r < sp.rows; r++) for (var k = 0; k < sp.columns; k++) taken[(row + r) + ":" + (col + k)] = true
             rows = Math.max(rows, row + sp.rows)
@@ -321,19 +338,19 @@ Panel {
         objectName: "numbers_flick"
         anchors.fill: parent
         clip: true
-        contentHeight: grid.implicitHeight
+        contentHeight: p.gridHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+        ScrollBar.vertical: ScrollBar { policy: p.scrolls ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         GridLayout {
             id: grid
             objectName: "numbers_grid"
-            width: flick.width - (flick.contentHeight > flick.height ? 10 : 0)
+            width: flick.width - (p.scrolls ? 10 : 0)
             // four or fewer stay two by two; more of them take as many columns as fit (QGC's bar: up to 4)
             columns: p.shown.length <= 4 ? 2 : Math.max(2, Math.min(4, Math.floor((flick.width + columnSpacing) / (p.gaugeMinWidth + columnSpacing))))
             readonly property int rows: p.gridRows(p.shown, columns)
             // not squeezed below its text (92, was 76): a scroll bar instead
             // whole pixels: the layout rounds each row up, fractions would add up to a scroll bar
-            readonly property real rowHeight: Math.max(p.gaugeMinHeight, Math.floor((flick.height - rowSpacing * (rows - 1)) / rows))
+            readonly property real rowHeight: p.rowHeightFor(rows)
             rowSpacing: 6
             columnSpacing: 6
             Repeater {

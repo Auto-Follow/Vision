@@ -455,14 +455,21 @@ void AttitudeView3D::paint(QPainter *painter)
 		painter->drawPolygon(f.corners);
 	}
 
-	// the three angles, top left (QGC's names)
+	// the three angles, top left (QGC's names); the heading on a line of its own where one line is too narrow
 	if (_live) {
 		font.setPixelSize(13);
 		font.setBold(false);
 		painter->setFont(font);
 		painter->setPen(QColor("#bfbfbf"));
 		const int heading = (int(std::lround(_attitude.z())) % 360 + 360) % 360;
-		painter->drawText(QPointF(4, 4 + QFontMetricsF(font).ascent()),
-		                  QStringLiteral("Roll %1° · Pitch %2° · Heading %3°").arg(std::lround(_attitude.x())).arg(std::lround(_attitude.y())).arg(heading));
+		const QFontMetricsF small(font);
+		const QString tilt = QStringLiteral("Roll %1° · Pitch %2°").arg(std::lround(_attitude.x())).arg(std::lround(_attitude.y()));
+		const QString turn = QStringLiteral("Heading %1°").arg(heading);
+		const QString all = tilt + QStringLiteral(" · ") + turn;
+		// the widest numbers decide, so that the line does not jump between one and two as the drone turns
+		const bool one = small.horizontalAdvance(QStringLiteral("Roll -180° · Pitch -90° · Heading 360°")) <= width() - 8;
+		painter->drawText(QPointF(4, 4 + small.ascent()), one ? all : tilt);
+
+		if (!one) { painter->drawText(QPointF(4, 4 + small.ascent() + small.height()), turn); }
 	}
 }
