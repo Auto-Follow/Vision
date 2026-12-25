@@ -1080,3 +1080,11 @@ uyar):
   - Eski sim 2 sn'den kısa sürdüyse yeniden başlama anlaşılmaz; active mode yeni sime taşınır (sahte veriyle 23 AF_LOS).
   - Sim açılıp ilk kareler gelmeden seçilen active mode ilk karelerde geri alınır: active mode'u kamera görüntüsü geldikten sonra seç.
   - Zincir zaten shadow mode'dayken sim yeniden başlarsa arayüzde satır çıkmaz (spec'e uygun; `olaylar.txt`'de var).
+
+## "Hedef yok"u bekletme (deneme seçeneği, 25.12.2026)
+
+- **Neden:** gerçek model görüntüdeki insanı bazı karelerde kaçırıyor. Zincir her birinde "hedef yok" gönderince AUTO FOLLOW fren yapıyor ve uzaklaşan insanı bırakıyor (Autopilot `agent-os/specs/2026-12-24-m06-mod-acma/sonuc.md`).
+- **Seçenek:** `gonderici.yok_bekletme_s` [sn, 0–1]. Yönü olan son kareden bu süre geçmeden gelen kutusuz karenin kararı "yok" yerine "bekle" olur; mesaj gitmez.
+- **Varsayılan bugünkü davranış:** anahtar yazılmazsa ya da 0 ise hiçbir şey değişmez. Ortak preset'lerin hiçbirinde yok; varsayılan ayarlara da eklenmedi, bu yüzden kaydedilen preset'ler aynı kalır.
+- **Varsayım:** kural ve değeri Pi ↔ Pixhawk arayüzüne aittir (ortak spec m05 yazılmadı). Ölçümü Autopilot `2026-12-25-m06-hedef-yok-bekletme`.
+- **Sınır:** arayüzdeki "PX4'e gönder" kartı bu ayarı göstermez; zincir açılışta bir satır yazar.

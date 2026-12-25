@@ -5,7 +5,9 @@ planning/visuals/01-uc-katman-bloklar.png).
 The decision of a frame (karar), as sim-yon decides (m11 brings the tolerance of a lost target):
     gonder   a direction was found: sent with "target" (data[5] = 1)
     yok      no box (or a failed frame): the last valid direction with "no target" (data[5] = 0)
-    bekle    a box but no direction for it, or the clock not known yet: this frame says nothing
+    bekle    a box but no direction for it, or the clock not known yet: this frame says nothing;
+             with gonderici.yok_bekletme_s (a trial, off unless the preset has it) also a frame
+             without a box so soon after the last direction, instead of "yok"
     durdu    the blocks failed for HATA_SURESI_S without a break: nothing is sent until a block
              or the kip is chosen again (spec requirement 9)
     atla     left out by the disturber's "her N"
@@ -184,6 +186,8 @@ class Zincir:
         self.istenen_kip = ayar["kip"]
         mav = ayar["mavlink"]
         en_eski = ayar["gonderici"]["en_eski_s"]
+        self.yok_bekletme_s = float(ayar["gonderici"].get("yok_bekletme_s", 0.0))
+        self._son_yon_t: float | None = None  # [s] the last frame with a direction
         self._gonderici_kur = gonderici_kur or (
             lambda: MavlinkGonderici(mav["baglanti"], mav["baud"], en_eski)
         )
@@ -253,6 +257,7 @@ class Zincir:
         self.golge_gonderici.son_t = None
         self.metrikler = Metrikler()
         self.onceki, self.son_yon = None, (1.0, 0.0, 0.0)
+        self._son_yon_t = None
         self.hata_baslangic = None
         if self.golge is not None:
             self.golge.sifirla()
@@ -368,7 +373,7 @@ class Zincir:
             self.onceki = secilen
         simdi = self.kaynak.simdi()
         if yon is not None:
-            self.son_yon = yon
+            self.son_yon, self._son_yon_t = yon, kare.t_cekim
         if self.durdu:
             karar = "durdu"
         elif simdi is None:
@@ -379,6 +384,8 @@ class Zincir:
         elif secilen is not None:
             karar = "bekle"  # a box without a direction: this frame says nothing
             self.sayaclar["yonsuz"] += 1
+        elif self._son_yon_t is not None and kare.t_cekim - self._son_yon_t < self.yok_bekletme_s:
+            karar = "bekle"  # a short gap: silence, which the follow mode bridges by itself
         else:
             karar = "yok"
         if self.golge is not None:
