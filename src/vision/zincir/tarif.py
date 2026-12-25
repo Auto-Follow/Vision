@@ -219,7 +219,10 @@ SEMA: dict[str, Any] = {
     },
     "bozucu": {"gecikme_ms": (SAYI, _aralik(0, 1000)), "her": (TAM, _aralik(1, 30))},
     "bozucu_izni": (BOOL, None),
-    "gonderici": {"en_eski_s": (SAYI, _aralik(0.01, 5.0))},
+    "gonderici": {
+        "en_eski_s": (SAYI, _aralik(0.01, 5.0)),
+        "yok_bekletme_s": (SAYI, _aralik(0, 1.0)),  # optional, a trial: see dongu.py, "bekle"
+    },
     "mavlink": {
         "baglanti": (METIN, None),
         "baud": (TAM, _aralik(1200, 4_000_000)),

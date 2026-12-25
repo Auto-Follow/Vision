@@ -250,6 +250,11 @@ def calistir(ayar: dict[str, Any]) -> int:
         for uyari in sha256_uyarilari(ayar, zincir):  # a warning, not a refusal (spec §30)
             print(f"UYARI: {uyari}", flush=True)
             zincir.olay("blok dosyası değişmiş", uyari)
+        if zincir.yok_bekletme_s:
+            print(
+                f'Deneme: "hedef yok" ancak insan {zincir.yok_bekletme_s:g} sn bulunamayınca gider',
+                flush=True,
+            )
         if zincir.istenen_kip == "golge":
             print("Shadow mode: PX4'e hiçbir şey gönderilmez; yalnız durum ve kayıt.", flush=True)
         zincir.baslat()
