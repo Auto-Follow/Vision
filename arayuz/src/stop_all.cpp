@@ -92,8 +92,8 @@ QList<StopPlan::Action> StopPlan::begin(Purpose purpose, const Facts &facts, dou
 	_active = !_steps.isEmpty();
 	QList<Action> actions;
 
-	// OrphanWatch closes Gazebo only in a sim of ours: "Simi kapat" made a sim opened elsewhere ours before PX4's Ctrl+C
-	//, so that its helpers also stop when it is gone (HelperWatch); again at Gazebo's turn (below)
+	// OrphanWatch closes Gazebo only in a sim of ours: "Simi kapat" made a sim opened elsewhere ours before PX4's Ctrl+C,
+	// so that its helpers also stop when it is gone (HelperWatch); again at Gazebo's turn (below)
 	if (std::any_of(_steps.begin(), _steps.end(), [](const Step & s) { return s.id == "px4"; })) {
 		actions << Action{"own_sim", "gazebo"};
 	}

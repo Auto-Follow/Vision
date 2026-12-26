@@ -10,8 +10,7 @@ of the same frame.
     golge_ortanca_deg  the median of the values of the last pencere_s [s, the source's clock];
                        None with fewer than en_az values
     golge_uyari        the median above uyari_deg (K1: 1 deg; the prototype caught a block that
-    forgot the
-                       tilt of the camera by 35 deg in the shadow)
+                       forgot the tilt of the camera by 35 deg in the shadow)
 
 With the perfect box detector and m10 the angle is 0 by construction; it measures the error of
 another detector or of another direction block.

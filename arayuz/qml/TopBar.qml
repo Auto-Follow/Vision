@@ -126,6 +126,7 @@ Rectangle {
                 enabled: !opening
                 hoveredWhileOff: !enabled && simControlsHover.hovered && simControlsHover.point.position.x < width
                 tip: simStatus.running ? "Simi sürdür (P)" : !opening ? "Simi aç…"
+                     : s.root.gazeboDied ? "Gazebo aniden kapandı: önce Durum'dan simi kapat"
                      : simLaunch.opening ? "Sim açılıyor: terminalde derleniyor olabilir, \"PX4 SITL\" penceresine bak"
                      : "Sim açılıyor…"
                 onClicked: simStatus.running ? simStatus.resume() : s.root.openSimDialog()

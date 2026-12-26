@@ -1,0 +1,14 @@
+{"steps": [
+  {"print": "Uyum denetimi B5: arayüzün üç portu da başka bir programda (samples/bin/dolu_portlar.py): Durum her birini söyler"},
+  {"wait_until": "presets.ready", "at_most": 15000, "must": true},
+  {"wait": 500},
+  {"expect": "!mavlink.portOpen && !vision.portOpen && !bridge.portOpen", "why": "üç port da açılamadı"},
+  {"expect": "root.statusItem('PX4').level === 3 && root.statusItem('PX4').message.indexOf('port ' + mavlink.port + ' açılamadı') === 0", "why": "MAVLink portu Durum'da"},
+  {"expect": "(function () { var i = root.statusItem('Vision portu'); return !!i && i.level === 3 && i.message.indexOf('port ' + settings.visionStatusPort + ' açılamadı') === 0 })()", "why": "zincirin portu Durum'da (eskiden sessizdi: Bloklar boş kalıyordu)"},
+  {"expect": "(function () { var i = root.statusItem('Köprü portu'); return !!i && i.level === 3 && i.message.indexOf('port ' + settings.bridgePort + ' açılamadı') === 0 })()", "why": "PX4 köprüsünün portu Durum'da (eskiden sessizdi: Takip modu ve Dron kartları boş kalıyordu)"},
+  {"click_item": "status"},
+  {"wait": 500},
+  {"shot": "dolu_portlar.png"},
+  {"key": "Escape"},
+  {"quit": 0}
+]}

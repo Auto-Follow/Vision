@@ -431,7 +431,7 @@ def test_kayittan_okuyan_kaynaklar_topic_yazmaz():
         assert "from" not in girdi and "gz" not in girdi["signal"] + girdi["link"], ad
     oynatma = _secenek("kare_kaynagi", "kayittan")["input"]["link"]
     assert kayittan.VIDEO in oynatma and kayittan.KARELER in oynatma
-    assert "input" not in _secenek("kare_kaynagi", "gz")  # the card's own input is tthe option's
+    assert "input" not in _secenek("kare_kaynagi", "gz")  # the card's own input is the option's
 
 
 def test_secenek_girdisi_ortak_kurallara_uyar():

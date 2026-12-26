@@ -362,7 +362,20 @@ ApplicationWindow {
         onTriggered: if (!armedSeen && !mavlink.armed) root.logEvent("Takeoff: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir (nedeni 'PX4: …' satırında)", 2)
     }
     property bool watchSim: simStatus.running
-    onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
+    // Gazebo is silent for more than 2 s while it loads its world (the sim's opening): not said while its server runs,
+    // unless the silence lasts (simSilent)
+    property bool simSaid: false   // the last line said "çalışıyor"
+    function saySim(running) {
+        if (simSaid === running) return
+        simSaid = running
+        logEvent(running ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", running ? 0 : 2)
+    }
+    onWatchSimChanged: {
+        if (watchSim) { simSilent.stop(); saySim(true) }
+        else if (processes.gzServer) simSilent.restart()
+        else saySim(false)
+    }
+    Timer { id: simSilent; interval: 10000; onTriggered: root.saySim(false) }
 
     // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
     // a chain that is silent for a moment while it plays (a slow frame) keeps the playback open; one that ended does not
@@ -627,11 +640,12 @@ ApplicationWindow {
     }
 
     // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
-    // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
-    // at a folder, or while the program this interface started has not ended: found again after a reopening.
+    // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition) or while the program this
+    // interface started has not ended: found again after a reopening. Not the link denemeler/aktif: a sim_kayit that died
+    // suddenly (kill -9, the power) leaves it behind, and the button would only stop, for good, with nothing to stop.
     // processes.kinds, not isRunning: a binding follows properties, never a call's result (it showed no sim_kayit
     // started in a terminal before its folder, and once it had, it kept showing it after it ended)
-    readonly property bool recording: sim && (processes.kinds.indexOf("sim_kayit") >= 0 || records.activeFolder !== "" || records.jobs.indexOf("sim_kayit") >= 0)
+    readonly property bool recording: sim && (processes.kinds.indexOf("sim_kayit") >= 0 || records.jobs.indexOf("sim_kayit") >= 0)
     property double recordStartSim: -1   // the sim time the interface first saw the recording (when no Kayıt message)
     onRecordingChanged: {
         recordStartSim = recording && simStatus.running ? simStatus.simTime : -1
@@ -832,6 +846,18 @@ ApplicationWindow {
     onSystemDiffersChanged: if (!systemDiffers) otherVehicle = false
     Timer { interval: 5000; running: root.systemDiffers; onTriggered: root.otherVehicle = root.systemDiffers }
     readonly property string otherVehicleText: "simdeki PX4 (instance " + processes.px4Instance + ") sistem " + simSystemId
+    // Gazebo's server ended while PX4 runs (it crashed): PX4 waits for it for good, so the sim must be closed and opened
+    // again. Not while a sim opens (PX4 first, its server a moment later) nor while one closes (PX4 first)
+    property bool gazeboDied: false
+    readonly property bool gazeboUp: processes.gzServer
+    readonly property bool px4Up: processes.px4Running
+    onGazeboUpChanged: {
+        gazeboDied = !gazeboUp && processes.px4Running
+        if (!gazeboUp && !watchSim) { simSilent.stop(); saySim(false) }
+    }
+    onPx4UpChanged: if (!px4Up) gazeboDied = false
+    // a port is tried once, at the opening
+    function portBusy(port) { return "port " + port + " açılamadı (başka bir program kullanıyor): o programı kapatıp arayüzü yeniden aç" }
     readonly property var statusItems: {
         var k = []
         var qgcAction = processes.qgcRunning ? undefined : { id: "qgc", text: "QGC'yi aç" }
@@ -842,6 +868,8 @@ ApplicationWindow {
                                    message: "Gazebo çalışıyor ama PX4 kapalı" }
                   : !simStatus.running && simLaunch.opening ? { name: "Sim", shortName: "Sim açılıyor", level: 2,
                                            message: "terminalde açılıyor; PX4 derleniyorsa birkaç dakika sürebilir (\"PX4 SITL\" penceresine bak)" }
+                  : !simStatus.running && gazeboDied ? { name: "Sim", shortName: "Gazebo durdu", level: 3, action: { id: "closeSim", text: "Simi kapat" },
+                                           message: "Gazebo aniden kapandı, PX4 onu bekliyor: simi kapatıp yeniden aç" }
                   : !simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
                                            action: processes.px4Running ? undefined : { id: "openSim", text: "Simi aç" },
                                            message: processes.px4Running ? "PX4 çalışıyor, Gazebo'nun dünyası henüz yayın yapmıyor (açılıyor olabilir)"
@@ -852,10 +880,15 @@ ApplicationWindow {
                       message: "çalışıyor · RTF " + Theme.num(simStatus.speed, 2) + " (1 = gerçek zaman hızı)"
                                + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
         }
+        // said only when there is something wrong: the cards of these two would stay empty with no word of why
+        if (!vision.portOpen) k.push({ name: "Vision portu", shortName: "Vision portu açılamadı", level: 3,
+                                       message: portBusy(settings.visionStatusPort) + ". Zincirin blokları boş kalır" })
+        if (sim && !bridge.portOpen) k.push({ name: "Köprü portu", shortName: "Köprü portu açılamadı", level: 3,
+                                              message: portBusy(settings.bridgePort) + ". Takip modu ve Dron kartları boş kalır" })
         var simPx4 = sim && processes.px4Running   // in real flight a SITL left open is not the drone shown
         var px4Where = simPx4 ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
-                                     message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
+                                     message: portBusy(mavlink.port) }
               : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   
                     message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, Battery ve konum"
                              + " ikisinden karışık, QGC de ayıramaz. Açık kalan sim varsa onu kapat; yoksa birinin MAV_SYS_ID'sini yalnız yerde, motorlar dururken değiştir" }

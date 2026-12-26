@@ -8,7 +8,7 @@ data[3] age [ms] = moment of sending - t_cekim (on the source's clock), data[4] 
 data[5] 1 target / 0 no target, the other 52 numbers 0; time_usec = t_cekim [us]; source system 1,
 component 191 (onboard computer). The chain sends no HEARTBEAT of its own (as sim-yon).
 
-The message format lives only in tthe module, so that m05 changes only this file.
+The message format lives only in this module, so that m05 changes only this file.
 """
 
 import logging
