@@ -682,6 +682,9 @@ set_property(TEST scenario_ui_scale_choice APPEND PROPERTY ENVIRONMENT AUTO_FOLL
 # lie over no other text, in the smallest window and a maximised one
 af_scenario(scenario_top_view_labels_small top_view_labels.json top_view_labels_small.ini 180 --kip sim --boyut 1380x724)
 af_scenario(scenario_top_view_labels_large top_view_labels.json top_view_labels_large.ini 181 --kip sim --boyut 1854x1011)
+# the way the person still has to walk
+af_scenario(scenario_top_view_route top_view_route.json top_view_route.ini 304 --kip sim --boyut 1854x1011
+	--rota-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/rotalar)
 # no text of the top view lies over another: the person, the mode's estimate, the shared position, the speed request
 af_scenario(scenario_top_view_overlap_small top_view_overlap.json top_view_overlap_small.ini 183 --kip sim --boyut 1380x724)
 af_scenario(scenario_top_view_overlap_large top_view_overlap.json top_view_overlap_large.ini 184 --kip sim --boyut 1854x1011)

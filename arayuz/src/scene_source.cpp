@@ -74,6 +74,8 @@ QStringList SceneSource::sections(const QString &route) const
 
 QString SceneSource::routeFile(const QString &route) const
 {
+	if (route.startsWith('/')) { return QFileInfo(route).isFile() ? route : QString(); }
+
 	if (route.isEmpty()) { return {}; }
 
 	for (const QString &folder : {_routeFolder, QDir::homePath() + "/auto-follow-rotalar", QDir::homePath() + "/auto_follow_rotalar"}) {
@@ -111,16 +113,13 @@ QVariantList SceneSource::routePoints(const QString &route) const
 	if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) { return result; }
 
 	QTextStream stream(&file);
-	QString section;
 
-	while (!stream.atEnd()) {
+	for (int line = 1; !stream.atEnd(); line++) {
 		const QStringList words = stream.readLine().section('#', 0, 0).split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
-
-		if (words.size() >= 2 && words[0] == "bolum") { section = words[1]; }
 
 		if (words.size() >= 3 && words[0] == "git") {
 			bool x = false, y = false;
-			const QVariantMap point{{"x", words[1].toDouble(&x)}, {"y", words[2].toDouble(&y)}, {"section", section}};
+			const QVariantMap point{{"x", words[1].toDouble(&x)}, {"y", words[2].toDouble(&y)}, {"line", line}};
 
 			if (x && y) { result << point; }
 		}

@@ -42,6 +42,14 @@ Panel {
                                                                           live.droneX, live.droneY, live.droneYaw) : null
     readonly property real sharedError: sharedSeen ? Math.sqrt(Math.pow(position.output.position[0] - position.input.position[0], 2)
                                                                + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
+    // the way the person still has to walk (sim, a route being walked): the points of the route file from the one they are
+    // going to on, in the drone's frame. While they go to where the route begins no line is told: the whole way
+    readonly property var routeMsg: root.simChips.length >= 0 ? simBlocks.messageOf("rota") : ({})
+    readonly property string routeAsked: root.sim && !fromRecord && live.droneSeen && live.personSeen && routeMsg.output && routeMsg.output.route
+                                         ? routeMsg.name || routeMsg.output.route : ""
+    readonly property var routePoints: routeAsked !== "" ? scene.routePoints(routeAsked) : []
+    readonly property int routeLine: routeAsked !== "" && routeMsg.output.line ? routeMsg.output.line : 0
+    readonly property var wayLeft: routePoints.filter(function (q) { return q.line >= routeLine })
     // the flying mode's estimate of the person against the ground truth (design §4.9), from the PX4 bridge: the follow
     // mode's (target_est_ned) while AUTO FOLLOW flies, PX4's Follow Target estimator's (pos_est) while that flies
     readonly property var followMsg: root.followInfo
@@ -61,6 +69,7 @@ Panel {
                                     modePoint ? Math.round(modePoint.ahead * 10) + ":" + Math.round(modePoint.right * 10) : "",
                                     commandPoint ? Math.round(commandPoint.ahead * 10) + ":" + Math.round(commandPoint.right * 10) : "",
                                     personSeen, root.sim, fromRecord, zoom, width, height, sharedSeen,
+                                    wayLeft.length > 0 ? [routeAsked, routeLine, Math.round(live.droneX * 10), Math.round(live.droneY * 10), Math.round(live.droneYaw * 100)].join(":") : "",
                                     shared ? Math.round(shared.ahead * 10) + ":" + Math.round(shared.right * 10) : "",
                                     truthAtShare ? Math.round(truthAtShare.ahead * 10) + ":" + Math.round(truthAtShare.right * 10) : ""].join(",")
     // at most 30 repaints a second: dragging a border changes the size on every mouse move, and a Canvas paints on the
@@ -138,6 +147,22 @@ Panel {
             c.setLineDash([5, 5]); c.strokeStyle = "#d070d0"; c.lineWidth = 1.2
             c.beginPath(); c.arc(ox, oy, Theme.wantedDistance * m, Math.PI * 1.3, Math.PI * 1.7); c.stroke()
             c.setLineDash([])
+
+            // the way the person still has to walk, from where they are; a square where the route ends
+            if (p.wayLeft.length > 0) {
+                var here = point(p.live.ahead, p.live.rightM), way = here
+                c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 1.5
+                c.beginPath(); c.moveTo(here[0], here[1])
+                p.wayLeft.forEach(function (q) {
+                    var f = simBlocks.droneFrame(q.x, q.y, p.live.droneX, p.live.droneY, p.live.droneYaw)
+                    way = point(f.ahead, f.right)
+                    c.lineTo(way[0], way[1])
+                })
+                c.stroke()
+                c.fillStyle = "#cfcfcf"
+                c.fillRect(way[0] - 4, way[1] - 4, 8, 8)
+                if (h >= 320 && way[0] > 8 && way[0] < w - 90 && way[1] > 14 && way[1] < h - 60) write("rotanın sonu", way[0] + 8, way[1] + 4)
+            }
 
             // the drone
             c.strokeStyle = "white"; c.lineWidth = 2

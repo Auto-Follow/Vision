@@ -108,9 +108,10 @@ public:
 	// the user's own routes (~/auto-follow-rotalar, then its old name), read again: at the start and before the list opens.
 	// A name the repository has is not used (sim_rota and the plugin refuse it); the shapes (kalip_...) are chosen apart.
 	Q_INVOKABLE void readOwnRoutes();
-	// the file of a route by its name, found as the plugin finds it: the repository first, then the own folders ("" = none)
+	// the file of a route by its name, found as the plugin finds it: the repository first, then the own folders ("" = none); a full path: itself
 	Q_INVOKABLE QString routeFile(const QString &route) const;
-	// the points of its "git" lines in order, {x, y, section} [m, Gazebo's world]: the way the person walks
+	// the points of its "git" lines in order, {x, y, line} [m, Gazebo's world; the line in the file]: the way the person
+	// walks. Also of a file by its full path (what the plugin tells of a route being walked)
 	Q_INVOKABLE QVariantList routePoints(const QString &route) const;
 	QString routeFolder() const { return _routeFolder; }
 

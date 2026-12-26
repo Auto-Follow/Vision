@@ -295,8 +295,10 @@ void TestSimControl::ownRoutes()
 	const QVariantList points = scene.routePoints("benim");
 	QCOMPARE(points.size(), 3);
 	QCOMPARE(points[1].toMap().value("x").toDouble(), -5.5);
-	QCOMPARE(points[1].toMap().value("section").toString(), QString("ilk"));
-	QCOMPARE(points[2].toMap().value("section").toString(), QString("son"));
+	QCOMPARE(points[0].toMap().value("line").toInt(), 3);
+	QCOMPARE(points[2].toMap().value("line").toInt(), 8); // "git x 1 1" is no point
+	QCOMPARE(scene.routePoints(own + "/benim.txt"), points);
+	QCOMPARE(scene.routePoints("/yok.txt"), QVariantList());
 
 	scene.startRoute("takip_testi", "duz");
 	QCOMPARE(scene.routeSent(), QString("takip_testi duz"));
