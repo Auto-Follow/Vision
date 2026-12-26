@@ -27,7 +27,7 @@
   {"qml": "channel.request({ komut: 'sinama_kayit_basladi' })"},
   {"wait_until": "records.activeFolder === records.root + '/2026-12-01_03-30-00_bir'", "at_most": 10000, "must": true},
   {"wait_until": "!channel.waiting", "at_most": 5000, "must": true},
-  {"expect": "root.recording && root.findEvent('İstek: zincirin kaydı deneme klasörüne (')", "why": "denemeler/aktif görününce zincirden kaydını oraya taşıması istendi"},
+  {"expect": "root.findEvent('İstek: zincirin kaydı deneme klasörüne (')", "why": "denemeler/aktif görününce zincirden kaydını oraya taşıması istendi"},
   {"expect": "(function (t) { for (var i = 0; i < root.events.count; i++) { var e = root.events.get(i); if (e.message === t) return e.kind } return -1 })('Zincir (zincirin kaydı deneme klasörüne (' + root.shortPath(records.activeFolder) + ')): bu zincirde kayıt klasörü değiştirilemez') === 2", "why": "r5 K: 'kayit' isteğinin reddi Olaylar'da, sarı (zincirin kaydı denemeye girmiyor)"},
   {"qml": "root.setPanelOpen('events', true)"}, {"wait": 300},
   {"shot": "ekran/zincirin_cevaplari.png"},

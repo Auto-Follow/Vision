@@ -627,11 +627,12 @@ ApplicationWindow {
     }
 
     // --- recording and the records (spec 8, task group 6) ----------------------------------------------------------------
-    // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition), while denemeler/aktif points
-    // at a folder, or while the program this interface started has not ended: found again after a reopening.
+    // A recording runs while sim_kayit runs (the process finder, in this Gazebo partition) or while the program this
+    // interface started has not ended: found again after a reopening. Not the link denemeler/aktif: a sim_kayit that died
+    // suddenly (kill -9, the power) leaves it behind, and the button would only stop, for good, with nothing to stop.
     // processes.kinds, not isRunning: a binding follows properties, never a call's result (it showed no sim_kayit
     // started in a terminal before its folder, and once it had, it kept showing it after it ended)
-    readonly property bool recording: sim && (processes.kinds.indexOf("sim_kayit") >= 0 || records.activeFolder !== "" || records.jobs.indexOf("sim_kayit") >= 0)
+    readonly property bool recording: sim && (processes.kinds.indexOf("sim_kayit") >= 0 || records.jobs.indexOf("sim_kayit") >= 0)
     property double recordStartSim: -1   // the sim time the interface first saw the recording (when no Kayıt message)
     onRecordingChanged: {
         recordStartSim = recording && simStatus.running ? simStatus.simTime : -1

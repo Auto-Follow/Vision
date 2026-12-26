@@ -147,6 +147,7 @@ Item {
                     objectName: "record_row_" + index
                     readonly property var t: modelData
                     readonly property bool chosen: rc.isSelected(t.folder)
+                    readonly property bool recordingNow: t.active && rc.root.recording   // the link alone may be a dead one's
                     width: list.width
                     height: 24
                     color: chosen ? Theme.accentDark : rowArea.containsMouse ? "#303030" : "transparent"
@@ -172,13 +173,13 @@ Item {
                         }
                         Text {
                             width: rc.columns[1].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14
-                            text: (rowItem.t.active ? "● " : "") + rowItem.t.name
-                            color: rowItem.t.active ? Theme.bad : Theme.textPrimary
+                            text: (rowItem.recordingNow ? "● " : "") + rowItem.t.name
+                            color: rowItem.recordingNow ? Theme.bad : Theme.textPrimary
                             ToolTip.visible: nameTip.containsMouse; ToolTip.text: rowItem.t.dir + (rowItem.t.purpose ? "\n" + rowItem.t.purpose : "")
                             MouseArea { id: nameTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
                         Text { width: rc.columns[2].w; text: rowItem.t.when; color: Theme.textSecondary; font.pixelSize: 14 }
-                        Text { width: rc.columns[3].w; text: rowItem.t.active ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 14 }
+                        Text { objectName: "record_duration_" + index; width: rc.columns[3].w; text: rowItem.recordingNow ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 14 }
                         // the person's chosen speed on the route (ozet), else of the whole recording (the card)
                         Text {
                             objectName: "record_speed_" + index
@@ -206,7 +207,7 @@ Item {
                         }
                         Text {
                             width: rc.columns[10].w; elide: Text.ElideRight; font.pixelSize: 14
-                            text: rowItem.t.active ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
+                            text: rowItem.recordingNow ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
                                   : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""
                             color: rowItem.t.problem !== "" ? Theme.warn : Theme.textMuted
                             ToolTip.visible: truncated && noteTip.containsMouse; ToolTip.text: text
