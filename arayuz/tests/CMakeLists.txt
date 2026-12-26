@@ -91,6 +91,7 @@ set_tests_properties(test_closing_recordsClosedWhileTheCardsAreRead test_closing
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
 # started programs in the work folder; a stand-in Autopilot folder and "true" as the terminal "Simi aç" opens.
+# The ports are below Linux's ephemeral range (32768–60999): in it any program's outgoing socket could hold one of them.
 # af_scenario(<test name> <scenario file> <layout file> <port offset> [extra arguments...])
 # Every run starts with no layout file (fresh_layout.sh), so "ctest --repeat" runs a scenario again as it ran the first
 # time; af_scenario_after starts from a copy of another scenario's layout file instead. AF_RUNNER (a stand-in program
@@ -104,11 +105,11 @@ function(af_scenario name file ini offset)
 	else()
 		set(from -)
 	endif()
-	math(EXPR mav "34445 + ${offset}")
-	math(EXPR vis "35610 + ${offset}")
-	math(EXPR brg "36613 + ${offset}")
-	math(EXPR req "37612 + ${offset}")
-	math(EXPR cmd "38611 + ${offset}")
+	math(EXPR mav "24445 + ${offset}")
+	math(EXPR vis "25610 + ${offset}")
+	math(EXPR brg "26613 + ${offset}")
+	math(EXPR req "27612 + ${offset}")
+	math(EXPR cmd "28611 + ${offset}")
 	add_test(NAME ${name}
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fresh_layout.sh ${AF_WORK}/${ini} ${from}
 			${AF_RUNNER} $<TARGET_FILE:auto-follow-arayuz> --senaryo ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${file} --gz-yok
@@ -306,9 +307,9 @@ af_clean(clean_record_terminal record_terminal.ini)
 af_chain_scenario(scenario_record_terminal kayit_terminal.json record_terminal.json record_terminal.ini 60 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_terminal PROPERTIES FIXTURES_REQUIRED clean_record_terminal)
-# another program on the interface's three ports (offset 483: MAVLink 34928, Vision 36093, the bridge 37096): each one said
+# another program on the interface's three ports (offset 483: MAVLink 24928, Vision 26093, the bridge 27096): each one said
 af_clean(clean_ports_busy ports_busy.ini)
-set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/dolu_portlar.py 34928 36093 37096 --)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/dolu_portlar.py 24928 26093 27096 --)
 af_scenario(scenario_ports_busy ports_busy.json ports_busy.ini 483 --kip sim --boyut 1920x1080)
 unset(AF_RUNNER)
 set_tests_properties(scenario_ports_busy PROPERTIES FIXTURES_REQUIRED clean_ports_busy)
@@ -896,11 +897,11 @@ af_chain_scenario(scenario_chain_late_answer_other_file gec_cevap_baska_dosya.js
 	chain_late_answer_other_file.ini 471 --kip sim --boyut 1920x1080)
 # the interface opened a second time on the same status port: it says so and leaves, the first one loses nothing
 af_unit_test(test_single_instance)
-math(EXPR second_mav "34445 + 466")
-math(EXPR second_vis "35610 + 466")
+math(EXPR second_mav "24445 + 466")
+math(EXPR second_vis "25610 + 466")
 add_test(NAME second_opening COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/ikinci_acilis.py ${AF_WORK}/second_opening
 	${CMAKE_CURRENT_SOURCE_DIR}/samples ${second_vis} -- $<TARGET_FILE:auto-follow-arayuz> --gz-yok --kip sim --boyut 1280x800
-	--mavlink-port ${second_mav} --kopru-port 37079 --kopru-istek 127.0.0.1:38078 --ayar-adresi 127.0.0.1:39077
+	--mavlink-port ${second_mav} --kopru-port 27079 --kopru-istek 127.0.0.1:28078 --ayar-adresi 127.0.0.1:29077
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty --autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot
 	--gunluk-klasoru ${AF_WORK}/second_opening/gunluk --kayit-klasoru ${AF_WORK}/second_opening/kayitlar
 	--gazebo-kayitlari ${AF_WORK}/second_opening/gz_log --terminal true --zincir-komutu true)
