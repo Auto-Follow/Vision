@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Another program on the interface's ports: holds the given UDP ports, then runs the command.
 
-    dolu_portlar.py <port> [<port> ...] -- <command> [arguments...]
+dolu_portlar.py <port> [<port> ...] -- <command> [arguments...]
 """
 
 import socket
