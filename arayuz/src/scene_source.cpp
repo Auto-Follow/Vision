@@ -4,6 +4,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <QTextStream>
 
@@ -55,7 +56,7 @@ QStringList SceneSource::sections(const QString &route) const
 {
 	// as the plugin and sim-rota read it: the word after "bolum", notes (#...) left out
 	QStringList result;
-	QFile file(_routeFolder + "/" + route + ".txt");
+	QFile file(routeFile(route));
 
 	if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) { return result; }
 
@@ -71,12 +72,73 @@ QStringList SceneSource::sections(const QString &route) const
 	return result;
 }
 
-bool SceneSource::startRoute(const QString &route, const QString &section)
+QString SceneSource::routeFile(const QString &route) const
 {
+	if (route.isEmpty()) { return {}; }
+
+	for (const QString &folder : {_routeFolder, QDir::homePath() + "/auto-follow-rotalar", QDir::homePath() + "/auto_follow_rotalar"}) {
+		const QString file = folder + "/" + route + ".txt";
+
+		if (QFileInfo(file).isFile()) { return file; }
+	}
+
+	return {};
+}
+
+void SceneSource::readOwnRoutes()
+{
+	QStringList found;
+
+	for (const char *folder : {"/auto-follow-rotalar", "/auto_follow_rotalar"}) {
+		for (const QString &file : QDir(QDir::homePath() + folder).entryList({"*.txt"}, QDir::Files, QDir::Name)) {
+			const QString name = file.chopped(4);
+
+			if (!name.startsWith("kalip_") && !_routes.contains(name) && !found.contains(name)) { found << name; }
+		}
+	}
+
+	if (found == _ownRoutes) { return; }
+
+	_ownRoutes = found;
+	emit ownRoutesChanged();
+}
+
+QVariantList SceneSource::routePoints(const QString &route) const
+{
+	QVariantList result;
+	QFile file(routeFile(route));
+
+	if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) { return result; }
+
+	QTextStream stream(&file);
+	QString section;
+
+	while (!stream.atEnd()) {
+		const QStringList words = stream.readLine().section('#', 0, 0).split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+
+		if (words.size() >= 2 && words[0] == "bolum") { section = words[1]; }
+
+		if (words.size() >= 3 && words[0] == "git") {
+			bool x = false, y = false;
+			const QVariantMap point{{"x", words[1].toDouble(&x)}, {"y", words[2].toDouble(&y)}, {"section", section}};
+
+			if (x && y) { result << point; }
+		}
+	}
+
+	return result;
+}
+
+bool SceneSource::startRoute(const QString &route, const QString &section, int percent)
+{
+	const QString file = route.contains('/') || _routes.contains(route) ? QString() : routeFile(route);
+	_routeSent = routeRequest(file.isEmpty() ? route : file, section, percent);
+	emit changed();
+
 	if (!_routePub) { return false; }
 
 	gz::msgs::StringMsg msg;
-	msg.set_data(routeRequest(route, section).toStdString());
+	msg.set_data(_routeSent.toStdString());
 	return _routePub.Publish(msg);
 }
 
@@ -102,9 +164,11 @@ double SceneSource::parseSpeed(const QString &text)
 	return ok && speed >= SPEED_MIN && speed <= SPEED_MAX ? speed : -1;
 }
 
-QString SceneSource::routeRequest(const QString &route, const QString &section)
+QString SceneSource::routeRequest(const QString &route, const QString &section, int percent)
 {
-	return section.isEmpty() ? route : route + " " + section;
+	if (section.isEmpty()) { return route; }
+
+	return route + " " + section + (percent > 0 && percent < 100 ? " " + QString::number(percent) : QString());
 }
 
 bool SceneSource::sendDirection(double speed, double theta)

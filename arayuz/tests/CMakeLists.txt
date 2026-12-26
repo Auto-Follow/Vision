@@ -722,6 +722,20 @@ af_scenario(scenario_route_height_tip_large route_height_tip.json route_height_t
 # Rota's Hız (Rotadaki gibi / Yürüyüş / Koşu / Özel), what the plugin tells is shown; in a large and a small window
 af_scenario(scenario_route_speed route_speed.json route_speed.ini 300 --kip sim --boyut 1920x1080)
 af_scenario(scenario_route_speed_small route_speed.json route_speed_small.ini 301 --kip sim --boyut 1437x732)
+# Rota: the time left, a start inside a section, the own routes and the shapes (in a HOME of the test)
+foreach(size IN ITEMS large small)
+	set(home ${AF_WORK}/route_shapes_${size}_ev)
+	file(MAKE_DIRECTORY ${home}/auto-follow-rotalar)
+	file(WRITE ${home}/auto-follow-rotalar/benim.txt "bolum ilk\ngit 13 0 1.4\nbolum son\ngit 20 5 1.4\n")
+	if(size STREQUAL large)
+		af_scenario(scenario_route_shapes_large route_shapes.json route_shapes_large.ini 302 --kip sim --boyut 1920x1080
+			--rota-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/rotalar)
+	else()
+		af_scenario(scenario_route_shapes_small route_shapes.json route_shapes_small.ini 303 --kip sim --boyut 1437x732
+			--rota-klasoru ${CMAKE_CURRENT_SOURCE_DIR}/samples/rotalar)
+	endif()
+	set_property(TEST scenario_route_shapes_${size} APPEND PROPERTY ENVIRONMENT "HOME=${home}")
+endforeach()
 # Kayıtlar: "Takip analizini aç" (af_log_analiz.txt, which ozet writes) only for one selected trial that has it
 af_scenario(scenario_records_takip_analizi records_takip_analizi.json records_takip_analizi.ini 162 --kip sim --boyut 1920x1080)
 
