@@ -1,0 +1,21 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "klasorler": ["@CALISMA@/proc"],
+ "kurallar": [
+  {"istek": {"komut": "sinama_px4"},
+   "bagla": {"@CALISMA@/proc/100": "@SENARYO@/../samples/proc_sim/100"},
+   "cevap": {"tamam": true, "mesaj": "sınama: PX4 açıldı"}},
+  {"istek": {"komut": "sinama_gazebo"},
+   "bagla": {"@CALISMA@/proc/102": "@SENARYO@/../samples/proc_sim/102"},
+   "cevap": {"tamam": true, "mesaj": "sınama: Gazebo sunucusu açıldı"}},
+  {"istek": {"komut": "sinama_gazebo_oldu"},
+   "sil": ["@CALISMA@/proc/102"],
+   "cevap": {"tamam": true, "mesaj": "sınama: Gazebo sunucusu aniden kapandı"}},
+  {"istek": {"komut": "sinama_px4_kapandi"},
+   "sil": ["@CALISMA@/proc/100", "@CALISMA@/proc/102"],
+   "cevap": {"tamam": true, "mesaj": "sınama: PX4 kapandı"}},
+  {"istek": {"komut": "sinama_px4"},
+   "bagla": {"@CALISMA@/proc/100": "@SENARYO@/../samples/proc_sim/100"},
+   "cevap": {"tamam": true, "mesaj": "sınama: PX4 yeniden açıldı"}}
+ ]
+}

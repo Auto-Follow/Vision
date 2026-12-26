@@ -304,6 +304,11 @@ af_clean(clean_record_terminal record_terminal.ini)
 af_chain_scenario(scenario_record_terminal kayit_terminal.json record_terminal.json record_terminal.ini 60 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_terminal PROPERTIES FIXTURES_REQUIRED clean_record_terminal)
+# Gazebo died under a running PX4: said in Durum, with Simi kapat; the processes come and go as above
+af_clean(clean_sim_gazebo_died sim_gazebo_died.ini)
+af_chain_scenario(scenario_sim_gazebo_died gazebo_durdu.json sim_gazebo_died.json sim_gazebo_died.ini 482 --kip sim
+	--boyut 1920x1080 --proc-kok @CALISMA@/proc)
+set_tests_properties(scenario_sim_gazebo_died PROPERTIES FIXTURES_REQUIRED clean_sim_gazebo_died)
 # a chain started in a terminal is asked to record into each trial folder, the second recording's too
 af_clean(clean_record_second record_second.ini)
 af_chain_scenario(scenario_record_second kayit_iki.json record_second.json record_second.ini 61 --kip sim

@@ -833,6 +833,13 @@ ApplicationWindow {
     onSystemDiffersChanged: if (!systemDiffers) otherVehicle = false
     Timer { interval: 5000; running: root.systemDiffers; onTriggered: root.otherVehicle = root.systemDiffers }
     readonly property string otherVehicleText: "simdeki PX4 (instance " + processes.px4Instance + ") sistem " + simSystemId
+    // Gazebo's server ended while PX4 runs (it crashed): PX4 waits for it for good, so the sim must be closed and opened
+    // again. Not while a sim opens (PX4 first, its server a moment later) nor while one closes (PX4 first)
+    property bool gazeboDied: false
+    readonly property bool gazeboUp: processes.gzServer
+    readonly property bool px4Up: processes.px4Running
+    onGazeboUpChanged: gazeboDied = !gazeboUp && processes.px4Running
+    onPx4UpChanged: if (!px4Up) gazeboDied = false
     readonly property var statusItems: {
         var k = []
         var qgcAction = processes.qgcRunning ? undefined : { id: "qgc", text: "QGC'yi aç" }
@@ -843,6 +850,8 @@ ApplicationWindow {
                                    message: "Gazebo çalışıyor ama PX4 kapalı" }
                   : !simStatus.running && simLaunch.opening ? { name: "Sim", shortName: "Sim açılıyor", level: 2,
                                            message: "terminalde açılıyor; PX4 derleniyorsa birkaç dakika sürebilir (\"PX4 SITL\" penceresine bak)" }
+                  : !simStatus.running && gazeboDied ? { name: "Sim", shortName: "Gazebo durdu", level: 3, action: { id: "closeSim", text: "Simi kapat" },
+                                           message: "Gazebo aniden kapandı, PX4 onu bekliyor: simi kapatıp yeniden aç" }
                   : !simStatus.running ? { name: "Sim", shortName: "Sim kapalı", level: 2,
                                            action: processes.px4Running ? undefined : { id: "openSim", text: "Simi aç" },
                                            message: processes.px4Running ? "PX4 çalışıyor, Gazebo'nun dünyası henüz yayın yapmıyor (açılıyor olabilir)"
