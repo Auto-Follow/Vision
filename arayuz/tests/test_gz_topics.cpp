@@ -10,6 +10,8 @@
 #include "sim_status.h"
 
 #include <QCoreApplication>
+#include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 
 #include <algorithm>
@@ -49,6 +51,7 @@ private slots:
 	void aPlaybackNeverShowsAMatchedLiveFrame();
 	void aStoppedStreamLeavesNoMatchedFrame();
 	void aMatchedFrameIsAsSharpAsTheLiveOne();
+	void aSavedFrameIsTheCamerasOwn();
 	void theShownFramesAreCounted();
 	void theShownRateFollowsTheStream();
 	void theSpeedOfTheRoutesGoesToThePerson();
@@ -94,6 +97,58 @@ void TestGzTopics::imageOnlyWhileThePanelIsShown()
 		QTRY_VERIFY_WITH_TIMEOUT(listed(probe, IMAGE), 5000);
 	}
 	QTRY_VERIFY_WITH_TIMEOUT(!listed(probe, IMAGE), 5000); // the source is gone
+}
+
+// Kareyi kaydet: the frame as Gazebo sent it (full size, every pixel), not the half-size picture shown; each its own
+// file; without a picture, or a folder that cannot be made, the reason
+void TestGzTopics::aSavedFrameIsTheCamerasOwn()
+{
+	QTemporaryDir dir;
+	CameraSource camera(QString::fromStdString(IMAGE), QString(), QString(), true);
+	QSignalSpy saved(&camera, &CameraSource::frameSaved);
+	camera.saveFrame(dir.path() + "/kareler");
+	QCOMPARE(saved.size(), 1);
+	QCOMPARE(saved[0][3].toString(), QString("görüntü yok"));
+	QVERIFY(!QFileInfo::exists(dir.path() + "/kareler"));
+
+	const int w = 192, h = 108, step = w * 3;
+	std::string data(size_t(step * h), '\0');
+
+	for (size_t i = 0; i < data.size(); i++) { data[i] = char((i * 37 + i / 251) % 256); }
+
+	gz::transport::Node node;
+	auto pub = node.Advertise<gz::msgs::Image>(IMAGE);
+	gz::msgs::Image msg;
+	msg.set_width(w);
+	msg.set_height(h);
+	msg.set_step(step);
+	msg.set_pixel_format_type(gz::msgs::PixelFormatType::RGB_INT8);
+	msg.set_data(data);
+	QTimer sender;
+	connect(&sender, &QTimer::timeout, [&] { pub.Publish(msg); });
+	sender.start(30);
+	QTRY_VERIFY_WITH_TIMEOUT(camera.live(), 8000);
+	QTRY_COMPARE_WITH_TIMEOUT(camera.fullFrame().width(), w, 3000);
+
+	saved.clear();
+	camera.saveFrame(dir.path() + "/kareler");
+	camera.saveFrame(dir.path() + "/kareler"); // in the same second
+	QTRY_COMPARE_WITH_TIMEOUT(saved.size(), 2, 8000);
+	QVERIFY(saved[0][0].toString() != saved[1][0].toString());
+
+	for (const QList<QVariant> &one : saved) {
+		QCOMPARE(one[3].toString(), QString());
+		QCOMPARE(one[1].toInt(), w);
+		const QImage read = QImage(one[0].toString()).convertToFormat(QImage::Format_RGB888);
+		QCOMPARE(read.size(), QSize(w, h));
+
+		for (int y = 0; y < h; y++) { QVERIFY(memcmp(read.constScanLine(y), data.data() + y * step, size_t(step)) == 0); }
+	}
+
+	saved.clear();
+	camera.saveFrame("/proc/yok/kareler");
+	QTRY_COMPARE_WITH_TIMEOUT(saved.size(), 1, 3000);
+	QVERIFY(saved[0][3].toString().startsWith("klasör açılamadı"));
 }
 
 // the poses (~60 a second in the sim) and the world's statistics keep coming while the scene and the sim status are

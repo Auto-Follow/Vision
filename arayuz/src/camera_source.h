@@ -17,6 +17,8 @@
 
 #include <QImage>
 #include <QMutex>
+#include <QThreadPool>
+#include <QMutex>
 #include <QObject>
 #include <QPointer>
 #include <QQuickItem>
@@ -117,8 +119,15 @@ public:
 	bool clockListening() const { return _clockListening; }
 	void addItem(QQuickItem *item);       // window thread: items that are asked to redraw when a new frame is ready
 
+	// "Kareyi kaydet": the picture as a new PNG in the folder (kare_<date>_<time>.png), without anything drawn over it.
+	// Gazebo: the newest frame as the camera gave it (full size); a playback or H.264: the frame shown (shrunk). Written
+	// in another thread (a full frame takes ~0.2 s), then frameSaved.
+	Q_INVOKABLE void saveFrame(const QString &folder);
+	QImage fullFrame();                   // that picture (null: none)
+
 signals:
 	void statusChanged();
+	void frameSaved(const QString &file, int width, int height, const QString &error); // error in Turkish, "" = saved
 
 private:
 	void imageArrived(const gz::msgs::Image &msg);
@@ -143,6 +152,8 @@ private:
 
 	// newest raw frame waiting for the worker (only one: an older one is dropped and counted)
 	NewestSlot<RawFrame> _pending;
+	QMutex _lastLock;
+	RawFrame _last;                       // the newest frame the worker is done with, for saveFrame
 	std::thread _worker;
 
 	QMutex _frameLock;
@@ -176,6 +187,7 @@ private:
 	double _simDelayMs{-1};
 	int _prevReceived{0};
 	double _prevTime{0};
+	QThreadPool _savePool;                // last: its writer ends before the rest is destroyed
 };
 
 double nowMs(); // [ms] steady clock

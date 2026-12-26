@@ -1,5 +1,9 @@
 #include "camera_source.h"
 
+#include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QImageWriter>
 #include <QMetaObject>
 
 #include <gst/app/gstappsink.h>
@@ -161,7 +165,57 @@ void CameraSource::work()
 		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) { _history.push(stamp, half); }
 
 		publishFrame(half, arrival);
+
+		QMutexLocker lock(&_lastLock);
+		std::swap(_last, raw); // kept, not copied: the buffer of the frame before is filled next
 	}
+}
+
+QImage CameraSource::fullFrame()
+{
+	if (!_replay.load() && live()) {
+		QMutexLocker lock(&_lastLock);
+
+		if (_last.width > 0 && int(_last.data.size()) >= _last.stride * _last.height) {
+			return QImage(reinterpret_cast<const uchar *>(_last.data.data()), _last.width, _last.height, _last.stride,
+				      QImage::Format_RGB888).copy();
+		}
+	}
+
+	return newest().image;
+}
+
+void CameraSource::saveFrame(const QString &folder)
+{
+	const QImage image = live() || replay() || hasSample() ? fullFrame() : QImage();
+
+	if (image.isNull()) {
+		emit frameSaved(QString(), 0, 0, QStringLiteral("görüntü yok"));
+		return;
+	}
+
+	_savePool.setMaxThreadCount(1); // one after another: two of the same second see each other's name
+	const QString stem = folder + "/kare_" + QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss");
+	_savePool.start([this, image, folder, stem] {
+		QString file = stem + ".png";
+		QString error;
+
+		for (int n = 2; QFileInfo::exists(file); n++) { file = stem + "_" + QString::number(n) + ".png"; }
+
+		if (!QDir().mkpath(folder)) {
+			error = QStringLiteral("klasör açılamadı: %1").arg(folder);
+
+		} else {
+			QImageWriter writer(file, "png");
+
+			if (!writer.write(image.convertToFormat(QImage::Format_RGB888))) {
+				error = QStringLiteral("yazılamadı: %1 (%2)").arg(file, writer.errorString());
+				QFile::remove(file); // a half picture (a full disk) is not left behind
+			}
+		}
+
+		emit frameSaved(file, image.width(), image.height(), error); // queued to the window thread
+	});
 }
 
 void CameraSource::setReplay(bool on, const QString &label)

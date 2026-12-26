@@ -1,0 +1,15 @@
+{"steps": [
+  {"print": "Kamera: Kareyi kaydet (PNG), çizimsiz"},
+  {"wait": 800},
+  {"qml": "root.setView('ucus')"},
+  {"wait": 300},
+  {"expect": "camera.hasSample", "why": "örnek kare var"},
+  {"click_item": "camera_save"},
+  {"wait": 900},
+  {"expect": "root.findEvent('Kare kaydedildi: ')", "why": "Olaylar'da yeri ve boyutu"},
+  {"click_item": "camera_save"},
+  {"wait": 900},
+  {"shot": "kare_dugmesi.png"},
+  {"no_overflow": true},
+  {"quit": 0}
+]}
