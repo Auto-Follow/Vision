@@ -221,7 +221,9 @@ QString SimLog::compilerError(const QString &path, const QString &folder)
 		if (m.hasMatch()) {
 			QString file = m.captured(1);
 
-			if (!folder.isEmpty() && file.startsWith(folder + '/')) { file.remove(0, folder.size() + 1); }
+			for (const QString &base : {folder, QFileInfo(folder).canonicalFilePath()}) { // the folder may be a link
+				if (!base.isEmpty() && file.startsWith(base + '/')) { file.remove(0, base.size() + 1); }
+			}
 
 			return QStringLiteral("%1, satır %2: %3").arg(file, m.captured(2), m.captured(3));
 		}

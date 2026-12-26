@@ -219,6 +219,12 @@ void TestSimLaunch::theCompilersErrorIsFound()
 		 QString::fromUtf8("src/modules/auto_follow/AutoFollow.cpp, satır 434: expected ‘;’ before ‘_status’"));
 	QVERIFY(SimLog::compilerError(log, "/b").startsWith("/a/Autopilot/src/modules/")); // another folder's file: its whole path
 
+	// the folder is a link: the compiler writes the path the link leads to
+	QVERIFY(QDir(dir.path()).mkpath("asil/src"));
+	QVERIFY(QFile::link(dir.path() + "/asil", dir.path() + "/bag"));
+	writeFile(log, QFileInfo(dir.path() + "/asil").canonicalFilePath().toUtf8() + "/src/a.cpp:3:1: error: x\r\n");
+	QCOMPARE(SimLog::compilerError(log, dir.path() + "/bag"), QString("src/a.cpp, satır 3: x"));
+
 	// PX4's own "ERROR [..]" lines and a build without an error are none
 	writeFile(log, "ERROR [init] Unknown model gz_x500_kamera_35\r\nmake: *** [Makefile:232: px4_sitl] Error 1\r\n");
 	QVERIFY(SimLog::compilerError(log, "/a/Autopilot").isEmpty());
