@@ -187,6 +187,14 @@ sudo systemctl enable --now kamera-kayit           # eski servis: açılışta b
 sudo systemctl disable --now kamera-kayit && systemctl --user enable --now insan-tespiti
 ```
 
+## Kendi algılayıcını simde denemek
+Sim ve zincir çalışırken arayüzde **Bloklar → 2 · İnsanı bul**:
+
+- **Hazır model:** "Model yükle…" ile `.onnx` dosyanı seç.
+- **Kendi kodun:** "Kendi .py dosyam · tak ▸" → "Şablondan başla". Açıklamalı şablon ([`ornek_bloklar/sablonlar/algilayici.py`](ornek_bloklar/sablonlar/algilayici.py)) `~/auto-follow-bloklar/` klasörüne kopyalanır. Dosyayı değiştir, kaydet, "Tak"a bas. Dosya önce ayrı bir süreçte sınanır; hatalıysa eski blok çalışmayı sürdürür. Terminalden: `.venv/bin/vision_ayar algilayici ~/auto-follow-bloklar/algilayici_benim.py`
+
+Karttaki bulma oranı ve IoU, simin ground truth'una göre ölçülür. Hedef seçici ve pikselden yön blokları da aynı yolla takılır.
+
 ## Bağımlılıklar (sabit sürümler)
 | Dosya | Nerede |
 |---|---|
