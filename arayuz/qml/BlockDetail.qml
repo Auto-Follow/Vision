@@ -173,6 +173,15 @@ Panel {
     // the scenarios' pictures of a long card (Takip modu): its lower part
     function scrollTo(y) { flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height)) }
     function scrollToCompare() { scrollTo(compareBox.y - 8) }
+    function yOf(name) {   // where a named part of the card is, for scrollTo
+        function find(it) {
+            if (it.objectName === name) return it
+            for (var i = 0; i < it.children.length; i++) { var f = find(it.children[i]); if (f) return f }
+            return null
+        }
+        var part = find(column)
+        return part ? part.mapToItem(column, 0, 0).y - 80 : 0
+    }
     readonly property bool newBlockSlot: slot === "algilayici" || slot === "hedef_secici" || slot === "pikselden_yon"
     // Ayrıntılar opened at the new block box; the column places its rows in the next frame, so the scroll waits for it
     function openNewBlock() { ioOpen = true; newBlockScroll.restart() }
@@ -1180,11 +1189,30 @@ Panel {
                 model: p.settingKeys
                 Column {
                     width: column.width
+                    id: settingRow
                     readonly property var def: p.hasCard && p.card.ayarlar ? p.card.ayarlar[modelData] : undefined
                     property bool open: false
+                    // the chain's own live settings (vision_ayar gecikme, her, gorunen): a slider, its limits the card's
+                    readonly property bool slides: ["gecikme_ms", "her", "gorunen_esigi"].indexOf(modelData) >= 0 && def !== undefined
+                                                   && def.swap === "live" && typeof runs === "number"
+                    readonly property var runs: p.info.ayarlar ? p.info.ayarlar[modelData] : undefined
+                    // let go: what was asked stays shown until a packet tells it, or 1.5 s (refused: back to what runs)
+                    property var asked: undefined
+                    onRunsChanged: if (asked !== undefined && Math.abs(runs - asked) < 1e-6) asked = undefined
+                    Timer { id: askedTimer; interval: 1500; onTriggered: settingRow.asked = undefined }
+                    property int askedNumber: -1   // the request sent when the slider was let go
+                    property string refusal: ""   // why the chain did not take it ("" once another one is asked)
+                    Connections {
+                        target: channel
+                        function onAnswered(number, ok, message) {
+                            if (number !== settingRow.askedNumber) return
+                            settingRow.refusal = ok ? "" : message
+                            if (!ok) settingRow.asked = undefined
+                        }
+                    }
                     Line {
                         objectName: "setting_" + modelData
-                        text: (parent.def ? parent.def.name : pipeline.settingLabelOf(modelData)) + ": " + p.settingValue(p.info.ayarlar[modelData], parent.def)
+                        text: (parent.def ? parent.def.name : pipeline.settingLabelOf(modelData)) + ": " + p.settingValue(settingSlider.pressed ? settingSlider.value : parent.asked !== undefined ? parent.asked : parent.runs, parent.def)
                               + (parent.def ? " (" + p.settingValue(parent.def.min, parent.def) + "–" + p.settingValue(parent.def.max, parent.def)
                                               + (parent.def.swap ? ", " + p.swapText(parent.def.swap).split(":")[0] : "") + ")" : "")
                               + (parent.def && parent.def.what ? (parent.open ? "  ▾" : "  açıklama ▸") : "")
@@ -1196,6 +1224,28 @@ Panel {
                         wrapMode: Text.WordWrap
                         text: parent.def && parent.def.what ? parent.def.what : ""
                         color: Theme.textMuted
+                        font.pixelSize: 13
+                    }
+                    AfSlider {
+                        id: settingSlider
+                        objectName: "slider_" + modelData
+                        visible: settingRow.slides
+                        width: column.width
+                        from: settingRow.slides ? settingRow.def.min : 0
+                        to: settingRow.slides ? settingRow.def.max : 1
+                        stepSize: settingRow.slides ? settingRow.def.step : 0
+                        enabled: settingRow.slides && !p.lockedNow && vision.live
+                        Binding on value { value: settingRow.asked !== undefined ? settingRow.asked : settingRow.runs; when: settingRow.slides && !settingSlider.pressed }
+                        onMoved: channel.setLive(modelData, value)
+                        onPressedChanged: if (!pressed && settingRow.slides) { settingRow.refusal = ""; settingRow.asked = value; askedTimer.restart(); settingRow.askedNumber = channel.commit(modelData, value) }
+                    }
+                    Text {
+                        // why it was not taken; a success is seen in the value
+                        visible: settingRow.slides && text !== ""
+                        width: column.width
+                        wrapMode: Text.WordWrap
+                        text: !vision.live ? "zincir çalışmıyor: değiştirilemez" : settingRow.refusal !== "" ? "zincir: " + settingRow.refusal : ""
+                        color: vision.live ? Theme.bad : Theme.textMuted
                         font.pixelSize: 13
                     }
                 }
