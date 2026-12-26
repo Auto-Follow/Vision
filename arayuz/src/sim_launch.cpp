@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 
+#include <climits>
 #include <cmath>
 #include <csignal>
 
@@ -207,6 +208,26 @@ QStringList SimLog::lastLines(const QString &path, int n)
 	}
 
 	return out;
+}
+
+QString SimLog::compilerError(const QString &path, const QString &folder)
+{
+	// gcc: <file>:<line>:<column>: error: <words> (Turkish gcc: "hata"); PX4's own "ERROR [init] ..." has no file and line
+	static const QRegularExpression said(QStringLiteral("^(\\S+?):(\\d+):(?:\\d+:)? *(?:fatal error|error|ölümcül hata|hata): *(.+)$"));
+
+	for (const QString &line : lastLines(path, INT_MAX)) {
+		const auto m = said.match(line);
+
+		if (m.hasMatch()) {
+			QString file = m.captured(1);
+
+			if (!folder.isEmpty() && file.startsWith(folder + '/')) { file.remove(0, folder.size() + 1); }
+
+			return QStringLiteral("%1, satır %2: %3").arg(file, m.captured(2), m.captured(3));
+		}
+	}
+
+	return {};
 }
 
 SimLaunch::SimLaunch(const QString &logFolder, std::function<bool()> px4Running, QObject *parent)
@@ -457,6 +478,7 @@ QString SimLaunch::newLog(const QString &name, const QString &suffix) const
 QStringList SimLaunch::terminalArguments(const QString &folder, const QString &line)
 {
 	QDir().mkpath(_logFolder); // script cannot make its log's folder
+	_buildFolder = folder;
 	_terminalLog = newLog("sim_terminal", ".log");
 	_exitFile = _terminalLog.left(_terminalLog.size() - 4) + ".exit";
 	_launchStart = QDateTime::currentDateTime(); // the terminal starts right after: its time counts from here
@@ -549,7 +571,7 @@ void SimLaunch::poll()
 	const QDateTime ended = QFileInfo(_exitFile).lastModified();
 	const QString after = afterText(_watchStart.msecsTo(ended));
 	const QStringList lines = SimLog::lastLines(_terminalLog, LINES);
-	const QString last = lines.isEmpty() ? QString() : lines.last();
+	QString last = lines.isEmpty() ? QString() : lines.last();
 	const qint64 ran = _px4Seen ? _px4FirstSeen.msecsTo(ended) : -1;
 
 	if (_px4Seen && (code == 0 || ran >= SHORT_RUN_MS)) { // the sim ran and was closed (pxh> shutdown, Ctrl+C)
@@ -558,12 +580,20 @@ void SimLaunch::poll()
 		return;
 	}
 
+	// the code does not compile: the error itself, not only make's last lines (it stands above them)
+	const QString compiler = _px4Seen ? QString() : SimLog::compilerError(_terminalLog, _buildFolder);
+
+	if (!compiler.isEmpty()) { last = "PX4 derlenmedi: " + compiler; }
+
 	emit event(QStringLiteral("Sim açılamadı: terminaldeki komut %1 bitti (çıkış %2)%3").arg(after).arg(code)
 		   .arg(last.isEmpty() ? QString() : ": " + last), 3);
 	QString problem = QStringLiteral("Sim açılmadı: terminaldeki komut %1 bitti (çıkış %2), %3.\n").arg(after).arg(code)
 			  .arg(_px4Seen ? (ran < 100 ? QStringLiteral("PX4 açıldı ama hemen kapandı")
 					   : QStringLiteral("PX4 açıldı ama %1 içinde kapandı").arg(durationText(ran)))
 			       : QStringLiteral("PX4 hiç görünmedi"));
+
+	if (!compiler.isEmpty()) { problem += QStringLiteral("%1\nDosyayı düzelt, kaydet, Yeniden dene.\n").arg(last); }
+
 	problem += lines.isEmpty() ? QStringLiteral("Terminal hiçbir şey yazmadı.\n")
 		   : QStringLiteral("Son satırları:\n%1\n").arg(lines.join('\n'));
 

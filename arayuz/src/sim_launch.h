@@ -51,6 +51,9 @@ public:
 	// The last n lines with text: script's "Script started/done on" lines, ANSI escapes (PX4's colours), what a \r
 	// wrote over (ninja's progress) and empty lines left out. Empty when the file cannot be read.
 	static QStringList lastLines(const QString &path, int n);
+	// The first error of the compiler in it: "src/modules/x/X.cpp, satır 12: <the compiler's words>" ("" without one). make's
+	// last lines do not hold it; a file of folder is written from there on.
+	static QString compilerError(const QString &path, const QString &folder);
 	static QString clean(const QByteArray &line);
 };
 
@@ -119,7 +122,7 @@ private:
 	void watchWindow(qint64 sinceMs); // the terminal's shell while PX4 has not come
 	QString newLog(const QString &name, const QString &suffix) const;
 
-	QString _logFolder, _autopilot, _stage, _kurLine, _problem, _terminalLog, _exitFile, _kurLog;
+	QString _logFolder, _autopilot, _stage, _kurLine, _problem, _terminalLog, _exitFile, _kurLog, _buildFolder;
 	std::function<bool()> _px4Running;
 	QProcess _check, _kur;
 	QFile _kurFile;

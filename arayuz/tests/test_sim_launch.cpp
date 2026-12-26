@@ -97,6 +97,7 @@ class TestSimLaunch : public QObject
 private slots:
 	void needFromTheSetupCheck();
 	void lastLinesOfTheTerminal();
+	void theCompilersErrorIsFound();
 	void terminalRecordsItsOutputAndExit();
 	void readyWithoutKur();
 	void kurRunWhenPx4WasBuiltAgain();
@@ -104,6 +105,7 @@ private slots:
 	void px4NeverBuilt();
 	void checkThatCannotBeReadDoesNotStopTheOpening();
 	void earlyExitIsReported();
+	void aBrokenBuildSaysWhereTheErrorIs();
 	void px4ThatStopsAtOnceIsAFailedOpening();
 	void endAfterPx4RanIsOnlyInformation();
 	void openingLastsUntilPx4Comes();
@@ -198,6 +200,29 @@ void TestSimLaunch::lastLinesOfTheTerminal()
 
 	writeFile(log, big + "son satır\n");
 	QCOMPARE(SimLog::lastLines(log, 2), QStringList({"INFO  [px4] satır 4999", "son satır"}));
+}
+
+void TestSimLaunch::theCompilersErrorIsFound()
+{
+	// 26.12: a semicolon missing in the follow module; the last lines of make do not hold the error itself
+	QTemporaryDir dir;
+	const QString log = dir.path() + "/sim.log";
+	const QByteArray broken("[1/13] Building CXX object src/modules/auto_follow/AutoFollow.cpp.o\r\n"
+				"\x1b[31mFAILED: \x1b[0msrc/modules/auto_follow/AutoFollow.cpp.o \r\n/usr/bin/c++ -Werror -c AutoFollow.cpp\r\n"
+				"\x1b[01m\x1b[K/a/Autopilot/src/modules/auto_follow/AutoFollow.cpp:434:82:\x1b[m\x1b[K \x1b[01;31m\x1b[Kerror: "
+				"\x1b[m\x1b[Kexpected \xe2\x80\x98\x1b[01m\x1b[K;\x1b[m\x1b[K\xe2\x80\x99 before \xe2\x80\x98\x1b[01m\x1b[K_status\x1b[m\x1b[K\xe2\x80\x99\r\n"
+				"  434 |    _status.range_error = 1\r\n  435 |    _status.yaw_frozen = 2;\r\n"
+				"compilation terminated due to -Wfatal-errors.\r\nninja: build stopped: subcommand failed.\r\n"
+				"make: *** [Makefile:227: px4_sitl] Error 1\r\n");
+	writeFile(log, broken);
+	QCOMPARE(SimLog::compilerError(log, "/a/Autopilot"),
+		 QString::fromUtf8("src/modules/auto_follow/AutoFollow.cpp, satır 434: expected ‘;’ before ‘_status’"));
+	QVERIFY(SimLog::compilerError(log, "/b").startsWith("/a/Autopilot/src/modules/")); // another folder's file: its whole path
+
+	// PX4's own "ERROR [..]" lines and a build without an error are none
+	writeFile(log, "ERROR [init] Unknown model gz_x500_kamera_35\r\nmake: *** [Makefile:232: px4_sitl] Error 1\r\n");
+	QVERIFY(SimLog::compilerError(log, "/a/Autopilot").isEmpty());
+	QVERIFY(SimLog::compilerError(dir.path() + "/yok.log", "/a").isEmpty());
 }
 
 void TestSimLaunch::terminalRecordsItsOutputAndExit()
@@ -337,6 +362,26 @@ void TestSimLaunch::earlyExitIsReported()
 	QVERIFY(launch.problem().contains("ERROR [init] Unknown model gz_x500_kamera_35"));
 	QVERIFY(launch.problem().contains("Simi aç'a yeniden bas")); // Unknown model: kur.sh's links gone during that make
 	QVERIFY(launch.problem().contains(launch.terminalLog().section('/', -1)));
+}
+
+void TestSimLaunch::aBrokenBuildSaysWhereTheErrorIs()
+{
+	QTemporaryDir dir;
+	SimLaunch launch(dir.path() + "/gunluk", [] { return false; });
+	QSignalSpy failed(&launch, &SimLaunch::failed), events(&launch, &SimLaunch::event);
+	const QString line = dir.path() + "/src/modules/auto_follow/AutoFollow.cpp:434:82: error: expected ;";
+	QStringList bash = launch.terminalArguments(dir.path(), "echo '" + line + "'; seq 1 20; echo 'make: *** [Makefile:227: px4_sitl] Error 1'; exit 2");
+	bash = bash.mid(bash.indexOf("--") + 1);
+	bash.removeAll("-i");
+	launch.watch();
+	QProcess p;
+	p.start(bash.takeFirst(), bash);
+	QVERIFY(p.waitForFinished(10000));
+	QVERIFY(failed.wait(5000));
+	const QString said = "PX4 derlenmedi: src/modules/auto_follow/AutoFollow.cpp, satır 434: expected ;";
+	QVERIFY2(launch.problem().contains(said), qPrintable(launch.problem()));
+	QVERIFY(launch.problem().contains("Error 1")); // the last lines stay below it
+	QVERIFY2(anyContains(texts(events), "(çıkış 2): " + said), qPrintable(texts(events).join(" | ")));
 }
 
 void TestSimLaunch::px4ThatStopsAtOnceIsAFailedOpening()
