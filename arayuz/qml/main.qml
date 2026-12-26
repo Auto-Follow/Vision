@@ -362,7 +362,20 @@ ApplicationWindow {
         onTriggered: if (!armedSeen && !mavlink.armed) root.logEvent("Takeoff: 5 sn'de motorlar çalışmadı; PX4 reddetmiş olabilir (nedeni 'PX4: …' satırında)", 2)
     }
     property bool watchSim: simStatus.running
-    onWatchSimChanged: logEvent(watchSim ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", watchSim ? 0 : 2)
+    // Gazebo is silent for more than 2 s while it loads its world (the sim's opening): not said while its server runs,
+    // unless the silence lasts (simSilent)
+    property bool simSaid: false   // the last line said "çalışıyor"
+    function saySim(running) {
+        if (simSaid === running) return
+        simSaid = running
+        logEvent(running ? "Simülasyon çalışıyor (" + simStatus.world + ")" : "Simülasyon görünmüyor", running ? 0 : 2)
+    }
+    onWatchSimChanged: {
+        if (watchSim) { simSilent.stop(); saySim(true) }
+        else if (processes.gzServer) simSilent.restart()
+        else saySim(false)
+    }
+    Timer { id: simSilent; interval: 10000; onTriggered: root.saySim(false) }
 
     // --- a playback of a trial (spec 8b): the chain says so in its status (its "oynatma" field) --------------------------
     // a chain that is silent for a moment while it plays (a slow frame) keeps the playback open; one that ended does not
@@ -838,7 +851,10 @@ ApplicationWindow {
     property bool gazeboDied: false
     readonly property bool gazeboUp: processes.gzServer
     readonly property bool px4Up: processes.px4Running
-    onGazeboUpChanged: gazeboDied = !gazeboUp && processes.px4Running
+    onGazeboUpChanged: {
+        gazeboDied = !gazeboUp && processes.px4Running
+        if (!gazeboUp && !watchSim) { simSilent.stop(); saySim(false) }
+    }
     onPx4UpChanged: if (!px4Up) gazeboDied = false
     // a port is tried once, at the opening
     function portBusy(port) { return "port " + port + " açılamadı (başka bir program kullanıyor): o programı kapatıp arayüzü yeniden aç" }
