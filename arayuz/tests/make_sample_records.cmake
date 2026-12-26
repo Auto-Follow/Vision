@@ -25,5 +25,13 @@ if(NOT rc EQUAL 0)
 	message(FATAL_ERROR "örnek video yazılamadı (ffmpeg çıkışı ${rc}): ${DST}/${trial}/kamera.mkv")
 endif()
 
+# the same trial with PX4's log (px4.ulg, rule 9: made here), apart: the records list keeps its trials
+file(COPY "${DST}/${trial}" DESTINATION "${DST}/telemetri/denemeler")
+execute_process(COMMAND python3 "${CMAKE_CURRENT_LIST_DIR}/make_ulog.py" "${DST}/telemetri/${trial}" RESULT_VARIABLE rc)
+
+if(NOT rc EQUAL 0)
+	message(FATAL_ERROR "örnek PX4 kaydı yazılamadı: ${DST}/telemetri/${trial}/px4.ulg")
+endif()
+
 file(SIZE "${DST}/${trial}/kamera.mkv" size)
 message(STATUS "örnek kayıtlar: ${DST} (kamera.mkv ${size} bayt)")

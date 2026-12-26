@@ -40,6 +40,8 @@ af_unit_test(test_gz_topics)
 af_unit_test(test_view)
 # task group 4: sim controls
 af_unit_test(test_sim_control)
+# the playback's PX4 telemetry, read from the trial's px4.ulg
+af_unit_test(test_flight_log)
 # task group 5: pipeline, catalogue, settings channel
 af_unit_test(test_pipeline)
 # what goes in and out of every block, its live value checked against the card's format
