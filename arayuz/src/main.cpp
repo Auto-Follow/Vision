@@ -220,6 +220,7 @@ int main(int argc, char **argv)
 	ModuleCode moduleCode;      // "Kodu aç": the module's files, read only
 	ProcessFinder processes(parser.value("proc-kok"), QString::fromLocal8Bit(qgetenv("GZ_PARTITION")));
 	Launcher launcher(parser.value("gunluk-klasoru"));
+	Launcher::pruneLogs(launcher.logDir());
 	// the sim's helpers: "Simi aç" and the cards start them
 	SimHelpers simHelpers(&launcher, &processes, {{"sim_px4_kopru", settings.value("bridgeCommand").toString()},
 		{"sim_kutu_paylas", settings.value("truthCommand").toString()},

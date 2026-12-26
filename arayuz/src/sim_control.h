@@ -147,9 +147,10 @@ public:
 	Q_INVOKABLE void closingByUs() { _watch.closingByUs(); }
 	Q_INVOKABLE bool ownSim() const { return _watch.own(); }
 	Q_INVOKABLE int watchOrphan(bool px4Running, bool gazeboRunning); // OrphanWatch::Action, at the steady clock
-	Q_INVOKABLE QVariantMap keyCommand(bool w, bool a, bool s, bool d, bool shift, double droneYaw) const
+	Q_INVOKABLE QVariantMap keyCommand(bool w, bool a, bool s, bool d, bool shift, double droneYaw, double walk = KeyDrive::WALK,
+					   double run = KeyDrive::RUN) const
 	{
-		return KeyDrive::command(w, a, s, d, shift, droneYaw);
+		return KeyDrive::command(w, a, s, d, shift, droneYaw, walk, run);
 	}
 	Q_INVOKABLE QString commanderWords(const QString &mode) const { return FlightModes::commanderWords(mode); }
 

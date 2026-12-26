@@ -1498,6 +1498,13 @@ ApplicationWindow {
     property bool keyboardOn: false
     property var keysDown: ({ w: false, a: false, s: false, d: false, shift: false })
     property var keyCommand: ({ speed: 0, theta: 0 })
+    // [m/s] the keyboard's own speeds, until the interface is closed; the walk stays under the plugin's running (2 m/s)
+    property real keyWalk: simControl.walkSpeed
+    property real keyRun: simControl.runSpeed
+    function setKeySpeed(run, v) {
+        if (run) keyRun = Math.round(Math.max(2.5, Math.min(6, v)) * 10) / 10; else keyWalk = Math.round(Math.max(0.3, Math.min(2, v)) * 10) / 10
+        if (anyKeyDown) keyCommand = { speed: keyCommand.speed > 0 ? (keysDown.shift ? keyRun : keyWalk) : 0, theta: keyCommand.theta }
+    }
     readonly property bool anyKeyDown: keysDown.w || keysDown.a || keysDown.s || keysDown.d
     function setKey(name, down) {
         if (keysDown[name] === down) return
@@ -1505,7 +1512,7 @@ ApplicationWindow {
         k[name] = down
         keysDown = k
         // the direction is fixed in the world when the keys change (the drone turning does not bend the walk)
-        keyCommand = simControl.keyCommand(k.w, k.a, k.s, k.d, k.shift, scene.droneYaw)
+        keyCommand = simControl.keyCommand(k.w, k.a, k.s, k.d, k.shift, scene.droneYaw, keyWalk, keyRun)
         scene.sendDirection(keyCommand.speed, keyCommand.theta)
     }
     function releaseAllKeys() {

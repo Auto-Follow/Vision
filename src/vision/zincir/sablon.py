@@ -68,17 +68,39 @@ def _bos_ad(klasor: Path, gov: str) -> str:
     return gov if no == 1 else f"{gov}_{no}"
 
 
+def _el_degmemis(klasor: Path, varsayilan: str, sablon: bytes) -> str | None:
+    """The newest copy with a default name (yon_benim, yon_benim_2 ...) that is still the template
+    byte for byte: "Şablondan başla" pressed again gives it, not one more file. None: no such."""
+    adaylar = [
+        yol
+        for yol in klasor.glob(f"{varsayilan}*.py")
+        if re.fullmatch(rf"{varsayilan}(_\d+)?", yol.stem) and yol.is_file()
+    ]
+    for yol in sorted(adaylar, key=lambda y: y.stat().st_mtime, reverse=True):
+        try:
+            if yol.read_bytes() == sablon:
+                return yol.stem
+        except OSError:
+            continue
+    return None
+
+
 def sablon_kopyala(
     yuva: str, ad: str | None = None, klasor: str | Path | None = None
 ) -> dict[str, Any]:
     """Copies the template of a slot into the user's block folder (made if missing): {"yol" (the
     copy, absolute), "yuva", "ad" (its stem), "yeni_ad" (the default name was taken, another was
-    chosen), "kart" (its header lines, read without running it)}. Raises SablonError (Turkish,
-    with a free name to propose when the name given is taken); never overwrites a file."""
+    chosen), "vardi" (nothing was copied: an untouched copy with a default name was there), "kart"
+    (its header lines, read without running it)}. Raises SablonError (Turkish, with a free name to
+    propose when the name given is taken); never overwrites a file."""
     kaynak = sablon_yolu(yuva)
     hedef_klasor = Path(klasor) if klasor is not None else blok_klasoru()
     varsayilan = f"{SOZCUKLER[yuva]}_benim"
     if ad is None or ad == "":
+        eski = _el_degmemis(hedef_klasor, varsayilan, kaynak.read_bytes())
+        if eski is not None:
+            hedef = hedef_klasor / f"{eski}.py"
+            return _sonuc(hedef, yuva, yeni_ad=eski != varsayilan, vardi=True)
         gov = _bos_ad(hedef_klasor, varsayilan)
         yeni_ad = gov != varsayilan
     else:
@@ -101,11 +123,16 @@ def sablon_kopyala(
         ) from None
     except OSError as hata:
         raise SablonError(f"şablon kopyalanamadı ({kisa_yol(hedef)}): {hata}") from hata
+    return _sonuc(hedef, yuva, yeni_ad=yeni_ad, vardi=False)
+
+
+def _sonuc(hedef: Path, yuva: str, *, yeni_ad: bool, vardi: bool) -> dict[str, Any]:
     return {
         "yol": str(hedef.resolve()),
         "yuva": yuva,
-        "ad": gov,
+        "ad": hedef.stem,
         "yeni_ad": yeni_ad,
+        "vardi": vardi,
         "kart": baslik_oku(hedef),
     }
 
@@ -114,6 +141,11 @@ def kopya_mesaji(sonuc: dict[str, Any]) -> str:
     """The Turkish answer of a copy: where it is and how to put it into its slot."""
     yol = kisa_yol(sonuc["yol"])
     ek = f" ({SOZCUKLER[sonuc['yuva']]}_benim.py doluydu)" if sonuc["yeni_ad"] else ""
+    if sonuc["vardi"]:
+        return (
+            f"değiştirilmemiş kopyan zaten var, yenisi açılmadı: {yol}; takmak için: "
+            f"vision_ayar {SOZCUKLER[sonuc['yuva']]} {yol}"
+        )
     return (
         f"şablon kopyalandı: {yol}{ek}; takmak için: vision_ayar {SOZCUKLER[sonuc['yuva']]} {yol}"
     )

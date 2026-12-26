@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Writes a small PX4 log (px4.ulg) into a sample trial folder, on the trial's own clock.
 
-docs.px4.io, "ULog File Format". A made-up flight: 3 m/s, 9.0 m above home, nose 10 down, the battery
-at %50; armed 60 s before the first picture.
+docs.px4.io, "ULog File Format". A made-up flight: 3 m/s, 9.0 m above home, nose 10 down, the
+battery at %50; armed 60 s before the first picture.
 
     make_ulog.py <trial folder>
 """
@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 FORMATS = {
-    "home_position": "uint64_t timestamp;double lat;double lon;float z;bool valid_alt;bool valid_hpos;",
+    "home_position": "uint64_t timestamp;double lat;double lon;float z;bool valid_alt;"
+    "bool valid_hpos;",
     "vehicle_local_position": "uint64_t timestamp;float z;float vx;float vy;float vz;bool z_valid;"
     "bool v_z_valid;",
     "vehicle_global_position": "uint64_t timestamp;double lat;double lon;",

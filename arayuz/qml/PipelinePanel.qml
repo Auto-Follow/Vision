@@ -277,9 +277,7 @@ Panel {
                     Text {
                         anchors { horizontalCenter: parent.horizontalCenter; top: line.bottom }
                         visible: parent.speed !== null
-                        width: parent.width + 6
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
+                        // one line: from 10 m/s on it has no decimal (Pipeline)
                         text: parent.speed ? parent.speed[2] : ""
                         color: parent.flowing ? Theme.textSecondary : Theme.textMuted
                         font.pixelSize: 13

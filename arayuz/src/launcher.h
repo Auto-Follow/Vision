@@ -13,6 +13,11 @@ class Launcher : public QObject
 	Q_PROPERTY(QString logDir READ logDir CONSTANT)
 
 public:
+	// The logs are kept, but not without end: of every program's ("<name>_<date>_<time>[_n].log", a terminal's .exit beside
+	// it) the newest KEPT_LOGS stay, the older ones are deleted. Other files of the folder are not touched. The number deleted.
+	static constexpr int KEPT_LOGS = 30;
+	static int pruneLogs(const QString &folder, int keep = KEPT_LOGS);
+
 	// logDir empty: ~/auto-follow-kayitlar/arayuz/gunluk
 	explicit Launcher(const QString &logDir = QString(), QObject *parent = nullptr);
 

@@ -50,6 +50,7 @@ class TestProcesses : public QObject
 
 private slots:
 	void findsOnlyOurPartition();
+	void oldLogsAreDeletedOnlyTheInterfacesOwn();
 	void startedAndStoppedEvents();
 	void findsThePx4Bridge();
 	void aRecorderAndItsChildAreOneProcess();
@@ -490,6 +491,36 @@ void TestProcesses::launcherFindsTheCommandOfTheFoldersOwnVenv()
 	const qint64 outside = launcher.start("outside", "af_test_both", {"b"});   // no work folder: PATH
 	QTRY_COMPARE_WITH_TIMEOUT(said(), QByteArray("path b\n"), 3000);
 	QVERIFY(chain > 0 && both > 0 && outside > 0);
+}
+
+// of every program's logs the newest stay; a terminal's .exit goes with its .log; other files are not touched
+void TestProcesses::oldLogsAreDeletedOnlyTheInterfacesOwn()
+{
+	QTemporaryDir dir;
+	const auto make = [&dir](const QString &name) {
+		QFile f(dir.path() + "/" + name);
+		QVERIFY(f.open(QIODevice::WriteOnly));
+	};
+
+	for (int day = 1; day <= 5; day++) {
+		const QString date = QStringLiteral("2026-12-0%1_10-00-00").arg(day);
+		make("sim_terminal_" + date + ".log");
+		make("sim_terminal_" + date + ".exit");
+		make("kur_" + date + ".log");
+	}
+
+	make("kur_2026-12-05_10-00-00_2.log"); // two of one second
+	make("sim_2026-12-01_10-00-00.log");   // another program: its only one
+	make("notlarim_2025-01-01.log");
+	make("kur_eski.txt");
+	QCOMPARE(Launcher::pruneLogs(dir.path(), 3), 2 * 2 + 3);
+	const QStringList left = QDir(dir.path()).entryList(QDir::Files, QDir::Name);
+	QCOMPARE(left, QStringList({"kur_2026-12-04_10-00-00.log", "kur_2026-12-05_10-00-00.log", "kur_2026-12-05_10-00-00_2.log", "kur_eski.txt",
+				    "notlarim_2025-01-01.log", "sim_2026-12-01_10-00-00.log", "sim_terminal_2026-12-03_10-00-00.exit",
+				    "sim_terminal_2026-12-03_10-00-00.log", "sim_terminal_2026-12-04_10-00-00.exit", "sim_terminal_2026-12-04_10-00-00.log",
+				    "sim_terminal_2026-12-05_10-00-00.exit", "sim_terminal_2026-12-05_10-00-00.log"}));
+	QCOMPARE(Launcher::pruneLogs(dir.path(), 3), 0);
+	QCOMPARE(Launcher::pruneLogs(dir.path() + "/yok"), 0);
 }
 
 QTEST_GUILESS_MAIN(TestProcesses)
