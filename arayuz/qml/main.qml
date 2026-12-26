@@ -840,6 +840,8 @@ ApplicationWindow {
     readonly property bool px4Up: processes.px4Running
     onGazeboUpChanged: gazeboDied = !gazeboUp && processes.px4Running
     onPx4UpChanged: if (!px4Up) gazeboDied = false
+    // a port is tried once, at the opening
+    function portBusy(port) { return "port " + port + " açılamadı (başka bir program kullanıyor): o programı kapatıp arayüzü yeniden aç" }
     readonly property var statusItems: {
         var k = []
         var qgcAction = processes.qgcRunning ? undefined : { id: "qgc", text: "QGC'yi aç" }
@@ -862,10 +864,15 @@ ApplicationWindow {
                       message: "çalışıyor · RTF " + Theme.num(simStatus.speed, 2) + " (1 = gerçek zaman hızı)"
                                + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
         }
+        // said only when there is something wrong: the cards of these two would stay empty with no word of why
+        if (!vision.portOpen) k.push({ name: "Vision portu", shortName: "Vision portu açılamadı", level: 3,
+                                       message: portBusy(settings.visionStatusPort) + ". Zincirin blokları boş kalır" })
+        if (sim && !bridge.portOpen) k.push({ name: "Köprü portu", shortName: "Köprü portu açılamadı", level: 3,
+                                              message: portBusy(settings.bridgePort) + ". Takip modu ve Dron kartları boş kalır" })
         var simPx4 = sim && processes.px4Running   // in real flight a SITL left open is not the drone shown
         var px4Where = simPx4 ? "instance " + processes.px4Instance + " · " + root.shortPath(processes.px4Folder) : ""
         k.push(!mavlink.portOpen ? { name: "PX4", shortName: "PX4 portu açılamadı", level: 3,
-                                     message: "port " + mavlink.port + " açılamadı (başka bir program kullanıyor)" }
+                                     message: portBusy(mavlink.port) }
               : mavlink.connected && mavlink.duplicateSysId ? { name: "PX4", shortName: "Aynı numarada iki araç", level: 3,   
                     message: "sistem " + mavlink.sysId + " numarasıyla iki PX4 geliyor (saatleri farklı): mod, motorlar, Battery ve konum"
                              + " ikisinden karışık, QGC de ayıramaz. Açık kalan sim varsa onu kapat; yoksa birinin MAV_SYS_ID'sini yalnız yerde, motorlar dururken değiştir" }

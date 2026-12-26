@@ -304,6 +304,12 @@ af_clean(clean_record_terminal record_terminal.ini)
 af_chain_scenario(scenario_record_terminal kayit_terminal.json record_terminal.json record_terminal.ini 60 --kip sim
 	--boyut 1920x1080 --proc-kok @CALISMA@/proc --kayit-klasoru @CALISMA@/kayitlar)
 set_tests_properties(scenario_record_terminal PROPERTIES FIXTURES_REQUIRED clean_record_terminal)
+# another program on the interface's three ports (offset 483: MAVLink 34928, Vision 36093, the bridge 37096): each one said
+af_clean(clean_ports_busy ports_busy.ini)
+set(AF_RUNNER ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/dolu_portlar.py 34928 36093 37096 --)
+af_scenario(scenario_ports_busy ports_busy.json ports_busy.ini 483 --kip sim --boyut 1920x1080)
+unset(AF_RUNNER)
+set_tests_properties(scenario_ports_busy PROPERTIES FIXTURES_REQUIRED clean_ports_busy)
 # Gazebo died under a running PX4: said in Durum, with Simi kapat; the processes come and go as above
 af_clean(clean_sim_gazebo_died sim_gazebo_died.ini)
 af_chain_scenario(scenario_sim_gazebo_died gazebo_durdu.json sim_gazebo_died.json sim_gazebo_died.ini 482 --kip sim
