@@ -171,6 +171,18 @@ Item {
                 tip: "Ubuntu'nun dosya penceresi; dosya önce satır satır denetlenir (sim_rota --denetle), hata yoksa insan onu yürür"
                 onClicked: r.root.chooseOwnRoute()
             }
+            // the hint is the part that gives way on a narrow window (a section's own tip says the same)
+            Text {
+                objectName: "route_hint"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                visible: !r.shapeOpen && (!r.root.small || r.root.replaying)
+                // a playback: the panel stays the running sim's, not the recording's
+                text: r.root.replaying ? "canlı simin rotası (kaydın değil)" : "bölüme tıkla: oradan başlar"
+                color: Theme.textMuted
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
             Item { Layout.fillWidth: true }
             Text {
                 objectName: "route_state"
