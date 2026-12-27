@@ -60,6 +60,7 @@ TrialTimeline::~TrialTimeline()
 {
 	cut(&_job);
 	cut(&_compareJob);
+	cut(&_logJob);
 	const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(DRAIN_MS);
 
 	for (auto &worker : _workers) {
@@ -130,9 +131,13 @@ void TrialTimeline::load(const QString &folder)
 	if (folder == _folder && (_ready || _job)) { return; }
 
 	cut(&_job);
+	cut(&_logJob);
 	const int generation = ++_generation;
 	_folder = folder;
 	_ready = false;
+	_logReady = false;
+	_log = FlightLog();
+	emit telemetryLoaded();
 
 	if (folder.isEmpty()) {
 		apply(Data());
@@ -143,6 +148,16 @@ void TrialTimeline::load(const QString &folder)
 		const Data d = read(folder);
 		return std::function<void()>([this, d, generation] { // the window thread
 			if (generation == _generation) { apply(d); }
+		});
+	});
+	start(&_logJob, folder, [this, folder, generation] {
+		const FlightLog log = FlightLog::read(FlightLog::filesIn(folder));
+		return std::function<void()>([this, log, generation] {
+			if (generation != _generation) { return; }
+
+			_log = log;
+			_logReady = true;
+			emit telemetryLoaded();
 		});
 	});
 }

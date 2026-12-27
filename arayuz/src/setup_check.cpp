@@ -24,6 +24,29 @@ SetupCheck::SetupCheck(QObject *parent) : QObject(parent)
 		emit routeChanged();
 		emit routeChecked(_route, _routeResult.value("ok").toBool());
 	});
+	connect(&_shapeProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, [this](int, QProcess::ExitStatus) {
+		const QVariantMap said = parse(_shapeProcess.readAllStandardOutput(), _shapeProcess.readAllStandardError(), &_shapeError,
+					       QStringLiteral("Kalıp"));
+		const bool list = said.contains("kaliplar");
+
+		if (list) { _shapes = said.value("kaliplar").toList(); }
+
+		const QVariantList errors = said.value("errors").toList();
+
+		if (!errors.isEmpty()) { _shapeError = errors.first().toMap().value("text").toString(); }
+
+		if (!_nextShape.isEmpty()) {
+			const QStringList next = _nextShape;
+			_nextShape.clear();
+			emit shapesChanged();
+			runShape(next.first(), next.mid(1));
+			return;
+		}
+
+		emit shapesChanged();
+
+		if (!list) { emit shapeMade(QFileInfo(said.value("file").toString()).completeBaseName(), said.value("ok").toBool()); }
+	});
 }
 
 SetupCheck::~SetupCheck()
@@ -32,6 +55,7 @@ SetupCheck::~SetupCheck()
 	// finished; the slots must not run then on the results and texts already destroyed (as Px4Command)
 	disconnect(&_setup, nullptr, this, nullptr);
 	disconnect(&_routeProcess, nullptr, this, nullptr);
+	disconnect(&_shapeProcess, nullptr, this, nullptr);
 }
 
 void SetupCheck::run(const QString &autopilotDir)
@@ -74,6 +98,37 @@ void SetupCheck::checkRoute(const QString &autopilotDir, const QString &route)
 	_routeProcess.setWorkingDirectory(autopilotDir);
 	_routeProcess.start("bash", {command, "--denetle", route, "--json"});
 	emit routeChanged();
+}
+
+void SetupCheck::readShapes(const QString &autopilotDir)
+{
+	if (_shapes.isEmpty() && _shapeProcess.state() == QProcess::NotRunning) { runShape(autopilotDir, {"--json"}); }
+}
+
+void SetupCheck::makeShape(const QString &autopilotDir, const QString &name, int size)
+{
+	const QStringList arguments{name, QString::number(size), "--json"};
+
+	if (_shapeProcess.state() != QProcess::NotRunning) {
+		_nextShape = QStringList{autopilotDir} + arguments;
+		return;
+	}
+
+	runShape(autopilotDir, arguments);
+}
+
+void SetupCheck::runShape(const QString &autopilotDir, const QStringList &arguments)
+{
+	const QString command = autopilotDir + "/tez/sim/komutlar/sim_kalip";
+
+	if (!QFileInfo(command).isFile()) { // an Autopilot from before sim_kalip
+		_shapeError = QStringLiteral("sim_kalip yok: %1").arg(command);
+		emit shapesChanged();
+		return;
+	}
+
+	_shapeProcess.setWorkingDirectory(autopilotDir);
+	_shapeProcess.start("bash", QStringList{command} + arguments);
 }
 
 QVariantMap SetupCheck::parse(const QByteArray &out, const QByteArray &err, QString *error, const QString &what)

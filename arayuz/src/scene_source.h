@@ -69,6 +69,8 @@ class SceneSource : public QObject
 	Q_PROPERTY(QString section READ section NOTIFY changed)
 	Q_PROPERTY(int percent READ percent NOTIFY changed)              // [%] of the route, -1 = no route
 	Q_PROPERTY(QStringList routes READ routes CONSTANT)
+	Q_PROPERTY(QString routeSent READ routeSent NOTIFY changed)    // the last route request ("" = none)
+	Q_PROPERTY(QStringList ownRoutes READ ownRoutes NOTIFY ownRoutesChanged)
 	Q_PROPERTY(QString routeFolder READ routeFolder CONSTANT)
 
 public:
@@ -101,12 +103,23 @@ public:
 	QString section() const { return _g.section; }
 	int percent() const { return _g.percent; }
 	QStringList routes() const { return _routes; }
+	QStringList ownRoutes() const { return _ownRoutes; }
+	QString routeSent() const { return _routeSent; }
+	// the user's own routes (~/auto-follow-rotalar, then its old name), read again: at the start and before the list opens.
+	// A name the repository has is not used (sim_rota and the plugin refuse it); the shapes (kalip_...) are chosen apart.
+	Q_INVOKABLE void readOwnRoutes();
+	// the file of a route by its name, found as the plugin finds it: the repository first, then the own folders ("" = none); a full path: itself
+	Q_INVOKABLE QString routeFile(const QString &route) const;
+	// the points of its "git" lines in order, {x, y, line} [m, Gazebo's world; the line in the file]: the way the person
+	// walks. Also of a file by its full path (what the plugin tells of a route being walked)
+	Q_INVOKABLE QVariantList routePoints(const QString &route) const;
 	QString routeFolder() const { return _routeFolder; }
 
 	Q_INVOKABLE QStringList sections(const QString &route) const; // sections of a route file, in order
 	// the box of the frame with this sim stamp [s] (frame matching); empty: none within 50 ms
 	Q_INVOKABLE QVariantList boxAt(double stamp);
-	Q_INVOKABLE bool startRoute(const QString &route, const QString &section = QString());
+	// percent: how far into the section (0 = its beginning). An own route goes by its full path, as sim_rota sends it.
+	Q_INVOKABLE bool startRoute(const QString &route, const QString &section = QString(), int percent = 0);
 	Q_INVOKABLE bool stopPerson();
 	// the keyboard: speed [m/s] and world heading [rad] to /model/<person>/cmd_yon (gz.msgs.CmdVel2D)
 	Q_INVOKABLE bool sendDirection(double speed, double theta);
@@ -117,11 +130,12 @@ public:
 	// SPEED_MIN to SPEED_MAX (the plugin's limits: RotaDosyasi.hpp, kChosenSpeedMin / kChosenSpeedMax)
 	Q_INVOKABLE static double parseSpeed(const QString &text);
 	static constexpr double SPEED_MIN = 0.3, SPEED_MAX = 6.0;
-	// what /model/<person>/rota is sent: "<route>" or "<route> <section>"
-	static QString routeRequest(const QString &route, const QString &section);
+	// what /model/<person>/rota is sent: "<route>", "<route> <section>" or "<route> <section> <percent>"
+	static QString routeRequest(const QString &route, const QString &section, int percent = 0);
 
 signals:
 	void changed();
+	void ownRoutesChanged();
 
 private:
 	struct State {
@@ -143,7 +157,8 @@ private:
 	void refresh();
 
 	QString _world, _dronePrefix, _personModel, _personName, _routeFolder;
-	QStringList _routes;
+	QStringList _routes, _ownRoutes;
+	QString _routeSent;
 	std::unique_ptr<gz::transport::Node> _node;
 	std::shared_ptr<GzGuard> _guard{std::make_shared<GzGuard>()}; // its callbacks go through it (gz_guard.h)
 	gz::transport::Node::Publisher _routePub, _velocityPub, _directionPub, _speedPub;

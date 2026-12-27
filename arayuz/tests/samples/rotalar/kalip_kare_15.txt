@@ -1,0 +1,12 @@
+# kare, kenar 15 m (as sim_kalip writes it)
+bolum baslangic
+git 13 0 1.4
+bekle 2
+bolum kenar_1
+git 28 0 1.4
+bolum kenar_2
+git 28 15 1.4
+bolum kenar_3
+git 13 15 1.4
+bolum kenar_4
+git 13 0 1.4

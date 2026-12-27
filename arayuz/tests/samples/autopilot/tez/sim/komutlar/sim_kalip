@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stand-in for m06's sim_kalip in the interface's tests: "--json" lists two of its shapes; "<shape> <size> --json"
+# writes the route file into the HOME of the test as sim_kalip does, or tells why not (a size above 60).
+if [ "$1" = "--json" ]; then
+	echo '{"surum": 1, "kaliplar": [{"ad": "ileri_geri", "aciklama": "düz gider, döner, geri gelir; iki kez", "boyut": "gidilen yol", "birim": "m", "varsayilan": 15, "en_az": 5, "en_cok": 60}, {"ad": "kare", "aciklama": "karenin çevresinde yürür", "boyut": "kenar", "birim": "m", "varsayilan": 15, "en_az": 5, "en_cok": 60}]}'
+	exit 0
+fi
+[ "$3" = "--json" ] || { echo "sınama kopyası: yalnız <kalıp> <boyut> --json" >&2; exit 2; }
+if [ "$2" -gt 60 ]; then
+	echo "{\"surum\": 1, \"ok\": false, \"file\": null, \"errors\": [{\"line\": null, \"text\": \"boyut \\\"$2\\\" olmaz: $1 için 5 ile 60 m arası tam sayı\"}]}"
+	exit 1
+fi
+mkdir -p "$HOME/auto-follow-rotalar"
+file="$HOME/auto-follow-rotalar/kalip_$1_$2.txt"
+printf 'bolum baslangic\ngit 13 0 1.4\nbekle 2\n\nbolum kenar_1\ngit %s 0 1.4\n\nbolum kenar_2\ngit %s %s 1.4\n\nbolum kenar_3\ngit 13 %s 1.4\n\nbolum kenar_4\ngit 13 0 1.4\n' $((13 + $2)) $((13 + $2)) "$2" "$2" > "$file"
+echo "{\"surum\": 1, \"ok\": true, \"file\": \"$file\", \"errors\": [], \"warnings\": []}"

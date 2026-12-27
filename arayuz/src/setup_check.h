@@ -21,6 +21,10 @@ class SetupCheck : public QObject
 	Q_PROPERTY(QString route READ route NOTIFY routeChanged)    // the route (name or file) the last check was for
 	Q_PROPERTY(QVariantMap routeResult READ routeResult NOTIFY routeChanged)
 	Q_PROPERTY(QString routeError READ routeError NOTIFY routeChanged)
+	// the shapes sim_kalip can write as a route ({ad, aciklama, boyut, birim, varsayilan, en_az, en_cok}; empty: none
+	// read, or an Autopilot from before sim_kalip) and why the last one was not written (Turkish)
+	Q_PROPERTY(QVariantList shapes READ shapes NOTIFY shapesChanged)
+	Q_PROPERTY(QString shapeError READ shapeError NOTIFY shapesChanged)
 
 public:
 	explicit SetupCheck(QObject *parent = nullptr);
@@ -37,6 +41,12 @@ public:
 
 	Q_INVOKABLE void run(const QString &autopilotDir);
 	Q_INVOKABLE void checkRoute(const QString &autopilotDir, const QString &route);
+	QVariantList shapes() const { return _shapes; }
+	QString shapeError() const { return _shapeError; }
+	Q_INVOKABLE void readShapes(const QString &autopilotDir);
+	// sim_kalip <name> <size> --json: writes ~/auto-follow-rotalar/kalip_<name>_<size>.txt; then shapeMade. A shape asked
+	// for while one is being written is written after it (the last one asked for)
+	Q_INVOKABLE void makeShape(const QString &autopilotDir, const QString &name, int size);
 	// a check's stdout -> its JSON, or a Turkish reason (public for the tests)
 	static QVariantMap parse(const QByteArray &out, const QByteArray &err, QString *error, const QString &what);
 
@@ -44,9 +54,15 @@ signals:
 	void changed();
 	void routeChanged();
 	void routeChecked(const QString &route, bool ok);
+	void shapesChanged();
+	void shapeMade(const QString &route, bool ok); // the route's name
 
 private:
-	QProcess _setup, _routeProcess;
+	void runShape(const QString &autopilotDir, const QStringList &arguments);
+
+	QProcess _setup, _routeProcess, _shapeProcess;
 	QVariantMap _result, _routeResult;
-	QString _error, _finishedAt, _route, _routeError;
+	QVariantList _shapes;
+	QStringList _nextShape; // the Autopilot folder and the arguments
+	QString _error, _finishedAt, _route, _routeError, _shapeError;
 };

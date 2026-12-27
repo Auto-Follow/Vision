@@ -121,13 +121,26 @@ Panel {
     readonly property real drop: (sim ? sc.droneHeight : mavlink.altitude) - 0.86
     readonly property var simBox: sim && sc.boxLive && sc.box.length >= 4 ? sc.box : null
     readonly property var realBox: !sim && vision.live && vision.selected >= 0 && vision.selected < vision.boxes.length ? vision.boxes[vision.selected] : null
+    // a playback: PX4's values of that moment from the trial's px4.ulg (FlightLog: as QGC would have shown them); why there
+    // are none, "" when there are
+    readonly property var logged: fromRecord && timeline.telemetryReady ? timeline.telemetryAt(sc.rowTime) : ({})
+    readonly property string notLogged: !timeline.telemetryReady ? "PX4 kaydı okunuyor…" : timeline.telemetryProblem !== "" ? timeline.telemetryProblem
+                                        : logged.battery === undefined ? "PX4 kaydında bu an yok" : ""
     function tahmin(name) { return sim ? name : name + " (tahmin)" }
     function signed(v, digits) { return (v > 0 ? "+" : "") + Theme.num(v, digits) }
 
     // one of QGC's values (catalog's qgc entries): the same number as QGC's bar, or "—" and why not
     function qgcGauge(c) {
         var none = function (why) { return { name: c.name, value: "—", unit: "", below: why } }
-        if (fromRecord) return none("kayıtta yok (QGC: " + c.qgc + ")")
+        if (fromRecord) {
+            var r = logged[c.key]
+            if (c.key === "nextWaypointDistance") return none("PX4 v1.17 çok rotorda yollamıyor")
+            if (notLogged !== "") return none(notLogged)
+            if (!r || !r.has) return none(c.key === "flightTime" || c.key === "flightDistance" ? "motorlar daha çalışmadı"
+                                          : c.key === "homeDistance" && !logged.homeSeen ? "kayıtta ev konumu yok" : "PX4 kaydında bu an yok")
+            return { name: c.name, value: c.key === "flightTime" ? r.text : r.text.replace(".", ","), unit: c.unit,
+                     below: c.key === "flightDistance" && logged.flownFromStart ? "kaydın başından beri" : "QGC: " + c.qgc + " · kayıttan" }
+        }
         if (!mavlink.everConnected) return none("QGC'den MAVLink gelmiyor")
         var q = mavlink.qgc
         var v = q[c.key]
@@ -151,8 +164,10 @@ Panel {
     function qgcAttitude(c) {
         var o = { name: c.name, value: "—", unit: "", below: "", instrument: "attitude", live: false, roll: 0, pitch: 0 }
         var q = mavlink.qgc
-        if (fromRecord) o.below = "kayıtta yok"
-        else if (!mavlink.everConnected) o.below = "QGC'den MAVLink gelmiyor"
+        if (fromRecord) {
+            o.below = notLogged !== "" ? notLogged : !logged.attitude.has ? "PX4 kaydında bu an yok" : "PX4'ün değeri · kayıttan"
+            if (notLogged === "" && logged.attitude.has) { o.value = ""; o.live = true; o.roll = logged.attitude.roll; o.pitch = logged.attitude.pitch }
+        } else if (!mavlink.everConnected) o.below = "QGC'den MAVLink gelmiyor"
         else if (!q.roll || !q.roll.has) o.below = "PX4'ten ATTITUDE gelmedi"
         else {
             o.value = ""
@@ -169,8 +184,13 @@ Panel {
     // PX4 fell silent or ATTITUDE stopped (2 s); without any, grey and level with "—"; and why, in the grey line
     function attitude3d(c) {
         var o = { name: c.name, value: "—", unit: "", below: "", instrument: "attitude3d", live: false, hasValue: false, roll: 0, pitch: 0 }
-        if (fromRecord) o.below = "kayıtta yok"
-        else if (!mavlink.everConnected) o.below = "QGC'den MAVLink gelmiyor"
+        if (fromRecord) {
+            o.below = notLogged !== "" ? notLogged : !logged.attitude.has ? "PX4 kaydında bu an yok" : "PX4'ün değeri · kayıttan"
+            if (notLogged === "" && logged.attitude.has) {
+                o.value = ""; o.hasValue = o.live = true
+                o.recorded = Qt.vector3d(logged.attitude.roll, logged.attitude.pitch, logged.attitude.yaw)
+            }
+        } else if (!mavlink.everConnected) o.below = "QGC'den MAVLink gelmiyor"
         else if (!mavlink.attitudeSeen) o.below = "PX4'ten ATTITUDE gelmedi"
         else {
             o.value = ""
@@ -197,16 +217,16 @@ Panel {
             + "hücrelerin toplam gerilimi ve akım. Renk PX4'ün kendi uyarısı\n"
             + "(charge_state): turuncu düşük, kırmızı kritik/acil." + (root.sim ? "\n\n" + simBatteryTip : "")
         var none = function (why) { return { name: c.name, value: "—", unit: "", below: why, tip: tip } }
-        if (fromRecord) return none("kayıtta yok")
-        if (!mavlink.everConnected) return none("QGC'den MAVLink gelmiyor")
-        var b = mavlink.qgc.battery
-        if (!b || !b.has) return none("PX4'ten BATTERY_STATUS gelmedi")
+        if (fromRecord && notLogged !== "") return none(notLogged)
+        if (!fromRecord && !mavlink.everConnected) return none("QGC'den MAVLink gelmiyor")
+        var b = fromRecord ? logged.battery : mavlink.qgc.battery
+        if (!b || !b.has) return none(fromRecord ? "PX4 kaydında bu an yok" : "PX4'ten BATTERY_STATUS gelmedi")
         var comma = function (t) { return t === "" ? "—" : t.replace(".", ",") }
         var st = b.chargeState
         return { name: c.name, value: b.text === "" ? "—" : b.text, unit: b.text === "" ? "" : "%", tip: tip,
                  valueColor: st === 2 ? Theme.warn : st >= 3 && st <= 6 ? Theme.bad : Theme.textPrimary,
-                 below: !mavlink.connected ? "PX4 sustu · son değer"
-                        : comma(b.voltage) + " V · " + comma(b.current) + " A · " + (root.sim ? "PX4 sim" : "PX4") }
+                 below: !fromRecord && !mavlink.connected ? "PX4 sustu · son değer"
+                        : comma(b.voltage) + " V · " + comma(b.current) + " A · " + (fromRecord ? "kayıttan" : root.sim ? "PX4 sim" : "PX4") }
     }
 
     // the rows of the grid: GridLayout's flow puts each in the next free cell where all of it fits (the cells
@@ -369,6 +389,7 @@ Panel {
                     hasValue: g.hasValue === true
                     roll: big ? g.roll : 0
                     pitch: big ? g.pitch : 0
+                    recorded: g.recorded !== undefined ? g.recorded : null
                     valueColor: g.valueColor === undefined ? Theme.textPrimary : g.valueColor
                     tip: g.tip === undefined ? "" : g.tip
                     name: g.name

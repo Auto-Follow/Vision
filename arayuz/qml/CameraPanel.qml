@@ -80,8 +80,19 @@ Panel {
         AfButton { objectName: "camera_guides"; text: "Yardımcı çizgiler"; chosen: p.showGuides; fontSize: 14; implicitHeight: 24
                    tip: "Yerdeki uzaklık yayları ve görüntünün ortası"; onClicked: p.showGuides = !p.showGuides },
         AfButton { objectName: "camera_boxes"; text: "Modelin gördüğü"; chosen: p.showBoxes; fontSize: 14; implicitHeight: 24
-                   tip: "Vision zincirinin bulduğu kutular (durum paketlerinden)"; onClicked: p.showBoxes = !p.showBoxes }
+                   tip: "Vision zincirinin bulduğu kutular (durum paketlerinden)"; onClicked: p.showBoxes = !p.showBoxes },
+        AfButton { objectName: "camera_save"; text: p.root.small ? "PNG" : "Kareyi kaydet"; fontSize: 14; implicitHeight: 24
+                   enabled: camera.live || root.replaying || camera.hasSample
+                   tip: "Görüntüyü çizimsiz PNG olarak kaydeder: " + root.shortPath(p.framesDir) + (root.replaying ? " (kayıttan: küçültülmüş hâli)" : "")
+                   onClicked: camera.saveFrame(p.framesDir) }
     ]
+    readonly property string framesDir: settings.recordsDir + "/kareler"
+    Connections {
+        target: camera
+        function onFrameSaved(file, width, height, error) {
+            root.logEvent(error !== "" ? "Kare kaydedilemedi: " + error : "Kare kaydedildi: " + root.shortPath(file) + " (" + width + " × " + height + ")", error !== "" ? 2 : 1)
+        }
+    }
 
     CameraItem {
         id: video

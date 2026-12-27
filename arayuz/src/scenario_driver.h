@@ -9,6 +9,7 @@
 //              {"expect": "root.isOpen.camera", "why": "the camera is open by default"},
 //              {"no_overflow": true}, {"no_cut": true}, {"smallest_text": 13}, {"elided_at_most": 4}, {"wait_until": "mavlink.connected", "at_most": 20000},
 //              {"drag_item": "rightDock", "dx": 260, "duration": 1000}, {"shot": "ekran/01.png"},
+//              {"slide_item": "route_seek", "from": 0.2, "to": 0.8},
 //              {"measure_start": "empty"}, {"measure_end": true}, {"measure_save": "olcum/x.json"},
 //              {"send_udp": "../data/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
 //              {"sim_status": "../samples/sim/kosu.jsonl"},

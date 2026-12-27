@@ -80,7 +80,8 @@ QtMessageHandler previousHandler = nullptr;
 void countQmlWarnings(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
 	if (type == QtWarningMsg && (msg.contains("Binding loop") || msg.contains("TypeError") || msg.contains("ReferenceError")
-				     || msg.contains("Unable to assign") || msg.contains("is not a type"))) {
+				     || msg.contains("Unable to assign") || msg.contains("is not a type")
+				     || msg.contains("restoreMode has not been set"))) {
 		qmlWarnings++;
 	}
 
@@ -373,6 +374,24 @@ void ScenarioDriver::step()
 
 			if (click) { QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, place); }
 			else { QTest::mouseMove(_window, place); }
+		}
+	} else if (a.contains("slide_item")) {
+		// press an item (a slider, the route's bar), move to a share of its width in ten steps, let go: from, to 0…1
+		const QString name = a.value("slide_item").toString();
+		QQuickItem *item = findItem(_window->contentItem(), name);
+
+		if (!item) {
+			fail(QStringLiteral("'%1' adında görünür öğe yok").arg(name));
+		} else {
+			const double from = a.value("from").toDouble(0.5), to = a.value("to").toDouble();
+			const auto place = [item](double share) {
+				return item->mapToScene(QPointF(1 + share * (item->width() - 2), item->height() / 2)).toPoint();
+			};
+			QTest::mousePress(_window, Qt::LeftButton, Qt::NoModifier, place(from));
+
+			for (int i = 1; i <= 10; i++) { QTest::mouseMove(_window, place(from + (to - from) * i / 10), 15); }
+
+			QTest::mouseRelease(_window, Qt::LeftButton, Qt::NoModifier, place(to));
 		}
 	} else if (a.contains("rect_of")) {
 		// the window rectangle of an item found by its objectName (of several: the rectangle around them all) against a

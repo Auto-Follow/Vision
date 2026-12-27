@@ -35,6 +35,7 @@ private slots:
 	void orphanOfSomeoneElsesSim();
 	void keyboardDirections();
 	void modesAndRoutes();
+	void ownRoutes();
 	void routeSpeed();
 	void speedOfANewSim();
 	void anOpeningThatNeverCame();
@@ -254,6 +255,58 @@ void TestSimControl::modesAndRoutes()
 	QCOMPARE(FlightModes::commanderWords("Follow Target"), QString()); // not px4-commander (PX4 bridge)
 	QCOMPARE(SceneSource::routeRequest("takip_testi", "duz"), QString("takip_testi duz"));
 	QCOMPARE(SceneSource::routeRequest("takip_testi", ""), QString("takip_testi"));
+	// inside a section; nothing the plugin would refuse, and no percent without a section
+	QCOMPARE(SceneSource::routeRequest("takip_testi", "donus", 50), QString("takip_testi donus 50"));
+	QCOMPARE(SceneSource::routeRequest("takip_testi", "donus", 0), QString("takip_testi donus"));
+	QCOMPARE(SceneSource::routeRequest("takip_testi", "donus", 100), QString("takip_testi donus"));
+	QCOMPARE(SceneSource::routeRequest("takip_testi", "", 50), QString("takip_testi"));
+}
+
+// a route by its name: the repository's file first, then the own folders; an own one is sent by its full path
+void TestSimControl::ownRoutes()
+{
+	QTemporaryDir dir;
+	const QByteArray home = qgetenv("HOME");
+	qputenv("HOME", dir.path().toUtf8());
+	const QString repo = dir.path() + "/depo", own = dir.path() + "/auto-follow-rotalar", old = dir.path() + "/auto_follow_rotalar";
+	const auto write = [](const QString &folder, const QString &name, const QByteArray &text) {
+		QDir().mkpath(folder);
+		QFile f(folder + "/" + name + ".txt");
+		QVERIFY(f.open(QIODevice::WriteOnly));
+		f.write(text);
+	};
+	write(repo, "takip_testi", "bolum duz\ngit 13 0 1.6\n");
+	write(own, "benim", "# git 1 1 1\nbolum ilk\ngit 13 0 1.6 # not\n  git\t-5.5 2 1\nbekle 2\nbolum son\ngit x 1 1\ngit 3 4 1\n");
+	write(own, "takip_testi", "bolum baska\n");
+	write(own, "kalip_kare_15", "bolum kenar_1\n");
+	write(old, "eski", "");
+	write(old, "benim", "bolum eskisi\n");
+
+	SceneSource scene("duz_alan", "x500", "insan_izle", "insan", repo, false);
+	QCOMPARE(scene.ownRoutes(), QStringList());
+	scene.readOwnRoutes();
+	QCOMPARE(scene.ownRoutes(), QStringList({"benim", "eski"})); // the repository's name and the shapes are not in it
+	QCOMPARE(scene.sections("takip_testi"), QStringList({"duz"}));
+	QCOMPARE(scene.sections("benim"), QStringList({"ilk", "son"}));
+	QCOMPARE(scene.sections("kalip_kare_15"), QStringList({"kenar_1"}));
+	QCOMPARE(scene.routeFile("yok"), QString());
+	QCOMPARE(scene.routeFile(""), QString());
+
+	const QVariantList points = scene.routePoints("benim");
+	QCOMPARE(points.size(), 3);
+	QCOMPARE(points[1].toMap().value("x").toDouble(), -5.5);
+	QCOMPARE(points[0].toMap().value("line").toInt(), 3);
+	QCOMPARE(points[2].toMap().value("line").toInt(), 8); // "git x 1 1" is no point
+	QCOMPARE(scene.routePoints(own + "/benim.txt"), points);
+	QCOMPARE(scene.routePoints("/yok.txt"), QVariantList());
+
+	scene.startRoute("takip_testi", "duz");
+	QCOMPARE(scene.routeSent(), QString("takip_testi duz"));
+	scene.startRoute("benim", "son", 25);
+	QCOMPARE(scene.routeSent(), own + "/benim.txt son 25");
+	scene.startRoute("/a/b.txt");
+	QCOMPARE(scene.routeSent(), QString("/a/b.txt"));
+	qputenv("HOME", home);
 }
 
 // the speed of the routes (Rota: Hız). The Özel box takes 0,3 to 6 m/s, a comma or a point; anything else

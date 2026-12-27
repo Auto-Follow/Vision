@@ -70,7 +70,22 @@ Item {
                 color: Theme.textPrimary
                 font.pixelSize: 14
             }
-            Text { text: "yürüme " + Theme.num(simControl.walkSpeed, 1) + " m/s · koşu (Shift) " + Theme.num(simControl.runSpeed, 1) + " m/s · tuş rotayı keser"; color: Theme.textMuted; font.pixelSize: 14 }
+            Row {
+                spacing: 16
+                Repeater {
+                    model: [{ run: false, name: "yürüme", id: "walk", step: 0.1 }, { run: true, name: "koşu (Shift)", id: "run", step: 0.5 }]
+                    Row {
+                        spacing: 4
+                        readonly property real now: modelData.run ? k.root.keyRun : k.root.keyWalk
+                        AfButton { objectName: "key_" + modelData.id + "_less"; text: "−"; implicitWidth: 24; implicitHeight: 22
+                                   tip: modelData.run ? "en az 2,5 m/s" : "en az 0,3 m/s"; onClicked: k.root.setKeySpeed(modelData.run, parent.now - modelData.step) }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.name + " " + Theme.num(parent.now, 1) + " m/s"; color: Theme.textMuted; font.pixelSize: 14 }
+                        AfButton { objectName: "key_" + modelData.id + "_more"; text: "+"; implicitWidth: 24; implicitHeight: 22
+                                   tip: modelData.run ? "en çok 6 m/s" : "en çok 2 m/s (üstünde koşar)"; onClicked: k.root.setKeySpeed(modelData.run, parent.now + modelData.step) }
+                    }
+                }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "tuş rotayı keser"; color: Theme.textMuted; font.pixelSize: 14 }
+            }
             Text {
                 text: !k.root.keyboardOn ? "tuşlar için önce \"Klavye kapalı\"ya tıkla"
                       : "gönderilen komut: " + scene.directionCommands + " (/model/insan/cmd_yon)"

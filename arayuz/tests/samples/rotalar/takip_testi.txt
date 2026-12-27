@@ -1,0 +1,19 @@
+# The sections of m06's takip_testi with a few of its lines, for the interface's tests.
+bolum yerinde
+git   13     0     1.6
+bekle 4
+bolum duz
+git   13     0     1.6
+bekle 2
+git   50     0     1.6
+bolum dur_kalk
+git   82     0     1.6
+bekle 2
+git   82    29     1.6
+bolum donus
+git   82    29     1.6
+git   76    29     1.6
+git   76    35     1.6
+git   46    23     3.5
+bolum slalom
+git    0    23     3.5

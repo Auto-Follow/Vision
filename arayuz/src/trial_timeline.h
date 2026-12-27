@@ -5,12 +5,16 @@
 //                        drone's speed, tilt (from roll and pitch), the distance; its section column when olaylar.txt
 //                        has no section lines
 //   kamera_kareler.csv   the sim time of every video frame (kare_no -> t_sim)
+//   px4.ulg              PX4's telemetry as QGC shows it (FlightLog), read by a second worker: a long flight's log
+//                        (~250 KB a second) does not hold up the time line
 // A comparison's folder (Vision m12 §24) adds the result: metrikler.json (both options, the route, section by
 // section) and b_kacirdi_a_buldu.csv (the frames B missed and A found: red marks on the time line).
 // The window thread never waits for a reader (see ReplayVideo's header): a newer load or loadCompare cuts
 // the running one off and its result, if it still comes, is dropped. A reader touches nothing of this object while it
 // reads, reaches it only under its job's lock while not cut, and may outlive it; the destructor waits at most DRAIN_MS.
 #pragma once
+
+#include "flight_log.h"
 
 #include <QObject>
 #include <QVariantList>
@@ -36,6 +40,8 @@ class TrialTimeline : public QObject
 	Q_PROPERTY(QVariantList losses READ losses NOTIFY loaded)     // [{t0, t1}]
 	Q_PROPERTY(QVariantList modes READ modes NOTIFY loaded)       // [{t, name}]
 	Q_PROPERTY(QString problem READ problem NOTIFY loaded)        // Turkish: a file missing or unreadable
+	Q_PROPERTY(bool telemetryReady READ telemetryReady NOTIFY telemetryLoaded)       // px4.ulg was read (or there is none)
+	Q_PROPERTY(QString telemetryProblem READ telemetryProblem NOTIFY telemetryLoaded) // Turkish, "" = its values are there
 	Q_PROPERTY(QString compareFolder READ compareFolder NOTIFY compareLoaded)
 	Q_PROPERTY(QVariantMap compare READ compare NOTIFY compareLoaded)   // see compareFrom()
 	// [{frame, t, section}] B missed, A found: only while the comparison's own trial is the loaded one
@@ -55,6 +61,10 @@ public:
 	QVariantList modes() const { return _modes; }
 	QString problem() const { return _problem; }
 	QString compareFolder() const { return _compareFolder; }
+	bool telemetryReady() const { return _logReady; }
+	QString telemetryProblem() const { return _log.problem; }
+	// PX4's values at that moment, FlightLog::valuesAt; {} before it was read or when the log has nothing there
+	Q_INVOKABLE QVariantMap telemetryAt(double t) const { return _logReady ? _log.valuesAt(t) : QVariantMap(); }
 	QVariantMap compare() const { return _compare; }
 	QVariantList marks() const { return _ready && compareIsFor(_folder) ? _marks : QVariantList(); }
 	// the comparison was made on this trial folder: the same folder name (<date>_<time>_<name>) as metrikler.json's
@@ -111,6 +121,7 @@ public:
 signals:
 	void loaded();
 	void compareLoaded();
+	void telemetryLoaded();
 
 private:
 	struct Job;                               // one reading, shared with its reader (trial_timeline.cpp)
@@ -131,7 +142,9 @@ private:
 	QVector<double> _frameTimes, _t, _visible, _speed, _tilt, _range;
 	QStringList _rowSection;
 	QVector<SceneRow> _scene;
-	std::shared_ptr<Job> _job, _compareJob;   // the asked trial's and comparison's reading, null = none
+	FlightLog _log;
+	bool _logReady{false};
+	std::shared_ptr<Job> _job, _compareJob, _logJob; // the asked trial's, comparison's and PX4 log's reading, null = none
 	std::vector<std::pair<std::shared_ptr<Job>, std::thread>> _workers; // not joined yet (cut ones may still read)
 	int _generation{0}, _compareGeneration{0}; // the asked ones; a result of another generation is dropped
 };

@@ -591,10 +591,10 @@ void TestBlockIo::theValuesOfAChainThatStoppedAreNotShown()
 // wrote a port of its own, not the one the interface listens on (--durum-port)
 void TestBlockIo::theCardWritesThePortItListensOn()
 {
-	VisionStatusSource vision(36029); // a port no scenario uses (block card scenarios: offsets 415–418)
+	VisionStatusSource vision(26029); // a port no scenario uses (block card scenarios: offsets 415–418)
 	BlockIo io(nullptr, &vision, nullptr, nullptr);
 	const QVariantMap c = cards();
-	const QString none = QStringLiteral("mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 36029)");
+	const QString none = QStringLiteral("mesaj gelmiyor: Vision zincirinin durum mesajı (UDP 26029)");
 	const double t0 = 1000000;
 	// none came yet
 	QCOMPARE(endOf(BlockIo::ends("pikselden_yon", c, io.liveSources(t0)), "output")["liveText"].toString(), none);

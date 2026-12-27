@@ -46,9 +46,9 @@ int SettingsChannel::request(const QVariantMap &fields)
 	return number;
 }
 
-void SettingsChannel::sendSetting(const QString &name, double value)
+int SettingsChannel::sendSetting(const QString &name, double value)
 {
-	request({{"komut", "ayar"}, {"ad", name}, {"deger", value}});
+	return request({{"komut", "ayar"}, {"ad", name}, {"deger", value}});
 }
 
 void SettingsChannel::setLive(const QString &name, double value)
@@ -67,10 +67,10 @@ void SettingsChannel::setLive(const QString &name, double value)
 	if (!_later.isActive()) { _later.start(int(std::max<qint64>(1, MIN_GAP_MS - since))); }
 }
 
-void SettingsChannel::commit(const QString &name, double value)
+int SettingsChannel::commit(const QString &name, double value)
 {
 	_later.stop();
-	sendSetting(name, value); // the last value always goes
+	return sendSetting(name, value); // the last value always goes
 }
 
 void SettingsChannel::read()

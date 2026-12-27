@@ -286,6 +286,10 @@ void TestPx4Bridge::speedRequestOfTheFlyingMode()
 	QVERIFY(box(Pipeline::boxes(in), "dron").value("live").toString().contains("istenen 1,2 "));
 	in.follow = withCommand(in.follow, {0.0, 0.0});
 	QCOMPARE(arrow(in), QString("hız isteği 1,2 m/s")); // a number of the mode that does not fly is not shown
+	in.drone = asked(9.94);
+	QCOMPARE(arrow(in), QString("hız isteği 9,9 m/s"));
+	in.drone = asked(10.4);
+	QCOMPARE(arrow(in), QString("hız isteği 10 m/s"));  // one line under the arrow: no decimal
 	in.drone = asked(0.0);
 	QCOMPARE(arrow(in), QString("hız isteği 0,0 m/s")); // asked to stand still: a real 0
 	in.drone = asked(null);

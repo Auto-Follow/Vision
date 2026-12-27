@@ -1117,7 +1117,7 @@ void TestMavlink::attitudeCountedWithItsRate()
 // the summary; roll, pitch, yaw in degrees; nothing new without a new ATTITUDE
 void TestMavlink::theSourceGivesEveryAttitude()
 {
-	MavlinkSource source(34445 + 397);
+	MavlinkSource source(24445 + 397);
 	QTRY_VERIFY_WITH_TIMEOUT(source.portOpen(), 3000);
 	QCOMPARE(source.attitude().value("has").toBool(), false);
 	QSignalSpy spy(&source, &MavlinkSource::attitudeChanged);

@@ -191,7 +191,7 @@ sudo systemctl disable --now kamera-kayit && systemctl --user enable --now insan
 Sim ve zincir çalışırken arayüzde **Bloklar → 2 · İnsanı bul**:
 
 - **Hazır model:** "Model yükle…" ile `.onnx` dosyanı seç.
-- **Kendi kodun:** "Kendi .py dosyam · tak ▸" → "Şablondan başla". Açıklamalı şablon ([`ornek_bloklar/sablonlar/algilayici.py`](ornek_bloklar/sablonlar/algilayici.py)) `~/auto-follow-bloklar/` klasörüne kopyalanır. Dosyayı değiştir, kaydet, "Tak"a bas. Dosya önce ayrı bir süreçte sınanır; hatalıysa eski blok çalışmayı sürdürür. Terminalden: `.venv/bin/vision_ayar algilayici ~/auto-follow-bloklar/algilayici_benim.py`
+- **Kendi kodun:** "Kendi .py dosyam · tak ▸" → "Şablondan başla". Açıklamalı şablon ([`ornek_bloklar/sablonlar/algilayici.py`](ornek_bloklar/sablonlar/algilayici.py)) `~/auto-follow-bloklar/` klasörüne kopyalanır (hiç değiştirmediğin bir kopyan varsa yenisi açılmaz, o kullanılır). Dosyayı değiştir, kaydet, "Tak"a bas. Dosya önce ayrı bir süreçte sınanır; hatalıysa eski blok çalışmayı sürdürür. Terminalden: `.venv/bin/vision_ayar algilayici ~/auto-follow-bloklar/algilayici_benim.py`
 
 Karttaki bulma oranı ve IoU, simin ground truth'una göre ölçülür. Kutu kayıksa hata çıkmaz ve bulma oranı yüksek kalabilir; IoU düşer, hazır modelinkiyle karşılaştırın. Hedef seçici ve pikselden yön blokları da aynı yolla takılır.
 

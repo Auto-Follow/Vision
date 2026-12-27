@@ -20,6 +20,7 @@ Rectangle {
     property bool filled: false       // the bar is filled up to the mark (a share), not a mark on a scale
     property string instrument: ""    // "", "attitude" (AttitudeIndicator) or "attitude3d" (AttitudeView3D)
     property bool live: false         // the instrument has PX4's attitude
+    property var recorded: null       // attitude3d: a playback's attitude (vector3d [deg]) instead of PX4's live one
     property bool hasValue: false     // attitude3d: an attitude to show (live or the last one, in grey)
     property real roll: 0             // [deg]
     property real pitch: 0            // [deg]
@@ -89,7 +90,7 @@ Rectangle {
                 objectName: "attitude_3d"
                 anchors.fill: parent
                 live: g.live
-                attitude: g.hasValue ? Qt.vector3d(mavlink.attitude.roll, mavlink.attitude.pitch, mavlink.attitude.yaw) : Qt.vector3d(0, 0, 0)
+                attitude: g.recorded !== null ? g.recorded : g.hasValue ? Qt.vector3d(mavlink.attitude.roll, mavlink.attitude.pitch, mavlink.attitude.yaw) : Qt.vector3d(0, 0, 0)
             }
             Text {
                 objectName: "attitude_3d_none"

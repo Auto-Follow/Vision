@@ -3,7 +3,9 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QMap>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
 
 namespace
@@ -68,4 +70,28 @@ qint64 Launcher::start(const QString &name, const QString &program, const QStrin
 QString programPath(const QString &program)
 {
 	return program.contains('/') ? program : QStandardPaths::findExecutable(program);
+}
+
+int Launcher::pruneLogs(const QString &folder, int keep)
+{
+	static const QRegularExpression OURS(QStringLiteral("^(.+)_(\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}(?:_\\d+)?)\\.(?:log|exit)$"));
+	QMap<QString, QMap<QString, QStringList>> logs; // name -> date and time (in order) -> its files
+
+	for (const QString &file : QDir(folder).entryList(QDir::Files)) {
+		const QRegularExpressionMatch m = OURS.match(file);
+
+		if (m.hasMatch()) { logs[m.captured(1)][m.captured(2)] << file; }
+	}
+
+	int deleted = 0;
+
+	for (const auto &ofName : logs) {
+		int over = ofName.size() - keep;
+
+		for (auto it = ofName.constBegin(); it != ofName.constEnd() && over > 0; ++it, over--) {
+			for (const QString &file : *it) { deleted += QFile::remove(folder + "/" + file) ? 1 : 0; }
+		}
+	}
+
+	return deleted;
 }

@@ -12,7 +12,7 @@ from vision.zincir.algilayici_sureci import SurecAlgilayici
 from vision.zincir.blok_dosyasi import baslik_oku, dene
 from vision.zincir.bloklar import DosyaSecici, DosyaYon, GovdeDogrultusuYon, kamera_sozlugu
 from vision.zincir.dongu import Zincir
-from vision.zincir.sablon import SablonError, sablon_kopyala, sablon_yolu
+from vision.zincir.sablon import SablonError, kopya_mesaji, sablon_kopyala, sablon_yolu
 from vision.zincir.sozlesmeler import Kare, Kutu, aci_deg
 from vision.zincir.tarif import ayar_kur, depo_koku, tarif_bul
 
@@ -139,6 +139,23 @@ def test_uc_sablon_zincirde_hedef_ve_yon_uretir():
         zincir.kapat()
     assert all(s.karar == "gonder" and s.hedef_var for s in sonuclar)
     assert aci_deg(sonuclar[-1].yon, GovdeDogrultusuYon(SITL).yon(sonuclar[-1].secilen)) < 0.01
+
+
+def test_el_degmemis_kopya_yeniden_verilir(ev):
+    klasor = ev / "auto-follow-bloklar"
+    ilk = sablon_kopyala("pikselden_yon")
+    tekrar = sablon_kopyala("pikselden_yon")  # pressed twice: the same file, nothing new
+    assert ilk["vardi"] is False and tekrar["vardi"] is True and tekrar["yol"] == ilk["yol"]
+    assert "zaten var, yenisi açılmadı: ~/auto-follow-bloklar/yon_benim.py" in kopya_mesaji(tekrar)
+    (klasor / "yon_benim.py").write_text("# benim\n")
+    ikinci = sablon_kopyala("pikselden_yon")  # the first one is the user's now
+    assert ikinci["ad"] == "yon_benim_2" and ikinci["vardi"] is False
+    assert sablon_kopyala("pikselden_yon")["ad"] == "yon_benim_2"
+    (klasor / "yon_benim_eski.py").write_bytes(sablon_yolu("pikselden_yon").read_bytes())
+    (klasor / "yon_benim_2.py").write_text("# bu da\n")
+    assert sablon_kopyala("pikselden_yon")["ad"] == "yon_benim_3"  # a name of the user's is not it
+    adli = sablon_kopyala("pikselden_yon", "baska")  # a name given: always that file
+    assert adli["ad"] == "baska" and adli["vardi"] is False
 
 
 def test_kopya_ad_secer_ve_ustune_yazmaz(ev):
