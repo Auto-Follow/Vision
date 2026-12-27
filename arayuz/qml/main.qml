@@ -173,15 +173,18 @@ ApplicationWindow {
     // Small screens (1366 × 768) get narrower docks so that the camera keeps its room.
     readonly property bool small: width < 1600
     readonly property int defBlocks: small ? 460 : 660
-    readonly property int defRight: small ? 395 : 470
+    // small: wide enough for the two instruments side by side; the camera's picture is as large as before (its height limits it)
+    readonly property int defRight: small ? 456 : 470
     readonly property int defBottom: small ? 136 : 146
-    readonly property int defNumbers: small ? 240 : 250
+    // as high as its default gauges need (530: the two instruments, two rows of numbers, none under a scroll bar), while the
+    // view from above keeps 320, the height under which it leaves its labels out: on a small window the two instruments
+    readonly property int defNumbers: Math.max(240, Math.min(530, mainSplit.height - 328))
 
     function applyDefaultSizes() {
         blocksDock.SplitView.preferredWidth = defBlocks
         rightDock.SplitView.preferredWidth = defRight
         bottomDock.SplitView.preferredHeight = defBottom
-        numbersPanel.SplitView.preferredHeight = defNumbers
+        numbersPanel.SplitView.preferredHeight = Qt.binding(function () { return root.defNumbers })   // until the border is dragged
     }
     function defaultBottomTab() { return view === "kayitlar" ? "records" : "route" }
     function resetToDefaultLayout() {
@@ -1705,6 +1708,8 @@ ApplicationWindow {
                 root: root
                 SplitView.preferredHeight: root.defNumbers
                 SplitView.minimumHeight: 190
+                // a layout saved in a larger window: the view from above keeps its least height, nothing leaves the window
+                SplitView.maximumHeight: root.isShown("topView") ? Math.max(190, mainSplit.height - 188) : Infinity
                 SplitView.fillHeight: !root.isShown("topView")
                 onCloseRequested: root.setPanelOpen("numbers", false)
             }

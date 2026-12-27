@@ -21,6 +21,7 @@ Popup {
     component Pairs: Grid {
         property var pairs: []
         property int keyWidth: 260
+        property string keyFont: Theme.monoFont
         columns: 2
         columnSpacing: 16
         rowSpacing: 5
@@ -31,7 +32,7 @@ Popup {
                 text: modelData
                 wrapMode: Text.WordWrap
                 color: index % 2 === 0 ? "#9fd0f2" : Theme.textPrimary
-                font.family: index % 2 === 0 ? Theme.monoFont : "Ubuntu"
+                font.family: index % 2 === 0 ? parent.keyFont : "Ubuntu"
                 font.pixelSize: 14
             }
         }
@@ -62,21 +63,17 @@ Popup {
                     font.pixelSize: 14
                 }
             }
-            Text {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                text: "Bu arayüz simde ve gerçek uçuşta aynıdır; ortamı üst şeritte seç (gerçek uçuşta sime özgü paneller ve "
-                      + "düğmeler gizlenir). Arayüz çökerse sim, PX4, Vision zinciri ve kayıt sürer. Simde kapatırken bunlar "
-                      + "çalışıyorsa sorar: Hepsini durdur ve kapat (sırayla kayıt, zincir, PX4, Gazebo ve sim yardımcıları), Açık "
-                      + "bırak ve kapat ya da Vazgeç; arayüzü açtığın terminal kapanırsa ya da orada Ctrl+C'ye basarsan sormadan "
-                      + "hepsini durdurup kapanır. Durum → Simi kapat da aynı sırayla durdurur. PX4 bilgisi QGC'nin MAVLink "
-                      + "yönlendirmesinden okunur (QGC → Application Settings → "
-                      + "Telemetry → MAVLink Forwarding: aç, adres localhost:14445; bir kez yapılır). Soldaki çubuk görünümü seçer "
-                      + "(Ctrl+1…4): Uçuş (kamera, Üstten görünüm, Değerler, Rota), Bloklar (pipeline ve blok ayrıntısı), Kayıtlar, "
-                      + "Kurulum (Ayarlar ve Kurulum denetimi). Paneller ☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; "
-                      + "düzen her ortam ve görünüm için ayrı hatırlanır. Yazılar küçük ya da büyük gelirse: Kurulum → Ayarlar → "
-                      + "Arayüz ölçeği (yazı, düğme ve paneller birlikte büyür; Uygula arayüzü yeniden açar, sim sürer)."
+            Pairs {
+                keyWidth: 150
+                keyFont: "Ubuntu"
+                pairs: ["Ortam", "Üst şeritte seçilir: Simülasyon ya da Gerçek uçuş. Gerçek uçuşta sime özgü paneller ve düğmeler gizlenir",
+                        "Görünümler", "Soldaki çubuk (Ctrl+1…4): Uçuş, Bloklar, Kayıtlar, Kurulum",
+                        "Paneller", "☰ Paneller menüsünden ya da başlıktaki × ile açılıp kapanır; düzen her ortam ve görünüm için ayrı hatırlanır",
+                        "PX4 bilgisi", "QGC'nin MAVLink yönlendirmesinden okunur. Bir kez yapılır: QGC → Application Settings → Telemetry → MAVLink Forwarding: aç, adres localhost:14445",
+                        "Kapatmak", "Simde arkada çalışan varsa sorar: Hepsini durdur ve kapat, Açık bırak ve kapat ya da Vazgeç. Durdurma sırası: kayıt, zincir, PX4, Gazebo, sim yardımcıları (Durum → Simi kapat da aynı)",
+                        "Terminal", "Arayüzü açtığın terminal kapanırsa ya da orada Ctrl+C'ye basarsan sormadan hepsini durdurup kapanır",
+                        "Çökerse", "Arayüz çökerse sim, PX4, Vision zinciri ve kayıt sürer",
+                        "Yazı boyu", "Kurulum → Ayarlar → Arayüz ölçeği: yazı, düğme ve paneller birlikte büyür; Uygula arayüzü yeniden açar, sim sürer"]
             }
 
             Heading { text: "Durum lambası" }
