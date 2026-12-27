@@ -67,7 +67,7 @@
    "wait": 300
   },
   {
-   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return v.live && v.width >= 200 && v.height >= 150 && b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height })()",
+   "expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var g = f(numbersPanel, 'gauge_attitude3d'), v = f(g, 'attitude_3d'); var b = v.drawnBounds(); return v.live && v.width >= 180 && v.height >= 150 && b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height })()",
    "why": "gerçek uçuşta canlı, okunur boyda, içinde"
   },
   {

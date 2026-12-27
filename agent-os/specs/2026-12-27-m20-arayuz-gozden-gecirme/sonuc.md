@@ -1,7 +1,7 @@
 # Sonuç (27.12.2026)
 
 - **Açık kusurlar (A1–A16; A9 kusur çıkmadı):** 15 düzeltme bitti, her birinin testi var. Liste ve ne yapıldığı: `bulgular.md`.
-- **Görünüş önerileri (B1–B3):** `ozellik/m20-arayuz-gorunus-onerileri` dalında çalışıyor, birleştirilmedi; seçim arayüz sorumlusunun. Önce / sonra resimleri `Follow/3_m06_Simulasyon/Deneme/2026-12-27-arayuz-gozden-gecirme/resimler/`.
+- **Görünüş önerileri (B1–B3):** arayüz sorumlusu 27.12'de üçünü de kabul etti, birleştirildi. Önce / sonra resimleri `Follow/3_m06_Simulasyon/Deneme/2026-12-27-arayuz-gozden-gecirme/resimler/`.
   - B1: Değerler açılışta 530 px (1920 × 1080'de altı göstergenin hepsi kaydırmadan görünür). Küçük pencerede yalnız iki büyük gösterge tam sığar, sağ sütun 395 yerine 456 px olur; kamera görüntüsünün boyu değişmez. Kenar elle sürüklenirse kullanıcının boyu geçerlidir, eski kayıtlı düzen de korunur.
   - B2: Rota satırı soldan sağa: rota, kalıbın ayarı, Baştan başlat, Durdur, dosya; ipucu ve durum sağda.
   - B3: Yardım'ın ilk paragrafı konu başına bir satır.

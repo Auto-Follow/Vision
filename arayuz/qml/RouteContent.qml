@@ -89,31 +89,21 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            // the hint is the part that gives way on a narrow window (a section's own tip says the same)
-            Text {
-                objectName: "route_hint"
-                Layout.fillWidth: true
-                Layout.maximumWidth: Math.ceil(implicitWidth)
-                visible: !r.shapeOpen && (!r.root.small || r.root.replaying)
-                // a playback: the panel stays the running sim's, not the recording's
-                text: r.root.replaying ? "canlı simin rotası (kaydın değil)" : "bölüme tıkla: oradan başlar"
-                color: Theme.textMuted
-                font.pixelSize: 14
-                elide: Text.ElideRight
-            }
-            Text {
-                objectName: "route_height"
-                visible: !r.shapeOpen && !(r.root.small && r.root.replaying)
-                Layout.fillWidth: true
-                Layout.maximumWidth: Math.ceil(implicitWidth)   // a whole number: rounded down, the last word was cut to "…"
-                elide: Text.ElideRight
-                readonly property string metres: scene.personHeight > 0 ? Theme.num(scene.personHeight, 2) : r.root.simHeightText
-                text: metres === "" ? "" : (r.root.small ? "" : "· ") + "insanın boyu " + metres + " m"
-                color: Theme.textMuted
-                font.pixelSize: 14
-                ToolTip.visible: text !== "" && heightTip.containsMouse
-                ToolTip.text: text.replace("· ", "") + " · simi açarken seçilir; değiştirmek için simi yeniden aç"
-                MouseArea { id: heightTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+            AfComboBox {
+                objectName: "route_list"
+                Layout.preferredWidth: 160
+                implicitHeight: 26
+                model: scene.routes.concat(scene.ownRoutes.map(function (n) { return n + "  (kendi)" })).concat(setupCheck.shapes.length > 0 ? ["Kalıp…"] : [])
+                currentIndex: r.listIndex
+                // Qt goes to the first row whenever the list changes (the shapes and the own routes come later)
+                onModelChanged: currentIndex = Qt.binding(function () { return r.listIndex })
+                onPressedChanged: if (pressed) scene.readOwnRoutes()
+                onActivated: {
+                    r.shapeOpen = index >= r.names.length
+                    if (!r.shapeOpen) { r.chosen = r.names[index]; return }
+                    if (shapeSize.text === "" && r.shape) shapeSize.text = r.shape.varsayilan
+                    r.makeShape()
+                }
             }
             // Kalıp…: which shape, how large; what it does, or why it was not written, beside them
             AfComboBox {
@@ -153,32 +143,8 @@ Item {
                 ToolTip.text: setupCheck.shapeError !== "" ? setupCheck.shapeError : text
                 MouseArea { id: shapeTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             }
-            Item { Layout.fillWidth: true }
-            Text {
-                objectName: "route_state"
-                visible: !(r.shapeOpen && r.root.small)   // a small window has room for one of the two
-                text: r.routeText === "" ? (appInfo.gz ? "rota bilgisi gelmiyor" : "Gazebo dinlenmiyor")
-                      : r.isThisRoute && r.percentNow >= 0 ? "rota %" + r.percentNow + (r.timeLeft !== "" ? " · kalan " + r.timeLeft : "") : "eklenti: " + r.routeText
-                color: Theme.textMuted
-                font.pixelSize: 14
-            }
-            AfComboBox {
-                objectName: "route_list"
-                Layout.preferredWidth: 160
-                implicitHeight: 26
-                model: scene.routes.concat(scene.ownRoutes.map(function (n) { return n + "  (kendi)" })).concat(setupCheck.shapes.length > 0 ? ["Kalıp…"] : [])
-                currentIndex: r.listIndex
-                // Qt goes to the first row whenever the list changes (the shapes and the own routes come later)
-                onModelChanged: currentIndex = Qt.binding(function () { return r.listIndex })
-                onPressedChanged: if (pressed) scene.readOwnRoutes()
-                onActivated: {
-                    r.shapeOpen = index >= r.names.length
-                    if (!r.shapeOpen) { r.chosen = r.names[index]; return }
-                    if (shapeSize.text === "" && r.shape) shapeSize.text = r.shape.varsayilan
-                    r.makeShape()
-                }
-            }
             AfButton {
+                objectName: "route_start"
                 text: "▶ Baştan başlat"
                 implicitHeight: 26
                 fontSize: 14
@@ -204,6 +170,41 @@ Item {
                 enabled: r.simOn && !(setupCheck.routeRunning && r.root.pendingOwnRoute !== "")
                 tip: "Ubuntu'nun dosya penceresi; dosya önce satır satır denetlenir (sim_rota --denetle), hata yoksa insan onu yürür"
                 onClicked: r.root.chooseOwnRoute()
+            }
+            // the hint is the part that gives way on a narrow window (a section's own tip says the same)
+            Text {
+                objectName: "route_hint"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                visible: !r.shapeOpen && (!r.root.small || r.root.replaying)
+                // a playback: the panel stays the running sim's, not the recording's
+                text: r.root.replaying ? "canlı simin rotası (kaydın değil)" : "bölüme tıkla: oradan başlar"
+                color: Theme.textMuted
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                objectName: "route_state"
+                visible: !(r.shapeOpen && r.root.small)   // a small window has room for one of the two
+                text: r.routeText === "" ? (appInfo.gz ? "rota bilgisi gelmiyor" : "Gazebo dinlenmiyor")
+                      : r.isThisRoute && r.percentNow >= 0 ? "rota %" + r.percentNow + (r.timeLeft !== "" ? " · kalan " + r.timeLeft : "") : "eklenti: " + r.routeText
+                color: Theme.textMuted
+                font.pixelSize: 14
+            }
+            Text {
+                objectName: "route_height"
+                visible: !r.shapeOpen && !(r.root.small && r.root.replaying)
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(implicitWidth)   // a whole number: rounded down, the last word was cut to "…"
+                elide: Text.ElideRight
+                readonly property string metres: scene.personHeight > 0 ? Theme.num(scene.personHeight, 2) : r.root.simHeightText
+                text: metres === "" ? "" : (r.root.small ? "" : "· ") + "insanın boyu " + metres + " m"
+                color: Theme.textMuted
+                font.pixelSize: 14
+                ToolTip.visible: text !== "" && heightTip.containsMouse
+                ToolTip.text: text.replace("· ", "") + " · simi açarken seçilir; değiştirmek için simi yeniden aç"
+                MouseArea { id: heightTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             }
         }
 
