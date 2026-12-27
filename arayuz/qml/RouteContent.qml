@@ -91,6 +91,7 @@ Item {
             spacing: 8
             // the hint is the part that gives way on a narrow window (a section's own tip says the same)
             Text {
+                objectName: "route_hint"
                 Layout.fillWidth: true
                 Layout.maximumWidth: Math.ceil(implicitWidth)
                 visible: !r.shapeOpen && (!r.root.small || r.root.replaying)

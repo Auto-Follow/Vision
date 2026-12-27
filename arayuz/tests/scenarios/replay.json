@@ -30,6 +30,7 @@
   {"qml": "root.setView('ucus')"},
   {"send_udp": "../samples/vision/durum_oynatma.json", "port_expr": "vision.port", "replace": {"@KAYIT@": "records.root.substring(0, records.root.lastIndexOf('/'))"}},
   {"mouse": [1900, 1070]}, {"wait": 200},
+  {"expect": "(function (h) { return h.visible && !h.truncated && h.text === 'canlı simin rotası (kaydın değil)' })((function (n) { return (function f(it) { if (!it) return null; if (it.objectName === n) return it; for (var i = 0; i < it.children.length; i++) { var r = f(it.children[i]); if (r) return r } return null })(root.contentItem) })('route_hint'))", "why": "oynatmada Rota paneli canlı simin olduğunu yazar"},
   {"shot": "ekran/replay_paused.png"},
   {"no_overflow": "replay_bar"},
   {"click_item": "replay_play"}, {"wait": 200},
