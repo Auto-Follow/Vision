@@ -28,14 +28,14 @@ Rectangle {
         { name: "qgcPath", label: "QGroundControl", path: true,
           note: "\"QGC'yi aç\" bunu çalıştırır. Önce ~/Applications, sonra ~/Desktop'ta aranır." },
         { name: "plotJugglerPath", label: "PlotJuggler", path: true, note: "Kayıtlar panelinin \"PlotJuggler'da aç\"ı." },
-        { name: "mavlinkPort", label: "QGC'nin MAVLink yönlendirmesi (port)", path: false,
+        { name: "mavlinkPort", label: "QGC'nin MAVLink portu", path: false,
           note: "QGC'de: Application Settings → Telemetry → MAVLink Forwarding, localhost:<bu port>." },
         { name: "visionStatusPort", label: "Vision zincirinin durumu (port)", path: false, note: "Zincirin durum paketleri (UDP JSON)." },
         { name: "visionCommandAddress", label: "Vision zincirinin ayar kanalı", path: false, note: "<ip>:<port>; confidence eşiği, model ve blok istekleri." },
         { name: "bridgePort", label: "PX4 köprüsünün mesajı (port)", path: false, note: "sim_px4_kopru'nun Takip modu ve Dron mesajları (UDP JSON; yalnız sim)." },
         { name: "bridgeRequestAddress", label: "PX4 köprüsünün istek kanalı", path: false, note: "<ip>:<port>; Follow Target isteği." },
-        { name: "realVideoPort", label: "Gerçek uçuş görüntüsü (H.264 UDP portu)", path: false,
-          note: "Varsayım: Pi'den H.264/RTP gelir. Gerçek uçuşta görüntü aktarımı henüz yok." },
+        { name: "realVideoPort", label: "Gerçek uçuş görüntüsü (port)", path: false,
+          note: "UDP. Varsayım: Pi'den H.264/RTP gelir. Gerçek uçuşta görüntü aktarımı henüz yok." },
         { name: "world", label: "Gazebo dünyası", path: false, note: "Simdeki dünyanın adı (topic'lerin başı)." },
         { name: "droneModel", label: "Dronun Gazebo'daki adı", path: false, note: "Kameranın topic'i bundan kurulur." }
     ]

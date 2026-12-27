@@ -47,13 +47,13 @@ Item {
         var m = Math.floor(s / 60)
         return m + ":" + ("0" + Math.floor(s % 60)).slice(-2)
     }
-    // on a narrow window the last column (a note; its whole text is in its tooltip) gives way first, down to 160
+    // on a narrow window the last column (a note; its whole text is in its tooltip) gives way first, down to 165
     // ("özet yok (Özeti aç yazar)" whole), then "Yön kaynağı · model" down to 180: the row fits 1370 pixels unscrolled.
-    // 938: the other columns
-    readonly property int noteW: Math.max(160, Math.min(260, width - 938 - 240))
-    readonly property int sourceW: Math.max(180, Math.min(240, width - 938 - noteW))
+    // On a wide one the source and model take what is left. 915: the other columns
+    readonly property int noteW: Math.max(165, Math.min(260, width - 915 - 240))
+    readonly property int sourceW: Math.max(180, Math.min(460, width - 915 - noteW))
     readonly property var columns: [
-        { title: "", w: 26 }, { title: "Ad", w: 200 }, { title: "Tarih", w: 132 }, { title: "Süre", w: 58 },
+        { title: "", w: 26 }, { title: "Ad", w: 177 }, { title: "Tarih", w: 132 }, { title: "Süre", w: 58 },
         { title: "İnsan hızı", w: 96 },
         { title: "Yön kaynağı · model", w: sourceW }, { title: "Takip modu", w: 120 }, { title: "Yarı görünür kare", w: 126 },
         { title: "Uzaklık", w: 76 }, { title: "Takipten çıkış", w: 104 }, { title: "", w: noteW }
@@ -172,41 +172,44 @@ Item {
                             }
                         }
                         Text {
-                            width: rc.columns[1].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14
+                            width: rc.columns[1].w; height: 24; verticalAlignment: Text.AlignVCenter; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14
                             text: (rowItem.recordingNow ? "● " : "") + rowItem.t.name
                             color: rowItem.recordingNow ? Theme.bad : Theme.textPrimary
                             ToolTip.visible: nameTip.containsMouse; ToolTip.text: rowItem.t.dir + (rowItem.t.purpose ? "\n" + rowItem.t.purpose : "")
                             MouseArea { id: nameTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
-                        Text { width: rc.columns[2].w; text: rowItem.t.when; color: Theme.textSecondary; font.pixelSize: 14 }
-                        Text { objectName: "record_duration_" + index; width: rc.columns[3].w; text: rowItem.recordingNow ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 14 }
+                        Text { width: rc.columns[2].w; height: 24; verticalAlignment: Text.AlignVCenter; text: rowItem.t.when; color: Theme.textSecondary; font.pixelSize: 14 }
+                        Text { objectName: "record_duration_" + index; width: rc.columns[3].w; height: 24; verticalAlignment: Text.AlignVCenter; text: rowItem.recordingNow ? "sürüyor" : rc.duration(rowItem.t.durationS); color: Theme.textSecondary; font.pixelSize: 14 }
                         // the person's chosen speed on the route (ozet), else of the whole recording (the card)
                         Text {
                             objectName: "record_speed_" + index
-                            width: rc.columns[4].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14
+                            width: rc.columns[4].w; height: 24; verticalAlignment: Text.AlignVCenter; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14
                             text: rowItem.t.personSpeed || "—"
                             color: rowItem.t.personSpeedChanged ? Theme.warn : Theme.textPrimary
                             ToolTip.visible: !!rowItem.t.personSpeedTip && speedTip.containsMouse; ToolTip.text: rowItem.t.personSpeedTip || ""
                             MouseArea { id: speedTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
                         Text {
-                            width: rc.columns[5].w; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14; color: Theme.textPrimary
-                            text: (rowItem.t.source || "—") + (rowItem.t.preset ? " · " + rowItem.t.preset : "") + (rowItem.t.model ? " · " + rowItem.t.model : "")
+                            width: rc.columns[5].w; height: 24; verticalAlignment: Text.AlignVCenter; rightPadding: 8; elide: Text.ElideRight; font.pixelSize: 14; color: Theme.textPrimary
+                            objectName: "record_source_" + index
+                            text: [rowItem.t.source, rowItem.t.preset, rowItem.t.model].filter(function (x) { return !!x }).join(" · ") || "—"
+                            ToolTip.visible: truncated && sourceTip.containsMouse; ToolTip.text: text
+                            MouseArea { id: sourceTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
                         Text {
-                            width: rc.columns[6].w; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 14
+                            width: rc.columns[6].w; height: 24; verticalAlignment: Text.AlignVCenter; rightPadding: 8; elide: Text.ElideRight; text: rowItem.t.follower || "—"; color: Theme.textPrimary; font.pixelSize: 14
                             ToolTip.visible: truncated && followerTip.containsMouse; ToolTip.text: text
                             MouseArea { id: followerTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
-                        Text { width: rc.columns[7].w; text: rowItem.t.halfInView < 0 ? "—" : "%" + Theme.num(rowItem.t.halfInView, 1); color: Theme.textPrimary; font.pixelSize: 14 }
-                        Text { width: rc.columns[8].w; text: rc.num(rowItem.t.distance, 1, " m"); color: Theme.textPrimary; font.pixelSize: 14 }
+                        Text { width: rc.columns[7].w; height: 24; verticalAlignment: Text.AlignVCenter; text: rowItem.t.halfInView < 0 ? "—" : "%" + Theme.num(rowItem.t.halfInView, 1); color: Theme.textPrimary; font.pixelSize: 14 }
+                        Text { width: rc.columns[8].w; height: 24; verticalAlignment: Text.AlignVCenter; text: rc.num(rowItem.t.distance, 1, " m"); color: Theme.textPrimary; font.pixelSize: 14 }
                         Text {
-                            width: rc.columns[9].w; font.pixelSize: 14
+                            width: rc.columns[9].w; height: 24; verticalAlignment: Text.AlignVCenter; font.pixelSize: 14
                             text: rowItem.t.drops < 0 ? "—" : rowItem.t.drops + (rowItem.t.dropsManual > 0 ? " (" + (rowItem.t.dropsManual === rowItem.t.drops ? "elle" : rowItem.t.dropsManual + " elle") + ")" : "")
                             color: rowItem.t.drops > rowItem.t.dropsManual ? Theme.warn : Theme.textPrimary
                         }
                         Text {
-                            width: rc.columns[10].w; elide: Text.ElideRight; font.pixelSize: 14
+                            width: rc.columns[10].w; height: 24; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; font.pixelSize: 14
                             text: rowItem.recordingNow ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
                                   : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""
                             color: rowItem.t.problem !== "" ? Theme.warn : Theme.textMuted

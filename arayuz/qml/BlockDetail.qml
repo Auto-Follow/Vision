@@ -755,7 +755,7 @@ Panel {
                 visible: p.px4Side && !p.bridgeNow && !p.replayPx4 && (p.slot === "takip_modu" || p.ioOpen)
                 text: p.slot === "takip_modu"
                       ? "uçuş modu: " + (mavlink.connected ? mavlink.flightMode : "—")
-                      : "eğim " + Theme.num(root.tiltDeg, 1) + "° · Altitude " + Theme.num(mavlink.altitude, 1) + " m · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/s"
+                      : "eğim " + Theme.num(root.tiltDeg, 1) + "° · Altitude " + (mavlink.connected && mavlink.qgc.altitude && mavlink.qgc.altitude.has ? Theme.num(mavlink.altitude, 1) + " m" : "—") + " · yer hızı " + Theme.num(mavlink.groundSpeed, 1) + " m/s"
             }
             // Dron: wanted ↔ measured speed, tilt, rate (the bridge's "dron")
             Repeater {
@@ -1149,12 +1149,14 @@ Panel {
             // İnsanı bul: the confidence threshold, live (m12 requirement 8; at most 5 requests a second)
             Column {
                 id: confidenceBox
-                visible: p.slot === "algilayici"
+                objectName: "confidence_box"
+                // not where the running option has no threshold (the ground truth box, one's own file without it): the slider would do nothing
+                visible: p.slot === "algilayici" && (!vision.live || packetHas || answerFresh && channel.settings.guven !== undefined && channel.settings.guven !== null)
                 width: column.width
                 spacing: 2
                 // what runs is the status packet's setting (fresh in every packet, also after the chain changed); the
                 // channel's answer only bridges the moment between letting the slider go and the next packet showing it.
-                // A ground truth box (the "kusursuz" preset) has no threshold: the chain says null
+                // A ground truth box has no threshold: the chain says null
                 property bool answerFresh: false
                 property int askedNumber: -1   // the request sent when the slider was let go
                 property string refusal: ""    // why the chain did not take it

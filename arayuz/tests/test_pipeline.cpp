@@ -58,11 +58,21 @@ private slots:
 	void unansweredRequest();
 	void readableLabelsAndFlow();
 	void presetsAndWhatChanges();
+	void numbers();
 	void modelFileCheck();
 	void presetSourcesAndBlockCard();
 	void blockCardsPerFile();
 	void aSavedFileIsReadAgain();
 };
+
+void TestPipeline::numbers()
+{
+	QCOMPARE(trNumber(-0.04, 1), QString("0,0"));   // never "-0,0"
+	QCOMPARE(trNumber(-0.4, 0), QString("0"));
+	QCOMPARE(trNumber(-0.06, 1), QString("-0,1"));
+	QCOMPARE(trNumber(-100, 0), QString("-100"));
+	QCOMPARE(trNumber(12.34, 1), QString("12,3"));
+}
 
 void TestPipeline::boxesFromVersion2()
 {
@@ -104,6 +114,19 @@ void TestPipeline::boxesFromVersion2()
 	QVERIFY(box(boxes, "gonderici").value("live").toString().startsWith("shadow mode: PX4'e gitmez"));
 	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("follow"));
 	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("eğim 12° · 9,2 m"));
+
+	// in the box: shorter, where the card's line is too long for it
+	QCOMPARE(box(boxes, "hedef_secici").value("brief").toString(), QString("1. kutu · confidence 0,91"));
+	QCOMPARE(noise.value("brief").toString(), QString("kapalı"));
+	QCOMPARE(box(boxes, "gonderici").value("brief").toString(), QString("shadow: PX4'e gitmez"));
+	QVERIFY(box(boxes, "algilayici").value("brief").toString().isEmpty());
+
+	for (const auto &wanted : {std::make_pair(1, "250 ms · her kare"), std::make_pair(3, "250 ms · 3 karede bir")}) {
+		PipelineInputs late = in;
+		late.packet["yuvalar"] = QVariantList{QVariantMap{{"slot", "bozucu"}, {"option", "gecikme_her"}, {"status", "running"},
+				{"ayarlar", QVariantMap{{"gecikme_ms", 250}, {"her", wanted.first}}}}};
+		QCOMPARE(box(Pipeline::boxes(late), "bozucu").value("brief").toString(), QString(wanted.second));
+	}
 
 	in.sim = false;                                            // real flight: no ground truth
 	QVERIFY(box(Pipeline::boxes(in), "algilayici").value("metrics").toString().startsWith("ground truth yok · "));
@@ -307,7 +330,10 @@ void TestPipeline::boxesInAPlayback()
 	QCOMPARE(box(boxes, "takip_modu").value("owner").toString(), QString("follow"));
 	QCOMPARE(box(boxes, "takip_modu").value("live").toString(), QString("o uçuşun kaydı · uzaklık 12,6 m · görünen %100"));
 	QCOMPARE(box(boxes, "dron").value("live").toString(), QString("o uçuşun kaydı · hız 1,4 m/s · eğim 6°"));
+	QCOMPARE(box(boxes, "takip_modu").value("brief").toString(), QString("kayıtta: uzaklık 12,6 m"));
+	QCOMPARE(box(boxes, "dron").value("brief").toString(), QString("kayıtta: hız 1,4 m/s"));
 	// the trial not read yet: no made-up numbers
+	QCOMPARE(box(Pipeline::replayBoxes(Pipeline::boxes(in), replay, {}), "dron").value("brief").toString(), QString("deneme okunuyor"));
 	QCOMPARE(box(Pipeline::replayBoxes(Pipeline::boxes(in), replay, {}), "dron").value("live").toString(),
 		 QString("o uçuşun kaydı · deneme okunuyor"));
 	// no playback: nothing changes

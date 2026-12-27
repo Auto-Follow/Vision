@@ -1070,6 +1070,14 @@ af_stop_scenario(scenario_stop_leftovers_px4_came stop_leftovers_px4_came.json 2
 # the same question while what was left ends by itself, without any PX4
 af_stop_scenario(scenario_stop_leftovers_ended stop_leftovers_ended.json 467 --ac zincir:v01_onnx -- --kip sim)
 
+# the review of the whole interface: what is written is whole, at the smallest window and a full screen
+foreach(size 1370x724 1920x1080)
+	math(EXPR AF_REVIEW "${AF_REVIEW}+1")
+	math(EXPR offset "490 + ${AF_REVIEW}")
+	af_scenario(scenario_review_texts_${size} review_texts.json review_texts_${size}.ini ${offset} --kip sim --boyut ${size}
+		--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+endforeach()
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

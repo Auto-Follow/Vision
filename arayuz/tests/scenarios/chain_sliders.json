@@ -21,6 +21,7 @@
   {"expect": "root.blockInfo.ayarlar.her === 1", "why": "ret: çalışan değer değişmedi"},
   {"click_item": "box_algilayici"},
   {"wait": 400},
+  {"expect": "!(function (n) { return (function f(it) { if (!it) return null; if (it.objectName === n) return it; for (var i = 0; i < it.children.length; i++) { var r = f(it.children[i]); if (r) return r } return null })(root.contentItem) })('confidence_box').visible", "why": "ground truth kutusunun Confidence eşiği yok: etkisiz kaydırıcı görünmez"},
   {"qml": "blockDetail.scrollTo(blockDetail.yOf('slider_gorunen_esigi'))"},
   {"click_item": "slider_gorunen_esigi"},
   {"wait": 700},
