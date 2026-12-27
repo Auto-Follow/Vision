@@ -26,7 +26,10 @@ Panel {
     readonly property var sc: root.sceneNow
     property var live: scene     // the running sim's scene (a test gives its own)
     readonly property bool truth: root.sim || fromRecord
-    readonly property real altitude: truth ? (sc.droneSeen ? sc.droneHeight : 9) : (mavlink.connected ? mavlink.altitude : 9)
+    // no height told (no sim, no drone connected, no position message yet): "—", and the ground the camera would see
+    // from 9 m is drawn faint, as an example
+    property bool altitudeKnown: truth ? sc.droneSeen : mavlink.connected && mavlink.qgc.altitude !== undefined && mavlink.qgc.altitude.has
+    property real altitude: !altitudeKnown ? 9 : truth ? sc.droneHeight : mavlink.altitude
     // real flight: the estimate (the chain's direction turned level with PX4's attitude, flat ground; root.estimate)
     readonly property bool personSeen: truth ? sc.personSeen && sc.droneSeen : root.estimate.valid
     readonly property real personAhead: truth ? sc.ahead : (root.estimate.valid ? root.estimate.ahead : 0)
@@ -65,7 +68,7 @@ Panel {
     readonly property var commandPoint: modeCommand && modeCommand.length >= 2
                                         ? simBlocks.droneFrame(live.droneX + modeCommand[1], live.droneY + modeCommand[0], live.droneX,
                                                                live.droneY, live.droneYaw) : null
-    readonly property string signature: [Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
+    readonly property string signature: [altitudeKnown, Math.round(altitude * 10), Math.round(personAhead * 10), Math.round(personRight * 10),
                                     modePoint ? Math.round(modePoint.ahead * 10) + ":" + Math.round(modePoint.right * 10) : "",
                                     commandPoint ? Math.round(commandPoint.ahead * 10) + ":" + Math.round(commandPoint.right * 10) : "",
                                     personSeen, root.sim, fromRecord, zoom, width, height, sharedSeen,
@@ -135,12 +138,12 @@ Panel {
             c.beginPath()
             c.moveTo(farLeft[0], farLeft[1]); c.lineTo(farRight[0], farRight[1])
             c.lineTo(nearRight[0], nearRight[1]); c.lineTo(nearLeft[0], nearLeft[1]); c.closePath()
-            c.fillStyle = "rgba(58,155,220,0.16)"; c.fill()
-            c.strokeStyle = "#3A9BDC"; c.lineWidth = 1.5; c.stroke()
+            c.fillStyle = p.altitudeKnown ? "rgba(58,155,220,0.16)" : "rgba(58,155,220,0.05)"; c.fill()
+            c.strokeStyle = p.altitudeKnown ? "#3A9BDC" : "rgba(58,155,220,0.4)"; c.lineWidth = 1.5; c.stroke()
             // the area's name in its colour, in the corner below the drone (where the sentence above is on the ground): at the
             // near edge it lay over the rings' labels in a small window, and it would move with the height
-            c.fillStyle = "#9fd0f2"
-            put("kameranın yerde gördüğü alan", 10, h - 12)
+            c.fillStyle = p.altitudeKnown ? "#9fd0f2" : "#8c8c8c"
+            put(p.altitudeKnown ? "kameranın yerde gördüğü alan" : "örnek: kameranın 9 m'den gördüğü alan", 10, h - 12)
             }
 
             // the wanted distance
@@ -171,7 +174,7 @@ Panel {
                 c.beginPath(); c.arc(ox + Math.cos(a2) * 11, oy + Math.sin(a2) * 11, 6, 0, 2 * Math.PI); c.stroke()
             }
             c.fillStyle = Theme.textSecondary
-            put("dron · Altitude " + Theme.num(hy, 1) + " m", ox + 24, oy + 5)
+            put("dron · Altitude " + (p.altitudeKnown ? Theme.num(hy, 1) + " m" : "—"), ox + 24, oy + 5)
 
             // the person
             if (p.personSeen) {

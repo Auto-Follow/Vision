@@ -954,8 +954,8 @@ ApplicationWindow {
                     message: "Follow Target için Konum gönderici (sim_konum_paylas) çalışmıyor (Konum kaynağı kartında Başlat) · " + directionText }
               : direction || position ? { name: "Hedef bilgisi", level: 0, message: directionText + positionText }
               : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", level: root.following ? 2 : 1, message: noDirection + positionText })
-        k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor · " : "durgun · ")
-                 + Theme.num(mavlink.altitude, 1) + " m", level: mavlink.connected ? 0 : 1 })
+        k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor" : "durgun")
+                 + (mavlink.qgc.altitude && mavlink.qgc.altitude.has ? " · " + Theme.num(mavlink.altitude, 1) + " m" : " · Altitude —"), level: mavlink.connected ? 0 : 1 })
         k.push(camera.live ? { name: "Kamera", message: "canlı · " + Theme.num(camera.frameRate, 0) + " FPS", level: 0 }
               : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (gerçek uçuşta görüntü aktarımı henüz yok)",
                   level: sim && simStatus.running ? 2 : 1 })

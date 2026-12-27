@@ -27,7 +27,8 @@ QtObject {
     readonly property real wantedDistance: 12.0 // [m] AUTO FOLLOW default distance (shown as a guide only)
 
     // a number with a decimal comma, as Turkish is written
-    function num(x, digits) { return Number(x).toFixed(digits).replace(".", ","); }
+    // (a small negative one rounds to "-0.0": written without its minus)
+    function num(x, digits) { return Number(x).toFixed(digits).replace(/^-(0(\.0*)?)$/, "$1").replace(".", ","); }
     // level of a status: 0 good, 1 no information (does not count as a fault), 2 warning, 3 fault
     function levelColor(s) { return s === 0 ? good : s === 2 ? warn : s === 3 ? bad : grey; }
 }
