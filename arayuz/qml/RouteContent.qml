@@ -89,27 +89,29 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            // the hint is the part that gives way on a narrow window: the buttons stay whole
+            // the hint is the part that gives way on a narrow window (a section's own tip says the same)
             Text {
                 Layout.fillWidth: true
-                Layout.maximumWidth: implicitWidth
-                visible: !r.shapeOpen
-                text: r.root.small ? "bölüme tıklayınca oradan başlar" : "insan ne yapsın · bir bölüme tıklayınca oradan başlar"
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                visible: !r.shapeOpen && (!r.root.small || r.root.replaying)
+                // a playback: the panel stays the running sim's, not the recording's
+                text: r.root.replaying ? "canlı simin rotası (kaydın değil)" : "bölüme tıkla: oradan başlar"
                 color: Theme.textMuted
                 font.pixelSize: 14
                 elide: Text.ElideRight
             }
             Text {
                 objectName: "route_height"
-                visible: !r.shapeOpen
+                visible: !r.shapeOpen && !(r.root.small && r.root.replaying)
                 Layout.fillWidth: true
                 Layout.maximumWidth: Math.ceil(implicitWidth)   // a whole number: rounded down, the last word was cut to "…"
                 elide: Text.ElideRight
-                text: scene.personHeight > 0 ? "· insanın boyu " + Theme.num(scene.personHeight, 2) + " m (değiştirmek: simi yeniden aç)"
-                      : r.root.simHeightText !== "" ? "· insanın boyu " + r.root.simHeightText + " m (simi açarken)" : ""
+                readonly property string metres: scene.personHeight > 0 ? Theme.num(scene.personHeight, 2) : r.root.simHeightText
+                text: metres === "" ? "" : (r.root.small ? "" : "· ") + "insanın boyu " + metres + " m"
                 color: Theme.textMuted
                 font.pixelSize: 14
-                ToolTip.visible: truncated && heightTip.containsMouse; ToolTip.text: text
+                ToolTip.visible: text !== "" && heightTip.containsMouse
+                ToolTip.text: text.replace("· ", "") + " · simi açarken seçilir; değiştirmek için simi yeniden aç"
                 MouseArea { id: heightTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             }
             // Kalıp…: which shape, how large; what it does, or why it was not written, beside them
@@ -138,12 +140,16 @@ Item {
                 visible: r.shapeOpen
                 Layout.fillWidth: true
                 Layout.maximumWidth: Math.ceil(implicitWidth)
-                text: setupCheck.shapeError !== "" ? setupCheck.shapeError : r.shape ? r.shape.birim + " " + (r.shape.birim === "m" ? r.shape.boyut : "") + " · " + r.shape.aciklama : ""
+                // out of its limits: only what is allowed (the size's box is red), whole in a small window as well
+                readonly property int size: parseInt(shapeSize.text)
+                readonly property bool outside: r.shape !== null && !isNaN(size) && (size < r.shape.en_az || size > r.shape.en_cok)
+                text: setupCheck.shapeError !== "" ? (outside ? r.shape.en_az + "–" + r.shape.en_cok + " " + r.shape.birim + " olmalı" : setupCheck.shapeError) : r.shape ? r.shape.birim + " " + (r.shape.birim === "m" ? r.shape.boyut : "") + " · " + r.shape.aciklama : ""
                 color: setupCheck.shapeError !== "" ? Theme.bad : Theme.textMuted
                 font.pixelSize: 14
                 elide: Text.ElideRight
                 clip: true   // a text of no width is not shortened but drawn whole, over its neighbour
-                ToolTip.visible: truncated && shapeTip.containsMouse; ToolTip.text: text
+                ToolTip.visible: (truncated || setupCheck.shapeError !== "") && shapeTip.containsMouse
+                ToolTip.text: setupCheck.shapeError !== "" ? setupCheck.shapeError : text
                 MouseArea { id: shapeTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             }
             Item { Layout.fillWidth: true }
@@ -151,7 +157,7 @@ Item {
                 objectName: "route_state"
                 visible: !(r.shapeOpen && r.root.small)   // a small window has room for one of the two
                 text: r.routeText === "" ? (appInfo.gz ? "rota bilgisi gelmiyor" : "Gazebo dinlenmiyor")
-                      : r.isThisRoute && r.percentNow >= 0 ? "rotanın %" + r.percentNow + "'i bitti" + (r.timeLeft !== "" ? " · kalan " + r.timeLeft : "") : "eklenti: " + r.routeText
+                      : r.isThisRoute && r.percentNow >= 0 ? "rota %" + r.percentNow + (r.timeLeft !== "" ? " · kalan " + r.timeLeft : "") : "eklenti: " + r.routeText
                 color: Theme.textMuted
                 font.pixelSize: 14
             }
@@ -238,6 +244,9 @@ Item {
                             hoverEnabled: true
                             enabled: r.simOn
                             onClicked: r.start(modelData)
+                            ToolTip.visible: containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: modelData + " · tıkla: rota buradan başlar"
                         }
                     }
                 }

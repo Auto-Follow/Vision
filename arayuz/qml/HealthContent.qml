@@ -89,7 +89,13 @@ Item {
                     y: parent.height * (1 - modelData.v / parent.parent.max) - 1
                     width: parent.width; height: 2
                     color: modelData.color
-                    Text { y: -16; x: 2; text: modelData.text; color: modelData.color; font.pixelSize: 13 }
+                    // white where the bar has risen over it: the bar is then in the line's own colour
+                    Text {
+                        y: -16; x: 2
+                        text: modelData.text
+                        color: parent.parent.parent.value >= modelData.v ? "white" : modelData.color
+                        font.pixelSize: 13
+                    }
                 }
             }
             Text {

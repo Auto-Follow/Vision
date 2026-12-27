@@ -5,7 +5,9 @@
 // decimal comma), so that the rules are tested without a window; the panel draws them.
 //
 // A box: {order, slot, name, codeName, option, optionText, owner ("sim" | "vision" | "follow" | "px4"), level (0 good,
-// 1 off / no information, 2 warning, 3 stopped), live, metrics, groundTruth (bool), reason}.
+// 1 off / no information, 2 warning, 3 stopped), live, brief, metrics, groundTruth (bool), reason}. "brief" is the live
+// line shortened to a box's width (absent: "live" is short already): what it leaves out is in the box's option line, on
+// the arrow beside it or in its metrics; the card shows "live".
 // An arrow between box i and i + 1: {text, flowing}.
 #pragma once
 

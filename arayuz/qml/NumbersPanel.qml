@@ -65,7 +65,7 @@ Panel {
 
     heading: "Değerler"
     subtitle: shown.length + " gösterge · " + (fromRecord ? "kayıttan · o uçuşun kaydı (ground truth)"
-                                                : root.sim ? "ground truth (simin bildiği)" : "algılamadan tahmin")
+                                                : root.sim ? (p.width >= 420 ? "ground truth (simin bildiği)" : "ground truth") : "algılamadan tahmin")
     buttons: [ AfButton { objectName: "numbers_edit"; text: "✎ Düzenle"; fontSize: 14; implicitHeight: 24; chosen: editor.opened
                           tip: "Göstergeleri seç ve sırala (düzenle birlikte hatırlanır)"; onClicked: editor.opened ? editor.close() : editor.open() } ]
 

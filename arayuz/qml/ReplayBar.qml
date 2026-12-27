@@ -205,7 +205,9 @@ Rectangle {
             onPositionChanged: function (mouse) { if (pressed) b.dragT = tAt(mouse.x) }
             onReleased: function (mouse) { var t = tAt(mouse.x); b.dragT = -1; b.root.replaySeekTime(t) }
             ToolTip.visible: containsMouse && !pressed
+            readonly property bool atLoss: containsMouse && timeline.losses.some(function (l) { return tAt(mouseX) >= l.t0 && tAt(mouseX) <= l.t1 })
             ToolTip.text: b.clock(tAt(mouseX)) + " · sim " + Theme.num(tAt(mouseX), 1) + " sn"
+                          + (atLoss ? " · turuncu: insanın yarısından azı görüntüde" : "")
         }
     }
 }

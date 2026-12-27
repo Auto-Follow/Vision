@@ -6,7 +6,9 @@
 
 QString trNumber(double value, int digits)
 {
-	return QString::number(value, 'f', digits).replace('.', ',');
+	const QString text = QString::number(value, 'f', digits).replace('.', ',');
+	// a small negative number rounds to "-0,0": written without its minus
+	return text.startsWith('-') && text.count('0') + text.count(',') + 1 == text.size() ? text.mid(1) : text;
 }
 
 namespace
@@ -87,6 +89,33 @@ QString liveText(const QString &id, const QVariantMap &slot, const QVariantMap &
 		const bool active = slot.value("mode").toString() == "active";
 		return (active ? QStringLiteral("active mode · AF_LOS %1/sn").arg(trNumber(hz, 1))
 			: QStringLiteral("shadow mode: PX4'e gitmez")) + QStringLiteral(" · gecikme %1 ms").arg(told(out, "age_ms", 0));
+	}
+
+	return QString();
+}
+
+// the live line in a box's width (some 24 letters), empty where liveText is short enough
+QString briefText(const QString &id, const QVariantMap &slot, const QVariantMap &packet)
+{
+	const QVariantMap out = slot.value("output").toMap(), settings = slot.value("ayarlar").toMap();
+	const bool off = slot.value("status").toString() == "off";
+
+	if (id == "hedef_secici" && !off && has(out, "selected")) {
+		return QStringLiteral("%1. kutu · confidence %2").arg(out.value("selected").toInt() + 1)
+		       .arg(trNumber(packet.value("kutular").toList().value(out.value("selected").toInt()).toList().value(4).toDouble(), 2));
+	}
+
+	if (id == "bozucu") {
+		if (off) { return QStringLiteral("kapalı"); }
+
+		const QString every = !settings.contains("her") ? QStringLiteral("—") : settings.value("her").toInt() == 1 ? QStringLiteral("her kare")
+				      : QStringLiteral("%1 karede bir").arg(settings.value("her").toInt());
+		return (settings.contains("gecikme_ms") ? QString::number(settings.value("gecikme_ms").toInt()) : QStringLiteral("—")) + " ms · " + every;
+	}
+
+	if (id == "gonderici" && !off) {
+		return slot.value("mode").toString() == "active" ? QStringLiteral("active · AF_LOS %1/sn").arg(trNumber(slot.value("hz").toDouble(), 1))
+		       : QStringLiteral("shadow: PX4'e gitmez");
 	}
 
 	return QString();
@@ -174,6 +203,13 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 			      .arg(followTargetState(out))
 			      : option == "hold" ? QStringLiteral("Hold (PX4) · yerinde bekliyor")
 			      : QStringLiteral("uçuş modu: %1 · takip modu açık değil").arg(mode.isEmpty() ? QStringLiteral("—") : mode);
+		// the mode is the option line above it, the speed asked for on the arrow to Dron
+		box["brief"] = option == "auto_follow" && !af.isEmpty()
+			       ? QStringLiteral("%1 · %2 m").arg(Px4Bridge::stateText(af.value("state_machine").toMap().value("state").toInt()),
+					       has(guidance, "range_est") ? trNumber(guidance.value("range_est").toDouble(), 1) : QStringLiteral("—"))
+			       : option == "auto_follow" ? QStringLiteral("topic'i akışta yok")
+			       : option == "follow_target" ? QStringLiteral("konum tahmini %1").arg(followTargetState(out))
+			       : option == "hold" ? QStringLiteral("yerinde bekliyor") : QStringLiteral("takip modu açık değil");
 		QStringList parts;
 
 		if (has(metrics, "in_view_share")) { parts << "◆ yarısı görüntüde %" + trNumber(metrics.value("in_view_share").toDouble(), 1); }
@@ -190,6 +226,10 @@ void bridgeBox(QVariantMap &box, const QString &id, const QVariantMap &m)
 			      .arg(has(out, "tilt_deg") ? trNumber(out.value("tilt_deg").toDouble(), 0) : QStringLiteral("—"),
 				   has(out, "speed_sp") ? trNumber(out.value("speed_sp").toDouble(), 1) : QStringLiteral("—"),
 				   has(out, "speed") ? trNumber(out.value("speed").toDouble(), 1) : QStringLiteral("—"));
+		// the wanted speed is on the arrow to it, their difference in the metrics
+		box["brief"] = QStringLiteral("hız %1 m/s · eğim %2°")
+			       .arg(has(out, "speed") ? trNumber(out.value("speed").toDouble(), 1) : QStringLiteral("—"),
+				    has(out, "tilt_deg") ? trNumber(out.value("tilt_deg").toDouble(), 0) : QStringLiteral("—"));
 		box["metrics"] = QStringLiteral("hız farkı %1 m/s · en büyük eğim %2°")
 				 .arg(has(metrics, "vel_err_median") ? trNumber(metrics.value("vel_err_median").toDouble(), 2) : QStringLiteral("—"),
 				      has(metrics, "tilt_max_deg") ? trNumber(metrics.value("tilt_max_deg").toDouble(), 0) : QStringLiteral("—"));
@@ -329,6 +369,7 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 				box["owner"] = ownerOf(id, option, name, card);
 				box["level"] = levelOf(slot.value("status").toString());
 				box["live"] = liveText(id, slot, in.packet);
+				box["brief"] = briefText(id, slot, in.packet);
 				box["metrics"] = metricsText(id, slot, in.sim);
 				box["groundTruth"] = slot.value("gercek").toBool();
 				box["reason"] = slot.value("reason");
@@ -409,12 +450,14 @@ QVariantList Pipeline::replayBoxes(const QVariantList &boxes, const QVariantMap 
 		if (id == "kare_kaynagi") {
 			box["optionText"] = QStringLiteral("kayıttan: ") + replay.value("deneme").toString();
 			box["live"] = QStringLiteral("kayıttan: kamera.mkv · kare %1 / %2").arg(frame + 1).arg(total);
+			box["brief"] = QStringLiteral("kare %1 / %2").arg(frame + 1).arg(total);
 			const int skipped = replay.value("atlanan").toInt();
 			box["metrics"] = stateText + " · " + speedText + (skipped > 0 ? QStringLiteral(" · atlanan %1").arg(skipped) : QString());
 			box["level"] = 0;
 		} else if (id == "gonderici") {
 			box["level"] = 1;
 			box["live"] = QStringLiteral("gönderilmez (kayıttan oynatma)");
+			box["brief"] = QStringLiteral("gönderilmez");
 			box["metrics"] = QStringLiteral("PX4'e hiçbir şey gitmez");
 		} else if (id == "takip_modu") {
 			box["owner"] = mode == "AUTO FOLLOW" ? "follow" : "px4";
@@ -425,6 +468,8 @@ QVariantList Pipeline::replayBoxes(const QVariantList &boxes, const QVariantMap 
 				      .arg(number("range", 1), values.value("visible").isNull() ? QStringLiteral("—")
 					   : percent(values.value("visible").toDouble()))
 				      : QStringLiteral("o uçuşun kaydı · deneme okunuyor");
+			// the arrow beside it says "o uçuşun kaydı"
+			box["brief"] = haveValues ? QStringLiteral("kayıtta: uzaklık %1 m").arg(number("range", 1)) : QStringLiteral("deneme okunuyor");
 			box["metrics"] = QStringLiteral("iç durum: px4.ulg'de (PlotJuggler)");
 			box["groundTruth"] = false;
 		} else if (id == "dron") {
@@ -433,6 +478,7 @@ QVariantList Pipeline::replayBoxes(const QVariantList &boxes, const QVariantMap 
 			box["level"] = 1;
 			box["live"] = haveValues ? QStringLiteral("o uçuşun kaydı · hız %1 m/s · eğim %2°").arg(number("speed", 1), number("tiltDeg", 0))
 				      : QStringLiteral("o uçuşun kaydı · deneme okunuyor");
+			box["brief"] = haveValues ? QStringLiteral("kayıtta: hız %1 m/s").arg(number("speed", 1)) : QStringLiteral("deneme okunuyor");
 			box["metrics"] = QStringLiteral("gercek_degerler.csv'nin o anki satırı");
 			box["groundTruth"] = false;
 		} else {

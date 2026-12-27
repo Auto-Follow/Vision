@@ -510,8 +510,11 @@ Panel {
         Text { id: hintText; anchors.centerIn: parent; text: "Ground truth yayını (sim_kutu_paylas) çalışmıyor: kadraj rozeti yok"; color: Theme.textSecondary; font.pixelSize: 14 }
     }
 
-    // bottom right: how old the picture is and how fast the window draws
+    // bottom right: how old the picture is and how fast the window draws. Only beside a live picture: with none, or in a
+    // paused playback, there is little to draw and a low rate read as a slow interface (Ctrl+D always shows it)
     Rectangle {
+        objectName: "camera_rate"
+        visible: camera.live && !p.root.replaying
         anchors { right: parent.right; bottom: video.bottom; margins: 10 }
         width: latency.implicitWidth + 16
         height: 22
@@ -520,7 +523,7 @@ Panel {
         Text {
             id: latency
             anchors.centerIn: parent
-            text: (camera.live && camera.simDelayMs >= 0 ? "gecikme " + Math.round(camera.simDelayMs) + " ms · " : "")
+            text: (camera.simDelayMs >= 0 ? "gecikme " + Math.round(camera.simDelayMs) + " ms · " : "")
                   + (metrics.frameRate < 1 ? "arayüz boşta (çizecek değişiklik yok)" : "arayüz " + Math.round(metrics.frameRate) + " FPS")
             color: Theme.textSecondary
             font.pixelSize: 14

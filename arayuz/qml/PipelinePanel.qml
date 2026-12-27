@@ -229,9 +229,11 @@ Panel {
                                 color: parent.parent.parent.b ? Theme.levelColor(parent.parent.parent.b.level) : Theme.grey
                             }
                             Text {
+                                id: liveLine
+                                objectName: parent.parent.parent.b ? "box_live_" + parent.parent.parent.b.slot : ""
                                 width: parent.width - 13
                                 elide: Text.ElideRight
-                                text: parent.parent.parent.b ? parent.parent.parent.b.live : ""
+                                text: parent.parent.parent.b ? parent.parent.parent.b.brief || parent.parent.parent.b.live : ""
                                 color: Theme.textPrimary; font.pixelSize: 13
                             }
                         }
@@ -251,8 +253,11 @@ Panel {
                         hoverEnabled: true
                         onClicked: p.root.openBlock(parent.b.slot)
                     }
-                    ToolTip.visible: boxArea.containsMouse && parent.b !== null && parent.b.reason !== undefined && parent.b.reason !== null && parent.b.reason !== ""
-                    ToolTip.text: parent.b && parent.b.reason ? parent.b.reason : ""
+                    // the reason of a stop, else the whole live line where the box shows it shortened
+                    readonly property string tip: !parent.b ? "" : parent.b.reason ? parent.b.reason
+                                                  : parent.b.live && (liveLine.truncated || liveLine.text !== parent.b.live) ? parent.b.live : ""
+                    ToolTip.visible: boxArea.containsMouse && tip !== ""
+                    ToolTip.text: tip
                     ToolTip.delay: 400
                 }
 
@@ -339,11 +344,12 @@ Panel {
         Row {
             id: chipRow
             x: 9
-            anchors.verticalCenter: parent.verticalCenter
             spacing: 5
-            Rectangle { y: 3; width: 8; height: 8; radius: 4; color: chip.c ? Theme.levelColor(chip.c.level) : Theme.grey }
+            // one baseline for all chips: "◆" comes from another font, whose taller line moved the words beside it
+            Rectangle { y: 7; width: 8; height: 8; radius: 4; color: chip.c ? Theme.levelColor(chip.c.level) : Theme.grey }
             Text {
                 id: chipName
+                y: 15 - baselineOffset
                 text: chip.c ? (chip.c.truthSource ? "◆ " : "") + chip.c.chipName : ""
                 color: chip.c && chip.c.truthSource ? "#c58cff" : Theme.textSecondary
                 font.pixelSize: 13
@@ -352,6 +358,7 @@ Panel {
             Text {
                 id: chipLive
                 objectName: chip.c ? "sim_live_" + chip.c.slot : ""
+                y: 15 - baselineOffset
                 width: Math.max(0, Math.min(implicitWidth, chip.maxWidth - 18 - 13 - chipName.implicitWidth - 5))
                 elide: Text.ElideRight
                 text: chip.c ? chip.c.live : ""
