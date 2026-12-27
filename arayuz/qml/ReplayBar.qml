@@ -154,6 +154,7 @@ Rectangle {
         Repeater {
             model: timeline.losses
             Rectangle {
+                objectName: "replay_loss_" + index
                 x: b.xOf(modelData.t0, track.width)
                 width: Math.max(2, b.xOf(modelData.t1, track.width) - x)
                 y: 20; height: 5
@@ -198,6 +199,7 @@ Rectangle {
         }
         MouseArea {
             id: seekArea
+            objectName: "replay_seek"
             anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; bottomMargin: 7 }
             hoverEnabled: true
             function tAt(mx) { return b.t0 + Math.max(0, Math.min(1, mx / track.width)) * b.span }

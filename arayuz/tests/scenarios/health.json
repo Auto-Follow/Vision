@@ -14,6 +14,7 @@
   {"expect": "root.view === 'ucus' && root.isShown('health') && root.bottomTab === 'health' && bottomDock.height >= 300", "why": "göstergeye tıklayınca Uçuş'ta Sağlık sekmesi"},
   {"hover_item": "health_vibration"}, {"hover_item": "health_ekf"}, {"hover_item": "health_link"},
   {"no_overflow": true},
+  {"expect": "(function (test) { var out = []; (function f(it) { if (!it || !it.visible) return; if (test(it)) out.push(it); for (var i = 0; i < it.children.length; i++) f(it.children[i]) })(root.contentItem); return out })(function (it) { return it.text !== undefined && it.font !== undefined && (it.text === '0,5' || it.text === '4,9') && Qt.colorEqual(it.color, 'white') }).length === 2", "why": "çubuğun üstüne çıktığı sınır sayısı beyaz (pusula 0,71 > 0,5; ivmeölçer 6,2 > 4,9), öbürleri kendi renginde"},
   {"shot": "ekran/saglik.png"},
   {"send_udp": "../samples/mavlink/health_dropped.bin", "port_expr": "mavlink.port"}, {"wait": 500},
   {"expect": "mavlink.health.link.lost > 0 && mavlink.health.link.quality < 100", "why": "boşluklu akış: kayıp sayıldı"},
