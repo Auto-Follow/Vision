@@ -212,15 +212,20 @@ void TestProcesses::onlyTheScriptThatRunsGetsTheSignal()
 	editor.start("bash", {"-c", "exec -a nano python3 '" + script + "'"});   // "nano\0.../kayit.py" in /proc
 	QVERIFY(editor.waitForStarted());
 	ProcessFinder finder("/proc", partition, 0);
-	QTest::qWait(700);                                     // bash has become "nano"
+	const auto runs = [](qint64 pid, const QByteArray &name) { // what /proc says the process is by now
+		QFile f(QStringLiteral("/proc/%1/cmdline").arg(pid));
+		return f.open(QIODevice::ReadOnly) && f.readAll().startsWith(name + '\0');
+	};
+	QTRY_VERIFY_WITH_TIMEOUT(runs(editor.processId(), "nano"), 10000); // bash has become "nano"
 	finder.scanNow();
 	QCOMPARE(finder.kinds(), QStringList());
 
 	recording.start(wrapper, {"deneme"});
 	timed.start("timeout", {"30", "python3", "-u", script, "sureli"});
 	QVERIFY(recording.waitForStarted() && timed.waitForStarted());
-	QTRY_VERIFY_WITH_TIMEOUT((finder.scanNow(), finder.processes().size() == 2), 5000);
-	QTest::qWait(300);                                     // both run python by now
+	QTRY_VERIFY_WITH_TIMEOUT((finder.scanNow(), finder.processes().size() == 2), 10000);
+	QTRY_VERIFY_WITH_TIMEOUT(runs(recording.processId(), "python3"), 10000); // its bash has become python
+	QTest::qWait(300);                                     // and timeout's child too
 	finder.scanNow();
 	QCOMPARE(finder.kinds(), QStringList{"sim_kayit"});
 	QCOMPARE(finder.interrupt("sim_kayit"), 2);
