@@ -27,6 +27,7 @@ Item {
     property string chosen: firstRoute
     readonly property string firstRoute: scene.routes.indexOf("takip_testi") >= 0 ? "takip_testi" : (scene.routes.length > 0 ? scene.routes[0] : "")
     readonly property var names: scene.routes.concat(scene.ownRoutes)
+    readonly property int listIndex: shapeOpen ? names.length : names.indexOf(chosen)   // the row the list shows
     property bool shapeOpen: false   // "Kalıp…" is chosen: the shape and its size are shown
     readonly property var shape: setupCheck.shapes[shapeBox.currentIndex] || null
     readonly property var sections: chosen !== "" ? scene.sections(chosen) : []
@@ -159,7 +160,9 @@ Item {
                 Layout.preferredWidth: 160
                 implicitHeight: 26
                 model: scene.routes.concat(scene.ownRoutes.map(function (n) { return n + "  (kendi)" })).concat(setupCheck.shapes.length > 0 ? ["Kalıp…"] : [])
-                currentIndex: r.shapeOpen ? model.length - 1 : r.names.indexOf(r.chosen)
+                currentIndex: r.listIndex
+                // Qt goes to the first row whenever the list changes (the shapes and the own routes come later)
+                onModelChanged: currentIndex = Qt.binding(function () { return r.listIndex })
                 onPressedChanged: if (pressed) scene.readOwnRoutes()
                 onActivated: {
                     r.shapeOpen = index >= r.names.length

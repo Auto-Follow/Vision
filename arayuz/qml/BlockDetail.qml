@@ -7,6 +7,7 @@
 // the motors running (or their state unknown): locked, nothing can be changed.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQml 2.15   // after QtQuick: Binding.restoreMode
 import "."
 
 Panel {
@@ -162,7 +163,7 @@ Panel {
     function settingValue(v, def) {
         if (v === null || v === undefined) return "—"
         if (def && def.unit === "pay" && typeof v === "number") return "%" + Theme.num(v * 100, 0)
-        return show(v) + (def && def.unit ? " " + unitText(def.unit) : "")
+        return show(v) + (def && def.unit && def.unit !== "-" ? " " + unitText(def.unit) : "")   // "-": a number without a unit
     }
     // what changing an option or a setting costs (design §3 "Değişince")
     function swapText(swap) {
@@ -1155,7 +1156,16 @@ Panel {
                 // channel's answer only bridges the moment between letting the slider go and the next packet showing it.
                 // A ground truth box (the "kusursuz" preset) has no threshold: the chain says null
                 property bool answerFresh: false
-                Connections { target: channel; function onAnswered() { confidenceBox.answerFresh = true; confidenceAnswer.restart() } }
+                property int askedNumber: -1   // the request sent when the slider was let go
+                property string refusal: ""    // why the chain did not take it
+                Connections {
+                    target: channel
+                    function onAnswered(number, ok, message) {
+                        confidenceBox.answerFresh = true
+                        confidenceAnswer.restart()
+                        if (number === confidenceBox.askedNumber) confidenceBox.refusal = ok ? "" : message
+                    }
+                }
                 Timer { id: confidenceAnswer; interval: 1500; onTriggered: confidenceBox.answerFresh = false }
                 readonly property bool packetHas: p.info.ayarlar !== undefined && p.info.ayarlar !== null && p.info.ayarlar.guven !== undefined
                                                   && p.info.ayarlar.guven !== null
@@ -1172,16 +1182,17 @@ Panel {
                     width: parent.width
                     from: 0.05; to: 0.95; stepSize: 0.05
                     enabled: !p.lockedNow && vision.live
-                    Binding on value { value: confidenceBox.current; when: !confidence.pressed } // what the chain runs
+                    Binding on value { value: confidenceBox.current; when: !confidence.pressed; restoreMode: Binding.RestoreNone } // what the chain runs
                     onMoved: channel.setLive("guven", value)
-                    onPressedChanged: if (!pressed) channel.commit("guven", value)
+                    onPressedChanged: if (!pressed) { confidenceBox.refusal = ""; confidenceBox.askedNumber = channel.commit("guven", value) }
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: !vision.live ? "zincir çalışmıyor: eşik değiştirilemez"
-                          : channel.waiting ? "deneniyor…" : channel.message !== "" ? "zincir: " + channel.message : ""
-                    color: channel.message === "zincir cevap vermiyor" ? Theme.bad : Theme.textMuted
+                          : confidenceBox.refusal !== "" ? "zincir: " + confidenceBox.refusal : ""   // a success is seen in the value
+                    visible: text !== ""
+                    color: vision.live ? Theme.bad : Theme.textMuted
                     font.pixelSize: 13
                 }
             }
@@ -1235,7 +1246,7 @@ Panel {
                         to: settingRow.slides ? settingRow.def.max : 1
                         stepSize: settingRow.slides ? settingRow.def.step : 0
                         enabled: settingRow.slides && !p.lockedNow && vision.live
-                        Binding on value { value: settingRow.asked !== undefined ? settingRow.asked : settingRow.runs; when: settingRow.slides && !settingSlider.pressed }
+                        Binding on value { value: settingRow.asked !== undefined ? settingRow.asked : settingRow.runs; when: settingRow.slides && !settingSlider.pressed; restoreMode: Binding.RestoreNone }
                         onMoved: channel.setLive(modelData, value)
                         onPressedChanged: if (!pressed && settingRow.slides) { settingRow.refusal = ""; settingRow.asked = value; askedTimer.restart(); settingRow.askedNumber = channel.commit(modelData, value) }
                     }
