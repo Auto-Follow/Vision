@@ -105,6 +105,23 @@ Kayıt penceresindeki **Amaç** satırı isteğe bağlıdır; doluysa `sim_kayit
 adının üstüne gelince görünür. Kayıtlar'da seçili denemede `af_log_analiz.txt` varsa (sim_ozet yazar) **Takip analizini aç**
 düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir.
 
+## Rota, kamera ve oynatma
+
+- **Rota sekmesi:** listede depodaki rotalar, kendi rotaların (`~/auto-follow-rotalar/`, "kendi" diye yazar) ve **Kalıp…** vardır.
+  Kalıp…'ta bir şekil (kare, daire, sekiz, zikzak gibi 16 kalıp) ve boyutu seçilir; `sim_kalip` onu
+  `~/auto-follow-rotalar/kalip_<ad>_<boyut>.txt` olarak yazar, sonrası öbür rotalar gibidir. Bölüm kutusuna tıklamak rotayı o bölümün
+  başından, altındaki çubuğa tıklamak ya da çubuğu sürükleyip bırakmak o noktadan başlatır (`sim_rota <rota> <bölüm> <yüzde>`).
+  Kalan süre panelin üst satırında yazar. Bölümün içinden başlatma ve kalan süre bu sürümün eklentisini ister: çubuk basılmıyorsa
+  Autopilot'ta `tez/sim/kur.sh` çalıştırıp simi yeniden aç.
+- **Üstten görünüm** insanın yürüyeceği yolun kalan kısmını çizer; rota bitince çizgi silinir.
+- **Klavye** panelinde yürüme ve koşu hızı − ve + ile değişir (yürüme 0,3–2 m/s, koşu 2,5–6 m/s).
+- **Kareyi kaydet** (kamera panelinin üstünde) o anki kareyi çizimsiz, tam boyutta PNG olarak
+  `~/auto-follow-kayitlar/kareler/` klasörüne yazar. Kayıttan oynatırken videonun küçültülmüş karesi kaydedilir.
+- **Vision zinciri kartlarında** Gecikme, Her N kare ve Görünen eşiği kaydırıcıyla, zincir çalışırken değişir. Zincir değeri
+  almazsa nedeni kaydırıcının altında yazar ve eski değer kalır.
+- **Kayıttan oynatırken** Değerler'deki Ground Speed, Altitude, Pitch, Battery gibi değerler denemenin `px4.ulg` dosyasından okunur ve
+  "kayıttan" diye yazar. Denemede `px4.ulg` yoksa ya da o anda kayıtta boşluk varsa "—" ve nedeni görünür.
+
 ## Kapatmak
 
 Yalnız simde (gerçek uçuşta kapatma eskisi gibidir: hiçbir şey durmaz, soru da sorulmaz):

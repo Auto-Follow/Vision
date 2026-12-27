@@ -7,4 +7,4 @@
 - [x] Görev grubu 5 — zincir kaydırıcıları
 - [x] Görev grubu 6 — oynatmada telemetri
 - [x] Görev grubu 7 — küçükler
-- [ ] Görev grubu 8 — canlı sim denemesi, README, `sonuc.md`
+- [x] Görev grubu 8 — canlı sim denemesi, README, `sonuc.md`
