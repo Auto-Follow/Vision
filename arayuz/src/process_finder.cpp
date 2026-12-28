@@ -51,7 +51,6 @@ QString baseName(const QString &path)
 	return path.section('/', -1);
 }
 
-// the first argument after index start that is not an option (and not the value of one)
 // what a chain runs, without its folders: a preset's name, a preset file's name, a trial's folder name (a playback; also
 // when its tarif.yaml is given)
 QString shortName(const QString &detail)
@@ -69,10 +68,18 @@ QString shortName(const QString &detail)
 	return name.isEmpty() ? detail : name;
 }
 
-QString firstWord(const QStringList &argv, int start)
+// the first argument after index start that is not an option, nor the value of one of withValue ("--profil sim"; also
+// shortened, as argparse takes it: "--prof sim"; "--profil=sim" holds its own)
+QString firstWord(const QStringList &argv, int start, const QStringList &withValue = {})
 {
 	for (int i = start; i < argv.size(); i++) {
-		if (argv[i].startsWith('-')) { continue; }
+		if (argv[i].startsWith('-')) {
+			const QString &word = argv[i];
+
+			if (word.size() > 2 && std::any_of(withValue.begin(), withValue.end(), [&word](const QString & o) { return o.startsWith(word); })) { i++; }
+
+			continue;
+		}
 
 		return argv[i];
 	}
@@ -226,7 +233,11 @@ bool ProcessFinder::classify(const QStringList &givenArgv, const QString &comm, 
 	// the Vision chain: python -m vision.zincir <tarif> ... or .venv/bin/vision_zinciri <tarif> ...
 	if (program.name == (program.module ? "vision.zincir" : "vision_zinciri")) {
 		out.kind = "vision_zinciri";
-		out.detail = firstWord(argv, program.at + 1);
+		out.detail = firstWord(argv, program.at + 1, chainValueOptions());
+		// <trial folder> plays it (Vision m12 §20); a preset is a name or a .yaml file. A relative one is under the folder
+		// the chain was started in, not the interface's
+		out.replay = !out.detail.isEmpty() && (QDir::isAbsolutePath(out.detail) || !cwd.isEmpty())
+			     && QFileInfo(QDir(cwd), out.detail).isDir();
 		return true;
 	}
 
@@ -337,14 +348,41 @@ QList<QPair<QString, int>> ProcessFinder::changes(const QList<FoundProcess> &bef
 	return events;
 }
 
+const QStringList &ProcessFinder::chainValueOptions()
+{
+	static const QStringList options{"--profil", "--kayit", "--oynatma", "--hiz", "--slot", "--yuva", "--taban"};
+	return options;
+}
+
+QStringList ProcessFinder::chains(bool replay) const
+{
+	QStringList names;
+
+	for (const auto &p : _found) {
+		if (p.kind == "vision_zinciri" && p.replay == replay) { names << shortName(p.detail); }
+	}
+
+	return names;
+}
+
 int ProcessFinder::signalKind(const QString &kind, int signal)
+{
+	return signalTo(signal, [&kind](const FoundProcess & p) { return p.kind == kind; });
+}
+
+int ProcessFinder::signalLiveChains(int signal)
+{
+	return signalTo(signal, [](const FoundProcess & p) { return p.kind == "vision_zinciri" && !p.replay; });
+}
+
+int ProcessFinder::signalTo(int signal, const std::function<bool(const FoundProcess &)> &chosen)
 {
 	if (!canSignal()) { return 0; } // a fake tree (tests): its numbers are not real processes
 
 	int n = 0;
 
 	for (const auto &p : _found) {
-		if (p.kind == kind && ::kill(p.pid, signal) == 0) {
+		if (chosen(p) && ::kill(p.pid, signal) == 0) {
 			_signalled.insert(p.pid);
 			n++;
 		}

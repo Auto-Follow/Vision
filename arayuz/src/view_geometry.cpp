@@ -41,6 +41,18 @@ QVariantMap ViewGeometry::boxOnPicture(const QVariantList &box, double srcWidth,
 		{"right", u1 < srcWidth - CUT_PX}};
 }
 
+QPointF ViewGeometry::labelPlace(const QRectF &box, double width, double height, const QRectF &area, bool below)
+{
+	double y = below ? box.bottom() : box.top() - height;
+
+	if (below && y + height > area.bottom()) { y = box.bottom() - height; }
+
+	if (!below && y < area.top()) { y = box.top(); }
+
+	return {std::max(area.left(), std::min(box.left(), area.right() - width)),
+		std::max(area.top(), std::min(y, area.bottom() - height))};
+}
+
 QVariantMap ViewGeometry::estimate(const QVariantList &direction, double roll, double pitch, double altitude,
 				   double targetHeight)
 {

@@ -185,9 +185,12 @@ Level radioLevel(const RadioView &v);
 // --- age and rate ---------------------------------------------------------------------------------------------------
 constexpr double STALE_INTERVALS = 3.0, STALE_MIN_S = 3.0;
 // the battery (SYS_STATUS 1 Hz, on a 1200 B/s radio every 3.5 s, rarer when the radio's buffer fills) is old
-// after 3 of its intervals, never before 5 s
+// after 3 of its intervals, never before 5 s; never after 20 s either: on a radio that loses most of its frames the
+// measured interval grows (85 % lost: 3 of them were up to 65 s), and the slowest radio expected (6.5 s) needs 19.5 s
 constexpr double BATTERY_STALE_MIN_S = 5.0;
-bool isStale(double ageS, double nominalIntervalS, double minS = STALE_MIN_S);
+constexpr double BATTERY_STALE_MAX_S = 20.0;
+bool isStale(double ageS, double nominalIntervalS, double minS = STALE_MIN_S,
+	     double maxS = std::numeric_limits<double>::infinity());
 
 struct IntervalTracker {
 	int size{9};

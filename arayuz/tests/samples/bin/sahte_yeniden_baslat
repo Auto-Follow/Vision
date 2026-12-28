@@ -1,4 +1,6 @@
 #!/bin/sh
 # Stands in for the interface when "Uygula" of Arayüz ölçeği opens it again in a test (--yeniden-baslatici): writes the
-# arguments it was given, one per line, into $AF_RESTART_RECORD (restart_check.sh) and opens nothing.
+# arguments it was given, one per line, into $AF_RESTART_RECORD (restart_check.sh) and opens nothing. Beside it, in
+# .ortam, whether it was told that it is a reopening.
+printf '%s\n' "${AUTO_FOLLOW_YENIDEN_ACILDI:-}" > "$AF_RESTART_RECORD.ortam"
 printf '%s\n' "$@" > "$AF_RESTART_RECORD"

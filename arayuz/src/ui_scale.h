@@ -32,6 +32,7 @@ class UiScale : public QObject
 	Q_PROPERTY(int frameHeight READ frameHeight CONSTANT)  // the room left for the window's title bar, in points
 	Q_PROPERTY(int edge READ edge CONSTANT)                // how much smaller than the screen the smallest window stays, in points
 	Q_PROPERTY(QString source READ source CONSTANT)        // "ayar", "komut" (--olcek) or "ortam" (QT_SCALE_FACTOR)
+	Q_PROPERTY(bool reopened READ reopened CONSTANT)       // "Uygula" opened this one: the same session goes on
 	Q_PROPERTY(QVariantList percents READ percents CONSTANT) // the choices of the Ayarlar row
 
 public:
@@ -53,6 +54,7 @@ public:
 		bool setHere{false};     // QT_SCALE_FACTOR was set by prepare() (removed again after the application is made)
 		bool hadVariable{false}; // the user's own QT_SCALE_FACTOR before prepare() (given back to the children)
 		QByteArray variable;
+		bool reopened{false};    // the interface before this one opened it ("Uygula")
 	};
 
 	static const QList<int> &choices();
@@ -88,6 +90,7 @@ public:
 	int edge() const { return (kEdge * 100 + _choice.percent - 1) / _choice.percent; }
 	int frameHeight() const { return (kFrameHeight * 100 + _choice.percent - 1) / _choice.percent; }
 	QString source() const { return _choice.source; }
+	bool reopened() const { return _choice.reopened; }
 	QVariantList percents() const;
 
 	// The largest window its own screen has room for, in points (below its title bar). screens: how many there are, own:

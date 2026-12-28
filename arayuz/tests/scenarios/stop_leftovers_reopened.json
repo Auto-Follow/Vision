@@ -1,0 +1,9 @@
+{"steps": [
+  {"print": "Arayüz ölçek için kendini yeniden açtı, PX4 daha derleniyor: çalışan yardımcı ve zincir bu oturumun, 'önceki oturumdan kalan' diye sorulmaz"},
+  {"wait_until": "processes.isRunning('vision_zinciri') && simHelpers.running.length === 1", "at_most": 6000, "must": true},
+  {"expect": "uiScale.reopened", "why": "arayüz yeniden açıldığını biliyor"},
+  {"expect": "stopAll.anything(2)", "why": "sorulacak durum var (PX4 yok, zincir ve yardımcı çalışıyor)"},
+  {"wait": 2500},
+  {"expect": "!stopDialog.opened && !root.findEvent('önceki oturumdan kalmış')", "why": "sorulmadı"},
+  {"quit": 0}
+]}

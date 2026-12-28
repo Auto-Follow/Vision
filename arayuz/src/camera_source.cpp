@@ -32,11 +32,7 @@ CameraSource::CameraSource(const QString &topic, const QString &clockTopic, cons
 	  _clockTopic(clockTopic)
 {
 	_fallback = fallbackImage.isEmpty() ? QImage() : QImage(fallbackImage).convertToFormat(QImage::Format_RGBX8888);
-	{
-		QMutexLocker lock(&_frameLock);
-		_frame.image = _fallback;
-		_frame.order = 1;
-	}
+	_shown.clear(_fallback);
 
 	_worker = std::thread([this] { work(); });
 
@@ -102,7 +98,7 @@ void CameraSource::clockArrived(const gz::msgs::Clock &msg)
 // gz-transport thread: copy the bytes and hand them to the worker; never do image work here.
 void CameraSource::imageArrived(const gz::msgs::Image &msg)
 {
-	if (_replay.load()) { return; } // a playback shows the recorded video instead
+	if (_shown.replay()) { return; } // a playback shows the recorded video instead
 
 	const double arrival = nowMs();
 	_received++;
@@ -162,9 +158,9 @@ void CameraSource::work()
 
 		// frame matching: keep the very frame shown live, with its sim time (only while asked). The image is shared with
 		// the live one, not copied: as sharp as live, at the cost of memory
-		if (_matchingWanted.load() && !_replay.load() && stamp >= 0) { _history.push(stamp, half); }
+		if (_matchingWanted.load() && !_shown.replay() && stamp >= 0) { _history.push(stamp, half); }
 
-		publishFrame(half, arrival);
+		publishFrame(half, arrival, false);
 
 		QMutexLocker lock(&_lastLock);
 		std::swap(_last, raw); // kept, not copied: the buffer of the frame before is filled next
@@ -173,7 +169,7 @@ void CameraSource::work()
 
 QImage CameraSource::fullFrame()
 {
-	if (!_replay.load() && live()) {
+	if (!_shown.replay() && live()) {
 		QMutexLocker lock(&_lastLock);
 
 		if (_last.width > 0 && int(_last.data.size()) >= _last.stride * _last.height) {
@@ -220,11 +216,11 @@ void CameraSource::saveFrame(const QString &folder)
 
 void CameraSource::setReplay(bool on, const QString &label)
 {
-	if (on == _replay.load() && (!on || _path == "kayıttan: " + label)) { return; }
+	if (on == _shown.replay() && (!on || _path == "kayıttan: " + label)) { return; }
 
-	if (on && !_replay.load()) { _livePath = _path; }
+	if (on && !_shown.replay()) { _livePath = _path; }
 
-	_replay = on;
+	_shown.switchTo(on, _fallback); // nothing of the other source stays on the screen
 	_replayShown = false;
 	_history.clear(); // live frames of before
 	_matchGapMs.store(-1);
@@ -232,40 +228,38 @@ void CameraSource::setReplay(bool on, const QString &label)
 	_lastArrival.store(0);
 	_lastW.store(0);
 	_lastH.store(0);
-	publishFrame(_fallback, 0); // nothing of the other source stays on the screen
+	requestRedraw();
 	updateStatus();
 }
 
 void CameraSource::showReplayFrame(const QImage &image, int width, int height)
 {
-	if (!_replay.load()) { return; }
+	if (!_shown.replay()) { return; }
 
 	const double arrival = nowMs();
+
+	if (!publishFrame(image, arrival, true)) { return; } // the playback ended meanwhile
+
 	_received++;
 	_lastArrival.store(arrival);
 	_lastW.store(width);
 	_lastH.store(height);
 	_replayShown = true;
-	publishFrame(image, arrival);
 }
 
-void CameraSource::publishFrame(const QImage &image, double arrivalMs)
+bool CameraSource::publishFrame(const QImage &image, double arrivalMs, bool ofReplay)
 {
-	{
-		QMutexLocker lock(&_frameLock);
-		_frame.image = image;
-		_frame.arrivalMs = arrivalMs;
-		_frame.order++;
-	}
+	if (!_shown.put(image, arrivalMs, ofReplay)) { return false; }
 
 	requestRedraw();
+	return true;
 }
 
 CameraSource::Frame CameraSource::newest()
 {
 	const double asked = _matchTime.load();
 
-	if (_matchingWanted.load() && !_replay.load() && asked >= 0) {
+	if (_matchingWanted.load() && !_shown.replay() && asked >= 0) {
 		const FrameHistory::Match m = _history.nearest(asked);
 
 		if (!m.image.isNull()) {
@@ -281,8 +275,7 @@ CameraSource::Frame CameraSource::newest()
 		}
 	}
 
-	QMutexLocker lock(&_frameLock);
-	return _frame;
+	return _shown.newest();
 }
 
 void CameraSource::setMatching(bool on)
@@ -297,10 +290,7 @@ void CameraSource::setMatching(bool on)
 		_lastShownStamp.store(-1);
 	}
 
-	{
-		QMutexLocker lock(&_frameLock);
-		_frame.order++; // the item draws again: the newest frame (or the matched one)
-	}
+	_shown.again(); // the item draws again: the newest frame (or the matched one)
 	requestRedraw();
 }
 
@@ -326,7 +316,7 @@ void CameraSource::setMatchTime(double simTime)
 {
 	_matchTime.store(simTime);
 
-	if (!_matchingWanted.load() || _replay.load() || simTime < 0) { return; }
+	if (!_matchingWanted.load() || _shown.replay() || simTime < 0) { return; }
 
 	const FrameHistory::Match m = _history.nearest(simTime);
 
@@ -364,17 +354,18 @@ void CameraSource::updateStatus()
 	_prevTime = now;
 
 	// a playback is "live" from its first frame on, also while paused (the same frame stays)
-	const bool isLive = _replay.load() ? _replayShown.load() : _lastArrival.load() > 0 && now - _lastArrival.load() < 1500;
+	const bool isLive = _shown.replay() ? _replayShown.load() : _lastArrival.load() > 0 && now - _lastArrival.load() < 1500;
 
 	if (_live && !isLive) { // the stream stopped: dark (or the test sample), also with frame matching
-		if (!_replay.load()) { _history.clear(); }
+		if (!_shown.replay()) { _history.clear(); }
 
-		publishFrame(_fallback, 0);
+		_shown.clear(_fallback);
+		requestRedraw();
 	}
 
 	_live = isLive;
 
-	if (_pipeline && isLive && !_decoderFound && !_replay.load()) { // which decoder decodebin chose (window thread, once)
+	if (_pipeline && isLive && !_decoderFound && !_shown.replay()) { // which decoder decodebin chose (window thread, once)
 		GstIterator *it = gst_bin_iterate_recurse(GST_BIN(_pipeline));
 		GValue value = G_VALUE_INIT;
 
@@ -464,7 +455,7 @@ int CameraSource::h264Frame(GstAppSink *sink, void *k)
 
 	if (!sample) { return GST_FLOW_OK; }
 
-	if (src->_replay.load()) { // a playback shows the recorded video instead
+	if (src->_shown.replay()) { // a playback shows the recorded video instead
 		gst_sample_unref(sample);
 		return GST_FLOW_OK;
 	}
@@ -507,7 +498,7 @@ int CameraSource::h264Frame(GstAppSink *sink, void *k)
 			src->_lastH.store(oh);
 		}
 
-		src->publishFrame(image, arrival);
+		src->publishFrame(image, arrival, false);
 	}
 
 	gst_sample_unref(sample);

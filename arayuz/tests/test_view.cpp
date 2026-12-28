@@ -6,11 +6,14 @@
 #include "frame_history.h"
 #include "newest_slot.h"
 #include "scene_source.h"
+#include "shown_frame.h"
 #include "view_geometry.h"
 
 #include <QtTest/QtTest>
 
+#include <atomic>
 #include <cmath>
+#include <thread>
 
 class TestView : public QObject
 {
@@ -26,6 +29,8 @@ private slots:
 	void truthBoxOfTheShownFrame();
 	void shownFramesSlowerThanTheCamera();
 	void edgesThePictureCutsAreOpen();
+	void labelsStayOnThePicture();
+	void aFrameOfTheOtherSourceIsRefused();
 };
 
 void TestView::badgeFromVisibleShare()
@@ -237,6 +242,68 @@ void TestView::edgesThePictureCutsAreOpen()
 	QVERIFY(m.value("rect").toRectF().isNull());
 	QCOMPARE(edges(m), QString("----"));
 	QVERIFY(ViewGeometry::boxOnPicture({}, 2304, 1296, area).value("rect").toRectF().isNull());
+}
+
+// a box's label stays on the picture: above the box (the ground truth's under it), inside the box when there is no room,
+// moved to the left at the right edge
+void TestView::labelsStayOnThePicture()
+{
+	const QRectF area(100, 50, 1152, 648);
+	QCOMPARE(ViewGeometry::labelPlace({300, 200, 40, 90}, 90, 18, area, false), QPointF(300, 182));
+	QCOMPARE(ViewGeometry::labelPlace({300, 200, 40, 90}, 90, 18, area, true), QPointF(300, 290));
+	QCOMPARE(ViewGeometry::labelPlace({300, 50, 40, 90}, 90, 18, area, false), QPointF(300, 50));    // cut at the top
+	QCOMPARE(ViewGeometry::labelPlace({300, 600, 40, 98}, 90, 18, area, true), QPointF(300, 680));   // ... at the bottom
+	QCOMPARE(ViewGeometry::labelPlace({1225, 400, 27, 175}, 90, 18, area, false), QPointF(1162, 382)); // at the right
+	QCOMPARE(ViewGeometry::labelPlace({1240, 690, 12, 8}, 90, 18, area, true), QPointF(1162, 680));  // in the corner
+	QCOMPARE(ViewGeometry::labelPlace({1240, 50, 12, 8}, 90, 18, area, false), QPointF(1162, 50));
+	QCOMPARE(ViewGeometry::labelPlace({100, 50, 60, 60}, 90, 18, {100, 50, 60, 60}, false), QPointF(100, 50)); // too wide
+}
+
+// the worker was still shrinking a live frame when the playback began: it does not come on the screen; the same for a
+// video's frame that is ready after the playback ended
+void TestView::aFrameOfTheOtherSourceIsRefused()
+{
+	QImage none(4, 4, QImage::Format_RGBX8888), live = none, video = none;
+	none.fill(Qt::black);
+	live.fill(Qt::green);
+	video.fill(Qt::blue);
+	ShownFrame shown;
+	QVERIFY(!shown.replay());
+	QVERIFY(shown.put(live, 10, false));
+	QVERIFY(!shown.put(video, 11, true));
+	QCOMPARE(shown.newest().image, live);
+	QCOMPARE(shown.newest().arrivalMs, 10.0);
+
+	shown.switchTo(true, none);
+	QCOMPARE(shown.newest().image, none);
+	const quint64 order = shown.newest().order;
+	QVERIFY(!shown.put(live, 12, false));
+	QCOMPARE(shown.newest().image, none);
+	QCOMPARE(shown.newest().order, order);
+	QVERIFY(shown.put(video, 13, true));
+	QCOMPARE(shown.newest().image, video);
+
+	shown.switchTo(false, none);
+	QVERIFY(!shown.put(video, 14, true));
+	QCOMPARE(shown.newest().image, none);
+
+	// two threads that write while a third one switches: the frame shown is never the other source's
+	std::atomic<bool> stop{false};
+	std::thread a([&] { while (!stop) { shown.put(live, 1, false); } });
+	std::thread b([&] { while (!stop) { shown.put(video, 2, true); } });
+	int wrong = 0;
+
+	for (int i = 0; i < 20000; i++) {
+		const bool replay = i % 2;
+		shown.switchTo(replay, none);
+		const double arrival = shown.newest().arrivalMs;
+		wrong += arrival != 0 && arrival != (replay ? 2 : 1);
+	}
+
+	stop = true;
+	a.join();
+	b.join();
+	QCOMPARE(wrong, 0);
 }
 
 QTEST_GUILESS_MAIN(TestView)

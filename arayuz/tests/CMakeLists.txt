@@ -1006,6 +1006,10 @@ af_stop_scenario(scenario_stop_sim_close stop_sim_close.json 250 ${AF_ALL_SIX} -
 # Simi kapat leaves a chain that plays a recorded trial (it needs no sim)
 af_stop_scenario(scenario_stop_sim_close_replay stop_sim_close_replay.json 251
 	--ac zincir:${CMAKE_CURRENT_SOURCE_DIR}/samples/kayitlar --ac px4 --ac gz --kalmali zincir --sinyalsiz zincir -- --kip sim)
+# ... also beside one fed by the sim: that one alone stops. The playback was started from a terminal, its trial given
+# relative to that terminal's folder, behind an option with a value
+af_stop_scenario(scenario_stop_sim_close_two_chains stop_sim_close_two_chains.json 503
+	--ac zincir:v01_onnx --ac oynatma --ac px4 --ac gz --kalmali oynatma --sinyalsiz oynatma --sira zincir,px4,gz -- --kip sim)
 # the chain's start is watched: a chain that cannot open says why (its log's error line), a second start is refused while
 # the first one opens, and neither a slow opening nor the user's own Durdur is called a failure
 af_scenario(scenario_chain_start_fails chain_start_fails.json chain_start_fails.ini 460 --kip sim --boyut 1920x1080
@@ -1045,6 +1049,10 @@ af_stop_scenario(scenario_stop_leftovers_stop stop_leftovers_stop.json 260 --ac 
 	--sira kayit,zincir,kutu -- --kip sim)
 af_stop_scenario(scenario_stop_leftovers_tour_leave stop_leftovers_tour_leave.json 261 --ac zincir:v01_onnx --kalmali hepsi
 	--sinyalsiz zincir -- --kip sim --tanitim-turu)
+# opened again for its scale while the sim starts: its own helpers are no leftovers
+af_stop_scenario(scenario_stop_leftovers_reopened stop_leftovers_reopened.json 504 --ac zincir:v01_onnx --ac kutu
+	--kalmali hepsi --sinyalsiz zincir,kutu -- --kip sim)
+set_property(TEST scenario_stop_leftovers_reopened APPEND PROPERTY ENVIRONMENT AUTO_FOLLOW_YENIDEN_ACILDI=1)
 # PX4 runs: not asked (as before)
 af_stop_scenario(scenario_stop_leftovers_px4 stop_leftovers_px4.json 262 --ac px4 --ac gz --ac zincir:v01_onnx
 	--kalmali hepsi --sinyalsiz px4,gz,zincir -- --kip sim)

@@ -223,7 +223,9 @@ Panel {
                     tone: p.blockView && p.blockSlot === "algilayici" ? "#ffd34d" : index === p.shownSelected ? Theme.good : "#ffd34d"
                 }
                 Text {
-                    y: -18
+                    objectName: "camera_box_label_" + index
+                    readonly property point place: geometry.labelPlace(chainBox.r, implicitWidth, 18, p.area, false)
+                    x: place.x - chainBox.r.x; y: place.y - chainBox.r.y
                     text: (index === p.shownSelected ? "seçilen · " : "") + "%" + Math.round(chainBox.b[4] * 100)
                     color: "white"; font.pixelSize: 13; font.bold: true
                     style: Text.Outline; styleColor: "black"
@@ -282,7 +284,9 @@ Panel {
                 c.stroke()
             }
             c.fillStyle = "#c58cff"; c.font = "bold 13px Ubuntu"
-            c.fillText("◆ ground truth", r.x, r.y + r.height + 14)
+            var label = "◆ ground truth"
+            var place = geometry.labelPlace(r, c.measureText(label).width, 18, p.area, true)
+            c.fillText(label, place.x, place.y + 14)
         }
     }
     // Pikselden yön's input: the point it turned into a direction, with every status packet (the card's own lines stay

@@ -15,6 +15,7 @@ private slots:
 	void theSmallestWindowFollowsItsScreen();
 	void aScreenTooSmallForAWindowIsLeftOut();
 	void itReopensAtMostOnce();
+	void aReopenedOneKnowsIt();
 };
 
 namespace
@@ -108,6 +109,26 @@ void TestUiScale::itReopensAtMostOnce()
 		UiScale::reopenToFit(first, room, arguments);
 		QVERIFY(!qEnvironmentVariableIsSet("AUTO_FOLLOW_EKRAN"));
 	}
+}
+
+// opened by "Uygula": the interface knows that the same session goes on, and does not pass that on to its programs
+void TestUiScale::aReopenedOneKnowsIt()
+{
+	char name[] = "x", option[] = "--olcek", percent[] = "100";
+	char *argv[] = {name, option, percent};
+	const auto given = qScopeGuard([] { qunsetenv("QT_SCALE_FACTOR"); qunsetenv("AUTO_FOLLOW_YENIDEN_ACILDI"); });
+	qunsetenv("AUTO_FOLLOW_YENIDEN_ACILDI");
+	QVERIFY(!UiScale::prepare(3, argv).reopened);
+	qputenv("AUTO_FOLLOW_YENIDEN_ACILDI", "1");
+	const UiScale::Choice choice = UiScale::prepare(3, argv);
+	QVERIFY(choice.reopened);
+	QVERIFY(!qEnvironmentVariableIsSet("AUTO_FOLLOW_YENIDEN_ACILDI"));
+	QVERIFY(UiScale(choice, "/bin/true", true).reopened());
+
+	// a scale of the user's own variable is read another way: the same answer
+	qputenv("AUTO_FOLLOW_YENIDEN_ACILDI", "1");
+	qputenv("QT_SCALE_FACTOR", "1.25");
+	QVERIFY(UiScale::prepare(1, argv).reopened);
 }
 
 QTEST_GUILESS_MAIN(TestUiScale)

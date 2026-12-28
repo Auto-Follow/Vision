@@ -14,11 +14,11 @@
 #include "gz_guard.h"
 #include "frame_history.h"
 #include "newest_slot.h"
+#include "shown_frame.h"
 
 #include <QImage>
 #include <QMutex>
 #include <QThreadPool>
-#include <QMutex>
 #include <QObject>
 #include <QPointer>
 #include <QQuickItem>
@@ -64,11 +64,7 @@ public:
 		double arrivalMs{0};
 		double stamp{-1};      // [s] sim time the camera took it (the message's header), -1 = not known
 	};
-	struct Frame {
-		QImage image;          // ready for the graphics card (RGBX8888)
-		double arrivalMs{0};      // [ms, steady clock] when the message arrived
-		quint64 order{0};       // increases with every published frame
-	};
+	using Frame = ShownFrame::Frame;
 
 	CameraSource(const QString &topic, const QString &clockTopic, const QString &fallbackImage, bool listen,
 		      int h264Port = 0, QObject *parent = nullptr);
@@ -83,13 +79,13 @@ public:
 	int skipped() const { return _skipped.load(); }
 	QString path() const { return _path; }
 	bool hasSample() const { return !_fallback.isNull(); }
-	bool replay() const { return _replay.load(); }
+	bool replay() const { return _shown.replay(); }
 	// A playback (spec 8b, ReplayVideo): while on, the live camera's frames are not shown and the panel shows the
 	// recorded video's frames ("kayıttan: <label>"). Window thread.
 	Q_INVOKABLE void setReplay(bool on, const QString &label = QString());
 	// any thread: one decoded frame of the recorded video (already shrunk); width and height of the video itself
 	void showReplayFrame(const QImage &image, int width, int height);
-	bool matching() const { return _matchingWanted.load() && !_replay.load() && _history.size() > 0; }
+	bool matching() const { return _matchingWanted.load() && !_shown.replay() && _history.size() > 0; }
 	double matchGapMs() const { return _matchGapMs.load(); }
 	int matchMissed() const { return _matchMissed.load(); }
 	double shownRate() const { return _shownRate; }
@@ -133,13 +129,12 @@ private:
 	void imageArrived(const gz::msgs::Image &msg);
 	void clockArrived(const gz::msgs::Clock &msg);
 	void work();                         // worker thread
-	void publishFrame(const QImage &image, double arrivalMs);
+	bool publishFrame(const QImage &image, double arrivalMs, bool ofReplay); // false: came after the switch, not shown
 	void requestRedraw();                // any thread: the items draw again (called on the window thread)
 	void updateStatus();               // window thread, twice a second
 	bool startH264(int port);           // builds and starts the GStreamer pipeline
 	static int h264Frame(GstAppSink *sink, void *src); // GStreamer thread: one decoded, shrunk frame
 
-	std::atomic<bool> _replay{false};
 	std::atomic<bool> _replayShown{false};
 	QString _livePath;
 	GstElement *_pipeline{nullptr};
@@ -156,8 +151,7 @@ private:
 	RawFrame _last;                       // the newest frame the worker is done with, for saveFrame
 	std::thread _worker;
 
-	QMutex _frameLock;
-	Frame _frame;
+	ShownFrame _shown;                    // the frame on the screen, the live camera's or a playback's
 	QImage _fallback;
 
 	QList<QPointer<QQuickItem>> _items;      // window thread only (task group 12)

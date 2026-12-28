@@ -50,7 +50,7 @@ public:
 	struct Facts {           // what runs now
 		bool recording{false};   // sim_kayit (found, or started by the window)
 		bool chain{false};       // a vision_zinciri
-		bool chainReplay{false}; // ... that plays a recorded trial
+		bool chainReplay{false}; // ... and every one that runs plays a recorded trial
 		bool px4{false};
 		bool gazebo{false};      // its server or its window
 		int helpers{0};          // the sim's helpers that run
@@ -83,7 +83,7 @@ public:
 	const QList<Step> &steps() const { return _steps; }
 
 private:
-	static bool runs(const QString &id, const Facts &facts);
+	bool runs(const QString &id, const Facts &facts) const;
 
 	QList<Step> _steps;
 	Purpose _purpose{AppClose};
@@ -130,8 +130,10 @@ public:
 	Q_INVOKABLE QVariantList listFor(int purpose) const;
 	// "Simi kapat"'s confirmation: what stops, in order, one line each
 	Q_INVOKABLE QString summary(int purpose) const;
-	// the running chain plays a recorded trial: its status says so, or its argument is a folder
+	// every running chain plays a recorded trial: its argument is a folder, or (one chain) its status says so
 	Q_INVOKABLE bool chainReplay() const;
+	// Ctrl+C to the chains fed by the sim, not to one that plays a trial; how many
+	Q_INVOKABLE int interruptFedChains();
 	Q_INVOKABLE void begin(int purpose);
 	// a line on the terminal the interface was started from (it may be closed: the error is dropped)
 	Q_INVOKABLE static void say(const QString &text);
@@ -146,7 +148,7 @@ signals:
 private:
 	void tick();
 	void apply(const StopPlan::Action &action);
-	QString textOf(const QString &id) const;
+	QString textOf(const QString &id, int purpose) const;
 	QString prefix() const;
 
 	ProcessFinder *_finder;

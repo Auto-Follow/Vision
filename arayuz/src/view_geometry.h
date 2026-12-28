@@ -38,6 +38,9 @@ public:
 	// may reach beyond it. {rect: the part on area (a null rectangle when none of it is there), top, bottom, left, right:
 	// true = that edge is drawn}
 	Q_INVOKABLE static QVariantMap boxOnPicture(const QVariantList &box, double srcWidth, double srcHeight, const QRectF &area);
+	// where a box's label (width x height) goes: above the box (below: under it) from its left edge; no room there: inside
+	// the box at that edge; never beyond area, the picture's place, as far as the label fits it
+	Q_INVOKABLE static QPointF labelPlace(const QRectF &box, double width, double height, const QRectF &area, bool below);
 	static constexpr double CUT_PX = 0.5;     // [px of the full-size picture] an edge this near the picture's or beyond is cut
 
 	// direction [x, y, z] body FRD, roll and pitch [rad], altitude [m] above the ground ->

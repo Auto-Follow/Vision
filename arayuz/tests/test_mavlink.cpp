@@ -105,6 +105,7 @@ private slots:
 	void theRadioAloneAfterTheUsbCableIsPulled();
 	void oneLossyLinkIsOneLinkAndItsLossIsShown();
 	void batteryOldAfterThreeOfItsIntervals();
+	void batteryOfOneMessage();
 	void bridgeModesOnlyInTheSimForTheShownPx4WithoutQgcsList();
 	// QGC's telemetry bar, as QGC v5.1.4 computes it
 	void qgcBarFromItsMessages();
@@ -223,7 +224,7 @@ void TestMavlink::batteryWarningLevel()
 	QCOMPARE(d.badChecksums(), quint64(0));
 	QCOMPARE(d.batteryState(), 2);     // MAV_BATTERY_CHARGE_STATE_LOW
 	QCOMPARE(d.batteryMs(), 2500.0);
-	QCOMPARE(d.battery(), 71);         // the percentage stays SYS_STATUS's
+	QCOMPARE(d.battery(), 64);         // BATTERY_STATUS's, as QGC
 	QCOMPARE(d.radioMs(), 1000.0);
 }
 
@@ -807,6 +808,66 @@ void TestMavlink::batteryOldAfterThreeOfItsIntervals()
 	}
 
 	QVERIFY(!MavlinkDecoder().batteryStale(1e9));                      // never heard of: not "old" (Durum says "—")
+
+	// a radio that loses most of its frames: every 13 s, three of them would be 39 s; old after 20 s at the latest
+	MavlinkDecoder d;
+
+	for (int k = 0; k <= 5; k++) { d.feed(battery, 1000 + 13000 * k); }
+
+	QCOMPARE(d.batteryInterval(), 13.0);
+	QVERIFY(!d.batteryStale(66000 + 19900));
+	QVERIFY(d.batteryStale(66000 + 20100));
+}
+
+// 19.3 %: PX4 rounds it up in SYS_STATUS (20) and to the nearest in BATTERY_STATUS (19), which QGC and the Battery gauge
+// show. Durum's is the same one, whichever comes first; SYS_STATUS's only while BATTERY_STATUS is not there. The interval
+// is that message's own: both at one rate, 0.1 s apart (MAV_0_MODE's low bandwidth), never look old in turn
+void TestMavlink::batteryOfOneMessage()
+{
+	const QByteArray status = sample("v2_batarya_durum_19.bin"), sys = sample("v2_batarya_sys_20.bin");
+	MavlinkDecoder d;
+	d.feed(sys, 1000);
+	QCOMPARE(d.battery(), 20);         // nothing else yet
+	QCOMPARE(d.batteryState(), -1);
+	int wrong = 0, old = 0;
+
+	for (int k = 0; k < 40; k++) {
+		const double t = 1100 + 2000 * k;
+		d.feed(status, t);
+		wrong += d.battery() != 19;
+		d.feed(sys, t + 100);
+		wrong += d.battery() != 19;
+
+		for (double at = t; at < t + 2000; at += 100) { old += d.batteryStale(at); }
+	}
+
+	QCOMPARE(wrong, 0);
+	QCOMPARE(old, 0);
+	QCOMPARE(d.batteryInterval(), 2.0);
+	QCOMPARE(d.qgcValues(0).value("battery").toMap().value("text").toString(), QString("19"));
+
+	// BATTERY_STATUS stops, SYS_STATUS goes on: taken over before the old one counts as old; its warning level stays
+	const double last = 1100 + 2000 * 39;
+	QCOMPARE(d.batteryMs(), last);
+	old = 0;
+
+	for (double t = last + 100; t <= last + 20000; t += 100) {
+		if (std::fmod(t - last - 100, 2000) == 0) { d.feed(sys, t); }
+
+		old += d.batteryStale(t);
+	}
+
+	QCOMPARE(old, 0);
+	QCOMPARE(d.battery(), 20);
+	QCOMPARE(d.batteryState(), 1);
+	d.feed(status, last + 21000);      // ... and it comes back
+	QCOMPARE(d.battery(), 19);
+
+	// a second battery is not the one shown
+	MavlinkDecoder two;
+	two.feed(sample("v2_qgc_batarya.bin"), 1000); // battery 0 (76 %, critical), then battery 1 (10 %, ok)
+	QCOMPARE(two.battery(), 76);
+	QCOMPARE(two.batteryState(), 3);
 }
 
 // opened after QGC, the interface never gets PX4's AVAILABLE_MODES; in the sim

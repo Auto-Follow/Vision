@@ -1,0 +1,15 @@
+{"steps": [
+  {"print": "Simi kapat · simden beslenen zincirin yanında, göreli yolla açılmış bir oynatma zinciri de var: yalnız simden beslenen durur"},
+  {"wait_until": "processes.px4Running && processes.gzServer && processes.kinds.indexOf('vision_zinciri') >= 0", "at_most": 6000, "must": true},
+  {"wait_until": "processes.processes.filter(function (r) { return r.kind === 'vision_zinciri' }).length === 2", "at_most": 6000, "must": true},
+  {"expect": "!stopAll.chainReplay()", "why": "biri simden besleniyor"},
+  {"qml": "root.statusAction('closeSim')"},
+  {"wait": 300},
+  {"qml": "'SORU ' + confirmDialog.text"},
+  {"expect": "confirmDialog.opened && confirmDialog.text.indexOf('Vision zinciri: v01_onnx\\n') >= 0 && confirmDialog.text.indexOf('Kayıttan oynatılan zincir durmaz') >= 0", "why": "duran: yalnız v01_onnx; oynatma durmaz"},
+  {"click_item": "confirm_dialog_yes"},
+  {"wait_until": "!processes.px4Running && !processes.gzServer && !stopAll.active", "at_most": 25000, "must": true},
+  {"wait": 1500},
+  {"expect": "processes.isRunning('vision_zinciri') && stopAll.chainReplay() && !stopAll.failed", "why": "oynatma zinciri sürüyor, kapatma başarılı"},
+  {"quit": 0}
+]}

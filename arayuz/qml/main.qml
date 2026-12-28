@@ -1546,8 +1546,8 @@ ApplicationWindow {
     // the sim the interface opened closed by itself (its PX4 window was closed): the helpers got Ctrl+C (SimHelpers),
     // the chain fed by it too; a chain that plays a recorded trial needs no sim
     function simGone() {
-        if (!sim || stopAll.active || !chainRunning || stopAll.chainReplay()) return
-        if (processes.interrupt("vision_zinciri") > 0) logEvent("Sim kapandı: simden beslenen zincire Ctrl+C (SIGINT)", 1)
+        if (!sim || stopAll.active || !chainRunning) return
+        if (stopAll.interruptFedChains() > 0) logEvent("Sim kapandı: simden beslenen zincire Ctrl+C (SIGINT)", 1)
     }
     function closeGazebo() {
         var n = processes.interrupt("gz_server") + processes.interrupt("gz_gui")
@@ -1868,7 +1868,7 @@ ApplicationWindow {
     }
     // the opening (sim): PX4 missing while an earlier session's recording, chain fed by the sim or helpers run: an orange
     // line and one question, after the finder's first scan and never over the introduction tour
-    property bool leftoversAsked: false
+    property bool leftoversAsked: uiScale.reopened   // opened again for its scale: what runs is this session's own
     readonly property bool leftoversReady: sim && processes.scanned && processes.canSignal && !leftoversAsked && !tourFirst.running && !tour.visible
     onLeftoversReadyChanged: if (leftoversReady) leftoversCheck.restart()
     Timer { id: leftoversCheck; interval: 300; onTriggered: root.checkLeftovers() }

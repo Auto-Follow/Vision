@@ -5,11 +5,12 @@
 #include "records.h"
 #include "sim_helpers.h"
 
-#include <QFileInfo>
 #include <QVariantMap>
 
 #include <algorithm>
 #include <cstdio>
+
+#include <signal.h>
 
 
 namespace
@@ -58,11 +59,11 @@ int StopPlan::phaseOf(const QString &id)
 	return std::min(int(ORDER.indexOf(id)), 3); // Gazebo and the helpers together
 }
 
-bool StopPlan::runs(const QString &id, const Facts &facts)
+bool StopPlan::runs(const QString &id, const Facts &facts) const
 {
 	if (id == "kayit") { return facts.recording; }
 
-	if (id == "zincir") { return facts.chain; }
+	if (id == "zincir") { return facts.chain && (_purpose == AppClose || !facts.chainReplay); }
 
 	if (id == "px4") { return facts.px4; }
 
@@ -185,9 +186,13 @@ StopPlan::Facts StopAll::facts() const
 
 bool StopAll::chainReplay() const
 {
-	// vision_zinciri <trial folder> plays it (Vision m12 §20); a recipe is a name or a .yaml file
-	const QString argument = _finder->detailOf("vision_zinciri");
-	return _replaying || (!argument.isEmpty() && QFileInfo(argument).isDir());
+	const qsizetype live = _finder->chains(false).size(), replays = _finder->chains(true).size();
+	return live == 0 ? replays > 0 : _replaying && live + replays == 1; // the status: one chain's, not known whose of two
+}
+
+int StopAll::interruptFedChains()
+{
+	return chainReplay() ? 0 : _finder->signalLiveChains(SIGINT);
 }
 
 void StopAll::setReplaying(bool replaying)
@@ -220,14 +225,24 @@ bool StopAll::anything(int purpose) const
 	return purpose == StopPlan::Leftovers ? StopPlan::leftovers(f) : !StopPlan::stepsFor(StopPlan::Purpose(purpose), f).isEmpty();
 }
 
-QString StopAll::textOf(const QString &id) const
+QString StopAll::textOf(const QString &id, int purpose) const
 {
 	if (id == "kayit") { return "Kayıt " + (_recordText.isEmpty() ? QStringLiteral("(sim_kayit)") : _recordText); }
 
 	if (id == "zincir") {
+		const QString played = QStringLiteral(" (kayıttan oynatma)");
+		const QStringList live = _finder->chains(false), replays = _finder->chains(true);
+
+		if (live.size() + replays.size() > 1) { // the ones that stop, each by its own name: the window's is one's of them
+			QStringList names = live;
+
+			for (const QString &n : purpose == StopPlan::AppClose ? replays : QStringList()) { names << n + played; }
+
+			return "Vision zinciri: " + names.join(", ");
+		}
+
 		const QString name = !_chainText.isEmpty() ? _chainText : _finder->detailOf("vision_zinciri");
-		return "Vision zinciri: " + (name.isEmpty() ? QStringLiteral("vision_zinciri") : name)
-		       + (chainReplay() ? QStringLiteral(" (kayıttan oynatma)") : QString());
+		return "Vision zinciri: " + (name.isEmpty() ? QStringLiteral("vision_zinciri") : name) + (chainReplay() ? played : QString());
 	}
 
 	if (id == "px4") { return "PX4"; }
@@ -249,7 +264,7 @@ QVariantList StopAll::listFor(int purpose) const
 	const bool px4 = ids.contains("px4");
 
 	for (const QString &id : ids) {
-		QString text = textOf(id);
+		QString text = textOf(id, purpose);
 
 		if (id == "px4") { text = f.gazebo ? "Sim: PX4 + Gazebo" : "Sim: PX4"; }
 		else if (id == "gazebo" && (px4 || !f.gazebo)) { continue; }
@@ -279,14 +294,14 @@ QString StopAll::summary(int purpose) const
 	QStringList lines{QStringLiteral("Sırayla durur:")};
 
 	for (const QString &id : StopPlan::stepsFor(StopPlan::Purpose(purpose), f)) {
-		if (id == "kayit") { lines << "• " + textOf(id) + ": özetini yazana dek beklenir"; }
-		else if (id == "zincir") { lines << "• " + textOf(id); }
+		if (id == "kayit") { lines << "• " + textOf(id, purpose) + ": özetini yazana dek beklenir"; }
+		else if (id == "zincir") { lines << "• " + textOf(id, purpose); }
 		else if (id == "px4") { lines << "• PX4: Ctrl+C (SIGINT), \"PX4 SITL\" penceresinde pxh>'te Ctrl+C'ye basmakla aynı"; }
 		else if (id == "gazebo") { lines << "• Gazebo: PX4 kapandıktan 5 sn sonra"; }
-		else { lines << "• " + textOf(id) + ": PX4 kapanınca"; }
+		else { lines << "• " + textOf(id, purpose) + ": PX4 kapanınca"; }
 	}
 
-	if (purpose != StopPlan::AppClose && f.chain && f.chainReplay) { lines << "Kayıttan oynatılan zincir durmaz."; }
+	if (purpose != StopPlan::AppClose && f.chain && (f.chainReplay || !_finder->chains(true).isEmpty())) { lines << "Kayıttan oynatılan zincir durmaz."; }
 
 	return lines.join('\n');
 }
@@ -326,7 +341,7 @@ QVariantList StopAll::steps() const
 			break;
 		}
 
-		list << QVariantMap{{"id", s.id}, {"text", _texts.value(s.id, textOf(s.id))}, {"state", int(s.state)}, {"note", note}};
+		list << QVariantMap{{"id", s.id}, {"text", _texts.value(s.id, textOf(s.id, _plan.purpose()))}, {"state", int(s.state)}, {"note", note}};
 	}
 
 	return list;
@@ -344,7 +359,7 @@ void StopAll::begin(int purpose)
 
 	_texts.clear();
 
-	for (const QString &id : ORDER) { _texts[id] = textOf(id); }
+	for (const QString &id : ORDER) { _texts[id] = textOf(id, purpose); }
 
 	const QList<StopPlan::Action> actions = _plan.begin(StopPlan::Purpose(purpose), facts(), nowMs());
 
@@ -401,7 +416,7 @@ void StopAll::apply(const StopPlan::Action &action)
 	const bool term = action.verb == "terminate";
 	const QString &id = action.step;
 	auto signalKind = [this, term](const QString & kind) { return term ? _finder->terminate(kind) : _finder->interrupt(kind); };
-	const QString name = _texts.value(id, textOf(id));
+	const QString name = _texts.value(id, textOf(id, _plan.purpose()));
 	const QString how = term ? QStringLiteral("%1 sn'de durmadı: SIGTERM gönderildi").arg(int(StopPlan::waitOf(id) / 1000))
 			    : QStringLiteral("Ctrl+C (SIGINT) gönderildi");
 
@@ -415,7 +430,8 @@ void StopAll::apply(const StopPlan::Action &action)
 	}
 
 	if (id == "zincir") {
-		signalKind("vision_zinciri");
+		if (_plan.purpose() == StopPlan::AppClose) { signalKind("vision_zinciri"); }
+		else { _finder->signalLiveChains(term ? SIGTERM : SIGINT); }
 	} else if (id == "px4") {
 		signalKind("px4");
 	} else if (id == "yardimcilar") {
