@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QRegularExpression>
 
 #include <algorithm>
 #include <chrono>
@@ -25,6 +24,23 @@ QStringList lines(const QString &path, bool *ok)
 	QFile f(path);
 	*ok = f.open(QIODevice::ReadOnly);
 	return *ok ? QString::fromUtf8(f.readAll()).split('\n', Qt::SkipEmptyParts) : QStringList();
+}
+
+// "rota: <route>, bölüm <name> ..." -> the section's name; empty: another event. By hand: a worker left behind may read at
+// the program's end, where a static pattern and Qt's own memory for matching are destroyed.
+QString sectionOf(const QString &event)
+{
+	const QString head = QStringLiteral("rota: "), section = QStringLiteral(", bölüm ");
+	const int comma = event.indexOf(',');
+
+	if (!event.startsWith(head) || comma <= head.size() || event.mid(comma, section.size()) != section) { return QString(); }
+
+	const int start = comma + section.size();
+	int end = start;
+
+	while (end < event.size() && !event[end].isSpace()) { end++; }
+
+	return event.mid(start, end - start);
 }
 
 double cell(const QStringList &row, int i, double otherwise = NAN)
@@ -318,7 +334,6 @@ TrialTimeline::Data TrialTimeline::read(const QString &folder)
 	}
 
 	// sections and modes from olaylar.txt (tab separated: t_sim, kaynak, olay, not)
-	static const QRegularExpression sectionLine(QStringLiteral("^rota: [^,]+, bölüm (\\S+)"));
 	const QStringList events = lines(folder + "/olaylar.txt", &ok);
 
 	if (!ok) { problems << QStringLiteral("olaylar.txt yok"); }
@@ -343,11 +358,11 @@ TrialTimeline::Data TrialTimeline::read(const QString &folder)
 		if (!numeric || f.size() < 3) { continue; }
 
 		const QString what = f[2].trimmed();
-		const auto m = sectionLine.match(what);
+		const QString section = sectionOf(what);
 
-		if (m.hasMatch()) {
+		if (!section.isEmpty()) {
 			closeSection(t);
-			open = QVariantMap{{"name", m.captured(1)}, {"t0", t}};
+			open = QVariantMap{{"name", section}, {"t0", t}};
 		} else if (what.startsWith("rota: bitti")) {
 			closeSection(t);
 		} else if (what.startsWith("mod: ")) {

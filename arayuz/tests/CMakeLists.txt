@@ -80,13 +80,14 @@ target_compile_definitions(test_closing PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SO
 	AF_MADE_DATA="${AF_MADE_DATA}")
 foreach(case IN ITEMS catalogueDestroyedWhileReading presetsDestroyedWhileReading setupCheckDestroyedWhileRunning
 		blockFileDestroyedWhileReading recordsClosedWhileTheCardsAreRead recordsClosedWhileAFileDoesNotAnswer
-		recordsWorkerLeftToTheProgramsEnd cameraFrameFromAnotherThreadIsDrawn cameraFramesDoNotPileUp
-		cameraItemsDestroyedWhileFramesArrive)
+		recordsWorkerLeftToTheProgramsEnd trialWorkerLeftToTheProgramsEnd flightLogReadToTheProgramsEnd
+		cameraFrameFromAnotherThreadIsDrawn cameraFramesDoNotPileUp cameraItemsDestroyedWhileFramesArrive)
 	add_test(NAME test_closing_${case} COMMAND test_closing ${case})
 	set_tests_properties(test_closing_${case} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
 endforeach()
 set_tests_properties(test_closing_recordsClosedWhileTheCardsAreRead test_closing_recordsClosedWhileAFileDoesNotAnswer
-	test_closing_recordsWorkerLeftToTheProgramsEnd PROPERTIES FIXTURES_REQUIRED sample_records)
+	test_closing_recordsWorkerLeftToTheProgramsEnd test_closing_trialWorkerLeftToTheProgramsEnd
+	test_closing_flightLogReadToTheProgramsEnd PROPERTIES FIXTURES_REQUIRED sample_records)
 
 # One scenario run: a layout file in the work folder, its own output folder, test ports, Gazebo not listened to, the
 # GZ_PARTITION af_sinama, processes from a fake /proc tree (samples/proc_*: no real process is ever seen) and the logs of
