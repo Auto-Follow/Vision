@@ -273,10 +273,15 @@ Item {
                         }
                         Text {
                             width: rc.columns[10].w; height: 24; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; font.pixelSize: 14
-                            text: rowItem.recordingNow ? "kayıt sürüyor" : rowItem.t.problem !== "" ? rowItem.t.problem
-                                  : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""
-                            color: rowItem.t.problem !== "" ? Theme.warn : Theme.textMuted
-                            ToolTip.visible: truncated && noteTip.containsMouse; ToolTip.text: text
+                            objectName: "record_note_" + index
+                            readonly property bool late: !rowItem.recordingNow && rowItem.t.videoWarning !== ""
+                            text: rowItem.recordingNow ? "kayıt sürüyor"
+                                  : [rowItem.t.problem, rowItem.t.videoWarning,
+                                     rowItem.t.problem !== "" ? "" : !rowItem.t.hasSummary ? "özet yok (Özeti aç yazar)" : !rowItem.t.hasVideo ? "video yok" : ""]
+                                    .filter(function (x) { return x !== "" }).join(" · ")
+                            color: rowItem.t.problem !== "" || late ? Theme.warn : Theme.textMuted
+                            ToolTip.visible: (truncated || late) && noteTip.containsMouse
+                            ToolTip.text: text + (late ? "\n" + rc.root.lateVideoText : "")
                             MouseArea { id: noteTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         }
                     }

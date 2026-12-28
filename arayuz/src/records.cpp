@@ -1,4 +1,5 @@
 #include "records.h"
+#include "pipeline.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -427,6 +428,12 @@ QVariantMap Records::trialRow(const QString &folder, const QVariantMap &card, co
 	keep("gazeboFrames", "kayitlar.video.gazebo_karesi");
 	keep("missing", "kayitlar.video.eksik_kare");
 	row["stream"] = stream;
+	// the computer did not keep up: the picture then lags its own time list (real trials: 0,4 % missing no lag, 5,5 and
+	// 14 % missing 2.2 s), so the true box does not sit on the person in a playback. m06 ozet.py says the same in the summary
+	static constexpr double MISSING_MAX = 2.0; // [%]
+	const double made = number(stream.value("gazeboFrames")), missing = number(stream.value("missing"));
+	const double missingShare = made > 0 && missing >= 0 ? 100.0 * missing / made : -1;
+	row["videoWarning"] = missingShare > MISSING_MAX ? QStringLiteral("videoda karelerin %%1'i eksik").arg(trNumber(missingShare, 1)) : QString();
 	const double t0 = number(at(card, "saat.kayit_basi_sim_s")), t1 = number(at(card, "saat.kayit_sonu_sim_s"));
 	double duration = t0 >= 0 && t1 > t0 ? t1 - t0 : -1;
 	QStringList problems;
