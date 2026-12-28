@@ -1,0 +1,23 @@
+{"steps": [
+  {"print": "Durum'da Ekran kartı: simin hangi kartla çizildiği (m06 ekran_karti.py yerine örnek programlar)"},
+  {"wait": 600},
+  {"expect": "root.statusItem('Ekran kartı') === null || root.statusItem('Ekran kartı') === undefined", "why": "sim kapalı: satır yok"},
+  {"qml": "graphicsCard.ask(settings.autopilotDir + '/zayif')"},
+  {"wait_until": "graphicsCard.state === 'zayif'", "at_most": 5000, "must": true},
+  {"wait": 200},
+  {"expect": "root.statusItem('Ekran kartı').level === 2 && root.statusItem('Ekran kartı').message === 'AMD Radeon Graphics · güçlü kart istendi (DRI_PRIME=1) ama bilgisayarda görünmüyor: sim yavaş koşar'", "why": "zayıf kart: turuncu, nedeniyle"},
+  {"expect": "root.statusHeadline.text === 'Zayıf ekran kartı' && root.statusHeadline.level === 2", "why": "üst çubuk 'Sim yavaş' yerine nedenini söyler"},
+  {"click_item": "status"},
+  {"wait": 600},
+  {"shot": "ekran_karti_zayif.png"},
+  {"key": "Escape"},
+  {"wait": 200},
+  {"qml": "graphicsCard.ask(settings.autopilotDir + '/iyi')"},
+  {"wait_until": "graphicsCard.state === 'iyi'", "at_most": 5000, "must": true},
+  {"wait": 200},
+  {"expect": "root.statusItem('Ekran kartı').level === 0 && root.statusItem('Ekran kartı').message === 'AMD Radeon RX 6600M · ayrı ekran kartı' && root.statusHeadline.text !== 'Zayıf ekran kartı'", "why": "güçlü kart: yeşil, adı yazıyor"},
+  {"qml": "graphicsCard.clear()"},
+  {"wait": 200},
+  {"expect": "!root.statusItem('Ekran kartı')", "why": "sim kapanınca satır gider"},
+  {"quit": 0}
+]}
