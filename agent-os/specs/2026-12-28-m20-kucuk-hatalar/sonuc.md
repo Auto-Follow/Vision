@@ -17,3 +17,5 @@ Yalnız testle denetlenenler:
 **Denenmeyen:** gerçek telsiz ve gerçek batarya.
 
 **Testler:** 339, hepsi geçti (yeni: `scenario_stop_sim_close_two_chains`, `scenario_stop_leftovers_reopened`; birim testlerine 7 yeni denetim).
+
+**Arada düşen test:** `scenario_stop_app_nothing` yoğun koşuda bazen düşüyordu. Neden: arayüz QGC'yi hangi sim açık olursa olsun görür, yanda koşan senaryonun sahte QGC'si "çalışan yok" denetimine sızıyordu. Sahte QGC açıkken iki kez düştü, yokken iki kez geçti. Aynı denetimi yapan üç senaryo artık QGC'yi saymıyor; QGC açıkken de geçiyorlar.

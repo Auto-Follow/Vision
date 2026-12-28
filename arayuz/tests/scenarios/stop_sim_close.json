@@ -9,7 +9,7 @@
   {"wait": 600},
   {"expect": "stopAll.active && stopDialog.opened && stopDialog.mode === 'progress'", "why": "durdurma başladı; adımlar pencerede"},
   {"shot": "simi_kapat_ilerleme.png"},
-  {"wait_until": "!stopAll.active && processes.kinds.length === 0 && simHelpers.running.length === 0", "at_most": 30000, "must": true},
+  {"wait_until": "!stopAll.active && processes.kinds.filter(function (k) { return k !== 'qgc' }).length === 0 && simHelpers.running.length === 0", "at_most": 30000, "must": true},
   {"expect": "root.findEvent('Simi kapat: kayıt durduruluyor') && root.findEvent('Simi kapat: PX4')", "why": "Olaylar adımları yazdı"},
   {"wait_until": "!stopDialog.opened", "at_most": 3000, "must": true},
   {"quit": 0}
