@@ -103,9 +103,13 @@ void LinkQuality::sortInto(Sender &s, int seq, double now)
 	}
 
 	Stream &stream = s.streams[best];
+	const double silence = started ? 0.0 : now - stream.c.lastValid;
+
+	if (silence > LINK_HEARD_S) { stream.c = Counters{}; } // perhaps the other link's frame by now: not its old loss
+
 	count(stream.c, seq, now);
 
-	if (!started && s.currentId != 0 && stream.id != s.currentId) { s.returns << now; } // back to one heard before
+	if (!started && s.currentId != 0 && stream.id != s.currentId && silence <= STREAM_FORGET_S) { s.returns << now; } // back to one heard before
 
 	s.currentId = stream.id;
 
@@ -170,6 +174,8 @@ const Counters *LinkQuality::counters(int sysId, int compId, double now) const
 	int bestQuality = -2;
 
 	for (const Stream &stream : found->streams) {
+		if (found->all.lastValid - stream.c.lastValid > LINK_HEARD_S) { continue; }
+
 		const int q = qualityOf(stream.c, at);
 
 		if (q > bestQuality) {
@@ -200,7 +206,9 @@ QVector<int> LinkQuality::linkQualities(int sysId, int compId, double now) const
 	}
 
 	for (const Stream &stream : found->streams) {
-		if (now - stream.c.lastValid <= TIMEOUT_S) { out << qualityOf(stream.c, now); }
+		if (now - stream.c.lastValid <= TIMEOUT_S && found->all.lastValid - stream.c.lastValid <= LINK_HEARD_S) {
+			out << qualityOf(stream.c, now);
+		}
 	}
 
 	std::sort(out.begin(), out.end(), std::greater<int>());

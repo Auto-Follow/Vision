@@ -71,9 +71,64 @@ private slots:
 	void linkQualityBehaviours();
 	void barsCrossAndQgcLoss();
 	void vibrationEkfRadioBehaviours();
+	void twoLinksEndAfterTheUsbCableIsPulled();
 	void decoderCountsFramesItDoesNotKnow();
 	void decoderHealthSummary();
 };
+
+// USB (50 frames a second, none lost) and a radio that loses half of its frames, then the cable is pulled. The radio's
+// 8-bit counter comes round to the sequence USB left, and a frame goes there again and again: before, "two links" went
+// on for minutes. Now one link again soon after TWO_LINKS_WINDOW_S, and USB's 100 % is not shown as the radio's.
+// Synthetic frames, no recording
+void TestHealth::twoLinksEndAfterTheUsbCableIsPulled()
+{
+	struct Frame { double t; int seq; bool usb; };
+
+	for (const double rate : {16.0, 40.0, 100.0, 250.0}) {
+		QVector<Frame> log;
+
+		for (int k = 0; k < 1500; k++) { log << Frame{k / 50.0, k & 0xFF, true}; } // 30 s
+
+		quint32 dice = 12345; // which frames the radio loses: the same in every run
+
+		for (int n = 0; n < int(90 * rate); n++) {
+			dice = dice * 1664525u + 1013904223u;
+
+			if ((dice >> 16) & 1) { log << Frame{n / rate + 0.001, (n + 100) & 0xFF, false}; }
+		}
+
+		std::stable_sort(log.begin(), log.end(), [](const Frame & a, const Frame & b) { return a.t < b.t; });
+		LinkQuality link, radio; // radio: its frames alone
+		bool two = false;
+		double lastTwo = 0;
+		int after = 0, tooHigh = 0;
+		const QString at = QString::number(rate) + "/s";
+
+		for (const Frame &f : log) {
+			link.onPacket(1, 1, f.seq, f.t);
+
+			if (!f.usb) { radio.onPacket(1, 1, f.seq, f.t); }
+
+			if (link.links(1, 1) == 2) {
+				two = true;
+				lastTwo = f.t;
+			}
+
+			if (f.t > 20 && f.t < 30) { QVERIFY2(link.links(1, 1) == 2, qPrintable(at)); } // both talk
+
+			if (f.t > 33) { // USB is silent for 3 s: how often the bar is far above the radio's own
+				after++;
+				tooHigh += link.quality(1, 1, f.t) > radio.quality(1, 1, f.t) + 30;
+			}
+		}
+
+		QVERIFY2(two, qPrintable(at));
+		QVERIFY2(lastTwo < 30 + 2 * TWO_LINKS_WINDOW_S, qPrintable(at + ": two links until " + QString::number(lastTwo)));
+		QVERIFY2(tooHigh * 20 <= after, qPrintable(at + QStringLiteral(": too high in %1 of %2 frames").arg(tooHigh).arg(after)));
+		QVERIFY2(std::abs(link.quality(1, 1, 90) - radio.quality(1, 1, 90)) <= 15,
+			 qPrintable(at + QStringLiteral(": %1 %, the radio alone %2 %").arg(link.quality(1, 1, 90)).arg(radio.quality(1, 1, 90))));
+	}
+}
 
 // (1) the recorded cases: every checkpoint of every case, every sender
 void TestHealth::sameAsTheReferenceFrameByFrame()
