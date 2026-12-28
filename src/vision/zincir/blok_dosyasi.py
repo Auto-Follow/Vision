@@ -21,8 +21,10 @@ import ast
 import importlib.util
 import math
 import multiprocessing as mp
+import os
 import queue
 import time
+import traceback
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -145,6 +147,29 @@ def ayarli_cagri(baslik: dict[str, Any] | None, ayarlar: dict[str, float]) -> di
     return {"ayarlar": dict(ayarlar)} if baslik and baslik["ayarlar"] else {}
 
 
+class BlokError(RuntimeError):
+    """An error of a block in another process: its words are ready (hata_metni gave them there)."""
+
+
+def hata_metni(hata: BaseException, dosya: str | Path | None = None) -> str:
+    """An exception in words. When it went through the user's block file, that file's name and line
+    come first (a status packet carries only the first 200 characters of a reason)."""
+    if isinstance(hata, BlokError):
+        return str(hata)
+    metin = f"{type(hata).__name__}: {hata}"
+    if dosya is None:
+        return metin
+    yol = os.path.abspath(dosya)  # what an imported file's code calls itself
+    if isinstance(hata, SyntaxError) and hata.filename == yol:  # not run yet: no traceback line
+        satir, metin = hata.lineno, f"{type(hata).__name__}: {hata.msg}"
+    else:
+        gecilen = [
+            no for f, no in traceback.walk_tb(hata.__traceback__) if f.f_code.co_filename == yol
+        ]
+        satir = gecilen[-1] if gecilen else None
+    return metin if satir is None else f"{Path(yol).name} satır {satir}: {metin}"
+
+
 def yukle(dosya: str | Path) -> ModuleType:
     """Imports a .py file as a module of its own (not added to sys.modules). Raises ImportError
     (Turkish message) when the file cannot be opened as Python, and whatever the file raises."""
@@ -200,7 +225,7 @@ def _dene_cocuk(
             cikti = [kutu_denetle(k, g, y).demet() for k in islev(gri, **ek)]
         kuyruk.put(("HAZIR", repr(cikti)[:120]))
     except BaseException as hata:  # every failure of a user file is reported; none ends the caller
-        kuyruk.put(("HATA", f"{type(hata).__name__}: {hata}"))
+        kuyruk.put(("HATA", hata_metni(hata, dosya)))
 
 
 def dene(

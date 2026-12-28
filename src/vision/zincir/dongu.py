@@ -42,7 +42,7 @@ from vision.zincir.algilayici_sureci import (
     AlgilayiciError,
     SurecAlgilayici,
 )
-from vision.zincir.blok_dosyasi import dene
+from vision.zincir.blok_dosyasi import dene, hata_metni
 from vision.zincir.bloklar import (
     KAMERA_FARKI_PX,
     DosyaSecici,
@@ -122,6 +122,11 @@ def yon_cagir(blok: Any, kutu: Kutu, kare: Kare) -> Yon | None:
     if getattr(blok, "kare_ister", False):
         return blok.yon(kutu, kare)
     return blok.yon(kutu)
+
+
+def _blok_hatasi(hata: Exception, blok: Any) -> str:
+    """A block's error in words, with the line of the user's file when the block is one."""
+    return hata_metni(hata, getattr(blok, "dosya", None))
 
 
 def sayi(x: float, basamak: int = 1) -> str:
@@ -326,7 +331,7 @@ class Zincir:
             ]
         except Exception as hata:  # a user's block failing is "no boxes" in this frame
             sureler["algila_ms"] = sure_ms(t0)
-            return [], None, None, f"algılayıcı: {type(hata).__name__}: {hata}", sureler
+            return [], None, None, f"algılayıcı: {hata_metni(hata)}", sureler
         sureler["algila_ms"] = sure_ms(t0)
         t0 = time.perf_counter()
         try:
@@ -335,7 +340,7 @@ class Zincir:
                 raise ValueError("seçici verilen kutulardan birini ya da None döndürmeli")
         except Exception as hata:
             sureler["sec_ms"] = sure_ms(t0)
-            return kutular, None, None, f"hedef seçici: {type(hata).__name__}: {hata}", sureler
+            return kutular, None, None, f"hedef seçici: {_blok_hatasi(hata, self.secici)}", sureler
         sureler["sec_ms"] = sure_ms(t0)
         if secilen is not None:
             t0 = time.perf_counter()
@@ -343,7 +348,8 @@ class Zincir:
                 yon = yon_cagir(self.yon_blogu, secilen, kare)
             except Exception as hata:
                 sureler["yon_ms"] = sure_ms(t0)
-                return kutular, None, None, f"pikselden yön: {type(hata).__name__}: {hata}", sureler
+                neden = f"pikselden yön: {_blok_hatasi(hata, self.yon_blogu)}"
+                return kutular, None, None, neden, sureler
             sureler["yon_ms"] = sure_ms(t0)
         return kutular, secilen, yon, "", sureler
 

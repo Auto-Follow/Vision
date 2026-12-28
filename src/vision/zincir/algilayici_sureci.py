@@ -27,7 +27,14 @@ from typing import Any
 import numpy as np
 
 from vision.algilama import ModelError
-from vision.zincir.blok_dosyasi import ayarlari_kur, ayarli_cagri, baslik_oku, islev_al
+from vision.zincir.blok_dosyasi import (
+    BlokError,
+    ayarlari_kur,
+    ayarli_cagri,
+    baslik_oku,
+    hata_metni,
+    islev_al,
+)
 from vision.zincir.sozlesmeler import Kare, blok_adi, sha256_dosya
 
 EN_BUYUK_KARE = 3840 * 2160 * 3  # [bytes] the shared frame slot
@@ -83,6 +90,7 @@ def kur(ayar: dict[str, Any]) -> Any:
 
 def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: tuple) -> None:
     """The loop of the detector process."""
+    dosya = ayar.get("yol") if ayar.get("tur") == "dosya" else None  # a user's file: its line
     os.nice(int(ayar.get("nice", 5)))
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -97,7 +105,7 @@ def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: 
         baglanti.send(("hata_baslangic", str(hata), hata.siniflar))
         return
     except BaseException as hata:  # the reason goes back to the main process
-        baglanti.send(("hata_baslangic", f"{type(hata).__name__}: {hata}"))
+        baglanti.send(("hata_baslangic", hata_metni(hata, dosya)))
         return
     bellek = SharedMemory(name=bellek_adi)
     kart = algilayici.kart() if hasattr(algilayici, "kart") else None  # m08: the model card
@@ -117,7 +125,7 @@ def _cocuk(baglanti: Connection, bellek_adi: str, ayar: dict[str, Any], deneme: 
                 kutular = algilayici.algila(kare)
                 baglanti.send(("sonuc", no, kutular, (time.perf_counter() - t0) * 1000))
             except Exception as hata:  # one bad frame is "no boxes", not the end
-                neden = f"{type(hata).__name__}: {hata}"
+                neden = hata_metni(hata, dosya)
                 baglanti.send(("hata", no, neden, (time.perf_counter() - t0) * 1000))
             del kare
     except (EOFError, OSError):
@@ -181,7 +189,7 @@ class SurecAlgilayici:
 
     def algila(self, kare: Kare) -> list:
         """The boxes of the frame from the child (checked by the loop). Raises AlgilayiciError when
-        the child has ended or does not answer in time, RuntimeError for its error of this frame."""
+        the child has ended or does not answer in time, BlokError for its error of this frame."""
         if kare.resim is None:
             raise AlgilayiciError("algılayıcı resim istiyor, kare resimsiz geldi")
         if not self.surec.is_alive():
@@ -202,7 +210,7 @@ class SurecAlgilayici:
         cevap = self._cevap_bekle(bitis)
         self.son_ms = cevap[3]
         if cevap[0] == "hata":
-            raise RuntimeError(cevap[2])
+            raise BlokError(cevap[2])
         if self.guven is None:
             return cevap[2]
         return [k for k in cevap[2] if k[4] >= self.guven]
