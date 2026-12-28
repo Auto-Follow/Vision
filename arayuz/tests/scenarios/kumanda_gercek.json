@@ -1,0 +1,13 @@
+{"steps": [
+  {"print": "Kumanda stickleri gerçek uçuşta yok"},
+  {"wait": 1000},
+  {"click_item": "panels"},
+  {"wait": 300},
+  {"absent_item": "menu_sticks"},
+  {"key": "Escape"},
+  {"wait": 200},
+  {"qml": "root.setPanelOpen('sticks', true)"},
+  {"wait": 200},
+  {"expect": "!root.isShown('sticks')", "why": "panel gösterilmez"},
+  {"quit": 0}
+]}

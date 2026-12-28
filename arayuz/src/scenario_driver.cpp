@@ -375,6 +375,21 @@ void ScenarioDriver::step()
 			if (click) { QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, place); }
 			else { QTest::mouseMove(_window, place); }
 		}
+	} else if (a.contains("hold_item")) {
+		// press an item's middle, move "at" [dx, dy] from it and keep it pressed; "let_go" ends it (the on-screen sticks)
+		QQuickItem *item = findItem(_window->contentItem(), a.value("hold_item").toString());
+
+		if (!item || !item->isVisible()) {
+			fail(QStringLiteral("'%1' adında görünür öğe yok").arg(a.value("hold_item").toString()));
+		} else {
+			const QJsonArray at = a.value("at").toArray();
+			const QPointF middle(item->width() / 2, item->height() / 2);
+			_held = item->mapToScene(middle + QPointF(at.at(0).toDouble(), at.at(1).toDouble())).toPoint();
+			QTest::mousePress(_window, Qt::LeftButton, Qt::NoModifier, item->mapToScene(middle).toPoint());
+			QTest::mouseMove(_window, _held);
+		}
+	} else if (a.contains("let_go")) {
+		QTest::mouseRelease(_window, Qt::LeftButton, Qt::NoModifier, _held);
 	} else if (a.contains("slide_item")) {
 		// press an item (a slider, the route's bar), move to a share of its width in ten steps, let go: from, to 0…1
 		const QString name = a.value("slide_item").toString();

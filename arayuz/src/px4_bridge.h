@@ -38,6 +38,8 @@ class Px4Bridge : public QObject
 	Q_PROPERTY(bool waiting READ waiting NOTIFY requestChanged)      // a Follow Target request without an answer yet
 	Q_PROPERTY(QString answer READ answer NOTIFY requestChanged)     // the last answer, Turkish
 	Q_PROPERTY(QString answerResult READ answerResult NOTIFY requestChanged) // accepted, rejected, … , timeout
+	Q_PROPERTY(bool sticksOn READ sticksOn NOTIFY sticksChanged)     // the on-screen sticks go to PX4
+	Q_PROPERTY(QVariantMap sticks READ sticks NOTIFY sticksChanged)  // {roll, pitch, yaw, throttle}, each -1 … 1
 
 public:
 	static constexpr int MAX_BYTES = 8192;   // the bridge keeps a datagram at most 8 KB (m06 Adım 52f)
@@ -83,6 +85,22 @@ public:
 
 	// asks the bridge to switch PX4 to Follow Target; false when nothing could be sent
 	Q_INVOKABLE bool requestFollowTarget();
+
+	// The on-screen sticks (Kumanda, sim only): while they are on, their positions go to the bridge STICKS_HZ times a
+	// second, which hands each to PX4 as MANUAL_CONTROL. PX4 calls the RC lost after 1 s of silence (COM_RC_LOSS_T in
+	// the sim); the bridge repeats nothing.
+	static constexpr int STICKS_HZ = 20;
+	static constexpr double STICKS_SETTLE_MS = 2000; // [ms] after on, off or a move: what PX4 took may still be the old
+	bool sticksOn() const { return _sticksOn; }
+	QVariantMap sticks() const;
+	Q_INVOKABLE void setSticksOn(bool on); // on and off start from the centre
+	Q_INVOKABLE void moveSticks(double roll, double pitch, double yaw, double throttle);
+	// the RC PX4 listens to now (the Dron message's manual_control: {valid, roll, …}); empty when none is told
+	static QVariantMap takenSticks(const QVariantMap &drone);
+	Q_INVOKABLE QVariantMap takenSticksOf(const QVariantMap &drone) const { return takenSticks(drone); }
+	// why the sticks do not steer, or that another RC does; "" when all is well. quietMs: since the last on, off or move
+	static QString sticksProblem(bool on, const QVariantMap &sent, const QVariantMap &drone, double quietMs);
+	Q_INVOKABLE QString sticksProblemOf(const QVariantMap &drone) const;
 
 	// The follow mode's states (AutoFollowStatus.msg STATE_*): 0 PASİF, 1 TAKİP, 2 KAYIP_BEKLE, 3 HOLD isteği
 	static QString stateText(int state);
@@ -142,6 +160,7 @@ public:
 signals:
 	void changed();
 	void requestChanged();
+	void sticksChanged();
 	void answered(const QString &result, const QString &text);
 
 private:
@@ -172,4 +191,9 @@ private:
 	QTimer _answerTimer;
 	bool _waiting{false};
 	QString _answer, _answerResult;
+	void sendSticks();
+	bool _sticksOn{false};
+	double _roll{0}, _pitch{0}, _yaw{0}, _throttle{0};
+	double _sticksAtMs{-1e9}; // when they were last turned on or off, or moved
+	QTimer _sticksTimer;
 };

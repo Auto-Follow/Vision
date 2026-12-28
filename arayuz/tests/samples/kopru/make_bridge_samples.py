@@ -221,6 +221,15 @@ ft["ayarlar"] = {"FLW_TGT_DST": 11.4, "FLW_TGT_HT": 9.0, "FLW_TGT_FA": 180.0, "F
 write("takip_modu_ft.json", ft)
 
 
+# the RC PX4 listens to (output.manual_control): none, the on-screen sticks in the middle, the right
+# one pushed forward
+for name, pitch in (("yok", None), ("orta", 0.0), ("ileri", 0.5)):
+    m = drone(152.36)
+    taken = {"valid": True, "roll": 0.0, "pitch": pitch, "yaw": 0.0, "throttle": 0.0}
+    m["output"]["manual_control"] = None if pitch is None else taken
+    write(f"dron_kumanda_{name}.json", m)
+
+
 # mk (01.12, m06 Adım 62): the Dron message with PX4's mode list the bridge asked for on its
 # own MAVLink link (output.available_modes): a multicopter PX4 v1.17 with Kurt's mode registered
 # as its first external mode, in PX4's order. A standard mode comes without a name, as PX4 sends

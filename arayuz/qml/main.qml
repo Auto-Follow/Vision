@@ -69,7 +69,7 @@ ApplicationWindow {
         { name: "kurulum",  label: "Kurulum",  icon: "setup",    shortcut: "Ctrl+4" }
     ]
     // the panels of each view; the speed layer (Ctrl+D) belongs to none: it lies over the camera wherever it is
-    readonly property var viewPanels: ({ ucus: ["camera", "topView", "numbers", "route", "events", "keyboard", "health"],
+    readonly property var viewPanels: ({ ucus: ["camera", "topView", "numbers", "route", "events", "keyboard", "sticks", "health"],
                                          bloklar: ["pipeline", "blocks", "camera"],
                                          kayitlar: ["records"],
                                          kurulum: [] })
@@ -108,14 +108,15 @@ ApplicationWindow {
         { name: "records",  label: "Kayıtlar",               shortName: "Kayıtlar", simOnly: false, below: true },
         { name: "events",   label: "Olaylar",                shortName: "Olaylar",  simOnly: false, below: true },
         { name: "keyboard", label: "İnsanı klavyeyle yönet", shortName: "Klavye",   simOnly: true,  below: true },
+        { name: "sticks",   label: "Kumanda stickleri",      shortName: "Kumanda",  simOnly: true,  below: true },
         { name: "health",   label: "Sağlık (titreşim, EKF, bağlantı)", shortName: "Sağlık", simOnly: false, below: true },
         { name: "metrics",  label: "Ölçüm katmanı (arayüzün kendi hızı)", shortName: "Ölçüm", simOnly: false, below: false }
     ]
     // spec 3 and 3b: open by default in its view; Olaylar, Klavye and the speed layer closed; the same in both modes
     // (sim-only panels are not shown in real flight whatever their state)
     readonly property var defaultOpen: ({ pipeline: true, camera: true, numbers: true, topView: true, route: true, blocks: true,
-                                          records: true, events: false, keyboard: false, health: false, metrics: false })
-    readonly property var bottomOrder: ["route", "health", "records", "events", "keyboard"]
+                                          records: true, events: false, keyboard: false, sticks: false, health: false, metrics: false })
+    readonly property var bottomOrder: ["route", "health", "records", "events", "keyboard", "sticks"]
     QtObject {
         id: openState
         property bool camera: true
@@ -127,6 +128,7 @@ ApplicationWindow {
         property bool records: false
         property bool events: false
         property bool keyboard: false
+        property bool sticks: false
         property bool health: false
         property bool metrics: false
     }
@@ -150,6 +152,7 @@ ApplicationWindow {
         openState[name] = open
         layoutStore.write(key("panel_" + name), open)
         if (open && isBottomPanel(name)) setBottomTab(name)
+        if (open && name === "sticks" && bottomDock.height < 210) bottomDock.SplitView.preferredHeight = 210   // room for a hand
         if (!open && bottomTab === name) fixBottomTab()
     }
     function setBottomTab(name) {
@@ -160,7 +163,7 @@ ApplicationWindow {
         if (isShown(bottomTab)) return
         for (var i = 0; i < bottomOrder.length; i++) { if (isShown(bottomOrder[i])) { bottomTab = bottomOrder[i]; return } }
     }
-    readonly property bool bottomDockOpen: isShown("route") || isShown("records") || isShown("events") || isShown("keyboard") || isShown("health")
+    readonly property bool bottomDockOpen: isShown("route") || isShown("records") || isShown("events") || isShown("keyboard") || isShown("sticks") || isShown("health")
     // Sağlık (spec 11): the link indicator, the Durum items and ☰ Paneller open it in front, tall enough for its three boxes
     function openHealth() {
         setPanelOpen("health", true)
@@ -1133,6 +1136,7 @@ ApplicationWindow {
             else if (actionId === "saveAsOverwrite") root.savePresetAs(confirmDialog.extra.name, confirmDialog.extra.description, true)
             else if (actionId === "saveOverwrite") root.askChain({ komut: "save", ustune_yaz: true }, "Kaydet (preset, üstüne yaz)", { kind: "save" })
             else if (actionId === "active") activeLater.start()
+            else if (actionId === "sticksOff") root.setSticks(false)
             else if (actionId === "activeAfterStop") { processes.interrupt("sim_yon_paylas"); processes.interrupt("af_los_sender"); activeLater.start() }
             else if (actionId === "paramWrite") params.write(confirmDialog.extra.name, confirmDialog.extra.text)
             else if (actionId === "paramReset") params.reset(confirmDialog.extra.name)
@@ -1634,8 +1638,19 @@ ApplicationWindow {
     }
     // the plugin stops the person after 0.5 s without a command: repeat it 10 times a second while a key is down
     Timer { interval: 100; repeat: true; running: root.anyKeyDown && root.keyboardOn; onTriggered: scene.sendDirection(root.keyCommand.speed, root.keyCommand.theta) }
-    onActiveChanged: if (!active) releaseAllKeys()
-    onSimChanged: if (!sim && keyboardOn) setKeyboardOn(false)
+    onActiveChanged: if (!active) { releaseAllKeys(); bridge.moveSticks(0, 0, 0, 0) }
+    onSimChanged: if (!sim) { if (keyboardOn) setKeyboardOn(false); if (bridge.sticksOn) setSticks(false) }
+
+    // --- the on-screen sticks (Kumanda; sim only). PX4 takes them for an RC: turned off in the air, it has lost it ---------
+    function setSticks(on) {
+        bridge.setSticksOn(on && sim)
+        logEvent(on ? "Kumanda stickleri açık: PX4'e gidiyor" : "Kumanda stickleri kapalı", 1)
+    }
+    function askSticks(on) {
+        if (on || !mavlink.armed) { setSticks(on); return }
+        confirmDialog.ask("Stickler kapatılsın mı?", "Motorlar çalışıyor. PX4 bunu kumanda kopması sayar ve kendi ayarına göre davranır (NAV_RCL_ACT; "
+                          + "PX4'ün varsayılanı: kısa süre Hold, sonra Return).", "Kapat", "sticksOff")
+    }
     Item {
         id: keyCatcher
         objectName: "keyCatcher"
