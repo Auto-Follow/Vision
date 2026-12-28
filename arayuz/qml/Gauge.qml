@@ -37,7 +37,13 @@ Rectangle {
         Row {
             visible: g.instrument === ""
             spacing: 4
-            Text { objectName: "gauge_value"; text: g.valueText; color: g.valueColor; font.pixelSize: 30; font.bold: true }
+            // a word ("KAYIP_BEKLE") is longer than the numbers the card is measured for: smaller, in the same height
+            Text {
+                objectName: "gauge_value"
+                text: g.valueText; color: g.valueColor; font.pixelSize: g.valueText.length > 8 ? 20 : 30; font.bold: true
+                height: numberHeight.height; verticalAlignment: Text.AlignVCenter
+                TextMetrics { id: numberHeight; text: "0"; font.pixelSize: 30; font.bold: true }
+            }
             Text { text: g.unit; color: Theme.textSecondary; font.pixelSize: 17; anchors.baseline: parent.children[0].baseline }
         }
     }

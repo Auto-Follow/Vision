@@ -15,6 +15,8 @@
   {"expect": "numbersPanel.gauge('qgcFlightTime').value.indexOf('00:01:0') === 0 && numbersPanel.gauge('qgcFlightTime').below === 'QGC: ⏱ · kayıttan' && numbersPanel.gauge('qgcFlightDistance').below === 'kaydın başından beri'", "why": "süre ARM'dan, mesafe kaydın başından"},
   {"expect": "numbersPanel.gauge('qgcBattery').value === '50' && numbersPanel.gauge('qgcBattery').below === '15,30 V · -1,00 A · kayıttan'", "why": "batarya"},
   {"expect": "numbersPanel.gauge('attitude3d').live && Math.abs(numbersPanel.gauge('attitude3d').recorded.y + 10) < 0.01 && numbersPanel.gauge('qgcAttitudeIndicator').live", "why": "iki yapay ufuk kayıttaki yönelimle"},
+  {"expect": "numbersPanel.gauge('gps').value === '12' && numbersPanel.gauge('gps').below === '3D · HDOP 0,8 · kayıttan'", "why": "GPS kayıttaki sensor_gps'ten"},
+  {"expect": "numbersPanel.gauge('followState').value === 'Açık' && numbersPanel.gauge('followState').below === 'Follow Target · kayıttan'", "why": "takip durumu o anın uçuş moduyla (olaylar.txt)"},
   {"shot": "telemetri_kayittan.png"},
   {"no_overflow": true},
   {"quit": 0}

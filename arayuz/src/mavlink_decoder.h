@@ -122,7 +122,8 @@ public:
 	// pitch and roll also carry their value [deg] (QGC's attitude indicator); nextWaypointDistance
 	// {has, text, stale} (QGC's "Next WP distance": NAV_CONTROLLER_OUTPUT.wp_dist, whole metres; stale: none for over
 	// 3 s); battery {has, text (percent), voltage, current, chargeState} (QGC's BatteryFactGroup of battery id 0, from
-	// BATTERY_STATUS only: percent and current "" when PX4 sent -1, voltage "" without a cell).
+	// BATTERY_STATUS only: percent and current "" when PX4 sent -1, voltage "" without a cell); gps (health::gpsValue, from
+	// GPS_RAW_INT) and its {stale}: PX4 stopped sending it (three of its intervals).
 	// now: the same steady clock as feed() [ms]
 	QVariantMap qgcValues(double nowMs) const;
 	static QString qgcNumber(double value, int decimals); // Fact::_variantToString; "" for NaN
@@ -192,6 +193,9 @@ private:
 		BatterySource batteryStatus, sysStatus;
 		bool batteryFromStatus{false};  // which of the two is shown
 		double altitude{0}, groundSpeed{0}, roll{0}, pitch{0}, yaw{0};
+		std::optional<health::GpsFix> gps; // GPS_RAW_INT, and when it came
+		double gpsMs{0};
+		health::IntervalTracker gpsRate;
 		quint64 attitudeCount{0};      // the 3D attitude view: ATTITUDE of the autopilot, and when they came
 		double attitudeMs{0};
 		health::IntervalTracker attitudeArrivals{ATTITUDE_RATE_INTERVALS, std::numeric_limits<double>::quiet_NaN(), {}};

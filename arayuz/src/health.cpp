@@ -394,6 +394,42 @@ Level radioLevel(const RadioView &v)
 	return worst == Good && !(v.localFadeMargin && v.remoteFadeMargin) ? None : worst;
 }
 
+// --- GPS ------------------------------------------------------------------------------------------------------------
+QString gpsFixText(int fix)
+{
+	switch (fix) {
+	case 0: return QStringLiteral("GPS yok");
+
+	case 1: return QStringLiteral("konum yok");
+
+	case 2: return QStringLiteral("2D");
+
+	case 3: return QStringLiteral("3D");
+
+	case 4: return QStringLiteral("3D DGPS");
+
+	case 5: return QStringLiteral("RTK float");
+
+	case 6: return QStringLiteral("RTK fixed");
+
+	default: return QStringLiteral("tür %1").arg(fix);
+	}
+}
+
+Level gpsLevel(const GpsFix &g)
+{
+	if (g.fix < GPS_FIX_3D) { return Bad; }
+
+	return (g.satellites >= 0 && g.satellites < GPS_MIN_SATELLITES) || g.hdop > GPS_MAX_DOP ? Warn : Good; // NaN: not known
+}
+
+QVariantMap gpsValue(const GpsFix &g)
+{
+	return {{"has", true}, {"text", g.satellites >= 0 ? QString::number(g.satellites) : QString()}, {"satellites", g.satellites},
+		{"fix", g.fix}, {"fixText", gpsFixText(g.fix)}, {"hdop", std::isnan(g.hdop) ? QString() : QString::number(g.hdop, 'f', 1)},
+		{"level", levelName(gpsLevel(g))}};
+}
+
 // --- age and rate ---------------------------------------------------------------------------------------------------
 bool isStale(double ageS, double nominalIntervalS, double minS, double maxS)
 {

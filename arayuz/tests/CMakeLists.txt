@@ -896,6 +896,10 @@ af_scenario(scenario_qgc_degerleri qgc_degerleri.json qgc_degerleri.ini 360 --ki
 af_scenario(scenario_qgc_degerleri_yok qgc_degerleri_yok.json qgc_degerleri_yok.ini 361 --kip sim --boyut 1366x768)
 af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_kayit.ini 362 --kip sim --boyut 1920x1080)
 
+# the GPS and the follow mode's state on Değerler (real flight, sim); the playback's are in scenario_qgc_degerleri_kayit
+af_scenario(scenario_gps_follow_real gps_takip_gercek.json gps_follow_real.ini 520 --kip gercek --boyut 1920x1080)
+af_scenario(scenario_gps_follow_sim gps_takip_sim.json gps_follow_sim.ini 521 --kip sim --boyut 1366x768)
+
 # the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
 af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
 af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)

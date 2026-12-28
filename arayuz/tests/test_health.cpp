@@ -72,6 +72,7 @@ private slots:
 	void barsCrossAndQgcLoss();
 	void vibrationEkfRadioBehaviours();
 	void twoLinksEndAfterTheUsbCableIsPulled();
+	void gpsByPx4sLimits();
 	void decoderCountsFramesItDoesNotKnow();
 	void decoderHealthSummary();
 };
@@ -531,6 +532,21 @@ void TestHealth::decoderHealthSummary()
 	QCOMPARE(h.value("link").toMap().value("quality").toInt(), 0);
 	QVERIFY(h.value("link").toMap().value("cross").toBool());
 	QVERIFY(h.value("ekf").toMap().value("stale").toBool());
+}
+
+void TestHealth::gpsByPx4sLimits()
+{
+	using namespace health;
+	QCOMPARE(int(gpsLevel({3, 10, 0.7})), int(Good));
+	QCOMPARE(int(gpsLevel({6, 6, 2.5})), int(Good));      // the limits themselves are enough for PX4
+	QCOMPARE(int(gpsLevel({3, 5, 0.7})), int(Warn));
+	QCOMPARE(int(gpsLevel({3, 10, 2.6})), int(Warn));
+	QCOMPARE(int(gpsLevel({2, 12, 0.7})), int(Bad));
+	QCOMPARE(int(gpsLevel({3, -1, qQNaN()})), int(Good)); // what is not known does not warn
+	const QVariantMap none = gpsValue({0, -1, qQNaN()});
+	QCOMPARE(none.value("text").toString(), QString());   // not "-1", not "0"
+	QCOMPARE(none.value("hdop").toString(), QString());
+	QCOMPARE(none.value("fixText").toString(), QString("GPS yok"));
 }
 
 QTEST_GUILESS_MAIN(TestHealth)

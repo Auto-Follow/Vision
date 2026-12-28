@@ -26,6 +26,8 @@ public:
 		message('F', "vehicle_attitude:uint64_t timestamp;uint64_t timestamp_sample;float[4] q;");
 		message('F', "battery_status:uint64_t timestamp;float voltage_v;float current_a;float remaining;bool connected;uint8_t warning;");
 		message('F', "vehicle_status:uint64_t timestamp;uint64_t armed_time;uint8_t arming_state;");
+		message('F', "sensor_gps:uint64_t timestamp;float hdop;uint8_t fix_type;uint8_t satellites_used;");
+		message('F', "auto_follow_status:uint64_t timestamp;uint8_t state;");
 		message('F', "inner:float[2] a;uint8_t b;");
 		message('F', "other:uint64_t timestamp;inner[2] in;float last;");
 		const char *names[] = {"home_position", "vehicle_local_position", "vehicle_global_position", "vehicle_attitude", "battery_status",
@@ -34,6 +36,9 @@ public:
 		for (quint16 id = 0; id < 7; id++) { subscribe(id, names[id], 0); }
 
 		subscribe(7, "battery_status", 1); // a second battery: not the one QGC shows
+		subscribe(8, "sensor_gps", 0);
+		subscribe(9, "sensor_gps", 1);     // a second GPS: not the one GPS_RAW_INT sends
+		subscribe(10, "auto_follow_status", 0);
 	}
 
 	template<typename... T> void data(quint16 id, double t, T... values)
@@ -99,6 +104,7 @@ class TestFlightLog : public QObject
 
 private slots:
 	void theValuesAreQgcs();
+	void theGpsAndTheFollowModesState();
 	void theFlightTimeAndDistanceStartAtTheArm();
 	void aDamagedFileGivesWhatIsBeforeTheDamage();
 	void withoutALogItSaysSo();
@@ -138,6 +144,37 @@ void TestFlightLog::theValuesAreQgcs()
 	QVERIFY(log.valuesAt(90).isEmpty());
 	QVERIFY(log.valuesAt(123).isEmpty());
 	QVERIFY(!log.valuesAt(109.5).isEmpty()); // the log begins just after the trial's first picture
+}
+
+void TestFlightLog::theGpsAndTheFollowModesState()
+{
+	QTemporaryDir dir;
+	Writer w = flight();
+	QVERIFY(w.save(dir.path() + "/px4.ulg"));
+	const QVariantMap without = FlightLog::read(FlightLog::filesIn(dir.path())).valuesAt(115); // a log without the two
+	QVERIFY(!has(without, "gps"));
+	QCOMPARE(without.value("followState").toInt(), -1);
+
+	for (int k = 0; k <= 5; k++) { // once a second until 115 s, as PX4 logs it
+		w.data(8, 110 + k, 0.7f, quint8(k < 3 ? 3 : 2), quint8(k < 3 ? 10 : 4));
+		w.data(9, 110 + k, 9.0f, quint8(0), quint8(0));
+	}
+
+	for (const auto &[t, state] : {std::pair{110.0, 0}, {112.0, 1}, {112.02, 1}, {114.0, 2}}) { w.data(10, t, quint8(state)); }
+
+	QVERIFY(w.save(dir.path() + "/px4.ulg"));
+	const FlightLog log = FlightLog::read(FlightLog::filesIn(dir.path()));
+	QCOMPARE(log.follow.size(), 3);                         // the changes only
+	const auto gps = [&log](double t) { return log.valuesAt(t).value("gps").toMap(); };
+	QCOMPARE(gps(111.9).value("text").toString(), QString("10"));
+	QCOMPARE(gps(111.9).value("level").toString(), QString("good"));
+	QCOMPARE(gps(113.5).value("fixText").toString(), QString("2D"));
+	QCOMPARE(gps(113.5).value("level").toString(), QString("bad"));
+	QVERIFY(gps(117.4).value("has").toBool());
+	QVERIFY(!gps(117.6).value("has").toBool());             // the last one is of 115 s: not this moment's
+	QCOMPARE(log.valuesAt(111).value("followState").toInt(), 0);
+	QCOMPARE(log.valuesAt(113.9).value("followState").toInt(), 1);
+	QCOMPARE(log.valuesAt(118).value("followState").toInt(), 2);
 }
 
 void TestFlightLog::theFlightTimeAndDistanceStartAtTheArm()
