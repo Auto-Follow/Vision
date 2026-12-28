@@ -34,6 +34,6 @@
   {"shot": "videosuz.png"},
   {"qml": "root.compareTrials([records.root + '/2026-11-28_02-11-31_tam_deneme', records.root + '/2026-11-27_17-59-04_ft_hizli'], true)"},
   {"wait_until": "root.findEvent('Karşılaştırma bitti')", "at_most": 8000, "must": true},
-  {"expect": "root.findEvent('Karşılaştırma başladı: sahte_karsilastir ' + records.root + '/2026-11-28_02-11-31_tam_deneme' + ' ' + records.root + '/2026-11-27_17-59-04_ft_hizli' + ' --video-yok')", "why": "--video-yok ile çalıştı"},
+  {"expect": "root.findEvent('Karşılaştırma başladı: sahte_karsilastir ' + records.root + '/2026-11-27_17-59-04_ft_hizli' + ' ' + records.root + '/2026-11-28_02-11-31_tam_deneme' + ' --video-yok')", "why": "--video-yok ile, eskiden yeniye çalıştı"},
   {"quit": 0}
 ]}
