@@ -119,6 +119,9 @@ düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir
   `~/auto-follow-kayitlar/kareler/` klasörüne yazar. Kayıttan oynatırken videonun küçültülmüş karesi kaydedilir.
 - **Vision zinciri kartlarında** Gecikme, Her N kare ve Görünen eşiği kaydırıcıyla, zincir çalışırken değişir. Zincir değeri
   almazsa nedeni kaydırıcının altında yazar ve eski değer kalır.
+- **Kaydı başka preset'le oynatmak:** Kayıtlar'da "Kayıttan oynat…"ın yanındaki **▾**, kaydı seçtiğin preset'le açar (uçuştaki
+  modelin dosyası sende yoksa da işe yarar). Oynatma sürerken Bloklar'daki **Preset ▾** aynı kaydı seçtiğin preset'le, aynı kareden
+  yeniden açar; canlı zincire dönmek için önce **Oynatmayı bitir**. Terminalde: `vision_zinciri <deneme klasörü> --taban <preset>`.
 - **Kayıttan oynatırken** Değerler'deki Ground Speed, Altitude, Pitch, Battery gibi değerler denemenin `px4.ulg` dosyasından okunur ve
   "kayıttan" diye yazar. Denemede `px4.ulg` yoksa ya da o anda kayıtta boşluk varsa "—" ve nedeni görünür.
 

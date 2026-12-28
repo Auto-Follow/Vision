@@ -87,10 +87,58 @@ Item {
                 onClicked: rc.root.openPath(rc.first.folder + "/af_log_analiz.txt", "Takip analizi")
             }
             AfButton { objectName: "rec_folder"; text: "Klasörü aç"; enabled: rc.count === 1; onClicked: rc.root.openPath(rc.first.folder, "Klasör") }
-            AfButton {
-                objectName: "rec_replay"; text: "Kayıttan oynat…"; enabled: rc.count === 1 && rc.first.hasVideo === true
-                tip: rc.count === 1 && !rc.first.hasVideo ? "bu denemede kamera videosu yok" : "zincir bu denemenin kareleriyle uçmadan yeniden çalışır"
-                onClicked: rc.root.askReplay(rc.first)
+            Row {
+                spacing: 1
+                AfButton {
+                    objectName: "rec_replay"; text: "Kayıttan oynat…"; enabled: rc.count === 1 && rc.first.hasVideo === true
+                    tip: rc.count === 1 && !rc.first.hasVideo ? "bu denemede kamera videosu yok" : "zincir bu denemenin kareleriyle uçmadan yeniden çalışır"
+                    onClicked: rc.root.askReplay(rc.first)
+                }
+                // the same with another preset than the flight's: to try one on a flight, or when the flight's model is
+                // not on this computer
+                AfButton {
+                    id: replayWith
+                    objectName: "rec_replay_with"; text: "▾"; leftPadding: 7; rightPadding: 7
+                    enabled: rc.count === 1 && rc.first.hasVideo === true && presets.presets.length > 0
+                    chosen: replayMenu.opened; menuOpen: replayMenu.opened
+                    tip: "başka bir preset'le oynat"
+                    onClicked: replayMenu.opened ? replayMenu.close() : replayMenu.open()
+                    Popup {
+                        id: replayMenu
+                        objectName: "replay_with_menu"
+                        y: replayWith.height + 6
+                        width: 520
+                        height: Math.min(implicitHeight, rc.root.height - 40)
+                        padding: 8
+                        margins: 8
+                        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                        background: Rectangle { color: "#2b2b2b"; border.color: Theme.line; radius: 4 }
+                        contentItem: ListView {
+                            implicitHeight: contentHeight
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            ScrollBar.vertical: ScrollBar { }
+                            model: presets.presets
+                            header: Text { height: 22; text: "Kayıt hangi preset'le oynatılsın? (●: uçuştaki)"; color: Theme.textSecondary; font.pixelSize: 13; font.bold: true }
+                            delegate: Rectangle {
+                                objectName: "replay_with_" + modelData.name + (modelData.source === "git" ? "" : "_own")
+                                readonly property bool flown: !modelData.hidden && modelData.name === rc.first.preset
+                                width: 504; height: 36; radius: 3
+                                color: replayPresetArea.containsMouse ? "#3a3a3a" : "transparent"
+                                Column {
+                                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                                    Text {
+                                        width: 484; elide: Text.ElideRight
+                                        text: (parent.parent.flown ? "● " : "") + modelData.name + (modelData.profile === "pi" ? " (Pi)" : "") + (modelData.source === "git" ? "" : " · kişisel")
+                                        color: Theme.textPrimary; font.pixelSize: 14; font.bold: parent.parent.flown
+                                    }
+                                    Text { width: 484; elide: Text.ElideRight; text: modelData.description; color: Theme.textMuted; font.pixelSize: 13 }
+                                }
+                                MouseArea { id: replayPresetArea; anchors.fill: parent; hoverEnabled: true; onClicked: { rc.root.askReplay(rc.first, modelData); replayMenu.close() } }
+                            }
+                        }
+                    }
+                }
             }
             AfButton {
                 objectName: "rec_compare"; text: rc.comparing ? "Karşılaştırılıyor… " + Math.floor(Math.max(0, records.jobSeconds("sim_karsilastir") + rc.tick * 0)) + " sn"

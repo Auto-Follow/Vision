@@ -37,6 +37,7 @@
 #include "sim_helpers.h"
 #include "sim_launch.h"
 #include "settings_channel.h"
+#include "repo_versions.h"
 #include "setup_check.h"
 #include "signal_watch.h"
 #include "sim_status.h"
@@ -239,6 +240,7 @@ int main(int argc, char **argv)
 	PresetList presets;
 	ModelCheck modelCheck;
 	SetupCheck setupCheck;              // Kurulum denetimi and the route check: m06's own, only run (spec 13)
+	RepoVersions repoVersions;          // Kurulum: the two repositories' commits and tez-* tags
 	GraphicsCard graphicsCard;          // the card that draws the sim (Durum)
 	BlockFileReader blockFile;          // "Kendi .py dosyam…": the header read without running (spec 12)
 	Records records(settings.recordsDir(), parser.isSet("gazebo-kayitlari") ? parser.value("gazebo-kayitlari")
@@ -336,6 +338,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("modelCheck", &modelCheck);
 	context->setContextProperty("blockFile", &blockFile);
 	context->setContextProperty("setupCheck", &setupCheck);
+	context->setContextProperty("repoVersions", &repoVersions);
 	context->setContextProperty("graphicsCard", &graphicsCard);
 	context->setContextProperty("records", &records);
 	context->setContextProperty("replayVideo", &replayVideo);

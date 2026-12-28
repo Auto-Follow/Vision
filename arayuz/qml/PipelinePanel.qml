@@ -129,7 +129,9 @@ Panel {
                                 anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
                                 Text {
                                     text: (p.root.runningPreset === modelData.name ? "● " : "") + modelData.name
-                                          + (modelData.profile === "pi" ? " (Pi)" : "") + " · " + (modelData.mode === "etkin" ? "active" : "shadow") + " mode'da başlar"
+                                          + (modelData.profile === "pi" ? " (Pi)" : "")
+                                          // a playback has no mode: nothing goes to PX4
+                                          + (p.root.replaying ? "" : " · " + (modelData.mode === "etkin" ? "active" : "shadow") + " mode'da başlar")
                                     color: Theme.textPrimary; font.pixelSize: 14; font.bold: p.root.runningPreset === modelData.name
                                 }
                                 Text { width: 490; elide: Text.ElideRight; text: modelData.hidden ? "git'teki aynı adlı preset açılır (bu dosya: " + modelData.file + ")" : modelData.description; color: Theme.textMuted; font.pixelSize: 13 }
@@ -143,23 +145,27 @@ Panel {
                         visible: presetMenu.chosen !== null
                         spacing: 2
                         topPadding: 6
-                        readonly property var changes: presetMenu.chosen ? presets.changes(presetMenu.chosen, vision.packet) : []
+                        // in a playback the frames stay the recording's and nothing is sent: those two slots do not change
+                        readonly property var changes: (presetMenu.chosen ? presets.changes(presetMenu.chosen, vision.packet) : [])
+                                                       .filter(function (c) { return !p.root.replaying || (c.slot !== "kare_kaynagi" && c.slot !== "gonderici") })
                         Text {
-                            text: presetMenu.chosen ? (p.root.chainRunning ? presetMenu.chosen.name + " seçilirse ne değişir:" : presetMenu.chosen.name + ": zincir bununla başlar") : ""
+                            objectName: "preset_heading"
+                            text: !presetMenu.chosen ? "" : p.root.replaying ? presetMenu.chosen.name + " ile aynı kayıt aynı kareden oynatılır; ne değişir:"
+                                  : p.root.chainRunning ? presetMenu.chosen.name + " seçilirse ne değişir:" : presetMenu.chosen.name + ": zincir bununla başlar"
                             color: Theme.textSecondary; font.pixelSize: 14; font.bold: true
                         }
                         Repeater {
                             model: p.root.chainRunning ? parent.changes : []
                             Text {
                                 text: "· " + pipeline.slotNameOf(modelData.slot) + ": " + modelData.now + " → " + modelData.then
-                                      + ((catalog.cards[modelData.slot] || {}).swap === "live" ? " (canlı)" : " (yeniden başlar ~1–2 sn)")
+                                      + (p.root.replaying ? "" : (catalog.cards[modelData.slot] || {}).swap === "live" ? " (canlı)" : " (yeniden başlar ~1–2 sn)")
                                 color: Theme.textPrimary; font.pixelSize: 14
                             }
                         }
                         Text { visible: p.root.chainRunning && parent.changes.length === 0; text: "blokların seçenekleri aynı kalır"; color: Theme.textMuted; font.pixelSize: 14 }
                         AfButton {
                             objectName: "preset_apply"
-                            text: p.root.chainRunning ? "Zinciri bununla yeniden başlat" : "Başlat"
+                            text: p.root.replaying ? "Kaydı bununla oynat" : p.root.chainRunning ? "Zinciri bununla yeniden başlat" : "Başlat"
                             primary: true
                             enabled: !p.root.lockedNow
                             onClicked: { var c = presetMenu.chosen; presetMenu.close(); p.root.switchPreset(c) }

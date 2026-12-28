@@ -1,0 +1,21 @@
+{
+ "durum_dosyasi": "../vision/durum_oynatma.json",
+ "durum": {"oynatma": {"klasor": "@URETILEN@/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme"}, "karsilastirma": null},
+ "klasorler": ["@CALISMA@/proc"],
+ "kurallar": [
+  {"istek": {"komut": "sinama_oynatma_basladi"},
+   "bagla": {"@CALISMA@/proc/105": "@SENARYO@/../samples/proc_chain_new/105"},
+   "cevap": {"tamam": true, "mesaj": "sınama: zincir denemeyi oynatıyor, 21. karede"}},
+  {"istek": {"komut": "sinama_zincir_durdu"},
+   "sil": ["@CALISMA@/proc/105"],
+   "sus": 2,
+   "cevap": {"tamam": true, "mesaj": "sınama: oynatan zincir Ctrl+C ile durdu"}},
+  {"istek": {"komut": "sinama_yeni_oynatma"},
+   "bagla": {"@CALISMA@/proc/103": "@SENARYO@/../samples/proc_chain_new/105"},
+   "durum": {"tarif": "kusursuz", "oynatma": {"kare_no": 0, "t": 66.848, "preset": "kusursuz"}},
+   "cevap": {"tamam": true, "mesaj": "sınama: aynı deneme kusursuz ile ilk karesinde açıldı"}},
+  {"istek": {"komut": "seek", "kare_no": 20},
+   "durum": {"oynatma": {"kare_no": 20, "t": 67.515}},
+   "cevap": {"tamam": true, "mesaj": "kare 21"}}
+ ]
+}

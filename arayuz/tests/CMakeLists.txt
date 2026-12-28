@@ -1099,6 +1099,20 @@ af_scenario(scenario_truth_box_gone truth_box_gone.json truth_box_gone.ini 499 -
 af_scenario(scenario_truth_box_there truth_box_there.json truth_box_there.ini 500 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_yardimci)
 
+# a trial played with another preset: from the Preset menu while it plays (the same trial, the same frame), from Kayıtlar
+af_chain_scenario(scenario_replay_other_preset oynatma_preset.json replay_other_preset.json replay_other_preset.ini 501
+	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+# Kurulum: the two repositories' commits and tez-* tags
+af_unit_test(test_repo_versions)
+target_compile_definitions(test_repo_versions PRIVATE AF_TESTS="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME make_tag_repos COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/make_tag_repos.sh
+	${CMAKE_CURRENT_SOURCE_DIR}/samples/autopilot ${AF_WORK}/surumler farkli)
+set_tests_properties(make_tag_repos PROPERTIES FIXTURES_SETUP tag_repos TIMEOUT 60)
+af_scenario(scenario_repo_versions repo_versions.json repo_versions.ini 502 --kip sim --boyut 1370x724
+	--autopilot ${AF_WORK}/surumler/autopilot --vision-klasoru ${AF_WORK}/surumler/vision)
+set_tests_properties(scenario_repo_versions PROPERTIES FIXTURES_REQUIRED tag_repos)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
