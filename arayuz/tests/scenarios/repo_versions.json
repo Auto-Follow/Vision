@@ -1,0 +1,21 @@
+{"steps": [
+  {"print": "Kurulum: Autopilot'un altında Vision'ın dalı ve commit'i, iki reponun tez-* etiketi (kural 6); iki sahte git deposu (make_tag_repos.sh farkli)"},
+  {"wait": 600},
+  {"key": "Ctrl+4"},
+  {"wait_until": "setupCheck.finishedAt !== '' && !setupCheck.running && repoVersions.finishedAt !== '' && !repoVersions.running", "at_most": 10000, "must": true},
+  {"wait": 300},
+  {"hover_item": "setup_vision"}, {"hover_item": "setup_tags"},
+  {"expect": "repoVersions.vision.branch === 'deney/ekip-denemesi' && repoVersions.vision.error === ''", "why": "Vision'ın dalı"},
+  {"expect": "repoVersions.tagLine.level === 2 && repoVersions.tagLine.text.indexOf('iki repo farklı etikette') === 0", "why": "repolardan biri eski etikette kalmış: uyarı"},
+  {"no_overflow": true},
+  {"shot": "kurulum_surumler.png"},
+  {"qml": "repoVersions.read(settings.autopilotDir, settings.autopilotDir + '/tez')"},
+  {"wait_until": "!repoVersions.running && repoVersions.vision.error === 'git deposu değil'", "at_most": 10000, "must": true},
+  {"wait": 300},
+  {"expect": "repoVersions.tagLine.level === 1 && repoVersions.tagLine.text === 'etiketler karşılaştırılamadı (Vision: git deposu değil)'", "why": "kendi deposu olmayan klasör dıştaki deponun commit'ini göstermez"},
+  {"no_overflow": true},
+  {"shot": "kurulum_depo_degil.png"},
+  {"click_item": "setup_check_run"},
+  {"wait_until": "!setupCheck.running && !repoVersions.running && repoVersions.vision.error === '' && repoVersions.tagLine.level === 2", "at_most": 10000, "must": true},
+  {"quit": 0}
+]}

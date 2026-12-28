@@ -52,6 +52,7 @@ add_library(af_core STATIC
 	src/recorded_scene.cpp
 	src/records.cpp
 	src/replay_video.cpp
+	src/repo_versions.cpp
 	src/scenario_driver.cpp
 	src/scene_source.cpp
 	src/settings_channel.cpp

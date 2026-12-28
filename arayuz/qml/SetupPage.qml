@@ -62,7 +62,7 @@ Item {
                         text: setupCheck.running ? "Denetleniyor…" : setupCheck.finishedAt === "" ? "Denetle" : "Yeniden denetle"
                         enabled: !setupCheck.running
                         fontSize: 14; implicitHeight: 26
-                        onClicked: setupCheck.run(settings.autopilotDir)
+                        onClicked: page.root.checkSetup()
                     }
                     Text {
                         objectName: "setup_check_counts"
@@ -79,9 +79,29 @@ Item {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     readonly property var repo: checkCard.r.repo || ({})
-                    text: "Depo: " + settings.shortPath(repo.path || "") + " · dal " + (repo.branch || "—") + " · " + (repo.commit || "")
+                    text: "Autopilot: " + settings.shortPath(repo.path || "") + " · dal " + (repo.branch || "—") + " · " + (repo.commit || "")
                           + (repo.worktree ? " · bu bir git worktree'si; asıl klon: " + settings.shortPath(repo.main || "") : "")
                     color: repo.worktree ? Theme.warn : Theme.textSecondary
+                    font.pixelSize: 14
+                }
+                // Vision's own, and whether the two carry the same tez-* tag (rule 6)
+                Text {
+                    objectName: "setup_vision"
+                    visible: repoVersions.finishedAt !== ""
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    readonly property var repo: repoVersions.vision
+                    text: "Vision: " + settings.shortPath(repo.path || "") + " · " + (repo.error ? repo.error : "dal " + (repo.branch || "—") + " · " + (repo.commit || ""))
+                    color: repo.error ? Theme.warn : Theme.textSecondary
+                    font.pixelSize: 14
+                }
+                Text {
+                    objectName: "setup_tags"
+                    visible: repoVersions.finishedAt !== "" && text !== "Etiket: "
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: "Etiket: " + (repoVersions.tagLine.text || "")
+                    color: repoVersions.tagLine.level === 0 ? Theme.good : repoVersions.tagLine.level === 2 ? Theme.warn : Theme.textMuted
                     font.pixelSize: 14
                 }
                 Text {

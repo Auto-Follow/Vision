@@ -76,6 +76,9 @@ ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satır�
 ekrana sığan ölçek kullanılır: pencere öbür ekrana da taşınabilir. Bir kez denemek için:
 `auto-follow-arayuz --olcek 125` (kaydedilmez).
 
+**Kurulum denetimi**'nin üstünde iki reponun dalı, commit'i ve `tez-*` etiketi yazar. İkisi farklı etiketteyse uyarır: bir deneme için iki
+repo aynı etikete alınır.
+
 **Simi aç** simi açmadan önce kurulumu denetler (Kurulum denetimi'nin PX4, bağlar ve eklentiler kısmı; hiçbir şey
 değiştirmez). PX4 yeniden derlenmişse (`make px4_sitl`) ya da `git pull`'la yeni bir dünya, model ya da eklenti geldiyse
 `kur.sh`'ı arayüz kendisi çalıştırır, sonra simi açar. Olaylar'da ve Simi aç penceresinde "PX4 yeniden derlenmiş (…): kur.sh
@@ -119,6 +122,9 @@ düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir
   `~/auto-follow-kayitlar/kareler/` klasörüne yazar. Kayıttan oynatırken videonun küçültülmüş karesi kaydedilir.
 - **Vision zinciri kartlarında** Gecikme, Her N kare ve Görünen eşiği kaydırıcıyla, zincir çalışırken değişir. Zincir değeri
   almazsa nedeni kaydırıcının altında yazar ve eski değer kalır.
+- **Kaydı başka preset'le oynatmak:** Kayıtlar'da "Kayıttan oynat…"ın yanındaki **▾**, kaydı seçtiğin preset'le açar (uçuştaki
+  modelin dosyası sende yoksa da işe yarar). Oynatma sürerken Bloklar'daki **Preset ▾** aynı kaydı seçtiğin preset'le, aynı kareden
+  yeniden açar; canlı zincire dönmek için önce **Oynatmayı bitir**. Terminalde: `vision_zinciri <deneme klasörü> --taban <preset>`.
 - **Kayıttan oynatırken** Değerler'deki Ground Speed, Altitude, Pitch, Battery gibi değerler denemenin `px4.ulg` dosyasından okunur ve
   "kayıttan" diye yazar. Denemede `px4.ulg` yoksa ya da o anda kayıtta boşluk varsa "—" ve nedeni görünür.
 

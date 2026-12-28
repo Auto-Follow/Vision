@@ -397,11 +397,12 @@ ApplicationWindow {
     readonly property var sceneNow: replaying ? recordedScene : scene
     property var pendingReplay: null
     // Kayıtlar → "Kayıttan oynat…": the chain opens with the trial folder, paused on its first frame, frame by frame
-    // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation
-    function askReplay(row) {
+    // (Vision m12 §20–§23); a running chain is stopped first, after a confirmation. preset: another one than the
+    // flight's (the chain's --taban); none given: the flight's
+    function askReplay(row, preset) {
         if (!row || !row.folder) return
         if (chainBusy) {
-            pendingReplay = row
+            pendingReplay = { folder: row.folder, preset: preset || null, frame: -1 }
             confirmDialog.ask("Çalışan zincir durdurulsun mu?", "Kayıttan oynatma zinciri bu denemenin kareleriyle yeniden açar; çalışan zincir ("
                               + (runningPreset !== "" ? runningPreset : "vision_zinciri") + ") önce Ctrl+C (SIGINT) ile durur."
                               // Follow Target does not use the chain's direction: nothing of it is interrupted
@@ -409,11 +410,15 @@ ApplicationWindow {
                               "Durdur ve oynat", "replay")
             return
         }
-        startReplay(row)
+        startReplay(row, preset)
     }
-    function startReplay(row) {
+    function startReplay(row, preset, frame) {
         if (chainBusy) { logEvent(chainBusyText, 2); return }
         var args = [row.folder, "--duraklat", "--oynatma", "kare"]
+        if (preset) args.push("--taban", presetArgument(preset))
+        // a Pi preset's profile allows only the Pi's camera; the frames are the sim's recording
+        if (preset && preset.profile === "pi") args.push("--profil", "sim")
+        replayReturn = frame > 0 ? { folder: row.folder, frame: frame } : null
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Oynatma başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + args.join(" ") + ")", 1); return
         }
@@ -423,7 +428,25 @@ ApplicationWindow {
         watchChain(pid, "Oynatma")
     }
     Timer { id: replayRestart; interval: 500; repeat: true
-        onTriggered: if (!root.chainBusy && root.pendingReplay) { stop(); root.startReplay(root.pendingReplay); root.pendingReplay = null } }
+        onTriggered: if (!root.chainBusy && root.pendingReplay) {
+            stop()
+            var next = root.pendingReplay
+            root.pendingReplay = null
+            root.startReplay({ folder: next.folder }, next.preset, next.frame)
+        } }
+    // a playback opened again with another preset goes back to its frame, once the new chain (chainSpoke: not the
+    // stopped one's last packet) shows the same trial
+    property var replayReturn: null       // { folder, frame }
+    // looked at on a clock: a paused chain's packets carry one frame, so no frame change may follow chainSpoke
+    Timer {
+        interval: 100; repeat: true; running: root.replayReturn !== null
+        onTriggered: {
+            var to = root.replayReturn
+            if (!root.chainSpoke || root.replayFolder !== to.folder || root.replayFrame < 0) return
+            root.replayReturn = null
+            if (to.frame !== root.replayFrame) root.replaySeekFrame(to.frame)
+        }
+    }
 
     // while the chain plays a trial: the interface decodes its kamera.mkv itself and shows the status's frame; the time
     // line and the Takip modu / Dron boxes read the trial's own files (TrialTimeline, worker thread)
@@ -636,7 +659,8 @@ ApplicationWindow {
         }
     }
     // Kurulum: the setup check runs once when the view is first opened (it changes nothing), again with its button
-    onViewChanged: if (view === "kurulum" && !setupCheck.running && setupCheck.finishedAt === "" && setupCheck.error === "") setupCheck.run(settings.autopilotDir)
+    onViewChanged: if (view === "kurulum" && !setupCheck.running && setupCheck.finishedAt === "" && setupCheck.error === "") checkSetup()
+    function checkSetup() { setupCheck.run(settings.autopilotDir); repoVersions.read(settings.autopilotDir, settings.visionDir) }
 
     // Model yükle's recent files (the five newest), as file windows remember them
     property var recentModels: []
@@ -1315,17 +1339,19 @@ ApplicationWindow {
         if (extra.interrupted || processes.wasSignalled(extra.pid)) return
         if (chainOpened && ok) return          // it had opened and ended without an error: the finder's line says it
         chainFailed = !chainOpened
+        if (chainFailed) replayReturn = null   // the frame to go back to was for this one
         logEvent(extra.what + (chainOpened ? " durdu: " : " açılamadı: ") + (reason !== "" ? reason : "nedenini yazmadan kapandı")
                  + " (günlük " + shortPath(extra.log) + ")", 3)
     }
+    // a preset as the chain's command takes it: git's by its name, one's own by its file
+    function presetArgument(preset) { return preset.file.indexOf(settings.visionDir + "/config/tarifler/") === 0 ? preset.name : preset.file }
     // vision_zinciri <preset> in a session of its own; an off-screen run never starts the real chain
     function startChain(preset) {
         if (chainBusy) { logEvent(chainBusyText, 2); return }
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Zincir başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + preset.name + ")", 1); return
         }
-        var own = preset.file.indexOf(settings.visionDir + "/config/tarifler/") !== 0
-        var pid = launcher.start("vision_zinciri", settings.chainCommand, [own ? preset.file : preset.name], settings.visionDir)
+        var pid = launcher.start("vision_zinciri", settings.chainCommand, [presetArgument(preset)], settings.visionDir)
         logEvent(pid > 0 ? "Zincir başlatılıyor: vision_zinciri " + preset.name + " (" + (preset.mode === "etkin" ? "active" : "shadow") + " mode)"
                          : "Zincir başlatılamadı: " + root.chainNotFound, pid > 0 ? 1 : 3)
         watchChain(pid, "Zincir")
@@ -1335,8 +1361,15 @@ ApplicationWindow {
         if (n === 0 && records.interruptJob("vision_zinciri")) n = 1   // started a moment ago: the finder has not seen it
         logEvent(n > 0 ? "Zincire Ctrl+C (SIGINT) gönderildi" : "Durdurulacak zincir bulunamadı", n > 0 ? 1 : 2)
     }
-    // choosing a preset while a chain runs: stop it, start the new one when it is gone
+    // choosing a preset while a chain runs: stop it, start the new one when it is gone. While a trial plays the same
+    // trial plays with it, from the same frame: never a live chain in its place (nothing goes to PX4: not asked)
     function switchPreset(preset) {
+        if (replaying) {
+            pendingReplay = { folder: replayFolder, preset: preset, frame: replayFrame }
+            stopChain()
+            replayRestart.restart()
+            return
+        }
         if (!chainRunning) { startChain(preset); return }
         pendingPreset = preset
         if (following && chainActive)
