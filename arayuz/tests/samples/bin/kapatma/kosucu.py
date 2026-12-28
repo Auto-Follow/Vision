@@ -13,7 +13,9 @@ leaves nothing behind. It signals only its own child (the interface) and process
 
   --ac <spec>             a stand-in started before the interface (repeated): px4, gz,
                           zincir:<argument>, kayit:<name>, kutu, konum, kopru (sim_kutu_paylas,
-                          sim_konum_paylas, sim_px4_kopru), yon (sim_yon_paylas, started from a
+                          sim_konum_paylas, sim_px4_kopru), oynatma (a second vision_zinciri, named
+                          oynatma in the events: it plays a trial folder given relative to its own
+                          working folder, after an option that takes a value), yon (sim_yon_paylas, started from a
                           terminal), qgc (QGroundControl: argv[0] its AppImage, run by
                           bash). "@baska" after it: in another Gazebo partition, named
                           <kind>_baska in the events (the interface must never signal it)
@@ -96,6 +98,7 @@ class Run:
         work folder."""
         kind, _, value = spec.partition(":")
         env = self.env
+        cwd = None
         if spec.endswith("@baska"):
             kind, value = kind.removesuffix("@baska"), value.removesuffix("@baska")
             env = dict(self.env)
@@ -116,6 +119,13 @@ class Run:
             )
         elif kind == "zincir":
             command, executable = [str(HERE / "vision_zinciri"), value or "v01_onnx"], None
+        elif kind == "oynatma":
+            command, executable = (
+                [str(HERE / "vision_zinciri"), "--taban", "v01_onnx", "kayitlar"],
+                None,
+            )
+            cwd = HERE.parent.parent  # samples
+            env = {**env, "AF_SAHTE_AD_BASKA": "oynatma"}
         elif kind == "kayit":
             command, executable = [str(HERE / "sim_kayit"), value or "deneme"], None
         elif kind in HELPERS:
@@ -135,6 +145,7 @@ class Run:
                     command,
                     executable=executable,
                     env=env,
+                    cwd=cwd,
                     stdin=subprocess.DEVNULL,
                     stdout=log,
                     stderr=subprocess.STDOUT,

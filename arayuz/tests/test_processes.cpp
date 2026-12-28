@@ -7,7 +7,9 @@
 #include <QDir>
 #include <QFile>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QScopeGuard>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -53,6 +55,8 @@ private slots:
 	void oldLogsAreDeletedOnlyTheInterfacesOwn();
 	void startedAndStoppedEvents();
 	void findsThePx4Bridge();
+	void aPlaybackIsToldFromALiveChain();
+	void theChainsOptionsAreTheOnesItHas();
 	void aRecorderAndItsChildAreOneProcess();
 	void aFileOpenInAnotherProgramIsNotItsScript();
 	void everyWayToStartAScriptIsFound();
@@ -138,6 +142,50 @@ void TestProcesses::findsOnlyOurPartition()
 
 // the interface starts the PX4 bridge itself (and does not start a second one): the finder knows it, by its script
 // (python3 .../px4_kopru.py) and by its short command (the bash wrapper before it execs python)
+// vision_zinciri <trial folder> plays it, <preset> is fed live; each chain by its own folder and arguments
+void TestProcesses::aPlaybackIsToldFromALiveChain()
+{
+	QTemporaryDir root, work;
+	const QString r = root.path(), w = work.path(), command = "/v/.venv/bin/vision_zinciri";
+	QVERIFY(QDir(w).mkpath("denemeler/2026-12-14_deneme") && QDir(w).mkpath("kayit_yeri"));
+	addProcess(r, 100, {"python3", command, "denemeler/2026-12-14_deneme"}, "p", "python3", w); // relative to its folder
+	addProcess(r, 101, {"python3", command, "denemeler/2026-12-14_deneme"}, "p", "python3", w + "/kayit_yeri"); // not there
+	addProcess(r, 102, {"python3", command, "--kayit", w + "/kayit_yeri", "v01_onnx"}, "p", "python3", w);
+	addProcess(r, 103, {"python3", command, "--taban", "v01_onnx", w + "/denemeler/2026-12-14_deneme", "--duraklat"}, "p", "python3", "/");
+	addProcess(r, 104, {"python3", command, "--etkin", "--profil=sim", "--kay", "x", "coco_onnx"}, "p", "python3", w);
+	addProcess(r, 105, {"python3", command, "denemeler/2026-12-14_deneme"}, "p", "python3");    // its folder is not known
+	addProcess(r, 106, {"python3", command}, "p", "python3", w);
+	QStringList found;
+
+	for (const auto &p : ProcessFinder::scan(r, "p", 1)) { found << p.label().section(' ', 1) + (p.replay ? " kayıttan" : " canlı"); }
+
+	QCOMPARE(found, QStringList({"2026-12-14_deneme kayıttan", "2026-12-14_deneme canlı", "v01_onnx canlı", "2026-12-14_deneme kayıttan",
+				     "coco_onnx canlı", "2026-12-14_deneme canlı", " canlı"}));
+
+	ProcessFinder finder(r, "p");
+	finder.scanNow();
+	QCOMPARE(finder.chains(true), QStringList({"2026-12-14_deneme", "2026-12-14_deneme"}));
+	QCOMPARE(finder.chains(false).size(), 5);
+}
+
+// the options of the chain's command line that take a value, as src/vision/zincir/ana.py declares them: a new one there
+// must come here too
+void TestProcesses::theChainsOptionsAreTheOnesItHas()
+{
+	QFile file(QStringLiteral(AF_TEST_DATA) + "/../../../src/vision/zincir/ana.py");
+	QVERIFY(file.open(QIODevice::ReadOnly));
+	const QString text = QString::fromUtf8(file.readAll()).section("def _ayristirici()", 1, 1).section("return ayristirici", 0, 0);
+	const QSet<QString> flags{"--etkin", "--duraklat"};
+	QSet<QString> options;
+	auto all = QRegularExpression("\"(--[a-z]+)\"").globalMatch(text);
+
+	while (all.hasNext()) { options << all.next().captured(1); }
+
+	QVERIFY(options.contains(flags));
+	const QStringList &known = ProcessFinder::chainValueOptions();
+	QCOMPARE(options - flags, QSet<QString>(known.begin(), known.end()));
+}
+
 void TestProcesses::findsThePx4Bridge()
 {
 	QTemporaryDir root;
@@ -189,7 +237,7 @@ void TestProcesses::everyWayToStartAScriptIsFound()
 		{{"/usr/bin/python3", "-B", "/a/tez/sim/px4_kopru.py", "--px4", "0"}, "sim_px4_kopru:"},
 		{{"python3", "af_los_gonder.py"}, "af_los_sender:"},
 		{{"/b/.venv/bin/python3", "/b/.venv/bin/vision_zinciri", "coco_onnx"}, "vision_zinciri:coco_onnx"},
-		{{"/b/.venv/bin/python", "-m", "vision.zincir", "--kayit", "/k"}, "vision_zinciri:/k"},
+		{{"/b/.venv/bin/python", "-m", "vision.zincir", "--kayit", "/k"}, "vision_zinciri:"},
 		{{"python3", "-um", "vision.zincir", "kusursuz"}, "vision_zinciri:kusursuz"},
 		{{"python3", "-mvision.zincir", "kusursuz"}, "vision_zinciri:kusursuz"},
 		{{"vision_zinciri", "kusursuz"}, "vision_zinciri:kusursuz"}

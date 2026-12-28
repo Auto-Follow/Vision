@@ -24,6 +24,7 @@ class TestStopAll : public QObject
 private slots:
 	void whatEachPurposeStops();
 	void theOpeningsQuestion();
+	void aPlaybackBesideALiveChainStays();
 	void inOrderOneAfterTheOther();
 	void sigtermAfterItsTime();
 	void theRecordingNeverGetsSigterm();
@@ -100,6 +101,22 @@ void TestStopAll::theOpeningsQuestion()
 	Facts gazebo;
 	gazebo.gazebo = true;
 	QVERIFY(!StopPlan::leftovers(gazebo));            // a Gazebo alone: OrphanWatch's warning, as before
+}
+
+// a chain fed by the sim and one that plays a trial: Simi kapat's step is over when only the playback is left; closing the
+// interface waits for both
+void TestStopAll::aPlaybackBesideALiveChainStays()
+{
+	Facts f;
+	f.chain = f.px4 = true;
+	StopPlan sim, app;
+	QCOMPARE(sim.begin(StopPlan::SimClose, f, 0).last(), (Action{"interrupt", "zincir"}));
+	QCOMPARE(app.begin(StopPlan::AppClose, f, 0).last(), (Action{"interrupt", "zincir"}));
+	f.chainReplay = true;                             // the live one is gone
+	QCOMPARE(sim.tick(f, 250), QList<Action>({{"interrupt", "px4"}}));
+	QCOMPARE(app.tick(f, 250), QList<Action>());
+	f.chain = false;
+	QCOMPARE(app.tick(f, 500), QList<Action>({{"interrupt", "px4"}}));
 }
 
 void TestStopAll::inOrderOneAfterTheOther()

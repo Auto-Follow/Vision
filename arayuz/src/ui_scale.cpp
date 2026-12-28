@@ -20,6 +20,7 @@
 namespace
 {
 constexpr char kVariable[] = "QT_SCALE_FACTOR";
+constexpr char kReopened[] = "AUTO_FOLLOW_YENIDEN_ACILDI"; // "Uygula" opened this one
 constexpr char kRoom[] = "AUTO_FOLLOW_EKRAN"; // "<width>x<height>": the screen's room, from the start before this one
 
 // The value of "--name value" or "--name=value" (QCommandLineParser's forms); empty when not given
@@ -92,6 +93,9 @@ void UiScale::reopenToFit(const Choice &choice, const QSize &room, const QList<Q
 	else if (choice.setHere) { qunsetenv(kVariable); }
 
 	qputenv(kRoom, QByteArray::number(room.width()) + 'x' + QByteArray::number(room.height()));
+
+	if (choice.reopened) { qputenv(kReopened, "1"); }
+
 	QList<QByteArray> copies = arguments;
 	std::vector<char *> list;
 
@@ -100,6 +104,7 @@ void UiScale::reopenToFit(const Choice &choice, const QSize &room, const QList<Q
 	list.push_back(nullptr);
 	execv(QFile::encodeName(QCoreApplication::applicationFilePath()).constData(), list.data());
 	qunsetenv(kRoom);
+	qunsetenv(kReopened);
 	fprintf(stderr, "Arayüz ekrana sığan ölçekle yeniden açılamadı\n");
 }
 
@@ -112,6 +117,8 @@ UiScale::Choice UiScale::prepare(int argc, char **argv)
 	const double factor = c.variable.toDouble();
 	const QList<QByteArray> room = qgetenv(kRoom).split('x');
 	qunsetenv(kRoom);
+	c.reopened = qEnvironmentVariableIsSet(kReopened);
+	qunsetenv(kReopened); // not for the programs the interface starts
 
 	if (!given.isEmpty() && choiceOf(given) == 0) {
 		fprintf(stderr, "--olcek şunlardan biri olmalı: 80 90 100 110 125 150 175 200 (verilen: %s); yok sayıldı\n",
@@ -163,6 +170,8 @@ UiScale::UiScale(const Choice &choice, const QString &restarter, bool offscreen,
 UiScale::~UiScale()
 {
 	if (!_restart) { return; }
+
+	qputenv(kReopened, "1");
 
 	if (!QProcess::startDetached(_program, _arguments, _workDir)) {
 		fprintf(stderr, "Arayüz yeniden açılamadı: %s\n", qPrintable(_program));

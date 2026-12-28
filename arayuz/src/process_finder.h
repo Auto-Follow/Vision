@@ -15,6 +15,8 @@
 #include <QThread>
 #include <QVariantList>
 
+#include <functional>
+
 struct FoundProcess {
 	int pid{0};
 	QString kind;      // "px4", "gz_server", "gz_gui", "sim_yon_paylas", ..., "vision_zinciri", "af_los_sender", "qgc"
@@ -22,6 +24,7 @@ struct FoundProcess {
 	int instance{-1};  // px4: -i <n> (0 when not given)
 	int systemId{-1};  // px4: its MAVLink system id when its parameter file confirms instance + 1, -1 = not sure
 	QString partition; // GZ_PARTITION of the process ("" = none)
+	bool replay{false}; // vision_zinciri: plays a recorded trial (its argument is a folder), fed by no sim
 	int parent{0};     // its parent's number (/proc/<pid>/stat), 0 = not known
 
 	QString label() const; // Turkish name for the screen and the events
@@ -94,6 +97,11 @@ public:
 	// how many were signalled
 	Q_INVOKABLE int interrupt(const QString &kind) { return signalKind(kind, 2); }
 	Q_INVOKABLE int terminate(const QString &kind) { return signalKind(kind, 15); }
+	// the chains, each by what it runs itself: the names of the ones that play a trial (replay) or are fed live
+	QStringList chains(bool replay) const;
+	int signalLiveChains(int signal); // the ones fed live only
+	// vision_zinciri's options that take a value (Vision src/vision/zincir/ana.py): the value is not what it runs
+	static const QStringList &chainValueOptions();
 	// the interface itself stopped this process (Durdur, Simi kapat, Hepsini durdur ...): its end is no failure
 	Q_INVOKABLE bool wasSignalled(int pid) const { return _signalled.contains(pid); }
 
@@ -104,6 +112,7 @@ signals:
 private:
 	void apply(const QList<FoundProcess> &scanned);     // window thread
 	int signalKind(const QString &kind, int signal);
+	int signalTo(int signal, const std::function<bool(const FoundProcess &)> &chosen);
 
 	QString _procRoot, _partition;
 	QThread _thread;

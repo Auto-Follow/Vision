@@ -25,5 +25,7 @@ shift 1
 printf '%s\n' "$@" > "$record.beklenen"
 cmp -s "$record.beklenen" "$record" || { echo "BAŞARISIZ: yeniden açılış başka argümanlarla:"; diff "$record.beklenen" "$record"; exit 1; }
 echo "geçti: arayüz kapandıktan sonra aynı argümanlarla yeniden açıldı (sahte yeniden başlatıcı)"
+[ "$(cat "$record.ortam")" = 1 ] || { echo "BAŞARISIZ: açılan arayüze yeniden açıldığı söylenmedi"; exit 1; }
+echo "geçti: açılan arayüz yeniden açıldığını biliyor (önceki oturumdan kalanları sormaz)"
 grep -qx "$line" "$layout" || { echo "BAŞARISIZ: ayar dosyasında '$line' yok"; exit 1; }
 echo "geçti: ayar dosyasında $line"
