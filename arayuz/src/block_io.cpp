@@ -226,6 +226,24 @@ QString sourceTextOf(const QString &slot)
 	return program.isEmpty() ? QString() : program + QStringLiteral("'ın /auto_follow/sim_durum mesajı");
 }
 
+// a part of the path is null as a whole ("input": null: the chain did not call the block this frame; "auto_follow": null:
+// the follow mode does not run): everything in it is empty, the place is not missing
+bool emptyOnTheWay(const QVariant &root, const QString &path)
+{
+	const QStringList parts = path.split('.');
+
+	for (int n = 1; n < parts.size(); n++) {
+		bool found = false;
+		const QVariant part = BlockIo::valueAt(root, parts.mid(0, n).join('.'), &found);
+
+		if (!found) { return false; }
+
+		if (isNull(part)) { return true; }
+	}
+
+	return false;
+}
+
 // the live value of an end in a slot's message: found, value, has (found and not null)
 struct Live {
 	bool found{false};
@@ -248,6 +266,7 @@ Live liveOf(const QVariantMap &end, const IoSource *source)
 	if (!l.messageThere || path.isEmpty()) { return l; }
 
 	l.value = BlockIo::valueAt(source->root, path, &l.found);
+	l.found = l.found || emptyOnTheWay(source->root, path);
 	l.has = l.found && !isNull(l.value);
 	return l;
 }
@@ -269,9 +288,21 @@ IoEndRate rateOf(const IoSource *source, const QString &livePath)
 			 : QStringLiteral("köprü hız bildirmiyor: topic'i PX4'ün ULog akışında yok")};
 }
 
+// the lamp's word: a message that comes with an empty value says what is empty when the card has a word for it
+// (lamp_empty: "hedef yok"); "yok" is a message that does not come, or the last frame's while none comes
+QString lampText(int fresh, const IoSource *source, const Live &live, const QVariantMap &end)
+{
+	const QString empty = end.value("lamp_empty").toString();
+	const bool comes = source != nullptr && source->stalled.isEmpty() && source->ageMs >= 0 && source->ageMs <= BlockIo::STALE_MS;
+	return fresh == BlockIo::Missing && comes && live.found && !live.has && !empty.isEmpty() ? empty : BlockIo::freshText(fresh);
+}
+
 QString freshTip(double expectedHz, const IoSource *source, const Live &live, const QVariantMap &end)
 {
 	QStringList parts;
+	const QString note = end.value("lamp_note").toString(); // the lamp follows something else than the data named
+
+	if (!note.isEmpty()) { parts << QStringLiteral("lamba ") + note; }
 
 	if (expectedHz > 0) { parts << QStringLiteral("beklenen %1/sn").arg(number(expectedHz)); }
 
@@ -647,7 +678,7 @@ QVariantList BlockIo::ends(const QString &slot, const QVariantMap &cards, const 
 		e["fit"] = fit;
 		e["fitText"] = fitText;
 		e["fresh"] = fresh;
-		e["freshText"] = freshText(fresh);
+		e["freshText"] = lampText(fresh, source, live, format);
 		e["freshTip"] = fresh == NoLamp ? QString() : freshTip(expectedHz, source, live, format);
 		QStringList notes;
 
@@ -714,7 +745,8 @@ QVariantList BlockIo::arrowStates(const QVariantMap &cards, const QMap<QString, 
 		const double expectedHz = numberOr(end, "hz", numberOr(made, "hz", -1));
 		const int fresh = freshness(live.has, source != nullptr ? source->ageMs : -1, source != nullptr ? source->hz : -1, expectedHz,
 					    source != nullptr ? source->reportMs : 0, source == nullptr || source->rateComparable);
-		states << QVariantMap{{"fresh", fresh}, {"freshText", freshText(fresh)}, {"freshTip", freshTip(expectedHz, source, live, end)},
+		states << QVariantMap{{"fresh", fresh}, {"freshText", lampText(fresh, source, live, end)},
+			{"freshTip", freshTip(expectedHz, source, live, end)},
 			{"label", names["label"]}, {"labelReal", names["labelReal"]}};
 	}
 

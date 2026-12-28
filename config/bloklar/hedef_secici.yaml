@@ -23,6 +23,7 @@ output:
   rule: "verilen kutulardan biri ya da None; başka bir değer hata sayılır, kare kutusuz geçer"
   live: slot.output.box
   empty: "bu karede hedef yok (None): Pikselden yön çağrılmaz, PX4'e 'hedef yok' gider"
+  lamp_empty: "hedef yok"
   len: 5
   fields:
     - {name: u0, unit: px, what: "sol kenar", key: 0, min: 0}

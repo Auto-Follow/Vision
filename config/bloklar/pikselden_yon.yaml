@@ -23,6 +23,7 @@ input:
   hz: 30
   live: slot.input.uv
   empty: "bu karede hedef yok: blok çağrılmadı"
+  lamp_empty: "hedef yok"
   len: 2
   fields:
     - {name: u, unit: px, what: "yatay, soldan sağa", key: 0, min: 0}
@@ -37,6 +38,7 @@ output:
   rule: "yon_denetle: 3 sonlu sayı, uzunluğu 1 (± 0,001); None: bu kare bir şey söylemez"
   live: slot.output.dir
   empty: "bu karede yön yok (hedef yok ya da çözüm yok)"
+  lamp_empty: "yön yok"
   len: 3
   norm: 1
   fields:

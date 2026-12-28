@@ -29,7 +29,9 @@ interface gets (live; or no_live: why it cannot be seen). An input names the blo
 inputs (one place, so it cannot drift). Every end also names its data (signal: the MAVLink
 message, the topic or the value, at most 40 characters) and how it travels (link, and link_real
 when the real flight differs): the first words of the card's end, as PX4's architecture
-diagram labels its arrows, instead of the neighbouring blocks' names. An input has a format of
+diagram labels its arrows, instead of the neighbouring blocks' names. Beside them stands the
+lamp: lamp_empty is its word for a message that comes with an empty value, lamp_note what it
+follows when that is not the named data. An input has a format of
 its own only when the chain changes the value on the way (via) or nothing makes it. Every new
 key is optional for the reader: the tests ask them of our own cards. The interface (m20) shows
 them and checks the live value against them (bicim_denetle here is the same check, for the
@@ -76,6 +78,8 @@ UC_ALANLARI = {
     "live": ((str,), False),  # the path of the live value in the message the interface gets
     "no_live": ((str,), False),  # why it cannot be seen live
     "empty": ((str,), False),  # what an empty (null) live value means
+    "lamp_empty": ((str,), False),  # the lamp's word for it ("hedef yok"); "yok": no message comes
+    "lamp_note": ((str,), False),  # what the lamp follows, when that is not the named data
     "len": ((int,), False),  # the live value is a list of this many
     "norm": ((int, float), False),  # ... of this length (a direction: 1)
     "fields": ((list,), False),
@@ -84,6 +88,7 @@ UC_ALANLARI = {
     "link_real": ((str,), False),  # how it travels in the real flight, when that differs
 }
 SINYAL_EN_COK = 40  # [characters] the data's name is the first words of the card's end line
+LAMBA_EN_COK = 12  # [characters] the lamp's word stands in the place of "geliyor" and "gecikiyor"
 KAYNAK_ALANLARI = {"slot": ((str,), True), "when": ((str,), False), "via": ((str,), False)}
 ALAN_ALANLARI = {
     "name": ((str,), True),
@@ -197,6 +202,10 @@ def _uc_denetle(dosya: str, uc: str, veri: Any) -> None:
         raise KatalogError(f"{dosya}: {uc}: live ile no_live birlikte olmaz")
     if "live" in veri and "*" in veri["live"].split(".")[:-1]:
         raise KatalogError(f"{dosya}: {uc}.live: * yalnız sonda olur (kayıt listesi)")
+    if "lamp_empty" in veri and "empty" not in veri:
+        raise KatalogError(f"{dosya}: {uc}: lamp_empty yalnız empty ile birlikte olur")
+    if len(veri.get("lamp_empty", "")) > LAMBA_EN_COK:
+        raise KatalogError(f"{dosya}: {uc}.lamp_empty en çok {LAMBA_EN_COK} karakter")
     _sinyali_denetle(dosya, uc, veri)
     if "hz" in veri and not veri["hz"] > 0:
         raise KatalogError(f"{dosya}: {uc}.hz 0'dan büyük olmalı [1/sn]")
