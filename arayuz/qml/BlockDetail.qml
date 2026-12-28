@@ -1114,6 +1114,51 @@ Panel {
                 color: Theme.bad
                 font.pixelSize: 13
             }
+            // the chain refused a model because it cannot tell which of its classes is the person: chosen here, then the
+            // model is loaded again with it. A likely name comes chosen; loading always waits for the click
+            Rectangle {
+                objectName: "model_classes"
+                visible: p.slot === "algilayici" && p.root.modelClasses !== null
+                width: column.width
+                height: classColumn.implicitHeight + 16
+                radius: 3
+                color: "#2b2a22"
+                border.color: Theme.warn
+                Column {
+                    id: classColumn
+                    x: 8; y: 8
+                    width: parent.width - 16
+                    spacing: 6
+                    readonly property var asked: p.root.modelClasses || ({ yol: "", names: [], guess: -1 })
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                        text: classColumn.asked.yol.substring(classColumn.asked.yol.lastIndexOf("/") + 1) + ": hangi sınıf insan? Dosyada "
+                              + classColumn.asked.names.length + " sınıf var, hiçbirinin adı \"person\" değil. Seçene kadar önceki model çalışır."
+                        color: Theme.textPrimary
+                        font.pixelSize: 13
+                    }
+                    Row {
+                        spacing: 8
+                        AfComboBox {
+                            id: classBox
+                            objectName: "model_class"
+                            width: 220
+                            model: classColumn.asked.names
+                            displayText: currentIndex >= 0 ? currentText : "sınıfı seç"
+                            onModelChanged: currentIndex = classColumn.asked.guess
+                        }
+                        AfButton {
+                            objectName: "model_class_load"
+                            text: "Bu sınıfla yükle"
+                            enabled: classBox.currentIndex >= 0 && !p.lockedNow && vision.live
+                            onClicked: p.root.loadModel(classColumn.asked.yol, classBox.currentIndex)
+                        }
+                        AfButton { objectName: "model_class_cancel"; text: "Vazgeç"; onClicked: p.root.modelClasses = null }
+                    }
+                }
+            }
             // PX4'e gönder: shadow / active mode (spec requirement 7)
             Row {
                 visible: p.slot === "gonderici"

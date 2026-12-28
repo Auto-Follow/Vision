@@ -466,7 +466,7 @@ ApplicationWindow {
             var k = root.chainKinds
             delete k[number]
             root.chainKinds = k
-            root.chainAnswer(kind, fields)
+            root.chainAnswer(kind, fields, number)
         }
         function onAnswered(number, ok, message) {
             // no answer yet (the channel's timeout): what waited for the answer stops waiting, but the request is kept:
@@ -569,7 +569,11 @@ ApplicationWindow {
     function setBlockSetting(slot, name, value) {
         askChain({ komut: "ayar", yuva: slot, ad: name, deger: value }, pipeline.slotNameOf(slot) + " " + name + " " + Theme.num(value, 2))
     }
-    function chainAnswer(kind, a) {
+    function chainAnswer(kind, a, number) {
+        if (kind.kind === "model") {
+            if (number === modelAsked && a.tamam !== true && a.siniflar) modelClasses = classesToChoose(kind.yol, a.siniflar)
+            return
+        }
         if ((kind.kind === "save" || kind.kind === "save_as") && a.tamam === true) presets.reload()   // the list shows it
         if (kind.kind === "revert") reverting = false
         else if (kind.kind === "save_as") {
@@ -681,17 +685,19 @@ ApplicationWindow {
     function terminalWord(text) { return /["$`\\!]/.test(text) ? "'" + text.replace(/'/g, "'\\''") + "'" : "\"" + text + "\"" }
     // purpose: optional, sim_kayit --amac="<purpose>" (onto the trial's card); empty: no option. One word with "=":
     // a purpose that starts with "-" would be another option to sim_kayit's argument reader
-    function startRecording(name, purpose) {
+    // video: an option of the catalogue's Kayıt card (sim_kayit --video); "" or "yayin": sim_kayit's own default
+    function startRecording(name, purpose, video) {
         var clean = records.cleanName(name)
         if (clean === "") clean = "deneme"
         var aim = (purpose || "").trim()
         var program = m06Program("sim_kayit", settings.recordCommand)
         if (program === "") return
-        var pid = launcher.start("sim_kayit", program, aim !== "" ? [clean, "--amac=" + aim] : [clean])
+        var options = (aim !== "" ? ["--amac=" + aim] : []).concat(video && video !== "yayin" ? ["--video=" + video] : [])
+        var pid = launcher.start("sim_kayit", program, [clean].concat(options))
         if (pid <= 0) { logEvent("Kayıt başlatılamadı: " + settings.recordCommand, 3); return }
         records.watchJob("sim_kayit", pid, launcher.lastLog, { name: clean })
         logEvent("Kayıt başlıyor: " + shortCommand(settings.recordCommand) + " " + clean + (aim !== "" ? " --amac=" + terminalWord(aim) : "")
-                 + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
+                 + (video && video !== "yayin" ? " --video=" + video : "") + " (günlük " + shortPath(launcher.lastLog) + ")", 1)
         if (!chainRunning) logEvent("Zincir çalışmıyor: zincirin kaydı bu denemeye girmez (girmesi için kayıt sürerken zinciri başlat)", 1)
     }
     // Ö1: the running chain writes its record into the trial folder: asked whoever started the recording and whichever
@@ -756,8 +762,8 @@ ApplicationWindow {
         logEvent(pid > 0 ? "PlotJuggler açılıyor: " + shortPath(folder) : "PlotJuggler açılamadı", pid > 0 ? 1 : 3)
     }
     // Özeti aç: ozet.txt; without it ozet writes it first
-    function openSummary(row) {
-        if (row.hasSummaryText) { openPath(row.folder + "/ozet.txt", "Özet"); return }
+    function openSummary(row, again) {   // again: written anew from the trial's files (after the sim's programs changed)
+        if (row.hasSummaryText && again !== true) { openPath(row.folder + "/ozet.txt", "Özet"); return }
         if (records.jobRunning("sim_ozet")) { logEvent("sim_ozet zaten çalışıyor", 2); return }
         var program = m06Program("sim_ozet", settings.summaryCommand)
         if (program === "") return
@@ -766,14 +772,15 @@ ApplicationWindow {
         logEvent(pid > 0 ? "Özet yazılıyor: " + shortCommand(settings.summaryCommand) + " " + row.folder : "sim_ozet başlatılamadı", pid > 0 ? 1 : 3)
     }
     property var compareResult: ({})    // the newest karsilastir's {folders, folder}
-    function compareTrials(folders) {
+    function compareTrials(folders, withoutVideo) {
         if (folders.length < 2 || folders.length > 3) { logEvent("Karşılaştır: iki ya da üç deneme seç", 2); return }
         if (records.jobRunning("sim_karsilastir")) { logEvent("Bir karşılaştırma zaten sürüyor", 2); return }
         var program = m06Program("sim_karsilastir", settings.compareCommand)
         if (program === "") return
-        var pid = launcher.start("sim_karsilastir", program, folders)
+        var options = withoutVideo === true ? ["--video-yok"] : []
+        var pid = launcher.start("sim_karsilastir", program, folders.concat(options))
         if (pid > 0) records.watchJob("sim_karsilastir", pid, launcher.lastLog, { folders: folders })
-        logEvent(pid > 0 ? "Karşılaştırma başladı: " + shortCommand(settings.compareCommand) + " " + folders.join(" ") + " (günlük " + shortPath(launcher.lastLog) + ")"
+        logEvent(pid > 0 ? "Karşılaştırma başladı: " + shortCommand(settings.compareCommand) + " " + folders.concat(options).join(" ") + " (günlük " + shortPath(launcher.lastLog) + ")"
                          : "sim_karsilastir başlatılamadı: " + settings.compareCommand, pid > 0 ? 1 : 3)
     }
     Connections {
@@ -1379,12 +1386,27 @@ ApplicationWindow {
             if (line && root.sameChain()) root.logEvent(line.text, line.kind)
         }
     }
-    // "Model yükle…": the file's first bytes are checked here, the rest by the chain (m08)
-    function loadModel(path) {
+    // "Model yükle…": the file's first bytes are checked here, the rest by the chain (m08). cls: the number of the class
+    // that is the person, chosen after the chain could not tell (modelClasses); undefined: the chain's own rule
+    function loadModel(path, cls) {
+        modelClasses = null
         modelError = modelCheck.check(path, sim)
         if (modelError !== "") { logEvent("Model reddedildi: " + modelError, 2); return }
         rememberModel(path)
-        askChain({ komut: "model", yol: path }, "model " + path)
+        var named = cls !== undefined
+        modelAsked = askChain(named ? { komut: "model", yol: path, sinif: cls } : { komut: "model", yol: path },
+                              "model " + path + (named ? " · insan sınıfı " + cls : ""), { kind: "model", yol: path })
+    }
+    property int modelAsked: -1        // the newest model request: a late answer of an earlier one offers no classes
+    // the refused model whose person class the chain could not tell: {yol, names (as shown), guess: the likely one or -1}
+    property var modelClasses: null
+    readonly property var personWords: ["person", "persona", "insan", "kisi", "kişi", "human", "people", "pedestrian", "yaya"]
+    function classesToChoose(path, told) {
+        var names = []
+        if (typeof told === "number") { for (var n = 0; n < told; n++) names.push("sınıf " + n) }
+        else { for (var i = 0; i < told.length; i++) names.push(i + " · " + told[i]) }
+        var guess = typeof told === "number" ? -1 : told.findIndex(function (t) { return personWords.indexOf(String(t).trim().toLowerCase()) >= 0 })
+        return names.length > 0 ? { yol: path, names: names, guess: guess } : null
     }
     Connections {
         target: portal

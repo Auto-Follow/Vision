@@ -1,0 +1,79 @@
+{
+ "durum_dosyasi": "../vision/durum_v2.json",
+ "kurallar": [
+  {
+   "istek": {
+    "komut": "model",
+    "yol": "@SENARYO@/../samples/models/ok.onnx"
+   },
+   "cevap": {
+    "tamam": false,
+    "mesaj": "modelde 3 sınıf var ve hangisinin insan olduğu bilinmiyor: tarifte ya da istekte 'sinif' verilmeli",
+    "siniflar": [
+     "araba",
+     "Insan",
+     "agac"
+    ]
+   }
+  },
+  {
+   "istek": {
+    "komut": "model",
+    "yol": "@SENARYO@/../samples/models/ok.onnx",
+    "sinif": 1
+   },
+   "cevap": {
+    "tamam": true,
+    "mesaj": "model ok.onnx (0,4 sn'de yüklendi ve sınandı)"
+   }
+  },
+  {
+   "istek": {
+    "komut": "model",
+    "yol": "@SENARYO@/../samples/models/ok.pt"
+   },
+   "cevap": {
+    "tamam": false,
+    "mesaj": "modelde 3 sınıf var ve hangisinin insan olduğu bilinmiyor: tarifte ya da istekte 'sinif' verilmeli",
+    "siniflar": 3
+   }
+  },
+  {
+   "istek": {
+    "komut": "model",
+    "yol": "@SENARYO@/../samples/models/ok.pt",
+    "sinif": 2
+   },
+   "cevap": {
+    "tamam": true,
+    "mesaj": "model ok.pt (0,4 sn'de yüklendi ve sınandı)"
+   }
+  },
+  {
+   "istek": {
+    "komut": "model",
+    "yol": "@SENARYO@/../samples/models/ok.onnx"
+   },
+   "cevap": {
+    "tamam": false,
+    "mesaj": "modelde 3 sınıf var ve hangisinin insan olduğu bilinmiyor: tarifte ya da istekte 'sinif' verilmeli",
+    "siniflar": [
+     "araba",
+     "Insan",
+     "agac"
+    ]
+   },
+   "gecikme": 1.0
+  },
+  {
+   "istek": {
+    "komut": "model",
+    "yol": "@SENARYO@/../samples/models/ok.pt"
+   },
+   "cevap": {
+    "tamam": false,
+    "mesaj": "bir blok değişimi zaten sürüyor"
+   }
+  }
+ ]
+}

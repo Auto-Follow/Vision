@@ -4,7 +4,7 @@
 echo "sahte karsilastir: $*"
 sleep 1
 parts=()
-for d in "$@"; do parts+=("$(basename "$d")"); done
+for d in "$@"; do [ "$d" = --video-yok ] || parts+=("$(basename "$d")"); done
 root="$(dirname "$(dirname "$1")")/karsilastirmalar"
 name="$(printf '%s__' "${parts[@]}")"
 echo "Yazıldı: $root/${name%__}/"
