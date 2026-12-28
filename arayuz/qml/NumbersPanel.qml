@@ -235,7 +235,7 @@ Panel {
     // PX4's GPS (GPS_RAW_INT; a playback: sensor_gps of its log): the satellites PX4 uses, under them the kind of fix and
     // HDOP; coloured by the limits PX4 itself has for using the GPS (health.h, gpsLevel)
     function gpsGauge(c) {
-        var tip = "PX4'ün kullandığı uydu sayısı (GPS_RAW_INT mesajı).\n3D: konum ve yükseklik var. HDOP küçüldükçe konum kesinleşir.\n"
+        var tip = "PX4'ün kullandığı uydu sayısı (GPS_RAW_INT mesajı).\n3D: konum ve Altitude var. HDOP küçüldükçe konum kesinleşir.\n"
             + "Turuncu: 6'dan az uydu ya da HDOP 2,5'ten büyük; kırmızı:\n3D konum yok (PX4'ün GPS'i kullanma sınırları)."
             + (sim ? "\n\nSimde GPS benzetilmiştir: hep 3D ve 10 uydu." : "")
         var none = function (why) { return { name: c.name, value: "—", unit: "", below: why, tip: tip } }

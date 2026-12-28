@@ -43,6 +43,7 @@ class TestPipeline : public QObject
 	Q_OBJECT
 
 private slots:
+	void boxesBesideThePersonWarn();
 	void percentNeverRoundsToAllOrNothing();
 	void aNewPresetFileShowsInTheList();
 	void boxesFromVersion2();
@@ -647,6 +648,31 @@ void TestPipeline::aNewPresetFileShowsInTheList()
 	QStringList wanted{git.filePath("coco_onnx.yaml"), own.filePath("benim.yaml"), before.filePath("yon_denemesi.yaml")};
 	wanted.sort();
 	QCOMPARE(files, wanted);
+}
+
+// boxes beside the person: the recall stays high, only the IoU tells
+void TestPipeline::boxesBesideThePersonWarn()
+{
+	PipelineInputs in;
+	in.sim = in.chainRunning = in.statusLive = true;
+	auto warning = [&in](double iou, double recall, bool truth) {
+		in.packet = samplePacket("durum_v2.json");
+		QVariantList slots_ = in.packet.value("yuvalar").toList();
+		QVariantMap slot = slots_[1].toMap(), metrics = slot.value("metrikler").toMap();
+		metrics["iou_median"] = iou;
+		metrics["recall"] = recall;       // of 380 visible frames
+		slot["metrikler"] = metrics;
+		slot["gercek"] = truth;
+		slots_[1] = slot;
+		in.packet["yuvalar"] = slots_;
+		return box(Pipeline::boxes(in), "algilayici").value("metricsWarning").toString();
+	};
+	QVERIFY(warning(0.51, 0.969, true).startsWith("Kutular insana tam oturmuyor: IoU 0,51"));
+	QCOMPARE(warning(0.67, 0.969, true), QString());   // a good model's lowest
+	QCOMPARE(warning(0.51, 0.05, true), QString());    // 19 frames found: too few to say
+	QCOMPARE(warning(0.51, 0.969, false), QString());  // no ground truth
+	in.sim = false;
+	QCOMPARE(warning(0.51, 0.969, true), QString());   // a real flight has none either
 }
 
 // a recall of 0.996 is not "%100", a false alarm of 0.004 is not "%0"

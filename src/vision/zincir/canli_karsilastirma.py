@@ -36,6 +36,7 @@ from multiprocessing.connection import Connection
 from types import SimpleNamespace
 from typing import Any
 
+from vision.zincir.blok_dosyasi import hata_metni
 from vision.zincir.bozucu import Bozucu
 from vision.zincir.metrikler import gercek_yon, iou, yuzdelik
 from vision.zincir.preset import blok_bolumu, kimlik
@@ -109,7 +110,7 @@ def _b_cocuk(yuva: str, bolum: dict[str, Any], ayar: dict[str, Any], uc: Connect
     try:
         blok = blok_kur(SimpleNamespace(ayar=ayar, kutu_dinleyici=None), yuva, bolum)
     except BaseException as hata:  # the reason goes back to the chain
-        uc.send(("hata", f"{type(hata).__name__}: {hata}"))
+        uc.send(("hata", hata_metni(hata, bolum.get("yol"))))
         return
     uc.send(("hazir", None))
     while True:
@@ -131,7 +132,7 @@ def _b_cocuk(yuva: str, bolum: dict[str, Any], ayar: dict[str, Any], uc: Connect
             else:
                 cikti = blok.yon(Kutu(*girdi))
         except Exception as e:  # B's error is B's business: None in this frame
-            hata = f"{type(e).__name__}: {e}"
+            hata = hata_metni(e, bolum.get("yol"))
         uc.send((no, cikti, hata, (time.perf_counter() - t0) * 1000.0))
 
 

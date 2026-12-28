@@ -802,6 +802,11 @@ ApplicationWindow {
     function compareTrials(folders, withoutVideo) {
         if (folders.length < 2 || folders.length > 3) { logEvent("Karşılaştır: iki ya da üç deneme seç", 2); return }
         if (records.jobRunning("sim_karsilastir")) { logEvent("Bir karşılaştırma zaten sürüyor", 2); return }
+        // the oldest first, in whatever order they were ticked: the report reads "before, after" (a trial's name starts with its time)
+        folders = folders.slice().sort(function (a, b) {
+            var x = a.substring(a.lastIndexOf("/") + 1), y = b.substring(b.lastIndexOf("/") + 1)
+            return x < y ? -1 : x > y ? 1 : 0
+        })
         var program = m06Program("sim_karsilastir", settings.compareCommand)
         if (program === "") return
         var options = withoutVideo === true ? ["--video-yok"] : []

@@ -18,5 +18,8 @@
   {"wait": 300},
   {"expect": "root.blockWork.algilayici.state === 'testing' && root.blockWork.algilayici.yol === '/b/hafif.py'", "why": "agir.py'nin geç cevabı hafif.py'nin kartına yazılmadı: kart sınanıyor"},
   {"wait_until": "root.blockWork.algilayici.state === 'refused' && root.blockWork.algilayici.mesaj === 'hafif.py takılmadı: run() yok'", "at_most": 10000, "must": true, "why": "hafif.py'nin kendi cevabı kartta"},
+  {"click_item": "view_bloklar"}, {"wait": 300}, {"click_item": "box_algilayici"}, {"wait": 600},
+  {"expect": "(function n(it, d) { if (!it || !it.visible || d > 60) return 0; var k = typeof it.text === 'string' && it.text.indexOf('run() yok') >= 0 && it.contentItem === undefined ? 1 : 0; var c = it.children || []; for (var i = 0; i < c.length; i++) k += n(c[i], d + 1); return k })(blockDetail, 0) === 1", "why": "zincirin ret cevabı kartta bir kez yazar"},
+  {"shot": "tek_ileti.png"},
   {"quit": 0}
 ]}

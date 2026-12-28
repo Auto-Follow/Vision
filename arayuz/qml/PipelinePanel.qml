@@ -249,7 +249,8 @@ Panel {
                             maximumLineCount: 2
                             elide: Text.ElideRight
                             text: parent.parent.b ? parent.parent.b.metrics : ""
-                            color: parent.parent.b && parent.parent.b.groundTruth ? "#c58cff" : Theme.textMuted
+                            color: parent.parent.b && parent.parent.b.metricsWarning ? Theme.warn
+                                   : parent.parent.b && parent.parent.b.groundTruth ? "#c58cff" : Theme.textMuted
                             font.pixelSize: 13
                         }
                     }

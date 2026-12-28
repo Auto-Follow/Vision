@@ -9,7 +9,7 @@ import pytest
 
 from vision.zincir.algilayici_sureci import SurecAlgilayici
 from vision.zincir.blok_dosyasi import dene
-from vision.zincir.bloklar import EnGuvenli, GovdeDogrultusuYon, kamera_sozlugu
+from vision.zincir.bloklar import DosyaSecici, EnGuvenli, GovdeDogrultusuYon, kamera_sozlugu
 from vision.zincir.dongu import HATA_SURESI_S, Zincir
 from vision.zincir.sozlesmeler import Kare, Kutu
 from vision.zincir.tarif import ayar_kur, depo_koku, tarif_bul
@@ -55,6 +55,55 @@ def test_ayri_surecte_sinama_hatalari(tmp_path, tur, metin, neden):
     durum, mesaj, sure = dene(tur, yol, KAMERA, sure_s=2.0)
     assert durum == "HATA" and neden in mesaj
     assert time.monotonic() - t0 < 5.0  # the caller never hangs
+
+
+@pytest.mark.parametrize(
+    "govde, satir, neden",
+    [
+        ("    a = 1\n    return [k[9] for k in [(1, 2)]]\n", 3, "IndexError"),
+        ("    return [\n", 2, "SyntaxError"),
+        ("    return [(0, 0, 10, 10, 2.0)]\n", None, "confidence"),  # the answer is wrong: no line
+    ],
+)
+def test_hata_dosyanin_satirini_soyler(tmp_path, monkeypatch, govde, satir, neden):
+    _dosya(tmp_path, "blok.py", "def algila(resim):\n" + govde)
+    monkeypatch.chdir(tmp_path)  # a relative path too
+    durum, mesaj, _ = dene("algilayici", "blok.py", KAMERA)
+    assert durum == "HATA" and neden in mesaj
+    if satir is None:
+        assert "satır" not in mesaj
+    else:
+        assert mesaj.startswith(f"blok.py satır {satir}: {neden}: ") and "line" not in mesaj
+
+
+def test_calisan_blogun_hatasi_satirini_soyler(tmp_path):
+    """A running block's error of one frame: the detector's from its own process, the selector's."""
+    alg = _dosya(
+        tmp_path,
+        "alg.py",
+        "def algila(resim):\n"
+        "    if resim.max() > 200:\n"
+        "        raise KeyError('x')\n"
+        "    return []\n",
+    )
+    algilayici = SurecAlgilayici({"tur": "dosya", "yol": str(alg), "baslama_s": 20.0}, (48, 64))
+    zincir = Zincir(
+        ayar_kur(tarif_bul("ground_truth")),
+        ZamanliKaynak(),
+        algilayici,
+        EnGuvenli(),
+        GovdeDogrultusuYon(SITL),
+        yaz=lambda s: None,
+    )
+    try:
+        kare = Kare(1.0, 1, 64, 48, resim=np.full((48, 64, 3), 255, np.uint8))
+        assert zincir._bloklar(kare)[3] == "algılayıcı: alg.py satır 3: KeyError: 'x'"
+    finally:
+        algilayici.kapat()
+    sec = _dosya(tmp_path, "sec.py", "def sec(kutular, onceki):\n    return kutular[7]\n")
+    zincir.algilayici, zincir.secici = IyiAlgilayici(), DosyaSecici(str(sec))
+    hata = zincir._bloklar(Kare(1.1, 2, 2304, 1296))[3]
+    assert hata.startswith("hedef seçici: sec.py satır 2: IndexError: ")
 
 
 def test_ornek_bloklar_sinanir():

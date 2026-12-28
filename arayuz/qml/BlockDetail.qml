@@ -191,6 +191,7 @@ Panel {
     property alias followParams: followParams   // The follow mode's AF_ settings: the scenarios read its texts
 
     component Heading: Text { color: Theme.textMuted; font.pixelSize: 13; font.bold: true; topPadding: 6; bottomPadding: 2 }
+    property string settingRefusal: ""   // the refusal a setting's own row shows (chain_answer does not repeat it)
     component Line: Text { width: column.width; wrapMode: Text.WordWrap; color: Theme.textPrimary; font.pixelSize: 13 }
     // one end of the block (the plain card): one line, its lamp, the data's name and how
     // it travels ("hedef yönü (AF_LOS) · MAVLink 2 DEBUG_FLOAT_ARRAY, UDP 14540"), as PX4's architecture diagram labels
@@ -1185,7 +1186,12 @@ Panel {
                 }
             }
             Text {
-                visible: p.slot === "gonderici" || p.slot === "algilayici"
+                objectName: "chain_answer"
+                // the chain's last answer, but not where the card already shows it: in Yeni blok or under the setting it refused
+                readonly property bool shownElsewhere: channel.message !== "" && (newBlockBox.visible && newBlockBox.work.mesaj === channel.message
+                                                       || confidenceBox.visible && confidenceBox.refusal === channel.message
+                                                       || p.settingRefusal === channel.message)
+                visible: (p.slot === "gonderici" || p.slot === "algilayici") && !shownElsewhere
                 width: column.width
                 wrapMode: Text.WordWrap
                 text: channel.waiting ? "deneniyor…" : channel.message !== "" ? "zincir: " + channel.message : ""
@@ -1263,6 +1269,8 @@ Panel {
                     Timer { id: askedTimer; interval: 1500; onTriggered: settingRow.asked = undefined }
                     property int askedNumber: -1   // the request sent when the slider was let go
                     property string refusal: ""   // why the chain did not take it ("" once another one is asked)
+                    onRefusalChanged: p.settingRefusal = refusal
+                    Component.onDestruction: p.settingRefusal = ""
                     Connections {
                         target: channel
                         function onAnswered(number, ok, message) {
@@ -1558,6 +1566,12 @@ Panel {
                         color: Theme.textPrimary; font.pixelSize: 13; font.family: Theme.monoFont
                     }
                 }
+            }
+            Line {
+                objectName: "metrics_warning"
+                visible: text !== ""
+                text: p.box && p.box.metricsWarning ? p.box.metricsWarning : ""
+                color: Theme.warn
             }
             Line {
                 visible: !p.info.metrikler || Object.keys(p.info.metrikler).length === 0

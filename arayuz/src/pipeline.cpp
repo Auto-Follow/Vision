@@ -160,6 +160,24 @@ QString metricsText(const QString &id, const QVariantMap &slot, bool sim)
 	return (sim ? mark : QStringLiteral("ground truth yok · ")) + parts.join(" · ");
 }
 
+// the boxes found do not sit on the person: the recall counts a box from IoU 0.3 on, so it stays high while one's own block
+// forgets to take the letterbox padding back (measured: recall %96,9 at IoU 0,51; good models never went under 0,67)
+static QString metricsWarning(const QString &id, const QVariantMap &slot)
+{
+	static constexpr double LOW_IOU = 0.6;
+	static constexpr double FEWEST_FOUND = 30; // [frames] in the metrics' 30 s
+	const QVariantMap m = slot.value("metrikler").toMap();
+
+	if (id != "algilayici" || !slot.value("gercek").toBool() || !has(m, "iou_median") || m.value("iou_median").toDouble() >= LOW_IOU
+	    || m.value("recall").toDouble() * m.value("visible_frames").toDouble() < FEWEST_FOUND) {
+		return QString();
+	}
+
+	return QStringLiteral("Kutular insana tam oturmuyor: IoU %1 (iyi modelde 0,60'ın üstünde). Bulma oranı bunu göstermez. Kendi bloğunda "
+			      "kutuyu asıl resme geri çevirme adımına (ölçek, dolgu) bak")
+	       .arg(trNumber(m.value("iou_median").toDouble(), 2));
+}
+
 // PX4's Follow Target estimator in a word: "geçerli", "eski", "geçersiz", "yok"
 static QString followTargetState(const QVariantMap &out)
 {
@@ -371,6 +389,7 @@ QVariantList Pipeline::boxes(const PipelineInputs &in)
 				box["live"] = liveText(id, slot, in.packet);
 				box["brief"] = briefText(id, slot, in.packet);
 				box["metrics"] = metricsText(id, slot, in.sim);
+				box["metricsWarning"] = in.sim ? metricsWarning(id, slot) : QString();
 				box["groundTruth"] = slot.value("gercek").toBool();
 				box["reason"] = slot.value("reason");
 				box["mode"] = slot.value("mode");
