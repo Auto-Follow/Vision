@@ -72,6 +72,13 @@ Item {
                 tip: rc.first.hasSummaryText ? "ozet.txt" : "özet henüz yok: önce yazılır (sim_ozet), sonra açılır"
                 onClicked: rc.root.openSummary(rc.first)
             }
+            AfButton {
+                objectName: "rec_summary_again"; text: "Özeti yeniden yaz"
+                visible: rc.count === 1 && rc.first.hasSummaryText === true
+                enabled: rc.first.folder !== records.activeFolder
+                tip: "özet denemenin dosyalarından baştan hesaplanır (sim_ozet), eskisinin üstüne yazılır; sim güncellenince eklenen ölçüler eski denemeye de gelir"
+                onClicked: rc.root.openSummary(rc.first, true)
+            }
             // The follow mode's analysis of the trial's AUTO FOLLOW: only when the one selected trial has it (ozet
             // writes it)
             AfButton {
@@ -91,6 +98,14 @@ Item {
                 enabled: rc.count >= 2 && rc.count <= 3 && !rc.comparing
                 tip: "iki ya da üç denemeyi seç (Ctrl+tık): rapor, grafikler ve yan yana video yazılır (sim_karsilastir)"
                 onClicked: rc.root.compareTrials(rc.selected)
+            }
+            // sim_karsilastir clears its folder first: without the video it would delete the one made before
+            AfButton {
+                objectName: "rec_compare_fast"; text: "Videosuz karşılaştır"; visible: rc.count >= 2 && rc.count <= 3
+                enabled: !rc.comparing && rc.comparison.video !== true
+                tip: rc.comparison.video === true ? "bu karşılaştırmanın videosu zaten var; videosuz yazmak onu silerdi"
+                                                  : "yalnız rapor ve grafikler: yan yana video yazılmadığı için daha çabuk biter"
+                onClicked: rc.root.compareTrials(rc.selected, true)
             }
             Rectangle { width: 1; height: 28; color: Theme.line }
             AfButton {

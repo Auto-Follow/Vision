@@ -1087,6 +1087,12 @@ af_unit_test(test_graphics_card)
 af_scenario(scenario_graphics_card graphics_card.json graphics_card.ini 496 --kip sim --boyut 1920x1080
 	--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/ekran_karti)
 
+# m20 "kalan seçenekler": the model's person class, the comparison without video, the summary again, the record's video
+af_chain_scenario(scenario_model_class model_sinifi.json model_class.json model_class.ini 497 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+af_scenario(scenario_record_options record_options.json record_options.ini 498 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

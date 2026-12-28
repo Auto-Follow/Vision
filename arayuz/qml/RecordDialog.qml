@@ -2,6 +2,7 @@
 // ~/auto-follow-kayitlar/denemeler/<date>_<time>_<name>/. Pressing "■" on the strip again stops it with Ctrl+C.
 // An optional purpose goes to sim_kayit's --amac, onto the trial's card (Kayıtlar shows it on the name);
 // empty at every opening, no option when it is empty.
+// The camera's video: the options of the catalogue's Kayıt card (sim_kayit --video), the stream at every opening.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "."
@@ -20,8 +21,10 @@ Popup {
 
     readonly property string clean: records.cleanName(nameField.text)
     readonly property string purpose: purposeField.text.trim()
-    function ask(defaultName) { nameField.text = defaultName; purposeField.text = ""; open(); nameField.selectAll(); nameField.forceActiveFocus() }
-    function accept() { if (clean === "") return; close(); root.startRecording(clean, purpose) }
+    readonly property var videoOptions: root && root.catalogCards.kayit && root.catalogCards.kayit.options ? root.catalogCards.kayit.options : []
+    property string video: "yayin"
+    function ask(defaultName) { nameField.text = defaultName; purposeField.text = ""; video = "yayin"; open(); nameField.selectAll(); nameField.forceActiveFocus() }
+    function accept() { if (clean === "") return; close(); root.startRecording(clean, purpose, video) }
 
     contentItem: Column {
         spacing: 10
@@ -59,11 +62,30 @@ Popup {
             placeholderTextColor: Theme.textMuted
             onAccepted: d.accept()
         }
+        Text { visible: videoBox.visible; text: "Kamera videosu"; color: Theme.textSecondary; font.pixelSize: 14 }
+        AfComboBox {
+            id: videoBox
+            objectName: "record_video"
+            visible: d.videoOptions.length > 0   // no catalogue read: sim_kayit's own default
+            width: d.availableWidth
+            model: d.videoOptions.map(function (o) { return o.name })
+            currentIndex: d.videoOptions.findIndex(function (o) { return o.option === d.video })
+            onActivated: d.video = d.videoOptions[index].option
+        }
+        Text {
+            objectName: "record_video_note"
+            visible: d.video === "yok"
+            width: d.availableWidth
+            wrapMode: Text.WordWrap
+            text: "Bu deneme kayıttan oynatılamaz, karşılaştırmada yan yana videosu olmaz."
+            color: Theme.warn; font.pixelSize: 14
+        }
         Text {
             width: d.availableWidth
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText // a purpose with <b> is shown as it was typed
             text: "Terminalde: sim_kayit " + d.clean + (d.purpose !== "" ? " --amac=" + d.root.terminalWord(d.purpose) : "")
+                  + (d.video !== "yayin" ? " --video=" + d.video : "")
             color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 14
         }
         Row {
