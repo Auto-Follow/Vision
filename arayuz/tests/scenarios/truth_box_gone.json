@@ -1,0 +1,18 @@
+{"steps": [
+  {"print": "Durum · İnsanı bul simin gerçek kutusunu kullanırken sim_kutu_paylas çalışmıyorsa uyarır; modelle çalışırken uyarmaz"},
+  {"wait_until": "processes.px4Running", "at_most": 5000, "must": true},
+  {"send_udp": "../samples/vision/durum_v2_girdi_cikti.json", "port_expr": "vision.port", "every_ms": 100},
+  {"wait_until": "vision.live", "at_most": 5000, "must": true},
+  {"wait": 300},
+  {"expect": "vision.slotInfo('algilayici').option === 'opencv_onnx' && root.statusItem('Hedef bilgisi').level === 0", "why": "model çalışıyor: gerçek kutu gerekmez"},
+  {"stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"},
+  {"send_udp": "../samples/vision/durum_v2_girdi_cikti.json", "port_expr": "vision.port", "every_ms": 100, "replace": {"\"option\": \"opencv_onnx\"": "'\"option\": \"kusursuz_kutu\"'"}},
+  {"wait_until": "vision.slotInfo('algilayici').option === 'kusursuz_kutu'", "at_most": 5000, "must": true},
+  {"wait": 300},
+  {"expect": "root.statusItem('Hedef bilgisi').level === 2 && root.statusItem('Hedef bilgisi').shortName === 'Ground truth kutusu yok' && root.statusItem('Hedef bilgisi').message.indexOf('sim_kutu_paylas çalışmıyor') > 0", "why": "kutuyu gönderen program yok: uyarı ve ne yapılacağı"},
+  {"click_item": "status"},
+  {"wait": 300},
+  {"no_overflow": true},
+  {"shot": "gercek_kutu_yok.png"},
+  {"quit": 0}
+]}

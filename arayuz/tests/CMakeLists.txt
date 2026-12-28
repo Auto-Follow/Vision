@@ -1093,6 +1093,12 @@ af_chain_scenario(scenario_model_class model_sinifi.json model_class.json model_
 af_scenario(scenario_record_options record_options.json record_options.ini 498 --kip sim --boyut 1920x1080
 	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 
+# the detector is the sim's true box: Durum warns when the program that sends it does not run
+af_scenario(scenario_truth_box_gone truth_box_gone.json truth_box_gone.ini 499 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_sim)
+af_scenario(scenario_truth_box_there truth_box_there.json truth_box_there.ini 500 --kip sim --boyut 1920x1080
+	--proc-kok ${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_yardimci)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)

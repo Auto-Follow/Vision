@@ -56,6 +56,8 @@ public:
 	bool waiting() const { return _waiting; }
 	QString answer() const { return _answer; }
 	QString answerResult() const { return _answerResult; }
+	// PX4 is gone: what it answered (or was asked) is not the next PX4's
+	Q_INVOKABLE void forget();
 
 	// one datagram (the socket, the tests); false when thrown away
 	bool take(const QByteArray &text, double nowMs);

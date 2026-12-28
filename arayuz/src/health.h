@@ -51,13 +51,18 @@ struct Counters {
 // So only going BACK to a sequence heard before counts: TWO_LINKS_RETURNS in TWO_LINKS_WINDOW_S = two links. Then the
 // sequences are kept as long as a link may be silent (TIMEOUT_S), their losses so far (counted while they were still
 // mixed) are dropped, the better one is shown and each one's quality listed. No return for TWO_LINKS_WINDOW_S = one
-// link again, which goes on with its own sequence's counters. Until two links are seen nothing changes: one link is
+// link again, which goes on with its own sequence's counters. A sequence left by its link (the USB cable is pulled) is
+// still there when the other link's 8-bit counter comes round to it, once in 256 frames, and takes frames of it: such a
+// return does not count (the sequence was silent for longer than STREAM_FORGET_S), what the sequence counted before is
+// dropped, and a link silent for LINK_HEARD_S while the other talks is not shown as the better one
+// (test_health: twoLinksEndAfterTheUsbCableIsPulled). Until two links are seen nothing changes: one link is
 // counted exactly as Mission Planner does (tests: recorded cases, a bad radio, a fast bad link; no return in any).
 constexpr int STREAMS = 3;                      // sequences kept per sender
 constexpr int STREAM_AHEAD = 64;                // a jump forward of up to this many is a loss in its sequence
 constexpr double STREAM_FORGET_S = 1.0;         // one link: a sequence silent this long is dropped
 constexpr double TWO_LINKS_WINDOW_S = 10.0;
 constexpr int TWO_LINKS_RETURNS = 6;
+constexpr double LINK_HEARD_S = 2.0;           // two links: one silent this long is not shown, then counts anew
 
 class LinkQuality
 {

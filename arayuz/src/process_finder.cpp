@@ -52,6 +52,23 @@ QString baseName(const QString &path)
 }
 
 // the first argument after index start that is not an option (and not the value of one)
+// what a chain runs, without its folders: a preset's name, a preset file's name, a trial's folder name (a playback; also
+// when its tarif.yaml is given)
+QString shortName(const QString &detail)
+{
+	if (!detail.contains('/')) { return detail; }
+
+	QString path = QDir::cleanPath(detail);
+
+	if (path.endsWith("/tarif.yaml")) { path.chop(11); }
+
+	QString name = path.section('/', -1);
+
+	if (name.endsWith(".yaml")) { name.chop(5); }
+
+	return name.isEmpty() ? detail : name;
+}
+
 QString firstWord(const QStringList &argv, int start)
 {
 	for (int i = start; i < argv.size(); i++) {
@@ -134,7 +151,7 @@ QString FoundProcess::label() const
 
 	if (kind == "af_los_sender") { return "AF_LOS test göndericisi (af_los_gonder.py)"; }
 
-	if (kind == "vision_zinciri") { return detail.isEmpty() ? QStringLiteral("vision_zinciri") : "vision_zinciri " + detail; }
+	if (kind == "vision_zinciri") { return detail.isEmpty() ? QStringLiteral("vision_zinciri") : "vision_zinciri " + shortName(detail); }
 
 	return kind; // the sim commands are shown by their own names
 }

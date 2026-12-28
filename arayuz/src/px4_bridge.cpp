@@ -350,6 +350,15 @@ bool Px4Bridge::requestFollowTarget()
 	return sent;
 }
 
+void Px4Bridge::forget()
+{
+	_answerTimer.stop();
+	_waiting = false;
+	_answer.clear();
+	_answerResult.clear();
+	emit requestChanged();
+}
+
 void Px4Bridge::readAnswers()
 {
 	while (_requestSocket->hasPendingDatagrams()) {
