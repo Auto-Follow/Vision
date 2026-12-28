@@ -77,7 +77,6 @@ QString fixedText(const uchar *p, int place, int size)
 constexpr int MAV_AUTOPILOT_PX4 = 12, MAV_TYPE_GCS = 6, MAV_COMP_ID_AUTOPILOT1 = 1;
 constexpr quint32 MAV_MODE_PROPERTY_NOT_USER_SELECTABLE = 2;
 constexpr int CLOCK_SLOTS = 4; // clocks kept per message kind (more PX4 than two, restarts)
-constexpr int GPS_FIX_TYPE_3D_FIX = 3;
 
 // Adapted from QGroundControl v5.1.4, src/Utilities/Math/QGCMath.cc (QGC::limitAngleToPMPIf),
 // https://github.com/mavlink/qgroundcontrol. Licence: Apache-2.0 (QGC is offered under Apache-2.0 or GPL-3.0).
@@ -343,12 +342,22 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 		break;
 	}
 
-	case GPS_RAW_INT: // QGC (Vehicle.cc:829-852): the position from it only while no GLOBAL_POSITION_INT ever came
-		if (fromAutopilot && compId == MAV_COMP_ID_AUTOPILOT1 && full[28] >= GPS_FIX_TYPE_3D_FIX && !_v.qgc.globalPositionSeen) {
+	case GPS_RAW_INT: { // time_usec u64, lat, lon, alt, eph u16 (HDOP * 100), epv, vel, cog, fix_type, satellites
+		if (!fromAutopilot || compId != MAV_COMP_ID_AUTOPILOT1) { break; }
+
+		// PX4 without a GPS for 1 s sends fix 0 and "not known" (UINT16_MAX, UINT8_MAX: GPS_RAW_INT.hpp)
+		const quint16 eph = readLe<quint16>(full, 20);
+		_v.gps = health::GpsFix{full[28], full[29] == UINT8_MAX ? -1 : int(full[29]), eph == 0 || eph == UINT16_MAX ? qQNaN() : eph / 100.0};
+		_v.gpsMs = nowMs;
+		_v.gpsRate.onMessage(nowMs / 1000.0);
+
+		// QGC (Vehicle.cc:829-852): the position from it only while no GLOBAL_POSITION_INT ever came
+		if (full[28] >= health::GPS_FIX_3D && !_v.qgc.globalPositionSeen) {
 			qgcCoordinate(Coordinate{readLe<qint32>(full, 8), readLe<qint32>(full, 12), readLe<qint32>(full, 16), true});
 		}
 
 		break;
+	}
 
 	case ATTITUDE_QUATERNION: { // QGC (VehicleFactGroup.cc:160-188): from the first one on, ATTITUDE is not read
 		if (!fromAutopilot || compId != MAV_COMP_ID_AUTOPILOT1) { break; }
@@ -655,6 +664,10 @@ QVariantMap MavlinkDecoder::qgcValues(double nowMs) const
 	battery["current"] = q.batterySeen ? qgcNumber(q.batteryCurrent, 2) : QString();
 	battery["chargeState"] = q.batterySeen ? q.chargeState : 0;
 	m["battery"] = battery;
+	QVariantMap gps = _v.gps ? health::gpsValue(*_v.gps) : QVariantMap{{"has", false}};
+	gps["stale"] = _v.gps && health::isStale((nowMs - _v.gpsMs) / 1000.0, _v.gpsRate.nominal(1.0), health::GPS_STALE_MIN_S,
+			health::GPS_STALE_MAX_S);
+	m["gps"] = gps;
 	m["armed"] = _v.armed;
 	m["everArmed"] = q.everArmed;
 	m["armedAtFirstSight"] = q.armedAtFirstSight;

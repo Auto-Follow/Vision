@@ -125,7 +125,11 @@ düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir
 - **Kaydı başka preset'le oynatmak:** Kayıtlar'da "Kayıttan oynat…"ın yanındaki **▾**, kaydı seçtiğin preset'le açar (uçuştaki
   modelin dosyası sende yoksa da işe yarar). Oynatma sürerken Bloklar'daki **Preset ▾** aynı kaydı seçtiğin preset'le, aynı kareden
   yeniden açar; canlı zincire dönmek için önce **Oynatmayı bitir**. Terminalde: `vision_zinciri <deneme klasörü> --taban <preset>`.
-- **Kayıttan oynatırken** Değerler'deki Ground Speed, Altitude, Pitch, Battery gibi değerler denemenin `px4.ulg` dosyasından okunur ve
+- **GPS ve Takip durumu** Değerler'de **✎ Düzenle** listesinden eklenir. GPS uydu sayısını, konum türünü ve HDOP'u gösterir; 6'dan az
+  uydu ya da HDOP 2,5'ten büyükse turuncu, 3D konum yoksa kırmızıdır (PX4'ün kendi sınırları). Gerçek uçuşta Durum'da da GPS satırı
+  vardır. Takip durumu simde ve kayıtta takip modunun kendi durumunu yazar (PASİF, TAKİP, KAYIP_BEKLE, HOLD isteği); gerçek uçuşta
+  yalnız açık ya da kapalı, çünkü PX4 iç durumu MAVLink ile yollamıyor.
+- **Kayıttan oynatırken** Değerler'deki Ground Speed, Altitude, Pitch, Battery, GPS gibi değerler denemenin `px4.ulg` dosyasından okunur ve
   "kayıttan" diye yazar. Denemede `px4.ulg` yoksa ya da o anda kayıtta boşluk varsa "—" ve nedeni görünür.
 
 ## Kapatmak

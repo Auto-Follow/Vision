@@ -113,6 +113,7 @@ private slots:
 	void qgcDistanceIsQtsDistanceTo();
 	void qgcFlightTimeAndDistanceFollowArmAndDisarm();
 	void qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition();
+	void gpsOfTheShownPx4();
 	void qgcBarOfAnotherPx4StartsAnew();
 	// QGC's attitude indicator, "Next WP distance" and battery
 	void qgcAttitudeIndicatorReadsRollAndPitchAsQgc();
@@ -1034,6 +1035,31 @@ void TestMavlink::qgcFlightTimeAndDistanceFollowArmAndDisarm()
 	}
 
 	QCOMPARE(next, int(checks.size()));
+}
+
+// GPS_RAW_INT: satellites, fix and HDOP; PX4 without a GPS; a message that stops coming is not a live value
+void TestMavlink::gpsOfTheShownPx4()
+{
+	MavlinkDecoder d;
+	d.feed(sample("v2_px4.bin"), 1000);
+	const auto gps = [&d](double now) { return d.qgcValues(now).value("gps").toMap(); };
+	QVERIFY(!gps(1000).value("has").toBool() && !gps(60000).value("stale").toBool());
+
+	for (int k = 0; k < 5; k++) { d.feed(sample("v2_qgc_gps_raw.bin"), 2000 + 1000 * k); }
+
+	QCOMPARE(gps(6000).value("text").toString(), QString("10"));
+	QCOMPARE(gps(6000).value("fixText").toString(), QString("3D"));
+	QCOMPARE(gps(6000).value("hdop").toString(), QString("0.9"));
+	QCOMPARE(gps(6000).value("level").toString(), QString("good"));
+	QVERIFY(!gps(10900).value("stale").toBool());
+	QVERIFY(gps(11100).value("stale").toBool());           // 5 s without it
+	d.feed(sample("v2_gps_zayif.bin"), 12000);             // 5 satellites, HDOP 3.1
+	QCOMPARE(gps(12000).value("level").toString(), QString("warn"));
+	QVERIFY(!gps(12000).value("stale").toBool());
+	d.feed(sample("v2_gps_yok.bin"), 13000);               // PX4 lost its GPS: fix 0, the rest not known
+	QCOMPARE(gps(13000).value("level").toString(), QString("bad"));
+	QCOMPARE(gps(13000).value("satellites").toInt(), -1);
+	QCOMPARE(gps(13000).value("hdop").toString(), QString());
 }
 
 void TestMavlink::qgcPositionFromGpsRawIntOnlyWithoutGlobalPosition()

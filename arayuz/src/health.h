@@ -182,6 +182,21 @@ RadioView radioView(int rssi, int remrssi, int noise, int remnoise, int txbuf, i
 constexpr double RADIO_MARGIN_WARN_DB = 5.0, RADIO_MARGIN_LOST_DB = 0.0;
 Level radioLevel(const RadioView &v);
 
+// --- GPS (PX4's sensor_gps, GPS_RAW_INT) -----------------------------------------------------------------------------
+// The limits are PX4's own defaults for using the GPS (ekf2/params_gnss.yaml: EKF2_REQ_FIX 3D, EKF2_REQ_NSATS 6,
+// EKF2_REQ_PDOP 2.5). HDOP is never larger than PDOP, so an HDOP over 2.5 is a PDOP over it too.
+constexpr int GPS_FIX_3D = 3, GPS_MIN_SATELLITES = 6;
+constexpr double GPS_MAX_DOP = 2.5;
+struct GpsFix {
+	int fix{0};              // GPS_FIX_TYPE: 0 no GPS, 1 no fix, 2 2D, 3 3D, 4 DGPS, 5 RTK float, 6 RTK fixed, ...
+	int satellites{-1};      // used by PX4, -1 = not known
+	double hdop{std::numeric_limits<double>::quiet_NaN()};
+};
+QString gpsFixText(int fix);     // Turkish, short: "GPS yok", "konum yok", "2D", "3D", ...
+Level gpsLevel(const GpsFix &g); // Bad: no 3D fix; Warn: few satellites or a high HDOP
+// for the screen: {has, text (satellites), satellites, fix, fixText, hdop (text), level}
+QVariantMap gpsValue(const GpsFix &g);
+
 // --- age and rate ---------------------------------------------------------------------------------------------------
 constexpr double STALE_INTERVALS = 3.0, STALE_MIN_S = 3.0;
 // the battery (SYS_STATUS 1 Hz, on a 1200 B/s radio every 3.5 s, rarer when the radio's buffer fills) is old
@@ -189,6 +204,7 @@ constexpr double STALE_INTERVALS = 3.0, STALE_MIN_S = 3.0;
 // measured interval grows (85 % lost: 3 of them were up to 65 s), and the slowest radio expected (6.5 s) needs 19.5 s
 constexpr double BATTERY_STALE_MIN_S = 5.0;
 constexpr double BATTERY_STALE_MAX_S = 20.0;
+constexpr double GPS_STALE_MIN_S = 5.0, GPS_STALE_MAX_S = 20.0; // PX4 sends it 0.5 to 5 times a second, on the same radio
 bool isStale(double ageS, double nominalIntervalS, double minS = STALE_MIN_S,
 	     double maxS = std::numeric_limits<double>::infinity());
 

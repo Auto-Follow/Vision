@@ -2,7 +2,7 @@
   {"print": "ufk · Değerler: yapay ufuk, sonraki noktaya uzaklık ve batarya verisi yokken gri, '—' ve nedeni; simde PX4'ün sim bataryası; dar kartta (300 px) okunur"},
   {"wait": 800},
   {"qml": "numbersPanel.save(['ground', 'bearing', 'visible', 'lastLoss']); numbersPanel.addQgc()"}, {"wait": 300},
-  {"expect": "numbersPanel.shown.length === 14", "why": "düğmenin 10 öğesi eklendi"},
+  {"expect": "numbersPanel.shown.length === 15", "why": "düğmenin 11 öğesi eklendi"},
   {"expect": "['qgcAttitudeIndicator', 'qgcBattery', 'qgcNextWaypoint'].every(function (id) { var g = numbersPanel.gauge(id); return g.value === '—' && g.below === \"QGC'den MAVLink gelmiyor\" })", "why": "MAVLink yok: üçü de — ve nedeni"},
   {"expect": "(function () { var f = function (it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null }; var a = f(f(numbersPanel, 'gauge_qgcAttitudeIndicator'), 'attitude'); return f(a, 'attitude_none').visible && f(a, 'attitude_roll').rotation === 0 && !f(a, 'attitude_ladder').visible })()", "why": "gri gösterge: ufuk düz, merdiven yok, ortada —"},
   {"send_udp": "../samples/mavlink/v2_heartbeat_disarmed.bin", "port_expr": "mavlink.port", "every_ms": 1000},

@@ -76,7 +76,7 @@ template<typename T> T readLe(const uchar *p)
 
 // one topic's messages: a field by its name, NAN when the message does not have it
 struct Topic {
-	enum Kind { OTHER, ATTITUDE, LOCAL, GLOBAL, HOME, BATTERY, STATUS } kind{OTHER};
+	enum Kind { OTHER, ATTITUDE, LOCAL, GLOBAL, HOME, BATTERY, STATUS, GPS, FOLLOW } kind{OTHER};
 	Fields fields;
 
 	double value(const uchar *data, int size, const QString &name, int index = 0) const
@@ -115,7 +115,7 @@ Topic::Kind kindOf(const QString &name)
 {
 	static constexpr struct { const char *name; Topic::Kind kind; } KINDS[] = {{"vehicle_attitude", Topic::ATTITUDE},
 		{"vehicle_local_position", Topic::LOCAL}, {"vehicle_global_position", Topic::GLOBAL}, {"home_position", Topic::HOME},
-		{"battery_status", Topic::BATTERY}, {"vehicle_status", Topic::STATUS}};
+		{"battery_status", Topic::BATTERY}, {"vehicle_status", Topic::STATUS}, {"sensor_gps", Topic::GPS}, {"auto_follow_status", Topic::FOLLOW}};
 
 	for (const auto &k : KINDS) {
 		if (name == QLatin1String(k.name)) { return k.kind; }
@@ -131,13 +131,13 @@ template<typename T> const T *at(const QVector<T> &track, double t)
 	return it == track.constBegin() ? nullptr : &*(it - 1);
 }
 
-template<typename T> const T *near(const QVector<T> &track, double t)
+template<typename T> const T *near(const QVector<T> &track, double t, double nearS = FlightLog::NEAR_S)
 {
 	const T *e = at(track, t);
 
-	if (!e && !track.isEmpty() && track.first().t - t <= FlightLog::NEAR_S) { return &track.first(); } // the log begins a moment later
+	if (!e && !track.isEmpty() && track.first().t - t <= nearS) { return &track.first(); } // the log begins a moment later
 
-	return e && t - e->t <= FlightLog::NEAR_S ? e : nullptr;
+	return e && t - e->t <= nearS ? e : nullptr;
 }
 }
 
@@ -315,6 +315,22 @@ bool FlightLog::readFile(const QString &file)
 			break;
 		}
 
+		case Topic::GPS: {
+			if (!gps.isEmpty() && t - gps.last().t < OTHER_EVERY_S) { break; }
+
+			const double hdop = value("hdop");
+			gps.push_back({t, {int(value("fix_type")), int(value("satellites_used")), hdop > 0 ? hdop : NAN}});
+			break;
+		}
+
+		case Topic::FOLLOW: {
+			const double state = value("state");
+
+			if (!std::isnan(state) && (follow.isEmpty() || follow.last().state != int(state))) { follow.push_back({t, int(state)}); }
+
+			break;
+		}
+
 		case Topic::OTHER: break;
 		}
 	}
@@ -367,6 +383,10 @@ QVariantMap FlightLog::valuesAt(double t) const
 	power["current"] = b ? MavlinkDecoder::qgcNumber(double(b->ampere), 2) : QString();
 	power["chargeState"] = b ? b->state : 0;
 	m["battery"] = power;
+	const Gps *s = near(gps, t, GPS_NEAR_S);
+	m["gps"] = s ? health::gpsValue(s->fix) : QVariantMap{{"has", false}};
+	const Follow *f = at(follow, t);
+	m["followState"] = f ? f->state : -1;
 	m["attitude"] = QVariantMap{{"has", a != nullptr}, {"roll", a ? double(a->roll) : 0.0}, {"pitch", a ? double(a->pitch) : 0.0},
 				    {"yaw", a ? double(a->yaw) : 0.0}};
 	return m;

@@ -972,6 +972,9 @@ ApplicationWindow {
                            + "%" + hq + " (son paketlerde) · kayıp / gelen " + Math.round(hl.lost) + " / " + Math.round(hl.received)
                            + " · açıldığından beri %" + Theme.num(hl.qgcPercent || 0, 1) + " kayıp (QGC bunu gösterir)" })
         k.push(healthItem(healthAction))
+        // in the sim the GPS is simulated and always good: said only when something is wrong with it
+        var gps = gpsItem()
+        if (!sim || gps.level >= 2) k.push(gps)
         // opened after QGC, PX4's mode list never came: an external mode has no name ("Dış mod 1")
         var unnamed = mavlink.connected && mavlink.modes.length === 0 && mavlink.flightMode.indexOf("Dış mod") === 0
         // two PX4 with one number: the mode and the motors on the screen are now one's, now the other's
@@ -1047,6 +1050,17 @@ ApplicationWindow {
         var px4 = mavlink.batteryState === 2 ? 2 : mavlink.batteryState >= 3 && mavlink.batteryState <= 6 ? 3 : 0
         return { name: "Battery", shortName: "Battery " + (mavlink.battery >= 0 ? "%" + mavlink.battery : batteryWords[mavlink.batteryState]),
                  message: known ? text : "—", level: known ? Math.max(own, px4) : 1 }
+    }
+    // PX4's GPS (GPS_RAW_INT), by the limits PX4 itself has for using it (health.h, gpsLevel)
+    function gpsItem() {
+        var g = mavlink.qgc.gps
+        if (!g || !g.has) return { name: "GPS", level: 1, message: "—" }
+        var text = (g.text !== "" ? g.text + " uydu · " : "") + g.fixText + (g.hdop !== "" ? " · HDOP " + g.hdop.replace(".", ",") : "")
+        if (!mavlink.connected || g.stale)
+            return { name: "GPS", shortName: "GPS bilgisi kesildi", level: mavlink.connected ? 2 : 1,
+                     message: "son değer " + text + (mavlink.connected ? " (bağlantı var, GPS bilgisi gelmiyor)" : " (bağlantı yok)") }
+        return { name: "GPS", shortName: g.level === "bad" ? "GPS konumu yok" : "GPS zayıf", message: text,
+                 level: g.level === "bad" ? (mavlink.armed ? 3 : 2) : g.level === "warn" ? 2 : 0 }   // indoors, on the bench: no fault
     }
     // Telsiz (spec 9): coloured by the worse of the two fade margins the Sağlık panel shows (health.h, radioLevel):
     // "yerde" is what the ground radio hears, "dronda" what the radio on the drone hears

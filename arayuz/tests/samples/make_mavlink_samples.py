@@ -947,6 +947,19 @@ def main() -> None:
     )
     write_tlog(out / "v2_qgc_ucus.tlog", qgc_flight())
 
+    # the GPS gauge: few satellites and a high HDOP; and what PX4 sends without a GPS (fix 0, the
+    # rest "not known": GPS_RAW_INT.hpp). Their own sender, as the ones below
+    gps = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    for name, (fix, eph, satellites) in {
+        "v2_gps_zayif.bin": (3, 310, 5),
+        "v2_gps_yok.bin": (0, 65535, 255),
+    }.items():
+        (out / name).write_bytes(
+            mavlink2.MAVLink_gps_raw_int_message(
+                2000000, fix, 473979670, 85457340, 509200, eph, eph, 65535, 65535, satellites
+            ).pack(gps)
+        )
+
     # ufk (07.12): for QGC's attitude indicator: roll 20, pitch -10 (and yaw 135.4); a steep one
     # (roll -45, pitch 30: the drawing stays in its place). Its own sender: the frames above keep
     # their sequence numbers

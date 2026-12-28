@@ -2,7 +2,7 @@
 """Writes a small PX4 log (px4.ulg) into a sample trial folder, on the trial's own clock.
 
 docs.px4.io, "ULog File Format". A made-up flight: 3 m/s, 9.0 m above home, nose 10 down, the
-battery at %50; armed 60 s before the first picture.
+battery at %50; 12 satellites; the follow mode follows; armed 60 s before the first picture.
 
     make_ulog.py <trial folder>
 """
@@ -23,6 +23,8 @@ FORMATS = {
     "battery_status": "uint64_t timestamp;float voltage_v;float current_a;float remaining;"
     "bool connected;uint8_t warning;",
     "vehicle_status": "uint64_t timestamp;uint64_t armed_time;uint8_t arming_state;",
+    "sensor_gps": "uint64_t timestamp;float hdop;uint8_t fix_type;uint8_t satellites_used;",
+    "auto_follow_status": "uint64_t timestamp;uint8_t state;",
 }
 IDS = {name: number for number, name in enumerate(FORMATS)}
 LAT, LON = 37.74, 29.09
@@ -59,6 +61,9 @@ def main() -> int:
             out.append(data("vehicle_local_position", t, "4f??", -8.5, 3, 0, 0.2, True, True))
             out.append(data("vehicle_global_position", t, "dd", LAT + north / 111195, LON))
             out.append(data("battery_status", t, "3f?B", 15.3, -1, 0.5, True, 0))
+            out.append(data("auto_follow_status", t, "B", 1))
+        if i % 50 == 0:
+            out.append(data("sensor_gps", t, "f2B", 0.8, 3, 12))
     (folder / "px4.ulg").write_bytes(b"".join(out))
     return 0
 

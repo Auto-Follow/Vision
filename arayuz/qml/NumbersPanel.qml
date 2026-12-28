@@ -27,6 +27,7 @@ Panel {
         { id: "droneTilt", name: "Dronun eğimi" }, { id: "height", name: "Dronun Altitude'u" },
         { id: "lastLoss", name: "Son kayıp" }, { id: "lossCount", name: "Kayıp sayısı" },
         { id: "simSpeed", name: "RTF (sim hızı)", simOnly: true },
+        { id: "followState", name: "Takip durumu" },
         // the 3D attitude view (its own, apart from QGC's 2D attitude indicator); its size as that one's (spanOf)
         { id: "attitude3d", name: "Yönelim (3B)", instrument: "attitude3d" },
         // QGC's telemetry bar, PX4's values computed as QGC v5.1.4 computes them (MavlinkDecoder::qgcValues);
@@ -44,18 +45,19 @@ Panel {
         // in the list), its battery (BATTERY_STATUS) and its attitude indicator (QGCAttitudeWidget)
         { id: "qgcNextWaypoint", name: "Sonraki noktaya uzaklık", qgc: "Next WP distance", key: "nextWaypointDistance", unit: "m" },
         { id: "qgcBattery", name: "Battery", special: "battery" },
-        { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude" }
+        { id: "qgcAttitudeIndicator", name: "Yapay ufuk", special: "attitude" },
+        { id: "gps", name: "GPS", special: "gps" }
     ]
     function entryOf(id) { return catalog.filter(function (c) { return c.id === id })[0] }
     function isQgc(c) { return c.qgc !== undefined || c.special !== undefined }
     // QGC's bar values (catalog order); QGC's battery and attitude indicator
     readonly property var qgcIds: catalog.filter(function (c) { return c.qgc !== undefined }).map(function (c) { return c.id })
     readonly property var qgcSpecialIds: catalog.filter(function (c) { return c.special !== undefined }).map(function (c) { return c.id })
-    // what "QGC'deki değerleri ekle" adds, in this order: the bar's eight, the attitude indicator, the battery (the
-    // indicator before the battery: with the four default gauges no cell is left empty in two columns). Next WP
+    // what "QGC'deki değerleri ekle" adds, in this order: the bar's eight, the attitude indicator, the battery and
+    // the GPS (the indicator first: with the four default gauges no cell is left empty between them in two columns). Next WP
     // distance stays in the list below the button: PX4 v1.17 sends it only for a rover, on the X500 it would be empty
     readonly property var qgcSet: ["qgcGroundSpeed", "qgcAltitude", "qgcHomeDistance", "qgcClimbRate", "qgcFlightTime",
-                                   "qgcFlightDistance", "qgcPitch", "qgcRoll", "qgcAttitudeIndicator", "qgcBattery"]
+                                   "qgcFlightDistance", "qgcPitch", "qgcRoll", "qgcAttitudeIndicator", "qgcBattery", "gps"]
     readonly property var qgcMissing: qgcSet.filter(function (id) { return selected.indexOf(id) < 0 })
     // the editor's QGC part: everything of QGC's not shown, the button's first
     readonly property var qgcUnpicked: qgcSet.concat(qgcIds.concat(qgcSpecialIds).filter(function (id) { return qgcSet.indexOf(id) < 0 }))
@@ -114,6 +116,7 @@ Panel {
 
     // the inputs of the numbers (sim: truth; real: estimate); a playback: the recording's truth (spec 14b)
     readonly property var est: root.estimate
+    readonly property var followInfo: root.followInfo
     readonly property bool fromRecord: root.sceneFromRecord
     readonly property var sc: root.sceneNow
     readonly property bool sim: root.sim || fromRecord
@@ -229,6 +232,52 @@ Panel {
                         : comma(b.voltage) + " V · " + comma(b.current) + " A · " + (fromRecord ? "kayıttan" : root.sim ? "PX4 sim" : "PX4") }
     }
 
+    // PX4's GPS (GPS_RAW_INT; a playback: sensor_gps of its log): the satellites PX4 uses, under them the kind of fix and
+    // HDOP; coloured by the limits PX4 itself has for using the GPS (health.h, gpsLevel)
+    function gpsGauge(c) {
+        var tip = "PX4'ün kullandığı uydu sayısı (GPS_RAW_INT mesajı).\n3D: konum ve yükseklik var. HDOP küçüldükçe konum kesinleşir.\n"
+            + "Turuncu: 6'dan az uydu ya da HDOP 2,5'ten büyük; kırmızı:\n3D konum yok (PX4'ün GPS'i kullanma sınırları)."
+            + (sim ? "\n\nSimde GPS benzetilmiştir: hep 3D ve 10 uydu." : "")
+        var none = function (why) { return { name: c.name, value: "—", unit: "", below: why, tip: tip } }
+        if (fromRecord && notLogged !== "") return none(notLogged)
+        if (!fromRecord && !mavlink.everConnected) return none("QGC'den MAVLink gelmiyor")
+        var s = fromRecord ? logged.gps : mavlink.qgc.gps
+        if (!s || !s.has) return none(fromRecord ? "PX4 kaydında bu an yok" : "PX4'ten GPS_RAW_INT gelmedi")
+        if (!fromRecord && mavlink.connected && s.stale) return none("GPS bilgisi kesildi")
+        return { name: c.name, value: s.text === "" ? "—" : s.text, unit: s.text === "" ? "" : "uydu", tip: tip,
+                 valueColor: s.level === "bad" ? Theme.bad : s.level === "warn" ? Theme.warn : Theme.textPrimary,
+                 below: !fromRecord && !mavlink.connected ? "PX4 sustu · son değer"
+                        : s.fixText + (s.hdop !== "" ? " · HDOP " + s.hdop.replace(".", ",") : "") + (fromRecord ? " · kayıttan" : root.sim ? " · PX4 sim" : " · PX4") }
+    }
+
+    // is a follow mode flying, and what it does. The follow mode's own state (PASİF, TAKİP ...) comes from the PX4 bridge in
+    // the sim and from the log in a playback; PX4 does not send it over MAVLink, so in real flight only "Açık"
+    function followGauge(c) {
+        var tip = "Takip modu uçuyor mu ve ne yapıyor.\nTAKİP: insanı izliyor. KAYIP_BEKLE: insan kayboldu, yerinde bekliyor.\n"
+            + "HOLD isteği: insan bulunamadı, PX4'ten Hold istendi. PASİF: mod\ndaha devreye girmedi.\n\n"
+            + "Gerçek uçuşta yalnız açık/kapalı görünür: PX4 modun iç durumunu\nMAVLink ile yollamıyor."
+        var o = { name: c.name, value: "—", unit: "", below: "", tip: tip }
+        var live = !fromRecord && root.sim && bridge.live && followInfo.output !== undefined && followInfo.output !== null
+        var af = live ? followInfo.output.auto_follow : null
+        var mode = fromRecord ? (root.replayValues.mode || "") : mavlink.connected ? mavlink.flightMode : live ? (followInfo.output.mode || "") : ""
+        var state = mode !== "AUTO FOLLOW" ? -1 : fromRecord ? (logged.followState !== undefined ? logged.followState : -1)
+                                                             : af && af.state_machine ? af.state_machine.state : -1
+        if (mode === "") {
+            o.below = fromRecord ? "kayıtta bu anın uçuş modu yok" : mavlink.everConnected ? "PX4 sustu" : "QGC'den MAVLink gelmiyor"
+            return o
+        }
+        if (mode !== "AUTO FOLLOW" && mode !== "Follow Target") {
+            o.value = "Kapalı"
+            o.below = "uçuş modu: " + mode + (fromRecord ? " · kayıttan" : "")
+            return o
+        }
+        o.value = state >= 0 ? bridge.stateTextOf(state) : "Açık"
+        o.valueColor = state === 1 || state < 0 ? Theme.good : state >= 2 ? Theme.warn : Theme.textPrimary
+        o.below = mode + (fromRecord ? " · kayıttan" : live && followInfo.status === "stopped" ? " · son değer"
+                          : mode === "Follow Target" || state >= 0 ? "" : root.sim ? " · iç durum: köprü yok" : " · iç durum gelmiyor")
+        return o
+    }
+
     // the rows of the grid: GridLayout's flow puts each in the next free cell where all of it fits (the cells
     // under and beside a bigger one are taken)
     // The two instruments (attitude indicator, 3D view) take one column each, so that they stand side by side and their
@@ -278,6 +327,8 @@ Panel {
         if (entry && entry.special === "attitude") return qgcAttitude(entry)
         if (entry && entry.instrument === "attitude3d") return attitude3d(entry)
         if (entry && entry.special === "battery") return qgcBattery(entry)
+        if (entry && entry.special === "gps") return gpsGauge(entry)
+        if (id === "followState") return followGauge(entry)
         switch (id) {
         case "ground":
             return { name: tahmin("Yerdeki uzaklık"), value: ground >= 0 ? Theme.num(ground, 1) : "—", unit: ground >= 0 ? "m" : "",
@@ -448,7 +499,7 @@ Panel {
                     fontSize: 13
                     implicitHeight: 24
                     enabled: p.qgcMissing.length > 0
-                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, Altitude, eve uzaklık,\ntırmanma hızı, uçuş süresi, uçuş mesafesi, pitch, roll, yapay ufuk ve\nBattery; aynı PX4 mesajlarından, QGC ile aynı hesapla"
+                    tip: "QGC'nin uçuş ekranındaki değerler: yer hızı, Altitude, eve uzaklık,\ntırmanma hızı, uçuş süresi, uçuş mesafesi, pitch, roll, yapay ufuk,\nBattery ve GPS; aynı PX4 mesajlarından, QGC ile aynı hesapla"
                     onClicked: p.addQgc()
                 }
                 Repeater { model: p.qgcUnpicked; delegate: pickRow }
