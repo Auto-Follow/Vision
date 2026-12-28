@@ -264,6 +264,7 @@ int main(int argc, char **argv)
 	presets.load(parser.isSet("preset-klasoru") ? parser.values("preset-klasoru")
 		     : QStringList{settings.visionDir() + "/config/tarifler", QDir::homePath() + "/auto-follow-kayitlar/tarifler",
 				   QDir::homePath() + "/auto_follow_kayitlar/tarifler"});
+	QObject::connect(&catalog, &BlockCatalog::loaded, &pipeline, [&] { pipeline.setCards(catalog.cards()); simBlocks.setCards(catalog.cards()); });
 	catalog.load(parser.isSet("katalog") ? parser.values("katalog")
 		     : QStringList{settings.visionDir() + "/config/bloklar", autopilot + "/tez/sim/bloklar"});
 

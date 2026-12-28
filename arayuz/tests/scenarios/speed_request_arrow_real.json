@@ -7,6 +7,7 @@
   {"send_udp": "../samples/kopru/dron.json", "port_expr": "bridge.port", "every_ms": 100, "replace": {"\"speed_sp\": 3.4": "'\"speed_sp\": 1.2'"}},
   {"wait_until": "bridge.live", "at_most": 2000, "must": true},
   {"wait": 600},
+  {"qml": "root.setView('bloklar')"},
   {"expect": "!root.sim && root.pipelineArrows[6].text === 'hız isteği'", "why": "gerçek uçuş kipi: sayı yok"},
   {"quit": 0}
 ]}

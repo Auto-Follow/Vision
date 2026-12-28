@@ -451,9 +451,9 @@ SimRowInputs SimBlocks::inputsFrom(const QVariantMap &scene, const QVariantMap &
 	return in;
 }
 
-QVariantList SimBlocks::chipsOf(const QVariantMap &scene, const QVariantMap &cards) const
+QVariantList SimBlocks::chipsOf(const QVariantMap &scene) const
 {
-	return chips(inputsFrom(scene, cards, nowMs()));
+	return chips(inputsFrom(scene, _cards, nowMs()));
 }
 
 QVariantMap SimBlocks::cardInfoOf(const QString &slot, const QVariantMap &scene) const

@@ -47,7 +47,7 @@ Panel {
                                                                + Math.pow(position.output.position[1] - position.input.position[1], 2)) : 0
     // the way the person still has to walk (sim, a route being walked): the points of the route file from the one they are
     // going to on, in the drone's frame. While they go to where the route begins no line is told: the whole way
-    readonly property var routeMsg: root.simChips.length >= 0 ? simBlocks.messageOf("rota") : ({})
+    readonly property var routeMsg: root.routeMessage
     readonly property string routeAsked: root.sim && !fromRecord && live.droneSeen && live.personSeen && routeMsg.output && routeMsg.output.route
                                          ? routeMsg.name || routeMsg.output.route : ""
     readonly property var routePoints: routeAsked !== "" ? scene.routePoints(routeAsked) : []

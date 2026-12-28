@@ -101,7 +101,9 @@ public:
 	// QML: the same with the window's values; scene = {world, personHeight, sceneLive, route, section, percent,
 	// flightMode, replaying}
 	static SimRowInputs inputsFrom(const QVariantMap &scene, const QVariantMap &cards, double nowMs);
-	Q_INVOKABLE QVariantList chipsOf(const QVariantMap &scene, const QVariantMap &cards) const;
+	Q_INVOKABLE QVariantList chipsOf(const QVariantMap &scene) const;
+	// the block catalogue, given when it is read: not with every call (QML converts the whole of it each time)
+	void setCards(const QVariantMap &cards) { _cards = cards; }
 	Q_INVOKABLE QVariantMap cardInfoOf(const QString &slot, const QVariantMap &scene) const;
 	Q_INVOKABLE QString flowTextOf(const QString &slot, const QVariantMap &scene) const;
 	Q_INVOKABLE bool isSimSlotOf(const QString &slot) const { return isSimSlot(slot); }
@@ -136,5 +138,6 @@ private:
 	int _queueDropped{0};
 	QTimer _timer;
 	QMap<QString, Kept> _slots;
+	QVariantMap _cards;
 	int _received{0}, _dropped{0};
 };

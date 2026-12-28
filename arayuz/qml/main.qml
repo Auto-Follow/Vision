@@ -657,8 +657,8 @@ ApplicationWindow {
     }
     // the clock on the button: the Kayıt message's sim duration (m06 Adım 51), else since the interface saw it start
     readonly property int recordSeconds: {
-        // simChips: re-read five times a second with the pipeline (messageOf itself is not a binding)
-        var out = simChips.length >= 0 && recording ? simBlocks.messageOf("kayit").output : undefined
+        // refreshCount: re-read five times a second (messageOf itself is not a binding)
+        var out = refreshCount >= 0 && recording ? simBlocks.messageOf("kayit").output : undefined
         if (out && out.duration_s !== undefined && out.duration_s !== null) return Math.floor(out.duration_s)
         return recording && recordStartSim >= 0 && simStatus.running ? Math.max(0, Math.floor(simStatus.simTime - recordStartSim)) : 0
     }
@@ -1156,21 +1156,36 @@ ApplicationWindow {
         if (slot === "takip_modu" || slot === "dron") return sim ? bridge.flowTextOf(slot, slot === "takip_modu" ? followInfo : droneInfo, bridgeRunning) : ""
         return vision.live ? pipeline.flowTextOf(slot, packet !== undefined ? packet : vision.packet) : ""
     }
-    // the block catalogue as a JS object, made when the catalogue changes (spec 14a: the refresh below passed catalog.cards
-    // twice, five times a second, each read converting the whole catalogue)
+    // the block catalogue as a JS object, made when the catalogue changes (spec 14a: each read of catalog.cards converts
+    // the whole of it); Pipeline and SimBlocks have their own copy (main.cpp)
     readonly property var catalogCards: catalog.cards
+    // the view Bloklar is on the screen: only then are the boxes, the arrows, the SİM row and the card's values made
+    // (m20 "yenileme yükü"); made at once when the view or the card opens, before it is drawn
+    readonly property bool blocksOnScreen: inView("blocks")
+    readonly property bool blockCardOnScreen: isShown("blocks")
+    onBlocksOnScreenChanged: if (blocksOnScreen) refreshPipeline()
+    onBlockCardOnScreenChanged: if (blockCardOnScreen) refreshPipeline()
+    // counts the refreshes: what reads a message five times a second depends on it (messageOf itself is no binding)
+    property int refreshCount: 0
+    property var routeMessage: ({})        // the route's newest message, read once for the Rota row and the top view
     function refreshPipeline() {
-        var chain = processes.isRunning("vision_zinciri")
         // a playback shows the recorded flight, never the bridge's live one (a sim may run at the same time)
         followInfo = sim && !replaying ? bridge.messageOf("takip_modu") : ({})
         droneInfo = sim && !replaying ? bridge.messageOf("dron") : ({})
         replayValues = replaying && timeline.ready ? timeline.valuesAt(replay.t) : ({})
+        positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
+        routeMessage = simBlocks.messageOf("rota")
+        refreshCount++
+        if (blocksOnScreen) refreshBlocks()
+    }
+    function refreshBlocks() {
+        var chain = processes.isRunning("vision_zinciri")
         var px4Card = isShown("blocks") && (selectedBlock === "takip_modu" || selectedBlock === "dron")
         followSeries = sim && !replaying && px4Card ? bridge.series() : ({})
         followTransitions = sim && !replaying ? bridge.transitions() : ({})
         var packet = vision.packet   // once: each read converts the whole datagram
-        pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, catalogCards, mavlink.connected, mavlink.flightMode,
-                                       tiltDeg, mavlink.altitude, followInfo, droneInfo, bridgeRunning)
+        pipelineBoxes = pipeline.boxes(sim, chain, vision.live, packet, mavlink.connected, mavlink.flightMode, tiltDeg,
+                                       mavlink.altitude, followInfo, droneInfo, bridgeRunning)
         // each arrow's lamp: does what it carries arrive at the next block
         pipelineArrows = blockIo.arrowsWithFreshness(pipeline.arrows(sim, chain, vision.live, packet, mavlink.connected,
                                                                       mavlink.flightMode, followInfo, droneInfo))
@@ -1178,8 +1193,7 @@ ApplicationWindow {
             pipelineBoxes = pipeline.boxesInReplay(pipelineBoxes, replay, replayValues)
             pipelineArrows = pipeline.arrowsInReplay(pipelineArrows, replay)
         }
-        simChips = sim ? simBlocks.chipsOf(sceneFacts(), catalogCards) : []
-        positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
+        simChips = sim ? simBlocks.chipsOf(sceneFacts()) : []
         blockInfo = infoOf(selectedBlock)
         blockFlow = flowOf(selectedBlock, packet)
         blockEnds = isShown("blocks") ? blockIo.endsOf(selectedBlock) : []

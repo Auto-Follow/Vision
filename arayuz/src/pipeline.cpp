@@ -511,8 +511,8 @@ QVariantList Pipeline::replayArrows(const QVariantList &arrows, const QVariantMa
 	return out;
 }
 
-QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, const QVariantMap &cards,
-			     bool px4Connected, const QString &flightMode, double tiltDeg, double altitude, const QVariantMap &follow,
+QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const QVariantMap &packet, bool px4Connected,
+			     const QString &flightMode, double tiltDeg, double altitude, const QVariantMap &follow,
 			     const QVariantMap &drone, bool bridgeRunning) const
 {
 	PipelineInputs in;
@@ -520,7 +520,7 @@ QVariantList Pipeline::boxes(bool sim, bool chainRunning, bool statusLive, const
 	in.chainRunning = chainRunning;
 	in.statusLive = statusLive;
 	in.packet = packet;
-	in.cards = cards;
+	in.cards = _cards;
 	in.px4Connected = px4Connected;
 	in.flightMode = flightMode;
 	in.tiltDeg = tiltDeg;

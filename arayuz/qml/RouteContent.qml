@@ -33,8 +33,8 @@ Item {
     readonly property var sections: chosen !== "" ? scene.sections(chosen) : []
     readonly property bool isThisRoute: routeNow === chosen
     // the speed in force as the plugin tells it: [m/s], 0 = the route's own, -1 = not told (no sim, or a plugin built
-    // before the speed could be chosen: oldPlugin). Read five times a second with the SİM row (messageOf is no binding).
-    readonly property var rotaMessage: r.root.simChips.length >= 0 ? simBlocks.messageOf("rota") : ({})
+    // before the speed could be chosen: oldPlugin). Read five times a second (root.refreshPipeline).
+    readonly property var rotaMessage: r.root.routeMessage
     // what the plugin says of the route being walked (null: an older plugin, or on the way to where it begins)
     readonly property var walked: rotaMessage.output || ({})
     readonly property bool canStartInside: !rotaMessage.output || "section_percent" in rotaMessage.output
