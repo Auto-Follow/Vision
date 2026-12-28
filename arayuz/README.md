@@ -118,6 +118,11 @@ düğmesi görünür. Analiz başarısız olduysa dosya olsa da düğme gizlenir
   Autopilot'ta `tez/sim/kur.sh` çalıştırıp simi yeniden aç.
 - **Üstten görünüm** insanın yürüyeceği yolun kalan kısmını çizer; rota bitince çizgi silinir.
 - **Klavye** panelinde yürüme ve koşu hızı − ve + ile değişir (yürüme 0,3–2 m/s, koşu 2,5–6 m/s).
+- **Kumanda** paneli (☰ Paneller → Kumanda stickleri; yalnız simde) QGC'nin sanal kumandası gibidir: solda throttle ve yaw, sağda pitch ve
+  roll. "Stickler kapalı"ya basıp aç, fareyle sürükle; bırakınca ortaya döner. PX4 bunu gerçek kumanda sayar: Hold, Mission ya da
+  AUTO FOLLOW sürerken stick ani oynarsa Position'a geçer ("Pilot took over using sticks"), yavaş oynarsa mod değişmez. Moda dönmek için
+  onu üst çubuktan yeniden seç. Uçuşta stickleri ya da arayüzü kapatırsan PX4 kumanda koptu sayar: 5 sn Hold, sonra Return.
+  QGC'nin sanal kumandası aynı anda açık olmasın: PX4 önce geleni dinler.
 - **Kareyi kaydet** (kamera panelinin üstünde) o anki kareyi çizimsiz, tam boyutta PNG olarak
   `~/auto-follow-kayitlar/kareler/` klasörüne yazar. Kayıttan oynatırken videonun küçültülmüş karesi kaydedilir.
 - **Vision zinciri kartlarında** Gecikme, Her N kare ve Görünen eşiği kaydırıcıyla, zincir çalışırken değişir. Zincir değeri
