@@ -300,8 +300,8 @@ def test_hedef_yokken_bos_deger_bicime_uyar_ve_bos_yazisi_var(tmp_path):
     # the lamp's word beside a message that comes ("yok" alone: no message comes)
     assert secici["lamp_empty"] == katalog["pikselden_yon"]["input"]["lamp_empty"] == "hedef yok"
     assert katalog["pikselden_yon"]["output"]["lamp_empty"] == "yön yok"
-    # the block was not called: the slot's input and output are null as a whole, not their uv and dir (the interface's
-    # samples take this form)
+    # the block was not called: the slot's input and output are null as a whole, not their uv and
+    # dir (the interface's samples take this form)
     yon = _kok(paket, "pikselden_yon")["slot"]
     assert yon["input"] is None and yon["output"] is None
     bozucu = _kok(paket, "bozucu")["slot"]
