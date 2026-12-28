@@ -103,7 +103,7 @@
    "wait": 350
   },
   {
-   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('<b>FOLLOW_TARGET (enlem, boylam, hız)</b> · MAVLink, UDP 14030') === 0",
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('<b>FOLLOW_TARGET (enlem, boylam, hız)</b> · MAVLink 2, UDP 14030') === 0",
    "why": "Follow Target uçarken Takip modu'nun girdisi FOLLOW_TARGET"
   },
   {

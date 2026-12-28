@@ -79,7 +79,7 @@ options:
     input:  # AF_LOS is not used: PX4's own mode follows the shared position
       from: [konum_kaynagi]
       signal: "FOLLOW_TARGET (enlem, boylam, hız)"
-      link: "MAVLink, UDP 14030"
+      link: "MAVLink 2, UDP 14030"
       text: "insanın paylaşılan konumu; AF_LOS kullanılmaz"
     name: Follow Target (PX4'ün)
     owner: PX4
