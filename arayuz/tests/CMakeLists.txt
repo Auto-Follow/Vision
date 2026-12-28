@@ -1078,6 +1078,10 @@ foreach(size 1370x724 1920x1080)
 		--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 endforeach()
 
+# m20 "yenileme yükü": the boxes, the arrows and the SİM row are made only while the view Bloklar is on the screen
+af_scenario(scenario_refresh_load refresh_load.json refresh_load.ini 495 --kip sim --boyut 1920x1080
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
