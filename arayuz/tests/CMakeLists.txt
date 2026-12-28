@@ -63,8 +63,19 @@ af_unit_test(test_health)
 af_unit_test(test_measure)
 # task group 11: the review's findings (px4-commander's requests are never dropped silently)
 af_unit_test(test_px4_command)
-# task group 12: the sim's helpers the interface starts itself
-af_unit_test(test_sim_helpers)
+# task group 12: the sim's helpers the interface starts itself. One test per case, so that they run beside each other: its
+# cases wait for real times (5 s after PX4). The cases are read from the source: a new one is never left out.
+add_executable(test_sim_helpers test_sim_helpers.cpp)
+target_link_libraries(test_sim_helpers PRIVATE af_core Qt5::Test)
+target_compile_options(test_sim_helpers PRIVATE ${AF_WARNINGS})
+target_compile_definitions(test_sim_helpers PRIVATE AF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS test_sim_helpers.cpp)
+file(STRINGS test_sim_helpers.cpp cases REGEX "^\tvoid [A-Za-z0-9]+\\(\\);$")
+foreach(line IN LISTS cases)
+	string(REGEX REPLACE "^\tvoid ([A-Za-z0-9]+).*" "\\1" case "${line}")
+	add_test(NAME test_sim_helpers_${case} COMMAND test_sim_helpers ${case})
+	set_tests_properties(test_sim_helpers_${case} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60 LABELS unit)
+endforeach()
 # the easy shutdown's order and times, and the signals (the whole window: scenario_stop_*, below)
 af_unit_test(test_stop_all)
 # The follow mode's AF_ settings (px4-param show / set / reset, the limits, the read-back) and "Kodu aç"'s files
@@ -618,6 +629,11 @@ set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_surecler.py 
 	${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_yardimci --)
 af_scenario(scenario_helpers_sim_open helpers_sim_open.json helpers_sim_open.ini 110 --kip sim --boyut 1920x1080
 	--proc-kok ${AF_WORK}/proc_yardimci_canli ${AF_HELPERS})
+# the sim closed and "Simi aç" again at once: the closed sim's helpers stop, the new sim gets its own
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_surecler.py ${AF_WORK}/proc_yardimci_yeniden
+	${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_yardimci --)
+af_scenario(scenario_helpers_sim_reopened helpers_sim_reopened.json helpers_sim_reopened.ini 308 --kip sim
+	--boyut 1920x1080 --proc-kok ${AF_WORK}/proc_yardimci_yeniden ${AF_HELPERS})
 unset(AF_RUNNER)
 af_scenario(scenario_helpers_cards helpers_cards.json helpers_cards.ini 111 --kip sim --boyut 1920x1011
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot

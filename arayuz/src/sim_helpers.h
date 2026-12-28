@@ -11,6 +11,8 @@
 //    process finder finds them.
 //  - When the sim the interface opened (or closed from the interface) closes, the three get Ctrl+C (SIGINT), as the
 //    records' sim_kayit does from its button.
+//  - "Simi aç" while the closed sim's helpers still run (they stop within seconds, by that Ctrl+C or by themselves): they
+//    are stopped and new ones started once they are gone, else the new sim would have none.
 //  - Konum kaynağı's "Konum hatası": Gerçekçi (~3 m) starts
 //    sim_konum_paylas with --seed 1 (its default error, the same error sequence at every start of the script and on
 //    every computer; it starts with the script, not with the route: two A trials meet the same errors only if the route
@@ -63,6 +65,14 @@ public:
 		return true;
 	}
 
+	bool ownUp() const { return _ownUp; } // the interface's sim ran when last looked at; its end was not told yet
+	// a new sim is being opened: the end of the one before is not told any more
+	void opened()
+	{
+		_ownUp = false;
+		_goneMs = -1;
+	}
+
 private:
 	bool _ownUp{false};
 	double _goneMs{-1}; // [ms] when PX4 was first missed, -1 = it runs (or the sim is not ours)
@@ -88,7 +98,7 @@ public:
 	static const QStringList KINDS;            // sim_px4_kopru, sim_kutu_paylas, sim_konum_paylas
 	static constexpr double EARLY_MS = 5000;   // [ms] gone this soon after the start: "başlatılamadı" with its reason
 	static constexpr int CHECK_MS = 500;       // [ms] how often a started helper is looked at while it lives
-	static constexpr double RESTART_MS = 5000; // [ms] a helper stopped for a new choice and still there: not started again
+	static constexpr double RESTART_MS = 5000; // [ms] a helper stopped to start again and still there: not started again
 	static const QStringList POSITION_ERRORS;  // gercekci, hatasiz
 	static constexpr double TELL_MS = 5000;    // [ms] one just seen running has this long to tell its error
 	static constexpr double REAL_ERROR_M = 3;  // [m] sim_konum_paylas's own default error (POSITION_ERROR): Gerçekçi
@@ -127,7 +137,7 @@ public:
 	Q_INVOKABLE int stop(const QString &kind);
 	// SIGTERM to the same (the easy shutdown: one that did not stop on Ctrl+C in its time while everything is stopped); no event
 	Q_INVOKABLE int terminate(const QString &kind);
-	Q_INVOKABLE void startAll();               // "Simi aç"
+	Q_INVOKABLE void startAll();               // "Simi aç": a new sim is being opened
 	// once a second from the window (HelperWatch); true when the interface's sim closed and the helpers were stopped
 	Q_INVOKABLE bool watchSim(bool ownSim, bool px4Running);
 	Q_INVOKABLE qint64 ownPid(const QString &kind) const; // the live process the interface started, -1 = none
@@ -160,8 +170,10 @@ private:
 	};
 
 	bool isRunning(const QString &kind) const;
-	void restartDue(); // the ones stopped for a new choice: started again once gone
+	void restartDue(); // the ones stopped for a new choice or a new sim: started again once gone
 	bool found(const QString &kind, qint64 pid) const; // the finder sees this process of the kind
+	int interrupt(const QString &kind); // Ctrl+C to the found ones and to the interface's own; how many
+	bool leaving(const QString &kind) const; // it runs, but was told to stop less than RESTART_MS ago
 	int signalAll(const QString &why);
 	void check();   // the started ones still live?
 	void refresh(); // running, and which started ones the finder sees
@@ -178,7 +190,8 @@ private:
 	QString _shown{"gercekci"}, _note;
 	double _seenMs{-1}; // [ms] when sim_konum_paylas was first seen running, -1 = it does not run
 	bool _exact{true}; // the running one has just what the shown choice starts it with (Gerçekçi: its seed too)
-	QMap<QString, double> _restart; // kind -> when it was stopped to start again with a new choice [ms]
+	QMap<QString, double> _restart; // kind -> when it was stopped to start again (a new choice, a new sim) [ms]
+	QMap<QString, double> _interrupted; // kind -> when it was last sent Ctrl+C [ms]
 	QMap<QString, Own> _own;
 	QStringList _running;
 	HelperWatch _watch;

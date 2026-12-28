@@ -276,6 +276,7 @@ komutları ve kayıt da arayüzden yönetilir. Arayüz yalnız önyüzdür: kasm
     - Arayüzün her programı gibi kendi oturumunda (setsid) başlarlar. Günlük:
       `~/auto-follow-kayitlar/arayuz/gunluk/<ad>_<tarih>.log`.
     - Çalışan ikinci kez başlatılmaz. "Çalışan": süreç bulucu onu görüyor ya da arayüzün başlattığı hâlâ yaşıyor.
+      Sim kapanır kapanmaz yeniden "Simi aç"ta (28.12): kapanan simin yardımcıları durdurulur, durunca yenileri başlar.
     - `sim_yon_paylas` hiçbir zaman kendiliğinden başlamaz (14540'ta Vision zinciriyle çakışır).
     - Ground truth, Konum kaynağı, Takip modu ve Dron kartlarının DURUM bölümünde yardımcının durumu gösterilir: yeşil ya da
       gri nokta, "<komut> çalışıyor / çalışmıyor". Yanında Başlat / Durdur düğmesi vardır (Durdur = Ctrl+C, SIGINT).

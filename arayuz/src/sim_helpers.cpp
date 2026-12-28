@@ -286,6 +286,7 @@ bool SimHelpers::start(const QString &kind)
 		return false;
 	}
 
+	_interrupted.remove(kind);
 	Own own;
 	own.pid = pid;
 	own.startedMs = nowMs();
@@ -302,14 +303,35 @@ bool SimHelpers::start(const QString &kind)
 
 void SimHelpers::startAll()
 {
-	for (const QString &kind : KINDS) { start(kind); }
+	// PX4 of the interface's last sim is gone: its helpers stop soon, before the new PX4 may come
+	const bool closed = _watch.ownUp() && !_finder->px4Running();
+	QStringList again;
+	_watch.opened();
+
+	for (const QString &kind : KINDS) {
+		if (_simMode && isRunning(kind) && (leaving(kind) || (closed && interrupt(kind) > 0))) {
+			_restart[kind] = nowMs();
+			again << kind;
+		} else {
+			start(kind);
+		}
+	}
+
+	if (again.isEmpty()) { return; }
+
+	emit event("Kapanan simin yardımcıları durunca yenileri başlar: " + again.join(", "), 1);
+	_timer.start();
+	refreshPositionError();
 }
 
-int SimHelpers::stop(const QString &kind)
+bool SimHelpers::leaving(const QString &kind) const
 {
-	if (!KINDS.contains(kind)) { return 0; }
+	const auto it = _interrupted.constFind(kind);
+	return it != _interrupted.constEnd() && nowMs() - *it < RESTART_MS && isRunning(kind);
+}
 
-	_restart.remove(kind); // a Durdur wins over a restart that waits
+int SimHelpers::interrupt(const QString &kind)
+{
 	int n = _finder->interrupt(kind);
 	const auto it = _own.find(kind);
 
@@ -319,6 +341,17 @@ int SimHelpers::stop(const QString &kind)
 		if (!found(kind, it->pid) && ::kill(pid_t(it->pid), SIGINT) == 0) { n++; }
 	}
 
+	if (n > 0) { _interrupted[kind] = nowMs(); }
+
+	return n;
+}
+
+int SimHelpers::stop(const QString &kind)
+{
+	if (!KINDS.contains(kind)) { return 0; }
+
+	_restart.remove(kind); // a Durdur wins over a restart that waits
+	const int n = interrupt(kind);
 	emit event(n > 0 ? "Durdur: " + kind + " (Ctrl+C, SIGINT)" : "Durdurulacak " + kind + " bulunamadı", n > 0 ? 1 : 2);
 	return n;
 }
@@ -346,16 +379,7 @@ int SimHelpers::signalAll(const QString &why)
 	_restart.clear(); // the sim closed: nothing starts again
 
 	for (const QString &kind : KINDS) {
-		int n = _finder->interrupt(kind);
-		const auto it = _own.find(kind);
-
-		if (it != _own.end() && alive(it->pid)) {
-			it->stopping = true;
-
-			if (!found(kind, it->pid) && ::kill(pid_t(it->pid), SIGINT) == 0) { n++; }
-		}
-
-		if (n > 0) { names << kind; }
+		if (interrupt(kind) > 0) { names << kind; }
 	}
 
 	if (!names.isEmpty()) { emit event(why + ": sim yardımcılarına Ctrl+C (SIGINT): " + names.join(", "), 1); }
@@ -410,7 +434,7 @@ void SimHelpers::restartDue()
 			start(kind); // says itself why when it does not start (real flight mode, no command)
 		} else if (now - _restart.value(kind) >= RESTART_MS) {
 			_restart.remove(kind);
-			emit event(kind + QStringLiteral(" %1 sn'de durmadı: yeni ayarla başlatılmadı (kartında Durdur, sonra Başlat)")
+			emit event(kind + QStringLiteral(" %1 sn'de durmadı: yeniden başlatılmadı (kartında Durdur, sonra Başlat)")
 				   .arg(RESTART_MS / 1000, 0, 'f', 0), 2);
 		}
 	}

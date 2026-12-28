@@ -94,6 +94,8 @@ private slots:
 	void aHelperThatLeavesAtOnceSaysWhy();
 	void theSimClosingStopsTheStartedOnes();
 	void aMissedScanStopsNothing();
+	void theSimOpenedAgainAtOnceGetsItsOwnHelpers_data();
+	void theSimOpenedAgainAtOnceGetsItsOwnHelpers();
 	void thePositionErrorsOptions();
 	void aNewChoiceRestartsTheRunningOne();
 	void aChoiceWhileItDoesNotRunWaitsForTheNextStart();
@@ -349,6 +351,58 @@ void TestSimHelpers::aMissedScanStopsNothing()
 	QVERIFY(QFile::exists(bridge + ".stopped"));
 }
 
+void TestSimHelpers::theSimOpenedAgainAtOnceGetsItsOwnHelpers_data()
+{
+	QTest::addColumn<bool>("signalled");
+	QTest::newRow("before the closed sim's Ctrl+C") << false;
+	QTest::newRow("just after it, while they stop") << true;
+}
+
+void TestSimHelpers::theSimOpenedAgainAtOnceGetsItsOwnHelpers()
+{
+	// "Simi aç" seconds after the sim closed: the old sim's helpers still run, but stop on their own or by the
+	// interface's Ctrl+C before the new PX4 comes. They are stopped and new ones started, which the old sim's end leaves alone
+	QFETCH(bool, signalled);
+	QTemporaryDir dir, logs, proc;
+	Launcher launcher(logs.path());
+	ProcessFinder finder(proc.path(), "deneme_yb_t", 0);
+	const QString bridge = recordingHelper(dir.path(), "kopru"), position = recordingHelper(dir.path(), "konum");
+	SimHelpers helpers(&launcher, &finder, {{"sim_px4_kopru", bridge}, {"sim_kutu_paylas", "af_yok_boyle_bir_komut_yb"},
+		{"sim_konum_paylas", position}}, false);
+	QSignalSpy events(&helpers, &SimHelpers::event);
+	helpers.setSimMode(true);
+
+	helpers.startAll();
+	const qint64 first = helpers.ownPid("sim_px4_kopru"), firstPosition = helpers.ownPid("sim_konum_paylas");
+	auto cleanup = qScopeGuard([&] {
+		for (qint64 pid : {first, firstPosition, helpers.ownPid("sim_px4_kopru"), helpers.ownPid("sim_konum_paylas")}) {
+			if (pid > 0) { ::kill(pid_t(pid), SIGKILL); }
+		}
+	});
+	QTest::qWait(500); // their traps are set
+	QVERIFY(!helpers.watchSim(true, true));
+	QVERIFY(!helpers.watchSim(true, false)); // the sim closed
+
+	if (signalled) {
+		QTest::qWait(int(OrphanWatch::OWN_WAIT_MS) + 100);
+		QVERIFY(helpers.watchSim(true, false));
+	}
+
+	helpers.startAll(); // opened again: the old ones still run
+	QVERIFY(!anyContains(texts(events), "zaten çalışıyor"));
+	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1", "--seed 1"}), 5000);
+	QTRY_VERIFY_WITH_TIMEOUT(helpers.ownPid("sim_px4_kopru") > 0 && helpers.ownPid("sim_px4_kopru") != first, 5000);
+	const qint64 second = helpers.ownPid("sim_px4_kopru");
+	QCOMPARE(helpers.running(), QStringList({"sim_px4_kopru", "sim_konum_paylas"}));
+
+	QVERIFY(!helpers.watchSim(true, false)); // the new PX4 is not there yet, longer than the old one's wait
+	QTest::qWait(int(OrphanWatch::OWN_WAIT_MS) + 100);
+	QVERIFY(!helpers.watchSim(true, false));
+	QCOMPARE(helpers.ownPid("sim_px4_kopru"), second);
+	QVERIFY(!helpers.watchSim(true, true)); // it came
+	QCOMPARE(helpers.ownPid("sim_px4_kopru"), second);
+}
+
 void TestSimHelpers::thePositionErrorsOptions()
 {
 	// Gerçekçi = sim_konum_paylas's own error with a fixed seed, Hatasız = no error; the others get nothing
@@ -457,7 +511,7 @@ void TestSimHelpers::oneThatDoesNotStopIsNotStartedTwice()
 	QTRY_COMPARE_WITH_TIMEOUT(lines(position + ".args"), QStringList({"--seed 1"}), 3000);
 
 	helpers.setPositionError("hatasiz");
-	QTRY_VERIFY_WITH_TIMEOUT(texts(events).last().startsWith("sim_konum_paylas 5 sn'de durmadı: yeni ayarla başlatılmadı"),
+	QTRY_VERIFY_WITH_TIMEOUT(texts(events).last().startsWith("sim_konum_paylas 5 sn'de durmadı: yeniden başlatılmadı"),
 				 int(SimHelpers::RESTART_MS) + 2000);
 	QCOMPARE(events.last().at(1).toInt(), 2);
 	QCOMPARE(helpers.ownPid("sim_konum_paylas"), pid);
