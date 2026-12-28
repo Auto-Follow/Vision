@@ -23,4 +23,6 @@ derleme ayarında reddediliyor.
 
 **Denenmeyen:** gerçek uçuş kipi gerçek Pi ve telsizle.
 
-**Testler:** birleştirme sonrası ana kopyada koşuldu; sayılar birleştirme commit'inde.
+**Testler (birleşmiş ana kopya):** arayüz 343, zincir 534 (2 atlandı), sim 1216; hepsi geçti. `test_yazi_sozcukleri` bugünkü önceki
+işten beri bir dosya adı yüzünden düşüyordu; istisna yazıldı. `test_zincir_gonderici` bir kez, `test_zincir_preset_kaydet` bir
+kez yoğun koşuda düştü; tek başlarına (5 ve 3 kez) ve sonraki üç bütün koşuda geçtiler, neden araştırılmadı.
