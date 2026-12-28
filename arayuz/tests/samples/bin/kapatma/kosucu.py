@@ -15,10 +15,11 @@ leaves nothing behind. It signals only its own child (the interface) and process
                           zincir:<argument>, kayit:<name>, kutu, konum, kopru (sim_kutu_paylas,
                           sim_konum_paylas, sim_px4_kopru), oynatma (a second vision_zinciri, named
                           oynatma in the events: it plays a trial folder given relative to its own
-                          working folder, after an option that takes a value), yon (sim_yon_paylas, started from a
-                          terminal), qgc (QGroundControl: argv[0] its AppImage, run by
-                          bash). "@baska" after it: in another Gazebo partition, named
-                          <kind>_baska in the events (the interface must never signal it)
+                          working folder, after an option that takes a value), yon
+                          (sim_yon_paylas, started from a terminal), qgc (QGroundControl:
+                          argv[0] its AppImage, run by bash). "@baska" after it: in
+                          another Gazebo partition, named <kind>_baska in the events (the
+                          interface must never signal it)
   --inatci <a,b>          stand-ins that do not leave on Ctrl+C (only SIGTERM stops them)
   --gecikme <name>=<s>    seconds a stand-in takes to leave after Ctrl+C (repeated)
   --kalmali <a,b|hepsi>   stand-ins that must still run when the interface has left; every
