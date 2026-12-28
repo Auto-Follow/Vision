@@ -16,11 +16,18 @@ namespace
 constexpr double DEG = 180.0 / M_PI;
 constexpr double STEP_M = 2.0;             // QGC's TrajectoryPoints: a step shorter than this is not counted
 
+// The tables below are constants, no static QHash: a worker left behind may read at the program's end, where that is destroyed.
 int sizeOf(const QString &type)
 {
-	static const QHash<QString, int> SIZES{{"int8_t", 1}, {"uint8_t", 1}, {"bool", 1}, {"char", 1}, {"int16_t", 2}, {"uint16_t", 2},
-		{"int32_t", 4}, {"uint32_t", 4}, {"float", 4}, {"int64_t", 8}, {"uint64_t", 8}, {"double", 8}};
-	return SIZES.value(type, 0);
+	static constexpr struct { const char *name; int size; } SIZES[] = {{"int8_t", 1}, {"uint8_t", 1}, {"bool", 1}, {"char", 1},
+		{"int16_t", 2}, {"uint16_t", 2}, {"int32_t", 4}, {"uint32_t", 4}, {"float", 4}, {"int64_t", 8}, {"uint64_t", 8},
+		{"double", 8}};
+
+	for (const auto &s : SIZES) {
+		if (type == QLatin1String(s.name)) { return s.size; }
+	}
+
+	return 0;
 }
 
 struct Field { int offset{-1}; QString type; };
@@ -106,10 +113,15 @@ struct Topic {
 
 Topic::Kind kindOf(const QString &name)
 {
-	static const QHash<QString, Topic::Kind> KINDS{{"vehicle_attitude", Topic::ATTITUDE}, {"vehicle_local_position", Topic::LOCAL},
-		{"vehicle_global_position", Topic::GLOBAL}, {"home_position", Topic::HOME}, {"battery_status", Topic::BATTERY},
-		{"vehicle_status", Topic::STATUS}};
-	return KINDS.value(name, Topic::OTHER);
+	static constexpr struct { const char *name; Topic::Kind kind; } KINDS[] = {{"vehicle_attitude", Topic::ATTITUDE},
+		{"vehicle_local_position", Topic::LOCAL}, {"vehicle_global_position", Topic::GLOBAL}, {"home_position", Topic::HOME},
+		{"battery_status", Topic::BATTERY}, {"vehicle_status", Topic::STATUS}};
+
+	for (const auto &k : KINDS) {
+		if (name == QLatin1String(k.name)) { return k.kind; }
+	}
+
+	return Topic::OTHER;
 }
 
 // the last entry at or before t; nullptr: none

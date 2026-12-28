@@ -13,9 +13,11 @@
 #include "camera_item.h"
 #include "camera_source.h"
 #include "delayed_file.h"
+#include "flight_log.h"
 #include "presets.h"
 #include "records.h"
 #include "setup_check.h"
+#include "trial_timeline.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -79,6 +81,8 @@ private slots:
 	void recordsClosedWhileTheCardsAreRead();
 	void recordsClosedWhileAFileDoesNotAnswer();
 	void recordsWorkerLeftToTheProgramsEnd();
+	void trialWorkerLeftToTheProgramsEnd();
+	void flightLogReadToTheProgramsEnd();
 	void cameraFrameFromAnotherThreadIsDrawn();
 	void cameraFramesDoNotPileUp();
 	void cameraItemsDestroyedWhileFramesArrive();
@@ -350,6 +354,54 @@ void TestClosing::recordsWorkerLeftToTheProgramsEnd()
 	delete records;
 	QVERIFY(!programsEnd.late->answered());
 	QCOMPARE(ownThreads(), programsEnd.threads + 2); // the late file's and the worker left behind
+}
+
+// The same for a played trial: the first reading makes the reader's statics, the second waits for its file until they are
+// destroyed and then reads the sections, too.
+void TestClosing::trialWorkerLeftToTheProgramsEnd()
+{
+#ifndef __SANITIZE_ADDRESS__
+	QSKIP("needs AddressSanitizer (a build with -fsanitize=address)");
+#endif
+	programsEnd.base.reset(new QTemporaryDir);
+	const QString trial = programsEnd.base->filePath("deneme"), truth = trial + "/gercek_degerler.csv";
+	QVERIFY(copyTree(QStringLiteral(AF_MADE_DATA "/kayitlar/denemeler/2026-11-28_02-11-31_tam_deneme"), trial));
+	programsEnd.threads = ownThreads();
+	auto *timeline = new TrialTimeline;
+	timeline->load(trial);
+	QTRY_VERIFY_WITH_TIMEOUT(!timeline->sections().isEmpty(), 5000);
+	QTRY_VERIFY_WITH_TIMEOUT((timeline->load(QString()), ownThreads() == programsEnd.threads), 5000); // joined
+	QFile content(truth);
+	QVERIFY(content.open(QIODevice::ReadOnly));
+	const QByteArray bytes = content.readAll();
+	QVERIFY(QFile::remove(truth));
+	programsEnd.late.reset(new DelayedFile(truth, bytes, LATE_CLOSE_MS));
+	QVERIFY(programsEnd.late->made());
+
+	timeline->load(trial);
+	QTest::qWait(500);
+	delete timeline;
+	QVERIFY(!programsEnd.late->answered());
+	QCOMPARE(ownThreads(), programsEnd.threads + 2); // the late file's and the worker left behind
+}
+
+// PX4's log of that trial, read by a worker of its own: the first file does not answer, the second is read at the end.
+void TestClosing::flightLogReadToTheProgramsEnd()
+{
+#ifndef __SANITIZE_ADDRESS__
+	QSKIP("needs AddressSanitizer (a build with -fsanitize=address)");
+#endif
+	const QString log = QStringLiteral(AF_MADE_DATA "/kayitlar/telemetri/denemeler/2026-11-28_02-11-31_tam_deneme/px4.ulg");
+	QVERIFY(FlightLog::read({log}).problem.isEmpty());
+	programsEnd.threads = ownThreads();
+	programsEnd.base.reset(new QTemporaryDir);
+	const QString first = programsEnd.base->filePath("px4.ulg");
+	programsEnd.late.reset(new DelayedFile(first, QByteArray(), LATE_CLOSE_MS));
+	QVERIFY(programsEnd.late->made());
+	std::thread([first, log] { FlightLog::read({first, log}); }).detach();
+	QTest::qWait(500);
+	QVERIFY(!programsEnd.late->answered());
+	QCOMPARE(ownThreads(), programsEnd.threads + 2);
 }
 
 // A frame published on another thread (the worker that shrinks gz frames, GStreamer's, a playback's) is drawn by a
