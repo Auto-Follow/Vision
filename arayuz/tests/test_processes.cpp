@@ -318,6 +318,12 @@ void TestProcesses::startedAndStoppedEvents()
 	finder.scanNow();                                  // nothing changed: no event
 	QCOMPARE(events.count(), 3);
 	QCOMPARE(changed.count(), 1);
+
+	addProcess(r, 202, {"python3", "/a/tez/sim/konum_paylas.py"}, "");   // a second one of the same kind
+	finder.scanNow();
+	QCOMPARE(changed.count(), 2);
+	QCOMPARE(finder.kinds(), QStringList{"sim_konum_paylas"});
+	QCOMPARE(finder.counts(), (QVariantMap{{"sim_konum_paylas", 2}}));
 }
 
 // O3: sim_kayit (kayit.py) starts gercek_degerler.py as its child, which the finder also knows as sim_kayit
