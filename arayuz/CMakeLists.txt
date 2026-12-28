@@ -33,6 +33,7 @@ add_library(af_core STATIC
 	src/camera_source.cpp
 	src/frame_history.cpp
 	src/flight_log.cpp
+	src/graphics_card.cpp
 	src/health.cpp
 	src/launcher.cpp
 	src/layout_store.cpp

@@ -13,6 +13,7 @@
 #include "camera_image_provider.h"
 #include "camera_item.h"
 #include "camera_source.h"
+#include "graphics_card.h"
 #include "launcher.h"
 #include "layout_store.h"
 #include "mavlink_source.h"
@@ -238,6 +239,7 @@ int main(int argc, char **argv)
 	PresetList presets;
 	ModelCheck modelCheck;
 	SetupCheck setupCheck;              // Kurulum denetimi and the route check: m06's own, only run (spec 13)
+	GraphicsCard graphicsCard;          // the card that draws the sim (Durum)
 	BlockFileReader blockFile;          // "Kendi .py dosyam…": the header read without running (spec 12)
 	Records records(settings.recordsDir(), parser.isSet("gazebo-kayitlari") ? parser.value("gazebo-kayitlari")
 			: QDir::homePath() + "/.gz/sim/log", parser.value("disk-siniri").toDouble() * 1e9, nullptr,
@@ -334,6 +336,7 @@ int main(int argc, char **argv)
 	context->setContextProperty("modelCheck", &modelCheck);
 	context->setContextProperty("blockFile", &blockFile);
 	context->setContextProperty("setupCheck", &setupCheck);
+	context->setContextProperty("graphicsCard", &graphicsCard);
 	context->setContextProperty("records", &records);
 	context->setContextProperty("replayVideo", &replayVideo);
 	context->setContextProperty("timeline", &timeline);

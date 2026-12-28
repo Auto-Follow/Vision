@@ -852,6 +852,15 @@ ApplicationWindow {
     // Gazebo's server ended while PX4 runs (it crashed): PX4 waits for it for good, so the sim must be closed and opened
     // again. Not while a sim opens (PX4 first, its server a moment later) nor while one closes (PX4 first)
     property bool gazeboDied: false
+    // which graphics card draws the sim: asked once when a world begins to publish
+    readonly property bool simPublishes: sim && simStatus.running
+    onSimPublishesChanged: if (simPublishes) graphicsCard.ask(settings.autopilotDir); else graphicsCard.clear()
+    function cardItem() {
+        var weak = graphicsCard.state === "zayif" || graphicsCard.state === "yazilim"
+        return { name: "Ekran kartı", shortName: graphicsCard.state === "yazilim" ? "Ekran kartı kullanılmıyor" : "Zayıf ekran kartı",
+                 level: weak ? 2 : graphicsCard.state === "iyi" ? 0 : 1,
+                 message: (graphicsCard.name !== "" ? graphicsCard.name + " · " : "") + graphicsCard.reason }
+    }
     readonly property bool gazeboUp: processes.gzServer
     readonly property bool px4Up: processes.px4Running
     onGazeboUpChanged: {
@@ -882,6 +891,10 @@ ApplicationWindow {
                   : { name: "Sim", shortName: "Sim yavaş", level: avg >= 0 && avg < 0.95 ? 2 : 0, action: { id: "closeSim", text: "Simi kapat" },
                       message: "çalışıyor · RTF " + Theme.num(simStatus.speed, 2) + " (1 = gerçek zaman hızı)"
                                + (avg >= 0 ? " · son 10 sn ortalaması " + Theme.num(avg, 2) : " · ortalama ölçülüyor") })
+        }
+        // before "Sim yavaş" when it is the reason of it: the strip shows the first of the worst
+        if (graphicsCard.state !== "") {
+            if (cardItem().level === 2 && !simStatus.paused) k.unshift(cardItem()); else k.push(cardItem())
         }
         // said only when there is something wrong: the cards of these two would stay empty with no word of why
         if (!vision.portOpen) k.push({ name: "Vision portu", shortName: "Vision portu açılamadı", level: 3,

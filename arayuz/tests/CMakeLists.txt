@@ -1082,6 +1082,11 @@ endforeach()
 af_scenario(scenario_refresh_load refresh_load.json refresh_load.ini 495 --kip sim --boyut 1920x1080
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 
+# m06 "ekran kartı": which graphics card draws the sim, asked of a stand-in for the Autopilot's ekran_karti.py
+af_unit_test(test_graphics_card)
+af_scenario(scenario_graphics_card graphics_card.json graphics_card.ini 496 --kip sim --boyut 1920x1080
+	--autopilot ${CMAKE_CURRENT_SOURCE_DIR}/samples/ekran_karti)
+
 # Every scenario reads the records folder made at test time (af_scenario's --kayit-klasoru): its fixture is appended here,
 # after the scenarios' own set_tests_properties(... FIXTURES_REQUIRED ...), which replace the list. Keep this last.
 get_property(af_scenarios GLOBAL PROPERTY AF_SCENARIO_TESTS)
