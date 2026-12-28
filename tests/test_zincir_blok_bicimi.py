@@ -200,6 +200,9 @@ def _girdili(kart):
         (lambda k: k["output"]["fields"].append(dict(k["output"]["fields"][0])), "iki kez"),
         (lambda k: k["output"].update(signal="x" * 41), "signal en çok 40 karakter"),
         (lambda k: k["output"].update(link=3), "output.link türü yanlış"),
+        (lambda k: k["output"].update(lamp_empty="x" * 13), "lamp_empty en çok 12 karakter"),
+        (lambda k: k["input"].update(lamp_empty="kutu yok"), "lamp_empty yalnız empty ile"),
+        (lambda k: k["output"].update(lamp_note=True), "output.lamp_note türü yanlış"),
         (lambda k: _girdili(k).update(renk=1), r"options\[0\].input.renk bilinmeyen anahtar"),
         (lambda k: _girdili(k).pop("link"), r"options\[0\].input.link eksik"),
         (lambda k: _girdili(k).update(signal="x" * 41), r"options\[0\].input.signal en çok 40"),
@@ -294,6 +297,9 @@ def test_hedef_yokken_bos_deger_bicime_uyar_ve_bos_yazisi_var(tmp_path):
     assert bulundu and deger == []
     for slot, taraf in (("pikselden_yon", "input"), ("pikselden_yon", "output")):
         assert katalog[slot][taraf]["empty"], (slot, taraf)
+    # the lamp's word beside a message that comes ("yok" alone: no message comes)
+    assert secici["lamp_empty"] == katalog["pikselden_yon"]["input"]["lamp_empty"] == "hedef yok"
+    assert katalog["pikselden_yon"]["output"]["lamp_empty"] == "yön yok"
     bozucu = _kok(paket, "bozucu")["slot"]
     assert bozucu["input"]["target"] is False and bozucu["output"]["target"] is False
 
@@ -376,6 +382,8 @@ def test_kamera_topici_simin_yayinladigi_ad():
     assert konu.endswith(yazilan.removeprefix("…")), (yazilan, konu)
     assert "gz.msgs.Image" in uc["carrier"] and "/camera " not in uc["carrier"] + " "
     assert "libcamera" in uc["link_real"] and "CSI" in uc["link_real"]
+    # the message's type is the sim's carrier: the data's name is on the real flight's card too
+    assert "gz.msgs.Image" in uc["link"] and "gz" not in uc["signal"]
 
 
 def test_ayni_programdaki_uclar_kisa_yazili():

@@ -89,6 +89,28 @@
    "no_cut": true
   },
   {
+   "qml": "root.openBlock('kare_kaynagi')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text === '<b>kamera resmi (RGB)</b> · CSI, libcamera (Picamera2)'",
+   "why": "Kamera'nın girdisinde Gazebo'nun mesaj türü yok"
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
    "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('TELEM2') > 0",
    "why": "Takip modu'nun girdisinde TELEM2"
   },

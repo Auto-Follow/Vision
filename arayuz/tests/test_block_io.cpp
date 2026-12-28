@@ -31,6 +31,8 @@ private slots:
 	void theEndsOfACardWithTheirLiveValues();
 	void aValueThatDoesNotFitOrIsNotThere();
 	void theArrowsGetALamp();
+	void theLampSaysWhatIsEmpty();
+	void theTipSaysWhatTheLampFollows();
 	void theValuesOfAChainThatStoppedAreNotShown();
 	void theCardWritesThePortItListensOn();
 	void eachEndTellsItsOwnMeasuredRate();
@@ -71,7 +73,7 @@ QVariantMap cards()
 	 "hedef_secici": {"slot": "hedef_secici", "order": 3, "name": "Hedefi seç",
 	   "input": {"kind": "boxes", "text": "kutular", "from": ["algilayici"]},
 	   "output": {"kind": "box", "text": "seçilen", "carrier": "Kutu ya da None", "hz": 30, "live": "slot.output.box", "len": 5,
-	              "empty": "bu karede hedef yok", "fields": [{"name": "u0", "unit": "px", "key": 0, "min": 0}]}},
+	              "empty": "bu karede hedef yok", "lamp_empty": "hedef yok", "fields": [{"name": "u0", "unit": "px", "key": 0, "min": 0}]}},
 	 "pikselden_yon": {"slot": "pikselden_yon", "order": 4, "name": "Pikselden yön",
 	   "input": {"kind": "pixel", "text": "kutunun ortası", "from": [{"slot": "hedef_secici", "via": "Kutu.orta"}],
 	             "carrier": "Kutu", "hz": 30, "live": "slot.input.uv", "len": 2, "empty": "hedef yok",
@@ -383,6 +385,58 @@ void TestBlockIo::theArrowsGetALamp()
 	QCOMPARE(late[0].toMap()["fresh"].toInt(), int(BlockIo::Late));
 	// no catalogue: no lamp
 	QCOMPARE(BlockIo::arrowStates({}, sources)[0].toMap()["fresh"].toInt(), int(BlockIo::NoLamp));
+}
+
+// "yok" is a message that does not come; a message whose value is empty says what is empty (the card's lamp_empty)
+void TestBlockIo::theLampSaysWhatIsEmpty()
+{
+	const QVariantMap c = cards();
+	QVariantMap p = packet();
+	QVariantList slots_ = p["yuvalar"].toList();
+
+	for (QVariant &item : slots_) {
+		QVariantMap slot = item.toMap();
+
+		if (slot["slot"].toString() == "hedef_secici") { slot["output"] = QVariantMap{{"selected", QVariant()}, {"box", QVariant()}}; }
+
+		item = slot;
+	}
+
+	p["yuvalar"] = slots_;
+	QMap<QString, IoSource> sources = visionSources(p);
+	const auto lamp = [&c](const QMap<QString, IoSource> &from) { return endOf(BlockIo::ends("hedef_secici", c, from), "output"); };
+	QCOMPARE(lamp(sources)["freshText"].toString(), QString("hedef yok"));
+	QCOMPARE(lamp(sources)["fresh"].toInt(), int(BlockIo::Missing));   // still grey
+	// its value, a late message, no message: as before
+	QCOMPARE(lamp(visionSources(packet()))["freshText"].toString(), QString("geliyor"));
+	QCOMPARE(lamp(visionSources(p, 2500))["freshText"].toString(), QString("yok"));
+	QCOMPARE(lamp({})["freshText"].toString(), QString("yok"));
+	// no frame comes (a paused sim): the empty value is the last frame's
+	sources["hedef_secici"].stalled = "kare gelmiyor";
+	QCOMPARE(lamp(sources)["freshText"].toString(), QString("yok"));
+	// a card that writes no word of its own keeps "yok"
+	IoSource bridge;
+	bridge.root = json(R"({"input": null})");
+	bridge.ageMs = 50;
+	QCOMPARE(endOf(BlockIo::ends("takip_modu", c, {{"takip_modu", bridge}}), "input")["freshText"].toString(), QString("yok"));
+}
+
+// Dron's output is named after the motor commands, its lamp follows the measured motion: the tip says so (lamp_note)
+void TestBlockIo::theTipSaysWhatTheLampFollows()
+{
+	QVariantMap c = cards();
+	IoSource bridge;
+	bridge.root = json(R"({"output": {"speed": 1.0}})");
+	bridge.ageMs = 50;
+	bridge.hz = 10;
+	bridge.reportMs = 100;
+	const auto tip = [&]() { return endOf(BlockIo::ends("dron", c, {{"dron", bridge}}), "output")["freshTip"].toString(); };
+	QVERIFY(tip().startsWith("beklenen 50/sn"));
+	QVariantMap drone = c["dron"].toMap(), out = drone["output"].toMap();
+	out["lamp_note"] = "ölçülen hıza bakar";
+	drone["output"] = out;
+	c["dron"] = drone;
+	QVERIFY2(tip().startsWith("lamba ölçülen hıza bakar · beklenen 50/sn"), qPrintable(tip()));
 }
 
 // the data's name and its carrier on every end: a card's closed end begins with them, as PX4's architecture
