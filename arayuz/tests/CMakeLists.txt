@@ -908,6 +908,13 @@ af_scenario(scenario_sticks_sim kumanda_sim.json sticks_sim.ini 522 --kip sim --
 unset(AF_RUNNER)
 af_scenario(scenario_sticks_real kumanda_gercek.json sticks_real.ini 523 --kip gercek --boyut 1366x768)
 
+# Durum: the recording's own warnings, two recorders, two chains
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_surecler.py ${AF_WORK}/proc_iki_program
+	${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty --)
+af_scenario(scenario_two_programs durum_iki_program.json two_programs.ini 524 --kip sim --boyut 1366x768
+	--proc-kok ${AF_WORK}/proc_iki_program)
+unset(AF_RUNNER)
+
 # the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
 af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
 af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)

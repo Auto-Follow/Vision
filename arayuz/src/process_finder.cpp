@@ -459,6 +459,15 @@ QStringList ProcessFinder::kinds() const
 	return list;
 }
 
+QVariantMap ProcessFinder::counts() const
+{
+	QVariantMap map;
+
+	for (const auto &p : _found) { map[p.kind] = map.value(p.kind).toInt() + 1; }
+
+	return map;
+}
+
 bool ProcessFinder::isRunning(const QString &kind) const
 {
 	return pidOf(kind) >= 0;

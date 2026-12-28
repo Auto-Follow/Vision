@@ -999,6 +999,9 @@ ApplicationWindow {
                                                 : " · Konum gönderici (sim_konum_paylas) çalışmıyor"
         k.push(root.senderCount > 1 ? { name: "Hedef bilgisi", shortName: "İki yön gönderici", level: 3,
                                          message: "PX4'e (14540) birden çok gönderici: " + sender }
+              : root.twoChains ? { name: "Hedef bilgisi", shortName: "İki Vision zinciri", level: 2,
+                                   message: "İki Vision zinciri birden çalışıyor: kartlar ikisini karışık gösterir, ayarlar yalnız ilk açılana gider. "
+                                            + "Fazla olanı kendi terminalinde Ctrl+C ile durdur" }
               : vision.live && vision.error !== "" ? { name: "Hedef bilgisi", shortName: "Vision hatası", level: 3,
                                                        message: "Vision zinciri hata bildiriyor: " + vision.error }
               // the detector is the sim's own true box, and the program that sends it does not run: the chain finds nobody
@@ -1020,7 +1023,11 @@ ApplicationWindow {
               : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (gerçek uçuşta görüntü aktarımı henüz yok)",
                   level: sim && simStatus.running ? 2 : 1 })
         if (sim) {
-            k.push({ name: "Kayıt", level: root.recording ? 0 : 1,
+            k.push(root.twoRecorders ? { name: "Kayıt", shortName: "İki kayıt", level: 2,
+                                         message: "İki kayıt birden çalışıyor: Vision zinciri yalnız son başlayana yazar, öncekinin algilama.csv'si yarım kalır. "
+                                                  + "Fazla olanı kendi terminalinde Ctrl+C ile durdur; buradaki Kayıt düğmesi ikisini de durdurur" + (root.recordWarning !== "" ? " · " + root.recordWarning : "") }
+                 : root.recordWarning !== "" ? { name: "Kayıt", shortName: "Kayıt eksik", level: 2, message: root.recordWarning }
+                 : { name: "Kayıt", level: root.recording ? 0 : 1,
                      message: root.recording ? "sim_kayit sürüyor" + (root.activeTrial !== "" ? ": " + root.shortPath(root.activeTrial)
                                                 : processes.detailOf("sim_kayit") !== "" ? ": " + processes.detailOf("sim_kayit") : "") : "kayıt yok" })
         }
@@ -1236,6 +1243,17 @@ ApplicationWindow {
     onBlockCardOnScreenChanged: if (blockCardOnScreen) refreshPipeline()
     // counts the refreshes: what reads a message five times a second depends on it (messageOf itself is no binding)
     property int refreshCount: 0
+    property string recordWarning: ""
+    // two recorders or two chains at once spoil each other's work. Told after 5 s: while the preset is changed the old
+    // chain may still be there when the new one starts
+    readonly property bool manyRecorders: sim && processes.counts.sim_kayit > 1
+    readonly property bool manyChains: processes.counts.vision_zinciri > 1
+    property bool twoRecorders: false
+    property bool twoChains: false
+    onManyRecordersChanged: if (!manyRecorders) twoRecorders = false
+    onManyChainsChanged: if (!manyChains) twoChains = false
+    Timer { interval: 5000; running: root.manyRecorders; onTriggered: root.twoRecorders = true }
+    Timer { interval: 5000; running: root.manyChains; onTriggered: root.twoChains = true }
     property var routeMessage: ({})        // the route's newest message, read once for the Rota row and the top view
     function refreshPipeline() {
         // a playback shows the recorded flight, never the bridge's live one (a sim may run at the same time)
@@ -1244,6 +1262,10 @@ ApplicationWindow {
         replayValues = replaying && timeline.ready ? timeline.valuesAt(replay.t) : ({})
         positionInfo = sim ? simBlocks.messageOf("konum_kaynagi") : ({})
         routeMessage = simBlocks.messageOf("rota")
+        // what sim_kayit says is wrong with the recording, for Durum; a slow sim and a full disk have rows of their own
+        var said = recording ? (simBlocks.messageOf("kayit").warnings || []).filter(function (t) {
+                                   return t.indexOf("sim yavaş") !== 0 && t.indexOf("UYARI: kayıtlar ") !== 0 }).join(" · ") : ""
+        if (said !== recordWarning) recordWarning = said
         refreshCount++
         if (blocksOnScreen) refreshBlocks()
     }
