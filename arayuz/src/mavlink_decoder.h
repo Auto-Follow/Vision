@@ -76,7 +76,7 @@ public:
 	static constexpr int ATTITUDE_RATE_INTERVALS = 30;
 	static constexpr double ATTITUDE_RATE_GONE_MS = 2000;
 	// [%], -1 = not known. QGC's: BATTERY_STATUS of battery 0 (PX4 rounds it; SYS_STATUS's is rounded up, one more at
-	// times: 19 % in the telemetry bar and 20 % in Durum). SYS_STATUS's while BATTERY_STATUS never came, says no percent
+	// times: 19 % on Değerler's Battery gauge and 20 % in Durum). SYS_STATUS's while BATTERY_STATUS never came, says no percent
 	// or stopped coming
 	int battery() const { return batterySource().percent; }
 	int radioErrors() const { return _radioErrors; }    // received packets with errors (RADIO_STATUS rxerrors)

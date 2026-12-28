@@ -819,7 +819,7 @@ void TestMavlink::batteryOldAfterThreeOfItsIntervals()
 	QVERIFY(d.batteryStale(66000 + 20100));
 }
 
-// 19.3 %: PX4 rounds it up in SYS_STATUS (20) and to the nearest in BATTERY_STATUS (19), which QGC and the telemetry bar
+// 19.3 %: PX4 rounds it up in SYS_STATUS (20) and to the nearest in BATTERY_STATUS (19), which QGC and the Battery gauge
 // show. Durum's is the same one, whichever comes first; SYS_STATUS's only while BATTERY_STATUS is not there. The interval
 // is that message's own: both at one rate, 0.1 s apart (MAV_0_MODE's low bandwidth), never look old in turn
 void TestMavlink::batteryOfOneMessage()

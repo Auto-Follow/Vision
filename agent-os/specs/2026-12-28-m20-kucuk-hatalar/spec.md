@@ -9,7 +9,7 @@ Yeni özellik yok.
 
 ## Yapılacaklar
 
-1. **Batarya yüzdesi tek yerden (inceleme B9).** Üst şerit QGC gibi `BATTERY_STATUS`'ı gösteriyor, Durum ise `SYS_STATUS`'ı.
+1. **Batarya yüzdesi tek yerden (inceleme B9).** Değerler'deki Battery göstergesi QGC gibi `BATTERY_STATUS`'ı okuyor, Durum ise `SYS_STATUS`'ı.
    PX4 birini yuvarlıyor, öbürünü yukarı yuvarlıyor; aynı anda biri %19, öbürü %20 yazabiliyor ve kırmızı eşiği (< 20) kaçıyor.
    Durum da batarya 0'ın `BATTERY_STATUS`'ını kullanır. O mesaj hiç gelmediyse, yüzdesi yoksa ya da kesildiyse `SYS_STATUS`'a
    geçer.

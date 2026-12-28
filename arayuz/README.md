@@ -134,7 +134,8 @@ Yalnız simde (gerçek uçuşta kapatma eskisi gibidir: hiçbir şey durmaz, sor
 
 - **Durum → Sim → Simi kapat**: onay penceresi neyin duracağını sayar. Sırayla durur: kayıt (`sim_kayit` özetini yazana dek
   beklenir), simden beslenen Vision zinciri, PX4 (Ctrl+C), PX4 kapanınca Gazebo (5 sn sonra) ve sim yardımcıları. Her adım
-  pencerede ve Olaylar'da görünür. Kayıttan oynatılan zincir durmaz (sime gerek duymaz).
+  pencerede ve Olaylar'da görünür. Kayıttan oynatılan zincir durmaz (sime gerek duymaz); ikisi birden çalışıyorsa yalnız
+  simden beslenen durur.
 - **Arayüzü kapatmak** (pencerenin ×'i ya da yalnız simde Ctrl+Q): arkada bir şey çalışıyorsa "Arkada çalışanlar" sorulur:
   **Hepsini durdur ve kapat** (Enter; yukarıdaki sırayla durdurur, hepsi durunca arayüz kapanır), **Açık bırak ve kapat**
   (eskisi gibi: hiçbiri durmaz), **Vazgeç** (Esc). Hiçbir şey çalışmıyorsa sormadan kapanır. QGC'ye ve terminalden açılmış
@@ -147,7 +148,7 @@ Yalnız simde (gerçek uçuşta kapatma eskisi gibidir: hiçbir şey durmaz, sor
   (özetini yazıyor olabilir) dokunulmadan sıradakilere geçilir.
 - **Açılışta**: PX4 çalışmıyor ama önceki oturumdan kalan kayıt, zincir ya da sim yardımcısı çalışıyorsa Olaylar'a turuncu bir
   satır düşer ve bir kez sorulur: **Durdur** ya da **Bırak**. Soru açıkken PX4 gelirse (sim terminalden açıldıysa) soru
-  kendiliğinden kapanır, hiçbir şey durmaz.
+  kendiliğinden kapanır, hiçbir şey durmaz. Arayüz ölçeği için yeniden açılışta sorulmaz (aynı oturum sürüyor).
 
 Arayüz çökerse (ya da `kill -9`) hiçbir şey durmaz; sonraki açılışta yukarıdaki soru gelir. Arayüzün başlattığı sim yardımcıları
 bu durumda da (ya da **Açık bırak ve kapat**tan sonra) PX4'leri kapandıktan 10 sn sonra kendileri durur.
