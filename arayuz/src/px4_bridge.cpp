@@ -148,6 +148,11 @@ Px4Bridge::Px4Bridge(int port, const QString &requestAddress, int timeoutMs, QOb
 		emit answered(_answerResult, _answer);
 	});
 
+	_sticksTimer.setObjectName(QStringLiteral("sticks_send"));
+	_sticksTimer.setTimerType(Qt::PreciseTimer);
+	_sticksTimer.setInterval(1000 / STICKS_HZ);
+	connect(&_sticksTimer, &QTimer::timeout, this, &Px4Bridge::sendSticks);
+
 	// at most five "changed" a second: a window never redraws for every datagram (spec 10)
 	connect(&_tick, &QTimer::timeout, this, [this] {
 		const bool nowLive = live();
@@ -350,8 +355,94 @@ bool Px4Bridge::requestFollowTarget()
 	return sent;
 }
 
+QVariantMap Px4Bridge::sticks() const
+{
+	return {{"roll", _roll}, {"pitch", _pitch}, {"yaw", _yaw}, {"throttle", _throttle}};
+}
+
+void Px4Bridge::setSticksOn(bool on)
+{
+	if (on == _sticksOn) { return; }
+
+	_sticksOn = on;
+	_roll = _pitch = _yaw = _throttle = 0;
+	_sticksAtMs = nowMs();
+
+	if (on) {
+		sendSticks();
+		_sticksTimer.start();
+
+	} else {
+		_sticksTimer.stop();
+	}
+
+	emit sticksChanged();
+}
+
+void Px4Bridge::moveSticks(double roll, double pitch, double yaw, double throttle)
+{
+	if (!_sticksOn) { return; }
+
+	const auto within = [](double v) { return std::isfinite(v) ? std::clamp(v, -1.0, 1.0) : 0.0; };
+	_roll = within(roll);
+	_pitch = within(pitch);
+	_yaw = within(yaw);
+	_throttle = within(throttle);
+	_sticksAtMs = nowMs();
+	emit sticksChanged();
+}
+
+void Px4Bridge::sendSticks()
+{
+	if (_requestPort == 0) { return; }
+
+	QJsonObject request = QJsonObject::fromVariantMap(sticks());
+	request["request"] = "sticks";
+	_requestSocket->writeDatagram(QJsonDocument(request).toJson(QJsonDocument::Compact), _requestHost, _requestPort);
+}
+
+QVariantMap Px4Bridge::takenSticks(const QVariantMap &drone)
+{
+	const QVariantMap taken = drone.value("output").toMap().value("manual_control").toMap();
+	return taken.value("valid").toBool() ? taken : QVariantMap();
+}
+
+QString Px4Bridge::sticksProblem(bool on, const QVariantMap &sent, const QVariantMap &drone, double quietMs)
+{
+	const QVariantMap output = drone.value("output").toMap();
+
+	if (drone.isEmpty()) { return QStringLiteral("PX4 köprüsünden mesaj gelmiyor: sim açık mı?"); }
+
+	if (!output.contains("manual_control")) { return QStringLiteral("Köprü stickleri tanımıyor: Autopilot deposunun eski sürümü"); }
+
+	if (quietMs < STICKS_SETTLE_MS) { return QString(); }
+
+	const QVariantMap taken = takenSticks(drone);
+	const QString other = QStringLiteral("PX4 başka bir kumandayı dinliyor (QGC'nin sanal kumandası açık olabilir): önce onu kapat");
+
+	if (!on) { return taken.isEmpty() ? QString() : other; }
+
+	if (taken.isEmpty()) {
+		return output.value("source").toString() == "ulog_akisi"
+		       ? QStringLiteral("PX4 stickleri almıyor (COM_RC_IN_MODE MAVLink kumandasına kapalı olabilir)")
+		       : QStringLiteral("PX4'ün ne aldığı bilinmiyor: köprünün canlı akışı yok");
+	}
+
+	for (auto it = sent.constBegin(); it != sent.constEnd(); ++it) {
+		if (std::fabs(it.value().toDouble() - taken.value(it.key()).toDouble()) > 0.1) { return other; }
+	}
+
+	return QString();
+}
+
+QString Px4Bridge::sticksProblemOf(const QVariantMap &drone) const
+{
+	return sticksProblem(_sticksOn, sticks(), drone, nowMs() - _sticksAtMs);
+}
+
 void Px4Bridge::forget()
 {
+	setSticksOn(false); // the next PX4 starts without an RC
 	_answerTimer.stop();
 	_waiting = false;
 	_answer.clear();

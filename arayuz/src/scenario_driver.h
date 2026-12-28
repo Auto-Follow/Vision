@@ -10,6 +10,7 @@
 //              {"no_overflow": true}, {"no_cut": true}, {"smallest_text": 13}, {"elided_at_most": 4}, {"wait_until": "mavlink.connected", "at_most": 20000},
 //              {"drag_item": "rightDock", "dx": 260, "duration": 1000}, {"shot": "ekran/01.png"},
 //              {"slide_item": "route_seek", "from": 0.2, "to": 0.8},
+//              {"hold_item": "stick_right", "at": [0, -40]}, {"let_go": true},
 //              {"measure_start": "empty"}, {"measure_end": true}, {"measure_save": "olcum/x.json"},
 //              {"send_udp": "../data/mavlink/v2_px4.bin", "port_expr": "mavlink.port"},
 //              {"sim_status": "../samples/sim/kosu.jsonl"},
@@ -68,6 +69,7 @@ private:
 	QString _outputDir, _scenarioDir;
 	QJsonArray _steps;
 	int _index{0};
+	QPoint _held; // where "hold_item" keeps the button pressed
 	int _failures{0};
 	QVariantMap _extra; // extra fields for the measurement file ("note")
 	// "send_udp" with "every_ms": the same datagram again and again, as PX4 and the PX4 bridge send theirs,

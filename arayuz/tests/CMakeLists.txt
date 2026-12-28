@@ -900,6 +900,14 @@ af_scenario(scenario_qgc_degerleri_kayit qgc_degerleri_kayit.json qgc_degerleri_
 af_scenario(scenario_gps_follow_real gps_takip_gercek.json gps_follow_real.ini 520 --kip gercek --boyut 1920x1080)
 af_scenario(scenario_gps_follow_sim gps_takip_sim.json gps_follow_sim.ini 521 --kip sim --boyut 1366x768)
 
+# the on-screen sticks (Kumanda; samples/bin/sahte_surecler.py: PX4 comes and goes); none in real flight
+set(AF_RUNNER python3 ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_surecler.py ${AF_WORK}/proc_kumanda
+	${CMAKE_CURRENT_SOURCE_DIR}/samples/proc_empty --)
+af_scenario(scenario_sticks_sim kumanda_sim.json sticks_sim.ini 522 --kip sim --boyut 1366x768
+	--proc-kok ${AF_WORK}/proc_kumanda)
+unset(AF_RUNNER)
+af_scenario(scenario_sticks_real kumanda_gercek.json sticks_real.ini 523 --kip gercek --boyut 1366x768)
+
 # the person's speed in the Kayıtlar list, on a large and a small window (gates 340-341)
 af_scenario(scenario_records_speed records_speed.json records_speed.ini 340 --kip sim --boyut 1920x1080)
 af_scenario(scenario_records_speed_small records_speed.json records_speed_small.ini 341 --kip sim --boyut 1437x732)

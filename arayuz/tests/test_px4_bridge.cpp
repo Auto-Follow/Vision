@@ -68,6 +68,8 @@ private slots:
 	void missingEstimateIsNotAPlace();
 	void followTargetEstimatorNotStarted();
 	void followTargetRequest();
+	void sticksGoOutWhileOn();
+	void whatPx4TookOfTheSticks();
 	void availableModesFromTheDronMessage();
 	void followOtherFields();
 	void losRateEdgeCases();
@@ -427,6 +429,87 @@ void TestPx4Bridge::followTargetRequest()
 	QVERIFY(!bridge.waiting() && bridge.answer().isEmpty() && bridge.answerResult().isEmpty());
 	QTest::qWait(700);                     // nor "köprü cevap vermiyor" later
 	QCOMPARE(answered.count(), 3);
+}
+
+// Kumanda: 20 datagrams a second while on, none while off, each with the four positions of now
+void TestPx4Bridge::sticksGoOutWhileOn()
+{
+	QUdpSocket fake;
+	QVERIFY(fake.bind(QHostAddress(QHostAddress::LocalHost), 0));
+	Px4Bridge bridge(0, QStringLiteral("127.0.0.1:%1").arg(fake.localPort()), 500);
+	QVariantMap last;
+	auto arrived = [&] {
+		int n = 0;
+
+		for (; fake.hasPendingDatagrams(); n++) {
+			QByteArray d(int(fake.pendingDatagramSize()), 0);
+			fake.readDatagram(d.data(), d.size());
+			last = QJsonDocument::fromJson(d).object().toVariantMap();
+		}
+
+		return n;
+	};
+
+	bridge.moveSticks(1, 1, 1, 1); // off: nothing moves, nothing goes
+	QTest::qWait(200);
+	QCOMPARE(arrived(), 0);
+	QCOMPARE(bridge.sticks().value("roll").toDouble(), 0.0);
+
+	bridge.setSticksOn(true);
+	QTest::qWait(1000);
+	const int n = arrived();
+	QVERIFY2(n >= 15 && n <= 22, qPrintable(QString::number(n)));
+	QCOMPARE(last.value("request").toString(), QString("sticks"));
+
+	for (const char *name : {"roll", "pitch", "yaw", "throttle"}) { QCOMPARE(last.value(name, 9).toDouble(), 0.0); }
+
+	bridge.moveSticks(0.25, -3, 0.5, qQNaN()); // beyond the end: the end; no number: the centre
+	QTest::qWait(150);
+	QVERIFY(arrived() > 0);
+	QCOMPARE(last.value("roll").toDouble(), 0.25);
+	QCOMPARE(last.value("pitch").toDouble(), -1.0);
+	QCOMPARE(last.value("yaw").toDouble(), 0.5);
+	QCOMPARE(last.value("throttle").toDouble(), 0.0);
+
+	bridge.forget(); // PX4 is gone
+	QVERIFY(!bridge.sticksOn());
+	QCOMPARE(bridge.sticks().value("pitch").toDouble(), 0.0);
+	QTest::qWait(100);
+	arrived();
+	QTest::qWait(200);
+	QCOMPARE(arrived(), 0);
+	QVERIFY(!bridge.waiting()); // no answer is awaited
+}
+
+void TestPx4Bridge::whatPx4TookOfTheSticks()
+{
+	auto drone = [](const QVariant & manual, const QString & source = "ulog_akisi") {
+		return QVariantMap{{"output", QVariantMap{{"source", source}, {"manual_control", manual}}}};
+	};
+	const QVariant none = QVariant::fromValue(nullptr);
+	const QVariantMap centre{{"roll", 0.0}, {"pitch", 0.0}, {"yaw", 0.0}, {"throttle", 0.0}};
+	QVariantMap right = centre, taken = centre, lost = centre;
+	right["roll"] = 0.5;
+	taken["valid"] = true;
+	lost["valid"] = false;
+	auto problem = [](bool on, const QVariantMap & sent, const QVariantMap & d, double quiet = 5000) {
+		return Px4Bridge::sticksProblem(on, sent, d, quiet);
+	};
+
+	QCOMPARE(Px4Bridge::takenSticks(drone(taken)).value("roll").toDouble(), 0.0);
+	QVERIFY(Px4Bridge::takenSticks(drone(lost)).isEmpty() && Px4Bridge::takenSticks(drone(none)).isEmpty());
+
+	QCOMPARE(problem(true, centre, drone(taken)), QString());
+	QCOMPARE(problem(false, centre, drone(none)), QString());
+	QCOMPARE(problem(false, centre, drone(lost)), QString());
+	QVERIFY(problem(false, centre, QVariantMap()).startsWith("PX4 köprüsünden mesaj gelmiyor"));
+	QVERIFY(problem(false, centre, {{"output", QVariantMap{{"source", "ulog_akisi"}}}}).startsWith("Köprü stickleri tanımıyor"));
+	QVERIFY(problem(false, centre, drone(taken)).startsWith("PX4 başka bir kumandayı dinliyor")); // off, and PX4 has one
+	QVERIFY(problem(true, right, drone(taken)).startsWith("PX4 başka bir kumandayı dinliyor"));   // not where ours is
+	QVERIFY(problem(true, centre, drone(none)).startsWith("PX4 stickleri almıyor"));
+	QVERIFY(problem(true, centre, drone(none, "px4-listener")).startsWith("PX4'ün ne aldığı bilinmiyor"));
+	QCOMPARE(problem(true, right, drone(taken), 500), QString());   // just moved: PX4 tells five a second
+	QCOMPARE(problem(false, centre, drone(taken), 500), QString()); // just turned off
 }
 
 // PX4's mode list the bridge asked for on its own link, in its Dron message

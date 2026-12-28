@@ -1,5 +1,5 @@
 // The bottom dock under the camera. Every open panel of it is a tab (as panels docked together in Unity, Unreal and
-// Godot); × on the tab closes that panel. Rota and Klavye exist only in the sim.
+// Godot); × on the tab closes that panel. Rota, Klavye and Kumanda exist only in the sim.
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
@@ -15,8 +15,8 @@ Rectangle {
 
     readonly property var tabs: {
         var s = []
-        var names = { route: "Rota", health: "Sağlık", records: "Kayıtlar", events: "Olaylar", keyboard: "Klavye" }
-        var order = ["route", "health", "records", "events", "keyboard"]
+        var names = { route: "Rota", health: "Sağlık", records: "Kayıtlar", events: "Olaylar", keyboard: "Klavye", sticks: "Kumanda" }
+        var order = ["route", "health", "records", "events", "keyboard", "sticks"]
         for (var i = 0; i < order.length; i++) if (root.isShown(order[i])) s.push({ name: order[i], label: names[order[i]] })
         return s
     }
@@ -62,7 +62,7 @@ Rectangle {
 
     StackLayout {
         anchors { top: tabRow.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; topMargin: 6 }
-        currentIndex: ["route", "records", "events", "keyboard", "health"].indexOf(dock.root.bottomTab)
+        currentIndex: ["route", "records", "events", "keyboard", "health", "sticks"].indexOf(dock.root.bottomTab)
 
         RouteContent { root: dock.root }
 
@@ -87,5 +87,8 @@ Rectangle {
 
         // Sağlık (spec 11): vibration, EKF, the telemetry link
         HealthContent { root: dock.root }
+
+        // Kumanda (sim): the on-screen sticks
+        SticksContent { root: dock.root }
     }
 }
