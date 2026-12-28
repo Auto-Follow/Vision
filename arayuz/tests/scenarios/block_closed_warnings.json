@@ -1,0 +1,220 @@
+{
+ "steps": [
+  {
+   "print": "Kapalı kartın uyarıları (21.12 incelemesi, O4; 1380 × 724): biçim, çalışan kendi dosyası, karşılaştırma sonucu, duran köprü, metrik açıklaması"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "qml": "root.setView('bloklar')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "wait_until": "catalog.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33,
+   "replace": {
+    "\"dir\": [0.837, -0.008, 0.546], \"right_deg\"": "'\"dir\": [0.9, -0.008, 0.9], \"right_deg\"'"
+   }
+  },
+  {
+   "wait_until": "vision.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "qml": "root.openBlock('pikselden_yon')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "hover_item": "io_output_fit"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_output_fit').text.indexOf('✗ biçim uymuyor: ') === 0",
+   "why": "yön birim değil: kapalı kart biçimin uymadığını yazıyor"
+  },
+  {
+   "expect": "!(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_fit'))",
+   "why": "uyan girdide satır yok"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
+   "send_udp": "../samples/vision/durum_preset.json",
+   "port_expr": "vision.port",
+   "every_ms": 33
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "root.blockWork.pikselden_yon === undefined",
+   "why": "bu oturumda dosya seçilmedi: kutu yalnız çalışan dosya yüzünden görünür"
+  },
+  {
+   "hover_item": "new_block"
+  },
+  {
+   "expect": "(function g(it) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf('Çalışan dosya: ') === 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i])) return true; return false })(blockDetail)",
+   "why": "çalışan kendi dosyası ve ayarları kapalı kartta da yazıyor"
+  },
+  {
+   "stop_udp": "../samples/vision/durum_preset.json"
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33
+  },
+  {
+   "qml": "root.openBlock('algilayici')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "!(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_box')) && !(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block'))",
+   "why": "sonuç ve dosya yokken kapalı kartta iki kutu da yok"
+  },
+  {
+   "qml": "root.chosenTrial = records.root + '/2026-11-28_02-11-31_tam_deneme'"
+  },
+  {
+   "qml": "timeline.loadCompare(records.root.substring(0, records.root.lastIndexOf('/')) + '/karsilastirmalar/2026-11-29_00-32-12_2026-11-28_02-11-31_tam_deneme_algilayici_coco_onnx_v02_onnx')"
+  },
+  {
+   "wait_until": "timeline.compare.rows !== undefined",
+   "at_most": 5000,
+   "must": true
+  },
+  {
+   "wait": 300
+  },
+  {
+   "hover_item": "compare_box"
+  },
+  {
+   "qml": "timeline.loadCompare('')"
+  },
+  {
+   "qml": "root.chosenTrial = ''"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "!(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'compare_box'))",
+   "why": "sonuç gidince kutu da gider"
+  },
+  {
+   "qml": "blockDetail.scrollTo(100000)"
+  },
+  {
+   "wait": 200
+  },
+  {
+   "hover_item": "metric_name_recall"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "expect": "(function (t) { return t.visible && t.text === catalog.cards.algilayici.metrikler.recall.how })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'metric_name_recall').ToolTip.toolTip)",
+   "why": "metriğin üstünde durunca nasıl hesaplandığı çıkıyor"
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "hover_item": "px4_source"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'px4_source').text.indexOf('canlı akış yok') === 0",
+   "why": "köprü mesaj göndermiyor: kapalı kart söylüyor"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait_until": "bridge.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "!(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'px4_source'))",
+   "why": "canlıyken satır yalnız Ayrıntılar'da"
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu.json"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100,
+   "replace": {
+    "\"status\": \"running\"": "'\"status\": \"stopped\"'"
+   }
+  },
+  {
+   "wait_until": "root.followInfo.status === 'stopped'",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "wait": 400
+  },
+  {
+   "hover_item": "px4_source"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'px4_source').text.indexOf('durdu · son değerler') === 0",
+   "why": "duran sim: kapalı kart değerlerin eski olduğunu söylüyor"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "quit": 0
+  }
+ ]
+}

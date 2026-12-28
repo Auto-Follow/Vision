@@ -392,6 +392,15 @@ af_clean(clean_block_closed_card block_closed_card.ini)
 af_scenario(scenario_block_closed_card block_closed_card.json block_closed_card.ini 481 --kip sim --boyut 1380x724
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 set_tests_properties(scenario_block_closed_card PROPERTIES FIXTURES_REQUIRED clean_block_closed_card)
+# the closed card's warnings: each one hidden by mistake fails here; the real flight's card names its own carrier
+af_clean(clean_block_closed_warnings block_closed_warnings.ini)
+af_scenario(scenario_block_closed_warnings block_closed_warnings.json block_closed_warnings.ini 482 --kip sim --boyut 1380x724
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_block_closed_warnings PROPERTIES FIXTURES_REQUIRED clean_block_closed_warnings)
+af_clean(clean_block_closed_real block_closed_real.ini)
+af_scenario(scenario_block_closed_real block_closed_real.json block_closed_real.ini 483 --kip gercek --boyut 1380x724
+	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/../../config/bloklar --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
+set_tests_properties(scenario_block_closed_real PROPERTIES FIXTURES_REQUIRED clean_block_closed_real)
 
 # block card fixes: the port the card writes is the one listened on, arrow 5 of a chain that stopped, a paused
 # sim's Takip modu and Dron cards ("durdu · son değerler")

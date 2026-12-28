@@ -1,0 +1,103 @@
+{
+ "steps": [
+  {
+   "print": "Gerçek uçuşta kapalı kart (21.12 incelemesi, O4; 1380 × 724): taşıyıcı gerçek uçuşunki"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "qml": "root.setView('bloklar')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "wait_until": "catalog.ready",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33,
+   "replace": {
+    "\"option\": \"gz\"": "'\"option\": \"picamera2\"'",
+    "\"mode\": \"shadow\"": "'\"mode\": \"active\"'"
+   }
+  },
+  {
+   "wait_until": "vision.live",
+   "at_most": 3000,
+   "must": true
+  },
+  {
+   "qml": "root.openBlock('kare_kaynagi')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function (t, c, side) { return t.indexOf(' · ' + c[side].link_real) > 0 && t.indexOf(c[side].link) < 0 })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text, catalog.cards.kare_kaynagi, 'input')",
+   "why": "Kamera: CSI kamerası, simin taşıyıcısı değil"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "qml": "root.openBlock('gonderici')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function (t, c, side) { return t.indexOf(' · ' + c[side].link_real) > 0 && t.indexOf(c[side].link) < 0 })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_output_label').text, catalog.cards.gonderici, 'output')",
+   "why": "Yön gönderici: Pixhawk'a giden hat, simin taşıyıcısı değil"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "qml": "root.openBlock('takip_modu')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "(function (t, c, side) { return t.indexOf(' · ' + c[side].link_real) > 0 && t.indexOf(c[side].link) < 0 })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text, catalog.cards.takip_modu, 'input')",
+   "why": "Takip modu: Pi'den gelen hat, simin taşıyıcısı değil"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('TELEM2') > 0",
+   "why": "Takip modu'nun girdisinde TELEM2"
+  },
+  {
+   "expect": "root.pipelineArrows[5].labelReal.indexOf('TELEM2') > 0",
+   "why": "ok da aynı hattı söylüyor"
+  },
+  {
+   "quit": 0
+  }
+ ]
+}
