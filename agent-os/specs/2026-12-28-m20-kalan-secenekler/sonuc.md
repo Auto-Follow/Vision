@@ -9,6 +9,6 @@ Penceresiz canlı simde, gerçek zincir ve gerçek `sim_kayit` / `sim_ozet` / `s
 
 **Karar:** `sim_karsilastir` her çalışmada kendi klasöründeki eski çıktıları siler. Videosu olan bir karşılaştırma videosuz yeniden yapılırsa video kaybolurdu; o durumda "Videosuz karşılaştır" kapalıdır ve nedenini söyler.
 
-**Bilinmesi gereken:** seçilen sınıf o anki zincirde geçerlidir. Model "Son kullanılanlar"dan yeniden yüklenirse liste yine çıkar.
+**Bilinmesi gereken:** model "Son kullanılanlar"dan yeniden yüklenirse sınıf yine sorulur. Kalıcı olması için preset kaydedilir ("Farklı kaydet…"): preset'in algılayıcı bölümüne sınıf numarası da yazılır (`preset.py::blok_bolumu` ile denendi; kaydedilen preset'le canlı açılış denenmedi).
 
 **Testler:** 331 (yeni: `scenario_model_class`, `scenario_record_options`).
