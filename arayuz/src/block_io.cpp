@@ -226,6 +226,24 @@ QString sourceTextOf(const QString &slot)
 	return program.isEmpty() ? QString() : program + QStringLiteral("'ın /auto_follow/sim_durum mesajı");
 }
 
+// a part of the path is null as a whole ("input": null: the chain did not call the block this frame; "auto_follow": null:
+// the follow mode does not run): everything in it is empty, the place is not missing
+bool emptyOnTheWay(const QVariant &root, const QString &path)
+{
+	const QStringList parts = path.split('.');
+
+	for (int n = 1; n < parts.size(); n++) {
+		bool found = false;
+		const QVariant part = BlockIo::valueAt(root, parts.mid(0, n).join('.'), &found);
+
+		if (!found) { return false; }
+
+		if (isNull(part)) { return true; }
+	}
+
+	return false;
+}
+
 // the live value of an end in a slot's message: found, value, has (found and not null)
 struct Live {
 	bool found{false};
@@ -248,6 +266,7 @@ Live liveOf(const QVariantMap &end, const IoSource *source)
 	if (!l.messageThere || path.isEmpty()) { return l; }
 
 	l.value = BlockIo::valueAt(source->root, path, &l.found);
+	l.found = l.found || emptyOnTheWay(source->root, path);
 	l.has = l.found && !isNull(l.value);
 	return l;
 }

@@ -32,6 +32,7 @@ private slots:
 	void aValueThatDoesNotFitOrIsNotThere();
 	void theArrowsGetALamp();
 	void theLampSaysWhatIsEmpty();
+	void anEmptyPartIsAnEmptyValue();
 	void theTipSaysWhatTheLampFollows();
 	void theValuesOfAChainThatStoppedAreNotShown();
 	void theCardWritesThePortItListensOn();
@@ -419,6 +420,30 @@ void TestBlockIo::theLampSaysWhatIsEmpty()
 	bridge.root = json(R"({"input": null})");
 	bridge.ageMs = 50;
 	QCOMPARE(endOf(BlockIo::ends("takip_modu", c, {{"takip_modu", bridge}}), "input")["freshText"].toString(), QString("yok"));
+}
+
+// a frame without a target: the chain does not call Pikselden yön and sends its input and output as null; that is an
+// empty value, not a card whose place is missing in the message (the live sim of 28.12: a red "biçim uymuyor")
+void TestBlockIo::anEmptyPartIsAnEmptyValue()
+{
+	QVariantMap c = cards();
+	IoSource chain;
+	chain.root = json(R"({"slot": {"slot": "pikselden_yon", "input": null, "output": null}})");
+	chain.ageMs = 20;
+	const auto ends = [&]() { return BlockIo::ends("pikselden_yon", c, {{"pikselden_yon", chain}}); };
+
+	for (const char *side : {"input", "output"}) {
+		const QVariantMap end = endOf(ends(), side);
+		QCOMPARE(end["fit"].toInt(), 1);
+		QVERIFY2(end["liveText"].toString().startsWith("boş: "), qPrintable(end["liveText"].toString()));
+		QCOMPARE(end["hasValue"].toBool(), false);
+		QCOMPARE(end["fresh"].toInt(), int(BlockIo::Missing));
+	}
+
+	// a place that is not there is still said, also beside an empty part
+	chain.root = json(R"({"slot": {"slot": "pikselden_yon", "input": {"px": [1, 2]}, "output": null}})");
+	QCOMPARE(endOf(ends(), "input")["fit"].toInt(), 0);
+	QCOMPARE(endOf(ends(), "input")["liveText"].toString(), QString("mesajda yok: slot.input.uv"));
 }
 
 // Dron's output is named after the motor commands, its lamp follows the measured motion: the tip says so (lamp_note)

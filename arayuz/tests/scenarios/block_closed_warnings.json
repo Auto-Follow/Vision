@@ -64,8 +64,8 @@
    "port_expr": "vision.port",
    "every_ms": 33,
    "replace": {
-    "\"uv\": [1136.0, 587.0]": "'\"uv\": null'",
-    "\"dir\": [0.837, -0.008, 0.546], \"right_deg\"": "'\"dir\": null, \"right_deg\"'",
+    "\"input\": {\"uv\": [1136.0, 587.0]}": "'\"input\": null'",
+    "\"output\": {\"dir\": [0.837, -0.008, 0.546], \"right_deg\": -0.5, \"down_deg\": 33.0}": "'\"output\": null'",
     "\"selected\": 0, \"box\": [1104.0, 498.0, 1168.0, 676.0, 0.91]": "'\"selected\": null, \"box\": null'"
    }
   },
@@ -79,6 +79,10 @@
   {
    "expect": "root.pipelineArrows[2].freshText === 'hedef yok'",
    "why": "okun lambası da"
+  },
+  {
+   "expect": "!(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_fit')) && !(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_output_fit'))",
+   "why": "boş kare 'biçim uymuyor' değildir"
   },
   {
    "shot": "hedef_yok.png"

@@ -23,6 +23,10 @@ eksik söylediği sekiz küçük yer (K1–K8). Yeni özellik yok.
 9. **Kapalı kart boşuna hesap yapmaz (K8).** Adım kutuları, Dron satırları, Follow Target satırları ve önizleme kutuları
    yalnız Ayrıntılar açıkken hesaplanır. AF_LOS reddinin nedeni kapalı kartta da hesaplanır.
 
+10. **Hedef yokken haksız "biçim uymuyor" (canlı denemede bulundu).** Zincir hedefsiz karede Pikselden yön'ün `input` ve
+   `output` alanını bütünüyle boş yollar; kart bunu "kartın yazdığı yer mesajda yok" diye iki kırmızı satırla gösteriyordu.
+   Bütünüyle boş gelen bölüm boş değerdir; gerçekten eksik olan yer yine kırmızı yazılır.
+
 ## Kararlar
 
 - K5: rapor etiketin altına satır öneriyordu. Hedef kısa sürelerle kaybolup dönünce kart her seferinde kayardı; söz lambanın
