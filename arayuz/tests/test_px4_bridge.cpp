@@ -421,6 +421,12 @@ void TestPx4Bridge::followTargetRequest()
 	QTRY_COMPARE_WITH_TIMEOUT(bridge.answerResult(), QString("timeout"), 2000);
 	QCOMPARE(bridge.answer(), QString("köprü cevap vermiyor"));
 	QCOMPARE(answered.count(), 3);
+
+	QVERIFY(bridge.requestFollowTarget()); // PX4 is closed while it is asked: nothing of it is told of the next PX4
+	bridge.forget();
+	QVERIFY(!bridge.waiting() && bridge.answer().isEmpty() && bridge.answerResult().isEmpty());
+	QTest::qWait(700);                     // nor "köprü cevap vermiyor" later
+	QCOMPARE(answered.count(), 3);
 }
 
 // PX4's mode list the bridge asked for on its own link, in its Dron message

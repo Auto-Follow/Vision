@@ -950,8 +950,10 @@ ApplicationWindow {
         k.push(healthItem(healthAction))
         // opened after QGC, PX4's mode list never came: an external mode has no name ("Dış mod 1")
         var unnamed = mavlink.connected && mavlink.modes.length === 0 && mavlink.flightMode.indexOf("Dış mod") === 0
-        k.push({ name: "Uçuş modu", level: mavlink.connected ? 0 : 1,
-                 message: !mavlink.connected ? "—" : mavlink.flightMode + (unnamed ? " (PX4'ün mod listesi gelmedi: arayüz QGC'den sonra açıldı;"
+        // two PX4 with one number: the mode and the motors on the screen are now one's, now the other's
+        var mixed = mavlink.connected && mavlink.duplicateSysId ? "hangi aracınki belli değil: aynı numarada iki araç var · son gelen: " : ""
+        k.push({ name: "Uçuş modu", level: mavlink.connected && mixed === "" ? 0 : 1,
+                 message: !mavlink.connected ? "—" : mixed + mavlink.flightMode + (unnamed ? " (PX4'ün mod listesi gelmedi: arayüz QGC'den sonra açıldı;"
                                                                                 + " adı için QGC'yi kapatıp aç)" : "") })
         var sender = processes.directionSender
         var visionText = vision.live ? "Vision durumu " + Theme.num(vision.frameRate, 0) + " paket/sn"
@@ -969,6 +971,11 @@ ApplicationWindow {
                                          message: "PX4'e (14540) birden çok gönderici: " + sender }
               : vision.live && vision.error !== "" ? { name: "Hedef bilgisi", shortName: "Vision hatası", level: 3,
                                                        message: "Vision zinciri hata bildiriyor: " + vision.error }
+              // the detector is the sim's own true box, and the program that sends it does not run: the chain finds nobody
+              : sim && vision.live && !root.replaying && vision.slotInfo("algilayici").option === "kusursuz_kutu"
+                && processes.kinds.indexOf("sim_kutu_paylas") < 0
+                ? { name: "Hedef bilgisi", shortName: "Ground truth kutusu yok", level: 2,
+                    message: "İnsanı bul bloğu simin gerçek kutusunu kullanıyor ama sim_kutu_paylas çalışmıyor, insan bulunamaz (Ground truth kartında Başlat) · " + directionText }
               : sim && root.following && mavlink.flightMode === "AUTO FOLLOW" && !direction
                 ? { name: "Hedef bilgisi", shortName: "Yön gönderen yok", level: 2,
                     message: "AUTO FOLLOW için " + noDirection + positionText }
@@ -977,8 +984,8 @@ ApplicationWindow {
                     message: "Follow Target için Konum gönderici (sim_konum_paylas) çalışmıyor (Konum kaynağı kartında Başlat) · " + directionText }
               : direction || position ? { name: "Hedef bilgisi", level: 0, message: directionText + positionText }
               : { name: "Hedef bilgisi", shortName: "Hedef bilgisi yok", level: root.following ? 2 : 1, message: noDirection + positionText })
-        k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : (mavlink.armed ? "çalışıyor" : "durgun")
-                 + (mavlink.qgc.altitude && mavlink.qgc.altitude.has ? " · " + Theme.num(mavlink.altitude, 1) + " m" : " · Altitude —"), level: mavlink.connected ? 0 : 1 })
+        k.push({ name: "Motorlar", message: !mavlink.connected ? "—" : mixed + (mavlink.armed ? "çalışıyor" : "durgun")
+                 + (mavlink.qgc.altitude && mavlink.qgc.altitude.has ? " · " + Theme.num(mavlink.altitude, 1) + " m" : " · Altitude —"), level: mavlink.connected && mixed === "" ? 0 : 1 })
         k.push(camera.live ? { name: "Kamera", message: "canlı · " + Theme.num(camera.frameRate, 0) + " FPS", level: 0 }
               : { name: "Kamera", shortName: "Görüntü gelmiyor", message: sim ? "görüntü gelmiyor (Gazebo kamerası)" : "görüntü gelmiyor (gerçek uçuşta görüntü aktarımı henüz yok)",
                   level: sim && simStatus.running ? 2 : 1 })
@@ -1135,7 +1142,7 @@ ApplicationWindow {
         onTriggered: { params.setTarget(root.px4TargetFolder, root.px4TargetInstance); params.refresh() }
     }
     readonly property bool px4There: processes.px4Running
-    onPx4ThereChanged: if (!px4There) params.forget()
+    onPx4ThereChanged: if (!px4There) { params.forget(); bridge.forget() }
     function openCode() { codeViewer.openFor(px4TargetFolder) }
 
     // --- the pipeline and a block's details (open blocks, K12) -------------------------------------------------------

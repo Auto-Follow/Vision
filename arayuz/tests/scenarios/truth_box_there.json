@@ -1,0 +1,9 @@
+{"steps": [
+  {"print": "Durum · gerçek kutu kullanılıyor ve sim_kutu_paylas çalışıyor: uyarı yok"},
+  {"wait_until": "processes.kinds.indexOf('sim_kutu_paylas') >= 0", "at_most": 5000, "must": true},
+  {"send_udp": "../samples/vision/durum_v2_girdi_cikti.json", "port_expr": "vision.port", "every_ms": 100, "replace": {"\"option\": \"opencv_onnx\"": "'\"option\": \"kusursuz_kutu\"'"}},
+  {"wait_until": "vision.slotInfo('algilayici').option === 'kusursuz_kutu'", "at_most": 5000, "must": true},
+  {"wait": 300},
+  {"expect": "root.statusItem('Hedef bilgisi').level === 0", "why": "kutu geliyor: uyarı yok"},
+  {"quit": 0}
+]}

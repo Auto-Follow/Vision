@@ -286,6 +286,14 @@ void TestPipeline::missingIsNotZero()
 	QVERIFY(Pipeline::flowText("algilayici", in.packet).startsWith("Giren: —\nÇıkan: —"));
 	QCOMPARE(Pipeline::flowText("hedef_secici", in.packet).section('\n', 0, 0), QString("Giren: —"));
 	QCOMPARE(Pipeline::flowText("bozucu", in.packet).section('\n', 0, 0), QString("Giren: —"));
+
+	for (const bool target : {true, false}) { // a frame without a target is not called a direction
+		const QVariantMap packet{{"yuvalar", QVariantList{QVariantMap{{"slot", "bozucu"}, {"status", "running"},
+			{"input", QVariantMap{{"t", 12.0}, {"target", target}}}, {"output", QVariantMap{{"queued", 3}}}}}}};
+		QCOMPARE(Pipeline::flowText("bozucu", packet), QString(target
+				? "Giren: yön, kare zamanı 12,0 sn\nÇıkan: aynı yön, gecikmeli · kuyrukta 3 yön"
+				: "Giren: hedef yok (yön yok), kare zamanı 12,0 sn\nÇıkan: aynı bilgi, gecikmeli · kuyrukta 3 kare"));
+	}
 	QCOMPARE(Pipeline::flowText("gonderici", in.packet), QString("Giren: —\nÇıkan: —"));
 
 	// told, and 0

@@ -93,6 +93,17 @@ void TestProcesses::findsOnlyOurPartition()
 	QCOMPARE(found[0].detail, QString("/home/u/Autopilot"));
 	QCOMPARE(found[4].detail, QString("coco_onnx"));
 	QCOMPARE(found[4].label(), QString("vision_zinciri coco_onnx"));
+
+	for (const auto &shown : QVector<QPair<QString, QString>> { // without the folders: a playback's trial, a preset's file
+			{"/home/u/auto-follow-kayitlar/denemeler/2026-12-01_03-30-00_bir", "2026-12-01_03-30-00_bir"},
+			{"/home/u/denemeler/2026-12-01_03-30-00_bir/", "2026-12-01_03-30-00_bir"},
+			{"/home/u/denemeler/2026-12-01_03-30-00_bir/tarif.yaml", "2026-12-01_03-30-00_bir"},
+			{"/home/u/auto-follow-kayitlar/tarifler/benim.yaml", "benim"}, {"", ""}}) {
+		FoundProcess chain;
+		chain.kind = "vision_zinciri";
+		chain.detail = shown.first;
+		QCOMPARE(chain.label(), QString("vision_zinciri " + shown.second).trimmed());
+	}
 	QCOMPARE(found[6].detail, QString("deneme_a"));
 
 	// the default partition sees the other PX4 (its folder from the working folder) and the follow mode's sender,

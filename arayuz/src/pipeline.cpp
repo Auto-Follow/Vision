@@ -632,10 +632,13 @@ QString Pipeline::flowText(const QString &slot, const QVariantMap &packet)
 			      trNumber(dir[0].toDouble(), 3), trNumber(dir[1].toDouble(), 3), trNumber(dir[2].toDouble(), 3))
 			 : QStringLiteral("yön yok");
 	} else if (slot == "bozucu") {
-		if (has(in, "t")) { input = QStringLiteral("yön, kare zamanı %1 sn").arg(told(in, "t", 1)); }
+		// a frame without a target goes through it too, with no direction (a chain that does not tell: as before)
+		const bool none = has(in, "target") && !in.value("target").toBool();
 
-		output = s.value("status").toString() == "off" ? QStringLiteral("aynı yön (kapalı: olduğu gibi geçer)")
-			 : QStringLiteral("aynı yön, gecikmeli · kuyrukta %1 yön").arg(told(out, "queued", 0));
+		if (has(in, "t")) { input = QStringLiteral("%1, kare zamanı %2 sn").arg(none ? "hedef yok (yön yok)" : "yön", told(in, "t", 1)); }
+
+		output = s.value("status").toString() == "off" ? QStringLiteral("aynı %1 (kapalı: olduğu gibi geçer)").arg(none ? "bilgi" : "yön")
+			 : QStringLiteral("aynı %1, gecikmeli · kuyrukta %2 %3").arg(none ? "bilgi" : "yön", told(out, "queued", 0), none ? "kare" : "yön");
 	} else if (slot == "gonderici") {
 		if (has(in, "target")) { input = in.value("target").toInt() ? QStringLiteral("yön, hedef var") : QStringLiteral("yön, hedef yok"); }
 
