@@ -149,15 +149,15 @@ void TestPx4Bridge::followStepsInTurkish()
 	QCOMPARE(lost[2].toMap().value("lines").toStringList().at(2), QString("ground truth yok"));
 	QCOMPARE(Px4Bridge::checkText("CHECK_AGE"), QString("Ret: yön eski (AF_DATA_TOUT)"));
 	// the plain card's red line: the reason alone, only for a refused sample
-	QCOMPARE(steps[0].toMap().value("reject", "?").toString(), QString());
-	QCOMPARE(lost[0].toMap().value("reject", "?").toString(), QString());
+	QCOMPARE(Px4Bridge::rejectText(sampleMap("takip_modu.json")), QString());
+	QCOMPARE(Px4Bridge::rejectText(sampleMap("takip_modu_kayip_bekle.json")), QString());
 	QVariantMap refused = sampleMap("takip_modu.json"), out = refused["output"].toMap(), af = out["auto_follow"].toMap();
 	af["check_name"] = "CHECK_AGE";
 	out["auto_follow"] = af;
 	refused["output"] = out;
 	const QVariantMap step = Px4Bridge::stepBoxes(refused, -1, -1)[0].toMap();
 	QCOMPARE(step.value("level").toInt(), 3);
-	QCOMPARE(step.value("reject").toString(), QString("yön eski (AF_DATA_TOUT)"));
+	QCOMPARE(Px4Bridge::rejectText(refused), QString("yön eski (AF_DATA_TOUT)"));
 	QCOMPARE(Px4Bridge::stateText(2), QString("KAYIP_BEKLE"));
 	QCOMPARE(Px4Bridge::stepBoxes(QVariantMap(), -1, -1)[0].toMap().value("lines").toStringList().at(0),
 		 QString("PX4 köprüsünden mesaj yok"));

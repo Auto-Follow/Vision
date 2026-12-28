@@ -60,6 +60,76 @@
    "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
   },
   {
+   "send_udp": "../samples/vision/durum_v2_girdi_cikti.json",
+   "port_expr": "vision.port",
+   "every_ms": 33,
+   "replace": {
+    "\"uv\": [1136.0, 587.0]": "'\"uv\": null'",
+    "\"dir\": [0.837, -0.008, 0.546], \"right_deg\"": "'\"dir\": null, \"right_deg\"'",
+    "\"selected\": 0, \"box\": [1104.0, 498.0, 1168.0, 676.0, 0.91]": "'\"selected\": null, \"box\": null'"
+   }
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_fresh').text === 'hedef yok' && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_output_fresh').text === 'yön yok'",
+   "why": "mesaj geliyor, hedef yok: lamba neyin olmadığını söylüyor"
+  },
+  {
+   "expect": "root.pipelineArrows[2].freshText === 'hedef yok'",
+   "why": "okun lambası da"
+  },
+  {
+   "shot": "hedef_yok.png"
+  },
+  {
+   "no_overflow": true
+  },
+  {
+   "no_cut": true
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
+   "wait_until": "!vision.live",
+   "at_most": 4000,
+   "must": true
+  },
+  {
+   "wait": 400
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_fresh').text === 'yok' && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_heading').text.indexOf('mesaj gelmiyor') > 0",
+   "why": "zincir susunca: 'yok' ve 'mesaj gelmiyor'"
+  },
+  {
+   "qml": "root.setBlockWork('pikselden_yon', { state: 'refused', mesaj: 'şablon kopyalanamadı: klasör yazılamıyor', yol: '' })"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "hover_item": "block_result"
+  },
+  {
+   "shot": "sablon_reddi.png"
+  },
+  {
+   "qml": "root.blockWork = ({})"
+  },
+  {
+   "wait": 200
+  },
+  {
+   "expect": "!(function (it) { return it !== null && it.visible })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'new_block'))",
+   "why": "ret yokken kutu kapalı kartta yok"
+  },
+  {
+   "stop_udp": "../samples/vision/durum_v2_girdi_cikti.json"
+  },
+  {
    "send_udp": "../samples/vision/durum_preset.json",
    "port_expr": "vision.port",
    "every_ms": 33
@@ -136,10 +206,16 @@
    "wait": 200
   },
   {
+   "hover_item": "metric_how_recall"
+  },
+  {
    "hover_item": "metric_name_recall"
   },
   {
    "wait": 800
+  },
+  {
+   "shot": "metrik.png"
   },
   {
    "expect": "(function (t) { return t.visible && t.text === catalog.cards.algilayici.metrikler.recall.how })((function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'metric_name_recall').ToolTip.toolTip)",
@@ -212,6 +288,62 @@
   },
   {
    "no_cut": true
+  },
+  {
+   "stop_udp": "../samples/kopru/takip_modu.json"
+  },
+  {
+   "send_udp": "../samples/kopru/takip_modu.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "send_udp": "../samples/kopru/dron.json",
+   "port_expr": "bridge.port",
+   "every_ms": 100
+  },
+  {
+   "wait": 500
+  },
+  {
+   "expect": "blockDetail.followSteps.length === 0",
+   "why": "Takip modu kapalıyken adım kutuları hesaplanmıyor"
+  },
+  {
+   "qml": "blockDetail.ioOpen = true"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "blockDetail.followSteps.length === 4",
+   "why": "açılınca dördü de geliyor"
+  },
+  {
+   "qml": "root.openBlock('dron')"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 350
+  },
+  {
+   "expect": "blockDetail.droneLines.length === 0",
+   "why": "Dron kapalıyken satırları hesaplanmıyor"
+  },
+  {
+   "qml": "blockDetail.ioOpen = true"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "blockDetail.droneLines.length > 0",
+   "why": "açılınca geliyor"
+  },
+  {
+   "hover_item": "drone_line_0"
   },
   {
    "quit": 0

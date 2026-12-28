@@ -109,6 +109,9 @@ public:
 	// what PX4's own Follow Target says of itself (output.follow_target: its estimator and status topics), Turkish
 	static QStringList followTargetLines(const QVariantMap &follow);
 
+	// why the follow mode refuses the newest AF_LOS ("yön eski (AF_DATA_TOUT)"); "" when it takes it or there is no target
+	static QString rejectText(const QVariantMap &follow);
+	Q_INVOKABLE QString rejectTextOf(const QVariantMap &follow) const { return rejectText(follow); }
 	Q_INVOKABLE QVariantList stepBoxesOf(const QVariantMap &follow, double truthRange, double truthSpeed) const
 	{
 		return stepBoxes(follow, truthRange, truthSpeed);

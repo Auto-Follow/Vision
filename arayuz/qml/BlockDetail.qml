@@ -99,24 +99,25 @@ Panel {
     readonly property var metricKeys: metricKeysText === "" ? [] : metricKeysText.split("\n")
     readonly property var recordFiles: slot === "kayit" ? simBlocks.recordFilesOf(info) : []
     readonly property var recordWarnings: slot === "kayit" && info.warnings ? info.warnings : []
-    readonly property var droneLines: slot === "dron" && bridgeNow ? bridge.droneLinesOf(info) : []
+    // what only Ayrıntılar shows is worked out only while it is open (the closed card's values change five times a second)
+    readonly property var droneLines: ioOpen && slot === "dron" && bridgeNow ? bridge.droneLinesOf(info) : []
     // Takip modu: the mode that flies, as the bridge names it (auto_follow, follow_target, hold, yok); the follow
     // mode's four steps while his mode or no takip mode runs, PX4's own Follow Target topics while that flies
     readonly property string flying: slot === "takip_modu" && bridgeNow ? (info.option || "") : ""
     readonly property bool moduleSteps: slot === "takip_modu" && root.sim && !root.replaying && flying !== "follow_target" && flying !== "hold"
-    readonly property var followTargetLines: flying === "follow_target" ? bridge.followTargetLinesOf(info) : []
+    readonly property var followTargetLines: ioOpen && flying === "follow_target" ? bridge.followTargetLinesOf(info) : []
     // The follow mode's auto_follow_status fields that the bridge places in no step (output.auto_follow.other, a new
     // one, 06.12): "name = value" by name, none when there is none
     readonly property var otherFields: follow ? bridge.otherFieldsOf(info) : []
-    readonly property var followSteps: moduleSteps
+    readonly property var followSteps: ioOpen && moduleSteps
                                        ? bridge.stepBoxesOf(info, scene.live ? scene.groundDistance : -1, scene.live ? scene.personSpeed : -1) : []
 
-    // why the follow mode refuses AF_LOS ("" when it takes it or there is no target); the shown line stays 2 s after
-    // the last refused sample, so one refused now and then does not make the card jump
-    readonly property string rejectNow: followSteps.length > 0 ? followSteps[0].reject || "" : ""
+    // why the follow mode refuses AF_LOS ("" when it takes it or there is no target), said closed too; the shown line
+    // stays 2 s after the last refused sample, so one refused now and then does not make the card jump
+    readonly property string rejectNow: moduleSteps ? bridge.rejectTextOf(info) : ""
     property string rejectShown: ""
-    onFollowStepsChanged: if (rejectNow !== "") { rejectShown = rejectNow; rejectHold.restart() }
-    Timer { id: rejectHold; interval: 2000; onTriggered: if (p.rejectNow !== "") restart(); else p.rejectShown = "" }
+    onRejectNowChanged: if (rejectNow !== "") { rejectShown = rejectNow; rejectHold.stop() } else rejectHold.restart()
+    Timer { id: rejectHold; interval: 2000; onTriggered: p.rejectShown = "" }
 
     heading: box ? box.order + " · " + box.name : hasCard ? (card.order ? card.order + " · " : "") + card.name : "Blok"
     subtitle: simSide ? (card.code_name || (box ? box.codeName : "")) + " · yalnız simde"
@@ -559,7 +560,7 @@ Panel {
                             source: "image://kamera/" + column.previewTick
                         }
                         Repeater {
-                            model: modelView.input ? vision.boxes : []
+                            model: p.ioOpen && modelView.input ? vision.boxes : []
                             Rectangle {
                                 readonly property var m: p.info.model || ({})
                                 readonly property rect r: geometry.toModelInput(modelData, m.scale || 0, m.offset ? m.offset[0] : 0, m.offset ? m.offset[1] : 0)
@@ -760,7 +761,7 @@ Panel {
             // Dron: wanted ↔ measured speed, tilt, rate (the bridge's "dron")
             Repeater {
                 model: p.droneLines.length
-                Line { objectName: "drone_line_" + index; visible: p.ioOpen; text: p.droneLines[index] || "" }
+                Line { objectName: "drone_line_" + index; text: p.droneLines[index] || "" }
             }
 
             // Takip modu: the mode (AUTO FOLLOW and Hold with px4-commander, Follow Target through the PX4 bridge)
@@ -875,11 +876,12 @@ Panel {
                 }
             }
 
-            // Takip modu: the state machine (the mode's names) and how often each change happened
+            // Takip modu: the state machine (the mode's names) and how often each change happened. While Follow Target
+            // flies it only waits: in Ayrıntılar, under the line that says so
             Column {
                 id: machine
                 objectName: "follow_states"
-                visible: p.slot === "takip_modu" && p.root.sim && !p.replayPx4
+                visible: p.slot === "takip_modu" && p.root.sim && !p.replayPx4 && (p.ioOpen || p.flying !== "follow_target")
                 width: column.width
                 spacing: 3
                 readonly property int now: p.follow && p.follow.state_machine ? p.follow.state_machine.state : -1
@@ -1025,12 +1027,13 @@ Panel {
             }
             // Yeni blok (spec 12): start from the template or one's own .py file; its card is read without running it,
             // "Tak" sends it to the chain (tested there: the old block runs on until the answer; refused: red, the reason)
-            // In Ayrıntılar (the plain card), but a chosen file, its answer and a running file's settings always show
+            // In Ayrıntılar (the plain card), but a chosen file, its answer, a refused template and a running file's
+            // settings always show
             NewBlockBox {
                 id: newBlockBox
                 objectName: "new_block"
                 visible: p.newBlockSlot
-                         && (p.ioOpen || newBlockBox.path !== "" || newBlockBox.runningFile !== null)
+                         && (p.ioOpen || newBlockBox.path !== "" || newBlockBox.runningFile !== null || newBlockBox.work.state === "refused")
                 width: column.width
                 root: p.root
                 slot: p.slot
@@ -1515,26 +1518,43 @@ Panel {
             }
 
             Heading { text: !p.root.sim ? "METRİKLER (ground truth yok)" : p.anyTruthMetric ? "METRİKLER (◆ ground truth'a göre, son 30 sn)" : "METRİKLER (son 30 sn)" }
-            // a metric: its name and value; how it is worked out is the name's tip (the plain card)
+            // a metric: its name and value; how it is worked out is the name's tip (the plain card), a dim "?" says there
+            // is one
             Repeater {
                 model: p.metricKeys
                 Row {
+                    id: metricRow
                     readonly property var def: p.hasCard && p.card.metrikler ? p.card.metrikler[modelData] : undefined
+                    readonly property string how: def && def.how ? def.how : ""
                     spacing: 6
-                    Text {
-                        objectName: "metric_name_" + modelData
+                    Item {
                         width: column.width * 0.55
-                        elide: Text.ElideRight
-                        text: (parent.def && parent.def.gercek ? "◆ " : "") + (parent.def ? parent.def.name : pipeline.metricLabelOf(modelData))
-                        color: parent.def && parent.def.gercek ? "#c58cff" : Theme.textSecondary
-                        font.pixelSize: 13
+                        height: metricName.height
+                        Text {
+                            id: metricName
+                            objectName: "metric_name_" + modelData
+                            width: Math.min(implicitWidth, parent.width - (metricHow.visible ? metricHow.width + 4 : 0))
+                            elide: Text.ElideRight
+                            text: (metricRow.def && metricRow.def.gercek ? "◆ " : "") + (metricRow.def ? metricRow.def.name : pipeline.metricLabelOf(modelData))
+                            color: metricRow.def && metricRow.def.gercek ? "#c58cff" : Theme.textSecondary
+                            font.pixelSize: 13
+                            ToolTip.visible: metricArea.containsMouse && metricRow.how !== ""
+                            ToolTip.text: metricRow.how
+                            ToolTip.delay: 300
+                        }
+                        Text {
+                            id: metricHow
+                            objectName: "metric_how_" + modelData
+                            visible: metricRow.how !== ""
+                            x: metricName.width + 4
+                            text: "?"
+                            color: metricArea.containsMouse ? Theme.textPrimary : Theme.textMuted
+                            font.pixelSize: 13
+                        }
                         MouseArea { id: metricArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                        ToolTip.visible: metricArea.containsMouse && parent.def !== undefined && parent.def.how !== undefined
-                        ToolTip.text: parent.def && parent.def.how ? parent.def.how : ""
-                        ToolTip.delay: 300
                     }
                     Text {
-                        text: p.metricValue(modelData, p.info.metrikler[modelData], parent.def ? parent.def.unit : undefined)
+                        text: p.metricValue(modelData, p.info.metrikler[modelData], metricRow.def ? metricRow.def.unit : undefined)
                         color: Theme.textPrimary; font.pixelSize: 13; font.family: Theme.monoFont
                     }
                 }

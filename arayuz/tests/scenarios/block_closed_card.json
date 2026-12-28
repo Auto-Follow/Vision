@@ -115,6 +115,26 @@
    "why": "gönderici oku: AF_LOS, altında FOLLOW_TARGET"
   },
   {
+   "expect": "!(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_states').visible && blockDetail.followTargetLines.length === 0",
+   "why": "Follow Target uçarken kapalı kartta AUTO FOLLOW'un durum makinesi yok"
+  },
+  {
+   "qml": "blockDetail.ioOpen = true"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_states').visible && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_target_box').visible && blockDetail.followTargetLines.length > 0",
+   "why": "Ayrıntılar'da makine ve neden durduğu birlikte"
+  },
+  {
+   "qml": "blockDetail.ioOpen = false"
+  },
+  {
+   "wait": 300
+  },
+  {
    "no_overflow": true
   },
   {
@@ -168,6 +188,10 @@
   {
    "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'io_input_label').text.indexOf('FOLLOW_TARGET') < 0 && root.blockEnds[0].expectedHz === 30",
    "why": "AUTO FOLLOW uçarken girdi AF_LOS"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(blockDetail, 'follow_states').visible",
+   "why": "AUTO FOLLOW uçarken durum makinesi kapalı kartta"
   },
   {
    "expect": "!((function g(it, t) { if (!it || !it.visible) return false; if (typeof it.text === 'string' && it.text.indexOf(t) >= 0) return true; var c = it.children || []; for (var i = 0; i < c.length; i++) if (g(c[i], t)) return true; return false })(blockDetail, 'reddediliyor'))",

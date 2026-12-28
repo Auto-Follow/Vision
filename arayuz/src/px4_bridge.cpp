@@ -428,6 +428,14 @@ QString Px4Bridge::checkText(const QString &checkName)
 	return QStringLiteral("Ret: ") + why.value(checkName, checkName).toString();
 }
 
+QString Px4Bridge::rejectText(const QVariantMap &follow)
+{
+	const QString checkName = follow.value("output").toMap().value("auto_follow").toMap().value("check_name").toString();
+	const QString refused = QStringLiteral("Ret: ");
+	const QString verdict = checkText(checkName);
+	return verdict.startsWith(refused) ? verdict.mid(refused.size()) : QString();
+}
+
 QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, double truthSpeed)
 {
 	const QVariantMap out = follow.value("output").toMap(), af = out.value("auto_follow").toMap(), in = follow.value("input").toMap();
@@ -435,7 +443,7 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 			  filter = af.value("filter").toMap(), guidance = af.value("guidance").toMap(),
 			  settings = follow.value("ayarlar").toMap();
 	auto box = [](const QString & key, const QString & title, const QString & head, const QStringList & lines, int level) {
-		return QVariantMap{{"key", key}, {"title", title}, {"head", head}, {"lines", lines}, {"level", level}, {"reject", QString()}};
+		return QVariantMap{{"key", key}, {"title", title}, {"head", head}, {"lines", lines}, {"level", level}};
 	};
 	QVariantList list;
 
@@ -460,13 +468,6 @@ QVariantList Px4Bridge::stepBoxes(const QVariantMap &follow, double truthRange, 
 		     QStringLiteral("sıra no %1 · gecikme %2 ms · hedef %3").arg(in.value("los_seq", check.value("los_seq")).toString(),
 				     num(in.contains("los_age") ? in : check, "los_age", 0),
 				     (in.contains("los_target") ? in : check).value("los_target").toBool() ? "var" : "yok")}, checkLevel);
-
-	// the closed card's red line: the reason alone
-	if (checkLevel == 3) {
-		QVariantMap refused = list.last().toMap();
-		refused["reject"] = checkText(checkName).mid(QStringLiteral("Ret: ").size());
-		list.last() = refused;
-	}
 
 	// 2 · geometry: the direction to a point on the ground (compute_geometry); his angles are radians
 	list << box("geometry", "adım 2 · geometri", "Yön → yerdeki nokta",
