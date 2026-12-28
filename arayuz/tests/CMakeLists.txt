@@ -1101,7 +1101,7 @@ af_scenario(scenario_truth_box_there truth_box_there.json truth_box_there.ini 50
 
 # a trial played with another preset: from the Preset menu while it plays (the same trial, the same frame), from Kayıtlar
 af_chain_scenario(scenario_replay_other_preset oynatma_preset.json replay_other_preset.json replay_other_preset.ini 501
-	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc
+	--kip sim --boyut 1920x1080 --proc-kok @CALISMA@/proc --zincir-komutu ${CMAKE_CURRENT_SOURCE_DIR}/samples/bin/sahte_zincir_yasayan
 	--katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/vision --katalog ${CMAKE_CURRENT_SOURCE_DIR}/samples/catalog/autopilot)
 # Kurulum: the two repositories' commits and tez-* tags
 af_unit_test(test_repo_versions)

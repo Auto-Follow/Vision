@@ -416,6 +416,8 @@ ApplicationWindow {
         if (chainBusy) { logEvent(chainBusyText, 2); return }
         var args = [row.folder, "--duraklat", "--oynatma", "kare"]
         if (preset) args.push("--taban", presetArgument(preset))
+        // a Pi preset's profile allows only the Pi's camera; the frames are the sim's recording
+        if (preset && preset.profile === "pi") args.push("--profil", "sim")
         replayReturn = frame > 0 ? { folder: row.folder, frame: frame } : null
         if (!appInfo.windowed && settings.chainCommand === "vision_zinciri") {
             logEvent("Oynatma başlatılmadı: ekran dışı çalıştırma (terminalde: vision_zinciri " + args.join(" ") + ")", 1); return
@@ -435,11 +437,12 @@ ApplicationWindow {
     // a playback opened again with another preset goes back to its frame, once the new chain (chainSpoke: not the
     // stopped one's last packet) shows the same trial
     property var replayReturn: null       // { folder, frame }
-    Connections {
-        target: vision
-        function onFrameChanged() {
+    // looked at on a clock: a paused chain's packets carry one frame, so no frame change may follow chainSpoke
+    Timer {
+        interval: 100; repeat: true; running: root.replayReturn !== null
+        onTriggered: {
             var to = root.replayReturn
-            if (to === null || !root.chainSpoke || root.replayFolder !== to.folder || root.replayFrame < 0) return
+            if (!root.chainSpoke || root.replayFolder !== to.folder || root.replayFrame < 0) return
             root.replayReturn = null
             if (to.frame !== root.replayFrame) root.replaySeekFrame(to.frame)
         }
@@ -1336,6 +1339,7 @@ ApplicationWindow {
         if (extra.interrupted || processes.wasSignalled(extra.pid)) return
         if (chainOpened && ok) return          // it had opened and ended without an error: the finder's line says it
         chainFailed = !chainOpened
+        if (chainFailed) replayReturn = null   // the frame to go back to was for this one
         logEvent(extra.what + (chainOpened ? " durdu: " : " açılamadı: ") + (reason !== "" ? reason : "nedenini yazmadan kapandı")
                  + " (günlük " + shortPath(extra.log) + ")", 3)
     }

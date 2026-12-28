@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for vision_zinciri where a playback must open and stay open: it lives while it is given the sample trial
+# (tam_deneme) and ends at once with anything else. It sends nothing: the packets are sahte_zincir.py's.
+case "$1" in *tam_deneme) exec sleep 20 ;; esac

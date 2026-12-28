@@ -76,6 +76,9 @@ ekrana sığmıyorsa arayüz sığan en büyüğüyle açılır (Ayarlar satır�
 ekrana sığan ölçek kullanılır: pencere öbür ekrana da taşınabilir. Bir kez denemek için:
 `auto-follow-arayuz --olcek 125` (kaydedilmez).
 
+**Kurulum denetimi**'nin üstünde iki reponun dalı, commit'i ve `tez-*` etiketi yazar. İkisi farklı etiketteyse uyarır: bir deneme için iki
+repo aynı etikete alınır.
+
 **Simi aç** simi açmadan önce kurulumu denetler (Kurulum denetimi'nin PX4, bağlar ve eklentiler kısmı; hiçbir şey
 değiştirmez). PX4 yeniden derlenmişse (`make px4_sitl`) ya da `git pull`'la yeni bir dünya, model ya da eklenti geldiyse
 `kur.sh`'ı arayüz kendisi çalıştırır, sonra simi açar. Olaylar'da ve Simi aç penceresinde "PX4 yeniden derlenmiş (…): kur.sh
