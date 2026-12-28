@@ -62,6 +62,7 @@ ALLOWED: list[tuple[str, str, str]] = [
     ("dongu.py", "kip ", "the event's name in olaylar.txt; vision_status.cpp reads it"),
     ("vision_status.cpp", "kip golge", "the event's name in olaylar.txt"),
     ("tarif.py", "[yükseklik, genişlik]", "a picture's height"),
+    ("process_finder.cpp", "/tarif.yaml", "a file's name in a trial's folder; it is cut off the text"),
 ]
 
 
