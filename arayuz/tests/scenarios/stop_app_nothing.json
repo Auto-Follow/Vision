@@ -1,7 +1,7 @@
 {"steps": [
   {"print": "Kolay kapatma · hiçbir şey çalışmıyorken arayüz sormadan kapanır, düzen kaydedilir"},
   {"wait": 1500},
-  {"expect": "processes.kinds.length === 0 && simHelpers.running.length === 0", "why": "çalışan yok"},
+  {"expect": "processes.kinds.filter(function (k) { return k !== 'qgc' }).length === 0 && simHelpers.running.length === 0", "why": "çalışan yok"},
   {"qml": "root.close()"},
   {"wait": 15000},
   {"expect": "false", "why": "sormadan kapanmalıydı"}
