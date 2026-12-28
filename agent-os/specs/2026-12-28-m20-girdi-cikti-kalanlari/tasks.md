@@ -5,4 +5,4 @@
 - [x] Görev grubu 3 — kart ekranı: K3, K4, K6, K8 (önce düşen testle; K8'in süresi ölçülür)
 - [x] Görev grubu 4 — Autopilot: K2 ve K7'nin kartları (kendi spec'inde)
 - [x] Görev grubu 5 — hedefsiz karede haksız "biçim uymuyor" (önce gerçek zincirin biçimiyle düşen testle)
-- [ ] Görev grubu 6 — bütün testler, ruff, ekransız gerçek sim denemesi, `sonuc.md`
+- [x] Görev grubu 6 — bütün testler, ruff, ekransız gerçek sim denemesi, `sonuc.md`
