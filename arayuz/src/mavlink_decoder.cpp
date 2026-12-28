@@ -211,20 +211,25 @@ void MavlinkDecoder::message(quint32 msgId, int sysId, int compId, const uchar *
 
 	case SYS_STATUS:
 		if (fromAutopilot) {
-			_v.battery = qint8(full[30]); // battery_remaining [%], -1 = not known
-			_v.batteryMs = nowMs;
-			_v.batteryRate.onMessage(nowMs / 1000.0);
+			_v.sysStatus.onMessage(qint8(full[30]), nowMs); // battery_remaining [%], -1 = not known
+
+			// BATTERY_STATUS stopped (or says no percent): this one's from now on, before the other counts as old
+			if (_v.sysStatus.percent >= 0 && (_v.batteryStatus.percent < 0
+							  || _v.batteryStatus.staleAfter(nowMs, _v.sysStatus.rate.nominal(1.0)))) {
+				_v.batteryFromStatus = false;
+			}
 		}
 
 		break;
 
 	case BATTERY_STATUS: // battery_remaining int8 at 35; charge_state (extension) at 40: PX4's own warning level
-		if (fromAutopilot) {
+		if (fromAutopilot && full[32] == 0) { // QGC's battery 0 (BatteryFactGroupListModel.cc:108-111)
 			_v.batteryState = full[40];
-			_v.batteryMs = nowMs;
-			_v.batteryRate.onMessage(nowMs / 1000.0);
+			_v.batteryStatus.onMessage(qint8(full[35]), nowMs);
 
-			if (full[32] == 0) { qgcBattery(full); } // QGC's battery 0 (BatteryFactGroupListModel.cc:108-111)
+			if (_v.batteryStatus.percent >= 0 || _v.sysStatus.percent < 0) { _v.batteryFromStatus = true; }
+
+			qgcBattery(full);
 		}
 
 		break;

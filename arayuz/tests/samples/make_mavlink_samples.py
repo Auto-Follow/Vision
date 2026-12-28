@@ -962,6 +962,32 @@ def main() -> None:
         )
 
     # ufk (07.12): QGC's "Next WP distance" (NAV_CONTROLLER_OUTPUT.wp_dist 137 m) and its battery 0:
+    # one battery at 19.3 %, as PX4 says it: rounded in BATTERY_STATUS, rounded up in SYS_STATUS
+    share = mavlink2.MAVLink(None, srcSystem=1, srcComponent=1)
+    (out / "v2_batarya_durum_19.bin").write_bytes(
+        mavlink2.MAVLink_battery_status_message(
+            0,
+            0,
+            0,
+            2500,
+            [14400] + [65535] * 9,
+            1200,
+            100,
+            -1,
+            19,
+            0,
+            mavlink2.MAV_BATTERY_CHARGE_STATE_OK,
+            [0, 0, 0, 0],
+            0,
+            0,
+        ).pack(share)
+    )
+    (out / "v2_batarya_sys_20.bin").write_bytes(
+        mavlink2.MAVLink_sys_status_message(0, 0, 0, 200, 14400, 1200, 20, 0, 0, 0, 0, 0, 0).pack(
+            share
+        )
+    )
+
     # four cells (16.10 V), 12.34 A, 76 %, PX4's level CRITICAL, then a battery 1 QGC keeps apart;
     # and the battery of PX4's SITL (battery_simulator: the whole voltage in the first cell, no
     # current sensor: -1 A sent as -100 cA)

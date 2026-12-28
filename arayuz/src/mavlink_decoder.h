@@ -1,5 +1,5 @@
 // Reads MAVLink frames (v1, v2, signed v2), checks their checksum and keeps what the interface shows about PX4:
-// heartbeat (armed, custom_mode), the names of the flight modes (AVAILABLE_MODES), battery (SYS_STATUS), height
+// heartbeat (armed, custom_mode), the names of the flight modes (AVAILABLE_MODES), battery (BATTERY_STATUS, else SYS_STATUS), height
 // (GLOBAL_POSITION_INT), attitude (ATTITUDE), the telemetry radio (RADIO_STATUS) and PX4's text messages (STATUSTEXT);
 // for the health indicators (spec 11) VIBRATION, ESTIMATOR_STATUS, EXTENDED_SYS_STATE and the link quality of every frame.
 // No socket, no thread and no clock of its own: the caller gives the time, so the tests run it on recorded bytes.
@@ -75,19 +75,20 @@ public:
 	double attitudeRate(double nowMs) const;
 	static constexpr int ATTITUDE_RATE_INTERVALS = 30;
 	static constexpr double ATTITUDE_RATE_GONE_MS = 2000;
-	int battery() const { return _v.battery; }          // [%], -1 = not known
+	// [%], -1 = not known. QGC's: BATTERY_STATUS of battery 0 (PX4 rounds it; SYS_STATUS's is rounded up, one more at
+	// times: 19 % in the telemetry bar and 20 % in Durum). SYS_STATUS's while BATTERY_STATUS never came, says no percent
+	// or stopped coming
+	int battery() const { return batterySource().percent; }
 	int radioErrors() const { return _radioErrors; }    // received packets with errors (RADIO_STATUS rxerrors)
 	// PX4's battery warning level, BATTERY_STATUS.charge_state (MAV_BATTERY_CHARGE_STATE: 1 ok, 2 low, 3 critical,
-	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet
+	// 4 emergency, 5 failed, 6 unhealthy, 7 charging); 0 = not said, -1 = no BATTERY_STATUS yet. Kept when BATTERY_STATUS
+	// stops: a low battery does not recover in the air
 	int batteryState() const { return _v.batteryState; }
-	double batteryMs() const { return _v.batteryMs; }   // when the battery was last heard of (SYS_STATUS / BATTERY_STATUS), 0 = never
+	double batteryMs() const { return batterySource().ms; }   // when the message battery() is from last came, 0 = never
 	// the battery is old after 3 of its measured intervals, at least 5 s (a slow radio sends it every 3.5 s and
-	// rarer: a fixed 5 s made it grey and green in turn); 1 s until two of its messages came
-	double batteryInterval() const { return _v.batteryRate.nominal(1.0); }
-	bool batteryStale(double nowMs) const
-	{
-		return _v.batteryMs > 0 && health::isStale((nowMs - _v.batteryMs) / 1000.0, batteryInterval(), health::BATTERY_STALE_MIN_S);
-	}
+	// more rarely) and at most 20 s; of that message alone: two that come together would halve the interval
+	double batteryInterval() const { return batterySource().rate.nominal(1.0); }
+	bool batteryStale(double nowMs) const { return batterySource().ms > 0 && batterySource().staleAfter(nowMs, 0); }
 	double radioMs() const { return _radioMs; }         // when the last RADIO_STATUS came, 0 = never
 	quint64 frames() const { return _frames; }          // good frames of the messages decoded here
 	quint64 allFrames() const { return _allFrames; }    // every whole frame the link quality counted (spec 11)
@@ -164,13 +165,32 @@ private:
 		double armMs{0}, disarmMs{0};   // the last arm and the disarm after it (0 = still armed)
 		double flightDistance{0};       // [m]
 	};
+	// a message that says the battery's percentage
+	struct BatterySource {
+		int percent{-1};
+		double ms{0};
+		health::IntervalTracker rate;
+		void onMessage(int remaining, double nowMs)
+		{
+			percent = remaining;
+			ms = nowMs;
+			rate.onMessage(nowMs / 1000.0);
+		}
+		// old at nowMs, or before moreS from then
+		bool staleAfter(double nowMs, double moreS) const
+		{
+			return health::isStale((nowMs - ms) / 1000.0 + moreS, rate.nominal(1.0), health::BATTERY_STALE_MIN_S,
+					       health::BATTERY_STALE_MAX_S);
+		}
+	};
 	// everything shown of one PX4: another PX4 shown = all of it anew (no value of two vehicles mixed)
 	struct Values {
 		double lastHeartbeatMs{0};
 		quint32 customMode{0};
 		bool armed{false}, attitudeSeen{false};
-		int battery{-1}, batteryState{-1};
-		double batteryMs{0};
+		int batteryState{-1};
+		BatterySource batteryStatus, sysStatus;
+		bool batteryFromStatus{false};  // which of the two is shown
 		double altitude{0}, groundSpeed{0}, roll{0}, pitch{0}, yaw{0};
 		quint64 attitudeCount{0};      // the 3D attitude view: ATTITUDE of the autopilot, and when they came
 		double attitudeMs{0};
@@ -179,7 +199,7 @@ private:
 		std::optional<Vibration> vibration;
 		std::optional<health::EkfFields> ekf;
 		double vibrationMs{0}, ekfMs{0}, clipWarningMs{0};
-		health::IntervalTracker vibrationRate, ekfRate, batteryRate;
+		health::IntervalTracker vibrationRate, ekfRate;
 		int landedState{0};            // EXTENDED_SYS_STATE: 0 unknown, 1 on ground, 2 in air, 3 takeoff, 4 landing
 		Clocks attitudeClocks, positionClocks;
 		QList<double> clockReturns;    // when the time went back to a clock left before (the newest DUPLICATE_RETURNS)
@@ -199,6 +219,7 @@ private:
 	void qgcCoordinate(const Coordinate &c);
 	void qgcAttitude(float roll, float pitch);
 	void qgcBattery(const uchar *full);
+	const BatterySource &batterySource() const { return _v.batteryFromStatus ? _v.batteryStatus : _v.sysStatus; }
 
 	int _sysId{0};
 	bool _simMode{false};
