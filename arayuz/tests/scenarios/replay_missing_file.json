@@ -115,6 +115,72 @@
    "shot": "ekran/gg12_n10_gercegi_yok.png"
   },
   {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_eksik_kareli'"
+   }
+  },
+  {
+   "wait_until": "root.replaying && timeline.ready && timeline.folder.indexOf('eksik_kareli') >= 0",
+   "at_most": 10000,
+   "must": true
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_eksik_kareli'"
+   }
+  },
+  {
+   "wait": 300
+  },
+  {
+   "expect": "timeline.sections.length > 0 && timeline.problem === ''",
+   "why": "ön koşul: bu denemede eksik dosya yok"
+  },
+  {
+   "expect": "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').visible && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').text.indexOf(\"videoda karelerin %5,5'i eksik. \") === 0 && (function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || []; for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })(cameraPanel, 'replay_problem').text.indexOf('denemede eksik') < 0",
+   "why": "videosunda kare eksik deneme oynarken zaman çizgisinin altında yazar; eksik dosya denmez"
+  },
+  {
+   "shot": "ekran/eksik_kareli_oynatma.png"
+  },
+  {
+   "qml": "root.setPanelOpen('records', true)"
+  },
+  {
+   "qml": "bottomDock.SplitView.preferredHeight = 330"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "send_udp": "../samples/vision/durum_oynatma.json",
+   "port_expr": "vision.port",
+   "replace": {
+    "@KAYIT@/denemeler/2026-11-28_02-11-31_tam_deneme": "records.root + '/2026-11-28_02-11-31_eksik_kareli'"
+   }
+  },
+  {
+   "expect": "records.trials.length === 3 && records.trials[2].folder.indexOf('eksik_kareli') >= 0 && records.trials[2].videoWarning !== ''",
+   "why": "ön koşul: üçüncü satır eksik kareli deneme"
+  },
+  {
+   "expect": "records.trials[0].videoWarning === '' && records.trials[1].videoWarning === ''",
+   "why": "kare sayısı yazmayan kartta uyarı yok"
+  },
+  {
+   "hover_item": "record_note_2"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "ekran/eksik_kareli_kayitlar.png"
+  },
+  {
    "quit": 0
   }
  ]
