@@ -22,7 +22,9 @@ Rectangle {
     // a file of the trial is missing. With no sections the empty strip says so; with
     // sections (from olaylar.txt) a line of its own between the buttons and the track says it
     readonly property bool missingFile: timeline.ready && timeline.problem !== ""
-    readonly property bool problemLine: missingFile && timeline.sections.length > 0
+    // ... and a video that lacks frames (its picture may lag) always has that line
+    readonly property string lateVideo: root.replayVideoWarning !== "" ? root.replayVideoWarning + ". " + root.lateVideoText : ""
+    readonly property bool problemLine: missingFile && timeline.sections.length > 0 || lateVideo !== ""
     height: problemLine ? 92 : 76
     color: Theme.card
     radius: 3
@@ -110,12 +112,16 @@ Rectangle {
     // why a strip is empty or thin: in the empty section strip, else on its own line above the track
     Text {
         objectName: "replay_problem"
-        visible: b.missingFile
+        visible: b.missingFile || b.lateVideo !== ""
         x: b.problemLine ? 8 : track.x + 4
         y: b.problemLine ? controls.y + 29 : track.y + (18 - height) / 2
         width: b.problemLine ? b.width - 16 : track.width - 8
         z: 4
-        text: "denemede eksik: " + timeline.problem + (timeline.sections.length === 0 ? " (bölüm, kayıp ve mod şeritleri boş)" : "")
+        text: [b.missingFile ? "denemede eksik: " + timeline.problem + (timeline.sections.length === 0 ? " (bölüm, kayıp ve mod şeritleri boş)" : "") : "", b.lateVideo]
+              .filter(function (x) { return x !== "" }).join(" · ")
+        ToolTip.visible: truncated && problemTip.containsMouse
+        ToolTip.text: text
+        MouseArea { id: problemTip; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
         elide: Text.ElideRight
         color: Theme.warn
         font.pixelSize: 13

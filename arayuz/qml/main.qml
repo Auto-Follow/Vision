@@ -456,6 +456,10 @@ ApplicationWindow {
     readonly property string replayFolder: replaying ? (replay.klasor || "") : ""
     readonly property int replayFrame: replaying && replay.kare_no !== undefined && replay.kare_no !== null ? replay.kare_no : -1
     property var replayValues: ({})       // that moment of the flight (o uçuşun kaydı), five times a second
+    // what a video that lacks frames means (records.cpp videoWarning), in Kayıtlar's tip and under the playback's time line
+    readonly property string lateVideoText: "Bilgisayar kayıtta yetişememiş: görüntü kendi saatinden saniyelerce geri kalabilir. Gerçek kutu insanın üstünde durmayabilir; "
+                                            + "bu videodan çıkan bulma oranına ve IoU'ya güvenme"
+    readonly property string replayVideoWarning: replayFolder !== "" && records.trials.length >= 0 ? records.trial(replayFolder).videoWarning || "" : ""
     onReplayFolderChanged: {
         if (replayFolder === "") {
             camera.setReplay(false)

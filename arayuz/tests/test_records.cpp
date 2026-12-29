@@ -129,6 +129,30 @@ private slots:
 		QVERIFY(waitLoaded(r));
 	}
 
+	// over 2 % of Gazebo's frames not in the video: its picture may lag; no counts (an old card): nothing is said
+	void aVideoThatLacksFramesWarns()
+	{
+		QTemporaryDir tmp;
+		QVERIFY(copyTree(SAMPLES, tmp.path()));
+		QFile card(tmp.path() + "/denemeler/2026-11-28_02-11-31_tam_deneme/deneme.yaml");
+		QVERIFY(card.open(QIODevice::ReadOnly));
+		const QByteArray old = card.readAll();
+		card.close();
+		const auto warning = [&](const QByteArray &counts) {
+			QByteArray now = old;
+			now.replace("    kopya_kare: 0\n", "    kopya_kare: 0\n" + counts);
+
+			if (!card.open(QIODevice::WriteOnly) || card.write(now) != now.size()) { return QString("yazılamadı"); }
+
+			card.close();
+			Records r(tmp.path(), tmp.path() + "/gz_log");
+			return waitLoaded(r) ? r.trials()[0].toMap().value("videoWarning").toString() : QString("okunamadı");
+		};
+		QCOMPARE(warning("    gazebo_karesi: 16599\n    eksik_kare: 907\n"), QString("videoda karelerin %5,5'i eksik"));
+		QCOMPARE(warning("    gazebo_karesi: 2755\n    eksik_kare: 11\n"), QString());
+		QCOMPARE(warning(""), QString());
+	}
+
 	// denemeler/aktif is not a row of its own: its row says "kayıt sürüyor"; a new folder appears without asking
 	void activeLinkAndNewFolders()
 	{
