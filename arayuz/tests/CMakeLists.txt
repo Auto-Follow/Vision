@@ -536,6 +536,9 @@ set_tests_properties(scenario_cross_replay PROPERTIES FIXTURES_REQUIRED clean_cr
 # a playback's boxes (İnsanı bul, Hedefi seç, Modelin gördüğü) and the purple box belong to the
 # frame the video shows
 af_scenario(scenario_boxes_replay boxes_replay.json boxes_replay.ini 75 --kip sim --boyut 1920x1080)
+# the bar of a gauge and its mark stay under the grey line in the low cards of the default layout (92 px); a high card's
+# places are as they were
+af_scenario(scenario_gauge_bar gauge_bar.json gauge_bar.ini 525 --kip sim --boyut 1920x1080)
 # task group 12: in a playback the purple box is of the picture's moment: the frame's time less the delay the status
 # tells (60, 100, 0 ms and none: no fixed number)
 af_scenario(scenario_truth_box_delay truth_box_delay.json truth_box_delay.ini 175 --kip sim --boyut 1920x1080)

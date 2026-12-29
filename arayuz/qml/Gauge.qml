@@ -26,13 +26,16 @@ Rectangle {
     property real pitch: 0            // [deg]
     property color valueColor: Theme.textPrimary
     property string tip
+    // a low card (92 px in the default layout): the lines closer together, so that the bar and its mark stay under the
+    // grey line. With a bar or without: the cards beside each other keep their lines level
+    readonly property bool low: instrument === "" && height < 102
     color: "#2e2e2e"
     radius: 3
 
     Column {
         id: head
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-        spacing: 2
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12; topMargin: g.low ? 8 : 12 }
+        spacing: g.low ? -1 : 2
         Text { text: g.name; color: Theme.textSecondary; font.pixelSize: 14; width: parent.width; elide: Text.ElideRight }
         Row {
             visible: g.instrument === ""
@@ -51,13 +54,14 @@ Rectangle {
     // the grey line: under the value, or at the bottom under an instrument
     Item {
         id: belowLine
+        objectName: "gauge_below"
         readonly property int mark: g.below.indexOf("⏱")
         readonly property string before: mark >= 0 ? g.below.substring(0, mark) : ""
         readonly property string after: mark >= 0 ? g.below.substring(mark + 1) : ""
         x: 12
         width: g.width - 24
         height: belowText.implicitHeight
-        y: g.instrument === "" ? head.y + head.height + 2 : g.height - height - 10
+        y: g.instrument === "" ? head.y + head.height + (g.low ? 0 : 2) : g.height - height - 10
         Text {
             id: belowText
             visible: belowLine.mark < 0
@@ -124,8 +128,9 @@ Rectangle {
     }
 
     Rectangle {
+        objectName: "gauge_bar"
         visible: g.bar >= 0
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 10 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: g.low ? 9 : 10 }
         height: 3
         color: "#444"
         Rectangle {
@@ -135,6 +140,7 @@ Rectangle {
             color: g.barColor
         }
         Rectangle {
+            objectName: "gauge_bar_mark"
             visible: !g.filled
             x: parent.width * Math.max(0, Math.min(1, g.bar)) - 1
             y: -3
